@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +23,7 @@ export function CheckoutButton({
   size?: "md" | "lg";
   className?: string;
 }) {
+  const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
 
   async function start() {
@@ -34,7 +36,7 @@ export function CheckoutButton({
       });
       const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") {
-        window.location.assign(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        router.push(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         return;
       }
       if (res.ok && data.url) {
