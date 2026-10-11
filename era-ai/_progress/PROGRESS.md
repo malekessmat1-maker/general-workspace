@@ -40,3 +40,9 @@ the first unchecked item.
 - [x] Homepage section “Full motion for every field” with category tabs; “Use this style” opens the Style Test with it selected
 - [x] Style Test → Motion → Part C picker; saved as `brief.motion.styleId`; shown in live preview, review and admin brief
 - [x] Inspiration log: `_progress/motion-references.md` (Pinterest pins as references only — nothing copied)
+
+## Hybrid motion samples (2026-10-11) — done
+- [x] 29 real Mixkit clips installed (`public/stock/hybrid`, 6 s, 432×540, WebM + MP4 + poster), credited on /legal/credits
+- [x] 93 hybrid samples (`src/content/hybrid.ts`): Pop-ups 29, Full motion 31, Hybrid 33 (incl. Mixed media), graphics placed beside the subject
+- [x] Hover (desktop) / tap (touch) / focus (keyboard) to play; still frame otherwise
+- [ ] Text behind subject — 10 samples held back pending client decision (needs per-clip cut-out masks)

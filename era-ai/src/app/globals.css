@@ -516,3 +516,19 @@
 @keyframes ms-scroll-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @keyframes ms-paper-spin { 0% { opacity: 0; transform: rotate(-540deg) scale(0.1); } 22%, 88% { opacity: 1; transform: rotate(-4deg) scale(1); } 100% { opacity: 0; transform: rotate(-4deg) scale(1); } }
 @keyframes ms-stack { 0% { opacity: 0; translate: 0 -60cqh; } 20%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+
+/* Hybrid samples: still (finished frame) until played. */
+.hx[data-play="false"] *, .hx[data-play="false"] { animation: none !important; }
+@keyframes ms-tr-iris { 0%, 30% { clip-path: circle(0% at 50% 45%); } 60%, 100% { clip-path: circle(80% at 50% 45%); } }
+@keyframes ms-tr-slab { 0%, 30% { clip-path: inset(0 0 0 100%); } 60%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ms-tr-blinds { 0%, 30% { clip-path: inset(0 0 100% 0); } 60%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ms-tr-doors { 0%, 30% { clip-path: inset(0 50% 0 50%); } 60%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ms-tr-zoom { 0%, 30% { clip-path: inset(42% 42% 42% 42% round 4cqw); } 60%, 100% { clip-path: inset(0 0 0 0 round 0); } }
+@keyframes ms-tr-triangle { 0%, 30% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%); } 60%, 100% { clip-path: polygon(50% -120%, 220% 160%, -120% 160%); } }
+@keyframes ms-tr-glitch { 0%, 30% { clip-path: inset(0 0 100% 0); } 36% { clip-path: inset(20% 0 50% 0); } 42% { clip-path: inset(60% 0 10% 0); } 48% { clip-path: inset(0 0 40% 0); } 54%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ms-tr-swipe { 0%, 30% { clip-path: inset(100% 0 0 0); } 60%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ms-tr-rip { 0%, 30% { clip-path: polygon(0 0, 0 0, 4% 20%, 0 40%, 6% 60%, 0 80%, 0 100%, 0 100%); } 60%, 100% { clip-path: polygon(0 0, 100% 0, 104% 20%, 100% 40%, 106% 60%, 100% 80%, 100% 100%, 0 100%); } }
+@keyframes ms-tr-bar { 0%, 26% { opacity: 1; transform: translateX(-140%); } 62%, 100% { opacity: 1; transform: translateX(420%); } }
+@keyframes ms-tr-bar-y { 0%, 26% { opacity: 1; transform: translateY(900%); } 62%, 100% { opacity: 1; transform: translateY(-200%); } }
+@keyframes ms-ink { 0%, 26% { scale: 0; opacity: 1; } 58% { scale: 14; opacity: 1; } 70%, 100% { scale: 14; opacity: 0; } }
+@keyframes ms-track-drift { 0%, 100% { translate: 0 0; } 25% { translate: 2% -1.5%; } 50% { translate: -1% 1%; } 75% { translate: 1.5% 0.5%; } }

@@ -1,11 +1,14 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { MotionPreview } from "@/components/previews/MotionPreview";
+import { HybridTile } from "@/components/hybrid/HybridTile";
+import { samplesFor } from "@/content/hybrid";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { type MotionTypeId, motionTypes } from "@/content/motion";
 import { cn } from "@/lib/cn";
+
+const mixedMedia = { id: "mixed-media" as const, name: "Mixed media", description: "Cut-outs, doodles, frames and paper textures woven around the footage." };
 
 export function MotionTypes() {
   const [active, setActive] = useState<MotionTypeId>("type1");
@@ -71,15 +74,31 @@ export function MotionTypes() {
               {type.goodFor}
             </p>
           </div>
-          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-            {type.elements.map((el) => (
-              <li key={el.id}>
-                <MotionPreview element={el.id} />
-                <h3 className="mt-4 font-medium">{el.name}</h3>
-                <p className="mt-1 text-sm leading-snug text-muted">{el.description}</p>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-10 text-sm text-muted">Real footage with our motion layered on top. Hover a sample to play it — or tap on your phone.</p>
+          <div className="mt-6 grid gap-12">
+            {[...type.elements, ...(type.id === "type3" ? [mixedMedia] : [])].map((el) => {
+              const samples = samplesFor(el.id);
+              if (samples.length === 0) return null;
+              return (
+                <div key={el.id}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                    <h3 className="font-display text-2xl font-semibold tracking-[-0.02em]">{el.name}</h3>
+                    <p className="text-sm text-muted">
+                      {el.description} <span className="font-mono text-xs">· {samples.length} samples</span>
+                    </p>
+                  </div>
+                  <ul className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+                    {samples.map((s) => (
+                      <li key={s.id} className="w-[44%] shrink-0 snap-start sm:w-[200px]">
+                        <HybridTile sample={s} />
+                        <p className="mt-2 text-sm font-medium">{s.name}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
           <ButtonLink href="/style-lab" variant="ink" arrow className="mt-12">
             Choose your motion
           </ButtonLink>

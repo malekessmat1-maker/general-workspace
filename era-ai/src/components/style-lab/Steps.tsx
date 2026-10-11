@@ -24,6 +24,8 @@ import { cn } from "@/lib/cn";
 import { animationScenes, captionScenes } from "@/content/stock";
 import { motionStyles } from "@/content/motionLibrary";
 import { MotionLibraryPicker } from "@/components/motion/MotionLibraryPicker";
+import { HybridTile } from "@/components/hybrid/HybridTile";
+import { samplesFor } from "@/content/hybrid";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
@@ -197,7 +199,7 @@ export function MotionStep({ brief, set }: StepProps) {
           id: el.id,
           label: el.name,
           hint: el.description,
-          media: <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
+          media: samplesFor(el.id)[0] ? <HybridTile sample={samplesFor(el.id)[0]} className="rounded-none" /> : <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
         }))}
       />
 
