@@ -24,11 +24,13 @@ export function MotionPreview({
   colors = ["#FF5A1F", "#FFC857", "#12110F", "#F3F0E8"],
   ratio = "4/5",
   className,
+  children,
 }: {
   element: MotionElementId;
   colors?: Colors;
   ratio?: "4/5" | "9/16" | "16/9" | "1/1";
   className?: string;
+  children?: ReactNode;
 }) {
   const vars = { "--p": colors[0], "--s": colors[1], "--b": colors[2], "--h": colors[3] } as CSSProperties;
   const fullFrame = ["kinetic-type", "data-viz", "shape-transitions", "logo-reveal"].includes(element);
@@ -37,12 +39,13 @@ export function MotionPreview({
       ratio={ratio}
       plate={fullFrame ? "studio" : "dusk"}
       subject={!fullFrame && element !== "text-behind" && element !== "split-screen" && element !== "tracked-labels"}
-      className={cn("@container", className)}
+      className={cn("[container-type:size]", className)}
       style={{ ...vars, ...(fullFrame ? { background: "var(--b)" } : null) }}
     >
       <div aria-hidden className="absolute inset-0">
         {examples[element]}
       </div>
+      {children}
     </Monitor>
   );
 }
@@ -103,9 +106,9 @@ const examples: Record<MotionElementId, ReactNode> = {
   ),
   "kinetic-type": (
     <div className="absolute inset-0 flex flex-col items-start justify-center gap-[1cqw] px-[9%] font-display font-extrabold uppercase leading-[0.85] tracking-[-0.04em] [font-variation-settings:'wdth'_75]">
-      <span className="text-[20cqw] text-[var(--h)]" style={a("cap-rise", 0, "both")}>Make</span>
-      <span className="text-[26cqw] text-[var(--p)]" style={a("cap-slam", 0.25, "both")}>it</span>
-      <span className="text-[20cqw] text-[var(--h)]" style={a("cap-rise", 0.5, "both")}>move.</span>
+      <span className="text-[min(20cqw,19cqh)] text-[var(--h)]" style={a("cap-rise", 0, "both")}>Make</span>
+      <span className="text-[min(26cqw,24cqh)] text-[var(--p)]" style={a("cap-slam", 0.25, "both")}>it</span>
+      <span className="text-[min(20cqw,19cqh)] text-[var(--h)]" style={a("cap-rise", 0.5, "both")}>move.</span>
     </div>
   ),
   "data-viz": (
@@ -148,7 +151,7 @@ const examples: Record<MotionElementId, ReactNode> = {
   ),
   "tracked-labels": (
     <>
-      <div className="absolute bottom-0 left-[8%] w-[60%]" style={{ animation: `mo-track 7.2s ease-in-out infinite` }}>
+      <div className="absolute bottom-0 left-[4%] w-[48%]" style={{ animation: `mo-track 7.2s ease-in-out infinite` }}>
         <Subject className="relative! left-0! w-full! translate-x-0!" />
         <span className="absolute left-[62%] top-[2%] flex items-center gap-[1.5cqw] whitespace-nowrap">
           <span className="block h-px w-[10cqw] bg-[var(--h)]" />
@@ -190,7 +193,7 @@ const examples: Record<MotionElementId, ReactNode> = {
   "text-behind": (
     <>
       <span
-        className="absolute inset-x-0 top-[18%] text-center font-display text-[26cqw] font-extrabold uppercase leading-none tracking-[-0.05em] text-[var(--p)] [font-variation-settings:'wdth'_75]"
+        className="absolute inset-x-0 top-[18%] text-center font-display text-[min(26cqw,30cqh)] font-extrabold uppercase leading-none tracking-[-0.05em] text-[var(--p)] [font-variation-settings:'wdth'_75]"
         style={a("cap-rise", 0, "both")}
       >
         Bold

@@ -28,7 +28,7 @@ const HOLD_TICKS = 3;
 const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6 };
 
 /** Base font size per style, in container-query width units. */
-const baseSize: Record<CaptionStyleId, number> = { punch: 8, clean: 5.2, boxed: 5.6, outline: 8, editorial: 7, mono: 4.6 };
+const baseSize: Record<CaptionStyleId, number> = { punch: 10.5, clean: 7, boxed: 7.2, outline: 10.5, editorial: 9.5, mono: 6 };
 
 const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string; perWord: boolean }> = {
   pop: { name: "cap-pop", ms: 380, ease: "var(--ease-snap)", perWord: true },

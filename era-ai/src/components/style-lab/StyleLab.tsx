@@ -1,0 +1,180 @@
+"use client";
+
+import { AnimatePresence, m } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check } from "lucide-react";
+import { CaptionPreview } from "@/components/previews/CaptionPreview";
+import { Monitor } from "@/components/previews/Monitor";
+import { MotionPreview } from "@/components/previews/MotionPreview";
+import { Button } from "@/components/ui/Button";
+import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/brief";
+import { cn } from "@/lib/cn";
+import { loadBrief } from "@/hooks/useStoredBrief";
+import { getMotionType } from "@/content/motion";
+import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, MotionStep, PaletteStep } from "./Steps";
+import { Review } from "./Review";
+
+const steps = [
+  { id: "look", label: "Caption look", Component: CaptionStyleStep },
+  { id: "animation", label: "Animation", Component: CaptionAnimationStep },
+  { id: "color", label: "Colour & size", Component: ColorSizeStep },
+  { id: "motion", label: "Motion", Component: MotionStep },
+  { id: "palette", label: "Palette", Component: PaletteStep },
+  { id: "review", label: "Your brief", Component: null },
+] as const;
+
+const DRAFT_KEY = "era.brief.draft.v1";
+
+export function StyleLab() {
+  const [brief, setBrief] = useState<Brief>(defaultBrief);
+  const [step, setStep] = useState(0);
+  const [visited, setVisited] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+
+  // Restore a draft (or a finished brief) once on mount.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const draft = raw ? (JSON.parse(raw) as { brief: unknown; step: number; visited: number }) : null;
+      const parsed = draft ? briefSchema.safeParse(draft.brief) : null;
+      /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from localStorage */
+      if (parsed?.success && draft) {
+        setBrief(parsed.data);
+        setStep(Math.min(Math.max(0, draft.step), steps.length - 1));
+        setVisited(Math.min(Math.max(0, draft.visited), steps.length - 1));
+      } else {
+        const saved = loadBrief();
+        if (saved) setBrief(saved);
+      }
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      /* ignore corrupt drafts */
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ brief, step, visited }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [brief, step, visited]);
+
+  // Move focus to the new step's heading for keyboard and screen-reader users.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const top = rootRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const t = window.setTimeout(() => rootRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }), 350);
+    return () => window.clearTimeout(t);
+  }, [step]);
+
+  const go = (to: number) => {
+    setDirection(to > step ? 1 : -1);
+    setStep(to);
+    setVisited((v) => Math.max(v, to));
+  };
+
+  const motionBlocked = step === 3 && brief.motion.elements.length === 0;
+  const Component = steps[step].Component;
+  const isReview = steps[step].id === "review";
+  const previewElement = brief.motion.elements[0] ?? getMotionType(brief.motion.type).elements[0].id;
+
+  return (
+    <div ref={rootRef} className="scroll-mt-20">
+      {/* Progress */}
+      <nav aria-label="Style test progress" className="border-y border-line">
+        <ol className="flex overflow-x-auto [scrollbar-width:none]">
+          {steps.map((s, i) => {
+            const state = i === step ? "current" : i <= visited ? "done" : "todo";
+            return (
+              <li key={s.id} className="min-w-[7.5rem] flex-1">
+                <button
+                  type="button"
+                  disabled={state === "todo"}
+                  onClick={() => go(i)}
+                  aria-current={state === "current" ? "step" : undefined}
+                  className={cn(
+                    "relative flex w-full flex-col items-start gap-1 px-3 py-4 text-left transition-colors disabled:cursor-not-allowed",
+                    state === "current" ? "text-ink" : state === "done" ? "text-ink-2 hover:text-ink" : "text-muted/70",
+                  )}
+                >
+                  <span className={cn("absolute inset-x-0 top-0 h-0.5 transition-colors", state === "current" ? "bg-accent" : state === "done" ? "bg-ink/40" : "bg-transparent")} aria-hidden />
+                  <span className="flex items-center gap-1.5 font-mono text-[11px]">
+                    {state === "done" && i !== step ? <Check className="size-3 text-accent-ink" strokeWidth={3} aria-hidden /> : null}
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="whitespace-nowrap text-sm font-medium">{s.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className="grid gap-10 pt-10 lg:grid-cols-12 lg:gap-14">
+        <div className="min-w-0 lg:col-span-8">
+          <p className="t-label mb-4 text-accent-ink" aria-live="polite">
+            Step {step + 1} of {steps.length} · {steps[step].label}
+          </p>
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <m.div
+              key={steps[step].id}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction * -24 }}
+              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {isReview || !Component ? (
+                <Review brief={brief} set={setBrief} onEdit={go} onReset={() => { setBrief(defaultBrief); go(0); setVisited(0); }} />
+              ) : (
+                <Component brief={brief} set={(b: Brief) => setBrief(normaliseBrief(b))} />
+              )}
+            </m.div>
+          </AnimatePresence>
+
+          {!isReview && (
+            <div className="mt-12 flex flex-col-reverse items-stretch gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <Button variant="ghost" onClick={() => go(step - 1)} disabled={step === 0} className="sm:-ml-5">
+                <ArrowLeft className="size-4" aria-hidden /> Back
+              </Button>
+              <div className="flex flex-col items-stretch gap-2 sm:items-end">
+                <Button size="lg" arrow onClick={() => go(step + 1)} disabled={motionBlocked}>
+                  {step === steps.length - 2 ? "See my brief" : `Next: ${steps[step + 1].label}`}
+                </Button>
+                {motionBlocked && <p className="text-sm text-danger">Pick at least one element to continue.</p>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Live preview */}
+        <aside aria-label="Live preview" className={cn("order-first lg:order-none lg:col-span-4", step < 2 && "hidden lg:block")}>
+          <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
+            <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
+            {step < 3 ? (
+              <Monitor plate="coast" ratio="9/16" label="Your captions">
+                <CaptionPreview look={brief.captions} />
+              </Monitor>
+            ) : (
+              <MotionPreview element={previewElement} ratio="9/16" colors={brief.palette.colors}>
+                <CaptionPreview look={brief.captions} />
+              </MotionPreview>
+            )}
+            <div className="mt-4 hidden h-3 overflow-hidden rounded-full border border-line lg:flex" aria-hidden>
+              {brief.palette.colors.map((c, i) => (
+                <span key={i} className="flex-1" style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

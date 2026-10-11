@@ -1,0 +1,268 @@
+"use client";
+
+import { useId } from "react";
+import { Check } from "lucide-react";
+import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
+import { Monitor } from "@/components/previews/Monitor";
+import { MotionPreview } from "@/components/previews/MotionPreview";
+import { ChoiceGroup, MultiChoiceGroup } from "@/components/ui/Choice";
+import { ColorField } from "@/components/ui/ColorField";
+import {
+  captionAnimations,
+  captionHighlightColors,
+  captionPositions,
+  captionSizes,
+  captionStyles,
+  captionTextColors,
+  wordsPerLine,
+} from "@/content/captions";
+import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
+import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
+import type { Brief } from "@/lib/brief";
+import { cn } from "@/lib/cn";
+
+type StepProps = { brief: Brief; set: (next: Brief) => void };
+
+const tileGrid = "grid-cols-2 sm:grid-cols-3";
+
+function StepIntro({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="mb-8">
+      <h2 className="t-h3" tabIndex={-1} data-step-heading>
+        {title}
+      </h2>
+      <p className="mt-2 max-w-xl text-ink-2">{body}</p>
+    </div>
+  );
+}
+
+/* ── 1. Caption look ─────────────────────────────────────────────────────── */
+export function CaptionStyleStep({ brief, set }: StepProps) {
+  const c = brief.captions;
+  return (
+    <>
+      <StepIntro title="Pick a caption look" body="Each example is playing live. Choose the one that feels closest to your content — you’ll tune colour and size in step 3." />
+      <ChoiceGroup
+        legend="Caption look"
+        legendHidden
+        variant="tile"
+        listClassName={tileGrid}
+        value={c.style}
+        onChange={(style) => set({ ...brief, captions: { ...c, style } })}
+        options={captionStyles.map((s) => ({
+          id: s.id,
+          label: s.name,
+          hint: s.bestFor,
+          media: (
+            <Monitor plate="dusk" ratio="1/1" className="rounded-none" subject={false}>
+              <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} />
+            </Monitor>
+          ),
+        }))}
+      />
+    </>
+  );
+}
+
+/* ── 2. Caption animation ────────────────────────────────────────────────── */
+export function CaptionAnimationStep({ brief, set }: StepProps) {
+  const c = brief.captions;
+  return (
+    <>
+      <StepIntro title="How should the words move?" body="Every animation below uses the look you just picked, so you’re comparing the real thing." />
+      <ChoiceGroup
+        legend="Caption animation"
+        legendHidden
+        variant="tile"
+        listClassName={tileGrid}
+        value={c.animation}
+        onChange={(animation) => set({ ...brief, captions: { ...c, animation } })}
+        options={captionAnimations.map((a) => ({
+          id: a.id,
+          label: a.name,
+          hint: a.description,
+          media: (
+            <Monitor plate="studio" ratio="1/1" className="rounded-none" subject={false}>
+              <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} />
+            </Monitor>
+          ),
+        }))}
+      />
+    </>
+  );
+}
+
+/* ── 3. Colour & size ────────────────────────────────────────────────────── */
+function SwatchPicker({ legend, swatches, value, onChange }: { legend: string; swatches: readonly string[]; value: string; onChange: (hex: string) => void }) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="t-label mb-3 text-muted">{legend}</legend>
+      <div className="flex flex-wrap items-center gap-3">
+        {swatches.map((hex) => {
+          const checked = hex.toUpperCase() === value.toUpperCase();
+          return (
+            <label key={hex} className="relative cursor-pointer rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]">
+              <input type="radio" name={name} className="sr-only" checked={checked} onChange={() => onChange(hex)} />
+              <span className="sr-only">{hex}</span>
+              <span
+                aria-hidden
+                className={cn("flex size-11 items-center justify-center rounded-full border-2 transition-transform", checked ? "scale-110 border-ink" : "border-line-strong hover:scale-105")}
+                style={{ background: hex }}
+              >
+                {checked && <Check className="size-4" style={{ color: hex === "#12110F" ? "#fff" : "#12110F" }} strokeWidth={3} />}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <ColorField label="Custom" value={value} onChange={onChange} className="mt-4" />
+    </fieldset>
+  );
+}
+
+export function ColorSizeStep({ brief, set }: StepProps) {
+  const c = brief.captions;
+  const patch = (p: Partial<Brief["captions"]>) => set({ ...brief, captions: { ...c, ...p } });
+  return (
+    <>
+      <StepIntro title="Colour, size and placement" body="Set the text colour and the highlight that marks the spoken word. Watch the preview update as you go." />
+      <div className="grid gap-10 sm:grid-cols-2">
+        <SwatchPicker legend="Text colour" swatches={captionTextColors} value={c.textColor} onChange={(textColor) => patch({ textColor })} />
+        <SwatchPicker legend="Highlight colour" swatches={captionHighlightColors} value={c.highlightColor} onChange={(highlightColor) => patch({ highlightColor })} />
+      </div>
+      <div className="mt-10 grid gap-8">
+        <ChoiceGroup legend="Size" options={captionSizes.map((s) => ({ id: s.id, label: s.name }))} value={c.size} onChange={(size) => patch({ size })} />
+        <ChoiceGroup legend="Position" options={captionPositions.map((s) => ({ id: s.id, label: s.name }))} value={c.position} onChange={(position) => patch({ position })} />
+        <ChoiceGroup
+          legend="Words on screen"
+          options={wordsPerLine.map((s) => ({ id: s.id, label: s.name, hint: s.hint }))}
+          value={c.wordsPerLine}
+          onChange={(w) => patch({ wordsPerLine: w })}
+        />
+      </div>
+    </>
+  );
+}
+
+/* ── 4. Motion ───────────────────────────────────────────────────────────── */
+export function MotionStep({ brief, set }: StepProps) {
+  const type = motionTypes.find((t) => t.id === brief.motion.type)!;
+  const setType = (id: MotionTypeId) => {
+    if (id === brief.motion.type) return;
+    const next = motionTypes.find((t) => t.id === id)!;
+    set({ ...brief, motion: { type: id, elements: [next.elements[0].id] } });
+  };
+  const toggle = (id: MotionElementId) => {
+    const has = brief.motion.elements.includes(id);
+    set({ ...brief, motion: { ...brief.motion, elements: has ? brief.motion.elements.filter((e) => e !== id) : [...brief.motion.elements, id] } });
+  };
+  return (
+    <>
+      <StepIntro title="Choose your motion" body="First the type of motion, then the exact pieces you want in your edit. Pick as many pieces as you like." />
+      <ChoiceGroup
+        legend="Part A — Motion type"
+        variant="tile"
+        listClassName="sm:grid-cols-3"
+        value={brief.motion.type}
+        onChange={setType}
+        options={motionTypes.map((t) => ({
+          id: t.id,
+          label: (
+            <>
+              <span className="t-label mr-2 text-accent-ink">{t.code}</span>
+              {t.name}
+            </>
+          ),
+          hint: t.summary,
+          media: <MotionPreview element={t.elements[0].id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
+        }))}
+      />
+      <p className="mt-4 text-sm text-muted">
+        <span className="font-medium text-ink">Good for:</span> {type.goodFor}
+      </p>
+
+      <MultiChoiceGroup
+        className="mt-10"
+        legend={`Part B — ${type.code} elements (pick one or more)`}
+        listClassName="grid-cols-2"
+        values={brief.motion.elements}
+        onToggle={toggle}
+        options={type.elements.map((el) => ({
+          id: el.id,
+          label: el.name,
+          hint: el.description,
+          media: <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
+        }))}
+      />
+    </>
+  );
+}
+
+/* ── 5. Palette ──────────────────────────────────────────────────────────── */
+export function PaletteStep({ brief, set }: StepProps) {
+  const isCustom = brief.palette.id === "custom";
+  const choose = (id: Brief["palette"]["id"]) => {
+    if (id === "custom") {
+      set({ ...brief, palette: { id, colors: isCustom ? brief.palette.colors : [...defaultCustomPalette] } });
+    } else {
+      const p = palettes.find((x) => x.id === id)!;
+      set({ ...brief, palette: { id, colors: [...p.colors] } });
+    }
+  };
+  const setSlot = (i: number, hex: string) => {
+    const colors = [...brief.palette.colors] as Brief["palette"]["colors"];
+    colors[i] = hex;
+    set({ ...brief, palette: { id: "custom", colors } });
+  };
+
+  return (
+    <>
+      <StepIntro title="Pick your colour palette" body="Your graphics, stickers, charts and titles are built from these four colours. Choose a preset or enter your brand colours." />
+      <ChoiceGroup
+        legend="Palette"
+        legendHidden
+        variant="tile"
+        listClassName={tileGrid}
+        value={brief.palette.id}
+        onChange={choose}
+        options={[
+          ...palettes.map((p) => ({
+            id: p.id,
+            label: p.name,
+            hint: p.mood,
+            media: <Swatches colors={p.colors} />,
+          })),
+          {
+            id: "custom" as const,
+            label: "Custom",
+            hint: "Your brand’s exact colours",
+            media: <Swatches colors={isCustom ? brief.palette.colors : defaultCustomPalette} dashed={!isCustom} />,
+          },
+        ]}
+      />
+      {isCustom && (
+        <fieldset className="frame mt-8 bg-raised p-5">
+          <legend className="t-label px-1 text-muted">Custom colours</legend>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {paletteSlots.map((slot, i) => (
+              <ColorField key={slot} label={slot} value={brief.palette.colors[i]} onChange={(hex) => setSlot(i, hex)} />
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+function Swatches({ colors, dashed }: { colors: readonly string[]; dashed?: boolean }) {
+  return (
+    <span className={cn("flex h-20", dashed && "opacity-60")} aria-hidden>
+      {colors.map((c, i) => (
+        <span key={i} className="flex-1" style={{ background: c }} />
+      ))}
+    </span>
+  );
+}
+
+export type { CaptionLook };

@@ -48,7 +48,7 @@ export function Subject({ className, style }: { className?: string; style?: CSSP
     <svg
       viewBox="0 0 200 220"
       aria-hidden
-      className={cn("absolute bottom-0 left-1/2 w-[78%] -translate-x-1/2", className)}
+      className={cn("absolute bottom-0 left-1/2 max-h-[78%] w-[78%] -translate-x-1/2", className)}
       style={style}
       preserveAspectRatio="xMidYMax meet"
     >

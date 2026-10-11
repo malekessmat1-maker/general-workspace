@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
-import { motionTypes } from "@/content/motion";
+import { type MotionElementId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { creditRates } from "@/content/pricing";
 
@@ -22,7 +22,7 @@ export const briefSchema = z.object({
   }),
   motion: z.object({
     type: z.enum(ids(motionTypes)),
-    elements: z.array(z.string().max(40)).max(12),
+    elements: z.array(z.enum(motionTypes.flatMap((t) => t.elements.map((e) => e.id)) as [MotionElementId, ...MotionElementId[]])).max(12),
   }),
   palette: z.object({
     id: z.enum([...ids(palettes), "custom"]),
@@ -51,7 +51,7 @@ export const defaultBrief: Brief = {
 /** Keep only motion elements that belong to the chosen type. */
 export function normaliseBrief(brief: Brief): Brief {
   const type = motionTypes.find((t) => t.id === brief.motion.type)!;
-  const allowed = new Set<string>(type.elements.map((e) => e.id));
+  const allowed = new Set<MotionElementId>(type.elements.map((e) => e.id));
   return { ...brief, motion: { ...brief.motion, elements: brief.motion.elements.filter((e) => allowed.has(e)) } };
 }
 
