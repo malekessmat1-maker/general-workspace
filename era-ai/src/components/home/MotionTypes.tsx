@@ -22,7 +22,7 @@ export function MotionTypes() {
   }
 
   return (
-    <section id="motion" aria-labelledby="motion-title" className="section-y scroll-mt-16 border-t border-line">
+    <section id="motion" aria-labelledby="motion-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era">
         <SectionHeader
           id="motion-title"

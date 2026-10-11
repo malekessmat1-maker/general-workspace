@@ -18,12 +18,12 @@ export function Hero() {
       <div className="container-era grid gap-12 pb-10 pt-10 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-14">
         <div className="flex flex-col lg:col-span-7 lg:pt-8">
           <p className="t-label flex items-center gap-3 text-muted">
-            <span className="inline-flex items-center gap-2 text-accent-ink">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap text-accent-ink">
               <span className="size-1.5 animate-[mo-blink_1.6s_steps(1)_infinite] rounded-full bg-accent" aria-hidden />
               Era AI
             </span>
             <span aria-hidden className="h-px w-6 bg-line-strong" />
-            Motion graphics &amp; editing studio
+            <span className="whitespace-nowrap">Motion &amp; editing studio</span>
           </p>
 
           <h1 id="hero-title" className="t-display mt-7">
@@ -54,7 +54,7 @@ export function Hero() {
                     </span>
                     <span>
                       <span className="block font-display text-xl font-semibold leading-tight tracking-[-0.02em]">{a.title}</span>
-                      <span className={cn("mt-1 block text-sm", "primary" in a ? "text-on-accent/75" : "text-muted")}>{a.detail}</span>
+                      <span className={cn("mt-1 block text-sm", "primary" in a ? "text-on-accent" : "text-muted")}>{a.detail}</span>
                     </span>
                   </Link>
                 </li>

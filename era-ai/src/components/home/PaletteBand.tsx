@@ -10,7 +10,7 @@ export function PaletteBand() {
   const [id, setId] = useState(palettes[0].id);
   const palette = palettes.find((p) => p.id === id)!;
   return (
-    <section aria-labelledby="palette-title" className="section-y border-t border-line bg-surface">
+    <section aria-labelledby="palette-title" className="defer-render section-y border-t border-line bg-surface">
       <div className="container-era grid gap-12 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-7">
           <SectionHeader

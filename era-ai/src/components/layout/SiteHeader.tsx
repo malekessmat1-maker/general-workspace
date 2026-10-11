@@ -40,8 +40,9 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="container-era flex h-[68px] items-center justify-between gap-6">
-        <Link href="/" aria-label="Era AI home" className="rounded-sm">
+        <Link href="/" className="rounded-sm">
           <Logo />
+          <span className="sr-only"> home</span>
         </Link>
 
         <nav aria-label="Primary" className="hidden md:block">
@@ -68,9 +69,11 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <ButtonLink href="/style-lab" variant="ink" className="hidden sm:inline-flex">
-            Start a project
-          </ButtonLink>
+          <span className="hidden sm:block">
+            <ButtonLink href="/style-lab" variant="ink">
+              Start a project
+            </ButtonLink>
+          </span>
           <button
             type="button"
             onClick={() => dialogRef.current?.showModal()}

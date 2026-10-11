@@ -120,7 +120,7 @@
   .t-display {
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: clamp(3rem, 1.2rem + 7.4vw, 8.75rem);
+    font-size: clamp(3.5rem, 1.2rem + 7.4vw, 8.75rem);
     line-height: 0.9;
     letter-spacing: -0.038em;
     font-variation-settings: "opsz" 96, "wdth" 88;
@@ -166,6 +166,11 @@
     max-width: 1360px;
     margin-inline: auto;
     padding-inline: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  }
+  /* Below-the-fold sections skip rendering (and their looping previews) until near the viewport. */
+  .defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1000px;
   }
   .section-y {
     padding-block: clamp(4.5rem, 2.5rem + 8vw, 9rem);
@@ -286,8 +291,8 @@
   50% { opacity: 0; }
 }
 @keyframes playhead {
-  from { left: 0%; }
-  to { left: 100%; }
+  from { transform: translateX(0%); }
+  to { transform: translateX(100%); }
 }
 @keyframes marquee {
   to { transform: translateX(-50%); }

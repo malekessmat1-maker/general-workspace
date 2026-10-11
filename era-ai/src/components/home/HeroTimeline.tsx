@@ -85,7 +85,9 @@ export function HeroTimeline() {
 
           {/* Playhead spans ruler + tracks, offset past the header column */}
           <div className="pointer-events-none absolute inset-y-0 left-[3.25rem] right-0 sm:left-[7rem]">
-            <span className="absolute inset-y-0 w-px bg-accent" style={{ animation: "playhead 14s linear infinite", left: "70%" }}>
+            {/* Full-width runner translated by its own width: compositor-only, no layout per frame. */}
+            <span className="absolute inset-0" style={{ transform: "translateX(70%)", animation: "playhead 14s linear infinite" }}>
+              <span className="absolute inset-y-0 left-0 w-px bg-accent" />
               <span className="absolute -left-[5px] -top-px size-0 border-x-[5.5px] border-t-[7px] border-x-transparent border-t-accent" />
             </span>
           </div>

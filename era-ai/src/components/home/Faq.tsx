@@ -5,7 +5,7 @@ import { site } from "@/content/site";
 
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="section-y scroll-mt-16 border-t border-line">
+    <section id="faq" aria-labelledby="faq-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <SectionHeader id="faq-title" code="00:06" eyebrow="Questions" title="Before you upload." className="lg:grid-cols-1" />

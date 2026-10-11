@@ -15,7 +15,7 @@ export function CaptionShowcase() {
   const current = captionStyles.find((s) => s.id === style)!;
 
   return (
-    <section id="captions" aria-labelledby="captions-title" className="section-y scroll-mt-16 border-t border-line bg-surface">
+    <section id="captions" aria-labelledby="captions-title" className="defer-render section-y scroll-mt-16 border-t border-line bg-surface">
       <div className="container-era">
         <SectionHeader
           id="captions-title"

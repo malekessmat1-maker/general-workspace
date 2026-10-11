@@ -29,7 +29,7 @@ const steps = [
 
 export function Process() {
   return (
-    <section id="process" aria-labelledby="process-title" className="section-y scroll-mt-16 border-t border-line">
+    <section id="process" aria-labelledby="process-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era">
         <SectionHeader
           id="process-title"

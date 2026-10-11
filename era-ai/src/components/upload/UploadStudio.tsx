@@ -163,7 +163,8 @@ export function UploadStudio() {
         <h2 className="t-h2 mt-6">Footage received.</h2>
         <p className="t-lead mt-4 max-w-xl">
           Your project reference is <strong className="font-mono text-ink">{submit.ref}</strong>. We’ve logged {doneItems.length} file
-          {doneItems.length === 1 ? "" : "s"} with your style brief. Keep the reference handy if you write to us.
+          {doneItems.length === 1 ? "" : "s"}
+          {brief ? " with your style brief" : ""}. Keep the reference handy if you write to us.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/pricing" size="lg" arrow>

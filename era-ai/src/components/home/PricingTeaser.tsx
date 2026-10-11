@@ -7,7 +7,7 @@ const maxCredits = creditPacks[creditPacks.length - 1].credits;
 
 export function PricingTeaser() {
   return (
-    <section aria-labelledby="pricing-teaser-title" className="section-y border-t border-line">
+    <section aria-labelledby="pricing-teaser-title" className="defer-render section-y border-t border-line">
       <div className="container-era">
         <SectionHeader
           id="pricing-teaser-title"
