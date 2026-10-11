@@ -100,7 +100,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
   const [prompt, setPrompt] = useState("");
   const [lookId, setLookId] = useState<LookId | null>(null);
   const [aspect, setAspect] = useState<Aspect>("9:16");
-  const [duration, setDuration] = useState<number>(30);
+  const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [files, setFiles] = useState<Attachment[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -171,6 +171,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
 
   function requireAccount(): boolean {
     if (account) return true;
+    if (!ready) return false; // still checking the session — never bounce a signed-in user
     saveDraft({ mode, prompt, lookId, aspect, duration });
     router.push(`/signup?next=${encodeURIComponent("/create")}`);
     return false;
@@ -265,7 +266,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
         <span className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success"><Check className="size-5" aria-hidden /></span>
         <h2 className="t-h3 mt-5">{mode === "generate" ? "Your video is in the queue." : "Footage received — we’re on it."}</h2>
         <p className="mt-2 text-ink-2">
-          Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. Track it any time in My projects — we’ll email you when it’s ready.
+          Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. Track its status any time in My projects.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/projects" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">View my projects</Link>
