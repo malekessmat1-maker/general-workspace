@@ -8,7 +8,7 @@ import {
   type CaptionStyleId,
   type WordsPerLineId,
   captionSizes,
-  sampleLine,
+  captionLines,
 } from "@/content/captions";
 import { useInViewport, usePrefersReducedMotion } from "@/hooks/useMedia";
 import { cn } from "@/lib/cn";
@@ -29,9 +29,12 @@ const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6
 
 /** Base font size per style, in container-query width units. */
 const baseSize: Record<CaptionStyleId, number> = {
-  punch: 10.5, clean: 7, boxed: 7.2, outline: 10.5, editorial: 9.5, mono: 6,
-  highlight: 9.5, marker: 8, gradient: 10, glow: 8.5, stacked: 9, sticker: 8, glass: 5.6, cinema: 6.4, duo: 9.5,
+  punch: 13.5, clean: 11.5, boxed: 10.5, outline: 13.5, editorial: 12.5, mono: 10,
+  highlight: 12.5, marker: 10.5, gradient: 13, glow: 11, stacked: 11.5, sticker: 10.5, glass: 9.5, cinema: 11, duo: 12.5,
 };
+
+/** Keeps the longest word in a line inside the frame (≈0.62em per character for the widest faces). */
+const fitCap = (words: string[]) => 84 / (Math.max(...words.map((w) => w.length)) * 0.62);
 
 const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string; perWord: boolean }> = {
   pop: { name: "cap-pop", ms: 380, ease: "var(--ease-snap)", perWord: true },
@@ -183,7 +186,8 @@ const styleClass: Record<CaptionStyleId, string> = {
  * "spoken" word, using the chosen style, animation, colour, size and position.
  * Pauses offscreen and renders a static frame under reduced motion.
  */
-export function CaptionPreview({ look, text = sampleLine, className }: { look: CaptionLook; text?: string; className?: string }) {
+export function CaptionPreview({ look, text, className }: { look: CaptionLook; text?: string; className?: string }) {
+  text ??= captionLines[look.style];
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInViewport(ref);
   const reduced = usePrefersReducedMotion();
@@ -227,7 +231,7 @@ export function CaptionPreview({ look, text = sampleLine, className }: { look: C
         key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
         className={cn("w-full text-center", styleClass[look.style])}
         style={{
-          fontSize: `${baseSize[look.style] * scale}cqw`,
+          fontSize: `${Math.min(baseSize[look.style] * scale, fitCap(words))}cqw`,
           animation: anim.perWord ? undefined : `${anim.name} ${anim.ms}ms ${anim.ease} both`,
         }}
       >

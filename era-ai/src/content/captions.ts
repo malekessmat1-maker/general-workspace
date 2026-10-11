@@ -57,4 +57,22 @@ export const captionTextColors = ["#FFFFFF", "#F3F0E8", "#FFE14D", "#12110F"] as
 export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3"] as const;
 
 /** Sample line used by every caption preview. */
-export const sampleLine = "Nobody watches past the first three seconds unless something moves";
+
+/** Preview lines: one uplifting line per caption look, matched to its background mood. */
+export const captionLines: Record<CaptionStyleId, string> = {
+  highlight: "Your future is built in the hours nobody sees",
+  punch: "Storms make the strongest people stronger",
+  clean: "Slow progress is still progress so keep going",
+  boxed: "You are allowed to start over as many times as you need",
+  outline: "Go somewhere that makes your heart louder",
+  editorial: "Write the story you want to read about yourself",
+  mono: "One small light is enough to begin",
+  marker: "The sun always finds a way through",
+  gradient: "Dream bigger than the sky above you",
+  glow: "Even on rainy nights keep your light on",
+  stacked: "Rise above the noise and keep climbing",
+  sticker: "Good things take time so enjoy the view",
+  glass: "Let the light in and begin again",
+  cinema: "Calm seas never made a skilled sailor",
+  duo: "Stay hungry stay humble keep moving",
+};

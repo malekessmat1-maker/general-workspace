@@ -57,7 +57,7 @@ export function CaptionShowcase() {
                   >
                     <input type="radio" name="showcase-style" checked={active} onChange={() => setStyle(s.id)} className="sr-only" />
                     <SceneMonitor ratio="4/5" scene={captionScenes[s.id]} paused={!active} className="rounded-none">
-                      <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "s", "bottom")} />
+                      <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "m", "bottom")} />
                     </SceneMonitor>
                     <span className="block px-3 py-2.5">
                       <span className="block text-sm font-medium">{s.name}</span>
