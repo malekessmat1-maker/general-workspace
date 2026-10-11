@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <LookScene id={look.id} className="rounded-[var(--radius-sm)]" />
           <div className="mt-4 flex items-center justify-between">
             <LookPill look={look} />
-            <span className="font-mono text-xs text-white/50">One of 14 looks</span>
+            <span className="font-mono text-xs text-white/50">One of 26 looks</span>
           </div>
         </div>
       </div>

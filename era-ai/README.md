@@ -2,7 +2,7 @@
 
 Website and product for **Era AI**, a motion graphics and AI video studio. Visitors sign up (80 free
 credits), then either **generate a video from a prompt** or **upload footage to edit** in a ChatGPT-style
-composer, pick one of 14 **Looks**, set their style in the **Style Test**, and buy **credit packs** (plus the
+composer, pick one of 26 **Looks**, set their style in the **Style Test**, and buy **credit packs** (plus the
 one-time **Priority** add-on). Includes settings (profile, usage & billing, security, API keys), My
 projects, an admin production queue, and an unpublished MCP server.
 

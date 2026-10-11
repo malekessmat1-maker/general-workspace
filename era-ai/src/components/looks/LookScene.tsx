@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LookId } from "@/content/looks";
 import { cn } from "@/lib/cn";
+import { proScenes } from "./scenesPro";
 
 const L = "4.8s";
 const anim = (name: string, delay = 0, rest = "var(--ease-out-expo) infinite"): CSSProperties => ({
@@ -32,7 +33,7 @@ const Cursor = ({ style, className }: { style?: CSSProperties; className?: strin
 
 const Grain = () => <div className="grain pointer-events-none absolute inset-0" />;
 
-const scenes: Record<LookId, ReactNode> = {
+const baseScenes: Partial<Record<LookId, ReactNode>> = {
   "single-line": (
     <div className="absolute inset-0 flex items-center justify-center bg-black">
       <span className="absolute left-1/2 top-[14%] size-[3.4cqw] -translate-x-1/2 rounded-full bg-white" style={anim("lk-dot", 0, "ease-in-out infinite")} />
@@ -107,7 +108,7 @@ const scenes: Record<LookId, ReactNode> = {
         <path d="M58 60c4-34 80-40 86 4-10-14-40-20-86-4z" fill="#e8d3a0" />
         <path d="M14 220c6-60 40-90 86-90s80 30 86 90z" fill="#0f2a1f" />
       </svg>
-      <div className="absolute inset-x-0 bottom-[10%] text-center font-display text-[6.4cqw] font-extrabold text-white [text-shadow:0_0.3cqw_0_#000]">
+      <div className="absolute inset-x-0 bottom-[12%] h-[8cqw] text-center font-display text-[6.4cqw] font-extrabold leading-none text-white [text-shadow:0_0.3cqw_0_#000]">
         <span className="absolute inset-x-0" style={anim("lk-word", 0, "steps(1) infinite")}>honestly</span>
         <span className="absolute inset-x-0 opacity-0" style={anim("lk-word", 1.6, "steps(1) infinite")}>accidentally</span>
         <span className="absolute inset-x-0 opacity-0" style={anim("lk-word", 3.2, "steps(1) infinite")}>changed</span>
@@ -194,6 +195,15 @@ const scenes: Record<LookId, ReactNode> = {
           </span>
         ))}
       </div>
+      <div className="absolute left-[44%] top-[8%] flex gap-[0.6cqw]">
+        {"CONCEPT".split("").map((ch, i) => (
+          <span key={i} className="px-[0.7cqw] font-mono text-[3.2cqw] font-bold leading-tight" style={{ background: ["#fff", "#111", "#F5D547", "#fff", "#E5484D", "#fff", "#111"][i], color: [1, 6].includes(i) ? "#fff" : "#111", rotate: `${i % 2 ? -4 : 3}deg`, ...anim("mo-pop", 0.8 + i * 0.1) }}>
+            {ch}
+          </span>
+        ))}
+      </div>
+      <span className="absolute left-[24%] top-[27%] z-10 h-[3cqw] w-[10cqw] rotate-[-8deg] bg-[#f3e9c6]/80" />
+      <span className="absolute right-[14%] top-[27%] z-10 h-[3cqw] w-[10cqw] rotate-[6deg] bg-[#f3e9c6]/80" />
       <div className="absolute left-[8%] top-[30%] h-[58%] w-[42%] rounded-[1cqw] bg-[#243b55] p-[1.6cqw] shadow-lg">
         <div className="h-full rounded-[0.6cqw] bg-[repeating-linear-gradient(45deg,#cfd8c4_0_3px,#b6c4a8_3px_6px)] opacity-90" />
       </div>
@@ -232,3 +242,5 @@ const scenes: Record<LookId, ReactNode> = {
     </div>
   ),
 };
+
+const scenes = { ...baseScenes, ...proScenes } as Record<LookId, ReactNode>;
