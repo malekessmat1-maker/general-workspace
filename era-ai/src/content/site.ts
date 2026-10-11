@@ -17,21 +17,29 @@ export const site = {
 export const primaryNav = [
   { href: "/pricing", label: "Pricing" },
   { href: "/style-lab", label: "Style Test" },
-  { href: "/upload", label: "Upload" },
+  { href: "/create", label: "Create" },
 ] as const;
 
 export const footerNav = {
   Product: [
     { href: "/style-lab", label: "Style Test" },
-    { href: "/upload", label: "Upload footage" },
+    { href: "/create", label: "Create a video" },
+    { href: "/create?mode=edit", label: "Upload footage" },
     { href: "/pricing", label: "Pricing & credits" },
     { href: "/pricing#priority", label: "Priority queue" },
   ],
   Explore: [
+    { href: "/#looks", label: "Looks" },
     { href: "/#captions", label: "Caption styles" },
     { href: "/#motion", label: "Motion types" },
     { href: "/#process", label: "How it works" },
     { href: "/#faq", label: "FAQ" },
+  ],
+  Account: [
+    { href: "/signup", label: "Sign up free" },
+    { href: "/login", label: "Log in" },
+    { href: "/projects", label: "My projects" },
+    { href: "/settings", label: "Settings" },
   ],
   Legal: [
     { href: "/legal/terms", label: "Terms of service" },

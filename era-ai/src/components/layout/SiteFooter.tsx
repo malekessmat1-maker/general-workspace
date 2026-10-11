@@ -16,7 +16,7 @@ export function SiteFooter() {
             {site.contactEmail}
           </a>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-7">
           {Object.entries(footerNav).map(([heading, links]) => (
             <div key={heading}>
               <h2 className="t-label text-muted">{heading}</h2>

@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { primaryNav } from "@/content/site";
 import { cn } from "@/lib/cn";
+import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
@@ -69,11 +70,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <span className="hidden sm:block">
-            <ButtonLink href="/style-lab" variant="ink">
-              Start a project
-            </ButtonLink>
-          </span>
+          <AccountMenu />
           <button
             type="button"
             onClick={() => dialogRef.current?.showModal()}
@@ -107,7 +104,7 @@ export function SiteHeader() {
         </div>
         <nav aria-label="Mobile" className="container-era flex flex-1 flex-col justify-between pb-10 pt-6">
           <ul className="border-t border-line">
-            {[{ href: "/", label: "Home" }, ...primaryNav].map((item, i) => (
+            {[{ href: "/", label: "Home" }, ...primaryNav, { href: "/projects", label: "My projects" }, { href: "/settings", label: "Settings" }].map((item, i) => (
               <li key={item.href} className="border-b border-line">
                 <Link href={item.href} className="flex items-baseline justify-between py-5">
                   <span className="t-h2">{item.label}</span>
@@ -117,11 +114,11 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <ButtonLink href="/style-lab" size="lg" arrow>
-              Take the style test
+            <ButtonLink href="/create" size="lg" arrow>
+              Create a video
             </ButtonLink>
-            <ButtonLink href="/upload" size="lg" variant="outline">
-              Upload footage
+            <ButtonLink href="/login" size="lg" variant="outline">
+              Log in / Sign up
             </ButtonLink>
           </div>
         </nav>
