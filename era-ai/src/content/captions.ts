@@ -1,0 +1,49 @@
+export type CaptionStyleId = "punch" | "clean" | "boxed" | "outline" | "editorial" | "mono";
+export type CaptionAnimationId = "pop" | "rise" | "karaoke" | "typewriter" | "bounce" | "slam" | "fade";
+export type CaptionSizeId = "s" | "m" | "l" | "xl";
+export type CaptionPositionId = "top" | "middle" | "bottom";
+export type WordsPerLineId = "one" | "few" | "sentence";
+
+export const captionStyles: readonly { id: CaptionStyleId; name: string; bestFor: string; description: string }[] = [
+  { id: "punch", name: "Punch", bestFor: "Reels, TikTok, Shorts", description: "Heavy uppercase type with a hard shadow. Reads instantly on a phone with the sound off." },
+  { id: "clean", name: "Clean", bestFor: "YouTube, explainers", description: "Sentence case, medium weight, soft shadow. Stays out of the way of the picture." },
+  { id: "boxed", name: "Boxed", bestFor: "Busy footage", description: "Words sit on a solid bar, so they stay legible over any background." },
+  { id: "outline", name: "Outline", bestFor: "Music, sport, hype", description: "Hollow stroked letters that fill in as each word is spoken." },
+  { id: "editorial", name: "Editorial", bestFor: "Podcasts, brands", description: "A serif italic paired with a grotesk. Calm, considered, premium." },
+  { id: "mono", name: "Mono", bestFor: "Tech, tutorials", description: "Monospaced type with a cursor. Built for screen recordings and product demos." },
+];
+
+export const captionAnimations: readonly { id: CaptionAnimationId; name: string; description: string }[] = [
+  { id: "pop", name: "Pop", description: "Each word scales in with a small overshoot." },
+  { id: "rise", name: "Rise", description: "Words lift into place out of a soft blur." },
+  { id: "karaoke", name: "Karaoke", description: "The full line shows; the spoken word lights up." },
+  { id: "typewriter", name: "Typewriter", description: "Letters type on left to right, in time with speech." },
+  { id: "bounce", name: "Bounce", description: "Words drop in and settle with a bounce." },
+  { id: "slam", name: "Slam", description: "Big, fast, punchy — for hooks and key lines." },
+  { id: "fade", name: "Fade", description: "A quiet cross-fade. Ideal for interviews and long-form." },
+];
+
+export const captionSizes: readonly { id: CaptionSizeId; name: string; scale: number }[] = [
+  { id: "s", name: "Small", scale: 0.7 },
+  { id: "m", name: "Medium", scale: 1 },
+  { id: "l", name: "Large", scale: 1.3 },
+  { id: "xl", name: "Extra large", scale: 1.65 },
+];
+
+export const captionPositions: readonly { id: CaptionPositionId; name: string }[] = [
+  { id: "top", name: "Top" },
+  { id: "middle", name: "Middle" },
+  { id: "bottom", name: "Bottom" },
+];
+
+export const wordsPerLine: readonly { id: WordsPerLineId; name: string; hint: string }[] = [
+  { id: "one", name: "One word", hint: "Maximum punch" },
+  { id: "few", name: "2–3 words", hint: "The short-form standard" },
+  { id: "sentence", name: "Full line", hint: "Best for long-form" },
+];
+
+export const captionTextColors = ["#FFFFFF", "#F3F0E8", "#FFE14D", "#12110F"] as const;
+export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3"] as const;
+
+/** Sample line used by every caption preview. */
+export const sampleLine = "Nobody watches past the first three seconds unless something moves";

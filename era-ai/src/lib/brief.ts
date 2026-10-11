@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
+import { motionTypes } from "@/content/motion";
+import { palettes } from "@/content/palettes";
+import { creditRates } from "@/content/pricing";
+
+const ids = <T extends { id: string }>(list: readonly T[]) =>
+  list.map((x) => x.id) as [T["id"], ...T["id"][]];
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex colour, e.g. #FF5A1F");
+
+export const briefSchema = z.object({
+  version: z.literal(1),
+  captions: z.object({
+    style: z.enum(ids(captionStyles)),
+    animation: z.enum(ids(captionAnimations)),
+    textColor: hex,
+    highlightColor: hex,
+    size: z.enum(ids(captionSizes)),
+    position: z.enum(ids(captionPositions)),
+    wordsPerLine: z.enum(ids(wordsPerLine)),
+  }),
+  motion: z.object({
+    type: z.enum(ids(motionTypes)),
+    elements: z.array(z.string().max(40)).max(12),
+  }),
+  palette: z.object({
+    id: z.enum([...ids(palettes), "custom"]),
+    colors: z.tuple([hex, hex, hex, hex]),
+  }),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export type Brief = z.infer<typeof briefSchema>;
+
+export const defaultBrief: Brief = {
+  version: 1,
+  captions: {
+    style: "punch",
+    animation: "pop",
+    textColor: "#FFFFFF",
+    highlightColor: "#FF5A1F",
+    size: "m",
+    position: "bottom",
+    wordsPerLine: "few",
+  },
+  motion: { type: "type1", elements: ["icon-pops", "stickers"] },
+  palette: { id: "ember", colors: ["#FF5A1F", "#FFC857", "#12110F", "#F3F0E8"] },
+};
+
+/** Keep only motion elements that belong to the chosen type. */
+export function normaliseBrief(brief: Brief): Brief {
+  const type = motionTypes.find((t) => t.id === brief.motion.type)!;
+  const allowed = new Set<string>(type.elements.map((e) => e.id));
+  return { ...brief, motion: { ...brief.motion, elements: brief.motion.elements.filter((e) => allowed.has(e)) } };
+}
+
+/** Estimated credits per finished minute for a brief (see creditRates). */
+export function creditsPerMinute(brief: Pick<Brief, "motion">): number {
+  return creditRates.captions + creditRates[brief.motion.type];
+}
+
+export const BRIEF_STORAGE_KEY = "era.brief.v1";

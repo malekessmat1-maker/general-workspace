@@ -1,0 +1,179 @@
+"use client";
+
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CaptionAnimationId,
+  type CaptionPositionId,
+  type CaptionSizeId,
+  type CaptionStyleId,
+  type WordsPerLineId,
+  captionSizes,
+  sampleLine,
+} from "@/content/captions";
+import { useInViewport, usePrefersReducedMotion } from "@/hooks/useMedia";
+import { cn } from "@/lib/cn";
+
+export type CaptionLook = {
+  style: CaptionStyleId;
+  animation: CaptionAnimationId;
+  textColor: string;
+  highlightColor: string;
+  size: CaptionSizeId;
+  position: CaptionPositionId;
+  wordsPerLine: WordsPerLineId;
+};
+
+const TICK_MS = 380;
+const HOLD_TICKS = 3;
+const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6 };
+
+/** Base font size per style, in container-query width units. */
+const baseSize: Record<CaptionStyleId, number> = { punch: 8, clean: 5.2, boxed: 5.6, outline: 8, editorial: 7, mono: 4.6 };
+
+const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string; perWord: boolean }> = {
+  pop: { name: "cap-pop", ms: 380, ease: "var(--ease-snap)", perWord: true },
+  rise: { name: "cap-rise", ms: 460, ease: "var(--ease-out-expo)", perWord: true },
+  karaoke: { name: "cap-fade", ms: 180, ease: "ease-out", perWord: false },
+  typewriter: { name: "cap-type", ms: 300, ease: "steps(6, end)", perWord: true },
+  bounce: { name: "cap-bounce", ms: 520, ease: "ease-out", perWord: true },
+  slam: { name: "cap-slam", ms: 260, ease: "var(--ease-out-expo)", perWord: true },
+  fade: { name: "cap-fade", ms: 520, ease: "ease-out", perWord: false },
+};
+
+function chunk(words: string[], size: number): string[][] {
+  const out: string[][] = [];
+  for (let i = 0; i < words.length; i += size) out.push(words.slice(i, i + size));
+  return out;
+}
+
+function wordStyle(look: CaptionLook, active: boolean): CSSProperties {
+  const { style, textColor, highlightColor } = look;
+  const color = active ? highlightColor : textColor;
+  switch (style) {
+    case "punch":
+      return {
+        color,
+        WebkitTextStroke: "0.09em #000",
+        paintOrder: "stroke fill",
+        textShadow: "0 0.08em 0 rgba(0,0,0,0.85)",
+      };
+    case "clean":
+      return { color: active ? highlightColor : textColor, textShadow: "0 0.04em 0.3em rgba(0,0,0,0.65)" };
+    case "boxed":
+      return {
+        color: active ? readableOn(highlightColor) : textColor,
+        background: active ? highlightColor : "rgba(10,10,9,0.86)",
+        padding: "0.08em 0.28em",
+        borderRadius: "0.12em",
+        boxDecorationBreak: "clone",
+      };
+    case "outline":
+      return {
+        color: active ? highlightColor : "transparent",
+        WebkitTextStroke: `0.045em ${active ? highlightColor : textColor}`,
+      };
+    case "editorial":
+      return { color, textShadow: "0 0.03em 0.25em rgba(0,0,0,0.5)" };
+    case "mono":
+      return {
+        color: active ? readableOn(highlightColor) : textColor,
+        background: active ? highlightColor : "transparent",
+        padding: "0 0.18em",
+      };
+  }
+}
+
+/** Picks black or white text for a solid background colour. */
+export function readableOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? "#0d0d0b" : "#ffffff";
+}
+
+const styleClass: Record<CaptionStyleId, string> = {
+  punch: "font-display font-extrabold uppercase leading-[0.95] tracking-[-0.02em] [font-variation-settings:'wdth'_75]",
+  clean: "font-sans font-semibold leading-[1.2] tracking-[-0.01em]",
+  boxed: "font-sans font-bold leading-[1.45] tracking-[-0.01em]",
+  outline: "font-display font-extrabold uppercase leading-[0.95] tracking-[-0.01em] [font-variation-settings:'wdth'_80]",
+  editorial: "font-serif italic leading-[1.05]",
+  mono: "font-mono font-medium leading-[1.4]",
+};
+
+/**
+ * Live caption mock-up. Plays the sample line in chunks, highlighting the
+ * "spoken" word, using the chosen style, animation, colour, size and position.
+ * Pauses offscreen and renders a static frame under reduced motion.
+ */
+export function CaptionPreview({ look, text = sampleLine, className }: { look: CaptionLook; text?: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInViewport(ref);
+  const reduced = usePrefersReducedMotion();
+  const [tick, setTick] = useState(0);
+
+  const chunks = useMemo(() => chunk(text.split(" "), chunkSizes[look.wordsPerLine]), [text, look.wordsPerLine]);
+  const totalTicks = useMemo(() => chunks.reduce((n, c) => n + c.length + HOLD_TICKS, 0), [chunks]);
+
+  const playing = inView && !reduced;
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => setTick((t) => (t + 1) % totalTicks), TICK_MS);
+    return () => window.clearInterval(id);
+  }, [playing, totalTicks]);
+
+  // Locate the current chunk and spoken word for this tick.
+  let t = tick % totalTicks;
+  let chunkIndex = 0;
+  while (chunkIndex < chunks.length && t >= chunks[chunkIndex].length + HOLD_TICKS) {
+    t -= chunks[chunkIndex].length + HOLD_TICKS;
+    chunkIndex++;
+  }
+  const words = chunks[Math.min(chunkIndex, chunks.length - 1)];
+  const activeWord = reduced ? 0 : Math.min(t, words.length - 1);
+  const anim = entry[look.animation];
+  const scale = captionSizes.find((s) => s.id === look.size)?.scale ?? 1;
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-0 flex px-[7%] [container-type:inline-size]",
+        look.position === "top" && "items-start pt-[14%]",
+        look.position === "middle" && "items-center",
+        look.position === "bottom" && "items-end pb-[16%]",
+        className,
+      )}
+    >
+      <p
+        key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
+        className={cn("w-full text-center", styleClass[look.style])}
+        style={{
+          fontSize: `${baseSize[look.style] * scale}cqw`,
+          animation: anim.perWord ? undefined : `${anim.name} ${anim.ms}ms ${anim.ease} both`,
+        }}
+      >
+        {words.map((word, i) => (
+          <span key={i}>
+            <span
+              className="inline-block whitespace-nowrap"
+              style={{
+                ...wordStyle(look, i === activeWord && look.animation !== "fade"),
+                animation: anim.perWord ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
+                transition: "color 120ms ease, background-color 120ms ease",
+              }}
+            >
+              {word}
+            </span>
+            {i < words.length - 1 && " "}
+          </span>
+        ))}
+        {look.style === "mono" && (
+          <span className="ml-[0.1em] inline-block w-[0.55em] animate-[mo-blink_1s_steps(1)_infinite]" style={{ background: look.textColor, height: "1em", verticalAlign: "-0.12em" }} />
+        )}
+      </p>
+    </div>
+  );
+}

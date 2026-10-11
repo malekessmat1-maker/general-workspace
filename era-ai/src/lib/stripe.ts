@@ -1,0 +1,72 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+/**
+ * Minimal Stripe client over the REST API (no SDK needed for the two calls we
+ * make). Docs: https://docs.stripe.com/api/checkout/sessions/create
+ */
+export function stripeConfigured(): boolean {
+  return Boolean(process.env.STRIPE_SECRET_KEY);
+}
+
+function encodeForm(data: Record<string, string | number | boolean>): string {
+  return Object.entries(data)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join("&");
+}
+
+export async function createCheckoutSession(params: {
+  productId: string;
+  productName: string;
+  description: string;
+  amountCents: number;
+  credits: number;
+  origin: string;
+}): Promise<{ url: string; id: string }> {
+  const body = encodeForm({
+    mode: "payment",
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": params.amountCents,
+    "line_items[0][price_data][product_data][name]": params.productName,
+    "line_items[0][price_data][product_data][description]": params.description,
+    customer_creation: "always",
+    billing_address_collection: "auto",
+    allow_promotion_codes: true,
+    "metadata[product_id]": params.productId,
+    "metadata[credits]": params.credits,
+    "payment_intent_data[metadata][product_id]": params.productId,
+    success_url: `${params.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/pricing?checkout=cancelled`,
+  });
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Stripe-Version": "2024-06-20",
+    },
+    body,
+  });
+  const json = (await res.json()) as { url?: string; id?: string; error?: { message?: string } };
+  if (!res.ok || !json.url || !json.id) throw new Error(json.error?.message ?? `Stripe error ${res.status}`);
+  return { url: json.url, id: json.id };
+}
+
+/**
+ * Verifies a Stripe webhook signature (scheme documented at
+ * https://docs.stripe.com/webhooks#verify-manually) with a 5-minute tolerance.
+ */
+export function verifyStripeSignature(payload: string, header: string | null, secret: string): boolean {
+  if (!header) return false;
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
+  const timestamp = Number(parts.t);
+  const signatures = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
+  if (!timestamp || signatures.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex"));
+  return signatures.some((sig) => {
+    const given = Buffer.from(sig);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+}

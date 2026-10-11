@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Era AI design tokens
+   Light = "Paper" (editorial off-white), Dark = "Grade" (colour-suite black).
+   Every colour in the UI resolves to one of these variables. See DESIGN_SYSTEM.md.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --bg: #f3f0e8;
+  --surface: #eae6db;
+  --raised: #fbfaf6;
+  --ink: #12110f;
+  --ink-2: #3a3731;
+  --muted: #5e5a52;
+  --line: rgb(18 17 15 / 0.12);
+  --line-strong: rgb(18 17 15 / 0.24);
+  --accent: #ff5a1f;
+  --accent-ink: #b8340a; /* accent used as text on paper — AA at body size */
+  --on-accent: #12110f;
+  --track-footage: #2f8f89;
+  --track-caption: #ff5a1f;
+  --track-motion: #6a5cf5;
+  --screen: #0d0d0b; /* monitors are always dark, like a real viewer */
+  --screen-ink: #f3f0e8;
+  --focus: #6a5cf5;
+  --success: #1f7a4d;
+  --danger: #b42318;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0d0b;
+  --surface: #161613;
+  --raised: #1e1d19;
+  --ink: #f3f0e8;
+  --ink-2: #d6d1c5;
+  --muted: #a39e92;
+  --line: rgb(243 240 232 / 0.1);
+  --line-strong: rgb(243 240 232 / 0.22);
+  --accent: #ff5a1f;
+  --accent-ink: #ff7a4a;
+  --on-accent: #12110f;
+  --screen: #050504;
+  --focus: #a59cff;
+  --success: #4ccb8a;
+  --danger: #ff8a7a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-screen: var(--screen);
+  --color-screen-ink: var(--screen-ink);
+  --color-track-footage: var(--track-footage);
+  --color-track-caption: var(--track-caption);
+  --color-track-motion: var(--track-motion);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Fluid type scale */
+  .t-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(3rem, 1.2rem + 7.4vw, 8.75rem);
+    line-height: 0.9;
+    letter-spacing: -0.038em;
+    font-variation-settings: "opsz" 96, "wdth" 88;
+  }
+  .t-h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2.5rem, 1.4rem + 4.6vw, 5.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    font-variation-settings: "opsz" 96, "wdth" 88;
+  }
+  .t-h2 {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: clamp(2rem, 1.3rem + 2.8vw, 3.75rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+    font-variation-settings: "opsz" 72;
+  }
+  .t-h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .t-lead {
+    font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.3125rem);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .t-label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .container-era {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  }
+  .section-y {
+    padding-block: clamp(4.5rem, 2.5rem + 8vw, 9rem);
+  }
+
+  /* Hairline frame used across the site in place of heavy cards */
+  .frame {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  /* Abstract "footage" plates used inside monitors (no stock imagery). */
+  .plate-dusk {
+    background:
+      radial-gradient(120% 80% at 80% 110%, #ff5a1f 0%, transparent 55%),
+      radial-gradient(90% 70% at 10% 0%, #3b2e8f 0%, transparent 60%),
+      linear-gradient(160deg, #1a1530 0%, #0d0d0b 100%);
+  }
+  .plate-studio {
+    background:
+      radial-gradient(70% 60% at 50% 40%, #3a3a36 0%, transparent 70%),
+      linear-gradient(180deg, #1c1c19 0%, #0b0b0a 100%);
+  }
+  .plate-coast {
+    background:
+      radial-gradient(100% 60% at 50% 100%, #1f6f6a 0%, transparent 60%),
+      linear-gradient(180deg, #e9b98a 0%, #6b4a63 45%, #14202a 100%);
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Preview animations (caption + motion examples). CSS-only so dozens of
+   previews can loop cheaply. All are disabled under reduced motion.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@keyframes cap-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes cap-rise {
+  0% { transform: translateY(60%); opacity: 0; filter: blur(4px); }
+  100% { transform: translateY(0); opacity: 1; filter: blur(0); }
+}
+@keyframes cap-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes cap-bounce {
+  0% { transform: translateY(-90%); opacity: 0; }
+  55% { transform: translateY(12%); opacity: 1; }
+  75% { transform: translateY(-5%); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes cap-slam {
+  0% { transform: scale(2.4); opacity: 0; letter-spacing: 0.2em; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes cap-type {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+
+/* Motion element examples */
+@keyframes mo-pop {
+  0%, 12% { transform: scale(0) rotate(-12deg); opacity: 0; }
+  22% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  30%, 78% { transform: scale(1) rotate(0); opacity: 1; }
+  88%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes mo-draw {
+  0%, 10% { stroke-dashoffset: 120; }
+  45%, 80% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes mo-slide-in {
+  0%, 10% { transform: translateX(-110%); }
+  28%, 78% { transform: translateX(0); }
+  92%, 100% { transform: translateX(-110%); }
+}
+@keyframes mo-grow {
+  0%, 10% { transform: scaleY(0.05); }
+  45%, 80% { transform: scaleY(1); }
+  100% { transform: scaleY(0.05); }
+}
+@keyframes mo-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes mo-wipe {
+  0% { clip-path: circle(0% at 50% 50%); }
+  45%, 70% { clip-path: circle(75% at 50% 50%); }
+  100% { clip-path: circle(0% at 50% 50%); }
+}
+@keyframes mo-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--dx, 8px), var(--dy, -6px), 0); }
+}
+@keyframes mo-track {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(18%, -10%); }
+  50% { transform: translate(30%, 8%); }
+  75% { transform: translate(8%, 14%); }
+}
+@keyframes mo-count {
+  0% { --n: 0; }
+  60%, 100% { --n: 98; }
+}
+@keyframes mo-blink {
+  50% { opacity: 0; }
+}
+@keyframes playhead {
+  from { left: 0%; }
+  to { left: 100%; }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@property --n {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    /* Previews are authored so their un-animated base state is the finished
+       frame, so removing animation never hides content. */
+    animation: none !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
