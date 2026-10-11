@@ -3,7 +3,6 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
 import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
-import { Monitor } from "@/components/previews/Monitor";
 import { MotionPreview } from "@/components/previews/MotionPreview";
 import { ChoiceGroup, MultiChoiceGroup } from "@/components/ui/Choice";
 import { ColorField } from "@/components/ui/ColorField";
@@ -22,7 +21,8 @@ import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import type { Brief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
-import { clipFor } from "@/content/stock";
+import { animationScenes, captionScenes } from "@/content/stock";
+import { SceneMonitor } from "@/components/previews/SceneMonitor";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
 
@@ -52,14 +52,14 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.style}
         onChange={(style) => set({ ...brief, captions: { ...c, style } })}
-        options={captionStyles.map((s, i) => ({
+        options={captionStyles.map((s) => ({
           id: s.id,
           label: s.name,
           hint: s.bestFor,
           media: (
-            <Monitor ratio="1/1" video={clipFor(i)} videoPaused={c.style !== s.id} className="rounded-none">
+            <SceneMonitor ratio="1/1" scene={captionScenes[s.id]} paused={c.style !== s.id} className="rounded-none">
               <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} />
-            </Monitor>
+            </SceneMonitor>
           ),
         }))}
       />
@@ -85,9 +85,9 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
           label: a.name,
           hint: a.description,
           media: (
-            <Monitor ratio="1/1" video={clipFor(i + 2)} videoPaused={c.animation !== a.id} className="rounded-none">
+            <SceneMonitor ratio="1/1" scene={animationScenes[i % animationScenes.length]} paused={c.animation !== a.id} className="rounded-none">
               <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} />
-            </Monitor>
+            </SceneMonitor>
           ),
         }))}
       />

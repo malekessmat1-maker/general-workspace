@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
-import { Monitor } from "@/components/previews/Monitor";
+import { SceneMonitor } from "@/components/previews/SceneMonitor";
 import { ButtonLink } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionStyles } from "@/content/captions";
 import { cn } from "@/lib/cn";
-import { clipFor } from "@/content/stock";
+import { captionScenes } from "@/content/stock";
 
 const highlightFor: Partial<Record<CaptionStyleId, string>> = {
   highlight: "#7C3AED",
@@ -45,7 +45,7 @@ export function CaptionShowcase() {
           <fieldset className="order-2 lg:order-1 lg:col-span-7">
             <legend className="t-label mb-4 text-muted">Caption look</legend>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {captionStyles.map((s, i) => {
+              {captionStyles.map((s) => {
                 const active = s.id === style;
                 return (
                   <label
@@ -56,9 +56,9 @@ export function CaptionShowcase() {
                     )}
                   >
                     <input type="radio" name="showcase-style" checked={active} onChange={() => setStyle(s.id)} className="sr-only" />
-                    <Monitor ratio="4/5" video={clipFor(i)} videoPaused={!active} className="rounded-none">
+                    <SceneMonitor ratio="4/5" scene={captionScenes[s.id]} paused={!active} className="rounded-none">
                       <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "s", "bottom")} />
-                    </Monitor>
+                    </SceneMonitor>
                     <span className="block px-3 py-2.5">
                       <span className="block text-sm font-medium">{s.name}</span>
                       <span className="block truncate text-xs text-muted">{s.bestFor}</span>
@@ -72,9 +72,9 @@ export function CaptionShowcase() {
           <div className="order-1 lg:order-2 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <div className="mx-auto max-w-[340px]">
-                <Monitor video={clipFor(captionStyles.findIndex((x) => x.id === style))} ratio="9/16" label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name}`} className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]">
+                <SceneMonitor key={style} scene={captionScenes[style]} ratio="9/16" label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name}`} className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]">
                   <CaptionPreview look={lookFor(style, animation, "m", "bottom")} />
-                </Monitor>
+                </SceneMonitor>
               </div>
               <p className="mx-auto mt-6 max-w-md text-[1.0625rem] leading-relaxed text-ink-2" aria-live="polite">
                 <strong className="font-semibold text-ink">{current.name}.</strong> {current.description}

@@ -4,14 +4,14 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { CaptionPreview } from "@/components/previews/CaptionPreview";
-import { Monitor } from "@/components/previews/Monitor";
 import { MotionPreview } from "@/components/previews/MotionPreview";
 import { Button } from "@/components/ui/Button";
 import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
-import { clipFor } from "@/content/stock";
+import { captionScenes } from "@/content/stock";
+import { SceneMonitor } from "@/components/previews/SceneMonitor";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
@@ -169,9 +169,9 @@ export function StyleLab() {
           <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
             <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
             {step < 3 ? (
-              <Monitor video={clipFor(1)} ratio="9/16" label="Your captions">
+              <SceneMonitor key={brief.captions.style} scene={captionScenes[brief.captions.style]} ratio="9/16" label="Your captions">
                 <CaptionPreview look={brief.captions} />
-              </Monitor>
+              </SceneMonitor>
             ) : (
               <MotionPreview element={previewElement} ratio="9/16" colors={brief.palette.colors}>
                 <CaptionPreview look={brief.captions} />
