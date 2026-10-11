@@ -1,4 +1,6 @@
-export type CaptionStyleId = "punch" | "clean" | "boxed" | "outline" | "editorial" | "mono";
+export type CaptionStyleId =
+  | "punch" | "clean" | "boxed" | "outline" | "editorial" | "mono"
+  | "highlight" | "marker" | "gradient" | "glow" | "stacked" | "sticker" | "glass" | "cinema" | "duo";
 export type CaptionAnimationId = "pop" | "rise" | "karaoke" | "typewriter" | "bounce" | "slam" | "fade";
 export type CaptionSizeId = "s" | "m" | "l" | "xl";
 export type CaptionPositionId = "top" | "middle" | "bottom";
@@ -11,6 +13,15 @@ export const captionStyles: readonly { id: CaptionStyleId; name: string; bestFor
   { id: "outline", name: "Outline", bestFor: "Music, sport, hype", description: "Hollow stroked letters that fill in as each word is spoken." },
   { id: "editorial", name: "Editorial", bestFor: "Podcasts, brands", description: "A serif italic paired with a grotesk. Calm, considered, premium." },
   { id: "mono", name: "Mono", bestFor: "Tech, tutorials", description: "Monospaced type with a cursor. Built for screen recordings and product demos." },
+  { id: "highlight", name: "Highlight Box", bestFor: "Creators, coaching", description: "Bold white words; a coloured box jumps to each word as it’s spoken. The most-watched short-form style." },
+  { id: "marker", name: "Marker", bestFor: "Education, explainers", description: "A highlighter swipe sits under the spoken word, like a student marking the key point." },
+  { id: "gradient", name: "Gradient", bestFor: "Lifestyle, beauty, brands", description: "Rounded heavy type filled with a soft brand gradient. Modern and friendly." },
+  { id: "glow", name: "Neon Glow", bestFor: "Gaming, music, nightlife", description: "Clean type with a soft neon glow that blooms on the active word." },
+  { id: "stacked", name: "Stacked", bestFor: "Hooks, quotes, ads", description: "Words stack line by line and the key word goes big — magazine-cover energy." },
+  { id: "sticker", name: "Sticker", bestFor: "Fun, food, UGC ads", description: "Each word is a die-cut sticker with a hard offset shadow, slightly tilted." },
+  { id: "glass", name: "Glass Pill", bestFor: "Premium, tech, interviews", description: "A frosted pill behind refined sentence-case text. Quiet, premium, Apple-like." },
+  { id: "cinema", name: "Cinema", bestFor: "Films, documentaries, travel", description: "Classic film subtitles: soft yellow, two lines, a gentle shadow. Feels like a movie." },
+  { id: "duo", name: "Duo Tone", bestFor: "Podcasts, debates, shorts", description: "Heavy italic words alternating between two brand colours, so every line has rhythm." },
 ];
 
 export const captionAnimations: readonly { id: CaptionAnimationId; name: string; description: string }[] = [

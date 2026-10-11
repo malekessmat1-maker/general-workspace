@@ -52,9 +52,25 @@ export function Subject({ className, style }: { className?: string; style?: CSSP
       style={style}
       preserveAspectRatio="xMidYMax meet"
     >
-      <circle cx="100" cy="70" r="38" fill="#1b1916" />
-      <path d="M18 220c4-62 40-96 82-96s78 34 82 96z" fill="#1b1916" />
-      <path d="M70 52c10-14 46-16 60 4" stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* Stylised podcast host: sweater, neck, face with soft shading, hair, glasses, boom mic. */}
+      <path d="M14 220c4-50 34-82 86-86 52 4 82 36 86 86z" fill="#2b2f3a" />
+      <path d="M14 220c4-50 34-82 86-86" stroke="#f3c79c" strokeOpacity=".35" strokeWidth="3" fill="none" />
+      <path d="M72 140c8 10 48 10 56 0l-4-18H76z" fill="#b98468" />
+      <path d="M84 132h32v-14H84z" fill="#c99272" />
+      <ellipse cx="66" cy="84" rx="6" ry="10" fill="#c99272" />
+      <ellipse cx="134" cy="84" rx="6" ry="10" fill="#c99272" />
+      <ellipse cx="100" cy="80" rx="34" ry="42" fill="#dcae8f" />
+      <path d="M100 38c19 0 34 19 34 42s-15 42-34 42c10-10 16-26 16-42s-6-32-16-42z" fill="#000" opacity=".1" />
+      <path d="M64 74c-4-30 14-46 38-46 26 0 40 18 34 46-6-14-20-22-38-22-14 0-26 8-34 22z" fill="#2a1d16" />
+      <g stroke="#1b1916" strokeWidth="2.6" fill="none">
+        <rect x="74" y="74" width="21" height="15" rx="6" />
+        <rect x="105" y="74" width="21" height="15" rx="6" />
+        <path d="M95 80h10" />
+      </g>
+      <path d="M92 106c5 3 11 3 16 0" stroke="#9c6450" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M200 60L150 104" stroke="#1b1916" strokeWidth="4" />
+      <rect x="128" y="96" width="18" height="34" rx="9" fill="#18181b" transform="rotate(-38 137 113)" />
+      <path d="M131 103l10 13M128 108l10 13" stroke="#3f3f46" strokeWidth="1.4" transform="rotate(-38 137 113) translate(2 -2)" />
     </svg>
   );
 }

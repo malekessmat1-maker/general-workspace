@@ -28,7 +28,10 @@ const HOLD_TICKS = 3;
 const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6 };
 
 /** Base font size per style, in container-query width units. */
-const baseSize: Record<CaptionStyleId, number> = { punch: 10.5, clean: 7, boxed: 7.2, outline: 10.5, editorial: 9.5, mono: 6 };
+const baseSize: Record<CaptionStyleId, number> = {
+  punch: 10.5, clean: 7, boxed: 7.2, outline: 10.5, editorial: 9.5, mono: 6,
+  highlight: 9.5, marker: 8, gradient: 10, glow: 8.5, stacked: 9, sticker: 8, glass: 5.6, cinema: 6.4, duo: 9.5,
+};
 
 const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string; perWord: boolean }> = {
   pop: { name: "cap-pop", ms: 380, ease: "var(--ease-snap)", perWord: true },
@@ -46,7 +49,7 @@ function chunk(words: string[], size: number): string[][] {
   return out;
 }
 
-function wordStyle(look: CaptionLook, active: boolean): CSSProperties {
+function wordStyle(look: CaptionLook, active: boolean, index = 0): CSSProperties {
   const { style, textColor, highlightColor } = look;
   const color = active ? highlightColor : textColor;
   switch (style) {
@@ -74,6 +77,70 @@ function wordStyle(look: CaptionLook, active: boolean): CSSProperties {
       };
     case "editorial":
       return { color, textShadow: "0 0.03em 0.25em rgba(0,0,0,0.5)" };
+    case "highlight":
+      return {
+        color: active ? readableOn(highlightColor) : textColor,
+        background: active ? highlightColor : "transparent",
+        padding: "0 0.16em",
+        borderRadius: "0.14em",
+        WebkitTextStroke: active ? "0" : "0.07em #000",
+        paintOrder: "stroke fill",
+        textShadow: active ? "none" : "0 0.06em 0 rgba(0,0,0,0.6)",
+        transition: "background-color 90ms ease, color 90ms ease",
+      };
+    case "marker":
+      return {
+        color: textColor,
+        backgroundImage: `linear-gradient(transparent 58%, ${active ? highlightColor : "transparent"} 58%, ${active ? highlightColor : "transparent"} 92%, transparent 92%)`,
+        textShadow: "0 0.04em 0.25em rgba(0,0,0,0.55)",
+      };
+    case "gradient":
+      return {
+        backgroundImage: `linear-gradient(100deg, ${textColor}, ${highlightColor})`,
+        WebkitBackgroundClip: "text",
+        backgroundClip: "text",
+        color: "transparent",
+        filter: `drop-shadow(0 0.06em 0 rgba(0,0,0,${active ? 0.55 : 0.35}))`,
+        transform: active ? "scale(1.08)" : undefined,
+      };
+    case "glow":
+      return {
+        color: active ? "#fff" : textColor,
+        textShadow: active
+          ? `0 0 0.08em #fff, 0 0 0.3em ${highlightColor}, 0 0 0.7em ${highlightColor}, 0 0 1.2em ${highlightColor}`
+          : `0 0 0.25em ${highlightColor}55`,
+      };
+    case "stacked":
+      return {
+        display: "block",
+        color: active ? highlightColor : textColor,
+        fontSize: active ? "1.55em" : "0.8em",
+        lineHeight: 0.92,
+        textShadow: "0 0.05em 0 rgba(0,0,0,0.7)",
+        transition: "font-size 160ms var(--ease-out-expo), color 120ms ease",
+      };
+    case "sticker":
+      return {
+        color: active ? readableOn(highlightColor) : "#111",
+        background: active ? highlightColor : "#fff",
+        padding: "0.04em 0.24em",
+        margin: "0.06em",
+        borderRadius: "0.18em",
+        boxShadow: "0.08em 0.1em 0 #111",
+        border: "0.05em solid #111",
+      };
+    case "cinema":
+      return { color: active ? "#FFE680" : "#FFD84D", textShadow: "0 0.06em 0.12em rgba(0,0,0,0.9), 0 0 0.4em rgba(0,0,0,0.5)" };
+    case "duo":
+      return {
+        color: index % 2 ? highlightColor : textColor,
+        WebkitTextStroke: "0.06em #000",
+        paintOrder: "stroke fill",
+        transform: active ? "scale(1.12) rotate(-2deg)" : undefined,
+        textShadow: "0 0.07em 0 rgba(0,0,0,0.7)",
+      };
+    case "glass":
+      return { color: active ? highlightColor : textColor };
     case "mono":
       return {
         color: active ? readableOn(highlightColor) : textColor,
@@ -94,6 +161,15 @@ export function readableOn(hex: string): string {
 }
 
 const styleClass: Record<CaptionStyleId, string> = {
+  cinema: "font-sans font-medium leading-[1.25]",
+  duo: "font-display font-extrabold italic uppercase leading-[1.05] tracking-[-0.02em] [font-variation-settings:'wdth'_82]",
+  highlight: "font-display font-extrabold uppercase leading-[1.15] tracking-[-0.01em] [font-variation-settings:'wdth'_80]",
+  marker: "font-sans font-extrabold leading-[1.25] tracking-[-0.02em]",
+  gradient: "font-display font-extrabold leading-[1.05] tracking-[-0.03em]",
+  glow: "font-sans font-semibold uppercase leading-[1.2] tracking-[0.02em]",
+  stacked: "font-display font-extrabold uppercase tracking-[-0.04em] [font-variation-settings:'wdth'_78]",
+  sticker: "font-display font-bold leading-[1.5] tracking-[-0.01em]",
+  glass: "inline-block w-auto! max-w-full rounded-full border border-white/25 bg-black/35 px-[0.9em] py-[0.45em] font-sans font-medium leading-snug backdrop-blur-md",
   punch: "font-display font-extrabold uppercase leading-[0.95] tracking-[-0.02em] [font-variation-settings:'wdth'_75]",
   clean: "font-sans font-semibold leading-[1.2] tracking-[-0.01em]",
   boxed: "font-sans font-bold leading-[1.45] tracking-[-0.01em]",
@@ -140,7 +216,7 @@ export function CaptionPreview({ look, text = sampleLine, className }: { look: C
       ref={ref}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 flex px-[7%] [container-type:inline-size]",
+        "pointer-events-none absolute inset-0 flex justify-center px-[7%] [container-type:inline-size]",
         look.position === "top" && "items-start pt-[14%]",
         look.position === "middle" && "items-center",
         look.position === "bottom" && "items-end pb-[16%]",
@@ -160,10 +236,11 @@ export function CaptionPreview({ look, text = sampleLine, className }: { look: C
             <span
               className="inline-block whitespace-nowrap"
               style={{
-                ...wordStyle(look, i === activeWord && look.animation !== "fade"),
+                ...wordStyle(look, i === activeWord && look.animation !== "fade", i),
                 animation: anim.perWord ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
                 marginInline: "0.09em",
-                transition: "color 120ms ease, background-color 120ms ease",
+                transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease",
+                ...(look.style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),
               }}
             >
               {word}
