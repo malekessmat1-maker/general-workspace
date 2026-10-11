@@ -12,6 +12,7 @@ const legalNav = [
   { href: "/legal/terms", label: "Terms of service" },
   { href: "/legal/privacy", label: "Privacy policy" },
   { href: "/legal/refunds", label: "Refunds & credits" },
+  { href: "/legal/credits", label: "Photo credits" },
 ];
 
 export function LegalPage({ title, intro, children, current }: { title: string; intro: string; children: ReactNode; current: string }) {

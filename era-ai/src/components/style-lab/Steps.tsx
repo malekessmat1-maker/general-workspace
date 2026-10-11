@@ -22,6 +22,7 @@ import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import type { Brief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
+import { stockFor } from "@/content/stock";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
 
@@ -51,12 +52,12 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.style}
         onChange={(style) => set({ ...brief, captions: { ...c, style } })}
-        options={captionStyles.map((s) => ({
+        options={captionStyles.map((s, i) => ({
           id: s.id,
           label: s.name,
           hint: s.bestFor,
           media: (
-            <Monitor plate="dusk" ratio="1/1" className="rounded-none" subject={false}>
+            <Monitor ratio="1/1" photo={stockFor(i)} className="rounded-none">
               <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} />
             </Monitor>
           ),
@@ -79,12 +80,12 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.animation}
         onChange={(animation) => set({ ...brief, captions: { ...c, animation } })}
-        options={captionAnimations.map((a) => ({
+        options={captionAnimations.map((a, i) => ({
           id: a.id,
           label: a.name,
           hint: a.description,
           media: (
-            <Monitor plate="studio" ratio="1/1" className="rounded-none" subject={false}>
+            <Monitor ratio="1/1" photo={stockFor(i + 3)} className="rounded-none">
               <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} />
             </Monitor>
           ),

@@ -8,6 +8,7 @@ import { ChoiceGroup } from "@/components/ui/Choice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionStyles } from "@/content/captions";
 import { cn } from "@/lib/cn";
+import { stockFor } from "@/content/stock";
 
 const highlightFor: Partial<Record<CaptionStyleId, string>> = {
   highlight: "#7C3AED",
@@ -44,7 +45,7 @@ export function CaptionShowcase() {
           <fieldset className="order-2 lg:order-1 lg:col-span-7">
             <legend className="t-label mb-4 text-muted">Caption look</legend>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {captionStyles.map((s) => {
+              {captionStyles.map((s, i) => {
                 const active = s.id === style;
                 return (
                   <label
@@ -55,7 +56,7 @@ export function CaptionShowcase() {
                     )}
                   >
                     <input type="radio" name="showcase-style" checked={active} onChange={() => setStyle(s.id)} className="sr-only" />
-                    <Monitor plate={active ? "coast" : "studio"} ratio="4/5" subject className="rounded-none">
+                    <Monitor ratio="4/5" photo={stockFor(i)} className="rounded-none">
                       <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "s", "bottom")} />
                     </Monitor>
                     <span className="block px-3 py-2.5">
@@ -71,7 +72,7 @@ export function CaptionShowcase() {
           <div className="order-1 lg:order-2 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <div className="mx-auto max-w-[340px]">
-                <Monitor plate="coast" ratio="9/16" label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name}`} className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]">
+                <Monitor photo={stockFor(captionStyles.findIndex((x) => x.id === style))} ratio="9/16" label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name}`} className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]">
                   <CaptionPreview look={lookFor(style, animation, "m", "bottom")} />
                 </Monitor>
               </div>

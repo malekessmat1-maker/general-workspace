@@ -1,4 +1,6 @@
+import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
+import type { StockShot } from "@/content/stock";
 import { cn } from "@/lib/cn";
 
 type Plate = "dusk" | "studio" | "coast";
@@ -12,10 +14,13 @@ export function Monitor({
   ratio = "9/16",
   subject = true,
   label,
+  photo,
   className,
   style,
   children,
 }: {
+  /** Real stand-in footage (a stock still); replaces the plate and the drawn presenter. */
+  photo?: StockShot;
   plate?: Plate;
   ratio?: "9/16" | "16/9" | "4/5" | "1/1";
   subject?: boolean;
@@ -29,7 +34,14 @@ export function Monitor({
       className={cn("relative isolate overflow-hidden rounded-[var(--radius-md)] bg-screen text-screen-ink grain", `plate-${plate}`, className)}
       style={{ aspectRatio: ratio, ...style }}
     >
-      {subject && <Subject />}
+      {photo ? (
+        <>
+          <Image src={photo.src} alt="" fill sizes="(max-width: 768px) 50vw, 420px" className="-z-10 object-cover" style={{ objectPosition: photo.focus }} />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_30%,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
+        </>
+      ) : (
+        subject && <Subject />
+      )}
       {children}
       {label && (
         <span className="absolute left-3 top-3 z-10 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-white/75">
