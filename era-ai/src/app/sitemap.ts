@@ -1,0 +1,15 @@
+import type { MetadataRoute } from "next";
+import { site } from "@/content/site";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const routes: { path: string; priority: number }[] = [
+    { path: "/", priority: 1 },
+    { path: "/pricing", priority: 0.9 },
+    { path: "/style-lab", priority: 0.9 },
+    { path: "/upload", priority: 0.8 },
+    { path: "/legal/terms", priority: 0.3 },
+    { path: "/legal/privacy", priority: 0.3 },
+    { path: "/legal/refunds", priority: 0.3 },
+  ];
+  return routes.map((r) => ({ url: `${site.url}${r.path}`, changeFrequency: "monthly", priority: r.priority }));
+}
