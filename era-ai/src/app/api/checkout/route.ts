@@ -4,6 +4,7 @@ import { creditPacks, findProduct, priority } from "@/content/pricing";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createCheckoutSession, stripeConfigured } from "@/lib/stripe";
 import { site } from "@/content/site";
+import { currentUser } from "@/lib/supabase/server";
 
 const bodySchema = z.object({ product: z.string().max(32) });
 
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   const product = findProduct(parsed.data.product);
   if (!product) return jsonError(400, "Unknown product.");
 
+  const user = await currentUser();
+  if (!user) return jsonError(401, "Log in or create a free account to buy credits.", { code: "auth_required" });
+
   if (!stripeConfigured()) {
     return jsonError(503, "Online checkout isn't connected yet. Please email us to buy credits.", {
       code: "payments_unconfigured",
@@ -40,6 +44,8 @@ export async function POST(req: Request) {
       amountCents: product.priceCents,
       credits: pack?.credits ?? 0,
       origin,
+      userId: user.id,
+      email: user.email ?? null,
     });
     return NextResponse.json({ url: session.url });
   } catch (err) {

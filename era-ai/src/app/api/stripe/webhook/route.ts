@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { findProduct } from "@/content/pricing";
 import { notifyOps } from "@/lib/notify";
-import { getStorage } from "@/lib/storage";
 import { verifyStripeSignature } from "@/lib/stripe";
+import { serverRpc } from "@/lib/supabase/server";
 
 type CheckoutSession = {
   id: string;
@@ -11,6 +11,7 @@ type CheckoutSession = {
   payment_status: string;
   customer_details?: { email?: string | null; name?: string | null } | null;
   metadata?: Record<string, string> | null;
+  client_reference_id?: string | null;
 };
 
 /**
@@ -45,12 +46,22 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  const storage = getStorage();
-  if (storage) {
+  const userId = session.client_reference_id ?? session.metadata?.user_id ?? null;
+  if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
     try {
-      await storage.putRecord(`orders/${session.id}.json`, order);
-    } catch {
-      // Stripe retries deliveries; an existing record means we already stored it.
+      // Idempotent: Stripe retries deliveries; the database ignores a session it has already seen.
+      await serverRpc("server_record_purchase", {
+        p_session_id: session.id,
+        p_user_id: userId,
+        p_product_id: productId,
+        p_credits: order.credits,
+        p_amount_total: session.amount_total,
+        p_currency: session.currency,
+        p_email: order.email,
+      });
+    } catch (err) {
+      console.error("[webhook] could not record purchase:", (err as Error).message);
+      return NextResponse.json({ error: "Could not record purchase" }, { status: 500 });
     }
   }
   await notifyOps(`New order: ${order.productName}`, JSON.stringify(order, null, 2), session.id);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { MAX_UPLOAD_BYTES, resolveVideoType, safeFileName } from "@/lib/storage/config";
+import { currentUser } from "@/lib/supabase/server";
 
 const bodySchema = z.object({
   fileName: z.string().min(1).max(255),
@@ -11,16 +12,20 @@ const bodySchema = z.object({
   size: z.number().int().positive(),
 });
 
-/** Issues an upload target (presigned S3 URL or signed local URL) for one file. */
+/**
+ * Starts an upload for one file. Every key is namespaced by the uploader's
+ * user id, so a project can only ever reference its owner's files.
+ */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return jsonError(403, "Cross-site request blocked.");
   const limited = limit(req, "uploads", 30);
   if (limited) return limited;
 
+  const user = await currentUser();
+  if (!user) return jsonError(401, "Log in to upload footage.", { code: "auth_required" });
+
   const storage = getStorage();
-  if (!storage) {
-    return jsonError(503, "Uploads aren't connected in this environment yet.", { code: "storage_unconfigured" });
-  }
+  if (!storage) return jsonError(503, "Uploads aren't connected in this environment yet.", { code: "storage_unconfigured" });
 
   let parsed;
   try {
@@ -36,7 +41,8 @@ export async function POST(req: Request) {
   if (size > MAX_UPLOAD_BYTES) return jsonError(413, "That file is larger than the upload limit.");
 
   const day = new Date().toISOString().slice(0, 10);
-  const key = `uploads/${day}/${randomUUID()}/${safeFileName(fileName)}`;
+  const key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  if (storage.name === "blob") return NextResponse.json({ driver: "blob", key, contentType: type });
   const target = await storage.createUploadTarget({ key, contentType: type, size });
-  return NextResponse.json({ key, target });
+  return NextResponse.json({ driver: storage.name, key, target });
 }

@@ -22,6 +22,8 @@ export async function createCheckoutSession(params: {
   amountCents: number;
   credits: number;
   origin: string;
+  userId: string;
+  email: string | null;
 }): Promise<{ url: string; id: string }> {
   const body = encodeForm({
     mode: "payment",
@@ -33,6 +35,9 @@ export async function createCheckoutSession(params: {
     customer_creation: "always",
     billing_address_collection: "auto",
     allow_promotion_codes: true,
+    client_reference_id: params.userId,
+    ...(params.email ? { customer_email: params.email } : {}),
+    "metadata[user_id]": params.userId,
     "metadata[product_id]": params.productId,
     "metadata[credits]": params.credits,
     "payment_intent_data[metadata][product_id]": params.productId,

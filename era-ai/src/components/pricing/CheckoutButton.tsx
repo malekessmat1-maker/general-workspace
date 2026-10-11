@@ -32,7 +32,11 @@ export function CheckoutButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product }),
       });
-      const data = (await res.json()) as { url?: string; error?: string; contact?: string };
+      const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
+      if (data.code === "auth_required") {
+        window.location.assign(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
       if (res.ok && data.url) {
         window.location.assign(data.url);
         return;
