@@ -5,7 +5,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 export const metadata: Metadata = {
   title: "Style Test — build your caption and motion style",
   description:
-    "Choose your caption look, animation, colour and size, motion type and palette in five steps. Every option plays a live example. Your brief is attached to your upload automatically.",
+    "Choose your caption look, animation, colour and size, motion type, look and palette in six steps. Every option plays a live example. Your brief is attached to your upload automatically.",
   alternates: { canonical: "/style-lab" },
 };
 
@@ -18,7 +18,7 @@ export default function StyleLabPage() {
           <h1 className="t-h1 mt-5">Show us how it should look.</h1>
         </div>
         <p className="t-lead lg:col-span-5">
-          Five quick choices — captions, animation, colour, motion and palette. Every option plays live, and your answers become
+          Six quick choices — captions, animation, colour, motion, look and palette. Every option plays live, and your answers become
           the brief your editor works from.
         </p>
       </header>

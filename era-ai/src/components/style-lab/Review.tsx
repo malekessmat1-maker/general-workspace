@@ -6,6 +6,7 @@ import { ButtonLink, Button } from "@/components/ui/Button";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
 import { getMotionType } from "@/content/motion";
 import { palettes } from "@/content/palettes";
+import { getLook } from "@/content/looks";
 import { creditPacks } from "@/content/pricing";
 import { type Brief, creditsPerMinute } from "@/lib/brief";
 import { saveBrief } from "@/hooks/useStoredBrief";
@@ -49,6 +50,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
       ),
       step: 3,
     },
+    { label: "Look", value: getLook(brief.lookId)?.name ?? "Era’s choice", step: 4 },
     {
       label: "Palette",
       value: (
@@ -59,7 +61,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
           {brief.palette.id === "custom" ? "Custom" : nameOf(palettes, brief.palette.id)}
         </span>
       ),
-      step: 4,
+      step: 5,
     },
   ];
 

@@ -17,6 +17,8 @@ import {
   wordsPerLine,
 } from "@/content/captions";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
+import { LookScene } from "@/components/looks/LookScene";
+import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import type { Brief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
@@ -199,7 +201,28 @@ export function MotionStep({ brief, set }: StepProps) {
   );
 }
 
-/* ── 5. Palette ──────────────────────────────────────────────────────────── */
+/* ── 5. Look ─────────────────────────────────────────────────────────────── */
+export function LookStep({ brief, set }: StepProps) {
+  return (
+    <>
+      <StepIntro title="Pick a look" body="A look is the whole visual language of the motion — texture, type and pacing. Every one below is playing live." />
+      <ChoiceGroup
+        legend="Look"
+        legendHidden
+        variant="tile"
+        listClassName="grid-cols-1 sm:grid-cols-2"
+        value={brief.lookId ?? ""}
+        onChange={(lookId) => set({ ...brief, lookId: lookId || undefined } as Brief)}
+        options={[
+          ...looks.map((l) => ({ id: l.id as string, label: l.name, hint: l.vibe, media: <LookScene id={l.id} /> })),
+          { id: "", label: "Let Era choose", hint: "We’ll match a look to your content and palette." },
+        ]}
+      />
+    </>
+  );
+}
+
+/* ── 6. Palette ──────────────────────────────────────────────────────────── */
 export function PaletteStep({ brief, set }: StepProps) {
   const isCustom = brief.palette.id === "custom";
   const choose = (id: Brief["palette"]["id"]) => {

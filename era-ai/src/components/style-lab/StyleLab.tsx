@@ -11,7 +11,7 @@ import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/bri
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
-import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, MotionStep, PaletteStep } from "./Steps";
+import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
 const steps = [
@@ -19,6 +19,7 @@ const steps = [
   { id: "animation", label: "Animation", Component: CaptionAnimationStep },
   { id: "color", label: "Colour & size", Component: ColorSizeStep },
   { id: "motion", label: "Motion", Component: MotionStep },
+  { id: "look", label: "Look", Component: LookStep },
   { id: "palette", label: "Palette", Component: PaletteStep },
   { id: "review", label: "Your brief", Component: null },
 ] as const;

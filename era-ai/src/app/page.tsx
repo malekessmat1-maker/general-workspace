@@ -2,6 +2,7 @@ import { CaptionShowcase } from "@/components/home/CaptionShowcase";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
 import { Hero } from "@/components/home/Hero";
+import { LooksGallery } from "@/components/home/LooksGallery";
 import { MotionTypes } from "@/components/home/MotionTypes";
 import { PaletteBand } from "@/components/home/PaletteBand";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
@@ -13,6 +14,7 @@ export default function HomePage() {
       <Hero />
       <Process />
       <CaptionShowcase />
+      <LooksGallery />
       <MotionTypes />
       <PaletteBand />
       <PricingTeaser />

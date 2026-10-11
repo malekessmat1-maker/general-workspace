@@ -7,7 +7,7 @@ const steps = [
   {
     n: "01",
     title: "Set your style",
-    body: "A five-step test: caption look, caption animation, colour and size, motion type, palette. Every option plays a live example, so you choose by seeing — not by guessing what a word means.",
+    body: "A six-step test: caption look, caption animation, colour and size, motion type, look, palette. Every option plays a live example, so you choose by seeing — not by guessing what a word means.",
     href: "/style-lab",
     cta: "Take the style test",
   },

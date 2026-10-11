@@ -2,6 +2,7 @@ import { z } from "zod";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
 import { type MotionElementId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
+import { looks } from "@/content/looks";
 import { creditRates } from "@/content/pricing";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
@@ -28,6 +29,7 @@ export const briefSchema = z.object({
     id: z.enum([...ids(palettes), "custom"]),
     colors: z.tuple([hex, hex, hex, hex]),
   }),
+  lookId: z.enum(ids(looks)).optional(),
   notes: z.string().trim().max(1000).optional(),
 });
 
