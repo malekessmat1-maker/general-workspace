@@ -6,7 +6,7 @@ import { createCheckoutSession, stripeConfigured } from "@/lib/stripe";
 import { site } from "@/content/site";
 import { currentUser } from "@/lib/supabase/server";
 
-const bodySchema = z.object({ product: z.string().max(32) });
+const bodySchema = z.object({ product: z.string().max(32), autoRefill: z.boolean().optional() });
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return jsonError(403, "Cross-site request blocked.");
@@ -35,17 +35,20 @@ export async function POST(req: Request) {
   }
 
   const pack = creditPacks.find((p) => p.id === product.id);
+  // Auto-refill only applies to credit packs; Priority is a one-off.
+  const autoRefill = Boolean(parsed.data.autoRefill && pack);
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   try {
     const session = await createCheckoutSession({
       productId: product.id,
       productName: `Era AI — ${product.name}`,
-      description: pack ? `${pack.credits.toLocaleString("en-US")} editing credits` : priority.detail,
+      description: pack ? `${pack.credits.toLocaleString("en-US")} editing credits${autoRefill ? " · auto-refill on" : ""}` : priority.detail,
       amountCents: product.priceCents,
       credits: pack?.credits ?? 0,
       origin,
       userId: user.id,
       email: user.email ?? null,
+      autoRefill,
     });
     return NextResponse.json({ url: session.url });
   } catch (err) {

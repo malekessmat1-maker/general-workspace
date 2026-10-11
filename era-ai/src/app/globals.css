@@ -379,8 +379,6 @@
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
-@keyframes wall-up { to { transform: translateY(-50%); } }
-@keyframes wall-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @keyframes fan-drift {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)); }
   50% { transform: translate3d(var(--dx, 0px), var(--dy, -14px), 0) rotate(calc(var(--r, 0deg) * -0.6)); }
@@ -516,3 +514,26 @@
 @keyframes ms-scroll-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @keyframes ms-paper-spin { 0% { opacity: 0; transform: rotate(-540deg) scale(0.1); } 22%, 88% { opacity: 1; transform: rotate(-4deg) scale(1); } 100% { opacity: 0; transform: rotate(-4deg) scale(1); } }
 @keyframes ms-stack { 0% { opacity: 0; translate: 0 -60cqh; } 20%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+
+/* Credit pricing: drifting brand-colour aurora and the recommended pack's turning ring. */
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3%, -4%, 0) rotate(10deg) scale(1.08); }
+  100% { transform: translate3d(-4%, 3%, 0) rotate(-8deg) scale(1.04); }
+}
+@property --ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ring-turn { to { --ring-angle: 360deg; } }
+.pricing-ring {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#121214, #121214) padding-box,
+    conic-gradient(from var(--ring-angle), var(--accent), var(--track-motion), var(--track-footage), var(--accent)) border-box;
+  animation: ring-turn 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pricing-ring { animation: none; }
+}

@@ -35,7 +35,7 @@ export function SiteFooter() {
       </div>
       <div className="container-era flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} Era AI. All rights reserved.</p>
-        <p className="font-mono text-xs">Prices in USD · One-time purchases, no subscription</p>
+        <p className="font-mono text-xs">Prices in USD · One-time packs or auto-refill</p>
       </div>
     </footer>
   );

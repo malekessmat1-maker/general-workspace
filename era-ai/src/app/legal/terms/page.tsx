@@ -23,7 +23,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>3. Credits</h2>
-        <p>Credits are bought in one-time packs and spent on projects. Credit use depends on the finished length and the motion type chosen. Credits have no cash value and cannot be transferred to another person. See <Link className="underline" href="/legal/refunds">Refunds &amp; credits</Link>.</p>
+        <p>Credits are bought in packs, either once or with auto-refill. With auto-refill, the same pack is bought again on your saved card when your balance reaches zero; nothing is charged while you still have credits, and you can ask us to turn it off at any time. Credits are spent on projects; credit use depends on the output you choose, its length and the motion type. Credits have no cash value and cannot be transferred to another person. See <Link className="underline" href="/legal/refunds">Refunds &amp; credits</Link>.</p>
       </section>
       <section>
         <h2>4. Priority</h2>

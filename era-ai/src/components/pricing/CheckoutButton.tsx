@@ -16,12 +16,17 @@ export function CheckoutButton({
   variant = "outline",
   size = "md",
   className,
+  buttonClassName,
+  autoRefill = false,
 }: {
   product: ProductId;
   label: string;
   variant?: "primary" | "ink" | "outline";
   size?: "md" | "lg";
   className?: string;
+  buttonClassName?: string;
+  /** Packs only: save the card so the same pack is bought again when credits run out. */
+  autoRefill?: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
@@ -32,7 +37,7 @@ export function CheckoutButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product }),
+        body: JSON.stringify(autoRefill && product !== "priority" ? { product, autoRefill: true } : { product }),
       });
       const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") {
@@ -51,7 +56,7 @@ export function CheckoutButton({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Button variant={variant} size={size} onClick={start} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className="w-full">
+      <Button variant={variant} size={size} onClick={start} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className={cn("w-full", buttonClassName)}>
         {state.status === "loading" ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden /> Opening checkout…

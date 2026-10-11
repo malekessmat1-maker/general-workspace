@@ -18,3 +18,39 @@ export function generateCredits(seconds: number): number {
 }
 
 export const FREE_SIGNUP_CREDITS = 80;
+
+/** Credits for a straight edit: cut, captions and colour, no motion graphics. */
+export function cutCredits(totalSeconds: number): number {
+  return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * creditRates.captions));
+}
+
+/** Lengths offered for a single animated graphic (lower third, stat card, end card…). */
+export const GRAPHIC_DURATIONS = [5, 10, 15] as const;
+
+/** VIVI 2.0 is Era's video model; it powers every output below. */
+export const MODEL_NAME = "VIVI 2.0";
+
+/**
+ * What the user asks VIVI to make. The two "generate" outputs start from a
+ * prompt; the two "edit" outputs need footage.
+ */
+export type Output = "motion" | "director" | "graphic" | "cut";
+
+export const outputs: readonly { id: Output; mode: "generate" | "edit"; name: string; hint: string; prefix: string }[] = [
+  { id: "motion", mode: "generate", name: "Motion graphics", hint: "A full animated video from your prompt", prefix: "Motion graphics" },
+  { id: "director", mode: "edit", name: "AI Director", hint: "Your footage, cut with captions and motion", prefix: "AI Director" },
+  { id: "graphic", mode: "generate", name: "Single graphic", hint: "One animated element for your own edit", prefix: "Single graphic" },
+  { id: "cut", mode: "edit", name: "Just edit my video", hint: "Clean cut, captions and colour", prefix: "Edit" },
+] as const;
+
+export const getOutput = (id: Output) => outputs.find((o) => o.id === id)!;
+
+/** Lengths the user can pick for a generated output. */
+export const durationsFor = (output: Output): readonly number[] => (output === "graphic" ? GRAPHIC_DURATIONS : GENERATE_DURATIONS);
+
+/** One price for every output: the composer, the API preview and the server all use it. */
+export function outputCredits(output: Output, seconds: number, motionType: MotionTypeId = "type1"): number {
+  if (output === "director") return editCredits(seconds, motionType);
+  if (output === "cut") return cutCredits(seconds);
+  return generateCredits(seconds);
+}

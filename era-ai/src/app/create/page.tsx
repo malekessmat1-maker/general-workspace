@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Composer, type Mode } from "@/components/create/Composer";
+import { Composer } from "@/components/create/Composer";
 import { LookPill } from "@/components/looks/LookPill";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks } from "@/content/looks";
-import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND } from "@/lib/credits";
+import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
 import { creditRates } from "@/content/pricing";
 
 export const metadata: Metadata = {
@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
-  const { mode } = await searchParams;
-  const initialMode: Mode = mode === "edit" ? "edit" : "generate";
+  const { mode, output } = await searchParams;
+  const valid: Output[] = ["motion", "director", "graphic", "cut"];
+  const initialOutput: Output = valid.includes(output as Output) ? (output as Output) : mode === "edit" ? "director" : "motion";
   return (
     <>
       <section className="relative overflow-hidden border-b border-line">
@@ -24,18 +25,18 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
           <p className="t-label text-accent-ink">03 — Create</p>
           <h1 className="t-h1 mt-5 max-w-3xl text-center">What are we making?</h1>
           <p className="t-lead mt-5 max-w-xl text-center">
-            Generate a brand-new video from a prompt, or upload your footage and tell us how to cut it. Pick a look, or let us choose.
+            {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
           </p>
           <div className="mt-10 w-full max-w-3xl">
-            <Composer initialMode={initialMode} />
+            <Composer initialOutput={initialOutput} />
           </div>
         </div>
       </section>
 
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
-        <Note title="Generate from a prompt" body={`${GENERATE_CREDITS_PER_SECOND} credits per second of finished video — a 15-second clip is ${15 * GENERATE_CREDITS_PER_SECOND} credits.`} />
-        <Note title="Edit your footage" body={`Priced by footage length: ${creditRates.captions} credits a minute for captions, plus your motion type from the style test.`} />
+        <Note title="Motion graphics & single graphics" body={`${GENERATE_CREDITS_PER_SECOND} credits per second of finished video — a 15-second clip is ${15 * GENERATE_CREDITS_PER_SECOND} credits.`} />
+        <Note title="AI Director & Just edit" body={`Priced by footage length: ${creditRates.captions} credits a minute to cut and caption; AI Director adds your motion type from the style test.`} />
         <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Need more? Packs start at $20.`} link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 

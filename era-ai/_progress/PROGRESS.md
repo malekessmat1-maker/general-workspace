@@ -40,3 +40,13 @@ the first unchecked item.
 - [x] Homepage section “Full motion for every field” with category tabs; “Use this style” opens the Style Test with it selected
 - [x] Style Test → Motion → Part C picker; saved as `brief.motion.styleId`; shown in live preview, review and admin brief
 - [x] Inspiration log: `_progress/motion-references.md` (Pinterest pins as references only — nothing copied)
+
+## VIVI 2.0 + samples + pricing (2026-10-11) — done
+- [x] Model name VIVI 2.0 (`MODEL_NAME` in `src/lib/credits.ts`), chip in the composer, hero eyebrow
+- [x] Four outputs under the chat box: Motion graphics, AI Director, Single graphic (5/10/15 s), Just edit my video; one price function `outputCredits` used by composer, API preview and server; project titles carry the output
+- [x] “Watch VIVI direct a real edit.” panel replaces the hero timeline (`EditPlan.tsx`)
+- [x] Hero background: 18 s tilted wall rendered from Era's own 12 samples (`public/hero/wall.mp4`)
+- [x] 12 real-footage samples (4 per motion type) in the motion section (`src/content/samples.ts`, `public/samples`)
+- [x] Cinematic credit pricing in site colours (`CreditPricing.tsx`) on home + /pricing: one-time / auto-refill toggle, calculator, Priority
+- [x] Checkout passes auto-refill: card saved for off-session use, order tagged
+- [ ] Auto-refill recharge when credits hit zero — needs Stripe keys + a test-mode run (and a look at `server_record_purchase` for non-Checkout payments)

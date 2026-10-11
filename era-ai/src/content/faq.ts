@@ -25,6 +25,6 @@ export const faqs: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is this a subscription?",
-    a: "No. Credit packs and Priority are one-time purchases. Nothing renews, and you only buy more credits when you need them.",
+    a: "Only if you want it to be. Buy a pack once, or turn on auto-refill: when your credits run out, the same pack is bought again on your saved card. There’s no monthly fee and nothing is charged while you still have credits. Priority is always a one-time purchase.",
   },
 ];

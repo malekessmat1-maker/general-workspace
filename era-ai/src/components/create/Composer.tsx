@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, ChevronDown, FileVideo, Loader2, Paperclip, Palette, RotateCcw, Sparkles, Upload, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
 import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
-import { GENERATE_DURATIONS, editCredits, generateCredits } from "@/lib/credits";
+import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, formatBytes, resolveVideoType } from "@/lib/storage/config";
 import { cn } from "@/lib/cn";
 
@@ -28,7 +28,7 @@ type Attachment = {
   abort?: () => void;
 };
 
-export type Draft = { mode: Mode; prompt: string; lookId: LookId | null; aspect: Aspect; duration: number };
+export type Draft = { mode: Mode; output?: Output; prompt: string; lookId: LookId | null; aspect: Aspect; duration: number };
 const DRAFT_KEY = "era.composer.draft.v1";
 
 export function saveDraft(d: Draft) {
@@ -46,17 +46,36 @@ function takeDraft(): Partial<Draft> | null {
   }
 }
 
-const examples: Record<Mode, string[]> = {
-  generate: [
+const examples: Record<Output, string[]> = {
+  motion: [
     "A 30-second explainer on how compound interest works, warm and simple",
     "Launch teaser for my budgeting app — dark, premium, one bold accent",
     "The Silk Road in 45 seconds, told on a map with routes drawing on",
   ],
-  edit: [
+  director: [
     "Cut this podcast into a tight vertical short with bold captions and pop-ups on key words",
-    "Tidy up my talking-head video, add lower thirds and a clean end card",
     "Turn this product demo into a 60-second ad with tracked labels",
+    "Make my vlog feel cinematic: punchy captions, text behind me, a clean end card",
   ],
+  graphic: [
+    "A lower third for Maya Brooks, Founder of Northbound",
+    "An end card for my app Flow: logo spin, tagline, download button",
+    "A stat card that counts up to $1M in revenue",
+  ],
+  cut: [
+    "Tighten the pauses and add clean captions",
+    "Tidy up my talking-head video and add a warm colour grade",
+    "Cut the best 30 seconds into a vertical clip with captions",
+  ],
+};
+
+const outputIcons = { motion: Sparkles, director: Clapperboard, graphic: Film, cut: Scissors } as const;
+
+const placeholders: Record<Output, string> = {
+  motion: "Describe the video you want — topic, tone, length, anything…",
+  director: "Attach your footage and tell VIVI how to cut and animate it…",
+  graphic: "Describe the graphic — what it says and how it should move…",
+  cut: "Attach your footage and tell us what to tighten…",
 };
 
 function readDuration(file: File): Promise<number | undefined> {
@@ -93,10 +112,11 @@ function putWithProgress(url: string, headers: Record<string, string>, file: Fil
  * The prompt box. `variant="hero"` is the compact homepage version: it hands
  * the draft to /create. `variant="full"` uploads footage and submits projects.
  */
-export function Composer({ variant = "full", initialMode = "generate" }: { variant?: "hero" | "full"; initialMode?: Mode }) {
+export function Composer({ variant = "full", initialOutput = "motion" }: { variant?: "hero" | "full"; initialOutput?: Output }) {
   const router = useRouter();
   const { account, ready } = useAccount();
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const [output, setOutputState] = useState<Output>(initialOutput);
+  const mode: Mode = getOutput(output).mode;
   const [prompt, setPrompt] = useState("");
   const [lookId, setLookId] = useState<LookId | null>(null);
   const [aspect, setAspect] = useState<Aspect>("9:16");
@@ -117,12 +137,20 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage
     setBrief(loadBrief());
     if (!d || variant === "hero") return;
-    if (d.mode) setMode(d.mode);
+    if (d.output && outputs.some((o) => o.id === d.output)) setOutputState(d.output);
+    else if (d.mode) setOutputState(d.mode === "edit" ? "director" : "motion");
     if (d.prompt) setPrompt(d.prompt);
     if (d.lookId) setLookId(d.lookId);
     if (d.aspect) setAspect(d.aspect);
     if (d.duration) setDuration(d.duration);
   }, [variant]);
+
+  /** Switch output; a generated output keeps the length only if that output offers it. */
+  function setOutput(next: Output) {
+    setOutputState(next);
+    const allowed = durationsFor(next);
+    if (getOutput(next).mode === "generate" && !allowed.includes(duration)) setDuration(allowed[0]);
+  }
 
   // Auto-grow the textarea like a chat box.
   useEffect(() => {
@@ -172,20 +200,21 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
   function requireAccount(): boolean {
     if (account) return true;
     if (!ready) return false; // still checking the session — never bounce a signed-in user
-    saveDraft({ mode, prompt, lookId, aspect, duration });
+    saveDraft({ mode, output, prompt, lookId, aspect, duration });
     router.push(`/signup?next=${encodeURIComponent("/create")}`);
     return false;
   }
 
   function addFiles(list: FileList | File[]) {
     if (variant === "hero") {
-      saveDraft({ mode: "edit", prompt, lookId, aspect, duration });
-      router.push("/create?mode=edit");
+      const editOutput: Output = mode === "edit" ? output : "director";
+      saveDraft({ mode: "edit", output: editOutput, prompt, lookId, aspect, duration });
+      router.push(`/create?output=${editOutput}`);
       return;
     }
     if (!requireAccount()) return;
     setNotice(null);
-    setMode("edit");
+    if (mode !== "edit") setOutput("director");
     const rejected: string[] = [];
     const accepted: Attachment[] = [];
     for (const file of Array.from(list)) {
@@ -205,8 +234,8 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
   const estimate = useMemo(
-    () => (mode === "generate" ? generateCredits(duration) : footageSeconds > 0 ? editCredits(footageSeconds, brief?.motion.type ?? "type1") : null),
-    [mode, duration, footageSeconds, brief],
+    () => (mode === "generate" ? outputCredits(output, duration) : footageSeconds > 0 ? outputCredits(output, footageSeconds, brief?.motion.type ?? "type1") : null),
+    [mode, output, duration, footageSeconds, brief],
   );
 
   const missing =
@@ -215,8 +244,8 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
 
   async function send() {
     if (variant === "hero") {
-      saveDraft({ mode, prompt, lookId, aspect, duration });
-      router.push(`/create?mode=${mode}`);
+      saveDraft({ mode, output, prompt, lookId, aspect, duration });
+      router.push(`/create?output=${output}`);
       return;
     }
     if (!canSend || !requireAccount()) return;
@@ -227,6 +256,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode,
+          output,
           prompt: prompt.trim(),
           lookId,
           aspect,
@@ -264,7 +294,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
     return (
       <div role="status" className="frame bg-raised p-6 sm:p-8">
         <span className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success"><Check className="size-5" aria-hidden /></span>
-        <h2 className="t-h3 mt-5">{mode === "generate" ? "Your video is in the queue." : "Footage received — we’re on it."}</h2>
+        <h2 className="t-h3 mt-5">{mode === "generate" ? `${MODEL_NAME} is on it — your ${output === "graphic" ? "graphic" : "video"} is in the queue.` : "Footage received — VIVI is on it."}</h2>
         <p className="mt-2 text-ink-2">
           Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. Track its status any time in My projects.
         </p>
@@ -291,28 +321,6 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
 
   return (
     <div className="w-full">
-      {/* Mode switch */}
-      <div role="radiogroup" aria-label="What are you making?" className={cn("mb-3 inline-flex rounded-full p-1", dark ? "bg-white/10" : "bg-surface")}>
-        {([
-          ["generate", "Generate from prompt", Sparkles],
-          ["edit", "Edit my footage", Upload],
-        ] as const).map(([m, label, Icon]) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mode === m}
-            onClick={() => setMode(m)}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors",
-              mode === m ? (dark ? "bg-white text-black" : "bg-ink text-bg") : dark ? "text-white/75 hover:text-white" : "text-muted hover:text-ink",
-            )}
-          >
-            <Icon className="size-3.5" aria-hidden /> {label}
-          </button>
-        ))}
-      </div>
-
       <div
         onDragEnter={(e) => { e.preventDefault(); setDragging(true); }}
         onDragOver={(e) => e.preventDefault()}
@@ -361,12 +369,19 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
           maxLength={4000}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={mode === "generate" ? "Describe the video you want — topic, tone, length, anything…" : "Attach your footage and tell us how to edit it…"}
+          placeholder={placeholders[output]}
           className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/45" : "placeholder:text-muted")}
         />
 
         {/* Toolbar */}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span
+            className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium", dark ? "border-white/20 bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink")}
+            title={`${MODEL_NAME} — Era’s video model`}
+          >
+            <span className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--success)]" aria-hidden />
+            {MODEL_NAME}
+          </span>
           <ToolButton dark={dark} onClick={() => (variant === "hero" ? addFiles([]) : requireAccount() && fileRef.current?.click())} label={mode === "edit" ? "Attach footage (required)" : "Attach footage"}>
             <Paperclip className="size-4" aria-hidden />
             <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Footage"}</span>
@@ -399,7 +414,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
 
           <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
           {mode === "generate" && (
-            <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={GENERATE_DURATIONS.map((d) => [String(d), `${d}s`])} />
+            <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
           )}
           {brief && variant === "full" && (
             <Link href="/style-lab" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong" title="Your saved style brief is attached">
@@ -429,6 +444,35 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
         </div>
       </div>
 
+      {/* What VIVI makes */}
+      <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {outputs.map((o) => {
+          const Icon = outputIcons[o.id];
+          const on = output === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setOutput(o.id)}
+              className={cn(
+                "flex min-h-[3.25rem] items-start gap-2 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                on
+                  ? dark ? "border-white bg-white text-black" : "border-ink bg-ink text-bg"
+                  : dark ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+              )}
+            >
+              <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium leading-tight">{o.name}</span>
+                <span className={cn("mt-0.5 hidden text-xs leading-snug sm:block", on ? "opacity-70" : "opacity-60")}>{o.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Status line */}
       <div className={cn("mt-3 min-h-5 text-sm", dark ? "text-white/65" : "text-muted")} aria-live="polite">
         {submit.status === "error" ? (
@@ -440,7 +484,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
         ) : notice ? (
           <p className="text-danger">{notice}</p>
         ) : variant === "full" && mode === "edit" && files.length === 0 ? (
-          <p>Footage is required in this mode — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
+          <p>{getOutput(output).name} needs footage — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
         ) : ready && !account ? (
           <p>New accounts get 80 free credits. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up free</Link></p>
         ) : account ? (
@@ -451,7 +495,7 @@ export function Composer({ variant = "full", initialMode = "generate" }: { varia
       {/* Example prompts */}
       {!prompt && variant === "full" && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example prompts">
-          {examples[mode].map((ex) => (
+          {examples[output].map((ex) => (
             <li key={ex}>
               <button type="button" onClick={() => { setPrompt(ex); textRef.current?.focus(); }} className="rounded-full border border-line px-3.5 py-2 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">
                 {ex}

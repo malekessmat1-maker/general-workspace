@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { editCredits, generateCredits } from "@/lib/credits";
+import { outputCredits, type Output } from "@/lib/credits";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createProject, projectInputSchema } from "@/lib/projects";
 import { currentUser } from "@/lib/supabase/server";
@@ -32,9 +32,11 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const mode = url.searchParams.get("mode");
+  const requested = url.searchParams.get("output");
+  const output: Output = requested === "motion" || requested === "director" || requested === "graphic" || requested === "cut" ? requested : mode === "generate" ? "motion" : "director";
   const seconds = Number(url.searchParams.get("seconds") ?? 0);
   const type = (url.searchParams.get("type") ?? "type1") as "type1" | "type2" | "type3";
   if (!Number.isFinite(seconds) || seconds <= 0) return jsonError(400, "seconds required");
-  const credits = mode === "generate" ? generateCredits(seconds) : editCredits(seconds, ["type1", "type2", "type3"].includes(type) ? type : "type1");
+  const credits = outputCredits(output, seconds, ["type1", "type2", "type3"].includes(type) ? type : "type1");
   return NextResponse.json({ credits });
 }

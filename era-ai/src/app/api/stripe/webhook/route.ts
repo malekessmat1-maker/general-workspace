@@ -39,6 +39,7 @@ export async function POST(req: Request) {
     productName: product?.name ?? "unknown",
     credits: Number(session.metadata?.credits ?? 0),
     priority: productId === "priority",
+    autoRefill: session.metadata?.auto_refill === "1",
     amountTotal: session.amount_total,
     currency: session.currency,
     paymentStatus: session.payment_status,

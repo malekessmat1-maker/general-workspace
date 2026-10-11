@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
 import { CheckoutNotice } from "@/components/pricing/CheckoutNotice";
-import { PackLadder } from "@/components/pricing/PackLadder";
-import { PriorityCard } from "@/components/pricing/PriorityCard";
+import { CreditPricing } from "@/components/pricing/CreditPricing";
 import { ButtonLink } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -12,7 +11,7 @@ import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Pricing — credit packs from $20",
-  description: "One-time credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800. Add Priority processing for $4.99, once.",
+  description: "Credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800, bought once or on auto-refill. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -52,17 +51,18 @@ export default function PricingPage() {
             <h1 className="t-h1 mt-5">Buy credits once. Spend them on any video.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit. No subscription,
-            nothing renews.
+            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit. Buy once, or turn on
+            auto-refill and your pack renews only when your credits run out.
           </p>
         </header>
         <Suspense>
           <CheckoutNotice />
         </Suspense>
-        <PackLadder />
-        <div className="mt-6">
-          <PriorityCard />
-        </div>
+        <CreditPricing
+          headingId="packs-title"
+          heading="Pick a pack."
+          lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+        />
         <p className="mt-6 text-sm text-muted">Prices in US dollars. Payments are processed securely by Stripe; we never see your card details.</p>
       </div>
 

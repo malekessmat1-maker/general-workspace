@@ -7,20 +7,14 @@ import { LookScene } from "@/components/looks/LookScene";
 import { looks, type LookId } from "@/content/looks";
 import { creditPacks, formatUsd } from "@/content/pricing";
 import { cn } from "@/lib/cn";
-import { HeroTimeline } from "./HeroTimeline";
+import { EditPlan } from "./EditPlan";
+import { HeroWall } from "./HeroWall";
 
 const actions = [
   { n: "01", href: "/pricing", title: "Pricing", detail: `Credit packs from ${formatUsd(creditPacks[0].priceCents)}` },
   { n: "02", href: "/style-lab", title: "Style test", detail: "Six quick choices, about two minutes" },
   { n: "03", href: "/create?mode=edit", title: "Upload footage", detail: "Drag in your clips" },
 ] as const;
-
-/** Five columns of looks for the background wall, each list doubled for a seamless loop. */
-const columns: LookId[][] = Array.from({ length: 5 }, (_, c) => {
-  const ids = looks.map((l) => l.id);
-  const rotated = [...ids.slice(c * 3), ...ids.slice(0, c * 3)].slice(0, 6);
-  return [...rotated, ...rotated];
-});
 
 const fan: { id: LookId; style: CSSProperties; className: string }[] = [
   { id: "prompt-card", className: "right-[30%] top-[14%] w-[17rem] xl:w-[19rem]", style: { "--r": "-7deg", "--dx": "-10px", "--dy": "-16px", animationDelay: "0s" } as CSSProperties },
@@ -29,22 +23,16 @@ const fan: { id: LookId; style: CSSProperties; className: string }[] = [
 ];
 
 /**
- * Cinematic dark stage (dark in both themes): a tilted wall of looks scrolls
- * behind the headline while live cards drift across it.
+ * Cinematic dark stage (dark in both themes): a tilted wall of real Era
+ * samples scrolls behind the headline while live cards drift across it.
  */
 export function Hero() {
   return (
     <>
       <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#0a0a0b] text-white">
         <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute -left-[10%] -top-[30%] flex w-[130%] gap-4 opacity-55 [transform:perspective(1400px)_rotateX(22deg)_rotateZ(-9deg)] lg:-left-[5%] lg:gap-5">
-            {columns.map((col, i) => (
-              <div key={i} className="flex flex-1 flex-col gap-4 lg:gap-5" style={{ animation: `${i % 2 ? "wall-down" : "wall-up"} ${70 + i * 9}s linear infinite` }}>
-                {col.map((id, j) => (
-                  <LookScene key={j} id={id} still className="rounded-[12px] ring-1 ring-white/10" />
-                ))}
-              </div>
-            ))}
+          <div className="absolute inset-0 opacity-60">
+            <HeroWall />
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,10,11,0.94)_0%,rgba(10,10,11,0.82)_38%,rgba(10,10,11,0.35)_72%,rgba(10,10,11,0.55)_100%)]" />
           <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0a0a0b] to-transparent" />
@@ -71,7 +59,7 @@ export function Hero() {
                 Era AI
               </span>
               <span aria-hidden className="h-px w-6 bg-white/25" />
-              <span className="whitespace-nowrap">Motion &amp; AI video studio</span>
+              <span className="whitespace-nowrap">Motion &amp; AI video studio<span className="hidden sm:inline"> · powered by VIVI 2.0</span></span>
             </p>
             <h1 id="hero-title" className="t-display mt-7">
               Footage in.
@@ -105,9 +93,7 @@ export function Hero() {
           </nav>
         </div>
       </section>
-      <div className="pt-14 md:pt-20">
-        <HeroTimeline />
-      </div>
+      <EditPlan />
     </>
   );
 }

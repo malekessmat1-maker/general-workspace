@@ -24,6 +24,8 @@ export async function createCheckoutSession(params: {
   origin: string;
   userId: string;
   email: string | null;
+  /** Saves the card for off-session use and tags the order so the pack can be bought again when credits run out. */
+  autoRefill?: boolean;
 }): Promise<{ url: string; id: string }> {
   const body = encodeForm({
     mode: "payment",
@@ -41,6 +43,9 @@ export async function createCheckoutSession(params: {
     "metadata[product_id]": params.productId,
     "metadata[credits]": params.credits,
     "payment_intent_data[metadata][product_id]": params.productId,
+    ...(params.autoRefill
+      ? { "payment_intent_data[setup_future_usage]": "off_session", "metadata[auto_refill]": "1", "payment_intent_data[metadata][auto_refill]": "1" }
+      : {}),
     success_url: `${params.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/pricing?checkout=cancelled`,
   });

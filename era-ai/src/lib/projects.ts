@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { looks } from "@/content/looks";
 import { briefSchema, normaliseBrief } from "@/lib/brief";
-import { GENERATE_DURATIONS, editCredits, generateCredits } from "@/lib/credits";
+import { durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
 import { MAX_FILES_PER_PROJECT } from "@/lib/storage/config";
@@ -21,6 +21,8 @@ const fileSchema = z.object({
 
 export const projectInputSchema = z.object({
   mode: z.enum(["edit", "generate"]),
+  /** What VIVI makes. Optional for older clients: generate → motion graphics, edit → AI Director. */
+  output: z.enum(["motion", "director", "graphic", "cut"]).optional(),
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   title: z.string().trim().max(140).optional(),
   lookId: z.enum(lookIds).nullable().optional(),
@@ -48,8 +50,9 @@ type Result = { ok: true; ref: string; credits: number; balance: number | null }
  * Shared by the website (/api/projects) and the MCP server (/api/mcp).
  */
 export async function createProject(user: { id: string; email?: string | null }, data: ProjectInput): Promise<Result> {
+  const output: Output = data.output ?? (data.mode === "edit" ? "director" : "motion");
+  if (getOutput(output).mode !== data.mode) return { ok: false, status: 400, error: "That output doesn't match the project type." };
   let duration: number;
-  let credits: number;
   if (data.mode === "edit") {
     if (data.files.length === 0) return { ok: false, status: 400, error: "Attach at least one video to edit.", code: "footage_required" };
     const storage = getStorage();
@@ -60,17 +63,17 @@ export async function createProject(user: { id: string; email?: string | null },
       if (size === null || size !== f.size) return { ok: false, status: 409, error: `We couldn't find the upload for “${f.name}”. Please upload it again.` };
     }
     duration = Math.round(data.files.reduce((n, f) => n + (f.duration ?? estimateSeconds(f.size)), 0));
-    credits = editCredits(duration, data.brief?.motion.type ?? "type1");
   } else {
-    if (data.files.length) return { ok: false, status: 400, error: "Generated videos don't use footage — switch to “Edit my footage” to upload." };
-    const requested = data.durationSeconds ?? 15;
-    if (!(GENERATE_DURATIONS as readonly number[]).includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${GENERATE_DURATIONS.join(", ")} seconds.` };
+    if (data.files.length) return { ok: false, status: 400, error: "Generated videos don't use footage — switch to “AI Director” or “Just edit my video” to upload." };
+    const allowed = durationsFor(output);
+    const requested = data.durationSeconds ?? allowed[0];
+    if (!allowed.includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${allowed.join(", ")} seconds.` };
     duration = requested;
-    credits = generateCredits(duration);
   }
+  const credits = outputCredits(output, duration, data.brief?.motion.type ?? "type1");
 
   const ref = projectRef();
-  const title = data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70);
+  const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
   let result: { ok: boolean; error?: string; balance?: number | null; required?: number };
   try {
     result = await serverRpc("server_create_project", {
@@ -93,6 +96,6 @@ export async function createProject(user: { id: string; email?: string | null },
   if (!result.ok) {
     return { ok: false, status: 402, error: `This project needs ${result.required} credits and you have ${result.balance}.`, code: "insufficient_credits", balance: result.balance, required: result.required };
   }
-  await notifyOps(`New ${data.mode} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}\n\n${credits} credits`, ref);
+  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}\n\n${credits} credits`, ref);
   return { ok: true, ref, credits, balance: result.balance ?? null };
 }
