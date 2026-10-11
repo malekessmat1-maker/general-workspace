@@ -30,6 +30,8 @@ export function StyleLab() {
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState(0);
   const [direction, setDirection] = useState(1);
+  // Don't persist until the saved draft has been read, or defaults would overwrite it.
+  const [restored, setRestored] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 
@@ -52,15 +54,17 @@ export function StyleLab() {
     } catch {
       /* ignore corrupt drafts */
     }
+    setRestored(true);
   }, []);
 
   useEffect(() => {
+    if (!restored) return;
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ brief, step, visited }));
     } catch {
       /* storage unavailable */
     }
-  }, [brief, step, visited]);
+  }, [restored, brief, step, visited]);
 
   // Move focus to the new step's heading for keyboard and screen-reader users.
   useEffect(() => {
@@ -122,6 +126,9 @@ export function StyleLab() {
           <p className="t-label mb-4 text-accent-ink" aria-live="polite">
             Step {step + 1} of {steps.length} · {steps[step].label}
           </p>
+          {!restored ? (
+            <div className="min-h-[36rem] animate-pulse rounded-[var(--radius-md)] bg-surface" aria-hidden />
+          ) : (
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <m.div
               key={steps[step].id}
@@ -138,8 +145,9 @@ export function StyleLab() {
               )}
             </m.div>
           </AnimatePresence>
+          )}
 
-          {!isReview && (
+          {restored && !isReview && (
             <div className="mt-12 flex flex-col-reverse items-stretch gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
               <Button variant="ghost" onClick={() => go(step - 1)} disabled={step === 0} className="sm:-ml-5">
                 <ArrowLeft className="size-4" aria-hidden /> Back

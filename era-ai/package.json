@@ -2,6 +2,7 @@
   "name": "era-ai",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Era AI — motion graphics and editing studio website",
   "scripts": {
     "dev": "next dev",
