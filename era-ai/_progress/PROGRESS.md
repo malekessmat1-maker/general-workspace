@@ -34,3 +34,9 @@ the first unchecked item.
 - [x] Unpublished MCP server (/api/mcp, MCP_ENABLED)
 - [x] Deployed and verified live (upload → project → credits)
 - [ ] Client: Supabase Site URL/redirects + custom SMTP; Stripe keys; delete QA users
+
+## Motion library (2026-10-11) — done
+- [x] 208 original, code-drawn motion styles in 26 categories (General + 25 fields), `src/content/motionLibrary.ts`
+- [x] Homepage section “Full motion for every field” with category tabs; “Use this style” opens the Style Test with it selected
+- [x] Style Test → Motion → Part C picker; saved as `brief.motion.styleId`; shown in live preview, review and admin brief
+- [x] Inspiration log: `_progress/motion-references.md` (Pinterest pins as references only — nothing copied)

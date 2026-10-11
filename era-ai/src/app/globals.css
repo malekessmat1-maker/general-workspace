@@ -453,3 +453,66 @@
   92% { text-shadow: -1cqw 0 #ff3b3b, 1cqw 0 #3b8bff; transform: translateX(1cqw) skewX(-8deg); }
   95% { text-shadow: 0.8cqw 0 #ff3b3b, -0.8cqw 0 #3b8bff; transform: translateX(-1cqw); }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Motion library (ms-*). Every keyframe ends a loop on the finished frame's
+   neighbourhood; base styles are the finished frame for reduced motion.
+   ────────────────────────────────────────────────────────────────────────── */
+@keyframes ms-cycle3 {
+  0%, 28% { transform: translateY(0); }
+  33%, 61% { transform: translateY(-1em); }
+  66%, 94% { transform: translateY(-2em); }
+  100% { transform: translateY(-3em); }
+}
+@keyframes ms-grow-x { 0% { transform: scaleX(0); } 30%, 100% { transform: scaleX(1); } }
+@keyframes ms-grow-y { 0% { transform: scaleY(0); } 30%, 88% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes ms-slide-l { 0% { transform: translateX(30%); } 40%, 70% { transform: translateX(-8%); } 100% { transform: translateX(30%); } }
+@keyframes ms-slide-r { 0% { transform: translateX(-30%); } 40%, 70% { transform: translateX(4%); } 100% { transform: translateX(-30%); } }
+@keyframes ms-ticker { to { transform: translateX(-50%); } }
+@keyframes ms-ticker-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes ms-in-up { 0% { opacity: 0; transform: translateY(30%); } 14%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10%); } }
+@keyframes ms-in-left { 0% { transform: translateX(-120%); } 16%, 84% { transform: none; } 100% { transform: translateX(-120%); } }
+@keyframes ms-in-left-soft { 0% { opacity: 0; transform: translateX(-12%); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ms-draw { 0% { stroke-dashoffset: 100; } 40%, 86% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+@keyframes ms-arc { 0% { stroke-dasharray: 0 100; } 40%, 88% { stroke-dasharray: 72 100; } 100% { stroke-dasharray: 0 100; } }
+@keyframes ms-pop { 0% { opacity: 0; transform: scale(0.3); } 8% { opacity: 1; transform: scale(1.12); } 14%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.8); } }
+@keyframes ms-slam { 0% { opacity: 0; transform: scale(2.2); } 10% { opacity: 1; transform: scale(0.94); } 16%, 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes ms-drop { 0% { opacity: 0; translate: 0 -30%; } 14%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+@keyframes ms-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3%; } }
+@keyframes ms-sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes ms-sweep { 0% { transform: translateX(-150%) skewX(-18deg); } 60%, 100% { transform: translateX(350%) skewX(-18deg); } }
+@keyframes ms-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.12); } }
+@keyframes ms-wipe { 0% { transform: translateX(-140%); } 22%, 70% { transform: none; } 100% { transform: translateX(140%); } }
+@keyframes ms-turn { 0%, 20% { transform: rotate(0); } 50%, 70% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes ms-from-left { 0% { transform: translateX(-100%); } 18%, 90% { transform: none; } 100% { transform: translateX(-100%); } }
+@keyframes ms-from-right { 0% { transform: translateX(100%); } 18%, 90% { transform: none; } 100% { transform: translateX(100%); } }
+@keyframes ms-bob { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -4%; } }
+@keyframes ms-wave { 0%, 100% { rotate: 20deg; } 50% { rotate: -30deg; } }
+@keyframes ms-blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes ms-reveal { 0%, 8% { clip-path: inset(0 0 0 88%); } 42%, 62% { clip-path: inset(0 0 0 12%); } 96%, 100% { clip-path: inset(0 0 0 88%); } }
+@keyframes ms-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ms-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes ms-blink-row { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes ms-fall { 0% { transform: translateY(-20cqh) rotate(0); } 100% { transform: translateY(120cqh) rotate(300deg); } }
+@keyframes ms-count-in { 0% { opacity: 0; filter: blur(2cqw); transform: translateY(20%); } 16%, 88% { opacity: 1; filter: none; transform: none; } 100% { opacity: 0; } }
+@keyframes ms-flash { 0%, 100% { opacity: 0; } 4% { opacity: 0.18; } }
+@keyframes ms-press { 0%, 52%, 62%, 100% { transform: scale(1); } 56% { transform: scale(0.9); } }
+@keyframes ms-cursor { 0% { translate: 30cqw 20cqh; } 45%, 60% { translate: -18cqw 2cqh; } 100% { translate: 30cqw 20cqh; } }
+@keyframes ms-bounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -22cqh; } }
+@keyframes ms-burst { 0% { scale: 0.2; opacity: 0; } 18%, 90% { scale: 1; opacity: 1; } 100% { scale: 0.2; opacity: 0; } }
+@keyframes ms-fade-track { 0% { opacity: 0; letter-spacing: 0.5em; } 30%, 88% { opacity: 1; letter-spacing: 0.06em; } 100% { opacity: 0; } }
+@keyframes ms-lift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -24%; } }
+@keyframes ms-streak { 0% { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(-60%); opacity: 0; } }
+@keyframes ms-glide { 0%, 100% { translate: -6% 0; rotate: -3deg; } 50% { translate: 6% 0; rotate: 3deg; } }
+@keyframes ms-page { 0%, 40% { transform: skewY(-8deg) scaleX(1); } 60%, 100% { transform: skewY(-8deg) scaleX(-1); } }
+@keyframes ms-drip { 0% { translate: 0 0; opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 1; } 100% { translate: 0 30cqh; opacity: 0; } }
+@keyframes ms-rise { 0%, 100% { translate: 0 30%; } 50% { translate: 0 0; } }
+@keyframes ms-tilt { 0%, 100% { rotate: 0deg; } 50% { rotate: 25deg; } }
+@keyframes ms-ribbon { 0%, 100% { translate: -6% 0; } 50% { translate: 6% 4%; } }
+@keyframes ms-flap { 0%, 100% { scale: 1 1; } 50% { scale: 0.86 1; } }
+@keyframes ms-spin-y { to { transform: rotateY(360deg) rotateX(18deg); } }
+@keyframes ms-scroll-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes ms-scroll-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes ms-paper-spin { 0% { opacity: 0; transform: rotate(-540deg) scale(0.1); } 22%, 88% { opacity: 1; transform: rotate(-4deg) scale(1); } 100% { opacity: 0; transform: rotate(-4deg) scale(1); } }
+@keyframes ms-stack { 0% { opacity: 0; translate: 0 -60cqh; } 20%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }

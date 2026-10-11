@@ -22,6 +22,8 @@ import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes
 import type { Brief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
 import { animationScenes, captionScenes } from "@/content/stock";
+import { motionStyles } from "@/content/motionLibrary";
+import { MotionLibraryPicker } from "@/components/motion/MotionLibraryPicker";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
@@ -154,7 +156,7 @@ export function MotionStep({ brief, set }: StepProps) {
   const setType = (id: MotionTypeId) => {
     if (id === brief.motion.type) return;
     const next = motionTypes.find((t) => t.id === id)!;
-    set({ ...brief, motion: { type: id, elements: [next.elements[0].id] } });
+    set({ ...brief, motion: { ...brief.motion, type: id, elements: [next.elements[0].id] } });
   };
   const toggle = (id: MotionElementId) => {
     const has = brief.motion.elements.includes(id);
@@ -198,6 +200,14 @@ export function MotionStep({ brief, set }: StepProps) {
           media: <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
         }))}
       />
+
+      <fieldset className="mt-12">
+        <legend className="t-label mb-2 text-muted">Part C — Motion style (optional)</legend>
+        <p className="mb-5 max-w-2xl text-sm text-muted">
+          {motionStyles.length} styles for every kind of video. Switch category to find your field, or start with General. Tap a selected style again to clear it and let Era choose.
+        </p>
+        <MotionLibraryPicker value={brief.motion.styleId} onChange={(styleId) => set({ ...brief, motion: { ...brief.motion, styleId } })} allowNone />
+      </fieldset>
     </>
   );
 }

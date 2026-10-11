@@ -15,7 +15,7 @@ export function PaletteBand() {
         <div className="lg:col-span-7">
           <SectionHeader
             id="palette-title"
-            code="00:04"
+            code="00:05"
             eyebrow="Colour"
             title="Your colours, carried through every frame."
             className="lg:grid-cols-1"

@@ -3,6 +3,7 @@ import { captionAnimations, captionPositions, captionSizes, captionStyles, words
 import { type MotionElementId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { looks } from "@/content/looks";
+import { motionStyleIds } from "@/content/motionLibrary";
 import { creditRates } from "@/content/pricing";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
@@ -24,6 +25,8 @@ export const briefSchema = z.object({
   motion: z.object({
     type: z.enum(ids(motionTypes)),
     elements: z.array(z.enum(motionTypes.flatMap((t) => t.elements.map((e) => e.id)) as [MotionElementId, ...MotionElementId[]])).max(12),
+    /** Motion-library style (see content/motionLibrary); absent means “let Era choose”. */
+    styleId: z.enum(motionStyleIds).optional(),
   }),
   palette: z.object({
     id: z.enum([...ids(palettes), "custom"]),

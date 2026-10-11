@@ -11,7 +11,7 @@ export function PricingTeaser() {
       <div className="container-era">
         <SectionHeader
           id="pricing-teaser-title"
-          code="00:05"
+          code="00:06"
           eyebrow="Pricing"
           title="Credits, not contracts."
           lead="Buy a pack once, spend it on any mix of videos. Bigger packs cost less per credit. No subscription, nothing renews."

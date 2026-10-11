@@ -7,6 +7,7 @@ import { captionAnimations, captionPositions, captionSizes, captionStyles, words
 import { getMotionType } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
+import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
 import { creditPacks } from "@/content/pricing";
 import { type Brief, creditsPerMinute } from "@/lib/brief";
 import { saveBrief } from "@/hooks/useStoredBrief";
@@ -18,6 +19,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
   const [saved, setSaved] = useState(false);
   const type = getMotionType(brief.motion.type);
   const perMinute = creditsPerMinute(brief);
+  const motionStyle = getMotionStyle(brief.motion.styleId);
 
   // Reaching the review saves the brief so the uploader can attach it.
   useEffect(() => {
@@ -46,6 +48,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         <>
           {type.code} — {type.name}
           <span className="block text-sm text-muted">{brief.motion.elements.map((e) => type.elements.find((x) => x.id === e)?.name).join(", ")}</span>
+          <span className="block text-sm text-muted">Style: {motionStyle ? `${motionStyle.name} (${getMotionCategory(motionStyle.category).name})` : "Era’s choice"}</span>
         </>
       ),
       step: 3,

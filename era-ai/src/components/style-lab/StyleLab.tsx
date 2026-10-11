@@ -10,13 +10,15 @@ import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/bri
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
+import { getMotionStyle } from "@/content/motionLibrary";
 import { captionScenes } from "@/content/stock";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
+import { MotionStyleScene } from "@/components/motion/MotionStyleScene";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
 const steps = [
-  { id: "look", label: "Caption look", Component: CaptionStyleStep },
+  { id: "caption-look", label: "Caption look", Component: CaptionStyleStep },
   { id: "animation", label: "Animation", Component: CaptionAnimationStep },
   { id: "color", label: "Colour & size", Component: ColorSizeStep },
   { id: "motion", label: "Motion", Component: MotionStep },
@@ -56,6 +58,17 @@ export function StyleLab() {
     } catch {
       /* ignore corrupt drafts */
     }
+    // “Use this style” links from the homepage Motion library: ?motion=<style id>.
+    const picked = getMotionStyle(new URLSearchParams(window.location.search).get("motion") ?? undefined);
+    if (picked) {
+      setBrief((b) => {
+        const full = getMotionType("type2");
+        const motion = b.motion.type === "type2" ? b.motion : { type: full.id, elements: [full.elements[0].id] };
+        return { ...b, motion: { ...motion, styleId: picked.id } };
+      });
+      setStep(3);
+      setVisited((v) => Math.max(v, 3));
+    }
     setRestored(true);
   }, []);
 
@@ -89,6 +102,7 @@ export function StyleLab() {
   const motionBlocked = step === 3 && brief.motion.elements.length === 0;
   const Component = steps[step].Component;
   const isReview = steps[step].id === "review";
+  const chosenStyle = getMotionStyle(brief.motion.styleId);
   const previewElement = brief.motion.elements[0] ?? getMotionType(brief.motion.type).elements[0].id;
 
   return (
@@ -172,6 +186,12 @@ export function StyleLab() {
               <SceneMonitor key={brief.captions.style} scene={captionScenes[brief.captions.style]} ratio="9/16" label="Your captions">
                 <CaptionPreview look={brief.captions} />
               </SceneMonitor>
+            ) : chosenStyle ? (
+              <div className="relative overflow-hidden rounded-[var(--radius-md)]">
+                <MotionStyleScene scene={chosenStyle.scene} ratio="9/16" />
+                <CaptionPreview look={brief.captions} />
+                <span className="absolute left-3 top-3 z-10 rounded-full bg-black/55 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-white">{chosenStyle.name}</span>
+              </div>
             ) : (
               <MotionPreview element={previewElement} ratio="9/16" colors={brief.palette.colors}>
                 <CaptionPreview look={brief.captions} />
