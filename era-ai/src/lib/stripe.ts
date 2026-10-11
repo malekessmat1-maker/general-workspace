@@ -70,3 +70,15 @@ export function verifyStripeSignature(payload: string, header: string | null, se
     return given.length === expected.length && timingSafeEqual(given, expected);
   });
 }
+
+/** Fetches a Checkout Session to confirm payment on the success page. */
+export async function retrieveCheckoutSession(id: string): Promise<{ paid: boolean; email: string | null; productId: string | null } | null> {
+  if (!stripeConfigured() || !/^cs_[\w]+$/.test(id)) return null;
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, "Stripe-Version": "2024-06-20" },
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const s = (await res.json()) as { payment_status?: string; customer_details?: { email?: string | null }; metadata?: Record<string, string> };
+  return { paid: s.payment_status === "paid", email: s.customer_details?.email ?? null, productId: s.metadata?.product_id ?? null };
+}

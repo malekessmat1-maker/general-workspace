@@ -35,9 +35,12 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/uploads/local/[t
   try {
     await pipeline(Readable.fromWeb(req.body as unknown as WebReadableStream), guard, createWriteStream(file, { flags: "wx" }));
   } catch (err) {
+    // EEXIST means this link was already used: leave the stored file untouched.
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") {
+      return NextResponse.json({ error: "This upload link was already used." }, { status: 409 });
+    }
     await rm(file, { force: true });
-    const message = (err as NodeJS.ErrnoException).code === "EEXIST" ? "This upload link was already used." : "Upload interrupted.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: "Upload interrupted." }, { status: 400 });
   }
   if (received !== claim.size) {
     await rm(file, { force: true });
