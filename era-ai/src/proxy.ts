@@ -6,6 +6,13 @@ import { NextResponse, type NextRequest } from "next/server";
  * a valid session, and sends signed-out visitors away from account pages.
  */
 export async function proxy(request: NextRequest) {
+  // Send visitors on Vercel's auto-generated team URLs to the brand address.
+  const canonical = process.env.NEXT_PUBLIC_SITE_URL;
+  const host = request.headers.get("host") ?? "";
+  if (canonical && host.endsWith(".vercel.app") && host !== new URL(canonical).host && process.env.VERCEL_ENV === "production") {
+    return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, canonical), 308);
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next();

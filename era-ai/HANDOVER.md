@@ -135,8 +135,8 @@ The site has **not** been deployed as part of this engagement.
   (`server_create_project` locks the profile row and checks the balance).
 
 ### ⚠️ Two Supabase dashboard settings you must change (cannot be set via API from here)
-1. **Authentication → URL Configuration**: Site URL = `https://era-ai-veylonauto-2789.vercel.app` (or your
-   domain), and add `https://era-ai-veylonauto-2789.vercel.app/**` to Redirect URLs. Until then,
+1. **Authentication → URL Configuration**: Site URL = `https://eraaistudio.vercel.app` (or your
+   domain), and add `https://eraaistudio.vercel.app/**` to Redirect URLs. Until then,
    confirmation links still confirm the email but land on `localhost`.
 2. **Authentication → Emails → SMTP**: the built-in sender only delivers to members of your Supabase
    organisation and is heavily rate-limited. Add a custom SMTP (e.g. Resend) so customers receive
