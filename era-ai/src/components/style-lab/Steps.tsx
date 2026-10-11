@@ -22,7 +22,7 @@ import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import type { Brief } from "@/lib/brief";
 import { cn } from "@/lib/cn";
-import { stockFor } from "@/content/stock";
+import { clipFor } from "@/content/stock";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
 
@@ -57,7 +57,7 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
           label: s.name,
           hint: s.bestFor,
           media: (
-            <Monitor ratio="1/1" photo={stockFor(i)} className="rounded-none">
+            <Monitor ratio="1/1" video={clipFor(i)} videoPaused={c.style !== s.id} className="rounded-none">
               <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} />
             </Monitor>
           ),
@@ -85,7 +85,7 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
           label: a.name,
           hint: a.description,
           media: (
-            <Monitor ratio="1/1" photo={stockFor(i + 3)} className="rounded-none">
+            <Monitor ratio="1/1" video={clipFor(i + 2)} videoPaused={c.animation !== a.id} className="rounded-none">
               <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} />
             </Monitor>
           ),

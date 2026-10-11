@@ -11,7 +11,7 @@ import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/bri
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
-import { stockFor } from "@/content/stock";
+import { clipFor } from "@/content/stock";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
@@ -169,7 +169,7 @@ export function StyleLab() {
           <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
             <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
             {step < 3 ? (
-              <Monitor photo={stockFor(4)} ratio="9/16" label="Your captions">
+              <Monitor video={clipFor(1)} ratio="9/16" label="Your captions">
                 <CaptionPreview look={brief.captions} />
               </Monitor>
             ) : (

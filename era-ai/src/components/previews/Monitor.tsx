@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import type { StockShot } from "@/content/stock";
+import type { StockClip, StockShot } from "@/content/stock";
+import { VideoLayer } from "./VideoLayer";
 import { cn } from "@/lib/cn";
 
 type Plate = "dusk" | "studio" | "coast";
@@ -15,12 +16,18 @@ export function Monitor({
   subject = true,
   label,
   photo,
+  video,
+  videoPaused,
   className,
   style,
   children,
 }: {
   /** Real stand-in footage (a stock still); replaces the plate and the drawn presenter. */
   photo?: StockShot;
+  /** Stock footage loop; takes precedence over photo. */
+  video?: StockClip;
+  /** Show the clip's still instead of playing it (saves decoding in grids). */
+  videoPaused?: boolean;
   plate?: Plate;
   ratio?: "9/16" | "16/9" | "4/5" | "1/1";
   subject?: boolean;
@@ -34,7 +41,12 @@ export function Monitor({
       className={cn("relative isolate overflow-hidden rounded-[var(--radius-md)] bg-screen text-screen-ink grain", `plate-${plate}`, className)}
       style={{ aspectRatio: ratio, ...style }}
     >
-      {photo ? (
+      {video ? (
+        <>
+          <VideoLayer key={video.src} clip={video} paused={videoPaused} />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.2)_0%,transparent_30%,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
+        </>
+      ) : photo ? (
         <>
           <Image src={photo.src} alt="" fill sizes="(max-width: 768px) 50vw, 420px" className="-z-10 object-cover" style={{ objectPosition: photo.focus }} />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_30%,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
