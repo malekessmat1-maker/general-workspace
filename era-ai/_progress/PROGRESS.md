@@ -22,3 +22,15 @@ the first unchecked item.
 - [ ] Stripe + S3/R2 + Resend credentials
 - [ ] Decide on accounts / credit balances (HANDOVER.md §6)
 - [ ] Deploy
+
+## Phase 2 (2026-10-11) — done
+- [x] Supabase project `era-ai` (auth, credits ledger, projects, orders, API keys, RLS); veylon-staging paused to free the slot
+- [x] Vercel Blob private store for uploads; env vars set on Vercel
+- [x] Login / signup / reset / callback; header credits + account menu; Settings (profile, usage & billing, security, API); My projects; Admin queue
+- [x] Admin unlimited lifetime credits for malek.essmat1@gmail.com (after email confirmation); free plan 80 credits
+- [x] ChatGPT-style composer: Generate from prompt / Edit my footage (footage required); server-side pricing
+- [x] 14 animated Looks + gallery + Look step in Style Test
+- [x] Cinematic hero (looks wall + drifting cards) inspired by the client's reel
+- [x] Unpublished MCP server (/api/mcp, MCP_ENABLED)
+- [x] Deployed and verified live (upload → project → credits)
+- [ ] Client: Supabase Site URL/redirects + custom SMTP; Stripe keys; delete QA users
