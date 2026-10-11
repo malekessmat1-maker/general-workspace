@@ -162,6 +162,7 @@ export function CaptionPreview({ look, text = sampleLine, className }: { look: C
               style={{
                 ...wordStyle(look, i === activeWord && look.animation !== "fade"),
                 animation: anim.perWord ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
+                marginInline: "0.09em",
                 transition: "color 120ms ease, background-color 120ms ease",
               }}
             >
