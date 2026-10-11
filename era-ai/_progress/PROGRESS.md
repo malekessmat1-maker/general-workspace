@@ -50,3 +50,7 @@ the first unchecked item.
 - [x] Cinematic credit pricing in site colours (`CreditPricing.tsx`) on home + /pricing: one-time / auto-refill toggle, calculator, Priority
 - [x] Checkout passes auto-refill: card saved for off-session use, order tagged
 - [ ] Auto-refill recharge when credits hit zero — needs Stripe keys + a test-mode run (and a look at `server_record_purchase` for non-Checkout payments)
+
+## 18 more samples (2026-10-11) — done
+- [x] 9 brand/ad samples (skin, doc, roof, parcel, food, tokyo, viral, fur, walk) and 9 creator/AI samples (podc, vlog, teach, compound, silk, intro, essay, study, react), approved by the client
+- [x] Motion section now has 10 samples per type with an All / For brands & ads / For creators & YouTube filter; generated ones are badged “Generated · no footage”

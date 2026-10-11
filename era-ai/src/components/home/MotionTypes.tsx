@@ -6,12 +6,13 @@ import { SampleVideo } from "@/components/samples/SampleVideo";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { type MotionTypeId, motionTypes } from "@/content/motion";
-import { samplesFor } from "@/content/samples";
+import { type SampleUse, sampleUses, samplesFor } from "@/content/samples";
 import { MODEL_NAME } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 
 export function MotionTypes() {
   const [active, setActive] = useState<MotionTypeId>("type1");
+  const [use, setUse] = useState<SampleUse | "all">("all");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const type = motionTypes.find((t) => t.id === active)!;
 
@@ -84,16 +85,40 @@ export function MotionTypes() {
             ))}
           </ul>
           <div className="mt-14 border-t border-line pt-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h3 className="t-h3">Real samples · {type.name}</h3>
-              <p className="t-label text-muted">Made with {MODEL_NAME} · real footage, original graphics</p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h3 className="t-h3">Real samples · {type.name}</h3>
+                <p className="t-label mt-2 text-muted">Made with {MODEL_NAME} · real footage or generated from a prompt</p>
+              </div>
+              <div role="radiogroup" aria-label="Show samples for" className="flex flex-wrap gap-2">
+                {sampleUses.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={use === u.id}
+                    onClick={() => setUse(u.id)}
+                    className={cn(
+                      "inline-flex h-9 items-center rounded-full border px-4 text-sm transition-colors",
+                      use === u.id ? "border-ink bg-ink text-bg" : "border-line-strong text-ink-2 hover:border-ink hover:text-ink",
+                    )}
+                  >
+                    {u.label}
+                    <span className={cn("ml-2 font-mono text-[11px]", use === u.id ? "text-bg/70" : "text-muted")}>{samplesFor(type.id, u.id).length}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <ul key={type.id} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-              {samplesFor(type.id).map((s) => (
+            <ul key={`${type.id}-${use}`} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-5 lg:gap-x-5">
+              {samplesFor(type.id, use).map((s) => (
                 <li key={s.id}>
-                  <SampleVideo id={s.id} label={`${s.title} — ${type.name} sample`} className="rounded-[var(--radius-md)]" />
+                  <div className="relative">
+                    <SampleVideo id={s.id} label={`${s.title} — ${type.name} sample`} className="rounded-[var(--radius-md)]" />
+                    {s.generated && <span className="t-label pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white backdrop-blur">Generated · no footage</span>}
+                  </div>
                   <h4 className="mt-4 font-medium">{s.title}</h4>
                   <p className="mt-1 text-sm leading-snug text-muted">{s.detail}</p>
+                  <p className="t-label mt-2 text-[10px] text-muted">{s.use === "ads" ? "Brands & ads" : "Creators & YouTube"}</p>
                 </li>
               ))}
             </ul>
