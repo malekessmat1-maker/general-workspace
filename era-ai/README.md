@@ -1,8 +1,10 @@
 # Era AI — website
 
-Marketing site and ordering flow for **Era AI**, a motion graphics and video editing studio.
-Visitors choose a style in the **Style Test**, **upload** footage, and buy **credit packs** (plus the
-one-time **Priority** add-on).
+Website and product for **Era AI**, a motion graphics and AI video studio. Visitors sign up (80 free
+credits), then either **generate a video from a prompt** or **upload footage to edit** in a ChatGPT-style
+composer, pick one of 14 **Looks**, set their style in the **Style Test**, and buy **credit packs** (plus the
+one-time **Priority** add-on). Includes settings (profile, usage & billing, security, API keys), My
+projects, an admin production queue, and an unpublished MCP server.
 
 | Doc | What's in it |
 | --- | --- |
@@ -14,7 +16,8 @@ one-time **Priority** add-on).
 ## Stack
 
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS v4 · Motion (LazyMotion) ·
-Zod · Lucide icons · AWS SDK v3 (S3-compatible storage) · Stripe & Resend over their REST APIs.
+Zod · Lucide icons · Supabase (Auth + Postgres) · Vercel Blob (private uploads) · Stripe & Resend over
+their REST APIs. Optional S3-compatible storage driver.
 
 ## Getting started
 
@@ -25,9 +28,8 @@ cp .env.example .env.local   # optional in development
 npm run dev                  # http://localhost:3000
 ```
 
-With no environment variables set, everything works locally except card payments:
-uploads and project submissions are stored on disk in `./.data/`, and the Buy buttons explain that
-checkout isn't connected yet.
+Copy the Supabase values into `.env.local` (see `.env.example`). Without `BLOB_READ_WRITE_TOKEN`, local
+uploads are written to `./.data/`. Without Stripe keys, the Buy buttons explain checkout isn't connected.
 
 ## Scripts
 
@@ -48,19 +50,26 @@ src/
     page.tsx           Home
     pricing/           Credit packs, Priority, rate card
     style-lab/         5-step Style Test
-    upload/            Drag-and-drop uploader + project submission
+    create/            Prompt composer: generate from prompt, or edit uploaded footage
+    login/ signup/ forgot-password/ reset-password/ auth/   Accounts (Supabase Auth)
+    settings/ projects/ admin/                              Account area + admin production queue
+    upload/            Redirects to /create?mode=edit
     checkout/success/  Post-payment confirmation (verifies the Stripe session)
     legal/             Terms, privacy, refunds
-    api/               checkout · stripe/webhook · uploads · uploads/local/[token] · projects
+    api/               checkout · stripe/webhook · uploads (+/blob, /local) · projects · me · keys · files · mcp
     sitemap.ts robots.ts manifest.ts opengraph-image.tsx icon.svg
   components/
     brand/             Logo + mark
     layout/            Header, footer, theme toggle, providers
     ui/                Button, Choice groups, ColorField, Eyebrow, SectionHeader, Reveal
     previews/          Monitor, CaptionPreview, MotionPreview (all code-drawn, no stock media)
+    looks/             LookScene (14 animated looks) + LookPill
+    create/            Composer
     home/ pricing/ style-lab/ upload/ legal/
   content/             All copy & data: site, pricing, captions, motion, palettes, faq
-  lib/                 brief schema, storage drivers, stripe, rate limiting, http helpers, notify
+  lib/                 supabase clients, projects (pricing + creation), credits, brief schema,
+                       storage drivers, stripe, api keys, rate limiting, http helpers, notify
+  proxy.ts             Session refresh + redirects for account pages (Next 16 "proxy")
   hooks/               media queries, saved brief
 tests/                 Unit tests
 scripts/autosave.sh    10-minute commit-and-push fail-safe used during the build

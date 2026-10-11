@@ -99,3 +99,30 @@ No horizontal overflow at 390 px (`scrollWidth === innerWidth`).
 - `npm audit` reports 5 high-severity advisories in `braces`, reached only through the dev-only ESLint
   plugin (`eslint-config-next` → `fast-glob`). Nothing in the production bundle is affected. The only
   available "fix" is a downgrade to Next 14 tooling, so it was not applied.
+
+---
+
+## Phase 2 QA (2026-10-11) — accounts, composer, uploads, looks, MCP
+
+Tested locally against the real Supabase project with a QA account.
+
+| Flow | Result |
+| --- | --- |
+| Log in with password → redirected to `/create`; header shows balance + avatar menu | Pass |
+| New account receives 80 credits (DB trigger) | Pass |
+| Generate 30 s with 80 credits → 402 "needs 90, you have 80"; 15 s → 201, 45 charged | Pass |
+| Edit mode without footage → 400 "footage_required"; Send button disabled in UI | Pass |
+| Upload a real MP4 in the composer (progress, chip) → submit → project created, 12 credits charged, header balance updated live | Pass |
+| Unsupported length / too-short prompt → clear 400 errors | Pass |
+| Settings → Usage & billing shows balance, used, projects, ledger (+80 / −45 / −12) | Pass |
+| `/settings`, `/projects` redirect to login when signed out | Pass |
+| Admin email unconfirmed → not unlimited; after confirmation → admin + unlimited (case-insensitive) | Pass (SQL) |
+| Unlimited account creates a 90 s video → 0 credits deducted | Pass (SQL) |
+| `server_*` functions with a wrong token → rejected | Pass |
+| MCP: initialize, notifications (202), tools/list (6 tools), get_account, create_video credit check, list_projects; bad key → 401 | Pass |
+| Production build, typecheck, lint, unit tests | Pass |
+| Bug found & fixed: composer redirected a signed-in user to sign-up if Attach was clicked before the session loaded | Fixed |
+
+Not verified: Vercel Blob uploads on the live site (needs the deployed env; verified after deploy if
+noted below), real Stripe payments/webhook, customer email delivery (needs custom SMTP), real Claude/ChatGPT
+clients against the MCP server.

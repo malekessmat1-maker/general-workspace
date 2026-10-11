@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Who we share it with</h2>
-        <p>Service providers that help us run Era AI — payment processing (Stripe), file storage and email delivery — under contracts that limit their use of your data.</p>
+        <p>Service providers that help us run Era AI — hosting, accounts and database, payment processing (Stripe), file storage, email delivery and AI or rendering providers that process your project — under contracts that limit their use of your data.</p>
       </section>
       <section>
         <h2>Retention and your rights</h2>

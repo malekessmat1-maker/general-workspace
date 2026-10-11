@@ -110,3 +110,48 @@ storage is available with `ALLOW_LOCAL_STORAGE=true` and a persistent volume for
 Before every release: `npm run check` (typecheck, lint, tests, build).
 
 The site has **not** been deployed as part of this engagement.
+
+---
+
+## 8. Accounts, credits and generation (phase 2 — added 2026-10-11)
+
+### What was connected
+| Service | Resource | Notes |
+| --- | --- | --- |
+| Supabase | project `era-ai` (`hwodwdsotsjhkgrwyjno`, us-east-1) | Auth + Postgres. To free a slot on the free plan, **veylon-staging was paused** at the client's request — restore it from the Supabase dashboard when needed (needs a free slot or a paid plan). |
+| Vercel Blob | store `era-ai-uploads` (private, iad1) | Footage uploads straight from the browser, multipart for large files. Downloads only via `/api/files` (owner or admin). |
+| Vercel env | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ERA_SERVER_TOKEN` (sensitive), `NEXT_PUBLIC_SITE_URL`, `BLOB_READ_WRITE_TOKEN` | Set on the `era-ai` project. |
+
+### Database design (see migrations in Supabase)
+- `profiles`, `credit_ledger` (append-only; balance = sum of deltas), `projects`, `orders`, `api_keys` —
+  all with row-level security (owners read their rows; admins read all projects/profiles; no direct writes).
+- Privileged writes go through `server_*` functions that require `ERA_SERVER_TOKEN`, which lives only in
+  `private.server_secret` and the Vercel env. Rotate: `update private.server_secret set token = encode(extensions.gen_random_bytes(32),'hex')` then update the env var.
+- **Free plan:** every new account gets **80 credits** (`private.settings.free_signup_credits`).
+- **Admin / unlimited:** `private.admin_emails` contains `malek.essmat1@gmail.com`. That account gets
+  `is_admin` + `unlimited` **only once its email is confirmed**, spends 0 credits forever and sees `/admin`.
+  Add admins by inserting into `private.admin_emails`.
+- Pricing is computed on the server (`src/lib/projects.ts`, `src/lib/credits.ts`) and charged atomically
+  (`server_create_project` locks the profile row and checks the balance).
+
+### ⚠️ Two Supabase dashboard settings you must change (cannot be set via API from here)
+1. **Authentication → URL Configuration**: Site URL = `https://era-ai-veylonauto-2789.vercel.app` (or your
+   domain), and add `https://era-ai-veylonauto-2789.vercel.app/**` to Redirect URLs. Until then,
+   confirmation links still confirm the email but land on `localhost`.
+2. **Authentication → Emails → SMTP**: the built-in sender only delivers to members of your Supabase
+   organisation and is heavily rate-limited. Add a custom SMTP (e.g. Resend) so customers receive
+   confirmation and password-reset emails.
+
+### Generation pipeline
+"Generate from prompt" and "Edit my footage" create **queued projects** and charge credits. Production is
+fulfilled from **/admin** (set status, paste delivery link → customer sees "Delivered" + download in My
+projects). No third-party video generator is wired in yet — see `_progress/FUTURE.md` (Motionvid note).
+
+### MCP server (unpublished)
+`/api/mcp` (Streamable HTTP, JSON-RPC). Off in production until `MCP_ENABLED=true`. Tools: `get_account`,
+`list_looks`, `estimate_credits`, `create_video`, `list_projects`, `get_project`. Auth: per-user API keys
+(Settings → API & integrations, shown only when enabled; keys are stored hashed).
+
+### Test data
+A QA customer `qa.tester@era-qa.dev` and three banned QA users remain in Supabase (the MCP tool needs your
+approval for DELETE). Remove them in the Supabase dashboard → Authentication → Users.
