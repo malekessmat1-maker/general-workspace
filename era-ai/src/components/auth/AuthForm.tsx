@@ -14,7 +14,7 @@ type Mode = "login" | "signup" | "forgot" | "reset";
 const copy: Record<Mode, { title: string; lead: string; cta: string }> = {
   login: { title: "Welcome back.", lead: "Log in to create, upload and track your projects.", cta: "Log in" },
   signup: { title: "Make your first video.", lead: `Create a free account — ${FREE_SIGNUP_CREDITS} credits are on us. No card needed.`, cta: "Create account" },
-  forgot: { title: "Reset your password.", lead: "We’ll email you a link to choose a new one.", cta: "Send reset link" },
+  forgot: { title: "Reset your password.", lead: "We’ll email you a code to choose a new one.", cta: "Send code" },
   reset: { title: "Choose a new password.", lead: "Use at least 8 characters.", cta: "Save password" },
 };
 
@@ -30,6 +30,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(params.get("error"));
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  /** Which code we're waiting for: account confirmation, or a password reset. */
+  const [codeFor, setCodeFor] = useState<"signup" | "recovery">(mode === "forgot" ? "recovery" : "signup");
   const [showPassword, setShowPassword] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -49,6 +51,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error && /email not confirmed/i.test(error.message)) {
+          // Unconfirmed account: send a fresh code and ask for it here.
+          await supabase.auth.resend({ type: "signup", email }).catch(() => undefined);
+          setCodeFor("signup");
+          setSentTo(email);
+          return;
+        }
         if (error) throw error;
         router.replace(next);
         router.refresh();
@@ -70,6 +79,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: callback("/reset-password") });
         if (error) throw error;
+        setCodeFor("recovery");
         setSentTo(email);
         return;
       }
@@ -85,15 +95,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   if (sentTo) {
     return (
-      <div role="status">
-        <MailCheck className="size-9 text-accent-ink" aria-hidden />
-        <h1 className="t-h2 mt-6">Check your inbox.</h1>
-        <p className="t-lead mt-4">
-          We sent a link to <strong className="text-ink">{sentTo}</strong>.{" "}
-          {mode === "signup" ? "Confirm your email to activate your account and free credits." : "Open it to choose a new password."}
-        </p>
-        <p className="mt-6 text-sm text-muted">Nothing after a few minutes? Check spam, or try again.</p>
-      </div>
+      <VerifyCode
+        email={sentTo}
+        kind={codeFor}
+        onVerified={() => {
+          router.replace(codeFor === "recovery" ? "/reset-password" : next);
+          router.refresh();
+        }}
+        onBack={() => setSentTo(null)}
+      />
     );
   }
 
@@ -185,8 +195,82 @@ function Field({ id, label, optional, aside, children }: { id: string; label: st
 
 function friendly(message: string): string {
   if (/invalid login credentials/i.test(message)) return "That email and password don’t match. Try again or reset your password.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first — check your inbox for the link.";
+  if (/email not confirmed/i.test(message)) return "Confirm your email first — enter the code we emailed you.";
   if (/already registered/i.test(message)) return "That email already has an account. Log in instead.";
   if (/rate limit/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
   return message;
+}
+
+/**
+ * Enter the code from the email (sign-up confirmation or password reset).
+ * The email link still works too, but codes can't be "used up" by email
+ * scanners opening links first.
+ */
+function VerifyCode({ email, kind, onVerified, onBack }: { email: string; kind: "signup" | "recovery"; onVerified: () => void; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState<number | null>(null);
+  const id = useId();
+
+  async function verify(e: FormEvent) {
+    e.preventDefault();
+    const token = code.replace(/\D/g, "");
+    if (token.length < 6) return setError("Enter the code from the email.");
+    setBusy(true);
+    setError(null);
+    const { error } = await supabaseBrowser().auth.verifyOtp({ email, token, type: kind });
+    setBusy(false);
+    if (error) return setError(/expired|invalid/i.test(error.message) ? "That code is wrong or has expired. Check the latest email, or send a new code." : friendly(error.message));
+    onVerified();
+  }
+
+  async function resend() {
+    setError(null);
+    const supabase = supabaseBrowser();
+    const { error } =
+      kind === "signup"
+        ? await supabase.auth.resend({ type: "signup", email })
+        : await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}` });
+    if (error) return setError(friendly(error.message));
+    setResent(Date.now());
+    setCode("");
+  }
+
+  return (
+    <div>
+      <MailCheck className="size-9 text-accent-ink" aria-hidden />
+      <h1 className="t-h2 mt-6">Check your inbox.</h1>
+      <p className="t-lead mt-4">
+        We sent a code to <strong className="text-ink">{email}</strong>. {kind === "signup" ? "Enter it to activate your account and free credits." : "Enter it to choose a new password."}
+      </p>
+      <form onSubmit={verify} noValidate className="mt-8 grid gap-5">
+        <div>
+          <label htmlFor={id} className="mb-1.5 block text-sm font-medium">Code</label>
+          <input
+            id={id}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, "").slice(0, 8))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            placeholder="123456"
+            className={cn(inputCls, "text-center font-mono text-2xl tracking-[0.4em]")}
+          />
+        </div>
+        <div aria-live="polite">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {!error && resent && <p className="text-sm text-success">A new code is on its way.</p>}
+        </div>
+        <Button type="submit" size="lg" disabled={busy} arrow={!busy} className="w-full">
+          {busy ? <><Loader2 className="size-4 animate-spin" aria-hidden /> Checking…</> : kind === "signup" ? "Confirm my account" : "Continue"}
+        </Button>
+      </form>
+      <p className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
+        <button type="button" onClick={() => void resend()} className="underline underline-offset-4 hover:text-ink">Send a new code</button>
+        <button type="button" onClick={onBack} className="underline underline-offset-4 hover:text-ink">Use a different email</button>
+      </p>
+      <p className="mt-4 text-xs text-muted">Nothing after a few minutes? Check spam. The code expires after an hour.</p>
+    </div>
+  );
 }
