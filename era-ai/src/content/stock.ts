@@ -60,7 +60,13 @@ export const captionScenes: Record<CaptionStyleId, CaptionScene> = {
   duo: { clip: stockClips.darkClouds },
 };
 
-/** Seven distinct scenes for the animation step (one per animation). */
+/**
+ * One controlled shot for comparing caption looks and animations side by side: the same dark,
+ * low-detail street so only the typography and motion change between options.
+ */
+export const comparisonScene: CaptionScene = { clip: stockClips.nightStreet, shade: 0.15 };
+
+/** Seven distinct scenes (kept for other previews). */
 export const animationScenes: readonly CaptionScene[] = [
   captionScenes.cinema,
   captionScenes.sticker,

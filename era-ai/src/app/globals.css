@@ -243,6 +243,26 @@
   0% { clip-path: inset(0 100% 0 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
+@keyframes cap-line {
+  0% { clip-path: inset(100% 0 0 0); transform: translateY(45%); }
+  100% { clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+@keyframes cap-wipe {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes cap-slide {
+  0% { transform: translateX(-0.9em); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes cap-focus {
+  0% { filter: blur(0.18em); opacity: 0.25; transform: scale(1.06); }
+  100% { filter: blur(0); opacity: 1; transform: scale(1); }
+}
+@keyframes cap-flip {
+  0% { transform: perspective(4em) rotateX(-95deg); transform-origin: 50% 100%; opacity: 0; }
+  100% { transform: perspective(4em) rotateX(0); transform-origin: 50% 100%; opacity: 1; }
+}
 
 /* Motion element examples */
 @keyframes mo-pop {

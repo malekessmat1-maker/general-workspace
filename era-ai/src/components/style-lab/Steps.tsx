@@ -21,7 +21,8 @@ import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import { type Brief, motionIssue, motionSelection } from "@/lib/brief";
 import { cn } from "@/lib/cn";
-import { animationScenes, captionScenes } from "@/content/stock";
+import { comparisonScene } from "@/content/stock";
+import { HoverPlay } from "@/components/previews/CaptionPlayer";
 import { motionStyles } from "@/content/motionLibrary";
 import { MotionLibraryPicker } from "@/components/motion/MotionLibraryPicker";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
@@ -46,7 +47,7 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
   const c = brief.captions;
   return (
     <>
-      <StepIntro title="Pick a caption look" body="Each example is playing live. Choose the one that feels closest to your content — you’ll tune colour and size in step 3." />
+      <StepIntro title="Pick a caption look" body="Every look shows the same sentence over the same shot, so only the typography changes. Hover or select a look to play it — you’ll tune colour and size in step 3." />
       <ChoiceGroup
         legend="Caption look"
         legendHidden
@@ -59,9 +60,13 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
           label: s.name,
           hint: s.bestFor,
           media: (
-            <SceneMonitor ratio="1/1" scene={captionScenes[s.id]} paused={c.style !== s.id} className="rounded-none">
-              <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} />
-            </SceneMonitor>
+            <HoverPlay active={c.style === s.id}>
+              {(playing) => (
+                <SceneMonitor ratio="1/1" scene={comparisonScene} paused={!playing} className="rounded-none">
+                  <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} paused={!playing} />
+                </SceneMonitor>
+              )}
+            </HoverPlay>
           ),
         }))}
       />
@@ -74,7 +79,7 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
   const c = brief.captions;
   return (
     <>
-      <StepIntro title="How should the words move?" body="Every animation below uses the look you just picked, so you’re comparing the real thing." />
+      <StepIntro title="How should the words move?" body={`${captionAnimations.length} animations, all on your chosen look, the same sentence and the same shot — so you’re only comparing the movement. Hover or select one to play it.`} />
       <ChoiceGroup
         legend="Caption animation"
         legendHidden
@@ -82,14 +87,18 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.animation}
         onChange={(animation) => set({ ...brief, captions: { ...c, animation } })}
-        options={captionAnimations.map((a, i) => ({
+        options={captionAnimations.map((a) => ({
           id: a.id,
           label: a.name,
           hint: a.description,
           media: (
-            <SceneMonitor ratio="1/1" scene={animationScenes[i % animationScenes.length]} paused={c.animation !== a.id} className="rounded-none">
-              <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} />
-            </SceneMonitor>
+            <HoverPlay active={c.animation === a.id}>
+              {(playing) => (
+                <SceneMonitor ratio="1/1" scene={comparisonScene} paused={!playing} className="rounded-none">
+                  <CaptionPreview look={{ ...c, animation: a.id, size: "m", position: "middle" }} paused={!playing} />
+                </SceneMonitor>
+              )}
+            </HoverPlay>
           ),
         }))}
       />

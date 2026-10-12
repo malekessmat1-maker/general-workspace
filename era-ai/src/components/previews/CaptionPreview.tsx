@@ -1,14 +1,14 @@
 "use client";
 
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type CaptionAnimationId,
   type CaptionPositionId,
   type CaptionSizeId,
   type CaptionStyleId,
   type WordsPerLineId,
+  CAPTION_SAMPLE,
   captionSizes,
-  captionLines,
 } from "@/content/captions";
 import { useInViewport, usePrefersReducedMotion } from "@/hooks/useMedia";
 import { cn } from "@/lib/cn";
@@ -36,6 +36,11 @@ const baseSize: Record<CaptionStyleId, number> = {
 /** Keeps the longest word in a line inside the frame (≈0.62em per character for the widest faces). */
 const fitCap = (words: string[]) => 84 / (Math.max(...words.map((w) => w.length)) * 0.62);
 
+/**
+ * How each animation enters. `perWord` staggers in time with the spoken words; otherwise the whole
+ * line animates. `none` means the line is simply on screen and the spoken-word decoration moves
+ * (karaoke colour, underline sweep, highlight block).
+ */
 const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string; perWord: boolean }> = {
   pop: { name: "cap-pop", ms: 380, ease: "var(--ease-snap)", perWord: true },
   rise: { name: "cap-rise", ms: 460, ease: "var(--ease-out-expo)", perWord: true },
@@ -44,7 +49,21 @@ const entry: Record<CaptionAnimationId, { name: string; ms: number; ease: string
   bounce: { name: "cap-bounce", ms: 520, ease: "ease-out", perWord: true },
   slam: { name: "cap-slam", ms: 260, ease: "var(--ease-out-expo)", perWord: true },
   fade: { name: "cap-fade", ms: 520, ease: "ease-out", perWord: false },
+  line: { name: "cap-line", ms: 560, ease: "var(--ease-out-expo)", perWord: false },
+  wipe: { name: "cap-wipe", ms: 700, ease: "cubic-bezier(.65,0,.35,1)", perWord: false },
+  slide: { name: "cap-slide", ms: 420, ease: "var(--ease-out-expo)", perWord: true },
+  focus: { name: "cap-focus", ms: 620, ease: "ease-out", perWord: true },
+  underline: { name: "none", ms: 0, ease: "linear", perWord: false },
+  block: { name: "none", ms: 0, ease: "linear", perWord: false },
+  flip: { name: "cap-flip", ms: 460, ease: "var(--ease-out-expo)", perWord: true },
 };
+
+/** Readable ink on top of a highlight colour. */
+function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#0B0B0C" : "#FFFFFF";
+}
 
 function chunk(words: string[], size: number): string[][] {
   const out: string[][] = [];
@@ -186,8 +205,7 @@ const styleClass: Record<CaptionStyleId, string> = {
  * "spoken" word, using the chosen style, animation, colour, size and position.
  * Pauses offscreen and renders a static frame under reduced motion.
  */
-export function CaptionPreview({ look, text, className }: { look: CaptionLook; text?: string; className?: string }) {
-  text ??= captionLines[look.style];
+export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused = false }: { look: CaptionLook; text?: string; className?: string; paused?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInViewport(ref);
   const reduced = usePrefersReducedMotion();
@@ -196,7 +214,7 @@ export function CaptionPreview({ look, text, className }: { look: CaptionLook; t
   const chunks = useMemo(() => chunk(text.split(" "), chunkSizes[look.wordsPerLine]), [text, look.wordsPerLine]);
   const totalTicks = useMemo(() => chunks.reduce((n, c) => n + c.length + HOLD_TICKS, 0), [chunks]);
 
-  const playing = inView && !reduced;
+  const playing = inView && !reduced && !paused;
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => setTick((t) => (t + 1) % totalTicks), TICK_MS);
@@ -211,8 +229,19 @@ export function CaptionPreview({ look, text, className }: { look: CaptionLook; t
     chunkIndex++;
   }
   const words = chunks[Math.min(chunkIndex, chunks.length - 1)];
-  const activeWord = reduced ? 0 : Math.min(t, words.length - 1);
+  const still = reduced || paused;
+  const activeWord = still ? 0 : Math.min(t, words.length - 1);
   const anim = entry[look.animation];
+  const decorated = look.animation === "underline" || look.animation === "block";
+
+  // Highlight block: measure the spoken word so one block can glide between words.
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const [block, setBlock] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    if (look.animation !== "block") return;
+    const el = wordRefs.current[activeWord];
+    setBlock(el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null);
+  }, [look.animation, activeWord, chunkIndex, look.style, look.size, look.wordsPerLine]);
   const scale = captionSizes.find((s) => s.id === look.size)?.scale ?? 1;
 
   return (
@@ -229,21 +258,41 @@ export function CaptionPreview({ look, text, className }: { look: CaptionLook; t
     >
       <p
         key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
-        className={cn("w-full text-center", styleClass[look.style])}
+        className={cn("relative w-full text-center", (look.animation === "wipe" || look.animation === "line") && "py-[0.12em]", styleClass[look.style])}
         style={{
           fontSize: `${Math.min(baseSize[look.style] * scale, fitCap(words))}cqw`,
-          animation: anim.perWord ? undefined : `${anim.name} ${anim.ms}ms ${anim.ease} both`,
+          animation: anim.perWord || decorated || still ? undefined : `${anim.name} ${anim.ms}ms ${anim.ease} both`,
         }}
       >
+        {look.animation === "block" && block && (
+          <span
+            aria-hidden
+            className="absolute -z-10 rounded-[0.12em]"
+            style={{ left: block.x - 4, top: block.y + block.h * 0.08, width: block.w + 8, height: block.h * 0.88, background: look.highlightColor, transition: "left 220ms var(--ease-out-expo), top 220ms var(--ease-out-expo), width 220ms var(--ease-out-expo)" }}
+          />
+        )}
         {words.map((word, i) => (
           <span key={i}>
             <span
+              ref={(el) => {
+                wordRefs.current[i] = el;
+              }}
               className="inline-block whitespace-nowrap"
               style={{
-                ...wordStyle(look, i === activeWord && look.animation !== "fade", i),
-                animation: anim.perWord ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
+                ...wordStyle(look, i === activeWord && look.animation !== "fade" && !decorated, i),
+                ...(look.animation === "block" && i === activeWord ? { color: inkOn(look.highlightColor), WebkitTextStroke: "0", textShadow: "none" } : null),
+                ...(look.animation === "underline"
+                  ? {
+                      backgroundImage: `linear-gradient(${look.highlightColor}, ${look.highlightColor})`,
+                      backgroundRepeat: "no-repeat",
+                      backgroundPosition: "0 96%",
+                      backgroundSize: i === activeWord ? "100% 0.11em" : i < activeWord ? "100% 0.11em" : "0% 0.11em",
+                      transition: "background-size 300ms var(--ease-out-expo), color 120ms ease",
+                    }
+                  : null),
+                animation: anim.perWord && !still ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
                 marginInline: "0.09em",
-                transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease",
+                ...(look.animation === "underline" ? null : { transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease" }),
                 ...(look.style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),
               }}
             >

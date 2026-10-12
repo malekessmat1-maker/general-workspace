@@ -1,7 +1,9 @@
 export type CaptionStyleId =
   | "punch" | "clean" | "boxed" | "outline" | "editorial" | "mono"
   | "highlight" | "marker" | "gradient" | "glow" | "stacked" | "sticker" | "glass" | "cinema" | "duo";
-export type CaptionAnimationId = "pop" | "rise" | "karaoke" | "typewriter" | "bounce" | "slam" | "fade";
+export type CaptionAnimationId =
+  | "pop" | "rise" | "karaoke" | "typewriter" | "bounce" | "slam" | "fade"
+  | "line" | "wipe" | "slide" | "focus" | "underline" | "block" | "flip";
 export type CaptionSizeId = "s" | "m" | "l" | "xl";
 export type CaptionPositionId = "top" | "middle" | "bottom";
 export type WordsPerLineId = "one" | "few" | "sentence";
@@ -32,7 +34,17 @@ export const captionAnimations: readonly { id: CaptionAnimationId; name: string;
   { id: "bounce", name: "Bounce", description: "Words drop in and settle with a bounce." },
   { id: "slam", name: "Slam", description: "Big, fast, punchy — for hooks and key lines." },
   { id: "fade", name: "Fade", description: "A quiet cross-fade. Ideal for interviews and long-form." },
+  { id: "line", name: "Line reveal", description: "Each line rises out of a hidden edge as one piece." },
+  { id: "wipe", name: "Masked wipe", description: "A clean mask uncovers the line from left to right." },
+  { id: "slide", name: "Slide in", description: "Words glide in from the left, one after another." },
+  { id: "focus", name: "Focus pull", description: "Each word sharpens from soft focus, like a lens racking in." },
+  { id: "underline", name: "Underline sweep", description: "The line stays put; an underline sweeps beneath the spoken word." },
+  { id: "block", name: "Highlight block", description: "A solid block glides from word to word as they’re spoken." },
+  { id: "flip", name: "Flip up", description: "Words flip up into place on their baseline, like a split-flap board." },
 ];
+
+/** One sentence used for every caption comparison, so only the typography changes. */
+export const CAPTION_SAMPLE = "Small changes add up to something big";
 
 export const captionSizes: readonly { id: CaptionSizeId; name: string; scale: number }[] = [
   { id: "s", name: "Small", scale: 0.7 },
@@ -55,24 +67,3 @@ export const wordsPerLine: readonly { id: WordsPerLineId; name: string; hint: st
 
 export const captionTextColors = ["#FFFFFF", "#F3F0E8", "#FFE14D", "#12110F"] as const;
 export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3"] as const;
-
-/** Sample line used by every caption preview. */
-
-/** Preview lines: one uplifting line per caption look, matched to its background mood. */
-export const captionLines: Record<CaptionStyleId, string> = {
-  highlight: "Your future is built in the hours nobody sees",
-  punch: "Storms make the strongest people stronger",
-  clean: "Slow progress is still progress so keep going",
-  boxed: "You are allowed to start over as many times as you need",
-  outline: "Go somewhere that makes your heart louder",
-  editorial: "Write the story you want to read about yourself",
-  mono: "One small light is enough to begin",
-  marker: "The sun always finds a way through",
-  gradient: "Dream bigger than the sky above you",
-  glow: "Even on rainy nights keep your light on",
-  stacked: "Rise above the noise and keep climbing",
-  sticker: "Good things take time so enjoy the view",
-  glass: "Let the light in and begin again",
-  cinema: "Calm seas never made a skilled sailor",
-  duo: "Stay hungry stay humble keep moving",
-};

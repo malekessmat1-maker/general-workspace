@@ -11,8 +11,7 @@ import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
 import { getMotionStyle } from "@/content/motionLibrary";
-import { captionScenes } from "@/content/stock";
-import { SceneMonitor } from "@/components/previews/SceneMonitor";
+import { CaptionPlayer } from "@/components/previews/CaptionPlayer";
 import { MotionStyleScene } from "@/components/motion/MotionStyleScene";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
@@ -185,9 +184,7 @@ export function StyleLab() {
           <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
             <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
             {step < 3 ? (
-              <SceneMonitor key={brief.captions.style} scene={captionScenes[brief.captions.style]} ratio="9/16" label="Your captions">
-                <CaptionPreview look={brief.captions} />
-              </SceneMonitor>
+              <CaptionPlayer look={brief.captions} label="Your captions" />
             ) : chosenStyle ? (
               <div className="relative overflow-hidden rounded-[var(--radius-md)]">
                 <MotionStyleScene scene={chosenStyle.scene} ratio="9/16" />
