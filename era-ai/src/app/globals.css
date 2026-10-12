@@ -539,8 +539,12 @@
 }
 
 
-/* Video "thoughts" drifting out of the profile (MindToMotion). */
-@keyframes thought {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6px, -14px, 0) scale(1.04); }
+/* Engine band (EngineShowcase): the light beam breathes, the chip glows. */
+@keyframes beam {
+  0%, 100% { opacity: 0.75; transform: rotate(-32deg) translateX(0); }
+  50% { opacity: 1; transform: rotate(-32deg) translateX(-4%); }
+}
+@keyframes chip-glow {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
 }
