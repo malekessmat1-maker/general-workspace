@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Zap } from "lucide-react";
+import { Check, Zap } from "lucide-react";
 import { type MotionTypeId } from "@/content/motion";
 import { apiAccess, creditPacks, formatUsd, per100, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
 import { durationsFor, outputCredits, type Output } from "@/lib/credits";
@@ -70,86 +70,106 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
   const ids = { plan: useId(), length: useId() };
 
   return (
-    <div className="relative isolate overflow-hidden rounded-[28px] bg-[#0a0a0b] px-4 py-10 text-white sm:px-8 md:px-12 md:py-14">
-      {/* Aurora in brand colours */}
-      <div aria-hidden className="pointer-events-none absolute -inset-[30%] -z-10 opacity-60 blur-[80px] motion-safe:animate-[aurora_22s_ease-in-out_infinite_alternate]">
-        <div className="absolute left-[15%] top-[20%] size-[34%] rounded-full bg-accent" />
-        <div className="absolute right-[12%] top-[14%] size-[30%] rounded-full bg-track-motion" />
-        <div className="absolute bottom-[12%] left-[42%] size-[32%] rounded-full bg-track-footage" />
-      </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(80%_70%_at_50%_40%,transparent,rgba(10,10,11,0.85))]" />
-
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="t-label flex items-center gap-2 text-accent">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden /> Credits
-          </p>
-          <h2 id={headingId} className="t-h2 mt-5">{heading}</h2>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">{lead}</p>
-        </div>
-        {autoRefill && (
-        <div role="radiogroup" aria-label="How you pay" className="inline-flex shrink-0 self-start rounded-full border border-white/15 bg-white/[0.06] p-1 lg:self-auto">
-          {[
-            [false, "One-time"],
-            [true, "Auto-refill"],
-          ].map(([on, label]) => (
-            <button
-              key={String(label)}
-              type="button"
-              role="radio"
-              aria-checked={refill === on}
-              onClick={() => setRefill(on as boolean)}
-              className={cn("h-10 rounded-full px-5 text-sm font-medium transition-colors", refill === on ? "bg-white text-black" : "text-white/75 hover:text-white")}
-            >
-              {label as string}
-            </button>
-          ))}
-        </div>
-        )}
+    <div className="relative isolate overflow-hidden rounded-[32px] bg-[#040406] px-4 pb-10 pt-14 text-white sm:px-8 md:px-12 md:pb-14 md:pt-20">
+      {/* Glow: a soft blue light sweeping up behind the cards */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute left-1/2 top-[8%] h-[70%] w-[46%] -translate-x-1/2 rotate-[18deg] rounded-[50%] bg-[radial-gradient(closest-side,#3b6cff_0%,#1d3fd6_45%,transparent_100%)] opacity-70 blur-[60px] motion-safe:animate-[aurora_22s_ease-in-out_infinite_alternate]" />
+        <div className="absolute left-[30%] top-[55%] h-[45%] w-[38%] -rotate-[24deg] rounded-[50%] bg-[radial-gradient(closest-side,#9fd2ff_0%,#2b5cff_40%,transparent_100%)] opacity-40 blur-[70px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_45%,transparent,rgba(4,4,6,0.9))]" />
       </div>
 
-      <p className="mt-6 min-h-[3rem] max-w-3xl text-[0.9375rem] leading-relaxed text-white/70" aria-live="polite">
-        {refill
-          ? "Auto-refill: when your balance reaches zero, the same pack is bought again on your saved card and the credits land at once, so a video never stalls halfway. No monthly fee — you only pay after you’ve used every credit."
-          : autoRefill
-            ? "One-time: buy a pack and top up yourself whenever you need more. Credits never expire."
-            : "Buy a pack once and top up whenever you need more. Pay securely with PayPal. Credits never expire."}
+      {/* Giant faded word behind the heading */}
+      <p
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-2 -z-10 select-none text-center font-display text-[clamp(5rem,19vw,15rem)] font-bold leading-none tracking-[-0.06em] text-transparent [background:linear-gradient(180deg,rgba(70,110,255,0.4),rgba(70,110,255,0.03)_80%)_text] md:top-4"
+      >
+        Pricing
       </p>
 
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 [perspective:1200px]">
+      <div className="relative mx-auto max-w-3xl pt-[clamp(1.5rem,6vw,4.5rem)] text-center">
+        <p className="font-display text-xl font-semibold tracking-tight text-[#9cc4ff] sm:text-2xl">Era AI</p>
+        <h2 id={headingId} className="t-h2 mt-3">{heading}</h2>
+        <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-white/70">{lead}</p>
+      </div>
+
+      <ul className="relative mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {creditPacks.map((p) => {
           const saving = savingsPercent(p);
           return (
             <li
               key={p.id}
               className={cn(
-                "group relative flex flex-col rounded-[20px] p-5 transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] [transform-style:preserve-3d] motion-safe:hover:[transform:translateY(-8px)_rotateX(5deg)] hover:shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)]",
-                p.recommended ? "pricing-ring bg-[#121214]" : "border border-white/12 bg-white/[0.05] backdrop-blur-md",
+                "group relative flex flex-col rounded-[28px] border p-6 backdrop-blur-2xl transition-[transform,box-shadow,border-color] duration-500 ease-[var(--ease-out-expo)] motion-safe:hover:-translate-y-1.5",
+                "shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+                p.recommended
+                  ? "border-[#9cc4ff]/60 bg-[linear-gradient(180deg,rgba(120,160,255,0.16),rgba(20,24,40,0.55))] shadow-[0_0_0_1px_rgba(156,196,255,0.25),0_0_40px_-6px_rgba(90,140,255,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]"
+                  : "border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] hover:border-white/30",
               )}
             >
-              {p.recommended && <span className="t-label absolute -top-3 left-5 rounded-full bg-accent px-2.5 py-1.5 text-[10px] text-on-accent">Recommended</span>}
-              <h3 className="t-label text-white/70">{p.name}</h3>
-              <p className="mt-4 font-display text-5xl font-semibold leading-none tracking-[-0.045em]">{formatUsd(p.priceCents)}</p>
-              <p className="t-label mt-2 text-[10px] text-white/50">{refill ? "per refill" : "once"}</p>
-              <p className="mt-4 font-display text-xl font-semibold">
-                <span className="text-accent"><CountUp to={p.credits} /></span> credits
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xl font-medium">{p.name}</h3>
+                {p.recommended && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[#cfe2ff] ring-1 ring-white/15">Popular</span>}
+              </div>
+              <p className="mt-2 font-display text-[2.6rem] font-semibold leading-none tracking-[-0.04em]">
+                {formatUsd(p.priceCents)}
+                <span className="ml-1 text-lg font-normal tracking-normal text-white/55">{refill ? "/refill" : "/once"}</span>
               </p>
-              <p className="t-label mt-4 border-t border-white/10 pt-4 text-[10px] text-white/45">At 30 s each</p>
-              <ul className="mt-2 grid gap-1.5 text-sm text-white/70">
-                <li>≈ {Math.floor(p.credits / REEL)} AI Director reels</li>
-                <li>≈ {Math.floor(p.credits / MOTION_30)} motion videos</li>
-                <li>{saving > 0 ? `Save ${saving}%` : "Starter rate"} · {per100(p)} per 100</li>
+              <p className="mt-4 min-h-[2.75rem] text-sm leading-snug text-white/65">{p.blurb}</p>
+              <ul className="mt-5 grid gap-3 text-sm text-white/85">
+                {[
+                  <><span className="font-semibold text-white"><CountUp to={p.credits} /></span> credits</>,
+                  <>≈ {Math.floor(p.credits / REEL)} AI Director reels</>,
+                  <>≈ {Math.floor(p.credits / MOTION_30)} motion videos</>,
+                  <>{saving > 0 ? `Save ${saving}%` : "Starter rate"} · {per100(p)} per 100</>,
+                  <>Credits never expire</>,
+                ].map((text, i) => (
+                  <li key={i} className="flex items-center gap-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/15">
+                      <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    </span>
+                    <span>{text}</span>
+                  </li>
+                ))}
               </ul>
-              <div className="mt-auto pt-6">
-                <CheckoutButton product={p.id} autoRefill={refill} label={refill ? "Start auto-refill" : `Buy ${p.name}`} variant={p.recommended ? "primary" : "outline"} buttonClassName={p.recommended ? undefined : "border-white/25! text-white! hover:border-white! hover:bg-white/10!"} />
+              <div className="mt-auto flex justify-center pt-8">
+                <CheckoutButton
+                  product={p.id}
+                  autoRefill={refill}
+                  label={refill ? "Start auto-refill" : `Choose ${p.name}`}
+                  variant="outline"
+                  className="w-full max-w-[12rem]"
+                  buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!"
+                />
               </div>
             </li>
           );
         })}
       </ul>
+      <p className="mt-3 text-center text-xs text-white/45">Reel and video counts assume 30-second videos.</p>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="grid gap-5 rounded-[20px] border border-white/12 bg-white/[0.05] p-5 backdrop-blur-md sm:p-6">
+      {autoRefill && (
+        <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={refill}
+            aria-label="Auto-refill"
+            onClick={() => setRefill(!refill)}
+            className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", refill ? "bg-white" : "bg-white/20")}
+          >
+            <span className={cn("absolute top-1 size-6 rounded-full transition-[left,background-color] duration-300", refill ? "left-7 bg-black" : "left-1 bg-white")} />
+          </button>
+          <p className="text-[0.9375rem] text-white/80" aria-live="polite">
+            <span className="font-medium text-white">Auto-refill</span> —{" "}
+            {refill
+              ? "when your balance reaches zero, the same pack is bought again on your saved card, so a video never stalls halfway. You only pay after you’ve used every credit."
+              : "off: buy a pack once and top up whenever you need more."}
+          </p>
+        </div>
+      )}
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid gap-5 rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
           <div className="grid gap-2">
             <label htmlFor={ids.plan} className="t-label text-white/60">What are you making?</label>
             <select
@@ -174,12 +194,12 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
               value={index}
               onChange={(e) => setLengthIndex(Number(e.target.value))}
               aria-valuetext={fmtLength(seconds)}
-              className="w-full accent-[var(--accent)]"
+              className="w-full accent-[#9cc4ff]"
             />
           </div>
           <p className="text-sm text-white/60">{plan.how}. Rounded up, minimum 10 credits per video.</p>
         </div>
-        <div className="flex flex-col justify-center rounded-[20px] border border-white/12 bg-white/[0.05] p-5 backdrop-blur-md sm:p-6" aria-live="polite">
+        <div className="flex flex-col justify-center rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6" aria-live="polite">
           <p className="t-label text-white/60">This video costs</p>
           <p className="mt-3 font-display text-6xl font-semibold leading-none tracking-[-0.045em] tabular-nums">
             {credits} <span className="t-label align-middle text-sm text-white/60">credits</span>
@@ -191,15 +211,15 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
         </div>
       </div>
 
-      <div id="priority" className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-[20px] border border-white/12 bg-white/[0.05] p-5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div id="priority" className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <p className="flex max-w-2xl items-start gap-3 text-white/75">
-          <Zap aria-hidden className="mt-1 size-4 shrink-0 text-accent" fill="currentColor" />
+          <Zap aria-hidden className="mt-1 size-4 shrink-0 text-[#9cc4ff]" fill="currentColor" />
           <span>
             <strong className="font-semibold text-white">Priority, {formatUsd(priority.priceCents)} once, yours for life.</strong> {priority.pitch} Around half the
             wait on processing, rendering and export.
           </span>
         </p>
-        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" />
+        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="outline" className="shrink-0 sm:w-64" buttonClassName="border-0! bg-white! text-black! hover:bg-white/85!" />
       </div>
       <p className="mt-4 text-center text-sm text-white/60">
         API &amp; app connections (Claude, ChatGPT, Cursor) are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
