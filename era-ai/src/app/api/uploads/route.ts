@@ -3,13 +3,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
-import { MAX_UPLOAD_BYTES, resolveVideoType, safeFileName } from "@/lib/storage/config";
+import { MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
 
 const bodySchema = z.object({
   fileName: z.string().min(1).max(255),
   contentType: z.string().max(100),
   size: z.number().int().positive(),
+  /** "footage" (default) or "reference" — an image that guides a generated video. */
+  purpose: z.enum(["footage", "reference"]).default("footage"),
 });
 
 /**
@@ -34,14 +36,22 @@ export async function POST(req: Request) {
     return jsonError(400, "Invalid request body.");
   }
   if (!parsed.success) return jsonError(400, "Invalid file details.");
-  const { fileName, contentType, size } = parsed.data;
-
-  const type = resolveVideoType(fileName, contentType);
-  if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");
-  if (size > MAX_UPLOAD_BYTES) return jsonError(413, "That file is larger than the upload limit.");
-
+  const { fileName, contentType, size, purpose } = parsed.data;
   const day = new Date().toISOString().slice(0, 10);
-  const key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+
+  let type: string | null;
+  let key: string;
+  if (purpose === "reference") {
+    type = referenceTypeFor(fileName);
+    if (!type) return jsonError(415, "Reference images must be PNG, JPEG or WebP.");
+    if (size > MAX_REFERENCE_BYTES) return jsonError(413, "Reference images can be up to 25 MB.");
+    key = `${referencePrefix(user.id)}${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  } else {
+    type = resolveVideoType(fileName, contentType);
+    if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");
+    if (size > MAX_UPLOAD_BYTES) return jsonError(413, "That file is larger than the upload limit.");
+    key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  }
   if (storage.name === "blob") return NextResponse.json({ driver: "blob", key, contentType: type });
   const target = await storage.createUploadTarget({ key, contentType: type, size });
   return NextResponse.json({ driver: storage.name, key, target });

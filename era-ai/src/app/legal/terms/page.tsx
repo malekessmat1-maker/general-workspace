@@ -11,6 +11,7 @@ export default function TermsPage() {
       <section>
         <h2>1. The service</h2>
         <p>Era AI edits video footage you supply and adds captions and motion graphics according to the style brief you choose. Work is paid for with credits bought on this website.</p>
+        <p>Videos generated from a prompt, and some edits, are made with generative AI — using our own tools and third-party AI service providers that process your request on our behalf. They are marked as AI-generated in your account. Finished files are delivered exactly as rendered and may contain embedded provenance information (such as content credentials or invisible watermarks); you agree not to remove, alter or hide it. If a generated video doesn’t finish, the credits for it are returned to your account.</p>
       </section>
       <section>
         <h2>2. Your footage and rights</h2>
@@ -19,6 +20,7 @@ export default function TermsPage() {
           <li>You confirm you have the rights to the footage, music, logos and other material you send us, and that it does not break any law.</li>
           <li>You give us permission to store, copy and edit the material only to deliver your project.</li>
           <li>Once delivered and paid for with credits, you own the finished edit and may use it commercially.</li>
+          <li>For AI-generated videos you receive all the rights in the output that we can give you. AI output may not be protected by copyright in every country, and similar output can be produced for other people. Label it as AI-generated wherever a platform or the law requires.</li>
         </ul>
       </section>
       <section>

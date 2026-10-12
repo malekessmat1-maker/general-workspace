@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
@@ -11,7 +11,7 @@ import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
-import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, formatBytes, resolveVideoType } from "@/lib/storage/config";
+import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_REFERENCE_BYTES, MAX_REFERENCE_IMAGES, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, formatBytes, referenceTypeFor, resolveVideoType } from "@/lib/storage/config";
 import { cn } from "@/lib/cn";
 
 export type Mode = "generate" | "edit";
@@ -112,7 +112,7 @@ function putWithProgress(url: string, headers: Record<string, string>, file: Fil
  * The prompt box. `variant="hero"` is the compact homepage version: it hands
  * the draft to /create. `variant="full"` uploads footage and submits projects.
  */
-export function Composer({ variant = "full", initialOutput = "motion" }: { variant?: "hero" | "full"; initialOutput?: Output }) {
+export function Composer({ variant = "full", initialOutput = "motion", studio = false }: { variant?: "hero" | "full"; initialOutput?: Output; studio?: boolean }) {
   const router = useRouter();
   const { account, ready } = useAccount();
   const [output, setOutputState] = useState<Output>(initialOutput);
@@ -123,12 +123,20 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
   const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [files, setFiles] = useState<Attachment[]>([]);
+  /** Reference images for a generated video (only when instant generation is on). */
+  const [refs, setRefs] = useState<Attachment[]>([]);
+  const [visuals, setVisuals] = useState<"graphics" | "mixed">("graphics");
+  const [voice, setVoice] = useState<"auto" | "on" | "off">("auto");
+  const [music, setMusic] = useState<"auto" | "on" | "off">("auto");
+  /** One id per submission attempt, so a double click or a retry after a dropped connection can't start two videos. */
+  const requestId = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [submit, setSubmit] = useState<{ status: "idle" | "sending" } | { status: "error"; message: string; code?: string } | { status: "done"; ref: string; credits: number }>({ status: "idle" });
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
   const ids = { prompt: useId(), picker: useId() };
 
   // Restore a draft handed over from the homepage or kept across sign-up.
@@ -160,15 +168,17 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
     el.style.height = `${Math.min(el.scrollHeight, variant === "hero" ? 160 : 280)}px`;
   }, [prompt, variant]);
 
-  const patch = useCallback((id: string, p: Partial<Attachment>) => setFiles((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f))), []);
+  const patchFile = useCallback((id: string, p: Partial<Attachment>) => setFiles((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f))), []);
+  const patchRef = useCallback((id: string, p: Partial<Attachment>) => setRefs((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f))), []);
 
   const uploadOne = useCallback(
-    async (a: Attachment) => {
+    async (a: Attachment, purpose: "footage" | "reference" = "footage") => {
+      const patch = purpose === "reference" ? patchRef : patchFile;
       patch(a.id, { status: "uploading", progress: 0, error: undefined });
       try {
         const [res, seconds] = await Promise.all([
-          fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size }) }),
-          readDuration(a.file),
+          fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size, purpose }) }),
+          purpose === "footage" ? readDuration(a.file) : Promise.resolve(undefined),
         ]);
         const data = (await res.json()) as { driver?: string; key?: string; contentType?: string; target?: { url: string; headers: Record<string, string> }; error?: string };
         if (!res.ok || !data.key) throw new Error(data.error ?? "Couldn't start the upload.");
@@ -194,7 +204,7 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
         patch(a.id, { status: "error", error: (err as Error).message, abort: undefined });
       }
     },
-    [patch],
+    [patchFile, patchRef],
   );
 
   function requireAccount(): boolean {
@@ -230,7 +240,27 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
     }
   }
 
-  const uploading = files.some((f) => f.status === "uploading");
+  function addImages(list: FileList | File[]) {
+    if (!requireAccount()) return;
+    setNotice(null);
+    const rejected: string[] = [];
+    const accepted: Attachment[] = [];
+    for (const file of Array.from(list)) {
+      if (!referenceTypeFor(file.name)) rejected.push(`${file.name} isn’t a PNG, JPEG or WebP`);
+      else if (file.size > MAX_REFERENCE_BYTES) rejected.push(`${file.name} is over ${formatBytes(MAX_REFERENCE_BYTES)}`);
+      else if (refs.length + accepted.length >= MAX_REFERENCE_IMAGES) rejected.push(`max ${MAX_REFERENCE_IMAGES} images`);
+      else accepted.push({ id: crypto.randomUUID(), file, status: "uploading", progress: 0 });
+    }
+    if (rejected.length) setNotice(rejected.join(" · "));
+    if (accepted.length) {
+      setRefs((l) => [...l, ...accepted]);
+      accepted.forEach((a) => void uploadOne(a, "reference"));
+    }
+  }
+
+  /** Prompt-only outputs go straight to the video service when it's switched on. */
+  const instant = studio && variant === "full" && mode === "generate";
+  const uploading = files.some((f) => f.status === "uploading") || (instant && refs.some((f) => f.status === "uploading"));
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
   const estimate = useMemo(
@@ -250,6 +280,7 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
     }
     if (!canSend || !requireAccount()) return;
     setSubmit({ status: "sending" });
+    if (instant) return sendInstant();
     try {
       const res = await fetch("/api/projects", {
         method: "POST",
@@ -273,6 +304,39 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
       setSubmit({ status: "done", ref: data.ref, credits: data.credits ?? 0 });
       window.dispatchEvent(new Event("era:credits"));
     } catch {
+      setSubmit({ status: "error", message: "We couldn't reach the server. Check your connection and try again." });
+    }
+  }
+
+  async function sendInstant() {
+    requestId.current ??= crypto.randomUUID();
+    const tri = (v: "auto" | "on" | "off") => (v === "auto" ? undefined : v === "on");
+    try {
+      const res = await fetch("/api/video-jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientRequestId: requestId.current,
+          output,
+          prompt: prompt.trim(),
+          aspect,
+          durationSeconds: duration,
+          lookId,
+          ...(output === "motion" ? { visuals, narration: tri(voice), music: tri(music) } : {}),
+          references: refs.filter((r) => r.status === "done" && r.key).map((r) => ({ key: r.key, name: r.file.name, size: r.file.size })),
+        }),
+      });
+      const data = (await res.json()) as { ref?: string; error?: string; code?: string };
+      if (!res.ok || !data.ref) {
+        requestId.current = null; // the server answered: a new attempt is a new request
+        setSubmit({ status: "error", message: data.error ?? "Something went wrong.", code: data.code });
+        return;
+      }
+      requestId.current = null;
+      window.dispatchEvent(new Event("era:credits"));
+      router.push(`/projects/${data.ref}`);
+    } catch {
+      // Keep the same request id: if the first attempt did arrive, retrying returns it instead of starting a second video.
       setSubmit({ status: "error", message: "We couldn't reach the server. Check your connection and try again." });
     }
   }
@@ -360,6 +424,29 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
           </ul>
         )}
 
+        {instant && refs.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-2" aria-label="Reference images">
+            {refs.map((f) => (
+              <li key={f.id} className="relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-xl border border-line bg-bg px-3 py-2 text-sm">
+                <ImageIcon className="size-4 shrink-0 text-muted" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block truncate">{f.file.name}</span>
+                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "text-muted")}>
+                    {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)} · reference`}
+                  </span>
+                </span>
+                {f.status === "error" && (
+                  <button type="button" onClick={() => void uploadOne(f, "reference")} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
+                )}
+                <button type="button" onClick={() => { f.abort?.(); setRefs((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="rounded p-1 hover:bg-surface">
+                  <X className="size-3.5" aria-hidden />
+                </button>
+                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]" style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }} aria-hidden />
+              </li>
+            ))}
+          </ul>
+        )}
+
         <label htmlFor={ids.prompt} className="sr-only">Describe your video</label>
         <textarea
           id={ids.prompt}
@@ -367,7 +454,10 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
           rows={variant === "hero" ? 2 : 3}
           value={prompt}
           maxLength={4000}
-          onChange={(e) => setPrompt(e.target.value)}
+          onChange={(e) => {
+            setPrompt(e.target.value);
+            requestId.current = null;
+          }}
           onKeyDown={onKeyDown}
           placeholder={placeholders[output]}
           className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/45" : "placeholder:text-muted")}
@@ -387,6 +477,15 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
             <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Footage"}</span>
           </ToolButton>
           <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+          {instant && (
+            <>
+              <ToolButton dark={dark} onClick={() => requireAccount() && imageRef.current?.click()} label="Add reference images (optional)">
+                <ImagePlus className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Images</span>
+              </ToolButton>
+              <input ref={imageRef} type="file" multiple accept={REFERENCE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addImages(e.target.files); e.target.value = ""; }} />
+            </>
+          )}
 
           <div className="relative">
             <ToolButton dark={dark} onClick={() => setPicker((v) => !v)} label="Choose a look" expanded={picker} controls={ids.picker}>
@@ -415,6 +514,13 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
           <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
           {mode === "generate" && (
             <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
+          )}
+          {instant && output === "motion" && (
+            <>
+              <Select dark={dark} label="Visuals" value={visuals} onChange={(v) => setVisuals(v as "graphics" | "mixed")} options={[["graphics", "Motion graphics only"], ["mixed", "Add AI footage where it fits"]]} />
+              <Select dark={dark} label="Voiceover" value={voice} onChange={(v) => setVoice(v as "auto" | "on" | "off")} options={[["auto", "Voiceover: auto"], ["on", "Voiceover: on"], ["off", "Voiceover: off"]]} />
+              <Select dark={dark} label="Music" value={music} onChange={(v) => setMusic(v as "auto" | "on" | "off")} options={[["auto", "Music: auto"], ["on", "Music: on"], ["off", "Music: off"]]} />
+            </>
           )}
           {brief && variant === "full" && (
             <Link href="/style-lab" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong" title="Your saved style brief is attached">
@@ -487,6 +593,8 @@ export function Composer({ variant = "full", initialOutput = "motion" }: { varia
           <p>{getOutput(output).name} needs footage — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
         ) : ready && !account ? (
           <p>New accounts get 80 free credits. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up free</Link></p>
+        ) : account && instant ? (
+          <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Your video is made with AI and appears in My projects as soon as it’s ready.</p>
         ) : account ? (
           <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Enter to send, Shift + Enter for a new line</p>
         ) : null}

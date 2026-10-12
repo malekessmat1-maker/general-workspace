@@ -1,6 +1,8 @@
 # Future work & decisions on hold
 
-## Motionvid as a hidden generation backend — ON HOLD (client decision, 2026-10-11)
+## Motionvid as a hidden generation backend — BUILT 2026-10-12 (off until configured; see HANDOVER.md §9)
+
+_The notes below are the original 2026-10-11 plan, kept for history._
 
 The client asked whether Motionvid (motionvid.ai) could power "Generate from prompt" behind the
 scenes, without users seeing or being redirected to it, then decided **not to include it now** and to

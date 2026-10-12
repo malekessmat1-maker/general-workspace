@@ -155,3 +155,94 @@ projects). No third-party video generator is wired in yet — see `_progress/FUT
 ### Test data
 A QA customer `qa.tester@era-qa.dev` and three banned QA users remain in Supabase (the MCP tool needs your
 approval for DELETE). Remove them in the Supabase dashboard → Authentication → Users.
+
+---
+
+## 9. Instant generation via a white-label video provider (Motionvid) — added 2026-10-12
+
+**Status: built and tested with mocks only. Off in production** (`VIDEO_PROVIDER` unset = off).
+No call was ever made to Motionvid while building this, and no credits were used. The adapter follows
+the public API docs at motionvid.ai/api-docs (v1) and calls only `POST /v1/videos`,
+`GET /v1/videos/{id}` and `POST /v1/videos/{id}/edit`.
+
+### What customers get
+- **Motion graphics / Single graphic** (prompt-only outputs) → sent to the provider automatically
+  after checks. Options: aspect, length, look (sent as `brand_settings.visual_style`), visuals
+  (graphics only ↔ AI footage where it fits), voiceover and music (auto/on/off), and up to 8 optional
+  reference images (PNG/JPEG/WebP ≤ 25 MB).
+- `/projects/{ref}`: live status in Era's words (Queued → Writing the script → Building scenes x of y
+  → Adding sound → Rendering → Preparing your file → Ready), preview player, download named
+  `era-ai_<title>_v<n>.mp4`, an "AI-generated" notice, and **Request changes** → a new version
+  (v2, v3…). Every earlier version stays available.
+- **AI Director / Just edit my video** (customer footage) still go to the manual production queue —
+  see gaps below.
+
+### How it works (files)
+| Piece | File |
+| --- | --- |
+| Provider interface + errors (rejected vs. uncertain) | `src/lib/video/provider.ts` |
+| Motionvid adapter (documented fields only) | `src/lib/video/motionvid.ts` |
+| Job service: submit once, poll/webhook, deliver, refund, revisions | `src/lib/video/service.ts` |
+| Branded status text + safe public shape | `src/lib/video/status.ts` |
+| Webhook verification (Standard Webhooks + legacy HMAC) | `src/lib/video/webhook.ts` |
+| Signed short-lived links to reference images | `src/lib/video/links.ts`, `/api/media/[token]/[name]` |
+| Env wiring / health | `src/lib/video/config.ts` |
+| Database store / migration (**not applied**) | `src/lib/video/supabase-store.ts`, `supabase/migrations/20261011150000_video_jobs.sql` |
+| Routes | `/api/video-jobs` (create), `/api/video-jobs/[id]` (status), `/[id]/file` (preview/download), `/[id]/revise`, `/api/webhooks/video`, `/api/video-jobs/sweep` (cron), `/api/admin/video-jobs` |
+| UI | `Composer.tsx` (options + images when on), `src/app/projects/[ref]/page.tsx`, `VideoVersions.tsx`, `/admin` panel |
+
+Safety rules built in:
+- Login, same-origin check, rate limit, and a limit of 3 unfinished videos per customer.
+- Server-side pricing; the credit charge is atomic.
+- Duplicate-click protection via `clientRequestId`, unique per customer.
+- Reference images must belong to the customer, exist, match their size and be an allowed type.
+- A job is claimed (compare-and-set) before sending, so it is sent at most once.
+- It is re-sent automatically only after a clear "busy" refusal (409 `too_many_in_flight`, 429, 503 `voices_unavailable`).
+- If a send times out, gets a network error, gets a 5xx, or gets an unreadable reply, the job goes to **needs attention**. It is never re-sent automatically; `/admin` has a "Resubmit…" button with a warning.
+- Failed or canceled jobs refund the customer once.
+- Finished files are copied byte-for-byte into private Blob storage (`results/{user}/{job}.mp4`). There is no re-encoding, so provenance data and watermarks are kept.
+- Customers never see provider names, ids, links or error text. Provider ids live in `private.video_job_links`.
+
+### Configure (you do this — never paste keys into chat)
+1. **Apply the migration**: review `supabase/migrations/20261011150000_video_jobs.sql`, then run it in Supabase → SQL editor, or ask Claude to apply it.
+2. **Vercel → era-ai → Settings → Environment Variables** (Production, mark secrets **Sensitive**):
+   - `MOTIONVID_API_KEY`: your `mvk_…` key from the Motionvid dashboard.
+   - `MOTIONVID_WEBHOOK_SECRET`: the webhook signing secret from the Motionvid dashboard.
+   - `CRON_SECRET`: any long random string.
+   - Optional: `MOTIONVID_RESOLUTION` (`1080p` by default; must be within your plan).
+   - Last: `VIDEO_PROVIDER=motionvid`.
+3. Webhook URL, sent automatically with every job: `https://eraaistudio.vercel.app/api/webhooks/video`.
+   It is built from `NEXT_PUBLIC_SITE_URL`, so update that variable if the domain changes.
+4. Redeploy. `/admin` shows "Instant generation · motionvid · live", plus anything still missing.
+
+### First live test (you run it)
+1. With everything above set, sign in as the admin account (unlimited credits).
+2. Go to `/create` → Motion graphics → a short prompt → **15s** → send. This is the first real, billable provider job.
+3. On the project page, watch the status change. Expect 3–8 minutes.
+4. When it says Ready, check that preview and download work. Then try **Request changes** once to test v2.
+5. If anything shows "Checking on it", open `/admin`. It shows the provider job id, which you can look up in your Motionvid dashboard.
+
+### Known gaps / decisions for you
+- **Editing a customer's own video isn't in the documented API.** `POST /v1/videos` accepts images, documents and audio, not video. `/edit` imports a video link only into an existing finished job. Footage edits therefore stay in the manual queue (`footageEdit: false` in `motionvid.ts`). This changes only if Motionvid documents a way.
+- **Revisions** use `/v1/videos/{id}/edit`. That is documented for multi-scene jobs only, so Single graphic (`miltos-4`) can't be revised.
+- **Revision price** is `REVISION_CREDITS` = 10 (CLIENT-APPROVAL) in `src/lib/credits.ts`.
+- **Motionvid terms**: they list "resale of your account or Generated Content" among abuse they may limit. You said you have their consent; keep it in writing.
+- **Provenance**: their terms say C2PA, watermarks and metadata may be applied and must not be removed. Era never alters files.
+- **Claims about the model**: the site calls the product "VIVI 2.0 — Era's video model". With a provider behind it, avoid claiming Era built the underlying model. "VIVI 2.0" works as Era's product or assistant name.
+- **Cron runs daily** (Hobby-plan safe). Webhooks and open project pages drive progress in between. On Vercel Pro you can make it more frequent in `vercel.json`.
+- **Private schema**: Supabase's advisor flags RLS as disabled on `private.server_secret`, `private.admin_emails` and `private.settings`. This only matters if the `private` schema is exposed in API settings. Check Supabase → Settings → API → Exposed schemas. Not changed here.
+
+### Tests
+`npm test` runs mock-only tests: `tests/video-provider.test.ts` and `tests/video-flow.test.ts`.
+- Request mapping, auth header, documented paths and error classes.
+- Webhook signatures (valid, stale, forged, legacy) and signed links.
+- Upload → submit → progress → delivery.
+- Webhook dedupe, failure plus a single refund, and busy → re-send with no double send.
+- An uncertain send is never re-sent.
+- Duplicate clicks, the active limit and credits.
+- Revisions keep earlier versions; delivery retries; long-running jobs get flagged.
+- The simulator.
+
+The migration was also applied to a throwaway local Postgres with a stub of the Era schema. That check
+covered the token check, dedupe, credits, versions, refund-once, project status sync and row-level
+security.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Clapperboard, Download, Sparkles, Upload } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
@@ -54,7 +55,9 @@ export default async function ProjectsPage() {
                   {p.mode === "generate" ? <Sparkles className="size-3.5" aria-hidden /> : <Upload className="size-3.5" aria-hidden />}
                   {p.ref} · {p.mode === "generate" ? "Generated" : "Edit"} · {formatDate(p.created_at)}
                 </p>
-                <h2 className="mt-1.5 text-lg font-medium">{p.title}</h2>
+                <h2 className="mt-1.5 text-lg font-medium">
+                  <Link href={`/projects/${p.ref}`} className="hover:underline hover:underline-offset-4">{p.title}</Link>
+                </h2>
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{p.prompt}</p>
               </div>
               <p className="text-sm text-ink-2 md:col-span-3">

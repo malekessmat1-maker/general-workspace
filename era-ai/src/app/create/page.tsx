@@ -6,6 +6,7 @@ import { LookScene } from "@/components/looks/LookScene";
 import { looks } from "@/content/looks";
 import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
 import { creditRates } from "@/content/pricing";
+import { videoProviderEnabled } from "@/lib/video/config";
 
 export const metadata: Metadata = {
   title: "Create — generate or edit a video",
@@ -28,7 +29,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
             {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
           </p>
           <div className="mt-10 w-full max-w-3xl">
-            <Composer initialOutput={initialOutput} />
+            <Composer initialOutput={initialOutput} studio={videoProviderEnabled()} />
           </div>
         </div>
       </section>

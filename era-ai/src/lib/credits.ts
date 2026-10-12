@@ -19,6 +19,12 @@ export function generateCredits(seconds: number): number {
 
 export const FREE_SIGNUP_CREDITS = 80;
 
+/**
+ * CLIENT-APPROVAL: credits for one further edit of a finished generated video
+ * (a new version). Set to the existing project minimum until you choose a price.
+ */
+export const REVISION_CREDITS = MIN_PROJECT_CREDITS;
+
 /** Credits for a straight edit: cut, captions and colour, no motion graphics. */
 export function cutCredits(totalSeconds: number): number {
   return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * creditRates.captions));

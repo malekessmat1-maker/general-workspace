@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Sparkles, Upload } from "lucide-react";
 import { AdminStatus } from "@/components/account/AdminStatus";
+import { AdminVideoJob } from "@/components/account/AdminVideoJob";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { supabaseServer } from "@/lib/supabase/server";
+import { providerHealth } from "@/lib/video/config";
+import { attentionJobs } from "@/lib/video/supabase-store";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -33,6 +36,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { data } = await query;
   const rows = (data ?? []) as unknown as Row[];
   const { count: users } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+  const health = providerHealth();
+  const attention = health.mode !== "off" ? await attentionJobs().catch(() => null) : [];
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -41,6 +46,29 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <p className="t-lead mt-4">
         {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.
       </p>
+      <section aria-labelledby="video-provider" className="frame mt-8 bg-surface p-5">
+        <h2 id="video-provider" className="font-medium">Instant generation · {health.mode === "off" ? "off" : health.mode}{health.ready ? " · live" : ""}{health.webhooks ? " · webhooks on" : ""}</h2>
+        {health.problems.length > 0 && (
+          <ul className="mt-2 list-disc pl-5 text-sm text-ink-2">
+            {health.problems.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        )}
+        {attention === null && <p className="mt-3 text-sm text-danger">Couldn’t load video jobs — has the video jobs migration been applied?</p>}
+        {attention && attention.length > 0 && (
+          <ul className="mt-4 border-t border-line">
+            {attention.map((j) => (
+              <li key={j.id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
+                <span className="font-mono text-xs text-muted md:col-span-3">{j.projectRef} v{j.version} · {j.status}</span>
+                <span className="truncate md:col-span-4">{j.prompt}</span>
+                <span className="font-mono text-xs text-muted md:col-span-2">{j.providerJobId ? `${j.provider}: ${j.providerJobId}` : "not sent / unknown"}</span>
+                <span className="md:col-span-3"><AdminVideoJob id={j.id} canResubmit={j.status === "needs_attention" && !j.providerJobId} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {attention && attention.length === 0 && health.mode !== "off" && <p className="mt-2 text-sm text-muted">No video jobs need attention.</p>}
+      </section>
+
       <nav aria-label="Filter" className="mt-8 flex flex-wrap gap-2 text-sm">
         {[["", "Open"], ["queued", "Queued"], ["in_production", "In production"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]].map(([v, l]) => (
           <a key={v} href={v ? `/admin?status=${v}` : "/admin"} aria-current={(status ?? "") === v ? "page" : undefined} className="rounded-full border border-line px-3.5 py-2 aria-[current=page]:bg-ink aria-[current=page]:text-bg">
