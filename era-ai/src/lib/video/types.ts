@@ -62,7 +62,7 @@ export type JobOptions = {
   /** BCP-47 language code without region, e.g. "en". */
   narrationLanguage?: string;
   /** Sent as brand_settings; visualStyle comes from the Era look the customer picked. */
-  brand?: { name?: string; primaryColor?: string; visualStyle?: string };
+  brand?: { name?: string; primaryColor?: string; secondaryColor?: string; accentColor?: string; visualStyle?: string };
 };
 
 /** A customer upload used as a reference image (already ownership-checked). */

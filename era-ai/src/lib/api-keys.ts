@@ -10,6 +10,7 @@ export function hashApiKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
 }
 
+/** The MCP server, API keys and REST API are on unless MCP_ENABLED=false. */
 export function mcpEnabled(): boolean {
-  return process.env.MCP_ENABLED === "true";
+  return process.env.MCP_ENABLED !== "false";
 }

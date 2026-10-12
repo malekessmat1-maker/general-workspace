@@ -31,6 +31,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
     .from("projects")
     .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, status, delivery_url, created_at, user_id")
     .eq("ref", ref)
+    .is("deleted_at", null)
     .maybeSingle();
   const project = data as Row | null;
   if (!project) notFound();

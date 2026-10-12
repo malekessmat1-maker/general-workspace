@@ -246,3 +246,26 @@ Safety rules built in:
 The migration was also applied to a throwaway local Postgres with a stub of the Era schema. That check
 covered the token check, dedupe, credits, versions, refund-once, project status sync and row-level
 security.
+
+---
+
+## 10. Chat, project actions, MCP/OAuth, REST API — added 2026-10-12
+
+- **Chat (`/chat`, `/chat/{ref}`)**:
+  - After a prompt, VIVI *offers* (optional) to customise colours, look, motion style and sound. "No thanks, just make it" sends the prompt alone, and "Don't ask me again" remembers that choice.
+  - The video appears inline with progress, then a player and Download. Follow-up messages make new versions.
+  - The homepage and Create prompt boxes hand prompt-only videos to the chat. Footage edits stay on `/create`.
+  - Customisation is sent only through documented `brand_settings` fields: colours, plus a plain-words visual style built from the look and motion style.
+- **My projects**:
+  - Open (in chat), Download, Rename, Edit prompt (only manual projects our team hasn't started), Request changes, and Delete.
+  - Delete is a soft delete: the project row is kept for admins and its stored files are removed. It is refused while a video is being made or our team is working on the project.
+- **Header**: "04 Chat". Footer: "API & MCP" → `/developers`.
+- **MCP server `/api/mcp`**: on by default (`MCP_ENABLED=false` turns it off).
+  - Tools: `create_video`, `get_video`, `request_changes`, `list_projects`, `list_looks`, `list_motion_styles`, `estimate_credits`, `get_account`.
+  - Auth is either an API key (`Bearer era_sk_…`), or OAuth 2.1 with PKCE and dynamic client registration for Claude and ChatGPT.
+  - OAuth is stateless: client ids and codes are signed, codes are single-use, and the access token issued is a normal API key named after the app, so it can be revoked in Settings.
+- **REST API `/api/v1`**: `POST /videos`, `GET /videos`, `GET /videos/{id}`, `POST /videos/{id}/revisions`, with `Idempotency-Key` support.
+- **Downloads**: one-hour signed links at `/api/download/{token}/{name}`.
+- **Developers page `/developers`**: key management plus setup guides for Claude, ChatGPT, Cursor, Claude Code, VS Code and Windsurf, with REST examples.
+- **Migration** `supabase/migrations/20261012120000_project_actions.sql`: adds the `projects.deleted_at` column and `server_project_rename`, `_update_prompt`, `_delete`, `_live`, and `server_list_projects_live`. **It must be applied before deploying this code**, because the project pages filter on `deleted_at`.
+- **Legal drafts** for review are in the Claude Doc "Era AI — legal pages (draft for review)". The live legal pages are unchanged until approved.

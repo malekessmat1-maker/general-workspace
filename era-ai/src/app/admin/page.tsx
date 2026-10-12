@@ -28,6 +28,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   let query = supabase
     .from("projects")
     .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, priority, status, delivery_url, created_at, files, brief, profiles(email)")
+    .is("deleted_at", null)
     .order("priority", { ascending: false })
     .order("created_at", { ascending: true })
     .limit(200);

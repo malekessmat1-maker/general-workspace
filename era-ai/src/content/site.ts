@@ -18,15 +18,18 @@ export const primaryNav = [
   { href: "/pricing", label: "Pricing" },
   { href: "/style-lab", label: "Style Test" },
   { href: "/create", label: "Create" },
+  { href: "/chat", label: "Chat" },
 ] as const;
 
 export const footerNav = {
   Product: [
     { href: "/style-lab", label: "Style Test" },
+    { href: "/chat", label: "Chat with VIVI" },
     { href: "/create", label: "Create a video" },
     { href: "/create?mode=edit", label: "Upload footage" },
     { href: "/pricing", label: "Pricing & credits" },
     { href: "/pricing#priority", label: "Priority queue" },
+    { href: "/developers", label: "API & MCP" },
   ],
   Explore: [
     { href: "/#looks", label: "Looks" },

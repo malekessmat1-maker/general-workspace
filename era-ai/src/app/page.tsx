@@ -1,3 +1,4 @@
+import { videoProviderEnabled } from "@/lib/video/config";
 import { CaptionShowcase } from "@/components/home/CaptionShowcase";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
@@ -12,7 +13,7 @@ import { Process } from "@/components/home/Process";
 export default function HomePage() {
   return (
     <>
-      <Hero />
+      <Hero studio={videoProviderEnabled()} />
       <Process />
       <CaptionShowcase />
       <LooksGallery />

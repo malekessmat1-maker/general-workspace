@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
 
-  const protectedPath = /^\/(settings|projects|admin)(\/|$)/.test(request.nextUrl.pathname);
+  const protectedPath = /^\/(settings|projects|admin|chat)(\/|$)/.test(request.nextUrl.pathname);
   if (protectedPath && !data.user) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";

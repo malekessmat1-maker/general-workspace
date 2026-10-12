@@ -1,5 +1,6 @@
 import "server-only";
 import { getAccount, type Account } from "@/lib/account";
+import { supabaseServer } from "@/lib/supabase/server";
 import type { ServerJob } from "./types";
 import { supabaseJobStore } from "./supabase-store";
 
@@ -12,5 +13,9 @@ export async function loadOwnedJob(id: string): Promise<{ account: Account; job:
   if (!UUID.test(id)) return { error: 404 };
   const job = await supabaseJobStore.get(id);
   if (!job || (job.userId !== account.id && !account.isAdmin)) return { error: 404 };
+  // A deleted project's versions are gone for the customer too.
+  const supabase = await supabaseServer();
+  const { data: project } = await supabase.from("projects").select("ref").eq("ref", job.projectRef).is("deleted_at", null).maybeSingle();
+  if (!project) return { error: 404 };
   return { account, job };
 }

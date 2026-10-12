@@ -67,6 +67,8 @@ export function buildCreateBody(req: CreateRequest, resolution: MotionvidResolut
   const brand: Record<string, string> = {};
   if (o.brand?.name) brand.brand_name = o.brand.name;
   if (o.brand?.primaryColor) brand.primary_color = o.brand.primaryColor;
+  if (o.brand?.secondaryColor) brand.secondary_color = o.brand.secondaryColor;
+  if (o.brand?.accentColor) brand.accent_color = o.brand.accentColor;
   if (o.brand?.visualStyle) brand.visual_style = o.brand.visualStyle;
   if (Object.keys(brand).length) body.brand_settings = brand;
   if (req.images.length) body.images = req.images.map((i) => (i.context ? { url: i.url, context: i.context } : { url: i.url }));

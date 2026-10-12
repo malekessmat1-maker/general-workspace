@@ -12,6 +12,7 @@ import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_REFERENCE_BYTES, MAX_REFERENCE_IMAGES, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, formatBytes, referenceTypeFor, resolveVideoType } from "@/lib/storage/config";
+import { savePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 
 export type Mode = "generate" | "edit";
@@ -128,8 +129,6 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
   const [visuals, setVisuals] = useState<"graphics" | "mixed">("graphics");
   const [voice, setVoice] = useState<"auto" | "on" | "off">("auto");
   const [music, setMusic] = useState<"auto" | "on" | "off">("auto");
-  /** One id per submission attempt, so a double click or a retry after a dropped connection can't start two videos. */
-  const requestId = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -272,15 +271,34 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
     prompt.trim().length < 3 ? "Describe what you want" : mode === "edit" && ready_.length === 0 ? (uploading ? "Waiting for upload…" : "Attach your footage") : null;
   const canSend = !missing && !uploading && submit.status !== "sending";
 
+  /** Prompt-only videos continue in the chat, where the finished video appears. */
+  function toChat() {
+    const tri = (v: "auto" | "on" | "off") => (v === "auto" ? undefined : v === "on");
+    savePendingChat({
+      prompt: prompt.trim(),
+      output: output === "graphic" ? "graphic" : "motion",
+      aspect,
+      durationSeconds: duration,
+      lookId,
+      ...(output === "motion" ? { visuals, narration: tri(voice), music: tri(music) } : {}),
+      references: refs.filter((r) => r.status === "done" && r.key).map((r) => ({ key: r.key!, name: r.file.name, size: r.file.size })),
+    });
+    router.push("/chat");
+  }
+
   async function send() {
+    if (variant === "hero" && studio && mode === "generate") {
+      if (prompt.trim().length < 3) return;
+      return toChat();
+    }
     if (variant === "hero") {
       saveDraft({ mode, output, prompt, lookId, aspect, duration });
       router.push(`/create?output=${output}`);
       return;
     }
     if (!canSend || !requireAccount()) return;
+    if (instant) return toChat();
     setSubmit({ status: "sending" });
-    if (instant) return sendInstant();
     try {
       const res = await fetch("/api/projects", {
         method: "POST",
@@ -304,39 +322,6 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
       setSubmit({ status: "done", ref: data.ref, credits: data.credits ?? 0 });
       window.dispatchEvent(new Event("era:credits"));
     } catch {
-      setSubmit({ status: "error", message: "We couldn't reach the server. Check your connection and try again." });
-    }
-  }
-
-  async function sendInstant() {
-    requestId.current ??= crypto.randomUUID();
-    const tri = (v: "auto" | "on" | "off") => (v === "auto" ? undefined : v === "on");
-    try {
-      const res = await fetch("/api/video-jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clientRequestId: requestId.current,
-          output,
-          prompt: prompt.trim(),
-          aspect,
-          durationSeconds: duration,
-          lookId,
-          ...(output === "motion" ? { visuals, narration: tri(voice), music: tri(music) } : {}),
-          references: refs.filter((r) => r.status === "done" && r.key).map((r) => ({ key: r.key, name: r.file.name, size: r.file.size })),
-        }),
-      });
-      const data = (await res.json()) as { ref?: string; error?: string; code?: string };
-      if (!res.ok || !data.ref) {
-        requestId.current = null; // the server answered: a new attempt is a new request
-        setSubmit({ status: "error", message: data.error ?? "Something went wrong.", code: data.code });
-        return;
-      }
-      requestId.current = null;
-      window.dispatchEvent(new Event("era:credits"));
-      router.push(`/projects/${data.ref}`);
-    } catch {
-      // Keep the same request id: if the first attempt did arrive, retrying returns it instead of starting a second video.
       setSubmit({ status: "error", message: "We couldn't reach the server. Check your connection and try again." });
     }
   }
@@ -454,10 +439,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
           rows={variant === "hero" ? 2 : 3}
           value={prompt}
           maxLength={4000}
-          onChange={(e) => {
-            setPrompt(e.target.value);
-            requestId.current = null;
-          }}
+          onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholders[output]}
           className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/45" : "placeholder:text-muted")}

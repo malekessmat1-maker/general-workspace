@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Clapperboard, Download, Sparkles, Upload } from "lucide-react";
+import { Clapperboard, Sparkles, Upload } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
+import { ProjectActions } from "@/components/projects/ProjectActions";
 import { ButtonLink } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
@@ -25,9 +26,19 @@ export default async function ProjectsPage() {
     .from("projects")
     .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, status, delivery_url, files, created_at")
     .eq("user_id", account.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
   const projects = (data ?? []) as Row[];
+  // Versions made by the video service (RLS: own rows only).
+  const { data: jobRows } = projects.length
+    ? await supabase.from("video_jobs").select("id, project_ref, version, status").in("project_ref", projects.map((p) => p.ref)).order("version", { ascending: true })
+    : { data: [] };
+  const jobs = new Map<string, { id: string; version: number; status: string }[]>();
+  for (const j of (jobRows ?? []) as { id: string; project_ref: string; version: number; status: string }[]) {
+    jobs.set(j.project_ref, [...(jobs.get(j.project_ref) ?? []), j]);
+  }
+  const activeStatuses = ["waiting", "submitting", "queued", "in_progress", "delivering", "needs_attention"];
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -65,13 +76,26 @@ export default async function ProjectsPage() {
                 {p.files?.length ? ` · ${p.files.length} file${p.files.length > 1 ? "s" : ""}` : ""}
                 <span className="block font-mono text-xs text-muted">{p.credits ? `${p.credits} credits` : "Included"}</span>
               </p>
-              <div className="flex items-center gap-3 md:col-span-3 md:justify-end">
+              <div className="flex flex-col items-start gap-3 md:col-span-3 md:items-end">
                 <StatusBadge status={p.status} />
-                {p.delivery_url && (
-                  <a href={p.delivery_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4">
-                    <Download className="size-4" aria-hidden /> Download
-                  </a>
-                )}
+                {(() => {
+                  const versions = jobs.get(p.ref) ?? [];
+                  const ready = [...versions].reverse().find((v) => v.status === "completed");
+                  const busy = versions.some((v) => activeStatuses.includes(v.status));
+                  const manualOpen = versions.length === 0 && (p.status === "queued" || p.status === "in_production");
+                  return (
+                    <ProjectActions
+                      projectRef={p.ref}
+                      title={p.title}
+                      prompt={p.prompt}
+                      openHref={versions.length ? `/chat/${p.ref}` : `/projects/${p.ref}`}
+                      downloadHref={ready ? `/api/video-jobs/${ready.id}/file?download=1` : p.delivery_url}
+                      promptEditable={versions.length === 0 && p.status === "queued"}
+                      deletable={!busy && !manualOpen}
+                      deleteBlockedReason={busy ? "Still being made — you can delete it once it finishes." : manualOpen ? "Our team is working on it. Contact us to cancel." : undefined}
+                    />
+                  );
+                })()}
               </div>
             </li>
           ))}

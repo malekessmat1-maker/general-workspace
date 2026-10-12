@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ApiKeys } from "@/components/account/SettingsForms";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { CopyField } from "@/components/ui/CopyField";
+import { site } from "@/content/site";
+import { getAccount } from "@/lib/account";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "API & MCP — connect Era AI anywhere",
+  description: "Use Era AI from Claude, ChatGPT, Cursor, VS Code and your own code: an MCP server with one-click sign-in, API keys and a REST API.",
+  alternates: { canonical: "/developers" },
+};
+
+export default async function DevelopersPage() {
+  const account = await getAccount();
+  const mcp = `${site.url}/api/mcp`;
+  let keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] = [];
+  if (account) {
+    const supabase = await supabaseServer();
+    const { data } = await supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false });
+    keys = (data ?? []) as typeof keys;
+  }
+  const json = (o: unknown) => JSON.stringify(o, null, 2);
+
+  return (
+    <div className="container-era pb-24 pt-10 md:pt-14">
+      <Eyebrow>Developers</Eyebrow>
+      <h1 className="t-h1 mt-5 max-w-3xl">Make Era videos from any AI app — or your own code.</h1>
+      <p className="t-lead mt-5 max-w-2xl">
+        Connect Era to Claude, ChatGPT, Cursor and other assistants through our MCP server, or call the REST API with a key. Videos use the credits on your account
+        and appear in your <Link href="/projects" className="underline underline-offset-4">projects</Link> and <Link href="/chat" className="underline underline-offset-4">chat</Link> too.
+      </p>
+
+      <section aria-labelledby="mcp-url" className="mt-12 grid gap-4 md:max-w-2xl">
+        <h2 id="mcp-url" className="t-label text-muted">MCP server URL</h2>
+        <CopyField value={mcp} />
+        <p className="text-sm text-muted">Apps that support sign-in (Claude, ChatGPT) only need this URL — you’ll be asked to log in to Era and click Allow. Others use an API key.</p>
+      </section>
+
+      <section aria-labelledby="keys" className="mt-16 border-t border-line-strong pt-10">
+        <h2 id="keys" className="t-h3">Your API keys</h2>
+        <p className="mt-2 max-w-xl text-ink-2">A key acts as your account and spends your credits — keep it secret. Apps you connect with sign-in also appear here, and you can disconnect them any time.</p>
+        <div className="mt-6 max-w-2xl">
+          {account ? (
+            <ApiKeys keys={keys} />
+          ) : (
+            <p className="text-ink-2">
+              <Link href="/login?next=/developers" className="font-medium underline underline-offset-4">Log in</Link> or{" "}
+              <Link href="/signup?next=/developers" className="font-medium underline underline-offset-4">create a free account</Link> to create a key.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="connect" className="mt-16 border-t border-line-strong pt-10">
+        <h2 id="connect" className="t-h3">Connect your app</h2>
+        <p className="mt-2 max-w-2xl text-sm text-muted">Menu names change from time to time in these apps; if a step looks different, look for “connectors”, “MCP” or “integrations”.</p>
+        <div className="mt-8 grid gap-10 lg:grid-cols-2">
+          <Guide title="Claude (claude.ai and Claude Desktop)">
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
+              <li>Name it “Era AI” and paste the MCP server URL above.</li>
+              <li>Click <b>Connect</b>, log in to Era and click <b>Allow</b>.</li>
+            </ol>
+            <p className="mt-2 text-xs text-muted">Custom connectors are available on Claude’s paid plans.</p>
+          </Guide>
+          <Guide title="ChatGPT">
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Open <b>Settings → Apps &amp; Connectors → Advanced settings</b> and turn on <b>Developer mode</b>.</li>
+              <li>Create a connector, paste the MCP server URL and choose <b>OAuth</b>.</li>
+              <li>Log in to Era and click <b>Allow</b>, then enable it in a chat.</li>
+            </ol>
+            <p className="mt-2 text-xs text-muted">Availability depends on your ChatGPT plan.</p>
+          </Guide>
+          <Guide title="Cursor">
+            <p>Add to <code className="font-mono">~/.cursor/mcp.json</code> (or <code className="font-mono">.cursor/mcp.json</code> in a project):</p>
+            <CopyField block className="mt-3" value={json({ mcpServers: { "era-ai": { url: mcp, headers: { Authorization: "Bearer era_sk_YOUR_KEY" } } } })} />
+          </Guide>
+          <Guide title="Claude Code">
+            <CopyField block value={`claude mcp add --transport http era-ai ${mcp} \\\n  --header "Authorization: Bearer era_sk_YOUR_KEY"`} />
+          </Guide>
+          <Guide title="VS Code (GitHub Copilot agent mode)">
+            <p>Add to <code className="font-mono">.vscode/mcp.json</code>:</p>
+            <CopyField block className="mt-3" value={json({ servers: { "era-ai": { type: "http", url: mcp, headers: { Authorization: "Bearer era_sk_YOUR_KEY" } } } })} />
+          </Guide>
+          <Guide title="Windsurf">
+            <p>Add to <code className="font-mono">mcp_config.json</code>:</p>
+            <CopyField block className="mt-3" value={json({ mcpServers: { "era-ai": { serverUrl: mcp, headers: { Authorization: "Bearer era_sk_YOUR_KEY" } } } })} />
+          </Guide>
+        </div>
+        <p className="mt-8 max-w-2xl text-sm text-ink-2">
+          Any other MCP client: use Streamable HTTP at the URL above with <code className="font-mono">Authorization: Bearer era_sk_…</code>, or OAuth 2.1 sign-in (discovered automatically).
+          Tools: <code className="font-mono">create_video</code>, <code className="font-mono">get_video</code>, <code className="font-mono">request_changes</code>, <code className="font-mono">list_projects</code>,{" "}
+          <code className="font-mono">list_looks</code>, <code className="font-mono">list_motion_styles</code>, <code className="font-mono">estimate_credits</code>, <code className="font-mono">get_account</code>.
+        </p>
+      </section>
+
+      <section aria-labelledby="rest" className="mt-16 border-t border-line-strong pt-10">
+        <h2 id="rest" className="t-h3">REST API</h2>
+        <p className="mt-2 max-w-2xl text-ink-2">Base URL <code className="font-mono">{site.url}/api/v1</code>. Send your key as <code className="font-mono">Authorization: Bearer era_sk_…</code>. Errors look like <code className="font-mono">{`{"error":{"code","message"}}`}</code>.</p>
+        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+          <Guide title="Create a video">
+            <CopyField
+              block
+              value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", type: "motion", aspect_ratio: "9:16", duration_seconds: 30, colors: { primary: "#FF5A1F" } })}'`}
+            />
+            <p className="mt-3 text-sm text-muted">
+              Optional: <code className="font-mono">look_id</code>, <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"},{" "}
+              <code className="font-mono">visuals</code> (graphics | mixed), <code className="font-mono">voiceover</code>, <code className="font-mono">music</code>. Returns the video with its <code className="font-mono">id</code>.
+            </p>
+          </Guide>
+          <Guide title="Check status and download">
+            <CopyField block value={`curl ${site.url}/api/v1/videos/VIDEO_ID \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
+            <p className="mt-3 text-sm text-muted">
+              <code className="font-mono">status</code> is queued, working, ready, failed or canceled. Poll every ~30 seconds; most videos are ready in 3–8 minutes. When ready, <code className="font-mono">download_url</code> is valid for one hour — fetch the video again for a fresh link.
+            </p>
+          </Guide>
+          <Guide title="Request changes (new version)">
+            <CopyField block value={`curl -X POST ${site.url}/api/v1/videos/VIDEO_ID/revisions \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"prompt":"Make the palette warmer"}'`} />
+          </Guide>
+          <Guide title="List projects">
+            <CopyField block value={`curl "${site.url}/api/v1/videos?limit=20" \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
+          </Guide>
+        </div>
+        <p className="mt-8 max-w-2xl text-sm text-muted">
+          Limits: 10 new videos a minute and 3 in production at once per account. Videos are AI-generated — label them as such where platforms or laws require. Use is subject to our{" "}
+          <Link href="/legal/terms" className="underline underline-offset-4">terms</Link>.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Guide({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="font-medium">{title}</h3>
+      <div className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">{children}</div>
+    </div>
+  );
+}

@@ -1,73 +1,119 @@
 import { NextResponse } from "next/server";
 import { looks } from "@/content/looks";
-import { hashApiKey, mcpEnabled } from "@/lib/api-keys";
-import { GENERATE_CREDITS_PER_SECOND, GENERATE_DURATIONS, generateCredits } from "@/lib/credits";
+import { motionCategories, stylesIn } from "@/content/motionLibrary";
+import { apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
+import { mcpEnabled } from "@/lib/api-keys";
+import { durationsFor, GENERATE_DURATIONS, GRAPHIC_DURATIONS, outputCredits } from "@/lib/credits";
 import { limit } from "@/lib/http";
-import { createProject, projectInputSchema } from "@/lib/projects";
 import { serverRpc } from "@/lib/supabase/server";
+import { apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/video/public-api";
 
 /**
  * Era AI MCP server — stateless Streamable HTTP (JSON-RPC 2.0 over POST).
- * UNPUBLISHED: disabled unless MCP_ENABLED=true, not linked from the site and
- * not listed in any registry. Auth: `Authorization: Bearer era_sk_…` (Settings → API).
- * Spec: https://modelcontextprotocol.io/specification/2025-06-18/basic/transports
+ * Works with Claude, ChatGPT, Cursor, VS Code, Windsurf and any MCP client.
+ * Auth: OAuth 2.1 ("Sign in with Era", discovered via WWW-Authenticate) or an
+ * API key sent as `Authorization: Bearer era_sk_…`.
+ * Spec: https://modelcontextprotocol.io/specification/2025-06-18
  */
 
-const PROTOCOL_VERSION = "2025-06-18";
+const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 type RpcRequest = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
 
+const hexColor = { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
 const tools = [
   {
     name: "get_account",
-    description: "Show the connected Era AI account: credit balance, plan and Priority status.",
+    title: "Account",
+    description: "Show the connected Era AI account: credit balance and Priority status.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
   },
   {
     name: "list_looks",
-    description: "List Era's motion-graphics looks (visual styles) with their ids, for use in create_video.",
+    title: "Looks",
+    description: "List Era's visual looks (ids, names, what they suit). Optional input for create_video.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "list_motion_styles",
+    title: "Motion styles",
+    description: "List motion styles, optionally for one category (e.g. youtubers, ads, tech, finance). Optional input for create_video.",
+    inputSchema: { type: "object", properties: { category: { type: "string", enum: motionCategories.map((c) => c.id) } }, additionalProperties: false },
+    annotations: { readOnlyHint: true },
   },
   {
     name: "estimate_credits",
-    description: `Credits needed to generate a video of a given length (${GENERATE_CREDITS_PER_SECOND} credits per second).`,
-    inputSchema: {
-      type: "object",
-      properties: { duration_seconds: { type: "integer", enum: [...GENERATE_DURATIONS] } },
-      required: ["duration_seconds"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "create_video",
-    description: "Queue a new motion-graphics video generated from a prompt. Spends credits from the account. Returns a project reference.",
+    title: "Estimate credits",
+    description: "Credits a video will cost before you create it.",
     inputSchema: {
       type: "object",
       properties: {
-        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "What the video should be about, tone, structure, any script." },
-        look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional look id from list_looks." },
-        aspect: { type: "string", enum: ["9:16", "16:9", "1:1", "4:5"], default: "9:16" },
-        duration_seconds: { type: "integer", enum: [...GENERATE_DURATIONS], default: 15 },
-        title: { type: "string", maxLength: 140 },
+        type: { type: "string", enum: ["motion", "graphic"], default: "motion" },
+        duration_seconds: { type: "integer", enum: [...new Set([...GENERATE_DURATIONS, ...GRAPHIC_DURATIONS])] },
+      },
+      required: ["duration_seconds"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "create_video",
+    title: "Create a video",
+    description:
+      "Create a video from a prompt with Era AI. Spends credits. Customising is optional: before calling, you may offer the user to choose colours, a look or a motion style — if they decline, send the prompt alone. Returns a video id; poll get_video every ~30 seconds (most videos take 3–8 minutes) until status is 'ready', then share download_url or view_url.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "What the video is about: topic, tone, structure, script." },
+        type: { type: "string", enum: ["motion", "graphic"], default: "motion", description: "motion = full video; graphic = one short animated element." },
+        aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1", "4:5"], default: "9:16" },
+        duration_seconds: { type: "integer", description: `motion: ${GENERATE_DURATIONS.join("/")}; graphic: ${GRAPHIC_DURATIONS.join("/")}` },
+        look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
+        motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
+        colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
+        visuals: { type: "string", enum: ["graphics", "mixed"], description: "Optional: graphics only, or mix in AI footage where it fits (motion only)." },
+        voiceover: { type: "boolean", description: "Optional (motion only). Omit to let Era decide." },
+        music: { type: "boolean", description: "Optional (motion only). Omit to let Era decide." },
+        request_id: { type: "string", description: "Optional idempotency key (8–80 chars): repeating it returns the same video instead of a second one." },
       },
       required: ["prompt"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: "get_video",
+    title: "Video status",
+    description: "Status of a video by id. When status is 'ready' it includes download_url (valid for one hour) and view_url.",
+    inputSchema: { type: "object", properties: { video_id: { type: "string" } }, required: ["video_id"], additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "request_changes",
+    title: "Request changes",
+    description: "Ask for changes to a ready video, in plain words. Makes a new version (spends credits) and keeps the earlier one. Returns the new video id to poll with get_video.",
+    inputSchema: {
+      type: "object",
+      properties: { video_id: { type: "string" }, change: { type: "string", minLength: 3, maxLength: 2000 }, request_id: { type: "string" } },
+      required: ["video_id", "change"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "list_projects",
-    description: "List the account's recent projects with status (queued, in_production, delivered, cancelled) and delivery links.",
+    title: "Projects",
+    description: "The account's recent projects with status and the latest video id.",
     inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50, default: 10 } }, additionalProperties: false },
+    annotations: { readOnlyHint: true },
   },
-  {
-    name: "get_project",
-    description: "Get one project's status and delivery link by reference, e.g. ERA-ABC123.",
-    inputSchema: { type: "object", properties: { ref: { type: "string" } }, required: ["ref"], additionalProperties: false },
-  },
-] as const;
+];
 
 const text = (value: unknown, isError = false) => ({
   content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
+  ...(typeof value === "object" && value !== null && !isError ? { structuredContent: value } : {}),
   ...(isError ? { isError: true } : {}),
 });
 
@@ -78,58 +124,50 @@ async function callTool(userId: string, name: string, args: Record<string, unkno
       return text({ email: s.email, credits: s.unlimited ? "unlimited" : s.balance, priority: s.priority });
     }
     case "list_looks":
-      return text(looks.map(({ id, name, vibe, bestFor }) => ({ id, name, vibe, best_for: bestFor })));
+      return text({ looks: looks.map(({ id, name, vibe, bestFor }) => ({ id, name, vibe, best_for: bestFor })) });
+    case "list_motion_styles": {
+      const cats = args.category ? motionCategories.filter((c) => c.id === args.category) : motionCategories;
+      return text({ categories: cats.map((c) => ({ id: c.id, name: c.name, styles: stylesIn(c.id).map((s) => ({ id: s.id, name: s.name, vibe: s.vibe })) })) });
+    }
     case "estimate_credits": {
+      const type = args.type === "graphic" ? "graphic" : "motion";
       const seconds = Number(args.duration_seconds);
-      if (!(GENERATE_DURATIONS as readonly number[]).includes(seconds)) return text(`duration_seconds must be one of ${GENERATE_DURATIONS.join(", ")}`, true);
-      return text({ duration_seconds: seconds, credits: generateCredits(seconds) });
+      if (!durationsFor(type).includes(seconds)) return text(`duration_seconds must be one of ${durationsFor(type).join(", ")} for ${type}`, true);
+      return text({ type, duration_seconds: seconds, credits: outputCredits(type, seconds) });
     }
     case "create_video": {
-      const parsed = projectInputSchema.safeParse({
-        mode: "generate",
-        prompt: args.prompt,
-        title: args.title,
-        lookId: args.look_id ?? null,
-        aspect: args.aspect ?? "9:16",
-        durationSeconds: args.duration_seconds ?? 15,
-        files: [],
-      });
-      if (!parsed.success) return text(parsed.error.issues[0]?.message ?? "Invalid arguments", true);
-      const s = await serverRpc<{ email: string }>("server_user_summary", { p_user_id: userId });
-      const result = await createProject({ id: userId, email: s.email }, parsed.data);
-      if (!result.ok) return text(result.error, true);
-      return text({ ref: result.ref, status: "queued", credits_spent: result.credits, credits_remaining: result.balance ?? "unlimited" });
+      const r = await apiCreateVideo(userId, args);
+      return r.ok ? text(r.data) : text(r.message, true);
     }
-    case "list_projects": {
-      const max = Math.min(50, Math.max(1, Number(args.limit ?? 10)));
-      return text(await serverRpc("server_list_projects", { p_user_id: userId, p_limit: max }));
+    case "get_video": {
+      const r = await apiGetVideo(userId, String(args.video_id ?? ""));
+      return r.ok ? text(r.data) : text(r.message, true);
     }
-    case "get_project": {
-      const all = await serverRpc<{ ref: string }[]>("server_list_projects", { p_user_id: userId, p_limit: 100 });
-      const p = all.find((x) => x.ref === String(args.ref ?? "").toUpperCase());
-      return p ? text(p) : text("Project not found on this account.", true);
+    case "request_changes": {
+      const r = await apiReviseVideo(userId, String(args.video_id ?? ""), { prompt: args.change, request_id: args.request_id });
+      return r.ok ? text(r.data) : text(r.message, true);
     }
+    case "list_projects":
+      return text({ projects: await apiListProjects(userId, Math.min(50, Math.max(1, Number(args.limit ?? 10)))) });
     default:
       return null;
   }
 }
 
-function rpcError(id: RpcRequest["id"], code: number, message: string, status = 200) {
-  return NextResponse.json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, { status });
-}
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { ...corsHeaders, ...headers } });
+const rpcError = (id: RpcRequest["id"], code: number, message: string, status = 200) => json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, status);
 
 export async function POST(req: Request) {
   if (!mcpEnabled()) return new NextResponse("Not found", { status: 404 });
   const limited = limit(req, "mcp", 60);
   if (limited) return limited;
 
-  const auth = req.headers.get("authorization") ?? "";
-  const key = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const userId = key.startsWith("era_sk_") ? await serverRpc<string | null>("server_resolve_api_key", { p_hash: hashApiKey(key) }).catch(() => null) : null;
+  const userId = await apiUser(req);
   if (!userId) {
-    return NextResponse.json(
-      { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: create an API key in Era AI → Settings → API & integrations." } },
-      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="era-ai"' } },
+    return json(
+      { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: connect with your Era AI account, or send an API key from Settings → API & integrations." } },
+      401,
+      { "WWW-Authenticate": `Bearer resource_metadata="${origin()}/.well-known/oauth-protected-resource"` },
     );
   }
 
@@ -141,35 +179,42 @@ export async function POST(req: Request) {
   }
   if (Array.isArray(msg)) return rpcError(null, -32600, "Batching is not supported", 400);
 
-  // Notifications (no id) get 202 Accepted with no body.
-  if (msg.id === undefined || msg.id === null) return new NextResponse(null, { status: 202 });
+  // Notifications and responses (no id) are acknowledged with 202.
+  if (msg.id === undefined || msg.id === null) return new NextResponse(null, { status: 202, headers: corsHeaders });
 
   switch (msg.method) {
-    case "initialize":
-      return NextResponse.json({
+    case "initialize": {
+      const asked = String(msg.params?.protocolVersion ?? "");
+      return json({
         jsonrpc: "2.0",
         id: msg.id,
         result: {
-          protocolVersion: PROTOCOL_VERSION,
+          protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "era-ai", title: "Era AI", version: "0.1.0" },
-          instructions: "Create motion-graphics videos with Era AI. Call list_looks to pick a style, estimate_credits to check cost, then create_video. Track with list_projects.",
+          serverInfo: { name: "era-ai", title: "Era AI", version: "1.0.0" },
+          instructions:
+            "Era AI makes videos from a prompt. Flow: optionally offer the user to pick colours / a look / a motion style (list_looks, list_motion_styles) — it's optional; then create_video; poll get_video every ~30s until status is 'ready'; share download_url (valid 1 hour) or view_url. Use request_changes for edits. Videos are AI-generated; tell the user to label them as such where required.",
         },
       });
+    }
     case "ping":
-      return NextResponse.json({ jsonrpc: "2.0", id: msg.id, result: {} });
+      return json({ jsonrpc: "2.0", id: msg.id, result: {} });
     case "tools/list":
-      return NextResponse.json({ jsonrpc: "2.0", id: msg.id, result: { tools } });
+      return json({ jsonrpc: "2.0", id: msg.id, result: { tools } });
+    case "resources/list":
+      return json({ jsonrpc: "2.0", id: msg.id, result: { resources: [] } });
+    case "prompts/list":
+      return json({ jsonrpc: "2.0", id: msg.id, result: { prompts: [] } });
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
       try {
         const result = await callTool(userId, name, args);
         if (!result) return rpcError(msg.id, -32602, `Unknown tool: ${name}`);
-        return NextResponse.json({ jsonrpc: "2.0", id: msg.id, result });
+        return json({ jsonrpc: "2.0", id: msg.id, result });
       } catch (err) {
         console.error("[mcp] tool failed:", (err as Error).message);
-        return NextResponse.json({ jsonrpc: "2.0", id: msg.id, result: text("Something went wrong. Please try again.", true) });
+        return json({ jsonrpc: "2.0", id: msg.id, result: text("Something went wrong. Please try again.", true) });
       }
     }
     default:
@@ -179,5 +224,8 @@ export async function POST(req: Request) {
 
 export async function GET() {
   if (!mcpEnabled()) return new NextResponse("Not found", { status: 404 });
-  return new NextResponse("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
+  // No server-initiated stream: this server answers each POST directly.
+  return new NextResponse("Method Not Allowed", { status: 405, headers: { ...corsHeaders, Allow: "POST" } });
 }
+
+export const OPTIONS = preflight;

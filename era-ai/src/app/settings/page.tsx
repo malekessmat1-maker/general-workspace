@@ -166,13 +166,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           )}
 
           {tab === "api" && (
-            <Panel title="API & integrations" lead="Connect Era to Claude, Claude Code or ChatGPT through our MCP server. Keys act as your account and spend your credits — keep them secret.">
+            <Panel title="API & integrations" lead="Keys and connected apps act as your account and spend your credits — keep keys secret.">
               <ApiKeys keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
-              <div className="frame mt-8 bg-surface p-5 text-sm leading-relaxed text-ink-2">
-                <p className="font-medium text-ink">Claude Code</p>
-                <code className="mt-2 block overflow-x-auto whitespace-pre rounded bg-raised p-3 font-mono text-xs">{`claude mcp add --transport http era ${site.url}/api/mcp \\\n  --header "Authorization: Bearer era_sk_…"`}</code>
-                <p className="mt-4">Claude Desktop and ChatGPT: add a custom connector pointing at <code className="font-mono">{site.url}/api/mcp</code> with the same bearer key.</p>
-              </div>
+              <p className="mt-8 text-sm text-ink-2">
+                Connect Claude, ChatGPT, Cursor and more, or use the REST API — see the{" "}
+                <Link href="/developers" className="font-medium underline underline-offset-4">setup guide</Link>. Apps you connect by signing in appear in the list above; revoke one to disconnect it.
+              </p>
             </Panel>
           )}
         </div>

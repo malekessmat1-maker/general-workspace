@@ -19,7 +19,7 @@ function fakeFetch(reply: (call: Call) => Response | Promise<Response>) {
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
-const motion = { output: "motion" as const, aspect: "9:16" as const, durationSeconds: 30, visuals: "graphics" as const, narration: true, music: false, narrationLanguage: "en", brand: { visualStyle: "Warm paper, etched lines" } };
+const motion = { output: "motion" as const, aspect: "9:16" as const, durationSeconds: 30, visuals: "graphics" as const, narration: true, music: false, narrationLanguage: "en", brand: { primaryColor: "#FF5A1F", secondaryColor: "#FFC857", accentColor: "#F3F0E8", visualStyle: "Warm paper, etched lines" } };
 
 test("create body uses only documented fields and keeps audio off single-scene", () => {
   const body = buildCreateBody({ prompt: "p", options: motion, images: [{ url: "https://era/x.png", context: "logo" }], webhookUrl: "https://era/api/webhooks/video" }, "1080p");
@@ -34,7 +34,7 @@ test("create body uses only documented fields and keeps audio off single-scene",
     narration: true,
     music: false,
     narration_language: "en",
-    brand_settings: { visual_style: "Warm paper, etched lines" },
+    brand_settings: { primary_color: "#FF5A1F", secondary_color: "#FFC857", accent_color: "#F3F0E8", visual_style: "Warm paper, etched lines" },
     images: [{ url: "https://era/x.png", context: "logo" }],
     webhook_url: "https://era/api/webhooks/video",
   });

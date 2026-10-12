@@ -26,7 +26,7 @@ const fan: { id: LookId; style: CSSProperties; className: string }[] = [
  * Cinematic dark stage (dark in both themes): a tilted wall of real Era
  * samples scrolls behind the headline while live cards drift across it.
  */
-export function Hero() {
+export function Hero({ studio = false }: { studio?: boolean }) {
   return (
     <>
       <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#0a0a0b] text-white">
@@ -71,7 +71,7 @@ export function Hero() {
               graphics and colour built around your brand.
             </p>
             <div className="mt-9">
-              <Composer variant="hero" />
+              <Composer variant="hero" studio={studio} />
             </div>
           </div>
 

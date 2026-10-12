@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const key = url.searchParams.get("key") ?? "";
 
   const supabase = await supabaseServer();
-  const { data: project } = await supabase.from("projects").select("files").eq("ref", ref).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("files").eq("ref", ref).is("deleted_at", null).maybeSingle();
   const file = (project?.files as { key: string; name: string }[] | undefined)?.find((f) => f.key === key);
   if (!file) return jsonError(404, "File not found.");
 
