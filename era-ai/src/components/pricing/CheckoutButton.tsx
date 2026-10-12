@@ -6,7 +6,7 @@ import { CreditCard, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ProductId } from "@/content/pricing";
 import type { PayPalPublic } from "@/lib/wallets";
-import { PaymentSheet, type PaidResult, type SheetItem } from "./PaymentSheet";
+import { PaymentSheet, type CardOption, type PaidResult, type SheetItem } from "./PaymentSheet";
 import { cn } from "@/lib/cn";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
@@ -34,13 +34,13 @@ export function CheckoutButton({
   buttonClassName?: string;
   /** Packs only: save the card so the same pack is bought again when credits run out. */
   autoRefill?: boolean;
-  /** Also offer "Pay with debit or credit card" (PayPal guest checkout). */
+  /** Also offer "Pay with debit or credit card" (Paymob card page, or PayPal guest checkout). */
   cardOption?: boolean;
   cardClassName?: string;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
-  const [sheet, setSheet] = useState<{ item: SheetItem; paypal: PayPalPublic } | null>(null);
+  const [sheet, setSheet] = useState<{ item: SheetItem; paypal: PayPalPublic; card: CardOption } | null>(null);
   const withRefill = autoRefill && product !== "priority" && product !== "api_access";
   const closeSheet = useCallback(() => setSheet(null), []);
 
@@ -52,11 +52,11 @@ export function CheckoutButton({
     setState({ status: "loading" });
     try {
       const res = await fetch(`/api/checkout/options?product=${encodeURIComponent(product)}`, { cache: "no-store" });
-      const data = (await res.json()) as { signedIn?: boolean; provider?: string | null; paypal?: PayPalPublic | null; item?: SheetItem };
+      const data = (await res.json()) as { signedIn?: boolean; provider?: string | null; paypal?: PayPalPublic | null; item?: SheetItem; card?: CardOption | null };
       if (res.ok && data.signedIn === false) return toSignup();
       if (res.ok && data.provider === "paypal" && data.paypal && data.item) {
         setState({ status: "idle" });
-        setSheet({ item: data.item, paypal: data.paypal });
+        setSheet({ item: data.item, paypal: data.paypal, card: data.card ?? { provider: "paypal" } });
         return;
       }
     } catch {
@@ -111,7 +111,7 @@ export function CheckoutButton({
           <CreditCard className="size-4" aria-hidden /> Pay with debit or credit card
         </button>
       )}
-      {sheet && <PaymentSheet product={product} item={sheet.item} paypal={sheet.paypal} onClose={closeSheet} onRedirect={(method) => {
+      {sheet && <PaymentSheet product={product} item={sheet.item} paypal={sheet.paypal} card={sheet.card} onClose={closeSheet} onRedirect={(method) => {
             setSheet(null);
             void start(method);
           }} onPaid={paid} />}

@@ -18,7 +18,7 @@ export default function CookiesPage() {
             ["era.chat.skipCustomise", "Local storage", "Remembers “don’t ask me again” for customising", "Until you clear it"],
           ]}
         />
-        <p>Local storage stays on your device and is only sent to us when you submit something. When you pay, PayPal (and Apple or Google, if you use Apple Pay or Google Pay) set their own cookies for payment security and fraud prevention.</p>
+        <p>Local storage stays on your device and is only sent to us when you submit something. When you pay, PayPal or Paymob (and Apple or Google, if you use Apple Pay or Google Pay) set their own cookies for payment security and fraud prevention.</p>
       </section>
     </LegalPage>
   );

@@ -308,3 +308,21 @@ Manual PayPal steps, needed for sandbox and again for live:
 1. Turn on **Advanced Credit and Debit Card Payments**, **Apple Pay** and **Google Pay** for the app (developer.paypal.com → Apps & Credentials → the app → Features).
 2. Register `eraaistudio.vercel.app` (and any custom domain) in PayPal's Apple Pay settings.
 3. In the live Business account, turn on **PayPal account optional** (Account settings → Website payments → Website preferences).
+
+### Card payments through Paymob, and payment links — 2026-10-12
+The PayPal business account is registered in Egypt. PayPal doesn't offer Apple Pay or Google Pay to Egyptian businesses, and buyers may still be asked to log in to PayPal. So card payments now go to **Paymob** once its keys are set.
+- **Card checkout**: "Debit or credit card" (in the payment window, and the shortcut under Buy buttons) calls `/api/checkout` with `method: "card"`. When Paymob is configured, that creates an Intention (`POST https://accept.paymob.com/v1/intention/`) and sends the buyer to Paymob's Unified Checkout. No account is needed. Apple Pay and mobile wallets appear there if those integration IDs are included.
+- **Recording**: two routes record the purchase.
+  - `/api/paymob/callback` handles the server-to-server POST.
+  - `/api/paymob/return` handles the buyer's redirect.
+  - Both verify Paymob's HMAC (SHA-512 over the documented fields). They also check our own signed reference in `merchant_order_id` and require the amount and currency to match the price. They then call `server_record_purchase` with id `paymob_<orderId>`, which is idempotent.
+- **Currency**: prices are in USD. With an EGP integration, the charge is the USD price × `PAYMOB_EGP_PER_USD`, and the payment window shows the EGP amount.
+- **Payment link**: "Get a payment link instead" in the payment window makes a checkout link to open on any device or send to whoever pays. It goes to Paymob, or PayPal guest checkout if Paymob isn't set up. The purchase is credited to the account that made the link.
+- **Health**: `/api/payments/health` now includes `paymob`.
+
+Manual steps:
+1. Create a Paymob account at paymob.com.
+2. In the Paymob dashboard, copy the secret key, public key, HMAC secret and integration ID(s) into Vercel.
+3. In each integration's settings, set the callback URLs:
+   - Transaction processed callback: `https://eraaistudio.vercel.app/api/paymob/callback`
+   - Transaction response callback: `https://eraaistudio.vercel.app/api/paymob/return`

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CreditCard, Loader2, X } from "lucide-react";
+import { CreditCard, Link2, Loader2, X } from "lucide-react";
+import { CopyField } from "@/components/ui/CopyField";
 import { Button } from "@/components/ui/Button";
 import {
   setupApplePay,
@@ -16,6 +17,8 @@ import {
 } from "@/lib/wallets";
 
 export type SheetItem = WalletItem & { description: string };
+/** How card payments are taken: Paymob's card page (with the local-currency price, if not USD) or PayPal guest checkout. */
+export type CardOption = { provider: "paymob"; charge: string | null } | { provider: "paypal" };
 export type PaidResult = {
   status: "paid" | "review" | "pending";
   product?: string;
@@ -32,12 +35,14 @@ export function PaymentSheet({
   onClose,
   onRedirect,
   onPaid,
+  card,
 }: {
   product: string;
   item: SheetItem;
   paypal: PayPalPublic;
   onClose: () => void;
   onRedirect: (method?: "card") => void;
+  card: CardOption;
   onPaid: (r: PaidResult) => void;
 }) {
   const [apple, setApple] = useState<ApplePay | null>(null);
@@ -148,6 +153,26 @@ export function PaymentSheet({
     };
   }, [busy, onClose]);
 
+  // A link to the same checkout, to pay later, on another device, or by someone else (credits still go to this account).
+  const [link, setLink] = useState<{ status: "idle" | "loading" } | { status: "ready"; url: string }>({ status: "idle" });
+  async function getLink() {
+    setError(null);
+    setLink({ status: "loading" });
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product, method: "card" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error ?? "We couldn't make a payment link.");
+      setLink({ status: "ready", url: data.url });
+    } catch (err) {
+      setLink({ status: "idle" });
+      setError(err instanceof Error ? err.message : "We couldn't make a payment link.");
+    }
+  }
+
   const redirect = (method?: "card") => {
     setBusy("redirect");
     onRedirect(method);
@@ -238,6 +263,26 @@ export function PaymentSheet({
           >
             <CreditCard className="size-4" aria-hidden /> Debit or credit card
           </Button>
+          {card.provider === "paymob" && card.charge && <p className="-mt-1 text-center text-xs text-muted">Card payments are charged as {card.charge}.</p>}
+        </div>
+
+        <div className="mt-4 border-t border-line pt-4">
+          {link.status === "ready" ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">Your payment link</p>
+              <CopyField value={link.url} />
+              <p className="text-xs text-muted">Open it on any device, or send it to whoever is paying. It works for a limited time, and the purchase is added to this account.</p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void getLink()}
+              disabled={Boolean(busy) || link.status === "loading"}
+              className="inline-flex w-full items-center justify-center gap-1.5 text-sm underline underline-offset-4 opacity-80 hover:opacity-100 disabled:opacity-40"
+            >
+              {link.status === "loading" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Link2 className="size-4" aria-hidden />} Get a payment link instead
+            </button>
+          )}
         </div>
 
         <div aria-live="polite" className="mt-4 min-h-5 text-sm">
@@ -254,8 +299,9 @@ export function PaymentSheet({
           )}
         </div>
         <p className="text-xs text-muted">
-          Payments are processed securely by PayPal. A PayPal account isn’t
-          needed for card, Apple Pay or Google Pay.
+          {card.provider === "paymob"
+            ? "Card payments are processed securely by Paymob, and PayPal payments by PayPal. No PayPal account is needed to pay by card."
+            : "Payments are processed securely by PayPal. A PayPal account isn’t needed for card, Apple Pay or Google Pay."}
         </p>
       </div>
     </div>,
