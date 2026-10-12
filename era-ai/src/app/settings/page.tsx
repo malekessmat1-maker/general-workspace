@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
+import { AutoRefillToggle } from "@/components/account/AutoRefillToggle";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
@@ -13,7 +14,7 @@ import { getAccount } from "@/lib/account";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
-import { supabaseServer } from "@/lib/supabase/server";
+import { serverRpc, supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
@@ -49,6 +50,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   ]);
 
   const entitled = tab === "api" ? await apiEntitled(account.id) : false;
+  const refill =
+    tab === "billing"
+      ? await serverRpc<{ product_id: string; active: boolean; last_error: string | null; last_charged_at: string | null } | null>("server_auto_refill_status", { p_user_id: account.id }).catch(() => null)
+      : null;
   const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
   const projectCount = usage?.data?.length ?? 0;
 
@@ -90,6 +95,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   <Stat label="Credits used" value={spent.toLocaleString("en-US")} />
                   <Stat label="Projects" value={projectCount} />
                 </div>
+                {!account.unlimited && (
+                  <div className="frame mt-6 bg-surface p-5">
+                    <AutoRefillToggle
+                      status={refill ? { product: creditPacks.find((p) => p.id === refill.product_id)?.name ?? refill.product_id, active: refill.active, lastError: refill.last_error, lastChargedAt: refill.last_charged_at } : null}
+                    />
+                  </div>
+                )}
                 <div className="frame mt-6 flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="t-label text-muted">Plan</p>

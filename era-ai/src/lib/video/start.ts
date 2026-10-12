@@ -1,6 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import { z } from "zod";
+import { maybeAutoRefill } from "@/lib/auto-refill";
 import { getLook, looks } from "@/content/looks";
 import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
 import { durationsFor, getOutput, outputCredits, REVISION_CREDITS } from "@/lib/credits";
@@ -95,6 +97,7 @@ export async function startVideo(user: { id: string; email?: string | null }, d:
   if (outcome.ok && !outcome.duplicate) {
     await notifyOps(`New generated video ${outcome.job.projectRef}`, `${user.email ?? user.id}\n${title}\n\n${credits} credits`, outcome.job.projectRef);
   }
+  if (outcome.ok && !outcome.duplicate) after(() => maybeAutoRefill(user.id).then(() => undefined));
   return outcome;
 }
 
@@ -110,5 +113,7 @@ export async function reviseVideo(userId: string, parentJobId: string, d: z.infe
   if (!service) return { ok: false, status: 503, code: "provider_off", message: "Edits aren't switched on yet." };
   const refs = await checkReferences(userId, d.references);
   if (!refs.ok) return { ok: false, status: refs.status, code: "invalid_reference", message: refs.message };
-  return service.revise({ userId, parentJobId, prompt: d.prompt, references: refs.refs, credits: REVISION_CREDITS, clientRequestId: d.clientRequestId, title });
+  const outcome = await service.revise({ userId, parentJobId, prompt: d.prompt, references: refs.refs, credits: REVISION_CREDITS, clientRequestId: d.clientRequestId, title });
+  if (outcome.ok && !outcome.duplicate) after(() => maybeAutoRefill(userId).then(() => undefined));
+  return outcome;
 }

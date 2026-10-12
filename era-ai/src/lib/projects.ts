@@ -1,6 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import { z } from "zod";
+import { maybeAutoRefill } from "@/lib/auto-refill";
 import { looks } from "@/content/looks";
 import { briefSchema, normaliseBrief } from "@/lib/brief";
 import { durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
@@ -98,5 +100,6 @@ export async function createProject(user: { id: string; email?: string | null },
     return { ok: false, status: 402, error: `This project needs ${result.required} credits and you have ${result.balance}.`, code: "insufficient_credits", balance: result.balance, required: result.required };
   }
   await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}\n\n${credits} credits`, ref);
+  after(() => maybeAutoRefill(user.id).then(() => undefined));
   return { ok: true, ref, credits, balance: result.balance ?? null };
 }

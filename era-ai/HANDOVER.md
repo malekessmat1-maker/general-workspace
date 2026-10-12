@@ -272,3 +272,14 @@ security.
 
 ### API access pricing (2026-10-12)
 API keys, the MCP server and connected apps need **API access**. It's included with the Sequence, Feature and Studio packs (any purchase of them, recorded in `orders`), or with a one-time **$49 "API access"** product (`api_access` in `src/content/pricing.ts`). Admin and unlimited accounts always have it. The check is `server_api_entitled` (migration `20261012180000_api_access.sql`, applied). It runs on key creation, on the OAuth consent and token steps, and on every MCP and REST call; failures return 402 `api_access_required`. Checkout uses Stripe, which is still not connected — until it is, the unlock button shows the "email us" fallback. The public contact email is now eraaistudios1@gmail.com.
+
+### Payments (Stripe) and auto-refill — 2026-10-12
+- Env (Vercel, Sensitive): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- Webhook endpoint `https://eraaistudio.vercel.app/api/stripe/webhook`, events **checkout.session.completed** and **payment_intent.succeeded**.
+- **Auto-refill**:
+  - A checkout with auto-refill on saves the Stripe customer and card ids in `private.auto_refill`. No card data is stored.
+  - Whenever credits are spent and the balance drops below 10 (the smallest project), the same pack is charged off-session (`src/lib/auto-refill.ts`).
+  - A database claim stops double charging.
+  - The purchase is recorded immediately, with the `payment_intent.succeeded` webhook as a backup.
+  - A failed charge turns auto-refill off and alerts ops. Customers turn it off or on in Settings → Usage & billing.
+- Migration `20261012200000_auto_refill.sql` (applied).

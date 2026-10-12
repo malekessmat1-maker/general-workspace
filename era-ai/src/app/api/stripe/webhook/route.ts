@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { findProduct } from "@/content/pricing";
 import { notifyOps } from "@/lib/notify";
-import { verifyStripeSignature } from "@/lib/stripe";
+import { savedCardForSession, verifyStripeSignature } from "@/lib/stripe";
 import { serverRpc } from "@/lib/supabase/server";
 
 type CheckoutSession = {
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
   }
 
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
+  if (event.type === "payment_intent.succeeded") return autoRefillSucceeded(event.data.object as unknown as PaymentIntent);
   if (event.type !== "checkout.session.completed") return NextResponse.json({ received: true });
 
   const session = event.data.object;
@@ -65,6 +66,38 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Could not record purchase" }, { status: 500 });
     }
   }
+  // Auto-refill: keep the saved card (Stripe ids only) so the pack can be bought again later.
+  if (order.autoRefill && userId && order.credits > 0 && (session.payment_status === "paid")) {
+    const card = await savedCardForSession(session.id);
+    if (card) {
+      await serverRpc("server_auto_refill_save", { p_user_id: userId, p_product_id: productId, p_customer_id: card.customerId, p_payment_method_id: card.paymentMethodId }).catch((err) =>
+        console.error("[webhook] could not save auto-refill card:", (err as Error).message),
+      );
+    }
+  }
   await notifyOps(`New order: ${order.productName}`, JSON.stringify(order, null, 2), session.id);
+  return NextResponse.json({ received: true });
+}
+
+type PaymentIntent = { id: string; amount: number; currency: string; status: string; metadata?: Record<string, string> | null };
+
+/** Backup for auto-refill charges: records the purchase if the charging request didn't (idempotent). */
+async function autoRefillSucceeded(pi: PaymentIntent) {
+  const m = pi.metadata ?? {};
+  if (m.source !== "auto_refill" || !m.user_id || !findProduct(m.product_id ?? "")) return NextResponse.json({ received: true });
+  try {
+    await serverRpc("server_record_purchase", {
+      p_session_id: pi.id,
+      p_user_id: m.user_id,
+      p_product_id: m.product_id,
+      p_credits: Number(m.credits ?? 0),
+      p_amount_total: pi.amount,
+      p_currency: pi.currency,
+      p_email: null,
+    });
+  } catch (err) {
+    console.error("[webhook] could not record auto-refill:", (err as Error).message);
+    return NextResponse.json({ error: "Could not record purchase" }, { status: 500 });
+  }
   return NextResponse.json({ received: true });
 }
