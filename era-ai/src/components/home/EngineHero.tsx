@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
-import { ArrowRight, Clapperboard, Film, MessageSquareText, Palette, Sparkles, Type } from "lucide-react";
+import { ArrowDown, Clapperboard, Film, MessageSquareText, Palette, Sparkles, Type } from "lucide-react";
+import { INTRO_DONE_EVENT, introPlaying } from "./IntroOpening";
 
 /**
- * "Engine" band: a dark stage with an orange light beam, a headline that resolves word by word,
+ * Homepage hero ("engine"): plays after the opening sequence. A dark stage with an orange light beam,: a dark stage with an orange light beam, a headline that resolves word by word,
  * and a circuit diagram — prompt, footage and brand flow into the Era chip; captions, motion and
  * the finished video flow out — with light pulses running along the traces.
  */
@@ -25,12 +26,18 @@ const nodes: Node[] = [
 
 const HEADLINE = ["Your", "idea", "in.", "A", "finished", "video", "out."];
 
+/** True once the opening has finished (or never played) and the element is on screen. */
 function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (introPlaying()) {
+      const go = () => setSeen(true);
+      window.addEventListener(INTRO_DONE_EVENT, go, { once: true });
+      return () => window.removeEventListener(INTRO_DONE_EVENT, go);
+    }
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
         setSeen(true);
@@ -56,13 +63,13 @@ function useReducedMotion() {
   );
 }
 
-export function EngineShowcase() {
+export function EngineHero() {
   const [ref, seen] = useInView<HTMLElement>();
   const reduce = useReducedMotion();
   const live = seen || reduce;
 
   return (
-    <section ref={ref} id="engine" aria-labelledby="engine-title" className="defer-render relative isolate scroll-mt-16 overflow-hidden bg-[#0b0b0c] text-white">
+    <section ref={ref} id="engine" aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#0b0b0c] text-white">
       {/* Faint grid, fading out at the edges */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(70%_60%_at_50%_45%,black,transparent)]" />
       {/* Orange light beam from the top corner */}
@@ -71,11 +78,11 @@ export function EngineShowcase() {
         <div className="absolute right-0 top-0 h-[160px] w-[110%] origin-right -rotate-[32deg] bg-[linear-gradient(270deg,rgba(255,110,40,0.45),transparent_70%)] blur-[60px]" />
       </div>
 
-      <div className="container-era py-20 text-center md:py-28">
+      <div className="container-era pb-6 pt-14 text-center md:pt-20">
         <p className={`mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/75 transition-all duration-700 ${live ? "opacity-100" : "translate-y-2 opacity-0"}`}>
-          <Sparkles aria-hidden className="size-3.5 text-accent" /> How Era works
+          <span className="size-1.5 rounded-full bg-accent" aria-hidden /> Motion &amp; AI video studio <span className="hidden text-white/45 sm:inline">· powered by VIVI 2.0</span>
         </p>
-        <h2 id="engine-title" className="mx-auto mt-6 max-w-4xl font-display text-[clamp(2.4rem,6vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+        <h1 id="hero-title" className="mx-auto mt-6 max-w-4xl font-display text-[clamp(2.6rem,7vw,5.5rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
           {HEADLINE.map((w, i) => [
             i === 3 ? <br key="br" /> : null,
             <span
@@ -86,16 +93,16 @@ export function EngineShowcase() {
               {w}
             </span>,
           ])}
-        </h2>
+        </h1>
         <p className={`mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/60 transition-all delay-700 duration-700 ${live ? "opacity-100" : "translate-y-2 opacity-0"}`}>
-          Describe it, add footage if you have it, and Era plans the captions, motion graphics, pacing and palette — then renders the video for you.
+          Describe a video and Era generates it in the look you pick — or upload raw clips and get back an edit with captions, motion graphics and colour built around your brand.
         </p>
         <div className={`mt-8 flex flex-wrap justify-center gap-3 transition-all delay-[900ms] duration-700 ${live ? "opacity-100" : "translate-y-2 opacity-0"}`}>
-          <Link href="/chat" className="group inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-[0.9375rem] font-medium text-on-accent shadow-[0_10px_40px_-12px_var(--accent)] transition-transform hover:-translate-y-0.5">
-            Start in chat <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
+          <Link href="#create" className="group inline-flex h-12 items-center gap-2 rounded-full bg-accent px-7 text-[0.9375rem] font-medium text-on-accent shadow-[0_10px_40px_-12px_var(--accent)] transition-transform hover:-translate-y-0.5">
+            Start creating <ArrowDown aria-hidden className="size-4 transition-transform group-hover:translate-y-0.5" />
           </Link>
-          <Link href="/pricing" className="inline-flex h-11 items-center rounded-full border border-white/15 bg-white/[0.04] px-6 text-[0.9375rem] font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white">
-            See pricing
+          <Link href="#looks" className="inline-flex h-12 items-center rounded-full border border-white/15 bg-white/[0.04] px-7 text-[0.9375rem] font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white">
+            See the looks
           </Link>
         </div>
 
@@ -177,7 +184,7 @@ function Circuit({ live, animate }: { live: boolean; animate: boolean }) {
               <svg x={n.x - 12} y={n.y - 12} width="24" height="24" overflow="visible">
                 <Icon className="text-white/85" strokeWidth={1.75} />
               </svg>
-              <text x={n.x} y={n.y + 54} textAnchor="middle" fontSize="13" fill="rgba(255,255,255,0.6)">
+              <text x={n.x} y={n.y + 56} textAnchor="middle" fill="rgba(255,255,255,0.65)" className="text-[13px] max-sm:text-[24px]">
                 {n.label}
               </text>
             </g>

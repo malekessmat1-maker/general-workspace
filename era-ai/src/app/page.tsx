@@ -4,7 +4,7 @@ import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
 import { Hero } from "@/components/home/Hero";
 import { LooksGallery } from "@/components/home/LooksGallery";
-import { EngineShowcase } from "@/components/home/EngineShowcase";
+import { IntroOpening } from "@/components/home/IntroOpening";
 import { MotionTypes } from "@/components/home/MotionTypes";
 import { MotionLibrary } from "@/components/home/MotionLibrary";
 import { PaletteBand } from "@/components/home/PaletteBand";
@@ -14,8 +14,8 @@ import { Process } from "@/components/home/Process";
 export default function HomePage() {
   return (
     <>
+      <IntroOpening />
       <Hero studio={videoProviderEnabled()} />
-      <EngineShowcase />
       <Process />
       <CaptionShowcase />
       <LooksGallery />

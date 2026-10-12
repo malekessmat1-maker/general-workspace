@@ -1,96 +1,51 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Composer } from "@/components/create/Composer";
-import { LookPill } from "@/components/looks/LookPill";
-import { LookScene } from "@/components/looks/LookScene";
-import { looks, type LookId } from "@/content/looks";
-import { creditPacks, formatUsd } from "@/content/pricing";
 import { cn } from "@/lib/cn";
 import { EditPlan } from "./EditPlan";
-import { HeroWall } from "./HeroWall";
+import { EngineHero } from "./EngineHero";
 
 const actions = [
-  { n: "01", href: "/pricing", title: "Pricing", detail: `Credit packs from ${formatUsd(creditPacks[0].priceCents)}` },
-  { n: "02", href: "/style-lab", title: "Style test", detail: "Six quick choices, about two minutes" },
-  { n: "03", href: "/create?mode=edit", title: "Upload footage", detail: "Drag in your clips" },
+  { n: "01", href: "/style-lab", title: "Style test", detail: "Six quick choices, about two minutes" },
+  { n: "02", href: "/create?mode=edit", title: "Upload footage", detail: "Drag in your clips" },
+  { n: "03", href: "/pricing", title: "Pricing", detail: "Plans and what they include" },
 ] as const;
 
-const fan: { id: LookId; style: CSSProperties; className: string }[] = [
-  { id: "prompt-card", className: "right-[30%] top-[14%] w-[17rem] xl:w-[19rem]", style: { "--r": "-7deg", "--dx": "-10px", "--dy": "-16px", animationDelay: "0s" } as CSSProperties },
-  { id: "route-map", className: "right-[3%] top-[6%] w-[15rem] xl:w-[17rem]", style: { "--r": "6deg", "--dx": "8px", "--dy": "-12px", animationDelay: "-3s" } as CSSProperties },
-  { id: "floating-deck", className: "right-[10%] top-[48%] w-[18rem] xl:w-[21rem]", style: { "--r": "-3deg", "--dx": "12px", "--dy": "-18px", animationDelay: "-6s" } as CSSProperties },
-];
-
 /**
- * Cinematic dark stage (dark in both themes): a tilted wall of real Era
- * samples scrolls behind the headline while live cards drift across it.
+ * Homepage opening: the animated engine hero, then the real creation controls on their own
+ * band so marketing motion never sits behind the text box.
  */
 export function Hero({ studio = false }: { studio?: boolean }) {
   return (
     <>
-      <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#0a0a0b] text-white">
-        <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute inset-0 opacity-60">
-            <HeroWall />
-          </div>
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,10,11,0.94)_0%,rgba(10,10,11,0.82)_38%,rgba(10,10,11,0.35)_72%,rgba(10,10,11,0.55)_100%)]" />
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0a0a0b] to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#0a0a0b]" />
-          <div className="absolute -left-40 top-1/3 size-[36rem] rounded-full bg-accent/20 blur-[120px]" />
-        </div>
-
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[44%] xl:block">
-          {fan.map((f) => (
-            <figure key={f.id} className={cn("absolute rounded-[14px] bg-[#161618] p-1.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10", f.className)} style={{ ...f.style, animation: "fan-drift 9s ease-in-out infinite", animationDelay: f.style.animationDelay }}>
-              <LookScene id={f.id} className="rounded-[10px]" />
-              <figcaption className="px-1 pb-0.5 pt-2">
-                <LookPill look={looks.find((l) => l.id === f.id)!} />
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
-        <div className="container-era relative pb-16 pt-14 md:pb-24 md:pt-20">
-          <div className="max-w-[44rem]">
-            <p className="t-label flex items-center gap-3 text-white/60">
-              <span className="inline-flex items-center gap-2 whitespace-nowrap text-accent">
-                <span className="size-1.5 animate-[mo-blink_1.6s_steps(1)_infinite] rounded-full bg-accent" aria-hidden />
-                Era AI
-              </span>
-              <span aria-hidden className="h-px w-6 bg-white/25" />
-              <span className="whitespace-nowrap">Motion &amp; AI video studio<span className="hidden sm:inline"> · powered by VIVI 2.0</span></span>
-            </p>
-            <h1 id="hero-title" className="t-display mt-7">
-              Footage in.
-              <br />
-              <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">Motion</span> out.
-            </h1>
-            <p className="mt-7 max-w-[36rem] text-lg leading-relaxed text-white/75 md:text-xl">
-              Describe a video and we generate it in the look you pick — or upload raw clips and get back an edit with captions,
-              graphics and colour built around your brand.
-            </p>
-            <div className="mt-9">
+      <EngineHero />
+      <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-[#0b0b0c] text-white">
+        <div className="container-era py-14 md:py-20">
+          <div className="mx-auto max-w-3xl">
+            <h2 id="create-title" className="font-display text-2xl font-semibold tracking-[-0.03em] md:text-3xl">
+              Start creating
+            </h2>
+            <p className="mt-2 text-white/65">Type what you want to see, or choose what to make below. Add footage any time.</p>
+            <div className="mt-6">
               <Composer variant="hero" studio={studio} />
             </div>
+            <nav aria-label="Other ways to start" className="mt-8">
+              <ol className="grid overflow-hidden rounded-[var(--radius-md)] border border-white/12 bg-white/[0.03] sm:grid-cols-3">
+                {actions.map((a, i) => (
+                  <li key={a.n} className={cn(i > 0 && "border-t border-white/12 sm:border-l sm:border-t-0")}>
+                    <Link href={a.href} className="group flex h-full items-start justify-between gap-4 p-4 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06]">
+                      <span>
+                        <span className="font-mono text-xs text-accent">{a.n}</span>
+                        <span className="mt-1 block font-display text-lg font-semibold tracking-[-0.02em]">{a.title}</span>
+                        <span className="block text-sm text-white/65">{a.detail}</span>
+                      </span>
+                      <ArrowUpRight aria-hidden className="size-4 shrink-0 text-white/60 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
-
-          <nav aria-label="Get started" className="mt-12 max-w-[44rem]">
-            <ol className="grid overflow-hidden rounded-[var(--radius-md)] border border-white/15 bg-white/[0.03] backdrop-blur-sm sm:grid-cols-3">
-              {actions.map((a, i) => (
-                <li key={a.n} className={cn(i > 0 && "border-t border-white/15 sm:border-l sm:border-t-0")}>
-                  <Link href={a.href} className="group flex h-full items-start justify-between gap-4 p-4 transition-colors hover:bg-white/[0.06]">
-                    <span>
-                      <span className="font-mono text-xs text-accent">{a.n}</span>
-                      <span className="mt-1 block font-display text-lg font-semibold tracking-[-0.02em]">{a.title}</span>
-                      <span className="block text-sm text-white/60">{a.detail}</span>
-                    </span>
-                    <ArrowUpRight aria-hidden className="size-4 shrink-0 text-white/60 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
         </div>
       </section>
       <EditPlan />

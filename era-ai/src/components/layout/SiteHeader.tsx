@@ -14,14 +14,21 @@ import { ThemeToggle } from "./ThemeToggle";
 export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  // On the homepage the header joins the dark hero stage until you scroll past it.
+  const [overStage, setOverStage] = useState(pathname === "/");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      // The dark stage runs from the hero through the "Start creating" band.
+      const stage = document.getElementById("create") ?? document.getElementById("engine");
+      setOverStage(Boolean(stage) && stage!.getBoundingClientRect().bottom > 68);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [pathname]);
 
   // Close the mobile menu after any navigation.
   useEffect(() => {
@@ -33,8 +40,8 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300",
-        scrolled ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-bg",
+        "sticky top-0 z-40 border-b transition-[background-color,border-color,color] duration-300",
+        overStage ? "stage-dark border-white/[0.06] bg-[#0b0b0c]/90 text-ink supports-[backdrop-filter]:backdrop-blur-md" : scrolled ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-bg",
       )}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">
@@ -46,7 +53,7 @@ export function SiteHeader() {
           <span className="sr-only"> home</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:block">
+        <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {primaryNav.map((item, i) => (
               <li key={item.href}>
@@ -76,7 +83,7 @@ export function SiteHeader() {
             onClick={() => dialogRef.current?.showModal()}
             aria-label="Open menu"
             aria-haspopup="dialog"
-            className="inline-flex size-11 items-center justify-center rounded-full border border-line text-ink md:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-full border border-line text-ink lg:hidden"
           >
             <Menu className="size-5" aria-hidden />
           </button>
