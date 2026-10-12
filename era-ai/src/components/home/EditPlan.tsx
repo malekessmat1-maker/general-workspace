@@ -8,104 +8,93 @@ import { outputCredits } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 
 /**
- * Featured edit: an illustrative AI Director-style edit on licensed Mixkit footage
- * (five shots, one grade, cut on action; public/samples/craft.mp4). The titles, chapter rail,
- * narrative lines and end card are rendered live from the video's clock, and the edit plan
- * beside it is the same timeline — so every timestamp matches what is on screen.
+ * Featured edit: an illustrative trending-style short on licensed Mixkit skate footage
+ * (public/samples/skate.*): hook in the first second, 15 cuts on the beat, snap zooms, white flash
+ * hits, two speed ramps, an impact shake and a teal-orange grade, all baked into the video. The
+ * captions, hook, speed tag and end card are rendered live from the video's clock, and the edit
+ * plan is the same timeline — every timestamp matches what is on screen.
  */
-const CLIP = 11.2;
+const CLIP = 12;
 
-/** Shot boundaries in the edit (seconds). */
-const chapters = [
-  { at: 0, n: "01", name: "Centre" },
-  { at: 2.2, n: "02", name: "Open" },
-  { at: 4.2, n: "03", name: "Pull" },
-  { at: 6.2, n: "04", name: "Trim" },
-] as const;
-
-const lines = [
-  { from: 2.6, to: 4.05, text: "Every piece starts as a lump of clay." },
-  { from: 4.45, to: 6.05, text: "Shaped by hand," },
-  { from: 6.45, to: 8.6, text: "one slow turn at a time." },
+/** Caption beats (seconds into the edit). `hi` is the index of the word painted yellow. */
+const beats = [
+  { from: 2.4, to: 4.3, words: ["WAIT", "FOR", "IT…"], hi: 2 },
+  { from: 5.35, to: 7.0, words: ["3", "YEARS", "OF", "FALLING"], hi: 3 },
+  { from: 7.05, to: 8.3, words: ["FOR", "MOMENTS", "LIKE", "THIS"], hi: 3 },
+  { from: 8.35, to: 9.8, words: ["EVERY.", "SINGLE.", "DAY."], hi: -1, slam: true },
 ] as const;
 
 const steps = [
-  { at: 0.15, tag: "TI", name: "Title “Made slowly.” mask-reveals word by word", kind: "Title" },
-  { at: 0.6, tag: "CH", name: "Chapter rail fades in · 01 Centre", kind: "Chapters" },
-  { at: 2.2, tag: "CT", name: "Cut on action to the opening · 02 Open", kind: "Edit" },
-  { at: 2.6, tag: "L1", name: "Line 1 — “Every piece starts as a lump of clay.”", kind: "Caption" },
-  { at: 4.2, tag: "CT", name: "Cut on action to the wall pull · 03 Pull", kind: "Edit" },
-  { at: 4.45, tag: "L2", name: "Line 2 — “Shaped by hand,”", kind: "Caption" },
-  { at: 6.2, tag: "SL", name: "Trimming shot slowed to 80% · 04 Trim", kind: "Speed" },
-  { at: 6.45, tag: "L3", name: "Line 3 — “one slow turn at a time.”", kind: "Caption" },
-  { at: 8.8, tag: "EC", name: "Frame dims to the end card; call to action lands", kind: "End card" },
+  { at: 0, tag: "HK", name: "Hook in the first second — “POV: you finally landed it”", kind: "Hook" },
+  { at: 1.2, tag: "TR", name: "Snap zoom + white flash on the beat", kind: "Transition" },
+  { at: 2.4, tag: "CP", name: "“WAIT FOR IT…” builds the tension", kind: "Caption" },
+  { at: 3.1, tag: "SR", name: "Speed ramp — the trick slowed to 40%", kind: "Speed ramp" },
+  { at: 4.37, tag: "IM", name: "Landing: “CLEAN.” slam with camera shake", kind: "Impact" },
+  { at: 4.63, tag: "TR", name: "Flash cut to the overhead shot", kind: "Transition" },
+  { at: 5.35, tag: "CP", name: "Word-by-word captions, payoff word in yellow", kind: "Captions" },
+  { at: 8.35, tag: "SR", name: "Second ramp on the pop · “EVERY. SINGLE. DAY.”", kind: "Speed ramp" },
+  { at: 10.43, tag: "CT", name: "Slow push-out + “Follow for part 2”", kind: "Call to action" },
 ] as const;
 
 const timecode = (t: number) => `00:00:${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 30)).padStart(2, "0")}`;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** 0→1 progress of t between a and b, eased out. */
 const ease = (t: number, a: number, b: number) => 1 - Math.pow(1 - clamp((t - a) / (b - a)), 3);
+/** Overshooting pop (0→1.12→1). */
+const pop = (t: number, a: number, d = 0.18) => {
+  const x = clamp((t - a) / d);
+  return x <= 0 ? 0 : x < 0.7 ? (x / 0.7) * 1.12 : 1.12 - ((x - 0.7) / 0.3) * 0.12;
+};
+
+/** Bold short-form caption type: heavy, uppercase, thick outline and drop shadow. */
+const capType = "font-display font-extrabold uppercase leading-[0.95] tracking-[-0.02em] [-webkit-text-stroke:0.035em_#000] [paint-order:stroke_fill] [text-shadow:0_0.06em_0_#000,0_0.12em_0.4em_rgba(0,0,0,0.45)]";
 
 function Overlays({ t }: { t: number }) {
-  const titleIn = ease(t, 0.15, 0.9);
-  const titleOut = ease(t, 1.75, 2.15);
-  const railIn = ease(t, 0.6, 1.1) * (1 - ease(t, 8.6, 8.9));
-  const chapter = chapters.reduce((c, ch, i) => (t >= ch.at ? i : c), 0);
-  const end = ease(t, 8.8, 9.4);
-  const cta = ease(t, 9.6, 10.1);
+  const hookOut = ease(t, 2.05, 2.3);
+  const clean = t >= 4.37 && t < 5.25 ? pop(t, 4.37, 0.16) : 0;
+  const cleanFade = 1 - ease(t, 5.0, 5.25);
+  const shake = t >= 4.37 && t < 4.6 ? Math.sin((t - 4.37) * 90) * 1.4 * (1 - (t - 4.37) / 0.23) : 0;
+  const slow = (t >= 3.1 && t < 4.37) || (t >= 8.83 && t < 9.83);
+  const end = ease(t, 10.5, 10.9);
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 [container-type:inline-size]">
-      {/* Scrims keep type readable over pale clay */}
-      <div className="absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-black/60 via-black/25 to-transparent" style={{ opacity: titleIn * (1 - titleOut) }} />
-      <div className="absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/45 to-transparent" />
-      {/* Title */}
-      <div className="absolute inset-x-[8%] top-[22%] text-white" style={{ opacity: 1 - titleOut, filter: `blur(${titleOut * 6}px)` }}>
-        <p className="font-mono text-[3.2cqw] uppercase tracking-[0.32em] text-white/80" style={{ opacity: titleIn }}>
-          A studio film
+      {/* Retention bar */}
+      <div className="absolute inset-x-0 top-0 h-[0.9cqw] bg-white/15">
+        <div className="h-full bg-white" style={{ width: `${clamp(t / CLIP) * 100}%` }} />
+      </div>
+
+      {/* Hook */}
+      <div className="absolute inset-x-[6%] top-[13%] text-center text-white" style={{ opacity: 1 - hookOut }}>
+        <p className={cn(capType, "text-[7cqw] text-[#FFE14D]")} style={{ transform: `scale(${pop(t, 0.05)})` }}>
+          POV:
         </p>
-        <p className="mt-[2cqw] font-serif text-[15cqw] italic leading-[0.95] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.35)]">
-          {["Made", "slowly."].map((w, i) => {
-            const p = ease(t, 0.25 + i * 0.28, 0.95 + i * 0.28);
-            return (
-              <span key={w} className="mr-[0.22em] inline-block overflow-hidden px-[0.06em] pb-[0.14em] align-bottom">
-                <span className="inline-block" style={{ transform: `translateY(${(1 - p) * 140}%)`, opacity: Math.min(1, p * 2.5) }}>
-                  {w}
-                </span>
-              </span>
-            );
-          })}
+        <p className={cn(capType, "mt-[1.5cqw] text-[10.5cqw]")}>
+          {["YOU", "FINALLY", "LANDED", "IT"].map((w, i) => (
+            <span key={w} className="mx-[0.12em] inline-block" style={{ transform: `scale(${pop(t, 0.18 + i * 0.12)})` }}>
+              {w}
+            </span>
+          ))}
         </p>
       </div>
 
-      {/* Chapter rail */}
-      <div className="absolute inset-x-[6%] top-[5%] text-white" style={{ opacity: railIn }}>
-        <div className="flex gap-[1.4cqw]">
-          {chapters.map((ch, i) => {
-            const next = chapters[i + 1]?.at ?? 8.8;
-            const fill = clamp((t - ch.at) / (next - ch.at));
-            return (
-              <span key={ch.n} className="h-[0.7cqw] flex-1 overflow-hidden rounded-full bg-white/25">
-                <span className="block h-full rounded-full bg-white" style={{ width: `${fill * 100}%` }} />
-              </span>
-            );
-          })}
-        </div>
-        <p className="mt-[2.4cqw] font-mono text-[3.3cqw] uppercase tracking-[0.2em]">
-          <span className="text-[#FF8A5B]">{chapters[chapter].n}</span> — {chapters[chapter].name}
-        </p>
-      </div>
+      {/* Speed tag during the ramps */}
+      <span className="absolute right-[5%] top-[5%] rounded-full bg-black/55 px-[2.6cqw] py-[1cqw] font-mono text-[3.2cqw] font-semibold text-white ring-1 ring-white/25" style={{ opacity: slow ? 1 : 0, transition: "opacity 120ms" }}>
+        {t < 6 ? "0.4×" : "0.5×"} SLOW-MO
+      </span>
 
-      {/* Narrative lines */}
-      {lines.map((l) => {
-        if (t < l.from - 0.05 || t > l.to + 0.4) return null;
-        const out = ease(t, l.to, l.to + 0.35);
-        const words = l.text.split(" ");
+      {/* Caption beats */}
+      {beats.map((b) => {
+        if (t < b.from || t > b.to + 0.15) return null;
+        const out = ease(t, b.to, b.to + 0.15);
+        const step = (b.to - b.from - 0.3) / b.words.length;
         return (
-          <p key={l.from} className="absolute inset-x-[8%] bottom-[13%] text-center font-sans text-[6cqw] font-semibold leading-[1.15] tracking-[-0.01em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.5),0_4px_24px_rgba(0,0,0,0.45)]" style={{ opacity: 1 - out }}>
-            {words.map((w, i) => {
-              const p = ease(t, l.from + i * 0.09, l.from + i * 0.09 + 0.35);
+          <p key={b.from} className={cn(capType, "absolute inset-x-[5%] bottom-[20%] text-center text-[11.5cqw] text-white")} style={{ opacity: 1 - out }}>
+            {b.words.map((w, i) => {
+              const at = b.from + i * Math.min(0.28, step);
+              if (t < at) return null;
+              const active = "slam" in b ? i === b.words.findLastIndex((_, k) => t >= b.from + k * Math.min(0.28, step)) : i === b.hi;
               return (
-                <span key={i} className="inline-block" style={{ opacity: p, transform: `translateY(${(1 - p) * 0.35}em)`, marginInline: "0.12em" }}>
+                <span key={i} className={cn("mx-[0.1em] inline-block", active && "text-[#FFE14D]")} style={{ transform: `scale(${pop(t, at, 0.14)}) rotate(${"slam" in b ? (i % 2 ? 2 : -2) : 0}deg)` }}>
                   {w}
                 </span>
               );
@@ -114,13 +103,21 @@ function Overlays({ t }: { t: number }) {
         );
       })}
 
+      {/* Landing slam */}
+      {clean > 0 && (
+        <p className={cn(capType, "absolute inset-x-0 top-[38%] text-center text-[21cqw] text-[#FFE14D]")} style={{ opacity: cleanFade, transform: `translate(${shake}cqw, ${-shake * 0.6}cqw) scale(${clean === 0 ? 1 : 2.2 - 1.2 * Math.min(1, clean)})` }}>
+          CLEAN.
+        </p>
+      )}
+
       {/* End card */}
-      <div className="absolute inset-0 bg-black" style={{ opacity: end * 0.55 }} />
-      <div className="absolute inset-x-[8%] bottom-[16%] text-white" style={{ opacity: end, transform: `translateY(${(1 - end) * 4}cqw)` }}>
-        <p className="font-mono text-[3cqw] uppercase tracking-[0.3em] text-white/75">Wheel-throwing classes</p>
-        <p className="mt-[2cqw] font-serif text-[11cqw] italic leading-[1] tracking-[-0.02em]">Make something that lasts.</p>
-        <span className="mt-[5cqw] inline-flex items-center rounded-full bg-white px-[5cqw] py-[2.4cqw] text-[3.8cqw] font-medium text-black" style={{ opacity: cta, transform: `scale(${0.9 + cta * 0.1})` }}>
-          Book a seat
+      <div className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-black/70 to-transparent" style={{ opacity: end }} />
+      <div className="absolute inset-x-[6%] bottom-[11%] flex flex-col items-center text-center text-white" style={{ opacity: end }}>
+        <p className={cn(capType, "text-[9cqw]")} style={{ transform: `scale(${pop(t, 10.5, 0.2)})` }}>
+          PART 2 TOMORROW
+        </p>
+        <span className="mt-[4cqw] inline-flex items-center gap-[1.5cqw] rounded-full bg-[#FF2E55] px-[5cqw] py-[2.4cqw] text-[4.2cqw] font-bold text-white shadow-[0_1cqw_4cqw_rgba(255,46,85,0.5)]" style={{ transform: `scale(${pop(t, 10.9, 0.2)})` }}>
+          + Follow for part 2
         </span>
       </div>
     </div>
@@ -182,15 +179,15 @@ export function EditPlan() {
         <SectionHeader
           id="edit-plan-title"
           eyebrow="AI Director · edit plan"
-          title="Five shots. One clean edit."
-          lead="An illustrative edit on licensed footage: titles, chapters, captions and an end card, cut on action under one colour grade. Each step of the plan lights up the moment it lands on screen."
+          title="Built to stop the scroll."
+          lead="A trending-style short: a hook in the first second, 15 cuts on the beat, speed ramps, impact zooms and punchy word-by-word captions. An illustrative edit on licensed footage — each step of the plan lights up the moment it lands."
         />
         <div className="mt-12 grid gap-6 md:mt-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
           <figure className="mx-auto w-full max-w-[22rem]">
             <div className="relative aspect-[9/16] overflow-hidden rounded-[20px] bg-black shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
               <video
                 ref={video}
-                poster="/samples/craft.jpg"
+                poster="/samples/skate.jpg"
                 muted
                 loop
                 playsInline
@@ -201,10 +198,10 @@ export function EditPlan() {
                   setT(video.current?.currentTime ?? 0);
                 }}
                 className="absolute inset-0 size-full object-cover"
-                aria-label="Illustrative edit: a ceramicist centring, opening, pulling and trimming a pot"
+                aria-label="Illustrative edit: a fast-cut street skate short with a trick in slow motion"
               >
-                <source src="/samples/craft.webm" type="video/webm" />
-                <source src="/samples/craft.mp4" type="video/mp4" />
+                <source src="/samples/skate.webm" type="video/webm" />
+                <source src="/samples/skate.mp4" type="video/mp4" />
               </video>
               <Overlays t={reduced && !playing ? 0.95 : t} />
               <button
@@ -221,7 +218,7 @@ export function EditPlan() {
 
           <div className="flex min-w-0 flex-col gap-5 rounded-[20px] border border-white/10 bg-white/[0.03] p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">Studio film · 9:16 · {Math.round(CLIP)} s</h3>
+              <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">Street-skate short · 9:16 · {Math.round(CLIP)} s</h3>
               <span className="t-label inline-flex items-center gap-2 text-white/60">
                 <span className={cn("size-1.5 rounded-full", playing ? "bg-accent" : "bg-white/40")} aria-hidden />
                 {playing ? "Playing" : "Paused"} · {timecode(Math.min(t, CLIP))}

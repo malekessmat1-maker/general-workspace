@@ -29,9 +29,9 @@ export default function CreditsPage() {
       </p>
       <h2>Featured edit</h2>
       <p>
-        The homepage “Five shots. One clean edit.” example is an illustrative edit cut from five Mixkit clips under the same licence: a ceramic artist modelling pottery
-        (1973), moulding a clay pot close-up (32085), moulding on the wheel (32103), a clay pot spinning on the wheel (32170) and a potter at the wheel (32107). The cut,
-        grade, titles and end card were made for this site; the studio and people are not named or affiliated with Era AI.
+        The homepage “Built to stop the scroll.” example is an illustrative edit cut from twelve Mixkit skateboarding and street clips under the same licence (clip numbers
+        21420, 1368, 1366, 34384, 1364, 34389, 36498, 4568, 421, 34382, 1363 and 48684). The cut, speed ramps, grade, captions and end card were made for this site; the
+        people shown are not named or affiliated with Era AI.
       </p>
     </LegalPage>
   );
