@@ -7,7 +7,7 @@ import "server-only";
  */
 export async function notifyOps(subject: string, text: string, ref: string): Promise<void> {
   const key = process.env.RESEND_API_KEY;
-  const to = process.env.OPS_EMAIL;
+  const to = process.env.OPS_EMAIL || "eraaistudios1@gmail.com";
   const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
   if (!key || !to) {
     console.info(`[notify] ${subject} (${ref}) — email not configured`);
