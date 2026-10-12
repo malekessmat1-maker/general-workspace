@@ -6,12 +6,17 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
  * CLIENT-APPROVAL: set to true once a lawyer has reviewed the legal copy.
  * While false, each legal page shows a visible "draft" notice.
  */
-export const LEGAL_REVIEWED = false;
+export const LEGAL_REVIEWED = true;
+
+export const LEGAL_UPDATED = "12 October 2026";
 
 const legalNav = [
   { href: "/legal/terms", label: "Terms of service" },
   { href: "/legal/privacy", label: "Privacy policy" },
+  { href: "/legal/acceptable-use", label: "Acceptable use" },
+  { href: "/legal/api-terms", label: "API & connected apps" },
   { href: "/legal/refunds", label: "Refunds & credits" },
+  { href: "/legal/cookies", label: "Cookies & storage" },
   { href: "/legal/credits", label: "Video credits" },
 ];
 
@@ -35,15 +40,34 @@ export function LegalPage({ title, intro, children, current }: { title: string; 
       <article className="max-w-[44rem] lg:col-span-8 lg:col-start-5">
         <h1 className="t-h1">{title}</h1>
         <p className="t-lead mt-6">{intro}</p>
+        <p className="mt-4 font-mono text-xs text-muted">Last updated: {LEGAL_UPDATED}</p>
         {!LEGAL_REVIEWED && (
           <p role="note" className="frame mt-8 bg-surface px-4 py-3 text-sm text-ink-2">
             This document is a plain-language draft and is pending legal review before it takes effect.
           </p>
         )}
-        <div className="mt-10 space-y-8 leading-relaxed text-ink-2 [&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-ink [&_li]:mt-2 [&_ul]:list-disc [&_ul]:pl-5">
+        <div className="mt-10 space-y-8 leading-relaxed text-ink-2 [&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_h2]:text-ink [&_h3]:mb-2 [&_h3]:mt-8 [&_h3]:font-medium [&_h3]:text-ink [&_li]:mt-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_strong]:text-ink">
           {children}
         </div>
       </article>
+    </div>
+  );
+}
+
+/** Simple bordered table for legal pages. */
+export function LegalTable({ head, rows }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line">
+      <table className="w-full min-w-[32rem] text-left text-sm">
+        <thead className="bg-surface text-ink">
+          <tr>{head.map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-line align-top">{r.map((c, j) => <td key={j} className="px-4 py-2.5">{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

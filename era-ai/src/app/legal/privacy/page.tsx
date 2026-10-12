@@ -1,36 +1,117 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal/LegalPage";
+import Link from "next/link";
+import { LegalPage, LegalTable } from "@/components/legal/LegalPage";
 import { site } from "@/content/site";
 
-export const metadata: Metadata = { title: "Privacy policy", description: "What data Era AI collects, why, and how long we keep it.", alternates: { canonical: "/legal/privacy" } };
+export const metadata: Metadata = { title: "Privacy policy", description: "What data Era AI collects, why, who processes it, how long we keep it and your rights.", alternates: { canonical: "/legal/privacy" } };
 
 export default function PrivacyPage() {
+  const mail = <a className="underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
   return (
-    <LegalPage current="/legal/privacy" title="Privacy policy" intro="We collect only what we need to deliver your edits and take payment.">
+    <LegalPage current="/legal/privacy" title="Privacy policy" intro="What personal data we collect when you use Era AI, why we use it, who we share it with and the choices you have.">
       <section>
-        <h2>What we collect</h2>
+        <p>Era AI (“Era”, “we”) runs this website, our chat, our API and our MCP server. Questions about privacy: {mail}.</p>
+      </section>
+
+      <section>
+        <h2>1. What we collect</h2>
+        <LegalTable
+          head={["Data", "Examples", "Where it comes from"]}
+          rows={[
+            ["Account details", "Email address, optional name, password (stored hashed by our authentication provider)", "You, when you sign up"],
+            ["Your content", "Prompts, chat messages, change requests, style choices (colours, look, motion style), uploaded footage and reference images", "You"],
+            ["Generated videos", "Every version of the videos made for you, and their status", "Created for you"],
+            ["Credits and purchases", "Credit balance and history, what you bought, amounts. Card details are handled by Stripe; we never see your card number", "You and Stripe"],
+            ["API keys and connected apps", "Each key’s name and first characters (the key itself is stored only as a one-way hash), when it was last used, which apps you connected", "You"],
+            ["Technical data", "IP address, browser type, request logs, security events", "Your device"],
+          ]}
+        />
+        <p>We don’t use advertising trackers and we don’t sell personal data.</p>
+      </section>
+
+      <section>
+        <h2>2. Why we use it</h2>
         <ul>
-          <li><strong>Contact details</strong> — your email and, optionally, your name, so we can deliver your project.</li>
-          <li><strong>Your footage and notes</strong> — the files you upload and the style brief you build.</li>
-          <li><strong>Payment details</strong> — handled entirely by Stripe. We receive your email and what you bought, never your card number.</li>
-          <li><strong>Technical data</strong> — standard server logs (such as IP address) used for security and rate limiting.</li>
+          <li><strong>To provide the service</strong> you asked for: making and editing videos, keeping your projects and versions, delivering files, running the chat, API and connected apps.</li>
+          <li><strong>To take payment and keep records</strong> of credits and purchases, including for tax and accounting.</li>
+          <li><strong>To keep the service safe</strong>: rate limits, fraud and abuse prevention, and fixing problems.</li>
+          <li><strong>To contact you</strong> about your account, your projects and important changes. Marketing emails only with your consent; you can unsubscribe at any time.</li>
+        </ul>
+        <p>We don’t use your prompts, uploads or videos to train AI models.</p>
+      </section>
+
+      <section>
+        <h2>3. How AI is used</h2>
+        <p>
+          When you ask for a video, your prompt, chosen options and any reference images are sent to the AI service provider that produces it for us. Reference images are shared
+          through short-lived private links. Finished files are copied back into our own storage. The provider processes this content to create your video under its agreement with
+          us. Videos may contain embedded provenance information (such as content credentials or invisible watermarks) showing they were made with AI.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Who we share it with</h2>
+        <p>We share personal data only with service providers that help us run Era, under contracts that limit how they use it:</p>
+        <LegalTable
+          head={["Provider type", "What they do", "Provider"]}
+          rows={[
+            ["Hosting and file storage", "Runs the website and stores uploads and videos", "Vercel (United States)"],
+            ["Accounts and database", "Sign-in, account and project records", "Supabase (United States)"],
+            ["Payments", "Checkout and card processing", "Stripe"],
+            ["Email", "Account and project emails", "Our email delivery provider"],
+            ["AI video generation", "Makes and edits generated videos", "A third-party AI video generation provider"],
+          ]}
+        />
+        <p>We may also disclose data if the law requires it, to protect people’s safety or our rights, or as part of a sale or reorganisation of the business (with notice to you).</p>
+        <p>
+          If you connect a third-party app (for example Claude, ChatGPT or Cursor) to your Era account, that app receives what you ask it to fetch, such as video status and download
+          links. Its own privacy policy applies to what it does with that data.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. International transfers</h2>
+        <p>Our providers store and process data in the United States and other countries. Where the law requires it, transfers are covered by safeguards such as the EU Standard Contractual Clauses.</p>
+      </section>
+
+      <section>
+        <h2>6. How long we keep it</h2>
+        <ul>
+          <li>Account data: while your account is open, then deleted within 30 days of closing it, except records we must keep by law.</li>
+          <li>Projects, uploads and videos: until you delete them. When you delete a project, its stored files are deleted straight away and the project is removed from your account.</li>
+          <li>Purchase and credit records: as long as tax and accounting law requires.</li>
+          <li>Server and security logs: up to 90 days.</li>
         </ul>
       </section>
+
       <section>
-        <h2>What stays on your device</h2>
-        <p>Your theme choice and your style test answers are saved in your browser’s local storage so you can pick up where you left off. They are sent to us only when you submit a project.</p>
+        <h2>7. Your rights</h2>
+        <p>
+          Depending on where you live, you can ask to access, correct, delete or export your data, object to or restrict some uses, and withdraw consent. You can delete projects
+          yourself in <Link className="underline" href="/projects">My projects</Link> and revoke API keys or connected apps in Settings. For anything else, email {mail}. We’ll reply
+          within the time the law sets (usually one month). You can also complain to your local data-protection authority.
+        </p>
+        <p>California residents: we don’t sell or share personal information for cross-context behavioural advertising, and we don’t use sensitive personal information to infer characteristics about you.</p>
       </section>
+
       <section>
-        <h2>How we use it</h2>
-        <p>To edit your videos, contact you about your project, record purchases and keep the service secure. We don’t sell your data or use your footage to advertise without your written permission.</p>
+        <h2>8. Security</h2>
+        <p>All traffic is encrypted. Storage is private, access is limited to your account, and API keys are stored only as hashes. No system is perfectly secure; tell us at {mail} if you find a problem.</p>
       </section>
+
       <section>
-        <h2>Who we share it with</h2>
-        <p>Service providers that help us run Era AI — hosting, accounts and database, payment processing (Stripe), file storage, email delivery and AI or rendering providers that process your project — under contracts that limit their use of your data.</p>
+        <h2>9. Children</h2>
+        <p>Era isn’t for anyone under 18. We don’t knowingly collect data from children.</p>
       </section>
+
       <section>
-        <h2>Retention and your rights</h2>
-        <p>You can ask us to access, correct or delete your data, including uploaded footage, at any time by emailing <a className="underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
+        <h2>10. Cookies and local storage</h2>
+        <p>We only use what the site needs to work. See <Link className="underline" href="/legal/cookies">Cookies & storage</Link>.</p>
+      </section>
+
+      <section>
+        <h2>11. Changes</h2>
+        <p>We’ll post changes here, update the date above, and email you about significant ones.</p>
       </section>
     </LegalPage>
   );

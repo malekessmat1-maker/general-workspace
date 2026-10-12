@@ -12,6 +12,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/legal/terms", priority: 0.3 },
     { path: "/legal/privacy", priority: 0.3 },
     { path: "/legal/refunds", priority: 0.3 },
+    { path: "/legal/acceptable-use", priority: 0.3 },
+    { path: "/legal/api-terms", priority: 0.3 },
+    { path: "/legal/cookies", priority: 0.3 },
   ];
   return routes.map((r) => ({ url: `${site.url}${r.path}`, changeFrequency: "monthly", priority: r.priority }));
 }

@@ -47,7 +47,10 @@ export const footerNav = {
   Legal: [
     { href: "/legal/terms", label: "Terms of service" },
     { href: "/legal/privacy", label: "Privacy policy" },
+    { href: "/legal/acceptable-use", label: "Acceptable use" },
+    { href: "/legal/api-terms", label: "API terms" },
     { href: "/legal/refunds", label: "Refunds & credits" },
+    { href: "/legal/cookies", label: "Cookies & storage" },
     { href: "/legal/credits", label: "Video credits" },
   ],
 } as const;
