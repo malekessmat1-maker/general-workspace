@@ -70,6 +70,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
           options: { data: { full_name: name || undefined }, emailRedirectTo: callback(next) },
         });
         if (error) throw error;
+        // Supabase answers a sign-up for an existing account with a user that has no identities, and sends nothing.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setError("That email already has an account. Log in instead — or reset your password if you’ve forgotten it.");
+          return;
+        }
         if (data.session) {
           router.replace(next);
           router.refresh();

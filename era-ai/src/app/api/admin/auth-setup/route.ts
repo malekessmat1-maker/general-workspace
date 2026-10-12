@@ -48,6 +48,7 @@ function summary(c: AuthConfig) {
     confirmation_email_has_code: has("mailer_templates_confirmation_content"),
     recovery_email_has_code: has("mailer_templates_recovery_content"),
     custom_smtp: Boolean(c.smtp_host),
+    emails_per_hour: c.rate_limit_email_sent ?? null,
   };
 }
 
@@ -87,6 +88,8 @@ export async function POST(req: Request) {
     : {};
   const patch = {
     ...smtp,
+    // With our own SMTP, allow enough codes per hour for real customers (Supabase's default here was 2).
+    ...(process.env.SMTP_PASS ? { rate_limit_email_sent: 100 } : {}),
     site_url: site,
     uri_allow_list: [...allow].join(","),
     mailer_subjects_confirmation: "Your Era AI code",
