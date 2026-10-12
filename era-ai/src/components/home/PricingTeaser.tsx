@@ -1,4 +1,4 @@
-import { autoRefillAvailable, paymentProvider } from "@/lib/payments";
+import { autoRefillAvailable } from "@/lib/payments";
 import { CreditPricing } from "@/components/pricing/CreditPricing";
 
 export function PricingTeaser() {
@@ -7,7 +7,6 @@ export function PricingTeaser() {
       <div className="container-era">
         <CreditPricing
           autoRefill={autoRefillAvailable()}
-          cardOption={paymentProvider() === "paypal"}
           headingId="pricing-teaser-title"
           heading={
             <>

@@ -61,12 +61,11 @@ export default function PricingPage() {
         </Suspense>
         <CreditPricing
           autoRefill={autoRefillAvailable()}
-          cardOption={paymentProvider() === "paypal"}
           headingId="packs-title"
           heading="Pick a pack."
           lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
         />
-        <p className="mt-6 text-sm text-muted">Prices in US dollars. Payments are processed securely by Stripe; we never see your card details.</p>
+        <p className="mt-6 text-sm text-muted">Prices in US dollars. Payments are processed securely by {paymentProvider() === "stripe" ? "Stripe" : "PayPal"}; we never see your card or account details.</p>
       </div>
 
       <section aria-labelledby="rates-title" className="section-y border-t border-line bg-surface">

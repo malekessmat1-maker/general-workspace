@@ -2,7 +2,7 @@ import "server-only";
 import { creditPacks, findProduct } from "@/content/pricing";
 import { notifyOps } from "@/lib/notify";
 import { serverRpc } from "@/lib/supabase/server";
-import { approvalUrl, orderBody, parseCompletedOrder, PAYPAL_HOSTS, walletOrderBody, type Capture } from "./paypal-core";
+import { approvalUrl, orderBody, parseCompletedOrder, PAYPAL_HOSTS, type Capture } from "./paypal-core";
 
 /**
  * PayPal Checkout (Orders v2), server-side only.
@@ -48,7 +48,7 @@ async function call(path: string, init: { method: "GET" | "POST"; body?: unknown
   return { res, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
-export async function createPayPalOrder(p: { userId: string; productId: string; name: string; description: string; amountCents: number; origin: string; card?: boolean }): Promise<{ id: string; url: string }> {
+export async function createPayPalOrder(p: { userId: string; productId: string; name: string; description: string; amountCents: number; origin: string }): Promise<{ id: string; url: string }> {
   const { res, json } = await call("/v2/checkout/orders", {
     method: "POST",
     body: orderBody({ ...p, returnUrl: `${p.origin}/api/paypal/return`, cancelUrl: `${p.origin}/pricing?checkout=cancelled` }),
@@ -56,20 +56,6 @@ export async function createPayPalOrder(p: { userId: string; productId: string; 
   const url = approvalUrl(json);
   if (!res.ok || typeof json.id !== "string" || !url) throw new Error(`PayPal order failed (${res.status})`);
   return { id: json.id, url };
-}
-
-/** An order for Apple Pay / Google Pay, confirmed in the browser by the PayPal JS SDK. */
-export async function createWalletOrder(p: { userId: string; productId: string; name: string; description: string; amountCents: number }): Promise<string> {
-  const { res, json } = await call("/v2/checkout/orders", { method: "POST", body: walletOrderBody(p) });
-  if (!res.ok || typeof json.id !== "string") throw new Error(`PayPal wallet order failed (${res.status})`);
-  return json.id;
-}
-
-/** What the browser needs to load the PayPal JS SDK. The client ID is a public identifier, not a secret. */
-export function paypalPublicConfig(): { clientId: string; env: "live" | "sandbox" } | null {
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  if (!clientId || !paypalConfigured()) return null;
-  return { clientId, env: process.env.PAYPAL_ENV === "live" ? "live" : "sandbox" };
 }
 
 /** Captures an approved order (idempotent) and returns the completed capture, or null. */

@@ -294,24 +294,10 @@ How it works:
 - **Mode**: `PAYPAL_ENV=live` takes real payments; otherwise payments go to the sandbox.
 - **Auto-refill** is hidden while PayPal is the provider. Charging a saved PayPal account needs PayPal vaulting, which isn't built.
 
-### Card, Apple Pay and Google Pay — 2026-10-12
-With PayPal as the provider, every Buy button opens a "How would you like to pay?" window (`components/pricing/PaymentSheet.tsx`):
-- **PayPal** and **Debit or credit card** redirect as before. The card option uses PayPal's guest checkout, so no PayPal account is needed.
-- **Apple Pay / Google Pay** run through the PayPal JS SDK (`lib/wallets.ts`). A wallet's button appears only when PayPal reports the account as eligible and the browser supports that wallet; otherwise it is hidden.
-  1. `/api/checkout/wallet` creates the order. It has no payment source; the SDK adds the wallet token with `confirmOrder`.
-  2. `/api/checkout/wallet/capture` captures the order and records the purchase. It uses the same amount check and idempotent `server_record_purchase` as the redirect flow, and the webhook covers it too.
-- `/api/checkout/options` tells the browser which methods to offer and gives it the public client ID.
-- **Apple Pay domain file** is served at `/.well-known/apple-developer-merchantid-domain-association`. This is PayPal's sandbox file, or the live file when `PAYPAL_ENV=live`.
-- COOP is `same-origin-allow-popups` so the PayPal and Google Pay pop-ups work.
+### Checkout today — 2026-10-12
+Buy buttons go straight to PayPal checkout. The things below were built and then removed:
+- **PayPal guest card checkout:** buyers in practice had to log in to PayPal, which the client didn't want.
+- **Apple Pay and Google Pay via PayPal:** PayPal doesn't offer them to businesses in Egypt.
+- **Paymob:** the client declined it.
 
-Manual PayPal steps, needed for sandbox and again for live:
-1. Turn on **Advanced Credit and Debit Card Payments**, **Apple Pay** and **Google Pay** for the app (developer.paypal.com → Apps & Credentials → the app → Features).
-2. Register `eraaistudio.vercel.app` (and any custom domain) in PayPal's Apple Pay settings.
-3. In the live Business account, turn on **PayPal account optional** (Account settings → Website payments → Website preferences).
-
-### Payment links — 2026-10-12
-Card payments stay on PayPal: guest checkout via `landing_page: GUEST_CHECKOUT`. A Paymob integration was built, then removed at the client's request.
-- **Payment link**: the payment window has a "Get a payment link instead" option. It calls `/api/checkout` with `method: "card"` and shows the resulting PayPal checkout link. That link can be opened on any device or sent to whoever is paying. The purchase is credited to the account that made the link, through `/api/paypal/return` or the webhook. PayPal links expire after a few hours.
-- **Paying by card without a PayPal account** depends on two things:
-  - **PayPal account optional** must be On in the PayPal Business account (Account settings → Website payments → Website preferences).
-  - PayPal must offer guest checkout in the account's country, which is Egypt.
+They remain in git history (commits "Add Apple Pay and Google Pay checkout via PayPal" and "Add Paymob card checkout and payment links") if needed. The client wants an on-site card form with no redirect and no login. That needs a card processor that accepts an Egyptian business; this is still open.

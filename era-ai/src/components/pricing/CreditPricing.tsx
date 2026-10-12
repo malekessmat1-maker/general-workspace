@@ -57,7 +57,7 @@ function CountUp({ to }: { to: number }) {
  * auto-refill, a per-video calculator and the Priority add-on. Colours come
  * from the brand accent and the editor's track colours.
  */
-export function CreditPricing({ headingId, heading, lead, autoRefill = true, cardOption = false }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean; cardOption?: boolean }) {
+export function CreditPricing({ headingId, heading, lead, autoRefill = true }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean }) {
   const [refillChoice, setRefill] = useState(true);
   const refill = autoRefill && refillChoice;
   const [planId, setPlanId] = useState("director-1");
@@ -113,7 +113,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true, car
           ? "Auto-refill: when your balance reaches zero, the same pack is bought again on your saved card and the credits land at once, so a video never stalls halfway. No monthly fee — you only pay after you’ve used every credit."
           : autoRefill
             ? "One-time: buy a pack and top up yourself whenever you need more. Credits never expire."
-            : "Buy a pack once and top up whenever you need more. Pay with PayPal or a card. Credits never expire."}
+            : "Buy a pack once and top up whenever you need more. Pay securely with PayPal. Credits never expire."}
       </p>
 
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 [perspective:1200px]">
@@ -141,7 +141,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true, car
                 <li>{saving > 0 ? `Save ${saving}%` : "Starter rate"} · {per100(p)} per 100</li>
               </ul>
               <div className="mt-auto pt-6">
-                <CheckoutButton product={p.id} autoRefill={refill} cardOption={cardOption && !refill} cardClassName="text-white" label={refill ? "Start auto-refill" : `Buy ${p.name}`} variant={p.recommended ? "primary" : "outline"} buttonClassName={p.recommended ? undefined : "border-white/25! text-white! hover:border-white! hover:bg-white/10!"} />
+                <CheckoutButton product={p.id} autoRefill={refill} label={refill ? "Start auto-refill" : `Buy ${p.name}`} variant={p.recommended ? "primary" : "outline"} buttonClassName={p.recommended ? undefined : "border-white/25! text-white! hover:border-white! hover:bg-white/10!"} />
               </div>
             </li>
           );
@@ -199,7 +199,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true, car
             wait on processing, rendering and export.
           </span>
         </p>
-        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" cardOption={cardOption} cardClassName="text-white" />
+        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" />
       </div>
       <p className="mt-4 text-center text-sm text-white/60">
         API &amp; app connections (Claude, ChatGPT, Cursor) are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}

@@ -20,7 +20,7 @@ function purchaseUnit(p: Item) {
   };
 }
 
-export function orderBody(p: Item & { returnUrl: string; cancelUrl: string; card?: boolean }) {
+export function orderBody(p: Item & { returnUrl: string; cancelUrl: string }) {
   return {
     intent: "CAPTURE",
     purchase_units: [purchaseUnit(p)],
@@ -30,19 +30,13 @@ export function orderBody(p: Item & { returnUrl: string; cancelUrl: string; card
           brand_name: "Era AI",
           user_action: "PAY_NOW",
           shipping_preference: "NO_SHIPPING",
-          // Card buyers land on PayPal's guest card form (no PayPal account needed).
-          landing_page: p.card ? "GUEST_CHECKOUT" : "NO_PREFERENCE",
+          landing_page: "NO_PREFERENCE",
           return_url: p.returnUrl,
           cancel_url: p.cancelUrl,
         },
       },
     },
   };
-}
-
-/** Apple Pay / Google Pay: no payment source yet — the PayPal JS SDK attaches the wallet token with confirmOrder. */
-export function walletOrderBody(p: Item) {
-  return { intent: "CAPTURE", purchase_units: [purchaseUnit(p)] };
 }
 
 /** The link the buyer is sent to, from a create-order response. */
