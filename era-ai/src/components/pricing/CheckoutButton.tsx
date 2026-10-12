@@ -9,7 +9,38 @@ import { cn } from "@/lib/cn";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
 
-/** Starts checkout for one product (PayPal or Stripe, chosen on the server) and redirects to it. */
+type LemonSqueezyEvent = { event: string };
+type LemonSqueezyGlobal = { Setup: (o: { eventHandler: (e: LemonSqueezyEvent) => void }) => void; Url: { Open: (url: string) => void; Close: () => void } };
+
+let lemonLoad: Promise<LemonSqueezyGlobal> | null = null;
+
+/** Loads Lemon.js once (from Lemon Squeezy's CDN, as they require) and returns its global. */
+function loadLemon(): Promise<LemonSqueezyGlobal> {
+  lemonLoad ??= new Promise<LemonSqueezyGlobal>((resolve, reject) => {
+    const w = window as unknown as { createLemonSqueezy?: () => void; LemonSqueezy?: LemonSqueezyGlobal };
+    const ready = () => {
+      w.createLemonSqueezy?.();
+      if (w.LemonSqueezy) resolve(w.LemonSqueezy);
+      else reject(new Error("Lemon.js unavailable"));
+    };
+    if (w.LemonSqueezy) return ready();
+    const el = document.createElement("script");
+    el.src = "https://app.lemonsqueezy.com/js/lemon.js";
+    el.defer = true;
+    el.onload = ready;
+    el.onerror = () => reject(new Error("Lemon.js failed to load"));
+    document.body.appendChild(el);
+  }).catch((err) => {
+    lemonLoad = null;
+    throw err;
+  });
+  return lemonLoad;
+}
+
+/**
+ * Starts checkout for one product. With Lemon Squeezy it opens as an overlay on this page (card,
+ * Apple Pay, Google Pay, PayPal); with PayPal or Stripe it redirects to their checkout.
+ */
 export function CheckoutButton({
   product,
   label,
@@ -41,8 +72,26 @@ export function CheckoutButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product, ...(withRefill ? { autoRefill: true } : {}) }),
       });
-      const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
+      const data = (await res.json()) as { url?: string; overlay?: boolean; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") return toSignup();
+      if (res.ok && data.url && data.overlay) {
+        const url = data.url;
+        try {
+          const ls = await loadLemon();
+          ls.Setup({
+            eventHandler: (e) => {
+              if (e.event !== "Checkout.Success") return;
+              ls.Url.Close();
+              router.push(`/checkout/success?provider=lemonsqueezy&product=${encodeURIComponent(product)}`);
+            },
+          });
+          ls.Url.Open(url);
+          setState({ status: "idle" });
+        } catch {
+          window.location.assign(url); // Overlay blocked: use Lemon Squeezy's checkout page instead.
+        }
+        return;
+      }
       if (res.ok && data.url) {
         window.location.assign(data.url);
         return;

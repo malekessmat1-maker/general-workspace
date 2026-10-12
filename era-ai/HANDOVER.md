@@ -301,3 +301,24 @@ Buy buttons go straight to PayPal checkout. The things below were built and then
 - **Paymob:** the client declined it.
 
 They remain in git history (commits "Add Apple Pay and Google Pay checkout via PayPal" and "Add Paymob card checkout and payment links") if needed. The client wants an on-site card form with no redirect and no login. That needs a card processor that accepts an Egyptian business; this is still open.
+
+### Lemon Squeezy checkout — 2026-10-12
+Lemon Squeezy is the client's choice for an Amazon-style checkout: no redirect and no PayPal login. It is the **merchant of record**, so it charges the buyer, handles sales tax and VAT, sends receipts, and pays out to an Egyptian bank or PayPal.
+- **Provider order:** when `LEMONSQUEEZY_*` is set, `paymentProvider()` returns `lemonsqueezy` and every Buy button uses it. PayPal stays as the fallback.
+- **Flow:**
+  1. `/api/checkout` creates a checkout (`POST /v1/checkouts`) on one "Era AI" variant, with our own `custom_price`, a product name and `custom: {user_id, product_id}`.
+  2. The browser opens it with Lemon.js `LemonSqueezy.Url.Open(url)` as an overlay on our page. If Lemon.js can't load, it falls back to a redirect.
+  3. On `Checkout.Success` the buyer goes to `/checkout/success?provider=lemonsqueezy`.
+- **Recording:** the `/api/lemonsqueezy/webhook` handler does the following.
+  - It verifies `X-Signature` (HMAC-SHA256 of the raw body).
+  - On `order_created` with status `paid`, it checks: the variant, a USD price equal to ours, no discount, and a valid user id. If those pass it calls `server_record_purchase` with id `ls_<orderId>`, which is idempotent.
+  - On `order_refunded` it emails ops. Credits are not taken back automatically.
+- **Legal:** the terms, privacy and cookies pages name Lemon Squeezy as merchant of record when it is the provider.
+- **Setup (client):**
+  1. Create a Lemon Squeezy store and finish identity verification and store activation.
+  2. Create one product, "Era AI", as a single payment. Its price doesn't matter, because each checkout sets ours.
+  3. Copy the variant ID.
+  4. Create an API key (Settings → API).
+  5. Create a webhook to `https://eraaistudio.vercel.app/api/lemonsqueezy/webhook` with events `order_created` and `order_refunded`, and a signing secret.
+  6. Set `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID` and `LEMONSQUEEZY_WEBHOOK_SECRET` in Vercel.
+  7. Test mode uses a test-mode API key and webhook; live mode uses live ones.

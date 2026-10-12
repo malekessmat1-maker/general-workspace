@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage, LegalTable } from "@/components/legal/LegalPage";
+import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Cookies & local storage", description: "The cookies and browser storage Era AI uses.", alternates: { canonical: "/legal/cookies" } };
 
@@ -18,7 +19,7 @@ export default function CookiesPage() {
             ["era.chat.skipCustomise", "Local storage", "Remembers “don’t ask me again” for customising", "Until you clear it"],
           ]}
         />
-        <p>Local storage stays on your device and is only sent to us when you submit something. When you pay, PayPal sets its own cookies for payment security and fraud prevention.</p>
+        <p>Local storage stays on your device and is only sent to us when you submit something. When you pay, {paymentProvider() === "lemonsqueezy" ? "Lemon Squeezy and its payment partners set their" : "PayPal sets its"} own cookies for payment security and fraud prevention.</p>
       </section>
     </LegalPage>
   );

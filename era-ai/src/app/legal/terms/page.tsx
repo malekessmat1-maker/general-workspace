@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { site } from "@/content/site";
+import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Terms of service", description: "The terms for using Era AI: the website, chat, API, MCP server and connected apps.", alternates: { canonical: "/legal/terms" } };
 
@@ -36,6 +37,12 @@ export default function TermsPage() {
           <Link className="underline" href="/legal/refunds">Refunds & credits</Link> policy. Prices may change; changes don’t affect credits you already hold. With auto-refill, the same
           pack is bought again on your saved card when your balance runs out, until you turn it off.
         </p>
+        {paymentProvider() === "lemonsqueezy" && (
+          <p>
+            Our order process is conducted by our online reseller Lemon Squeezy, which is the merchant of record for all our orders. Lemon Squeezy handles payment, sales tax and
+            receipts, and its own terms apply to the payment.
+          </p>
+        )}
       </section>
 
       <section>
