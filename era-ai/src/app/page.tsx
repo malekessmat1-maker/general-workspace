@@ -1,30 +1,23 @@
 import { videoProviderEnabled } from "@/lib/video/config";
-import { CaptionShowcase } from "@/components/home/CaptionShowcase";
-import { Faq } from "@/components/home/Faq";
+import { DemoSection } from "@/components/home/DemoSection";
+import { Examples } from "@/components/home/Examples";
 import { FinalCta } from "@/components/home/FinalCta";
 import { Hero } from "@/components/home/Hero";
-import { LooksGallery } from "@/components/home/LooksGallery";
-import { IntroOpening } from "@/components/home/IntroOpening";
-import { MotionTypes } from "@/components/home/MotionTypes";
-import { MotionLibrary } from "@/components/home/MotionLibrary";
-import { PaletteBand } from "@/components/home/PaletteBand";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
 import { Process } from "@/components/home/Process";
+import { TemplatesTeaser } from "@/components/home/TemplatesTeaser";
 
+/** Hero → examples → how it works → live demo → templates → pricing → create. */
 export default function HomePage() {
   return (
     <>
-      <IntroOpening />
-      <Hero studio={videoProviderEnabled()} />
+      <Hero />
+      <Examples />
       <Process />
-      <CaptionShowcase />
-      <LooksGallery />
-      <MotionTypes />
-      <MotionLibrary />
-      <PaletteBand />
+      <DemoSection />
+      <TemplatesTeaser />
       <PricingTeaser />
-      <Faq />
-      <FinalCta />
+      <FinalCta studio={videoProviderEnabled()} />
     </>
   );
 }

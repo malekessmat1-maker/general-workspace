@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertCircle, ArrowUp, ChevronDown, Download, History, Loader2, Palette, Plus, Sparkles, Wand2, X } from "lucide-react";
+import { resolveLookId } from "@/content/looks";
 import { durationsFor } from "@/lib/credits";
 import { getSkipCustomise, setSkipCustomise, takePendingChat, type PendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
@@ -171,7 +172,7 @@ export function ChatApp({
     references.current = p.references ?? [];
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from another page
     setSettings(s);
-    startNew(p.prompt, s, { lookId: p.lookId ?? null, visuals: p.visuals ?? "graphics", narration: p.narration, music: p.music });
+    startNew(p.prompt, s, { lookId: resolveLookId(p.lookId) ?? null, visuals: p.visuals ?? "graphics", narration: p.narration, music: p.music });
   }, [initialRef, enabled, startNew]);
 
   async function revise(change: string) {

@@ -1,72 +1,63 @@
-import type { CaptionStyleId } from "./captions";
-
 /**
- * Atmospheric stock loops behind the caption previews — faceless, moody
- * "captions background" footage (skies, rain, candlelight, curtains).
- * All from Pexels — free for commercial use, no attribution required
- * (https://www.pexels.com/license/). Credited on /legal/credits anyway.
+ * Licensed footage used in Era's own previews. Every clip is from Mixkit under
+ * the Mixkit Stock Video Free License (commercial use and modification allowed,
+ * attribution not required — we credit anyway on /legal/credits). Clips were
+ * trimmed, cropped and colour-graded for the site; nothing here was generated
+ * by Era. Sources are listed per clip so the asset list stays auditable.
  */
-export type StockShot = { id: string; src: string; focus: string; alt: string; source: string; by?: string };
+export type StockClip = { id: string; src: string; poster: string; alt: string; source: string; hasWebm?: boolean };
 
-/** 8 s, 540×960, muted loop; a .webm and a .webp poster sit beside each .mp4. */
-export type StockClip = { id: string; src: string; poster: string; alt: string; source: string };
+const mixkit = (n: number, slug: string) => `https://mixkit.co/free-stock-video/${slug}-${n}/`;
 
-function clip(id: string, alt: string, source: string): StockClip {
-  return { id, src: `/stock/captions/${id}.mp4`, poster: `/stock/captions/${id}.webp`, alt, source };
-}
-
-export const stockClips = {
-  nightStreet: clip("night-street", "Rainy street at night seen through a wet window", "https://www.pexels.com/video/19967985/"),
-  stormMono: clip("storm-mono", "Black-and-white storm clouds rolling", "https://www.pexels.com/video/16602048/"),
-  plantShadow: clip("plant-shadow", "Leaf shadows moving on a pale wall", "https://www.pexels.com/video/4238473/"),
-  seaFog: clip("sea-fog", "Fog rolling over a dark sea and green cliffs", "https://www.pexels.com/video/4434228/"),
-  wingSunset: clip("wing-sunset", "Airplane wing over clouds at sunset", "https://www.pexels.com/video/13817975/"),
-  candle: clip("candle", "Candle flame in a dark room", "https://www.pexels.com/video/855262/"),
-  duskRays: clip("dusk-rays", "Sun breaking through dark clouds at dusk", "https://www.pexels.com/video/5963242/"),
-  pinkHorizon: clip("pink-horizon", "Pink horizon above a sea of clouds", "https://www.pexels.com/video/6291876/"),
-  rainWindow: clip("rain-window", "Raindrops running down a window", "https://www.pexels.com/video/5197762/"),
-  aboveClouds: clip("above-clouds", "Soft clouds seen from above", "https://www.pexels.com/video/9669392/"),
-  palmSunset: clip("palm-sunset", "Palm trees silhouetted against a beach sunset", "https://www.pexels.com/video/18322074/"),
-  curtains: clip("curtains", "Sheer curtains moving in the light", "https://www.pexels.com/video/4623746/"),
-  stormSea: clip("storm-sea", "Stormy sea under a blue evening sky", "https://www.pexels.com/video/6193979/"),
-  darkClouds: clip("dark-clouds", "Dark clouds drifting at night", "https://www.pexels.com/video/4832994/"),
+export const mediaClips = {
+  /** Same shot behind every caption style and animation, so they compare like for like. */
+  captionTest: {
+    id: "caption-test",
+    src: "/media/caption-test.mp4",
+    poster: "/media/caption-test.jpg",
+    alt: "Podcast host talking into a studio microphone",
+    source: mixkit(44028, "portrait-of-a-man-speaking-on-a-podcast"),
+    hasWebm: true,
+  },
+  presenterClose: {
+    id: "presenter-b",
+    src: "/media/presenter-b.mp4",
+    poster: "/media/presenter-b.jpg",
+    alt: "Podcast guest laughing beside a microphone",
+    source: mixkit(44036, "close-shot-of-a-man-speaking-for-a-podcast"),
+    hasWebm: true,
+  },
+  presenterWide: {
+    id: "presenter-wide",
+    src: "/media/presenter-wide.mp4",
+    poster: "/media/presenter-wide.jpg",
+    alt: "Wide shot of a recording studio with a host at the desk",
+    source: mixkit(44050, "recording-a-video-podcast"),
+    hasWebm: true,
+  },
+  podcastEdit: {
+    id: "podcast-edit",
+    src: "/media/podcast-edit.mp4",
+    poster: "/media/podcast-edit.jpg",
+    alt: "Vertical podcast clip cut across three camera angles",
+    source: [mixkit(44028, "portrait-of-a-man-speaking-on-a-podcast"), mixkit(44036, "close-shot-of-a-man-speaking-for-a-podcast"), mixkit(44031, "face-of-a-man-talking-while-recording-a-podcast")].join(" "),
+  },
+  hero: {
+    id: "hero",
+    src: "/media/hero-1080.mp4",
+    poster: "/media/hero-poster.jpg",
+    alt: "A filmmaker frames a shot with a vintage film camera beside a lake",
+    source: [mixkit(49643, "young-filmaker-with-a-retro-film-camera-on-a-sunny"), mixkit(49646, "a-young-man-adjust-the-lens-of-an-old-film")].join(" "),
+  },
 } as const satisfies Record<string, StockClip>;
 
-export type CaptionScene = {
-  /** Footage loop; omitted for the code-drawn newsprint collage. */
-  clip?: StockClip;
-  /** Torn-paper collage layered over the footage, like the Pinterest boards. */
-  paper?: "top" | "newsprint";
-  /** Extra darkening (0–1) for pale footage so white captions stay readable. */
-  shade?: number;
-};
-
-/** One distinct background per caption look — nothing repeats in the grid. */
-export const captionScenes: Record<CaptionStyleId, CaptionScene> = {
-  highlight: { clip: stockClips.nightStreet },
-  punch: { clip: stockClips.stormMono },
-  clean: { clip: stockClips.plantShadow, shade: 0.4 },
-  boxed: { clip: stockClips.seaFog, paper: "top" },
-  outline: { clip: stockClips.wingSunset },
-  editorial: { paper: "newsprint" },
-  mono: { clip: stockClips.candle },
-  marker: { clip: stockClips.duskRays },
-  gradient: { clip: stockClips.pinkHorizon },
-  glow: { clip: stockClips.rainWindow, shade: 0.35 },
-  stacked: { clip: stockClips.aboveClouds, paper: "top", shade: 0.3 },
-  sticker: { clip: stockClips.palmSunset },
-  glass: { clip: stockClips.curtains, shade: 0.25 },
-  cinema: { clip: stockClips.stormSea },
-  duo: { clip: stockClips.darkClouds },
-};
-
-/** Seven distinct scenes for the animation step (one per animation). */
-export const animationScenes: readonly CaptionScene[] = [
-  captionScenes.cinema,
-  captionScenes.sticker,
-  captionScenes.glow,
-  captionScenes.gradient,
-  captionScenes.duo,
-  captionScenes.marker,
-  captionScenes.glass,
+/** Every licensed source, for the credits page and the asset list. */
+export const footageCredits: readonly { label: string; url: string; usedFor: string }[] = [
+  { label: "Young filmmaker with a retro film camera (Mixkit 49643)", url: mixkit(49643, "young-filmaker-with-a-retro-film-camera-on-a-sunny"), usedFor: "Homepage hero" },
+  { label: "Young man adjusts the lens of an old film camera (Mixkit 49646)", url: mixkit(49646, "a-young-man-adjust-the-lens-of-an-old-film"), usedFor: "Homepage hero (second shot), Contact Sheet look" },
+  { label: "Young man with a retro film camera filming (Mixkit 49644)", url: mixkit(49644, "a-young-man-with-a-retro-film-camera-filming-the"), usedFor: "Contact Sheet look" },
+  { label: "Portrait of a man speaking on a podcast (Mixkit 44028)", url: mixkit(44028, "portrait-of-a-man-speaking-on-a-podcast"), usedFor: "Podcast demo, caption previews" },
+  { label: "Close shot of a man speaking for a podcast (Mixkit 44036)", url: mixkit(44036, "close-shot-of-a-man-speaking-for-a-podcast"), usedFor: "Podcast demo, motion previews" },
+  { label: "Face of a man talking while recording a podcast (Mixkit 44031)", url: mixkit(44031, "face-of-a-man-talking-while-recording-a-podcast"), usedFor: "Podcast demo" },
+  { label: "Recording a video podcast (Mixkit 44050)", url: mixkit(44050, "recording-a-video-podcast"), usedFor: "Motion previews, Contact Sheet look" },
 ];

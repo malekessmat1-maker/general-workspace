@@ -14,16 +14,15 @@ import { ThemeToggle } from "./ThemeToggle";
 export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  // On the homepage the header joins the dark hero stage until you scroll past it.
+  // On the homepage the header sits transparently over the hero film until you scroll past it.
   const [overStage, setOverStage] = useState(pathname === "/");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
-      // The dark stage runs from the hero through the "Start creating" band.
-      const stage = document.getElementById("create") ?? document.getElementById("engine");
-      setOverStage(Boolean(stage) && stage!.getBoundingClientRect().bottom > 68);
+      const stage = document.getElementById("hero");
+      setOverStage(Boolean(stage) && stage!.getBoundingClientRect().bottom > 80);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -41,7 +40,11 @@ export function SiteHeader() {
     <header
       className={cn(
         "sticky top-0 z-40 border-b transition-[background-color,border-color,color] duration-300",
-        overStage ? "stage-dark border-white/[0.06] bg-[#0b0b0c]/90 text-ink supports-[backdrop-filter]:backdrop-blur-md" : scrolled ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-bg",
+        overStage
+          ? cn("stage-dark text-ink", scrolled ? "border-white/[0.08] bg-charcoal/70 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-transparent")
+          : scrolled
+            ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md"
+            : "border-transparent bg-bg",
       )}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">
@@ -55,19 +58,16 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-1">
-            {primaryNav.map((item, i) => (
+            {primaryNav.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "group flex items-baseline gap-2 rounded-full px-4 py-2.5 text-[0.9375rem] transition-colors",
-                    isActive(item.href) ? "text-ink" : "text-muted hover:text-ink",
+                    "relative flex rounded-full px-4 py-2.5 text-[0.9375rem] transition-colors",
+                    isActive(item.href) ? "text-ink after:absolute after:inset-x-4 after:bottom-1 after:h-px after:bg-highlight-ink" : "text-ink-2 hover:text-ink",
                   )}
                 >
-                  <span className={cn("font-mono text-[0.6875rem]", isActive(item.href) ? "text-accent-ink" : "text-muted/70 group-hover:text-accent-ink")}>
-                    0{i + 1}
-                  </span>
                   {item.label}
                 </Link>
               </li>
@@ -113,16 +113,16 @@ export function SiteHeader() {
           <ul className="border-t border-line">
             {[{ href: "/", label: "Home" }, ...primaryNav, { href: "/projects", label: "My projects" }, { href: "/settings", label: "Settings" }].map((item, i) => (
               <li key={item.href} className="border-b border-line">
-                <Link href={item.href} className="flex items-baseline justify-between py-5">
-                  <span className="t-h2">{item.label}</span>
-                  <span className="font-mono text-xs text-accent-ink">0{i}</span>
+                <Link href={item.href} className="flex items-baseline justify-between py-4">
+                  <span className="font-serif text-4xl">{item.label}</span>
+                  <span className="font-mono text-xs text-muted">{String(i).padStart(2, "0")}</span>
                 </Link>
               </li>
             ))}
           </ul>
           <div className="flex flex-col gap-3">
             <ButtonLink href="/create" size="lg" arrow>
-              Create a video
+              Start creating
             </ButtonLink>
             <ButtonLink href="/login" size="lg" variant="outline">
               Log in / Sign up

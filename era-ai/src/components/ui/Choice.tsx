@@ -84,17 +84,17 @@ function ChoiceItem<T extends string>({
   return (
     <label
       className={cn(
-        "group relative cursor-pointer select-none transition-[border-color,background-color,color] duration-200",
+        "group relative cursor-pointer select-none transition-[border-color,background-color,color,box-shadow] duration-200",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
         variant === "chip" &&
           cn(
             "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem]",
-            checked ? "border-ink bg-ink text-bg" : "border-line-strong text-ink hover:border-ink",
+            checked ? "border-accent bg-accent text-on-accent" : "border-line-strong text-ink hover:border-ink",
           ),
         variant === "tile" &&
           cn(
             "flex flex-col overflow-hidden rounded-[var(--radius-md)] border bg-raised",
-            checked ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
+            checked ? "border-accent shadow-[0_0_0_1px_var(--accent),var(--shadow-lift)]" : "border-line hover:border-line-strong hover:shadow-[var(--shadow-lift)]",
           ),
       )}
     >
@@ -110,9 +110,9 @@ function ChoiceItem<T extends string>({
             <span
               aria-hidden
               className={cn(
-                "mt-0.5 flex size-5 shrink-0 items-center justify-center border transition-colors",
+                "mt-0.5 flex size-5 shrink-0 items-center justify-center border transition-[background-color,border-color,transform] duration-200",
                 type === "radio" ? "rounded-full" : "rounded-[4px]",
-                checked ? "border-accent bg-accent text-on-accent" : "border-line-strong",
+                checked ? "scale-110 border-accent bg-accent text-on-accent" : "border-line-strong",
               )}
             >
               {checked && <Check className="size-3.5" strokeWidth={3} />}
@@ -123,7 +123,7 @@ function ChoiceItem<T extends string>({
         <>
           {option.media}
           {option.label}
-          {option.hint && <span className={cn("text-xs", checked ? "text-bg/70" : "text-muted")}>{option.hint}</span>}
+          {option.hint && <span className={cn("text-xs", checked ? "text-on-accent/75" : "text-muted")}>{option.hint}</span>}
         </>
       )}
     </label>

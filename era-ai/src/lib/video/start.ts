@@ -3,8 +3,9 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
 import { maybeAutoRefill } from "@/lib/auto-refill";
-import { getLook, looks } from "@/content/looks";
-import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
+import { getLook } from "@/content/looks";
+import { getTemplate } from "@/content/templates";
+import { lookIdSchema, templateIdSchema } from "@/lib/brief";
 import { durationsFor, getOutput, outputCredits, REVISION_CREDITS } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { getVideoService } from "./config";
@@ -17,14 +18,14 @@ import type { JobOptions } from "./types";
  * REST API and the MCP server, so pricing and checks can't drift apart.
  */
 
-const lookIds = looks.map((l) => l.id) as [string, ...string[]];
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 /** Optional customisation: colours, look and motion style. Everything here is optional. */
 export const styleSchema = z
   .object({
     colors: z.object({ primary: hex, secondary: hex.optional(), accent: hex.optional() }).optional(),
-    motionStyleId: z.enum(motionStyleIds).optional(),
+    /** Template id (older motion-style ids are accepted and mapped). */
+    motionStyleId: templateIdSchema.optional().catch(undefined),
   })
   .optional();
 
@@ -34,7 +35,7 @@ export const startSchema = z.object({
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
-  lookId: z.enum(lookIds).nullable().optional(),
+  lookId: lookIdSchema.nullable().optional(),
   visuals: z.enum(["graphics", "mixed"]).optional(),
   narration: z.boolean().optional(),
   music: z.boolean().optional(),
@@ -53,8 +54,8 @@ function projectRef(): string {
 /** Documented brand_settings only: colours plus a plain-words visual style. */
 export function brandFor(d: Pick<StartInput, "lookId" | "style">): JobOptions["brand"] | undefined {
   const look = getLook(d.lookId);
-  const motion = getMotionStyle(d.style?.motionStyleId);
-  const visual = [look ? `${look.name}: ${look.vibe}` : null, motion ? `Motion style: ${motion.name} — ${motion.vibe}` : null].filter(Boolean).join(" ");
+  const motion = getTemplate(d.style?.motionStyleId);
+  const visual = [look ? `${look.name}: ${look.vibe}` : null, motion ? `Template: ${motion.name} — ${motion.description}` : null].filter(Boolean).join(" ");
   const c = d.style?.colors;
   const brand = {
     ...(c?.primary ? { primaryColor: c.primary.toUpperCase() } : {}),

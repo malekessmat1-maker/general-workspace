@@ -23,7 +23,7 @@ export function SectionHeader({
     <div className={cn("grid gap-8 lg:grid-cols-12 lg:items-end", className)}>
       <div className="lg:col-span-7">
         <Eyebrow code={code}>{eyebrow}</Eyebrow>
-        <h2 id={id} className="t-h2 mt-5">
+        <h2 id={id} className="t-headline mt-5">
           {title}
         </h2>
       </div>

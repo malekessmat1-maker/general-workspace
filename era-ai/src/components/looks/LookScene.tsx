@@ -135,7 +135,7 @@ const baseScenes: Partial<Record<LookId, ReactNode>> = {
       </p>
       <div className="flex w-[64%] items-center gap-[1.5cqw] rounded-full border border-white/20 bg-[#303134] px-[2.4cqw] py-[1.4cqw]">
         <svg viewBox="0 0 24 24" className="size-[2.4cqw] shrink-0" fill="none" stroke="#9aa0a6" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-        <span className="overflow-hidden whitespace-nowrap font-sans text-[2.2cqw] text-white/90" style={anim("cap-type", 0, "steps(28,end) infinite")}>
+        <span className="overflow-hidden whitespace-nowrap font-sans text-[2.2cqw] text-white/90" style={anim("type-reveal", 0, "steps(28,end) infinite")}>
           how to make motion graphics
         </span>
       </div>
@@ -149,7 +149,7 @@ const baseScenes: Partial<Record<LookId, ReactNode>> = {
     <div className="absolute inset-0 flex items-center justify-center bg-white">
       <div className="absolute left-1/2 top-[62%] h-[22%] w-[58%] -translate-x-1/2 rounded-full bg-[#2563EB]/25 blur-[4cqw]" style={{ animation: "lk-glow 3s ease-in-out infinite" }} />
       <div className="relative w-[66%] rounded-[2cqw] bg-[#111] p-[2.4cqw] text-left shadow-[0_2cqw_5cqw_rgba(0,0,0,0.25)]">
-        <p className="overflow-hidden whitespace-nowrap text-[2.4cqw] text-white" style={anim("cap-type", 0, "steps(40,end) infinite")}>
+        <p className="overflow-hidden whitespace-nowrap text-[2.4cqw] text-white" style={anim("type-reveal", 0, "steps(40,end) infinite")}>
           A bright loft in Lisbon under $1,800 with a terrace
         </p>
         <div className="mt-[2.4cqw] flex items-center justify-between">
@@ -174,16 +174,32 @@ const baseScenes: Partial<Record<LookId, ReactNode>> = {
       <span className="absolute left-[85%] top-[82.2%] size-[3cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_2cqw_#fff]" style={anim("lk-roll", 0, "cubic-bezier(.5,0,.9,.6) infinite")} />
     </div>
   ),
-  "floating-deck": (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(120%_90%_at_60%_0%,#4C1D95,#120a24_65%)] [perspective:60cqw]">
-      <div className="absolute left-[18%] top-[10%] flex gap-[3cqw] [transform-style:preserve-3d]" style={anim("lk-drift", 0, "ease-in-out infinite")}>
-        {["Routine", "I deleted every distraction", "Deep work"].map((t, i) => (
-          <div key={t} className={cn("flex h-[26cqw] w-[30cqw] shrink-0 flex-col justify-end rounded-[1.6cqw] border bg-[#1f1b2e] p-[2cqw]", i === 1 ? "border-[#EF4444] shadow-[0_0_3cqw_rgba(239,68,68,0.35)]" : "border-white/10")}>
-            <div className="mb-auto h-[55%] rounded-[1cqw] bg-white/85" />
-            <p className="mt-[1.6cqw] text-[1.8cqw] font-medium text-white">{t}</p>
-          </div>
-        ))}
+  "contact-sheet": (
+    <div className="absolute inset-0 overflow-hidden bg-[#171B18]">
+      {/* A 35mm strip of real frames drifts past; a grease-pencil circle selects one, which opens full-frame. */}
+      <div className="absolute inset-x-0 top-[16%] h-[42%] bg-[#0d100e] py-[2.2cqw]">
+        <div className="absolute inset-x-0 top-[0.6cqw] h-[1.2cqw] bg-[repeating-linear-gradient(90deg,transparent_0_1.6cqw,#2a2f2b_1.6cqw_3.4cqw)]" />
+        <div className="absolute inset-x-0 bottom-[0.6cqw] h-[1.2cqw] bg-[repeating-linear-gradient(90deg,transparent_0_1.6cqw,#2a2f2b_1.6cqw_3.4cqw)]" />
+        <div className="flex h-full w-max gap-[1.4cqw] pl-[4cqw]" style={anim("lk-strip", 0, "cubic-bezier(.65,0,.35,1) infinite")}>
+          {[1, 2, 3, 4, 5, 6, 1, 2].map((n, i) => (
+            <div key={i} className="relative aspect-video h-full shrink-0 overflow-hidden rounded-[0.4cqw] bg-[#222]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative frame stills */}
+              <img src={`/media/frames/frame-${n}.webp`} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+              <span className="absolute bottom-[0.6cqw] left-[0.8cqw] font-mono text-[1.4cqw] text-[#DAC898]">{String(12 + i).padStart(2, "0")}A</span>
+            </div>
+          ))}
+        </div>
       </div>
+      <svg viewBox="0 0 160 90" className="absolute inset-0 size-full" fill="none" aria-hidden>
+        <ellipse cx="80" cy="33" rx="25" ry="17" stroke="#DAC898" strokeWidth="1.1" strokeLinecap="round" pathLength={120} strokeDasharray="120" transform="rotate(-4 80 33)" style={anim("lk-circle")} />
+      </svg>
+      <div className="absolute inset-0 overflow-hidden" style={anim("lk-open", 0, "cubic-bezier(.7,0,.2,1) infinite")}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- decorative still */}
+        <img src="/media/frames/frame-3.webp" alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(0,0,0,.6))]" />
+        <p className="absolute bottom-[8%] left-[6%] font-serif text-[6cqw] leading-none text-[#F5F2EA]">The select.</p>
+      </div>
+      <p className="absolute bottom-[10%] left-[6%] font-mono text-[1.8cqw] uppercase tracking-[0.2em] text-[#DAC898]/80">Roll 03 · circle take</p>
     </div>
   ),
   "ransom-collage": (

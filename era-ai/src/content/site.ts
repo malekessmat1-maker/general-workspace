@@ -7,36 +7,36 @@ export const site = {
   shortName: "Era",
   /** Canonical origin. Set NEXT_PUBLIC_SITE_URL in production. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
-  tagline: "Motion graphics and editing, built from your brief.",
+  tagline: "Your vision. Beautifully in motion.",
   description:
-    "Era AI edits your footage and builds the motion around it — captions, pop-up graphics, full motion design and hybrid edits. Pick your style in minutes, upload your footage, pay with credits.",
+    "Era AI turns your footage and ideas into polished videos — captions, editing and motion designed around your brand. Pick a style, upload footage or describe an idea, and pay with credits.",
   /** CLIENT-APPROVAL: real support inbox. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "eraaistudios1@gmail.com",
 } as const;
 
 export const primaryNav = [
-  { href: "/pricing", label: "Pricing" },
-  { href: "/style-lab", label: "Style Test" },
   { href: "/create", label: "Create" },
+  { href: "/templates", label: "Templates" },
+  { href: "/style-lab", label: "Style Test" },
   { href: "/chat", label: "Chat" },
+  { href: "/pricing", label: "Pricing" },
 ] as const;
 
 export const footerNav = {
   Product: [
-    { href: "/style-lab", label: "Style Test" },
-    { href: "/chat", label: "Chat with VIVI" },
     { href: "/create", label: "Create a video" },
     { href: "/create?mode=edit", label: "Upload footage" },
-    { href: "/pricing", label: "Pricing & credits" },
-    { href: "/pricing#priority", label: "Priority queue" },
+    { href: "/chat", label: "Chat with VIVI" },
+    { href: "/style-lab", label: "Style Test" },
     { href: "/developers", label: "API & MCP" },
   ],
   Explore: [
-    { href: "/#looks", label: "Looks" },
-    { href: "/#captions", label: "Caption styles" },
-    { href: "/#motion", label: "Motion types" },
-    { href: "/#process", label: "How it works" },
-    { href: "/#faq", label: "FAQ" },
+    { href: "/templates", label: "Template library" },
+    { href: "/#examples", label: "Examples" },
+    { href: "/#demo", label: "Caption & motion demo" },
+    { href: "/#how", label: "How it works" },
+    { href: "/pricing", label: "Pricing" },
+    { href: "/pricing#faq", label: "FAQ" },
   ],
   Account: [
     { href: "/signup", label: "Sign up free" },

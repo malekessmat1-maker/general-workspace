@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function Eyebrow({ code, children, className }: { code?: string; children: ReactNode; className?: string }) {
   return (
     <p className={cn("t-label flex items-center gap-3 text-muted", className)}>
-      {code && <span className="text-accent-ink">{code}</span>}
+      {code && <span className="text-highlight-ink">{code}</span>}
       {code && <span aria-hidden className="h-px w-6 bg-line-strong" />}
       <span>{children}</span>
     </p>

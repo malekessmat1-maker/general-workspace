@@ -1,7 +1,10 @@
+import type { MotionTypeId } from "@/content/motion";
+import { motionTypeIds, orderTypes } from "@/lib/brief";
 import { NextResponse } from "next/server";
 import { outputCredits, type Output } from "@/lib/credits";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createProject, projectInputSchema } from "@/lib/projects";
+import { getAccount } from "@/lib/account";
 import { currentUser } from "@/lib/supabase/server";
 
 export async function POST(req: Request) {
@@ -20,7 +23,9 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? "Some details need fixing.");
 
-  const result = await createProject(user, parsed.data);
+  // 4K is checked against the packs this account has bought (read through the user's own session).
+  const account = parsed.data.resolution === "4k" ? await getAccount() : null;
+  const result = await createProject({ ...user, maxResolution: account?.maxResolution }, parsed.data);
   if (!result.ok) {
     const { status, error, ...extra } = result;
     return jsonError(status, error, extra);
@@ -35,8 +40,10 @@ export async function GET(req: Request) {
   const requested = url.searchParams.get("output");
   const output: Output = requested === "motion" || requested === "director" || requested === "graphic" || requested === "cut" ? requested : mode === "generate" ? "motion" : "director";
   const seconds = Number(url.searchParams.get("seconds") ?? 0);
-  const type = (url.searchParams.get("type") ?? "type1") as "type1" | "type2" | "type3";
+  // ?types=type1,type3 (or the older single ?type=type2).
+  const raw = (url.searchParams.get("types") ?? url.searchParams.get("type") ?? "type1").split(",");
+  const types = orderTypes(raw.filter((t): t is MotionTypeId => (motionTypeIds as readonly string[]).includes(t)));
   if (!Number.isFinite(seconds) || seconds <= 0) return jsonError(400, "seconds required");
-  const credits = outputCredits(output, seconds, ["type1", "type2", "type3"].includes(type) ? type : "type1");
+  const credits = outputCredits(output, seconds, types.length ? types : ["type1"]);
   return NextResponse.json({ credits });
 }

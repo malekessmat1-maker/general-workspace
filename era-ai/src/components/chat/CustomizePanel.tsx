@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Check, Sparkles } from "lucide-react";
 import { ColorField } from "@/components/ui/ColorField";
-import { looks } from "@/content/looks";
-import { motionCategories, stylesIn } from "@/content/motionLibrary";
+import { getLook, looks } from "@/content/looks";
+import { templateCategories, templatesIn } from "@/content/templates";
 import { palettes } from "@/content/palettes";
 import { cn } from "@/lib/cn";
 
@@ -80,14 +80,18 @@ export function CustomizePanel({ initial, multiScene, onDone, onSkip }: { initia
           </select>
         </label>
         <label className="block text-sm">
-          <span className="t-label text-muted">Motion style</span>
+          <span className="t-label text-muted">Motion template</span>
           <select className={cn(select, "mt-2")} value={c.motionStyleId ?? ""} onChange={(e) => set({ motionStyleId: e.target.value || null })}>
             <option value="">Let VIVI choose</option>
-            {motionCategories.map((cat) => (
-              <optgroup key={cat.id} label={cat.name}>
-                {stylesIn(cat.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </optgroup>
-            ))}
+            {/* Prompt-only videos are full motion, so only code-drawn (no-footage) templates apply here. */}
+            {templateCategories.map((cat) => {
+              const list = templatesIn(cat.id).filter((t) => t.media === "graphic");
+              return list.length ? (
+                <optgroup key={cat.id} label={cat.name}>
+                  {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </optgroup>
+              ) : null;
+            })}
           </select>
         </label>
         {multiScene && (
@@ -128,8 +132,8 @@ export function CustomizePanel({ initial, multiScene, onDone, onSkip }: { initia
 }
 
 export function CustomizationSummary({ c }: { c: Customization }) {
-  const look = looks.find((l) => l.id === c.lookId);
-  const bits = [look?.name, c.motionStyleId ? "custom motion" : null, c.colors ? "your colours" : null].filter(Boolean);
+  const look = getLook(c.lookId);
+  const bits = [look?.name, c.motionStyleId ? "motion template" : null, c.colors ? "your colours" : null].filter(Boolean);
   if (!bits.length) return null;
   return (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">

@@ -3,17 +3,13 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
-import { CaptionPreview } from "@/components/previews/CaptionPreview";
-import { MotionPreview } from "@/components/previews/MotionPreview";
 import { Button } from "@/components/ui/Button";
-import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/brief";
+import { type Brief, briefSchema, defaultBrief, normaliseBrief, orderTypes, typeMissingElements } from "@/lib/brief";
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
-import { getMotionType } from "@/content/motion";
-import { getMotionStyle } from "@/content/motionLibrary";
-import { captionScenes } from "@/content/stock";
-import { SceneMonitor } from "@/components/previews/SceneMonitor";
-import { MotionStyleScene } from "@/components/motion/MotionStyleScene";
+import { getMotionType, motionTypes } from "@/content/motion";
+import { getTemplate } from "@/content/templates";
+import { LivePreview } from "./LivePreview";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
@@ -58,13 +54,19 @@ export function StyleLab() {
     } catch {
       /* ignore corrupt drafts */
     }
-    // “Use this style” links from the homepage Motion library: ?motion=<style id>.
-    const picked = getMotionStyle(new URLSearchParams(window.location.search).get("motion") ?? undefined);
+    // “Use this template” links from the template library: ?template=<id> (older links used ?motion=).
+    const params = new URLSearchParams(window.location.search);
+    const picked = getTemplate(params.get("template") ?? params.get("motion") ?? undefined);
     if (picked) {
       setBrief((b) => {
-        const full = getMotionType("type2");
-        const motion = b.motion.type === "type2" ? b.motion : { type: full.id, elements: [full.elements[0].id] };
-        return { ...b, motion: { ...motion, styleId: picked.id } };
+        // Add the template's motion types to the selection (keeping any already chosen), each with at least one element.
+        const types = orderTypes([...b.motion.types, ...picked.types]);
+        const elements = [...b.motion.elements];
+        for (const id of picked.types) {
+          const type = getMotionType(id);
+          if (!type.elements.some((e) => elements.includes(e.id))) elements.push(type.elements[0].id);
+        }
+        return normaliseBrief({ ...b, motion: { types, elements, styleId: picked.id } });
       });
       setStep(3);
       setVisited((v) => Math.max(v, 3));
@@ -94,16 +96,22 @@ export function StyleLab() {
   }, [step]);
 
   const go = (to: number) => {
+    // A brief must always be valid past the motion step: at least one type, and an element for each.
+    if (to > 3 && (brief.motion.types.length === 0 || typeMissingElements(brief))) {
+      if (step !== 3) { setDirection(to > step ? 1 : -1); setStep(3); }
+      return;
+    }
     setDirection(to > step ? 1 : -1);
     setStep(to);
     setVisited((v) => Math.max(v, to));
   };
 
-  const motionBlocked = step === 3 && brief.motion.elements.length === 0;
+  const missingType = typeMissingElements(brief);
+  const motionBlocked = step === 3 && (brief.motion.types.length === 0 || missingType !== null);
+  const motionBlockedReason =
+    brief.motion.types.length === 0 ? "Select at least one motion type to continue." : missingType ? `Pick at least one ${motionTypes.find((t) => t.id === missingType)!.name} element to continue.` : null;
   const Component = steps[step].Component;
   const isReview = steps[step].id === "review";
-  const chosenStyle = getMotionStyle(brief.motion.styleId);
-  const previewElement = brief.motion.elements[0] ?? getMotionType(brief.motion.type).elements[0].id;
 
   return (
     <div ref={rootRef} className="scroll-mt-20">
@@ -172,7 +180,7 @@ export function StyleLab() {
                 <Button size="lg" arrow onClick={() => go(step + 1)} disabled={motionBlocked}>
                   {step === steps.length - 2 ? "See my brief" : `Next: ${steps[step + 1].label}`}
                 </Button>
-                {motionBlocked && <p className="text-sm text-danger">Pick at least one element to continue.</p>}
+                {motionBlocked && <p className="text-sm text-danger" role="alert">{motionBlockedReason}</p>}
               </div>
             </div>
           )}
@@ -180,28 +188,8 @@ export function StyleLab() {
 
         {/* Live preview */}
         <aside aria-label="Live preview" className={cn("order-first lg:order-none lg:col-span-4", step < 2 && "hidden lg:block")}>
-          <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
-            <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
-            {step < 3 ? (
-              <SceneMonitor key={brief.captions.style} scene={captionScenes[brief.captions.style]} ratio="9/16" label="Your captions">
-                <CaptionPreview look={brief.captions} />
-              </SceneMonitor>
-            ) : chosenStyle ? (
-              <div className="relative overflow-hidden rounded-[var(--radius-md)]">
-                <MotionStyleScene scene={chosenStyle.scene} ratio="9/16" />
-                <CaptionPreview look={brief.captions} />
-                <span className="absolute left-3 top-3 z-10 rounded-full bg-black/55 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-white">{chosenStyle.name}</span>
-              </div>
-            ) : (
-              <MotionPreview element={previewElement} ratio="9/16" colors={brief.palette.colors}>
-                <CaptionPreview look={brief.captions} />
-              </MotionPreview>
-            )}
-            <div className="mt-4 hidden h-3 overflow-hidden rounded-full border border-line lg:flex" aria-hidden>
-              {brief.palette.colors.map((c, i) => (
-                <span key={i} className="flex-1" style={{ background: c }} />
-              ))}
-            </div>
+          <div className="mx-auto max-w-[260px] lg:sticky lg:top-24 lg:max-w-none">
+            <LivePreview brief={brief} step={step} />
           </div>
         </aside>
       </div>

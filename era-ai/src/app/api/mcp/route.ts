@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { looks } from "@/content/looks";
-import { motionCategories, stylesIn } from "@/content/motionLibrary";
+import { templateCategories, templatesIn } from "@/content/templates";
 import { API_LOCKED_MESSAGE, apiEntitled, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
 import { mcpEnabled } from "@/lib/api-keys";
 import { durationsFor, GENERATE_DURATIONS, GRAPHIC_DURATIONS, outputCredits } from "@/lib/credits";
@@ -39,8 +39,8 @@ const tools = [
   {
     name: "list_motion_styles",
     title: "Motion styles",
-    description: "List motion styles, optionally for one category (e.g. youtubers, ads, tech, finance). Optional input for create_video.",
-    inputSchema: { type: "object", properties: { category: { type: "string", enum: motionCategories.map((c) => c.id) } }, additionalProperties: false },
+    description: "List templates from Era's template library, optionally for one category (e.g. creators, ads, tech, finance). Optional input for create_video as motion_style_id.",
+    inputSchema: { type: "object", properties: { category: { type: "string", enum: templateCategories.map((c) => c.id) } }, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
   {
@@ -126,8 +126,8 @@ async function callTool(userId: string, name: string, args: Record<string, unkno
     case "list_looks":
       return text({ looks: looks.map(({ id, name, vibe, bestFor }) => ({ id, name, vibe, best_for: bestFor })) });
     case "list_motion_styles": {
-      const cats = args.category ? motionCategories.filter((c) => c.id === args.category) : motionCategories;
-      return text({ categories: cats.map((c) => ({ id: c.id, name: c.name, styles: stylesIn(c.id).map((s) => ({ id: s.id, name: s.name, vibe: s.vibe })) })) });
+      const cats = args.category ? templateCategories.filter((c) => c.id === args.category) : templateCategories;
+      return text({ categories: cats.map((c) => ({ id: c.id, name: c.name, styles: templatesIn(c.id).map((s) => ({ id: s.id, name: s.name, vibe: s.description })) })) });
     }
     case "estimate_credits": {
       const type = args.type === "graphic" ? "graphic" : "motion";

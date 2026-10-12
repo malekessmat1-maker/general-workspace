@@ -1,14 +1,15 @@
 import { creditRates } from "@/content/pricing";
 import type { MotionTypeId } from "@/content/motion";
+import { motionRate } from "@/lib/brief";
 
 /** CLIENT-APPROVAL: credits per second for videos generated from a prompt alone. */
 export const GENERATE_CREDITS_PER_SECOND = 3;
 export const GENERATE_DURATIONS = [15, 30, 45, 60, 90] as const;
 export const MIN_PROJECT_CREDITS = 10;
 
-/** Credits for editing uploaded footage: captions + chosen motion type, per started minute of footage. */
-export function editCredits(totalSeconds: number, motionType: MotionTypeId = "type1"): number {
-  const perMinute = creditRates.captions + creditRates[motionType];
+/** Credits for editing uploaded footage: captions + the chosen motion types (see motionRate), per minute of footage. */
+export function editCredits(totalSeconds: number, motionTypes: readonly MotionTypeId[] = ["type1"]): number {
+  const perMinute = creditRates.captions + motionRate(motionTypes);
   return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * perMinute));
 }
 
@@ -55,8 +56,8 @@ export const getOutput = (id: Output) => outputs.find((o) => o.id === id)!;
 export const durationsFor = (output: Output): readonly number[] => (output === "graphic" ? GRAPHIC_DURATIONS : GENERATE_DURATIONS);
 
 /** One price for every output: the composer, the API preview and the server all use it. */
-export function outputCredits(output: Output, seconds: number, motionType: MotionTypeId = "type1"): number {
-  if (output === "director") return editCredits(seconds, motionType);
+export function outputCredits(output: Output, seconds: number, motionTypes: readonly MotionTypeId[] = ["type1"]): number {
+  if (output === "director") return editCredits(seconds, motionTypes);
   if (output === "cut") return cutCredits(seconds);
   return generateCredits(seconds);
 }

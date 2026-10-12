@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
-type Account = { email: string; name: string | null; balance: number; unlimited: boolean; priority: boolean; isAdmin: boolean };
+type Account = { email: string; name: string | null; balance: number; unlimited: boolean; priority: boolean; isAdmin: boolean; maxResolution?: "1080p" | "4k" };
 
 /** Fetches the signed-in account; refreshes on auth changes and navigation. */
 export function useAccount() {
@@ -86,7 +86,7 @@ export function AccountMenu() {
         <Link href="/login" className="rounded-full px-4 py-2.5 text-[0.9375rem] text-ink hover:bg-surface">
           Log in
         </Link>
-        <ButtonLink href="/signup" variant="ink">
+        <ButtonLink href="/signup" variant="primary">
           Sign up free
         </ButtonLink>
       </div>
@@ -105,7 +105,7 @@ export function AccountMenu() {
         aria-label="Account menu"
         className="flex h-11 items-center gap-1 rounded-full border border-line pl-1 pr-2.5 hover:border-line-strong"
       >
-        <span className="flex size-9 items-center justify-center rounded-full bg-ink font-display text-sm font-semibold text-bg">{initial}</span>
+        <span className="flex size-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">{initial}</span>
         <ChevronDown className="size-4 text-muted" aria-hidden />
       </button>
       {open && (

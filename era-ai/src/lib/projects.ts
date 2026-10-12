@@ -3,15 +3,13 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
 import { maybeAutoRefill } from "@/lib/auto-refill";
-import { looks } from "@/content/looks";
-import { briefSchema, normaliseBrief } from "@/lib/brief";
+import { briefSchema, lookIdSchema, normaliseBrief } from "@/lib/brief";
 import { durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
 import { MAX_FILES_PER_PROJECT, referencePrefix } from "@/lib/storage/config";
 import { serverRpc } from "@/lib/supabase/server";
-
-const lookIds = looks.map((l) => l.id) as [string, ...string[]];
+import type { Resolution } from "@/content/pricing";
 
 const fileSchema = z.object({
   key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300),
@@ -27,10 +25,12 @@ export const projectInputSchema = z.object({
   output: z.enum(["motion", "director", "graphic", "cut"]).optional(),
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   title: z.string().trim().max(140).optional(),
-  lookId: z.enum(lookIds).nullable().optional(),
+  lookId: lookIdSchema.nullable().optional(),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
   brief: briefSchema.nullable().optional(),
+  /** Export resolution. 4K needs a pack above Starter (checked by the caller against the account). */
+  resolution: z.enum(["1080p", "4k"]).default("1080p"),
   files: z.array(fileSchema).max(MAX_FILES_PER_PROJECT).default([]),
 });
 
@@ -51,7 +51,10 @@ type Result = { ok: true; ref: string; credits: number; balance: number | null }
  * deducted atomically in the database; callers can't set the price.
  * Shared by the website (/api/projects) and the MCP server (/api/mcp).
  */
-export async function createProject(user: { id: string; email?: string | null }, data: ProjectInput): Promise<Result> {
+export async function createProject(user: { id: string; email?: string | null; maxResolution?: Resolution }, data: ProjectInput): Promise<Result> {
+  if (data.resolution === "4k" && user.maxResolution !== "4k") {
+    return { ok: false, status: 403, error: "4K export comes with the Scene pack and above. Choose 1080p, or get a larger pack.", code: "resolution_not_included" };
+  }
   const output: Output = data.output ?? (data.mode === "edit" ? "director" : "motion");
   if (getOutput(output).mode !== data.mode) return { ok: false, status: 400, error: "That output doesn't match the project type." };
   let duration: number;
@@ -73,10 +76,12 @@ export async function createProject(user: { id: string; email?: string | null },
     if (!allowed.includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${allowed.join(", ")} seconds.` };
     duration = requested;
   }
-  const credits = outputCredits(output, duration, data.brief?.motion.type ?? "type1");
+  const credits = outputCredits(output, duration, data.brief?.motion.types ?? ["type1"]);
 
   const ref = projectRef();
-  const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
+  const title = `${getOutput(output).prefix}${data.resolution === "4k" ? " · 4K" : ""} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
+  // The brief column carries the style brief plus delivery settings for the production team.
+  const stored = data.brief ? { ...normaliseBrief(data.brief), delivery: { resolution: data.resolution } } : data.resolution === "4k" ? { delivery: { resolution: data.resolution } } : null;
   let result: { ok: boolean; error?: string; balance?: number | null; required?: number };
   try {
     result = await serverRpc("server_create_project", {
@@ -88,7 +93,7 @@ export async function createProject(user: { id: string; email?: string | null },
       p_look_id: data.lookId ?? data.brief?.lookId ?? null,
       p_aspect: data.aspect,
       p_duration: Math.max(1, duration),
-      p_brief: data.brief ? normaliseBrief(data.brief) : null,
+      p_brief: stored,
       p_files: data.files,
       p_credits: credits,
     });

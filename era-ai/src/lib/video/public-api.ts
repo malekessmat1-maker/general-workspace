@@ -1,8 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { looks } from "@/content/looks";
-import { motionStyleIds } from "@/content/motionLibrary";
+import { lookIdSchema, templateIdSchema } from "@/lib/brief";
 import { serverRpc } from "@/lib/supabase/server";
 import { apiVideo } from "./api-shape";
 import { getVideoService } from "./config";
@@ -15,15 +14,15 @@ import { supabaseJobStore } from "./supabase-store";
  */
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colours must be 6-digit hex, e.g. #FF5A1F");
-const lookIds = looks.map((l) => l.id) as [string, ...string[]];
 
 export const createVideoInput = z.object({
   prompt: z.string().trim().min(3).max(4000),
   type: z.enum(["motion", "graphic"]).default("motion"),
   aspect_ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   duration_seconds: z.number().int().optional(),
-  look_id: z.enum(lookIds).optional(),
-  motion_style_id: z.enum(motionStyleIds).optional(),
+  look_id: lookIdSchema.optional(),
+  /** Template id from list_motion_styles (older motion-style ids are still accepted). */
+  motion_style_id: templateIdSchema.optional(),
   colors: z.object({ primary: hex, secondary: hex.optional(), accent: hex.optional() }).optional(),
   visuals: z.enum(["graphics", "mixed"]).optional(),
   voiceover: z.boolean().optional(),

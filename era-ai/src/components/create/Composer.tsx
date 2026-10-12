@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEven
 import { ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
-import { looks, getLook, type LookId } from "@/content/looks";
+import { looks, getLook, resolveLookId, type LookId } from "@/content/looks";
 import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
@@ -123,6 +123,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [resolution, setResolution] = useState<"1080p" | "4k">("1080p");
   const [files, setFiles] = useState<Attachment[]>([]);
   /** Reference images for a generated video (only when instant generation is on). */
   const [refs, setRefs] = useState<Attachment[]>([]);
@@ -147,7 +148,9 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
     if (d.output && outputs.some((o) => o.id === d.output)) setOutputState(d.output);
     else if (d.mode) setOutputState(d.mode === "edit" ? "director" : "motion");
     if (d.prompt) setPrompt(d.prompt);
-    if (d.lookId) setLookId(d.lookId);
+    // Drafts saved before a look was retired resolve to its replacement.
+    const look = resolveLookId(d.lookId);
+    if (look) setLookId(look);
     if (d.aspect) setAspect(d.aspect);
     if (d.duration) setDuration(d.duration);
   }, [variant]);
@@ -263,7 +266,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
   const estimate = useMemo(
-    () => (mode === "generate" ? outputCredits(output, duration) : footageSeconds > 0 ? outputCredits(output, footageSeconds, brief?.motion.type ?? "type1") : null),
+    () => (mode === "generate" ? outputCredits(output, duration) : footageSeconds > 0 ? outputCredits(output, footageSeconds, brief?.motion.types ?? ["type1"]) : null),
     [mode, output, duration, footageSeconds, brief],
   );
 
@@ -311,6 +314,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
           aspect,
           durationSeconds: mode === "generate" ? duration : undefined,
           brief,
+          resolution,
           files: mode === "edit" ? ready_.map((f) => ({ key: f.key, name: f.file.name, size: f.file.size, duration: f.duration })) : [],
         }),
       });
@@ -377,7 +381,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
         onDrop={onDrop}
         className={cn(
           "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)]",
-          dark ? "border-white/15 bg-[#1b1b1e]/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
+          dark ? "border-white/15 bg-[#1e2420]/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
           dragging && "border-accent",
         )}
       >
@@ -494,6 +498,16 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
           </div>
 
           <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
+          {!instant && (
+            <Select
+              dark={dark}
+              label="Export resolution"
+              value={resolution}
+              onChange={(v) => setResolution(v as "1080p" | "4k")}
+              options={[["1080p", "1080p HD"], ["4k", account?.maxResolution === "4k" ? "4K UHD" : "4K UHD · Scene pack +"]]}
+              disabled={account?.maxResolution === "4k" ? undefined : ["4k"]}
+            />
+          )}
           {mode === "generate" && (
             <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
           )}
@@ -567,6 +581,7 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
           <p role="alert" className="text-danger">
             {submit.message}{" "}
             {submit.code === "insufficient_credits" && <Link href="/settings?tab=billing" className="font-medium underline">Buy credits</Link>}
+            {submit.code === "resolution_not_included" && <Link href="/pricing" className="font-medium underline">See packs</Link>}
             {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create a free account</Link>}
           </p>
         ) : notice ? (
@@ -613,7 +628,7 @@ function ToolButton({ children, onClick, label, dark, expanded, controls }: { ch
   );
 }
 
-function Select({ label, value, onChange, options, dark }: { label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[]; dark: boolean }) {
+function Select({ label, value, onChange, options, dark, disabled }: { label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[]; dark: boolean; disabled?: readonly string[] }) {
   return (
     <label className="relative inline-flex">
       <span className="sr-only">{label}</span>
@@ -622,7 +637,7 @@ function Select({ label, value, onChange, options, dark }: { label: string; valu
         onChange={(e) => onChange(e.target.value)}
         className={cn("h-9 appearance-none rounded-full border bg-transparent pl-3 pr-7 text-sm", dark ? "border-white/15 text-white/85 [&>option]:text-black" : "border-line text-ink-2")}
       >
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        {options.map(([v, l]) => <option key={v} value={v} disabled={disabled?.includes(v)}>{l}</option>)}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 opacity-60" aria-hidden />
     </label>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SceneSpec } from "@/content/motionLibrary";
+import type { SceneSpec } from "@/content/templates";
 import { cn } from "@/lib/cn";
 import { Grain, a, display, loop, pick } from "./sceneKit";
 

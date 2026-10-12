@@ -4,12 +4,13 @@ import { useEffect, useId, useState } from "react";
 import { Pencil, RotateCcw } from "lucide-react";
 import { ButtonLink, Button } from "@/components/ui/Button";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
-import { getMotionType } from "@/content/motion";
+import { motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
-import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
+import { getTemplate, getTemplateCategory } from "@/content/templates";
 import { creditPacks } from "@/content/pricing";
 import { type Brief, creditsPerMinute } from "@/lib/brief";
+import { creditRates } from "@/content/pricing";
 import { saveBrief } from "@/hooks/useStoredBrief";
 
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
@@ -17,9 +18,9 @@ const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: 
 export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b: Brief) => void; onEdit: (step: number) => void; onReset: () => void }) {
   const notesId = useId();
   const [saved, setSaved] = useState(false);
-  const type = getMotionType(brief.motion.type);
+  const types = motionTypes.filter((t) => brief.motion.types.includes(t.id));
   const perMinute = creditsPerMinute(brief);
-  const motionStyle = getMotionStyle(brief.motion.styleId);
+  const template = getTemplate(brief.motion.styleId);
 
   // Reaching the review saves the brief so the uploader can attach it.
   useEffect(() => {
@@ -31,7 +32,16 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
   const c = brief.captions;
   const rows: { label: string; value: React.ReactNode; step: number }[] = [
     { label: "Caption look", value: nameOf(captionStyles, c.style), step: 0 },
-    { label: "Animation", value: nameOf(captionAnimations, c.animation), step: 1 },
+    {
+      label: "Animation",
+      value: (
+        <>
+          {nameOf(captionAnimations, c.animation)}
+          <span className="block text-sm font-normal text-muted">{captionAnimations.find((a) => a.id === c.animation)?.timing}</span>
+        </>
+      ),
+      step: 1,
+    },
     {
       label: "Colour & size",
       value: (
@@ -46,9 +56,13 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
       label: "Motion",
       value: (
         <>
-          {type.code} — {type.name}
-          <span className="block text-sm text-muted">{brief.motion.elements.map((e) => type.elements.find((x) => x.id === e)?.name).join(", ")}</span>
-          <span className="block text-sm text-muted">Style: {motionStyle ? `${motionStyle.name} (${getMotionCategory(motionStyle.category).name})` : "Era’s choice"}</span>
+          {types.map((t) => `${t.code} ${t.name}`).join(" + ")}
+          {types.map((t) => (
+            <span key={t.id} className="block text-sm font-normal text-muted">
+              {t.name}: {t.elements.filter((e) => brief.motion.elements.includes(e.id)).map((e) => e.name).join(", ")}
+            </span>
+          ))}
+          <span className="block text-sm font-normal text-muted">Template: {template ? `${template.name} (${getTemplateCategory(template.category).name})` : "Era’s choice"}</span>
         </>
       ),
       step: 3,
@@ -75,7 +89,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
           Your style brief
         </h2>
         <p className="mt-2 max-w-xl text-ink-2">
-          {saved ? "Saved on this device. " : ""}It will be attached automatically when you upload footage. You can change anything before you submit.
+          {saved ? "Saved on this device. " : ""}It is attached automatically when you upload footage on Create, and sent with your project. You can change anything before you submit.
         </p>
       </div>
 
@@ -108,11 +122,11 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         />
       </div>
 
-      <section aria-labelledby="estimate-title" className="frame mt-8 bg-surface p-5 sm:p-6">
+      <section aria-labelledby="estimate-title" className="card mt-8 bg-surface p-5 sm:p-6">
         <h3 id="estimate-title" className="t-label text-muted">
           Credit estimate
         </h3>
-        <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em]">
+        <p className="mt-3 text-3xl font-semibold tracking-[-0.03em]">
           ≈ {perMinute} credits <span className="text-lg font-medium text-muted">per finished minute</span>
         </p>
         <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
@@ -123,11 +137,13 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-xs text-muted">Estimates only. Final credit use depends on footage length and the elements used.</p>
+        <p className="mt-4 text-xs text-muted">
+          Captions {creditRates.captions} + {types.length > 1 ? `the most involved of your ${types.length} motion types` : types[0]?.name.toLowerCase()} per finished minute. Estimates only; the final charge is calculated from your footage length when you submit.
+        </p>
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <ButtonLink href="/upload" size="lg" arrow>
+        <ButtonLink href="/create?output=director" size="lg" arrow>
           Upload footage with this style
         </ButtonLink>
         <ButtonLink href="/pricing" size="lg" variant="outline">

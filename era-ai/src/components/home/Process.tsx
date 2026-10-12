@@ -1,58 +1,52 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 
 const steps = [
   {
-    n: "01",
+    n: "1",
     title: "Set your style",
-    body: "A six-step test: caption look, caption animation, colour and size, motion type, look, palette. Every option plays a live example, so you choose by seeing — not by guessing what a word means.",
+    body: "Pick caption type, animation, motion types and a template in the Style Test. Every option plays live, so you choose by watching.",
     href: "/style-lab",
-    cta: "Take the style test",
+    cta: "Take the Style Test",
   },
   {
-    n: "02",
-    title: "Drop in your footage",
-    body: "Drag your clips into the uploader. Your saved style travels with them as the brief, together with any notes — timestamps, links, things to cut.",
-    href: "/upload",
-    cta: "Open the uploader",
+    n: "2",
+    title: "Add footage or an idea",
+    body: "Upload your clips, or describe the video you want. Your style brief travels with the project, with any notes for the edit.",
+    href: "/create",
+    cta: "Open Create",
   },
   {
-    n: "03",
-    title: "Pay in credits, get the edit",
-    body: "Credits cover the work, priced by length and how much motion you chose. Buy a pack once and spend it across as many videos as it covers.",
-    href: "/pricing",
-    cta: "See credit packs",
+    n: "3",
+    title: "Review and download",
+    body: "Follow progress in My projects. When your video is ready, preview it, ask for changes, and download the file.",
+    href: "/projects",
+    cta: "See My projects",
   },
 ] as const;
 
 export function Process() {
   return (
-    <section id="process" aria-labelledby="process-title" className="defer-render section-y scroll-mt-16 border-t border-line">
+    <section id="how" aria-labelledby="how-title" className="section-y scroll-mt-16 border-t border-line bg-surface">
       <div className="container-era">
-        <SectionHeader
-          id="process-title"
-          code="00:01"
-          eyebrow="How it works"
-          title={<>Three moves from raw clip to finished edit.</>}
-          lead="The slow part of hiring an editor is explaining what you want. We turned that into a test you can finish on a coffee break."
-        />
-        <ol className="mt-14 border-t border-line-strong md:mt-20">
-          {steps.map((s, i) => (
-            <Reveal as="li" key={s.n} delay={i * 0.06} className="border-b border-line">
-              <div className="grid gap-4 py-8 md:grid-cols-12 md:gap-8 md:py-10">
-                <span className="font-display text-5xl font-semibold leading-none tracking-[-0.04em] text-accent-ink md:col-span-2 md:text-7xl">{s.n}</span>
-                <h3 className="t-h3 md:col-span-3 md:pt-2">{s.title}</h3>
-                <p className="max-w-xl text-[1.0625rem] leading-relaxed text-ink-2 md:col-span-5 md:pt-2">{s.body}</p>
-                <div className="md:col-span-2 md:pt-2 md:text-right">
-                  <Link href={s.href} className="group inline-flex items-center gap-2 py-2 text-[0.9375rem] font-medium text-ink underline decoration-line-strong underline-offset-[6px] transition-colors hover:decoration-accent">
-                    {s.cta}
-                    <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                </div>
-              </div>
-            </Reveal>
+        <SectionHeader id="how-title" code="02" eyebrow="How it works" title="Three steps from raw clip to finished edit." />
+        <ol className="mt-14 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-line bg-line md:grid-cols-3">
+          {steps.map((s) => (
+            <li key={s.n} className="flex flex-col bg-raised p-7 md:p-8">
+              <span className="font-serif text-6xl leading-none text-highlight-ink" aria-hidden>
+                {s.n}
+              </span>
+              <h3 className="t-h3 mt-8">
+                <span className="sr-only">Step {s.n}: </span>
+                {s.title}
+              </h3>
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">{s.body}</p>
+              <Link href={s.href} className="group mt-auto inline-flex items-center gap-1.5 pt-8 text-sm font-medium">
+                {s.cta}
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+              </Link>
+            </li>
           ))}
         </ol>
       </div>

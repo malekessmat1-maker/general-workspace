@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SceneKind, SceneSpec } from "@/content/motionLibrary";
+import type { SceneKind, SceneSpec } from "@/content/templates";
 import { cn } from "@/lib/cn";
 import { Grain, a, display, label, loop } from "./sceneKit";
 import { Abstract, Character, Collage, GeoGrid, KineticStack, MapRoute, PhoneUI, Product, Splash, TitleCard } from "./variantScenes";
@@ -14,7 +14,7 @@ export function MotionStyleScene({ scene, ratio = "4/5", className, still }: { s
   return (
     <div
       aria-hidden
-      className={cn("relative isolate w-full overflow-hidden [container-type:size]", still && "[&_*]:[animation-play-state:paused]", className)}
+      className={cn("relative isolate w-full overflow-hidden [container-type:size]", still && "anim-freeze", className)}
       style={{ aspectRatio: ratio, background: bg, color: fg, ["--fg" as string]: fg, ["--ac" as string]: ac, ["--ac2" as string]: ac2, ["--bg" as string]: bg }}
     >
       {renderers[scene.kind](scene.t ?? [], scene.c, scene.v)}
