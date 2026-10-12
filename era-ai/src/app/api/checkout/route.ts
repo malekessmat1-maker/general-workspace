@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { apiAccess, creditPacks, findProduct, priority } from "@/content/pricing";
+import { checkoutItem } from "@/lib/checkout";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { paymentProvider } from "@/lib/payments";
 import { createPayPalOrder } from "@/lib/paypal";
@@ -23,8 +23,9 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, "Invalid request body.");
 
-  const product = findProduct(parsed.data.product);
-  if (!product) return jsonError(400, "Unknown product.");
+  const item = checkoutItem(parsed.data.product);
+  if (!item) return jsonError(400, "Unknown product.");
+  const { product, pack, description } = item;
 
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in or create a free account to buy credits.", { code: "auth_required" });
@@ -37,13 +38,11 @@ export async function POST(req: Request) {
     });
   }
 
-  const pack = creditPacks.find((p) => p.id === product.id);
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const description = pack ? `${pack.credits.toLocaleString("en-US")} editing credits` : product.id === apiAccess.id ? apiAccess.detail : priority.detail;
 
   if (provider === "paypal") {
     try {
-      const order = await createPayPalOrder({ userId: user.id, productId: product.id, name: `Era AI — ${product.name}`, description, amountCents: product.priceCents, origin, card: parsed.data.method === "card" });
+      const order = await createPayPalOrder({ userId: user.id, productId: product.id, name: item.name, description, amountCents: product.priceCents, origin, card: parsed.data.method === "card" });
       return NextResponse.json({ url: order.url });
     } catch (err) {
       console.error("[checkout] PayPal order failed:", (err as Error).message);
@@ -56,8 +55,8 @@ export async function POST(req: Request) {
   try {
     const session = await createCheckoutSession({
       productId: product.id,
-      productName: `Era AI — ${product.name}`,
-      description: pack ? `${pack.credits.toLocaleString("en-US")} editing credits${autoRefill ? " · auto-refill on" : ""}` : product.id === apiAccess.id ? apiAccess.detail : priority.detail,
+      productName: item.name,
+      description: `${description}${autoRefill ? " · auto-refill on" : ""}`,
       amountCents: product.priceCents,
       credits: pack?.credits ?? 0,
       origin,

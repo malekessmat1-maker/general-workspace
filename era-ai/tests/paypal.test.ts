@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { approvalUrl, orderBody, parseCompletedOrder, toAmount } from "../src/lib/paypal-core.ts";
+import { approvalUrl, orderBody, parseCompletedOrder, toAmount, walletOrderBody } from "../src/lib/paypal-core.ts";
 
 test("order body: one digital item, the right amount, ids we can trust on return", () => {
   const b = orderBody({ userId: "u1", productId: "scene", name: "Scene — 600 credits", description: "600 editing credits", amountCents: 4000, returnUrl: "https://era/r", cancelUrl: "https://era/c" });
@@ -13,6 +13,14 @@ test("order body: one digital item, the right amount, ids we can trust on return
   const card = orderBody({ userId: "u1", productId: "scene", name: "n", description: "d", amountCents: 4000, returnUrl: "r", cancelUrl: "c", card: true });
   assert.equal(card.payment_source.paypal.experience_context.landing_page, "GUEST_CHECKOUT");
   assert.equal(toAmount(499), "4.99");
+});
+
+test("wallet order: same item, no payment source (Apple Pay / Google Pay add it in the browser)", () => {
+  const b = walletOrderBody({ userId: "u1", productId: "api_access", name: "Era AI — API access", description: "d", amountCents: 4900 });
+  assert.equal(b.intent, "CAPTURE");
+  assert.equal(b.purchase_units[0].custom_id, "u1|api_access");
+  assert.equal(b.purchase_units[0].amount.value, "49.00");
+  assert.equal("payment_source" in b, false);
 });
 
 test("approval link only from PayPal", () => {

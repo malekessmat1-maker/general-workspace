@@ -8,18 +8,22 @@ export const PAYPAL_HOSTS = { sandbox: "https://api-m.sandbox.paypal.com", live:
 /** Cents → PayPal amount string, e.g. 4900 → "49.00". */
 export const toAmount = (cents: number) => (Math.round(cents) / 100).toFixed(2);
 
-export function orderBody(p: { userId: string; productId: string; name: string; description: string; amountCents: number; returnUrl: string; cancelUrl: string; card?: boolean }) {
+type Item = { userId: string; productId: string; name: string; description: string; amountCents: number };
+
+function purchaseUnit(p: Item) {
+  return {
+    reference_id: p.productId,
+    custom_id: `${p.userId}|${p.productId}`,
+    description: p.description.slice(0, 127),
+    amount: { currency_code: "USD", value: toAmount(p.amountCents), breakdown: { item_total: { currency_code: "USD", value: toAmount(p.amountCents) } } },
+    items: [{ name: p.name.slice(0, 127), quantity: "1", category: "DIGITAL_GOODS", unit_amount: { currency_code: "USD", value: toAmount(p.amountCents) } }],
+  };
+}
+
+export function orderBody(p: Item & { returnUrl: string; cancelUrl: string; card?: boolean }) {
   return {
     intent: "CAPTURE",
-    purchase_units: [
-      {
-        reference_id: p.productId,
-        custom_id: `${p.userId}|${p.productId}`,
-        description: p.description.slice(0, 127),
-        amount: { currency_code: "USD", value: toAmount(p.amountCents), breakdown: { item_total: { currency_code: "USD", value: toAmount(p.amountCents) } } },
-        items: [{ name: p.name.slice(0, 127), quantity: "1", category: "DIGITAL_GOODS", unit_amount: { currency_code: "USD", value: toAmount(p.amountCents) } }],
-      },
-    ],
+    purchase_units: [purchaseUnit(p)],
     payment_source: {
       paypal: {
         experience_context: {
@@ -34,6 +38,11 @@ export function orderBody(p: { userId: string; productId: string; name: string; 
       },
     },
   };
+}
+
+/** Apple Pay / Google Pay: no payment source yet — the PayPal JS SDK attaches the wallet token with confirmOrder. */
+export function walletOrderBody(p: Item) {
+  return { intent: "CAPTURE", purchase_units: [purchaseUnit(p)] };
 }
 
 /** The link the buyer is sent to, from a create-order response. */

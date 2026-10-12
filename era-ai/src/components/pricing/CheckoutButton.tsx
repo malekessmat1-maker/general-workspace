@@ -1,15 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { CreditCard, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ProductId } from "@/content/pricing";
+import type { PayPalPublic } from "@/lib/wallets";
+import { PaymentSheet, type PaidResult, type SheetItem } from "./PaymentSheet";
 import { cn } from "@/lib/cn";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
 
-/** Starts checkout for one product (PayPal or Stripe, chosen on the server) and redirects to it. */
+/**
+ * Starts checkout for one product. With PayPal it opens a window offering PayPal, card,
+ * Apple Pay and Google Pay; with Stripe it redirects straight to Stripe Checkout.
+ */
 export function CheckoutButton({
   product,
   label,
@@ -35,6 +40,35 @@ export function CheckoutButton({
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
+  const [sheet, setSheet] = useState<{ item: SheetItem; paypal: PayPalPublic } | null>(null);
+  const withRefill = autoRefill && product !== "priority" && product !== "api_access";
+  const closeSheet = useCallback(() => setSheet(null), []);
+
+  const toSignup = () => router.push(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+
+  /** Main button: show the payment window when PayPal is the provider, otherwise go straight to checkout. */
+  async function open() {
+    if (withRefill) return start();
+    setState({ status: "loading" });
+    try {
+      const res = await fetch(`/api/checkout/options?product=${encodeURIComponent(product)}`, { cache: "no-store" });
+      const data = (await res.json()) as { signedIn?: boolean; provider?: string | null; paypal?: PayPalPublic | null; item?: SheetItem };
+      if (res.ok && data.signedIn === false) return toSignup();
+      if (res.ok && data.provider === "paypal" && data.paypal && data.item) {
+        setState({ status: "idle" });
+        setSheet({ item: data.item, paypal: data.paypal });
+        return;
+      }
+    } catch {
+      // Fall through to the plain redirect checkout.
+    }
+    await start();
+  }
+
+  function paid(r: PaidResult) {
+    const q = new URLSearchParams({ provider: "paypal", status: r.status, ...(r.product ? { product: r.product } : {}) });
+    router.push(`/checkout/success?${q}`);
+  }
 
   async function start(method?: "card") {
     setState({ status: "loading" });
@@ -42,13 +76,10 @@ export function CheckoutButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product, ...(autoRefill && product !== "priority" && product !== "api_access" ? { autoRefill: true } : {}), ...(method ? { method } : {}) }),
+        body: JSON.stringify({ product, ...(withRefill ? { autoRefill: true } : {}), ...(method ? { method } : {}) }),
       });
       const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
-      if (data.code === "auth_required") {
-        router.push(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-        return;
-      }
+      if (data.code === "auth_required") return toSignup();
       if (res.ok && data.url) {
         window.location.assign(data.url);
         return;
@@ -61,7 +92,7 @@ export function CheckoutButton({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Button variant={variant} size={size} onClick={() => void start()} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className={cn("w-full", buttonClassName)}>
+      <Button variant={variant} size={size} onClick={() => void open()} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className={cn("w-full", buttonClassName)}>
         {state.status === "loading" ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden /> Opening checkout…
@@ -80,6 +111,10 @@ export function CheckoutButton({
           <CreditCard className="size-4" aria-hidden /> Pay with debit or credit card
         </button>
       )}
+      {sheet && <PaymentSheet product={product} item={sheet.item} paypal={sheet.paypal} onClose={closeSheet} onRedirect={(method) => {
+            setSheet(null);
+            void start(method);
+          }} onPaid={paid} />}
       <div aria-live="polite" className="text-sm">
         {state.status === "error" && (
           <p role="alert" className="text-danger">

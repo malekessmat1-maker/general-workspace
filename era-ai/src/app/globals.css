@@ -537,3 +537,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pricing-ring { animation: none; }
 }
+
+/* Apple's <apple-pay-button> (checkout window). */
+apple-pay-button.apple-pay {
+  display: block;
+  --apple-pay-button-width: 100%;
+  --apple-pay-button-height: 48px;
+  --apple-pay-button-border-radius: 999px;
+  --apple-pay-button-padding: 0;
+}

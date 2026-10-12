@@ -21,7 +21,7 @@ export default function PrivacyPage() {
             ["Account details", "Email address, optional name, password (stored hashed by our authentication provider)", "You, when you sign up"],
             ["Your content", "Prompts, chat messages, change requests, style choices (colours, look, motion style), uploaded footage and reference images", "You"],
             ["Generated videos", "Every version of the videos made for you, and their status", "Created for you"],
-            ["Credits and purchases", "Credit balance and history, what you bought, amounts. Card details are handled by Stripe; we never see your card number", "You and Stripe"],
+            ["Credits and purchases", "Credit balance and history, what you bought, amounts. Payments (PayPal, card, Apple Pay, Google Pay) are handled by PayPal; we never see your card number", "You and PayPal"],
             ["API keys and connected apps", "Each key’s name and first characters (the key itself is stored only as a one-way hash), when it was last used, which apps you connected", "You"],
             ["Technical data", "IP address, browser type, request logs, security events", "Your device"],
           ]}
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
           rows={[
             ["Hosting and file storage", "Runs the website and stores uploads and videos", "Vercel (United States)"],
             ["Accounts and database", "Sign-in, account and project records", "Supabase (United States)"],
-            ["Payments", "Checkout and card processing", "Stripe"],
+            ["Payments", "Checkout and processing of PayPal, card, Apple Pay and Google Pay payments", "PayPal"],
             ["Email", "Account and project emails", "Our email delivery provider"],
             ["AI video generation", "Makes and edits generated videos", "A third-party AI video generation provider"],
           ]}
