@@ -37,7 +37,7 @@ export function CheckoutButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(autoRefill && product !== "priority" ? { product, autoRefill: true } : { product }),
+        body: JSON.stringify(autoRefill && product !== "priority" && product !== "api_access" ? { product, autoRefill: true } : { product }),
       });
       const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") {

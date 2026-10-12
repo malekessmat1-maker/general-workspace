@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { ApiKeys } from "@/components/account/SettingsForms";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { CopyField } from "@/components/ui/CopyField";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
+import { apiEntitled } from "@/lib/api-auth";
+import { apiAccess, formatUsd } from "@/content/pricing";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,6 +20,7 @@ export default async function DevelopersPage() {
   const account = await getAccount();
   const mcp = `${site.url}/api/mcp`;
   let keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] = [];
+  const entitled = account ? await apiEntitled(account.id) : false;
   if (account) {
     const supabase = await supabaseServer();
     const { data } = await supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false });
@@ -32,6 +36,9 @@ export default async function DevelopersPage() {
         Connect Era to Claude, ChatGPT, Cursor and other assistants through our MCP server, or call the REST API with a key. Videos use the credits on your account
         and appear in your <Link href="/projects" className="underline underline-offset-4">projects</Link> and <Link href="/chat" className="underline underline-offset-4">chat</Link> too.
       </p>
+      <p className="mt-3 max-w-2xl text-sm text-muted">
+        API access is included with the Sequence, Feature and Studio packs, or a one-time {formatUsd(apiAccess.priceCents)} unlock.
+      </p>
 
       <section aria-labelledby="mcp-url" className="mt-12 grid gap-4 md:max-w-2xl">
         <h2 id="mcp-url" className="t-label text-muted">MCP server URL</h2>
@@ -43,8 +50,10 @@ export default async function DevelopersPage() {
         <h2 id="keys" className="t-h3">Your API keys</h2>
         <p className="mt-2 max-w-xl text-ink-2">A key acts as your account and spends your credits — keep it secret. Apps you connect with sign-in also appear here, and you can disconnect them any time.</p>
         <div className="mt-6 max-w-2xl">
-          {account ? (
+          {account && entitled ? (
             <ApiKeys keys={keys} />
+          ) : account ? (
+            <ApiUnlock />
           ) : (
             <p className="text-ink-2">
               <Link href="/login?next=/developers" className="font-medium underline underline-offset-4">Log in</Link> or{" "}

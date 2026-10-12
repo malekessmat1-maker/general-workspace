@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Infinity as InfinityIcon, Zap } from "lucide-react";
+import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
+import { apiEntitled } from "@/lib/api-auth";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { creditPacks, findProduct, formatUsd, priority } from "@/content/pricing";
@@ -46,6 +48,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     tab === "billing" ? supabase.from("projects").select("credits, created_at").eq("user_id", account.id) : null,
   ]);
 
+  const entitled = tab === "api" ? await apiEntitled(account.id) : false;
   const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
   const projectCount = usage?.data?.length ?? 0;
 
@@ -167,7 +170,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
           {tab === "api" && (
             <Panel title="API & integrations" lead="Keys and connected apps act as your account and spend your credits — keep keys secret.">
-              <ApiKeys keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
+              {entitled ? (
+                <ApiKeys keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
+              ) : (
+                <ApiUnlock />
+              )}
               <p className="mt-8 text-sm text-ink-2">
                 Connect Claude, ChatGPT, Cursor and more, or use the REST API — see the{" "}
                 <Link href="/developers" className="font-medium underline underline-offset-4">setup guide</Link>. Apps you connect by signing in appear in the list above; revoke one to disconnect it.

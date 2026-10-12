@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { apiUser, corsHeaders, preflight } from "@/lib/api-auth";
+import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
 import { limit } from "@/lib/http";
-import { failure, unauthorized } from "@/lib/api-responses";
+import { failure, locked, unauthorized } from "@/lib/api-responses";
 import { apiCreateVideo, apiListProjects } from "@/lib/video/public-api";
 
 /** POST /api/v1/videos — start a video. GET — list your projects. */
@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const userId = await apiUser(req);
   if (!userId) return unauthorized();
+  if (!(await apiEntitled(userId))) return locked();
   let body: unknown;
   try {
     body = JSON.parse((await req.text()).slice(0, 16_000));
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
   if (limited) return limited;
   const userId = await apiUser(req);
   if (!userId) return unauthorized();
+  if (!(await apiEntitled(userId))) return locked();
   const max = Number(new URL(req.url).searchParams.get("limit") ?? 20);
   return NextResponse.json({ projects: await apiListProjects(userId, Number.isFinite(max) ? max : 20) }, { headers: corsHeaders });
 }

@@ -269,3 +269,6 @@ security.
 - **Developers page `/developers`**: key management plus setup guides for Claude, ChatGPT, Cursor, Claude Code, VS Code and Windsurf, with REST examples.
 - **Migration** `supabase/migrations/20261012120000_project_actions.sql`: adds the `projects.deleted_at` column and `server_project_rename`, `_update_prompt`, `_delete`, `_live`, and `server_list_projects_live`. **It must be applied before deploying this code**, because the project pages filter on `deleted_at`.
 - **Legal drafts** for review are in the Claude Doc "Era AI — legal pages (draft for review)". The live legal pages are unchanged until approved.
+
+### API access pricing (2026-10-12)
+API keys, the MCP server and connected apps need **API access**. It's included with the Sequence, Feature and Studio packs (any purchase of them, recorded in `orders`), or with a one-time **$49 "API access"** product (`api_access` in `src/content/pricing.ts`). Admin and unlimited accounts always have it. The check is `server_api_entitled` (migration `20261012180000_api_access.sql`, applied). It runs on key creation, on the OAuth consent and token steps, and on every MCP and REST call; failures return 402 `api_access_required`. Checkout uses Stripe, which is still not connected — until it is, the unlock button shows the "email us" fallback. The public contact email is now eraaistudios1@gmail.com.

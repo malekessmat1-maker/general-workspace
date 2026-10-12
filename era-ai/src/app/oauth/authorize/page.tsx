@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { Check, KeyRound } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { getAccount } from "@/lib/account";
-import { oauthSecret } from "@/lib/api-auth";
+import { ApiUnlock } from "@/components/account/ApiUnlock";
+import { apiEntitled, oauthSecret } from "@/lib/api-auth";
 import { readClient, validChallenge } from "@/lib/oauth";
 
 export const metadata: Metadata = { title: "Connect an app", robots: { index: false } };
@@ -32,6 +33,17 @@ export default async function AuthorizePage({ searchParams }: PageProps<"/oauth/
   if (!account) {
     const here = `/oauth/authorize?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))).toString()}`;
     redirect(`/login?next=${encodeURIComponent(here)}`);
+  }
+
+  if (!(await apiEntitled(account.id))) {
+    return (
+      <Shell>
+        <h1 className="t-h3">Connect {client.n} to Era AI</h1>
+        <p className="mt-2 text-sm text-muted">Signed in as {account.email}.</p>
+        <div className="mt-6"><ApiUnlock compact /></div>
+        <p className="mt-5 text-sm text-muted">After unlocking, start the connection again from {client.n}.</p>
+      </Shell>
+    );
   }
 
   return (

@@ -11,7 +11,7 @@ export const site = {
   description:
     "Era AI edits your footage and builds the motion around it — captions, pop-up graphics, full motion design and hybrid edits. Pick your style in minutes, upload your footage, pay with credits.",
   /** CLIENT-APPROVAL: real support inbox. */
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "hello@era-ai.com",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "eraaistudios1@gmail.com",
 } as const;
 
 export const primaryNav = [

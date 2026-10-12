@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { corsHeaders } from "@/lib/api-auth";
+import { API_LOCKED_MESSAGE, corsHeaders } from "@/lib/api-auth";
 
 export const unauthorized = () =>
   NextResponse.json(
@@ -8,3 +8,5 @@ export const unauthorized = () =>
   );
 
 export const failure = (status: number, code: string, message: string) => NextResponse.json({ error: { code, message } }, { status, headers: corsHeaders });
+
+export const locked = () => failure(402, "api_access_required", API_LOCKED_MESSAGE());

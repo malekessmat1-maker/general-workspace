@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { apiUser, corsHeaders, preflight } from "@/lib/api-auth";
+import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
 import { limit } from "@/lib/http";
 import { apiReviseVideo } from "@/lib/video/public-api";
-import { failure, unauthorized } from "@/lib/api-responses";
+import { failure, locked, unauthorized } from "@/lib/api-responses";
 
 /** POST /api/v1/videos/{id}/revisions — ask for changes; returns the new version. */
 export async function POST(req: Request, ctx: RouteContext<"/api/v1/videos/[id]/revisions">) {
@@ -10,6 +10,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/v1/videos/[id]/
   if (limited) return limited;
   const userId = await apiUser(req);
   if (!userId) return unauthorized();
+  if (!(await apiEntitled(userId))) return locked();
   const { id } = await ctx.params;
   let body: unknown;
   try {

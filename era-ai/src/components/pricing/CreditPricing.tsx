@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Zap } from "lucide-react";
 import { type MotionTypeId } from "@/content/motion";
-import { creditPacks, formatUsd, per100, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
+import { apiAccess, creditPacks, formatUsd, per100, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
 import { durationsFor, outputCredits, type Output } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 import { CheckoutButton } from "./CheckoutButton";
@@ -196,6 +196,10 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
         </p>
         <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" />
       </div>
+      <p className="mt-4 text-center text-sm text-white/60">
+        API &amp; app connections (Claude, ChatGPT, Cursor) are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
+        <a href="/developers" className="text-white underline underline-offset-4">Learn more</a>
+      </p>
     </div>
   );
 }

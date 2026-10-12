@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { creditPacks, findProduct, priority } from "@/content/pricing";
+import { apiAccess, creditPacks, findProduct, priority } from "@/content/pricing";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createCheckoutSession, stripeConfigured } from "@/lib/stripe";
 import { site } from "@/content/site";
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const session = await createCheckoutSession({
       productId: product.id,
       productName: `Era AI — ${product.name}`,
-      description: pack ? `${pack.credits.toLocaleString("en-US")} editing credits${autoRefill ? " · auto-refill on" : ""}` : priority.detail,
+      description: pack ? `${pack.credits.toLocaleString("en-US")} editing credits${autoRefill ? " · auto-refill on" : ""}` : product.id === apiAccess.id ? apiAccess.detail : priority.detail,
       amountCents: product.priceCents,
       credits: pack?.credits ?? 0,
       origin,

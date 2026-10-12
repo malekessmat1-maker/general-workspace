@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { looks } from "@/content/looks";
 import { motionCategories, stylesIn } from "@/content/motionLibrary";
-import { apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
+import { API_LOCKED_MESSAGE, apiEntitled, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
 import { mcpEnabled } from "@/lib/api-keys";
 import { durationsFor, GENERATE_DURATIONS, GRAPHIC_DURATIONS, outputCredits } from "@/lib/credits";
 import { limit } from "@/lib/http";
@@ -169,6 +169,10 @@ export async function POST(req: Request) {
       401,
       { "WWW-Authenticate": `Bearer resource_metadata="${origin()}/.well-known/oauth-protected-resource"` },
     );
+  }
+
+  if (!(await apiEntitled(userId))) {
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message: API_LOCKED_MESSAGE() } }, 402);
   }
 
   let msg: RpcRequest;

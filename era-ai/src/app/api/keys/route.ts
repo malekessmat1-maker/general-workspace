@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { apiEntitled } from "@/lib/api-auth";
 import { mcpEnabled, newApiKey } from "@/lib/api-keys";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { currentUser, serverRpc } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in first.");
+  if (!(await apiEntitled(user.id))) return jsonError(402, "API access is included with the Sequence pack and above, or unlock it once for $49.", { code: "api_access_required" });
 
   let name = "My key";
   try {
