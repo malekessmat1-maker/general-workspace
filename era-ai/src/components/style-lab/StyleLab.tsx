@@ -4,9 +4,9 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { CaptionPreview } from "@/components/previews/CaptionPreview";
-import { MotionPreview } from "@/components/previews/MotionPreview";
 import { Button } from "@/components/ui/Button";
-import { type Brief, briefSchema, defaultBrief, normaliseBrief } from "@/lib/brief";
+import { type Brief, briefSchema, defaultBrief, motionIssue, normaliseBrief } from "@/lib/brief";
+import { MotionSequence } from "./MotionSequence";
 import { cn } from "@/lib/cn";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
@@ -62,9 +62,11 @@ export function StyleLab() {
     const picked = getMotionStyle(new URLSearchParams(window.location.search).get("motion") ?? undefined);
     if (picked) {
       setBrief((b) => {
+        // A library style is full motion: make sure Type 2 is on (alongside anything already chosen).
         const full = getMotionType("type2");
-        const motion = b.motion.type === "type2" ? b.motion : { type: full.id, elements: [full.elements[0].id] };
-        return { ...b, motion: { ...motion, styleId: picked.id } };
+        const types = b.motion.types.includes("type2") ? b.motion.types : [...b.motion.types, "type2" as const];
+        const elements = full.elements.some((e) => b.motion.elements.includes(e.id)) ? b.motion.elements : [...b.motion.elements, full.elements[0].id];
+        return { ...b, motion: { ...b.motion, types, elements, styleId: picked.id } };
       });
       setStep(3);
       setVisited((v) => Math.max(v, 3));
@@ -99,11 +101,11 @@ export function StyleLab() {
     setVisited((v) => Math.max(v, to));
   };
 
-  const motionBlocked = step === 3 && brief.motion.elements.length === 0;
+  const motionProblem = step === 3 ? motionIssue(brief) : null;
+  const motionBlocked = motionProblem !== null;
   const Component = steps[step].Component;
   const isReview = steps[step].id === "review";
   const chosenStyle = getMotionStyle(brief.motion.styleId);
-  const previewElement = brief.motion.elements[0] ?? getMotionType(brief.motion.type).elements[0].id;
 
   return (
     <div ref={rootRef} className="scroll-mt-20">
@@ -172,7 +174,7 @@ export function StyleLab() {
                 <Button size="lg" arrow onClick={() => go(step + 1)} disabled={motionBlocked}>
                   {step === steps.length - 2 ? "See my brief" : `Next: ${steps[step + 1].label}`}
                 </Button>
-                {motionBlocked && <p className="text-sm text-danger">Pick at least one element to continue.</p>}
+                {motionProblem && <p className="text-sm text-danger">{motionProblem}</p>}
               </div>
             </div>
           )}
@@ -193,9 +195,9 @@ export function StyleLab() {
                 <span className="absolute left-3 top-3 z-10 rounded-full bg-black/55 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-white">{chosenStyle.name}</span>
               </div>
             ) : (
-              <MotionPreview element={previewElement} ratio="9/16" colors={brief.palette.colors}>
+              <MotionSequence brief={brief}>
                 <CaptionPreview look={brief.captions} />
-              </MotionPreview>
+              </MotionSequence>
             )}
             <div className="mt-4 hidden h-3 overflow-hidden rounded-full border border-line lg:flex" aria-hidden>
               {brief.palette.colors.map((c, i) => (

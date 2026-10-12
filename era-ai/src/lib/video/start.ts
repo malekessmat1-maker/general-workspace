@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
 import { maybeAutoRefill } from "@/lib/auto-refill";
-import { getLook, looks } from "@/content/looks";
+import { getLook, looks, resolveLookId } from "@/content/looks";
 import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
 import { durationsFor, getOutput, outputCredits, REVISION_CREDITS } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
@@ -34,7 +34,7 @@ export const startSchema = z.object({
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
-  lookId: z.enum(lookIds).nullable().optional(),
+  lookId: z.preprocess(resolveLookId, z.enum(lookIds).nullable().optional()),
   visuals: z.enum(["graphics", "mixed"]).optional(),
   narration: z.boolean().optional(),
   music: z.boolean().optional(),

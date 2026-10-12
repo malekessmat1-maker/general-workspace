@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { looks } from "@/content/looks";
+import { looks, resolveLookId } from "@/content/looks";
 import { motionStyleIds } from "@/content/motionLibrary";
 import { serverRpc } from "@/lib/supabase/server";
 import { apiVideo } from "./api-shape";
@@ -22,7 +22,7 @@ export const createVideoInput = z.object({
   type: z.enum(["motion", "graphic"]).default("motion"),
   aspect_ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   duration_seconds: z.number().int().optional(),
-  look_id: z.enum(lookIds).optional(),
+  look_id: z.preprocess(resolveLookId, z.enum(lookIds).optional()),
   motion_style_id: z.enum(motionStyleIds).optional(),
   colors: z.object({ primary: hex, secondary: hex.optional(), accent: hex.optional() }).optional(),
   visuals: z.enum(["graphics", "mixed"]).optional(),

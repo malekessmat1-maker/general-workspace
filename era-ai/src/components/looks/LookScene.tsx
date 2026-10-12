@@ -31,6 +31,8 @@ const Cursor = ({ style, className }: { style?: CSSProperties; className?: strin
   </svg>
 );
 
+const filmFrames = ["above-clouds", "night-street", "palm-sunset", "curtains", "candle"].map((id) => `/stock/captions/${id}.webp`);
+
 const Grain = () => <div className="grain pointer-events-none absolute inset-0" />;
 
 const baseScenes: Partial<Record<LookId, ReactNode>> = {
@@ -174,15 +176,26 @@ const baseScenes: Partial<Record<LookId, ReactNode>> = {
       <span className="absolute left-[85%] top-[82.2%] size-[3cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_2cqw_#fff]" style={anim("lk-roll", 0, "cubic-bezier(.5,0,.9,.6) infinite")} />
     </div>
   ),
-  "floating-deck": (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(120%_90%_at_60%_0%,#4C1D95,#120a24_65%)] [perspective:60cqw]">
-      <div className="absolute left-[18%] top-[10%] flex gap-[3cqw] [transform-style:preserve-3d]" style={anim("lk-drift", 0, "ease-in-out infinite")}>
-        {["Routine", "I deleted every distraction", "Deep work"].map((t, i) => (
-          <div key={t} className={cn("flex h-[26cqw] w-[30cqw] shrink-0 flex-col justify-end rounded-[1.6cqw] border bg-[#1f1b2e] p-[2cqw]", i === 1 ? "border-[#EF4444] shadow-[0_0_3cqw_rgba(239,68,68,0.35)]" : "border-white/10")}>
-            <div className="mb-auto h-[55%] rounded-[1cqw] bg-white/85" />
-            <p className="mt-[1.6cqw] text-[1.8cqw] font-medium text-white">{t}</p>
-          </div>
+  filmstrip: (
+    <div className="absolute inset-0 overflow-hidden bg-[#0e0d0c]">
+      {/* A strip of real footage frames (Pexels, see /legal/credits) sliding past */}
+      <div className="absolute inset-x-0 top-[16%] h-[46%] bg-[#151413] py-[2.2cqw]">
+        {["top-[0.6cqw]", "bottom-[0.6cqw]"].map((pos) => (
+          <div key={pos} className={cn("absolute inset-x-0 h-[1.1cqw] [background:repeating-linear-gradient(90deg,transparent_0_1.4cqw,#f4f1ea33_1.4cqw_2.6cqw)]", pos)} />
         ))}
+        <div className="flex h-full w-max gap-[1.2cqw]" style={{ animation: "lk-film 22s linear infinite" }}>
+          {[...filmFrames, ...filmFrames].map((f, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={f} alt="" loading="lazy" className="h-full w-[24cqw] shrink-0 rounded-[0.5cqw] object-cover" />
+          ))}
+        </div>
+      </div>
+      <div className="absolute inset-x-[6%] bottom-[9%] flex items-end justify-between gap-[3cqw]">
+        <div>
+          <p className="font-mono text-[1.5cqw] uppercase tracking-[0.3em] text-[#FF5A1F]" style={anim("lk-fadeup", 0.2)}>Chapter 02</p>
+          <p className="mt-[0.8cqw] font-serif text-[5.4cqw] italic leading-none tracking-[-0.02em] text-[#F4F1EA]" style={anim("lk-fadeup", 0.4)}>The long way home</p>
+        </div>
+        <p className="font-mono text-[1.6cqw] tabular-nums text-[#F4F1EA]/60" style={anim("lk-fadeup", 0.6)}>00:02:14:08</p>
       </div>
     </div>
   ),

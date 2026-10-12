@@ -6,6 +6,7 @@ import { AdminVideoJob } from "@/components/account/AdminVideoJob";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
+import { briefSchema, briefSummary } from "@/lib/brief";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -104,6 +105,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               {p.brief != null && (
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer text-muted">Style brief</summary>
+                  <BriefText brief={p.brief} />
                   <pre className="mt-2 overflow-x-auto rounded bg-surface p-3 font-mono text-xs">{JSON.stringify(p.brief, null, 2)}</pre>
                 </details>
               )}
@@ -117,4 +119,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </ul>
     </div>
   );
+}
+
+/** Editor-readable brief (old single-type briefs are upgraded on parse). */
+function BriefText({ brief }: { brief: unknown }) {
+  const parsed = briefSchema.safeParse(brief);
+  if (!parsed.success) return null;
+  return <p className="mt-2 whitespace-pre-line rounded bg-surface p-3 text-sm">{briefSummary(parsed.data)}</p>;
 }

@@ -359,9 +359,9 @@
   0%, 10% { left: 13.75%; top: 20%; }
   70%, 100% { left: 85%; top: 82.2%; }
 }
-@keyframes lk-drift {
-  0%, 100% { transform: rotateX(48deg) rotateZ(-28deg) translate3d(0, 0, 0); }
-  50% { transform: rotateX(48deg) rotateZ(-28deg) translate3d(-6cqw, 2cqw, 0); }
+@keyframes lk-film {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-5 * (24cqw + 1.2cqw))); }
 }
 @keyframes lk-slab {
   0%, 10% { clip-path: polygon(100% 55%, 100% 55%, 100% 100%, 100% 100%); }

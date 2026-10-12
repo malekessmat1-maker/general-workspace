@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
 import { maybeAutoRefill } from "@/lib/auto-refill";
-import { looks } from "@/content/looks";
-import { briefSchema, normaliseBrief } from "@/lib/brief";
+import { looks, resolveLookId } from "@/content/looks";
+import { briefForSubmit, briefSchema } from "@/lib/brief";
 import { durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
@@ -27,7 +27,7 @@ export const projectInputSchema = z.object({
   output: z.enum(["motion", "director", "graphic", "cut"]).optional(),
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   title: z.string().trim().max(140).optional(),
-  lookId: z.enum(lookIds).nullable().optional(),
+  lookId: z.preprocess(resolveLookId, z.enum(lookIds).nullable().optional()),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
   brief: briefSchema.nullable().optional(),
@@ -73,7 +73,7 @@ export async function createProject(user: { id: string; email?: string | null },
     if (!allowed.includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${allowed.join(", ")} seconds.` };
     duration = requested;
   }
-  const credits = outputCredits(output, duration, data.brief?.motion.type ?? "type1");
+  const credits = outputCredits(output, duration, data.brief?.motion.types ?? "type1");
 
   const ref = projectRef();
   const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
@@ -88,7 +88,7 @@ export async function createProject(user: { id: string; email?: string | null },
       p_look_id: data.lookId ?? data.brief?.lookId ?? null,
       p_aspect: data.aspect,
       p_duration: Math.max(1, duration),
-      p_brief: data.brief ? normaliseBrief(data.brief) : null,
+      p_brief: data.brief ? briefForSubmit(data.brief) : null,
       p_files: data.files,
       p_credits: credits,
     });

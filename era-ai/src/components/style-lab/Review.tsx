@@ -4,12 +4,11 @@ import { useEffect, useId, useState } from "react";
 import { Pencil, RotateCcw } from "lucide-react";
 import { ButtonLink, Button } from "@/components/ui/Button";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
-import { getMotionType } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
 import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
 import { creditPacks } from "@/content/pricing";
-import { type Brief, creditsPerMinute } from "@/lib/brief";
+import { type Brief, creditsPerMinute, motionSelection } from "@/lib/brief";
 import { saveBrief } from "@/hooks/useStoredBrief";
 
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
@@ -17,7 +16,7 @@ const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: 
 export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b: Brief) => void; onEdit: (step: number) => void; onReset: () => void }) {
   const notesId = useId();
   const [saved, setSaved] = useState(false);
-  const type = getMotionType(brief.motion.type);
+  const motionGroups = motionSelection(brief);
   const perMinute = creditsPerMinute(brief);
   const motionStyle = getMotionStyle(brief.motion.styleId);
 
@@ -46,8 +45,12 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
       label: "Motion",
       value: (
         <>
-          {type.code} — {type.name}
-          <span className="block text-sm text-muted">{brief.motion.elements.map((e) => type.elements.find((x) => x.id === e)?.name).join(", ")}</span>
+          {motionGroups.map((g) => (
+            <span key={g.type.id} className="block">
+              {g.type.code} — {g.type.name}
+              <span className="block text-sm text-muted">{g.elements.map((e) => e.name).join(", ")}</span>
+            </span>
+          ))}
           <span className="block text-sm text-muted">Style: {motionStyle ? `${motionStyle.name} (${getMotionCategory(motionStyle.category).name})` : "Era’s choice"}</span>
         </>
       ),

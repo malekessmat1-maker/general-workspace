@@ -19,7 +19,7 @@ import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/
 import { LookScene } from "@/components/looks/LookScene";
 import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
-import type { Brief } from "@/lib/brief";
+import { type Brief, motionIssue, motionSelection } from "@/lib/brief";
 import { cn } from "@/lib/cn";
 import { animationScenes, captionScenes } from "@/content/stock";
 import { motionStyles } from "@/content/motionLibrary";
@@ -152,11 +152,16 @@ export function ColorSizeStep({ brief, set }: StepProps) {
 
 /* ── 4. Motion ───────────────────────────────────────────────────────────── */
 export function MotionStep({ brief, set }: StepProps) {
-  const type = motionTypes.find((t) => t.id === brief.motion.type)!;
-  const setType = (id: MotionTypeId) => {
-    if (id === brief.motion.type) return;
-    const next = motionTypes.find((t) => t.id === id)!;
-    set({ ...brief, motion: { ...brief.motion, type: id, elements: [next.elements[0].id] } });
+  const groups = motionSelection(brief);
+  const issue = motionIssue(brief);
+  const toggleType = (id: MotionTypeId) => {
+    const on = brief.motion.types.includes(id);
+    const type = motionTypes.find((t) => t.id === id)!;
+    let elements = brief.motion.elements;
+    // Switching a type on for the first time starts it with one element so its group is never empty.
+    if (!on && !type.elements.some((e) => elements.includes(e.id))) elements = [...elements, type.elements[0].id];
+    const types = on ? brief.motion.types.filter((t) => t !== id) : [...brief.motion.types, id];
+    set({ ...brief, motion: { ...brief.motion, types, elements } });
   };
   const toggle = (id: MotionElementId) => {
     const has = brief.motion.elements.includes(id);
@@ -164,13 +169,15 @@ export function MotionStep({ brief, set }: StepProps) {
   };
   return (
     <>
-      <StepIntro title="Choose your motion" body="First the type of motion, then the exact pieces you want in your edit. Pick as many pieces as you like." />
-      <ChoiceGroup
-        legend="Part A — Motion type"
-        variant="tile"
+      <StepIntro
+        title="Choose your motion"
+        body="Select one, two or all three motion types, then the pieces you want from each. If you switch a type off, its picks are kept for when you switch it back on — but only types that are on go into your brief."
+      />
+      <MultiChoiceGroup
+        legend="Part A — Motion types (select one or more)"
         listClassName="sm:grid-cols-3"
-        value={brief.motion.type}
-        onChange={setType}
+        values={brief.motion.types}
+        onToggle={toggleType}
         options={motionTypes.map((t) => ({
           id: t.id,
           label: (
@@ -179,27 +186,50 @@ export function MotionStep({ brief, set }: StepProps) {
               {t.name}
             </>
           ),
-          hint: t.summary,
+          hint: (
+            <>
+              {t.summary}
+              <span className="mt-1.5 block text-xs">Good for: {t.goodFor}</span>
+            </>
+          ),
           media: <MotionPreview element={t.elements[0].id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
         }))}
       />
-      <p className="mt-4 text-sm text-muted">
-        <span className="font-medium text-ink">Good for:</span> {type.goodFor}
+      <p className="mt-4 text-sm text-muted" aria-live="polite">
+        {groups.length === 0 ? (
+          "No motion type selected."
+        ) : (
+          <>
+            <span className="font-medium text-ink">Selected:</span> {groups.map((g) => `${g.type.code} ${g.type.name}`).join(" + ")}
+          </>
+        )}
       </p>
 
-      <MultiChoiceGroup
-        className="mt-10"
-        legend={`Part B — ${type.code} elements (pick one or more)`}
-        listClassName="grid-cols-2"
-        values={brief.motion.elements}
-        onToggle={toggle}
-        options={type.elements.map((el) => ({
-          id: el.id,
-          label: el.name,
-          hint: el.description,
-          media: <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
-        }))}
-      />
+      {groups.length === 0 ? (
+        <p className="mt-10 rounded-[var(--radius-md)] border border-dashed border-line-strong p-6 text-sm text-muted">Select at least one motion type above to choose its elements.</p>
+      ) : (
+        groups.map((g) => (
+          <MultiChoiceGroup
+            key={g.type.id}
+            className="mt-10"
+            legend={`Part B — ${g.type.code} ${g.type.name} elements (pick one or more)`}
+            listClassName="grid-cols-2 lg:grid-cols-4"
+            values={brief.motion.elements}
+            onToggle={toggle}
+            options={g.type.elements.map((el) => ({
+              id: el.id,
+              label: el.name,
+              hint: el.description,
+              media: <MotionPreview element={el.id} ratio="16/9" className="rounded-none" colors={brief.palette.colors} />,
+            }))}
+          />
+        ))
+      )}
+      {issue && (
+        <p role="alert" className="mt-6 text-sm font-medium text-danger">
+          {issue}
+        </p>
+      )}
 
       <fieldset className="mt-12">
         <legend className="t-label mb-2 text-muted">Part C — Motion style (optional)</legend>

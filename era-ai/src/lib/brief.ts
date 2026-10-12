@@ -1,18 +1,37 @@
 import { z } from "zod";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
-import { type MotionElementId, motionTypes } from "@/content/motion";
+import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
-import { looks } from "@/content/looks";
+import { looks, resolveLookId } from "@/content/looks";
 import { motionStyleIds } from "@/content/motionLibrary";
 import { creditRates } from "@/content/pricing";
+import { motionRate } from "@/lib/credits";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
   list.map((x) => x.id) as [T["id"], ...T["id"][]];
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex colour, e.g. #FF5A1F");
 
-export const briefSchema = z.object({
-  version: z.literal(1),
+const typeIds = ids(motionTypes);
+const elementIds = motionTypes.flatMap((t) => t.elements.map((e) => e.id)) as [MotionElementId, ...MotionElementId[]];
+
+/**
+ * Version 1 briefs had a single `motion.type`; version 2 allows any combination of the three
+ * motion types (`motion.types`). Old briefs (saved drafts, stored projects, API callers) are
+ * upgraded on parse.
+ */
+function upgrade(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const b = raw as { version?: unknown; motion?: { type?: unknown; types?: unknown } };
+  if (b.motion && typeof b.motion === "object" && !Array.isArray(b.motion.types) && typeof b.motion.type === "string") {
+    const { type, ...rest } = b.motion;
+    return { ...b, version: 2, motion: { ...rest, types: [type] } };
+  }
+  return b.version === 1 ? { ...b, version: 2 } : b;
+}
+
+const briefObject = z.object({
+  version: z.literal(2),
   captions: z.object({
     style: z.enum(ids(captionStyles)),
     animation: z.enum(ids(captionAnimations)),
@@ -23,8 +42,10 @@ export const briefSchema = z.object({
     wordsPerLine: z.enum(ids(wordsPerLine)),
   }),
   motion: z.object({
-    type: z.enum(ids(motionTypes)),
-    elements: z.array(z.enum(motionTypes.flatMap((t) => t.elements.map((e) => e.id)) as [MotionElementId, ...MotionElementId[]])).max(12),
+    /** One, two or all three motion types. */
+    types: z.array(z.enum(typeIds)).min(1, "Choose at least one motion type.").max(3),
+    /** Element picks for every type, kept even while a type is switched off (see briefForSubmit). */
+    elements: z.array(z.enum(elementIds)).max(12),
     /** Motion-library style (see content/motionLibrary); absent means “let Era choose”. */
     styleId: z.enum(motionStyleIds).optional(),
   }),
@@ -32,14 +53,16 @@ export const briefSchema = z.object({
     id: z.enum([...ids(palettes), "custom"]),
     colors: z.tuple([hex, hex, hex, hex]),
   }),
-  lookId: z.enum(ids(looks)).optional(),
+  lookId: z.preprocess(resolveLookId, z.enum(ids(looks)).optional()),
   notes: z.string().trim().max(1000).optional(),
 });
 
-export type Brief = z.infer<typeof briefSchema>;
+export const briefSchema = z.preprocess(upgrade, briefObject);
+
+export type Brief = z.infer<typeof briefObject>;
 
 export const defaultBrief: Brief = {
-  version: 1,
+  version: 2,
   captions: {
     style: "punch",
     animation: "pop",
@@ -49,20 +72,60 @@ export const defaultBrief: Brief = {
     position: "bottom",
     wordsPerLine: "few",
   },
-  motion: { type: "type1", elements: ["icon-pops", "stickers"] },
+  motion: { types: ["type1"], elements: ["icon-pops", "stickers"] },
   palette: { id: "ember", colors: ["#FF5A1F", "#FFC857", "#12110F", "#F3F0E8"] },
 };
 
-/** Keep only motion elements that belong to the chosen type. */
-export function normaliseBrief(brief: Brief): Brief {
-  const type = motionTypes.find((t) => t.id === brief.motion.type)!;
-  const allowed = new Set<MotionElementId>(type.elements.map((e) => e.id));
-  return { ...brief, motion: { ...brief.motion, elements: brief.motion.elements.filter((e) => allowed.has(e)) } };
+/** The motion type an element belongs to. */
+export function typeOfElement(id: MotionElementId): MotionTypeId {
+  return motionTypes.find((t) => t.elements.some((e) => e.id === id))!.id;
 }
 
-/** Estimated credits per finished minute for a brief (see creditRates). */
+/** Types in their canonical order, without duplicates; element ids de-duplicated. Keeps picks of switched-off types. */
+export function normaliseBrief(brief: Brief): Brief {
+  const types = motionTypes.map((t) => t.id).filter((id) => brief.motion.types.includes(id));
+  return { ...brief, motion: { ...brief.motion, types, elements: [...new Set(brief.motion.elements)] } };
+}
+
+/** What is actually submitted: only elements of the selected types (no invisible picks). */
+export function briefForSubmit(brief: Brief): Brief {
+  const b = normaliseBrief(brief);
+  return { ...b, motion: { ...b.motion, elements: b.motion.elements.filter((e) => b.motion.types.includes(typeOfElement(e))) } };
+}
+
+/** Selected elements grouped by selected type, in canonical order. */
+export function motionSelection(brief: Pick<Brief, "motion">) {
+  return motionTypes
+    .filter((t) => brief.motion.types.includes(t.id))
+    .map((t) => ({ type: t, elements: t.elements.filter((e) => brief.motion.elements.includes(e.id)) }));
+}
+
+/** Why the motion choice can't be submitted yet, or null when it's complete. */
+export function motionIssue(brief: Pick<Brief, "motion">): string | null {
+  if (brief.motion.types.length === 0) return "Choose at least one motion type.";
+  const empty = motionSelection(brief).find((g) => g.elements.length === 0);
+  return empty ? `Pick at least one ${empty.type.code} — ${empty.type.name} element, or switch that type off.` : null;
+}
+
+/** Estimated credits per finished minute (captions + the most intensive selected type). */
 export function creditsPerMinute(brief: Pick<Brief, "motion">): number {
-  return creditRates.captions + creditRates[brief.motion.type];
+  return creditRates.captions + motionRate(brief.motion.types);
+}
+
+/** A plain-text summary of the brief for editors and the review screen. */
+export function briefSummary(brief: Brief): string {
+  const motion = motionSelection(brief)
+    .map((g) => `${g.type.code} ${g.type.name}: ${g.elements.map((e) => e.name).join(", ") || "none"}`)
+    .join(" | ");
+  return [
+    `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}`,
+    `Motion: ${motion}${brief.motion.styleId ? ` (style ${brief.motion.styleId})` : ""}`,
+    `Palette: ${brief.palette.colors.join(" ")}`,
+    brief.lookId ? `Look: ${brief.lookId}` : null,
+    brief.notes ? `Notes: ${brief.notes}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export const BRIEF_STORAGE_KEY = "era.brief.v1";

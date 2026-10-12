@@ -4,7 +4,7 @@
  */
 export type LookId =
   | "single-line" | "engraved-sun" | "word-ladder" | "soft-minimal" | "desk-collage" | "creator-highlight"
-  | "selection-grid" | "search-story" | "prompt-card" | "physics-lab" | "floating-deck" | "ransom-collage"
+  | "selection-grid" | "search-story" | "prompt-card" | "physics-lab" | "filmstrip" | "ransom-collage"
   | "red-editorial" | "route-map"
   | "swiss-grid" | "bauhaus" | "liquid-chrome" | "aurora" | "split-flap" | "neon-noir"
   | "luxe-serif" | "marquee" | "isometric" | "riso-halftone" | "cinematic-title" | "retro-vhs";
@@ -43,7 +43,7 @@ export const looks: readonly Look[] = [
   { id: "search-story", name: "Search Story", vibe: "The story starts in a search bar — typed live, results unfolding like a thread.", bestFor: "Tutorials, how-tos, curiosity hooks", dots: ["#2B2B2F", "#7BA7FF"], tone: "dark", category: "tech" },
   { id: "prompt-card", name: "Prompt Card", vibe: "A chat prompt typed on a clean white stage, then the result lands full-bleed.", bestFor: "AI products, launches", dots: ["#111111", "#2563EB"], tone: "light", category: "tech" },
   { id: "physics-lab", name: "Physics Lab", vibe: "Blueprint grids, ramps and rolling objects — ideas proven with motion.", bestFor: "Science, finance, education", dots: ["#0B1F33", "#FACC15"], tone: "dark", category: "tech" },
-  { id: "floating-deck", name: "Floating Deck", vibe: "Dark glass cards drifting in 3D, one lit up in red as the story moves.", bestFor: "Productivity, lists, storytelling", dots: ["#4C1D95", "#EF4444"], tone: "dark", category: "cinematic" },
+  { id: "filmstrip", name: "Filmstrip", vibe: "Real footage running through a sprocketed filmstrip under a precise editorial headline and timecode.", bestFor: "Brand films, recaps, storytelling", dots: ["#F4F1EA", "#FF5A1F"], tone: "dark", category: "cinematic" },
   { id: "ransom-collage", name: "Ransom Collage", vibe: "Cut-out ransom letters, banknotes and tape on a teal board.", bestFor: "Money, business, study", dots: ["#1E6F78", "#F5D547", "#E5484D"], tone: "dark", category: "handmade" },
   { id: "red-editorial", name: "Red Editorial", vibe: "Magazine energy: white fields, a hard red slab and objects dropped with weight.", bestFor: "Finance, culture, news", dots: ["#E10600", "#FFFFFF"], tone: "light", category: "editorial" },
   { id: "route-map", name: "Route Map", vibe: "Relief maps, routes that draw themselves and a city label that slams in.", bestFor: "Travel, geopolitics, logistics", dots: ["#2E7D32", "#F97316"], tone: "dark", category: "cinematic" },
@@ -61,6 +61,15 @@ export const looks: readonly Look[] = [
   { id: "retro-vhs", name: "Retro VHS", vibe: "Tracking lines, RGB-split type and a blinking PLAY — pure 90s camcorder.", bestFor: "Throwbacks, vlogs, music", dots: ["#FF3B3B", "#3BFF8F", "#3B8BFF"], tone: "dark", category: "handmade" },
 ];
 
+/** Retired look ids and the look that replaces each, so saved projects and drafts keep working. */
+export const retiredLooks: Readonly<Record<string, LookId>> = { "floating-deck": "filmstrip" };
+
+/** A look id with retired ids mapped to their replacement (unknown ids pass through unchanged). */
+export function resolveLookId<T>(id: T): T | LookId {
+  return (typeof id === "string" && retiredLooks[id]) || id;
+}
+
 export function getLook(id: string | null | undefined): Look | undefined {
-  return looks.find((l) => l.id === id);
+  const resolved = resolveLookId(id);
+  return looks.find((l) => l.id === resolved);
 }
