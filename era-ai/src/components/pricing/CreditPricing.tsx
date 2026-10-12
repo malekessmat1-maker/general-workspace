@@ -3,13 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Zap } from "lucide-react";
 import { type MotionTypeId } from "@/content/motion";
-import { apiAccess, creditPacks, formatUsd, per100, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
+import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
 import { durationsFor, outputCredits, type Output } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 import { CheckoutButton } from "./CheckoutButton";
 
 const REEL = outputCredits("director", 30);
-const MOTION_30 = outputCredits("motion", 30);
 
 /** Calculator rows: the four outputs, with AI Director split by motion type. */
 const plans: { id: string; label: string; output: Output; type?: MotionTypeId; how: string }[] = [
@@ -23,6 +22,14 @@ const plans: { id: string; label: string; output: Output; type?: MotionTypeId; h
 const FOOTAGE_LENGTHS = Array.from({ length: 40 }, (_, i) => (i + 1) * 15); // 15 s … 10 min
 
 const fmtLength = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`);
+
+function Tick() {
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/15">
+      <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+    </span>
+  );
+}
 
 /** Counts up to `to` the first time it scrolls into view (instantly with reduced motion). */
 function CountUp({ to }: { to: number }) {
@@ -116,18 +123,17 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
               </p>
               <p className="mt-4 min-h-[2.75rem] text-sm leading-snug text-white/65">{p.blurb}</p>
               <ul className="mt-5 grid gap-3 text-sm text-white/85">
-                {[
-                  <><span className="font-semibold text-white"><CountUp to={p.credits} /></span> credits</>,
-                  <>≈ {Math.floor(p.credits / REEL)} AI Director reels</>,
-                  <>≈ {Math.floor(p.credits / MOTION_30)} motion videos</>,
-                  <>{saving > 0 ? `Save ${saving}%` : "Starter rate"} · {per100(p)} per 100</>,
-                  <>Credits never expire</>,
-                ].map((text, i) => (
-                  <li key={i} className="flex items-center gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/15">
-                      <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
-                    </span>
-                    <span>{text}</span>
+                <li className="flex items-start gap-3">
+                  <Tick />
+                  <span>
+                    <span className="font-semibold text-white"><CountUp to={p.credits} /></span> credits
+                    <span className="mt-0.5 block text-xs text-white/50">≈ {Math.floor(p.credits / REEL)} AI Director reels{saving > 0 ? ` · save ${saving}%` : ""}</span>
+                  </span>
+                </li>
+                {p.features.map((f) => (
+                  <li key={f} className="flex items-start gap-3">
+                    <Tick />
+                    <span className="pt-0.5 leading-snug">{f}</span>
                   </li>
                 ))}
               </ul>
@@ -222,7 +228,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
         <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="outline" className="shrink-0 sm:w-64" buttonClassName="border-0! bg-white! text-black! hover:bg-white/85!" />
       </div>
       <p className="mt-4 text-center text-sm text-white/60">
-        API &amp; app connections (Claude, ChatGPT, Cursor) are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
+        The developer API and API keys are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
         <a href="/developers" className="text-white underline underline-offset-4">Learn more</a>
       </p>
     </div>
