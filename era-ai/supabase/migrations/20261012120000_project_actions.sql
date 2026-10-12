@@ -1,4 +1,5 @@
--- Era AI · customer project actions (rename, edit prompt, delete) and MCP/REST listing.
+-- Era AI · customer project actions (rename, edit prompt, remove) and MCP/REST listing.
+-- Applied to Supabase on 2026-10-12 (project_actions_column, project_actions_remove).
 -- Same pattern as before: token-gated security-definer functions; customers
 -- never write tables directly. Deleting is a soft delete (deleted_at), so it is
 -- reversible by an admin; the app also removes the stored files.
@@ -41,7 +42,7 @@ end $$;
 
 -- Soft-delete a project. Refused while it is being made (by our team or the video service).
 -- Returns the storage keys the app should remove.
-create or replace function public.server_project_delete(p_token text, p_user_id uuid, p_ref text)
+create or replace function public.server_project_remove(p_token text, p_user_id uuid, p_ref text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_project public.projects;
@@ -101,9 +102,9 @@ revoke all on function public.server_project_live(text, uuid, text) from public;
 grant execute on function public.server_project_live(text, uuid, text) to anon, authenticated;
 revoke all on function public.server_project_rename(text, uuid, text, text) from public;
 revoke all on function public.server_project_update_prompt(text, uuid, text, text) from public;
-revoke all on function public.server_project_delete(text, uuid, text) from public;
+revoke all on function public.server_project_remove(text, uuid, text) from public;
 revoke all on function public.server_list_projects_live(text, uuid, integer) from public;
 grant execute on function public.server_project_rename(text, uuid, text, text) to anon, authenticated;
 grant execute on function public.server_project_update_prompt(text, uuid, text, text) to anon, authenticated;
-grant execute on function public.server_project_delete(text, uuid, text) to anon, authenticated;
+grant execute on function public.server_project_remove(text, uuid, text) to anon, authenticated;
 grant execute on function public.server_list_projects_live(text, uuid, integer) to anon, authenticated;

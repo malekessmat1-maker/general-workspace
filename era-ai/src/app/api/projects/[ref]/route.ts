@@ -69,7 +69,7 @@ export async function DELETE(req: Request, ctx: RouteContext<"/api/projects/[ref
   if ("error" in g) return g.error;
   let r: { ok: boolean; code?: string; keys?: string[] };
   try {
-    r = await serverRpc("server_project_delete", { p_user_id: g.user.id, p_ref: g.ref });
+    r = await serverRpc("server_project_remove", { p_user_id: g.user.id, p_ref: g.ref });
   } catch (err) {
     console.error("[projects] delete failed:", (err as Error).message);
     return jsonError(500, "We couldn't delete it. Please try again.");
