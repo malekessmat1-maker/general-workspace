@@ -1,7 +1,7 @@
 -- Era AI · video jobs (provider-backed generation, versions, webhooks)
 --
--- NOT APPLIED. Review, then apply in Supabase (SQL editor, or ask Claude to
--- apply it once you approve). Until it is applied, keep VIDEO_PROVIDER=off.
+-- Applied to Supabase on 2026-10-12 (as migrations video_jobs_tables,
+-- video_jobs_fn_create, _fn_transition, _fn_get, _fn_queues, _fn_refund_webhook).
 --
 -- Follows the existing pattern: customers can only READ their own rows through
 -- RLS; every write goes through security-definer `server_*` functions that
@@ -301,9 +301,7 @@ returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   perform private.video_assert_token(p_token);
   insert into private.video_webhook_events (event_id) values (p_event_id) on conflict do nothing;
-  if not found then return false; end if;
-  delete from private.video_webhook_events where received_at < now() - interval '30 days';
-  return true;
+  return found;
 end $$;
 
 -- ── Permissions ─────────────────────────────────────────────────────────────

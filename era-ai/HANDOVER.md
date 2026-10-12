@@ -187,7 +187,7 @@ the public API docs at motionvid.ai/api-docs (v1) and calls only `POST /v1/video
 | Webhook verification (Standard Webhooks + legacy HMAC) | `src/lib/video/webhook.ts` |
 | Signed short-lived links to reference images | `src/lib/video/links.ts`, `/api/media/[token]/[name]` |
 | Env wiring / health | `src/lib/video/config.ts` |
-| Database store / migration (**not applied**) | `src/lib/video/supabase-store.ts`, `supabase/migrations/20261011150000_video_jobs.sql` |
+| Database store / migration (applied 2026-10-12) | `src/lib/video/supabase-store.ts`, `supabase/migrations/20261011150000_video_jobs.sql` |
 | Routes | `/api/video-jobs` (create), `/api/video-jobs/[id]` (status), `/[id]/file` (preview/download), `/[id]/revise`, `/api/webhooks/video`, `/api/video-jobs/sweep` (cron), `/api/admin/video-jobs` |
 | UI | `Composer.tsx` (options + images when on), `src/app/projects/[ref]/page.tsx`, `VideoVersions.tsx`, `/admin` panel |
 
@@ -204,7 +204,7 @@ Safety rules built in:
 - Customers never see provider names, ids, links or error text. Provider ids live in `private.video_job_links`.
 
 ### Configure (you do this — never paste keys into chat)
-1. **Apply the migration**: review `supabase/migrations/20261011150000_video_jobs.sql`, then run it in Supabase → SQL editor, or ask Claude to apply it.
+1. ~~Apply the migration~~ — done 2026-10-12.
 2. **Vercel → era-ai → Settings → Environment Variables** (Production, mark secrets **Sensitive**):
    - `MOTIONVID_API_KEY`: your `mvk_…` key from the Motionvid dashboard.
    - `MOTIONVID_WEBHOOK_SECRET`: the webhook signing secret from the Motionvid dashboard.
