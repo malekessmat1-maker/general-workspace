@@ -107,3 +107,11 @@ export async function verifyPayPalWebhook(headers: Headers, event: unknown): Pro
   });
   return res.ok && json.verification_status === "SUCCESS";
 }
+
+/** Can we sign in to PayPal with the configured keys? (Used by the admin health check.) */
+export async function paypalHealth(): Promise<{ configured: boolean; mode: "live" | "sandbox"; auth: boolean; webhook: boolean }> {
+  const mode = process.env.PAYPAL_ENV === "live" ? "live" : "sandbox";
+  if (!paypalConfigured()) return { configured: false, mode, auth: false, webhook: false };
+  const auth = await accessToken().then(() => true).catch(() => false);
+  return { configured: true, mode, auth, webhook: Boolean(process.env.PAYPAL_WEBHOOK_ID) };
+}
