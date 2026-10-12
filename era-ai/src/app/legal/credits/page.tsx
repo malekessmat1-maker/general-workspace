@@ -27,6 +27,12 @@ export default function CreditsPage() {
         </a>
         . Every graphic and animation on top of them is original to Era AI. Clip numbers: {mixkitClips.join(", ")}.
       </p>
+      <h2>Featured edit</h2>
+      <p>
+        The homepage “Five shots. One clean edit.” example is an illustrative edit cut from five Mixkit clips under the same licence: a ceramic artist modelling pottery
+        (1973), moulding a clay pot close-up (32085), moulding on the wheel (32103), a clay pot spinning on the wheel (32170) and a potter at the wheel (32107). The cut,
+        grade, titles and end card were made for this site; the studio and people are not named or affiliated with Era AI.
+      </p>
     </LegalPage>
   );
 }
