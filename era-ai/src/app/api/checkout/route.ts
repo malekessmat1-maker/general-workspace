@@ -8,7 +8,7 @@ import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
 import { currentUser } from "@/lib/supabase/server";
 
-const bodySchema = z.object({ product: z.string().max(32), autoRefill: z.boolean().optional() });
+const bodySchema = z.object({ product: z.string().max(32), autoRefill: z.boolean().optional(), method: z.enum(["paypal", "card"]).optional() });
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return jsonError(403, "Cross-site request blocked.");
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
   if (provider === "paypal") {
     try {
-      const order = await createPayPalOrder({ userId: user.id, productId: product.id, name: `Era AI — ${product.name}`, description, amountCents: product.priceCents, origin });
+      const order = await createPayPalOrder({ userId: user.id, productId: product.id, name: `Era AI — ${product.name}`, description, amountCents: product.priceCents, origin, card: parsed.data.method === "card" });
       return NextResponse.json({ url: order.url });
     } catch (err) {
       console.error("[checkout] PayPal order failed:", (err as Error).message);

@@ -9,6 +9,9 @@ test("order body: one digital item, the right amount, ids we can trust on return
   assert.equal(b.purchase_units[0].amount.value, "40.00");
   assert.equal(b.purchase_units[0].items[0].category, "DIGITAL_GOODS");
   assert.equal(b.payment_source.paypal.experience_context.shipping_preference, "NO_SHIPPING");
+  assert.equal(b.payment_source.paypal.experience_context.landing_page, "NO_PREFERENCE");
+  const card = orderBody({ userId: "u1", productId: "scene", name: "n", description: "d", amountCents: 4000, returnUrl: "r", cancelUrl: "c", card: true });
+  assert.equal(card.payment_source.paypal.experience_context.landing_page, "GUEST_CHECKOUT");
   assert.equal(toAmount(499), "4.99");
 });
 

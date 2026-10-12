@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { apiAccess, formatUsd } from "@/content/pricing";
+import { paymentProvider } from "@/lib/payments";
 
 /** Shown instead of key management when the account hasn't got API access yet. */
 export function ApiUnlock({ compact = false }: { compact?: boolean }) {
@@ -13,7 +14,7 @@ export function ApiUnlock({ compact = false }: { compact?: boolean }) {
         Or unlock them once for {formatUsd(apiAccess.priceCents)} — yours for good. Videos still use your credits as usual.
       </p>
       <div className={compact ? "mt-4 flex flex-wrap gap-3" : "mt-5 flex flex-wrap items-center gap-3"}>
-        <CheckoutButton product={apiAccess.id} label={`Unlock API access — ${formatUsd(apiAccess.priceCents)}`} variant="primary" />
+        <CheckoutButton product={apiAccess.id} label={`Unlock API access — ${formatUsd(apiAccess.priceCents)}`} variant="primary" cardOption={paymentProvider() === "paypal"} />
         <Link href="/pricing" className="text-sm font-medium underline underline-offset-4">See packs</Link>
       </div>
     </div>

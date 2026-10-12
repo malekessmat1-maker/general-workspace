@@ -48,7 +48,7 @@ async function call(path: string, init: { method: "GET" | "POST"; body?: unknown
   return { res, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
-export async function createPayPalOrder(p: { userId: string; productId: string; name: string; description: string; amountCents: number; origin: string }): Promise<{ id: string; url: string }> {
+export async function createPayPalOrder(p: { userId: string; productId: string; name: string; description: string; amountCents: number; origin: string; card?: boolean }): Promise<{ id: string; url: string }> {
   const { res, json } = await call("/v2/checkout/orders", {
     method: "POST",
     body: orderBody({ ...p, returnUrl: `${p.origin}/api/paypal/return`, cancelUrl: `${p.origin}/pricing?checkout=cancelled` }),

@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { CreditCard, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ProductId } from "@/content/pricing";
 import { cn } from "@/lib/cn";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
 
-/** Starts a Stripe Checkout session for one product and redirects to it. */
+/** Starts checkout for one product (PayPal or Stripe, chosen on the server) and redirects to it. */
 export function CheckoutButton({
   product,
   label,
@@ -18,6 +18,8 @@ export function CheckoutButton({
   className,
   buttonClassName,
   autoRefill = false,
+  cardOption = false,
+  cardClassName,
 }: {
   product: ProductId;
   label: string;
@@ -27,17 +29,20 @@ export function CheckoutButton({
   buttonClassName?: string;
   /** Packs only: save the card so the same pack is bought again when credits run out. */
   autoRefill?: boolean;
+  /** Also offer "Pay with debit or credit card" (PayPal guest checkout). */
+  cardOption?: boolean;
+  cardClassName?: string;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
 
-  async function start() {
+  async function start(method?: "card") {
     setState({ status: "loading" });
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(autoRefill && product !== "priority" && product !== "api_access" ? { product, autoRefill: true } : { product }),
+        body: JSON.stringify({ product, ...(autoRefill && product !== "priority" && product !== "api_access" ? { autoRefill: true } : {}), ...(method ? { method } : {}) }),
       });
       const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") {
@@ -56,7 +61,7 @@ export function CheckoutButton({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Button variant={variant} size={size} onClick={start} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className={cn("w-full", buttonClassName)}>
+      <Button variant={variant} size={size} onClick={() => void start()} disabled={state.status === "loading"} aria-busy={state.status === "loading"} className={cn("w-full", buttonClassName)}>
         {state.status === "loading" ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden /> Opening checkout…
@@ -65,6 +70,16 @@ export function CheckoutButton({
           label
         )}
       </Button>
+      {cardOption && (
+        <button
+          type="button"
+          onClick={() => void start("card")}
+          disabled={state.status === "loading"}
+          className={cn("inline-flex items-center justify-center gap-1.5 text-sm underline underline-offset-4 opacity-80 hover:opacity-100 disabled:opacity-40", cardClassName)}
+        >
+          <CreditCard className="size-4" aria-hidden /> Pay with debit or credit card
+        </button>
+      )}
       <div aria-live="polite" className="text-sm">
         {state.status === "error" && (
           <p role="alert" className="text-danger">

@@ -8,7 +8,7 @@ export const PAYPAL_HOSTS = { sandbox: "https://api-m.sandbox.paypal.com", live:
 /** Cents → PayPal amount string, e.g. 4900 → "49.00". */
 export const toAmount = (cents: number) => (Math.round(cents) / 100).toFixed(2);
 
-export function orderBody(p: { userId: string; productId: string; name: string; description: string; amountCents: number; returnUrl: string; cancelUrl: string }) {
+export function orderBody(p: { userId: string; productId: string; name: string; description: string; amountCents: number; returnUrl: string; cancelUrl: string; card?: boolean }) {
   return {
     intent: "CAPTURE",
     purchase_units: [
@@ -26,6 +26,8 @@ export function orderBody(p: { userId: string; productId: string; name: string; 
           brand_name: "Era AI",
           user_action: "PAY_NOW",
           shipping_preference: "NO_SHIPPING",
+          // Card buyers land on PayPal's guest card form (no PayPal account needed).
+          landing_page: p.card ? "GUEST_CHECKOUT" : "NO_PREFERENCE",
           return_url: p.returnUrl,
           cancel_url: p.cancelUrl,
         },

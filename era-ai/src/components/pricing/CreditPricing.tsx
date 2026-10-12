@@ -57,7 +57,7 @@ function CountUp({ to }: { to: number }) {
  * auto-refill, a per-video calculator and the Priority add-on. Colours come
  * from the brand accent and the editor's track colours.
  */
-export function CreditPricing({ headingId, heading, lead, autoRefill = true }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean }) {
+export function CreditPricing({ headingId, heading, lead, autoRefill = true, cardOption = false }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean; cardOption?: boolean }) {
   const [refillChoice, setRefill] = useState(true);
   const refill = autoRefill && refillChoice;
   const [planId, setPlanId] = useState("director-1");
@@ -141,7 +141,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
                 <li>{saving > 0 ? `Save ${saving}%` : "Starter rate"} · {per100(p)} per 100</li>
               </ul>
               <div className="mt-auto pt-6">
-                <CheckoutButton product={p.id} autoRefill={refill} label={refill ? "Start auto-refill" : `Buy ${p.name}`} variant={p.recommended ? "primary" : "outline"} buttonClassName={p.recommended ? undefined : "border-white/25! text-white! hover:border-white! hover:bg-white/10!"} />
+                <CheckoutButton product={p.id} autoRefill={refill} cardOption={cardOption && !refill} cardClassName="text-white" label={refill ? "Start auto-refill" : `Buy ${p.name}`} variant={p.recommended ? "primary" : "outline"} buttonClassName={p.recommended ? undefined : "border-white/25! text-white! hover:border-white! hover:bg-white/10!"} />
               </div>
             </li>
           );
@@ -199,7 +199,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
             wait on processing, rendering and export.
           </span>
         </p>
-        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" />
+        <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="primary" className="shrink-0 sm:w-64" cardOption={cardOption} cardClassName="text-white" />
       </div>
       <p className="mt-4 text-center text-sm text-white/60">
         API &amp; app connections (Claude, ChatGPT, Cursor) are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
