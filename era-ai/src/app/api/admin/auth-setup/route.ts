@@ -7,7 +7,9 @@ import { siteUrl } from "@/lib/video/config";
  * One-time Supabase Auth setup through the Supabase Management API, using a
  * personal access token kept only in Vercel (SUPABASE_ACCESS_TOKEN):
  *  - Site URL + redirect URLs → this site (fixes links that open "localhost");
- *  - "Confirm signup" and "Reset password" emails carry a 6-digit code.
+ *  - "Confirm signup" and "Reset password" emails carry a 6-digit code;
+ *  - emails are sent through your own SMTP (SMTP_HOST/PORT/USER/PASS), which
+ *    Supabase requires before templates can be changed on the free plan.
  * GET shows the current (non-secret) state; POST applies it. Admin or CRON_SECRET only.
  */
 
@@ -73,7 +75,18 @@ export async function POST(req: Request) {
   allow.add(`${site}/**`);
   allow.add(`${site}/auth/callback`);
 
+  const smtp = process.env.SMTP_PASS
+    ? {
+        smtp_host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+        smtp_port: process.env.SMTP_PORT ?? "465",
+        smtp_user: process.env.SMTP_USER ?? "",
+        smtp_pass: process.env.SMTP_PASS,
+        smtp_admin_email: process.env.SMTP_FROM ?? process.env.SMTP_USER ?? "",
+        smtp_sender_name: process.env.SMTP_SENDER_NAME ?? "Era AI",
+      }
+    : {};
   const patch = {
+    ...smtp,
     site_url: site,
     uri_allow_list: [...allow].join(","),
     mailer_subjects_confirmation: "Your Era AI code",
