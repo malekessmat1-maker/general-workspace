@@ -1,3 +1,4 @@
+import { autoRefillAvailable } from "@/lib/payments";
 import { CreditPricing } from "@/components/pricing/CreditPricing";
 
 export function PricingTeaser() {
@@ -5,6 +6,7 @@ export function PricingTeaser() {
     <section id="pricing" aria-labelledby="pricing-teaser-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era">
         <CreditPricing
+          autoRefill={autoRefillAvailable()}
           headingId="pricing-teaser-title"
           heading={
             <>

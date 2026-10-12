@@ -6,6 +6,7 @@ import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { AutoRefillToggle } from "@/components/account/AutoRefillToggle";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
+import { autoRefillAvailable } from "@/lib/payments";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { creditPacks, findProduct, formatUsd, priority } from "@/content/pricing";
@@ -95,7 +96,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   <Stat label="Credits used" value={spent.toLocaleString("en-US")} />
                   <Stat label="Projects" value={projectCount} />
                 </div>
-                {!account.unlimited && (
+                {!account.unlimited && (refill || autoRefillAvailable()) && (
                   <div className="frame mt-6 bg-surface p-5">
                     <AutoRefillToggle
                       status={refill ? { product: creditPacks.find((p) => p.id === refill.product_id)?.name ?? refill.product_id, active: refill.active, lastError: refill.last_error, lastChargedAt: refill.last_charged_at } : null}

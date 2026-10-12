@@ -283,3 +283,13 @@ API keys, the MCP server and connected apps need **API access**. It's included w
   - The purchase is recorded immediately, with the `payment_intent.succeeded` webhook as a backup.
   - A failed charge turns auto-refill off and alerts ops. Customers turn it off or on in Settings → Usage & billing.
 - Migration `20261012200000_auto_refill.sql` (applied).
+
+### Payments switched to PayPal — 2026-10-12
+The client can't use Stripe, so checkout now uses **PayPal** (Orders v2) whenever `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set. Stripe remains as a fallback.
+
+How it works:
+- **Checkout** (`/api/checkout`) creates a PayPal order on the server and sends the buyer to PayPal.
+- **Return**: PayPal sends the buyer back to `/api/paypal/return`. That route captures the payment and checks the amount and currency match the product. It then records the purchase once (`server_record_purchase`, id `paypal_<orderId>`), which adds the credits, Priority or API access.
+- **Backup webhook** `/api/paypal/webhook`, events `CHECKOUT.ORDER.APPROVED` and `PAYMENT.CAPTURE.COMPLETED`. It is verified through PayPal's API with `PAYPAL_WEBHOOK_ID`.
+- **Mode**: `PAYPAL_ENV=live` takes real payments; otherwise payments go to the sandbox.
+- **Auto-refill** is hidden while PayPal is the provider. Charging a saved PayPal account needs PayPal vaulting, which isn't built.

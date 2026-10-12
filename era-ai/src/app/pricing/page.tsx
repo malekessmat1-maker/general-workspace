@@ -1,3 +1,4 @@
+import { autoRefillAvailable } from "@/lib/payments";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
@@ -59,6 +60,7 @@ export default function PricingPage() {
           <CheckoutNotice />
         </Suspense>
         <CreditPricing
+          autoRefill={autoRefillAvailable()}
           headingId="packs-title"
           heading="Pick a pack."
           lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."

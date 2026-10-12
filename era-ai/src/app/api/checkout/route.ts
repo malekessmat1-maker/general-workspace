@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiAccess, creditPacks, findProduct, priority } from "@/content/pricing";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
-import { createCheckoutSession, stripeConfigured } from "@/lib/stripe";
+import { paymentProvider } from "@/lib/payments";
+import { createPayPalOrder } from "@/lib/paypal";
+import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -27,7 +29,8 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in or create a free account to buy credits.", { code: "auth_required" });
 
-  if (!stripeConfigured()) {
+  const provider = paymentProvider();
+  if (!provider) {
     return jsonError(503, "Online checkout isn't connected yet. Please email us to buy credits.", {
       code: "payments_unconfigured",
       contact: site.contactEmail,
@@ -35,9 +38,21 @@ export async function POST(req: Request) {
   }
 
   const pack = creditPacks.find((p) => p.id === product.id);
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const description = pack ? `${pack.credits.toLocaleString("en-US")} editing credits` : product.id === apiAccess.id ? apiAccess.detail : priority.detail;
+
+  if (provider === "paypal") {
+    try {
+      const order = await createPayPalOrder({ userId: user.id, productId: product.id, name: `Era AI — ${product.name}`, description, amountCents: product.priceCents, origin });
+      return NextResponse.json({ url: order.url });
+    } catch (err) {
+      console.error("[checkout] PayPal order failed:", (err as Error).message);
+      return jsonError(502, "We couldn't start checkout. Please try again in a moment.");
+    }
+  }
+
   // Auto-refill only applies to credit packs; Priority is a one-off.
   const autoRefill = Boolean(parsed.data.autoRefill && pack);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   try {
     const session = await createCheckoutSession({
       productId: product.id,

@@ -57,8 +57,9 @@ function CountUp({ to }: { to: number }) {
  * auto-refill, a per-video calculator and the Priority add-on. Colours come
  * from the brand accent and the editor's track colours.
  */
-export function CreditPricing({ headingId, heading, lead }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode }) {
-  const [refill, setRefill] = useState(true);
+export function CreditPricing({ headingId, heading, lead, autoRefill = true }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean }) {
+  const [refillChoice, setRefill] = useState(true);
+  const refill = autoRefill && refillChoice;
   const [planId, setPlanId] = useState("director-1");
   const plan = plans.find((p) => p.id === planId)!;
   const lengths = plan.output === "motion" || plan.output === "graphic" ? durationsFor(plan.output) : FOOTAGE_LENGTHS;
@@ -86,6 +87,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
           <h2 id={headingId} className="t-h2 mt-5">{heading}</h2>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">{lead}</p>
         </div>
+        {autoRefill && (
         <div role="radiogroup" aria-label="How you pay" className="inline-flex shrink-0 self-start rounded-full border border-white/15 bg-white/[0.06] p-1 lg:self-auto">
           {[
             [false, "One-time"],
@@ -103,12 +105,15 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <p className="mt-6 min-h-[3rem] max-w-3xl text-[0.9375rem] leading-relaxed text-white/70" aria-live="polite">
         {refill
           ? "Auto-refill: when your balance reaches zero, the same pack is bought again on your saved card and the credits land at once, so a video never stalls halfway. No monthly fee — you only pay after you’ve used every credit."
-          : "One-time: buy a pack and top up yourself whenever you need more. Credits never expire."}
+          : autoRefill
+            ? "One-time: buy a pack and top up yourself whenever you need more. Credits never expire."
+            : "Buy a pack once and top up whenever you need more. Pay with PayPal or a card. Credits never expire."}
       </p>
 
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 [perspective:1200px]">
