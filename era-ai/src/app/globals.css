@@ -538,3 +538,9 @@
   .pricing-ring { animation: none; }
 }
 
+
+/* Video "thoughts" drifting out of the profile (MindToMotion). */
+@keyframes thought {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6px, -14px, 0) scale(1.04); }
+}
