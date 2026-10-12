@@ -1,0 +1,48 @@
+{
+  "mode": "generate",
+  "output": "motion",
+  "prompt": "A 30-second explainer on compound interest, calm and premium",
+  "lookId": null,
+  "aspect": "9:16",
+  "durationSeconds": 15,
+  "brief": {
+    "version": 2,
+    "captions": {
+      "style": "editorial",
+      "animation": "cascade",
+      "textColor": "#FFFFFF",
+      "highlightColor": "#DAC898",
+      "size": "m",
+      "position": "bottom",
+      "wordsPerLine": "few"
+    },
+    "motion": {
+      "types": [
+        "type1",
+        "type2",
+        "type3"
+      ],
+      "elements": [
+        "lower-thirds",
+        "stickers",
+        "kinetic-type",
+        "tracked-labels",
+        "data-viz",
+        "text-behind"
+      ],
+      "styleId": "finance-explainer"
+    },
+    "palette": {
+      "id": "era",
+      "colors": [
+        "#233D32",
+        "#DAC898",
+        "#171B18",
+        "#F5F2EA"
+      ]
+    },
+    "lookId": "contact-sheet"
+  },
+  "resolution": "1080p",
+  "files": []
+}

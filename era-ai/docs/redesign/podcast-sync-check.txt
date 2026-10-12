@@ -1,0 +1,12 @@
+PASS 00:00.0 Episode badge | before: false after: true
+PASS 00:01.2 Guest lower third | before: false after: true
+PASS 00:01.4 Label pinned beside the speaker | before: false after: true
+PASS 00:05.4 “Consistency” keyword sticker | before: false after: true
+PASS 00:06.0 Episode screen inserted into the shot | before: false after: true
+PASS 00:08.5 312 episodes stat card counts up | before: false after: true
+PASS 00:10.6 “Full episode” end tag | before: false after: true
+PASS caption at 00:05.4 shows "consistency"
+cut 3.5 Δacross 29.3 Δwithin 1.4
+cut 5 Δacross 47.6 Δwithin 21.9
+cut 9.5 Δacross 9.5 Δwithin 0.3
+passed 7 failed 0

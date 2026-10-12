@@ -1,119 +1,72 @@
 # Era AI — design system
 
+Updated 2026-10-12 for the redesign. Tokens live in `src/app/globals.css` and are exposed to Tailwind via
+`@theme inline` (e.g. `bg-surface`, `text-muted`, `bg-accent`). Components never hard-code UI colours.
+
 ## 1. Brand idea
 
-**"Footage in. Motion out."** Era AI turns raw clips into finished, moving edits. The identity borrows
-from the tool every editor lives in — the **timeline**. Stacked clips, a playhead, timecodes and
-safe-area marks are the visual vocabulary; they are used as structure, not decoration.
+**"Your vision. Beautifully in motion."** A cinematic, calm creative tool: warm ivory surfaces, charcoal type,
+real footage, and motion that is precise rather than busy. Forest green marks the one action that matters;
+champagne is a sparing highlight.
 
-- **Personality:** confident, precise, a little playful. Talks like an editor, not a SaaS brochure.
-- **Voice:** short sentences, concrete nouns ("captions", "clips", "credits"), no buzzwords. Explain
-  what happens and what it costs.
+## 2. Colour
 
-## 2. Logo
-
-`src/components/brand/Logo.tsx`
-
-- **Mark:** three timeline clips stacked into an "E" (long, short, long), cut by an accent playhead.
-  Clips use `currentColor`, the playhead is always `--accent`.
-- **Wordmark:** "era" in Bricolage Grotesque Bold, lowercase, −0.05em tracking, with "AI" set small in
-  mono as a superscript in `--accent-ink`.
-- **Favicon/app icon:** `src/app/icon.svg` (mark on ink, rounded square).
-- **Clear space:** at least the height of one clip bar around the mark. Minimum size 20px.
-
-## 3. Colour
-
-All colours are CSS variables in `src/app/globals.css`, exposed to Tailwind via `@theme inline`
-(e.g. `bg-surface`, `text-muted`, `border-line`). Never hard-code UI colours in components.
-
-| Token | Paper (light) | Grade (dark) | Use |
+| Token | Light | Dark (`data-theme="dark"`, `.stage-dark`) | Use |
 | --- | --- | --- | --- |
-| `--bg` | `#F3F0E8` | `#0D0D0B` | Page background |
-| `--surface` | `#EAE6DB` | `#161613` | Alternate sections, inputs' wells |
-| `--raised` | `#FBFAF6` | `#1E1D19` | Selected tiles, cards that sit "above" |
-| `--ink` | `#12110F` | `#F3F0E8` | Primary text |
-| `--ink-2` | `#3A3731` | `#D6D1C5` | Body copy |
-| `--muted` | `#5E5A52` | `#A39E92` | Secondary text (≥5.5:1 on bg/surface) |
-| `--line` / `--line-strong` | ink @ 12% / 24% | paper @ 10% / 22% | Hairlines and frames |
-| `--accent` | `#FF5A1F` "Ember" | same | Primary CTA fill, playhead, highlights |
-| `--accent-ink` | `#B8340A` | `#FF7A4A` | Accent used **as text** (AA on bg/surface) |
-| `--on-accent` | `#12110F` | same | Text on accent fills (6.5:1) |
-| `--track-*` | teal / ember / violet | same | Timeline tracks: footage, captions, motion |
-| `--screen` | `#0D0D0B` | `#050504` | Monitors are always dark, like a real viewer |
+| `--bg` | `#F5F2EA` ivory | `#121512` | Page |
+| `--surface` | `#EDE8DD` | `#171B18` charcoal | Alternate sections, wells |
+| `--raised` | `#FBFAF6` | `#20261F` | Cards |
+| `--ink` | `#171B18` charcoal | `#F5F2EA` | Primary text (15.6:1) |
+| `--ink-2` | `#363C37` | `#D9D5CB` | Body copy |
+| `--muted` | `#5A615B` | `#A3A89F` | Secondary text (≥ 5.2:1) |
+| `--accent` | `#233D32` forest | `#2F5141` (one step lifted) | Primary actions, selection |
+| `--on-accent` | ivory | ivory | Text on accent (10.5:1 / 7.9:1) |
+| `--accent-ink` | forest | `#A9C9B6` | Accent used as text |
+| `--highlight` / `--champagne` | `#DAC898` | same | Badges, playheads, italic accents on dark |
+| `--highlight-ink` | `#6B5728` | champagne | Champagne family as text on ivory (6.2:1) |
+| `--screen` | charcoal | `#0D100E` | Video viewers are always dark |
 
-Rules: Ember is reserved for the single most important action in a view and for "live" signals. White
-text never sits on Ember (fails contrast) — use `--on-accent`.
+Rules: one forest action per view; champagne never carries body text on ivory (use `--highlight-ink`);
+dark showcase sections use `.stage-dark` so every token flips without new classes.
 
-## 4. Typography
+## 3. Typography
 
-Loaded with `next/font/google` (self-hosted at build, no layout shift):
+| Family | Role |
+| --- | --- |
+| **Geist** (`--font-sans`, `--font-display`) | All product UI and headings (`.t-h1`–`.t-h3`) |
+| **Instrument Serif** (`--font-serif`) | Marketing headlines only (`.t-display`, `.t-headline`), the wordmark, italic accents |
+| **Geist Mono** (`--font-mono`) | Labels, timecodes, counts (`.t-label`) |
+| **Anton** (`--font-condensed`) | Inside caption previews only (Punch, Outline, Stacked, stickers) |
 
-| Family | Role | Notes |
-| --- | --- | --- |
-| **Bricolage Grotesque** (variable: opsz, wdth) | Display & headings | Tight tracking, slightly condensed (`wdth` 85–88) |
-| **Instrument Serif Italic** | Single accent words ("*Motion* out.") | One per headline at most |
-| **Inter** | Body & UI | `display: optional` to protect LCP |
-| **JetBrains Mono** | Labels, timecodes, prices per 100 | Uppercase, +0.08em tracking |
+## 4. Shape, space, elevation
 
-Fluid scale (utility classes in `globals.css`):
+Radii `--radius-xs` 4 · `sm` 8 · `md` 14 · `lg` 22 px; pills for buttons and chips. `.card` = raised surface +
+hairline; `.card-interactive` adds `--shadow-lift` on hover. Container 1320 px; section rhythm `.section-y`.
+Touch targets ≥ 40–44 px.
 
-| Class | Size (min → max) | Line height | Use |
-| --- | --- | --- | --- |
-| `.t-display` | 56 → 140px | 0.9 | Home hero, final CTA |
-| `.t-h1` | 40 → 88px | 0.92 | Page titles |
-| `.t-h2` | 32 → 60px | 0.96 | Section titles |
-| `.t-h3` | 22 → 28px | 1.1 | Step and card titles |
-| `.t-lead` | 17 → 21px | 1.5 | Intro paragraphs |
-| `.t-label` | 12px mono caps | 1 | Eyebrows, legends, metadata |
-
-## 5. Space, grid, shape
-
-- **Container:** `.container-era` — max 1360px, fluid gutters 16–40px.
-- **Grid:** 12 columns on large screens; content usually splits 7/5 or 8/4. Single column below `lg`.
-- **Section rhythm:** `.section-y` — 72 → 144px vertical padding.
-- **Base unit:** 4px (Tailwind spacing scale).
-- **Shape:** small radii only — `--radius-xs` 3px, `--radius-sm` 6px, `--radius-md` 10px. Pills are
-  reserved for buttons and chips. Structure comes from **hairline rules** (`border-line`) and `.frame`,
-  not from shadows and heavy cards.
-
-## 6. Components
+## 5. Components
 
 | Component | File | Notes |
 | --- | --- | --- |
-| `Button` / `ButtonLink` | `ui/Button.tsx` | Variants: `primary` (Ember), `ink`, `outline`, `ghost`; sizes `md` 44px, `lg` 56px; optional animated arrow |
-| `ChoiceGroup` / `MultiChoiceGroup` | `ui/Choice.tsx` | Native radio/checkbox inside labels → arrow keys, focus and SR semantics for free. `chip` and `tile` variants |
-| `ColorField` | `ui/ColorField.tsx` | Native picker + validated hex input |
-| `Eyebrow` / `SectionHeader` | `ui/` | Timecode-style labels (`00:02 — Captions`) |
-| `Reveal` | `ui/Reveal.tsx` | Scroll fade-up, once |
-| `Monitor` | `previews/Monitor.tsx` | Viewer frame: abstract footage plate, silhouette subject, safe-area corners, film grain |
-| `CaptionPreview` | `previews/CaptionPreview.tsx` | Plays the sample line with any style × animation × colour × size × position × words-per-line |
-| `MotionPreview` | `previews/MotionPreview.tsx` | 12 looping motion examples; recolours from the palette via CSS variables |
+| `Button` / `ButtonLink` | `ui/Button.tsx` | `primary` (forest), `ink`, `outline`, `ghost`, `light` and `glass` (on footage) |
+| `ChoiceGroup` / `MultiChoiceGroup` | `ui/Choice.tsx` | Native radios/checkboxes in labels; selected = forest border + lift |
+| `Monitor` | `previews/Monitor.tsx` | Viewer frame on licensed footage, safe-area marks, optional label |
+| `CaptionPreview` | `previews/CaptionPreview.tsx` | 15 styles × 15 animations; own clock or synced to a video (`timeline` + `time`) |
+| `MotionPreview` | `previews/MotionPreview.tsx` | 12 motion elements on real footage; palette-driven |
+| `TemplatePreview` / `TemplatePicker` / `TemplateLibrary` | `templates/` | Footage samples or live scenes; poster until played |
+| `PodcastComposition` / `CaptionMotionDemo` | `demo/` | One timeline drives overlays, captions and the edit plan |
+| `CreditPricing`, `PlanComparison`, `CreditCalculator`, `AddOns` | `pricing/CreditPricing.tsx` | Approved values only |
 
-## 7. Motion principles
+## 6. Motion principles
 
-- Easing: `--ease-out-expo` for entrances, `--ease-snap` (small overshoot) for "pop" moments.
-- Durations: UI 200–320ms, reveals 800ms, preview loops 3.6s.
-- Previews are pure CSS keyframes (cheap to run dozens at once) and pause off-screen
-  (`useInViewport` + `content-visibility: auto` on long sections).
-- The hero playhead animates `transform` only (no layout per frame).
-- **Reduced motion:** all CSS animations are removed and every preview is authored so its un-animated
-  state is the finished frame; Motion's `reducedMotion="user"` disables transforms in JS animations.
+- Easing `--ease-out-expo` for entrances, `--ease-snap` for pops. UI 200–320 ms; reveals ≤ 1.1 s, once.
+- No scroll hijacking, no autoplay audio (all video is muted). Text never moves once it has settled.
+- Video plays only on screen (`useInViewport`); grids show posters until hovered/selected.
+- **Reduced motion:** CSS animations removed globally; every preview's base state is its finished frame;
+  hero film and demo hold a still until the viewer presses play.
 
-## 8. Imagery
+## 7. Imagery
 
-No stock photography. All "footage" is code-drawn: gradient plates (`.plate-dusk`, `.plate-studio`,
-`.plate-coast`), a neutral silhouette presenter and SVG grain. When real client work is available,
-replace plates in `Monitor` with `<video>` loops (muted, `playsInline`, poster frame) — see HANDOVER.md.
-
-## 9. Responsive behaviour
-
-- Navigation collapses to a full-screen `<dialog>` menu below `md`.
-- Hero action strip stacks vertically below `sm`; hero visual moves under the copy below `lg`.
-- Style Test: preview panel sits above the controls on mobile only for steps where it helps (colour,
-  motion, palette); tile steps are previews themselves. Progress bar scrolls horizontally.
-- All touch targets ≥ 44px. No hover-only interactions.
-
-## 10. Theming
-
-`data-theme="light|dark"` on `<html>`, set before first paint by an inline script (stored preference →
-system preference). The toggle swaps icons purely with CSS, so server and client markup match.
+Real, licensed footage only (Mixkit Free License; see `src/content/stock.ts` and `/legal/credits`). No generated
+people, no drawn presenters, no drawn products. Third-party footage is labelled as stock wherever it appears;
+Era claims only the captions, graphics and edit on top.
