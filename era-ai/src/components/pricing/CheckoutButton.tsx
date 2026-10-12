@@ -34,7 +34,7 @@ export function CheckoutButton({
   buttonClassName?: string;
   /** Packs only: save the card so the same pack is bought again when credits run out. */
   autoRefill?: boolean;
-  /** Also offer "Pay with debit or credit card" (Paymob card page, or PayPal guest checkout). */
+  /** Also offer "Pay with debit or credit card" (PayPal guest checkout). */
   cardOption?: boolean;
   cardClassName?: string;
 }) {

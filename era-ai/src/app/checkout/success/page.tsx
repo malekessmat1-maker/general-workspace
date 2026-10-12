@@ -10,8 +10,7 @@ export const metadata: Metadata = { title: "Thank you", robots: { index: false }
 export default async function CheckoutSuccess({ searchParams }: PageProps<"/checkout/success">) {
   const sp = await searchParams;
   const session_id = sp.session_id;
-  if (sp.provider === "paypal" || sp.provider === "card")
-    return <PayPalResult status={String(sp.status ?? "")} productId={typeof sp.product === "string" ? sp.product : null} receiptFrom={sp.provider === "card" ? "Paymob" : "PayPal"} />;
+  if (sp.provider === "paypal") return <PayPalResult status={String(sp.status ?? "")} productId={typeof sp.product === "string" ? sp.product : null} />;
   const session = typeof session_id === "string" ? await retrieveCheckoutSession(session_id) : null;
   const product = session?.productId ? findProduct(session.productId) : null;
 
@@ -38,7 +37,7 @@ export default async function CheckoutSuccess({ searchParams }: PageProps<"/chec
   );
 }
 
-function PayPalResult({ status, productId, receiptFrom }: { status: string; productId: string | null; receiptFrom: string }) {
+function PayPalResult({ status, productId }: { status: string; productId: string | null }) {
   const product = productId ? findProduct(productId) : null;
   const paid = status === "paid";
   if (status === "failed") {
@@ -63,7 +62,7 @@ function PayPalResult({ status, productId, receiptFrom }: { status: string; prod
         <h1 className="t-h1 mt-6">{paid ? "Payment received." : "Thanks — we’re confirming your payment."}</h1>
         <p className="t-lead mt-6">
           {paid && product
-            ? `${product.name} has been added to your account.${receiptFrom === "PayPal" ? " PayPal has emailed your receipt." : ""}`
+            ? `${product.name} has been added to your account. PayPal has emailed your receipt.`
             : status === "review"
               ? `Your payment arrived but needs a quick check before it’s added. We’ll sort it out shortly — or write to ${site.contactEmail}.`
               : `If you completed the payment it will appear in your account within a few minutes. If anything looks wrong, write to ${site.contactEmail}.`}

@@ -17,8 +17,8 @@ import {
 } from "@/lib/wallets";
 
 export type SheetItem = WalletItem & { description: string };
-/** How card payments are taken: Paymob's card page (with the local-currency price, if not USD) or PayPal guest checkout. */
-export type CardOption = { provider: "paymob"; charge: string | null } | { provider: "paypal" };
+/** How card payments are taken (PayPal guest checkout today). */
+export type CardOption = { provider: "paypal" };
 export type PaidResult = {
   status: "paid" | "review" | "pending";
   product?: string;
@@ -263,7 +263,6 @@ export function PaymentSheet({
           >
             <CreditCard className="size-4" aria-hidden /> Debit or credit card
           </Button>
-          {card.provider === "paymob" && card.charge && <p className="-mt-1 text-center text-xs text-muted">Card payments are charged as {card.charge}.</p>}
         </div>
 
         <div className="mt-4 border-t border-line pt-4">
@@ -299,9 +298,7 @@ export function PaymentSheet({
           )}
         </div>
         <p className="text-xs text-muted">
-          {card.provider === "paymob"
-            ? "Card payments are processed securely by Paymob, and PayPal payments by PayPal. No PayPal account is needed to pay by card."
-            : "Payments are processed securely by PayPal. A PayPal account isn’t needed for card, Apple Pay or Google Pay."}
+          "Payments are processed securely by PayPal. Card payments are taken on PayPal’s secure card page."
         </p>
       </div>
     </div>,

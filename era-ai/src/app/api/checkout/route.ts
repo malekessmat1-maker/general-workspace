@@ -3,7 +3,6 @@ import { z } from "zod";
 import { checkoutItem } from "@/lib/checkout";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { paymentProvider } from "@/lib/payments";
-import { createPaymobCheckout, paymobConfigured } from "@/lib/paymob";
 import { createPayPalOrder } from "@/lib/paypal";
 import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
@@ -32,26 +31,6 @@ export async function POST(req: Request) {
   if (!user) return jsonError(401, "Log in or create a free account to buy credits.", { code: "auth_required" });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-
-  // Cards go to Paymob's hosted card page when it's set up: no PayPal account needed.
-  if (parsed.data.method === "card" && paymobConfigured()) {
-    try {
-      const url = await createPaymobCheckout({
-        userId: user.id,
-        email: user.email ?? "",
-        name: (user.user_metadata?.full_name as string | undefined) ?? (user.user_metadata?.name as string | undefined) ?? null,
-        productId: product.id,
-        itemName: item.name,
-        description,
-        usdCents: product.priceCents,
-        origin,
-      });
-      return NextResponse.json({ url });
-    } catch (err) {
-      console.error("[checkout] Paymob checkout failed:", (err as Error).message);
-      return jsonError(502, "We couldn't start card checkout. Please try again in a moment, or pay with PayPal.");
-    }
-  }
 
   const provider = paymentProvider();
   if (!provider) {
