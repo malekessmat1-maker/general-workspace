@@ -101,7 +101,6 @@ export const PodcastComposition = forwardRef<
     <div ref={box} className={cn("relative isolate aspect-[9/16] overflow-hidden rounded-[var(--radius-md)] bg-screen text-white [container-type:inline-size]", className)}>
       <video
         ref={video}
-        src={mediaClips.podcastEdit.src}
         poster={mediaClips.podcastEdit.poster}
         muted
         loop
@@ -109,7 +108,10 @@ export const PodcastComposition = forwardRef<
         preload="metadata"
         aria-label="Podcast clip, muted: a host talks in a studio, cut across three camera angles"
         className="absolute inset-0 -z-10 size-full object-cover"
-      />
+      >
+        <source src={mediaClips.podcastEdit.src.replace(/\.mp4$/, ".webm")} type="video/webm" />
+        <source src={mediaClips.podcastEdit.src} type="video/mp4" />
+      </video>
       <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,transparent_22%,transparent_58%,rgba(0,0,0,0.55)_100%)]" />
 
       <div aria-hidden className="pointer-events-none absolute inset-0">

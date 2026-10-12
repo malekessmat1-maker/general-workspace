@@ -45,7 +45,7 @@ export function ColorField({ label, value, onChange, className }: { label: strin
         />
         {invalid && (
           <p id={`${id}-err`} className="mt-1 text-xs text-danger">
-            Use 6 hex digits, e.g. #FF5A1F
+            Use 6 hex digits, e.g. #233D32
           </p>
         )}
       </div>

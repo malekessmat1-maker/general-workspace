@@ -41,7 +41,7 @@ export function CaptionMotionDemo() {
   const toggleType = (id: MotionTypeId) => setTypes((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
 
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-16">
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
       <div className="mx-auto w-full max-w-[380px]">
         <div className="rounded-[28px] bg-charcoal p-2.5 shadow-[0_40px_80px_-40px_rgba(23,27,24,0.6)]">
           <PodcastComposition ref={player} captions={look} types={types} onTime={setTime} onPlayingChange={setPlaying} className="rounded-[20px]" />

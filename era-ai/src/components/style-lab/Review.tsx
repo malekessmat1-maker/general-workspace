@@ -85,7 +85,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
   return (
     <>
       <div className="mb-8">
-        <h2 className="t-h3" tabIndex={-1} data-step-heading>
+        <h2 className="t-h2 outline-none" tabIndex={-1} data-step-heading>
           Your style brief
         </h2>
         <p className="mt-2 max-w-xl text-ink-2">

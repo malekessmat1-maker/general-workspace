@@ -28,7 +28,7 @@ export function TemplatePreview({ template, playing = true, ratio = "9/16", clas
   return (
     <div className={cn("relative isolate w-full overflow-hidden bg-screen", className)} style={{ aspectRatio: ratio }}>
       <VideoLayer
-        clip={{ id: template.id, src: template.src, poster: template.poster, alt: "", source: "" }}
+        clip={{ id: template.id, src: template.src, poster: template.poster, alt: "", source: "", hasWebm: true }}
         paused={!playing}
         className="absolute inset-0 size-full object-cover"
       />

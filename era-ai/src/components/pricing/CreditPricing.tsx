@@ -62,20 +62,21 @@ export function CreditPricing({ autoRefill = false, compact = false }: { autoRef
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-semibold tracking-[-0.02em]">{p.name}</h3>
-                {p.recommended && <span className="rounded-full bg-champagne px-2.5 py-1 text-[11px] font-semibold text-charcoal">Most chosen</span>}
+                {saving > 0 && <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", p.recommended ? "bg-champagne text-charcoal" : "bg-surface text-ink-2")}>Save {saving}%</span>}
               </div>
               <p className="mt-4 font-serif text-[3.25rem] leading-none tracking-[-0.02em]">
                 {formatUsd(p.priceCents)}
                 <span className={cn("ml-1.5 font-sans text-sm tracking-normal", p.recommended ? "text-on-accent/70" : "text-muted")}>{useRefill ? "per refill" : "one-time"}</span>
               </p>
               <p className={cn("mt-3 min-h-[2.75rem] text-sm leading-snug", p.recommended ? "text-on-accent/80" : "text-ink-2")}>{p.blurb}</p>
+              {p.recommended && <p className="mt-2 text-xs font-medium text-champagne">Recommended</p>}
 
               <dl className={cn("mt-5 grid gap-2.5 border-t pt-5 text-sm", p.recommended ? "border-white/15" : "border-line")}>
                 <Fact label="Credits" value={p.credits.toLocaleString("en-US")} strong accent={p.recommended} />
                 <Fact label="≈ edited minutes" value={`${Math.floor(p.credits / PER_MINUTE_POPUPS)} min`} accent={p.recommended} hint="Captions + pop-ups" />
                 <Fact label="Max export" value={resolutionLabel[p.maxResolution]} accent={p.recommended} />
                 <Fact label="API & MCP" value={api ? "Included" : "Add-on"} accent={p.recommended} />
-                <Fact label="Per 100 credits" value={`${per100(p)}${saving > 0 ? ` · −${saving}%` : ""}`} accent={p.recommended} />
+                <Fact label="Per 100" value={per100(p)} accent={p.recommended} />
               </dl>
 
               {!compact && (
@@ -157,7 +158,7 @@ export function PlanComparison() {
     { label: "Support", cells: () => "Email" },
   ];
   return (
-    <div className="-mx-4 overflow-x-auto px-4">
+    <div className="relative -mx-4 overflow-x-auto px-4">
       <table className="w-full min-w-[720px] border-collapse text-sm">
         <caption className="sr-only">What each pack includes</caption>
         <thead>
@@ -209,11 +210,11 @@ export function CreditCalculator() {
   const ids = { plan: useId(), length: useId() };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="card grid gap-6 p-6">
         <div className="grid gap-2">
           <label htmlFor={ids.plan} className="t-label text-muted">What are you making?</label>
-          <select id={ids.plan} value={planId} onChange={(e) => setPlanId(e.target.value)} className="h-12 rounded-[var(--radius-sm)] border border-line-strong bg-bg px-3">
+          <select id={ids.plan} value={planId} onChange={(e) => setPlanId(e.target.value)} className="h-12 w-full min-w-0 rounded-[var(--radius-sm)] border border-line-strong bg-bg px-3">
             {calcPlans.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </div>

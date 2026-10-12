@@ -40,6 +40,7 @@ export const mediaClips = {
     src: "/media/podcast-edit.mp4",
     poster: "/media/podcast-edit.jpg",
     alt: "Vertical podcast clip cut across three camera angles",
+    hasWebm: true,
     source: [mixkit(44028, "portrait-of-a-man-speaking-on-a-podcast"), mixkit(44036, "close-shot-of-a-man-speaking-for-a-podcast"), mixkit(44031, "face-of-a-man-talking-while-recording-a-podcast")].join(" "),
   },
   hero: {
@@ -47,6 +48,7 @@ export const mediaClips = {
     src: "/media/hero-1080.mp4",
     poster: "/media/hero-poster.jpg",
     alt: "A filmmaker frames a shot with a vintage film camera beside a lake",
+    hasWebm: true,
     source: [mixkit(49643, "young-filmaker-with-a-retro-film-camera-on-a-sunny"), mixkit(49646, "a-young-man-adjust-the-lens-of-an-old-film")].join(" "),
   },
 } as const satisfies Record<string, StockClip>;

@@ -16,7 +16,7 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "radial-gradient(90% 80% at 85% 110%, #ff5a1f 0%, rgba(255,90,31,0) 55%), linear-gradient(160deg, #1a1530 0%, #0d0d0b 100%)",
+          background: "radial-gradient(90% 80% at 85% 110%, #233d32 0%, rgba(255,90,31,0) 55%), linear-gradient(160deg, #1a1530 0%, #0d0d0b 100%)",
           color: "#f3f0e8",
           fontFamily: "sans-serif",
         }}
@@ -26,13 +26,13 @@ export default function OpengraphImage() {
             {bar(110, 10)}
             {bar(70, 46)}
             {bar(110, 82)}
-            <div style={{ position: "absolute", left: 88, top: 0, width: 8, height: 120, background: "#ff5a1f", borderRadius: 4 }} />
+            <div style={{ position: "absolute", left: 88, top: 0, width: 8, height: 120, background: "#233d32", borderRadius: 4 }} />
           </div>
           <div style={{ fontSize: 64, fontWeight: 800, letterSpacing: -3 }}>era</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 112, fontWeight: 800, letterSpacing: -5, lineHeight: 0.95 }}>Footage in.</div>
-          <div style={{ fontSize: 112, fontWeight: 800, letterSpacing: -5, lineHeight: 0.95, color: "#ff5a1f" }}>Motion out.</div>
+          <div style={{ fontSize: 112, fontWeight: 800, letterSpacing: -5, lineHeight: 0.95, color: "#233d32" }}>Motion out.</div>
           <div style={{ marginTop: 28, fontSize: 30, opacity: 0.75 }}>Captions, motion graphics and editing — built from your style brief.</div>
         </div>
       </div>

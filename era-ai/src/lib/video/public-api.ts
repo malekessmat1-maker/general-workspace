@@ -13,7 +13,7 @@ import { supabaseJobStore } from "./supabase-store";
  * public snake_case shape. Every call is for one authenticated user.
  */
 
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colours must be 6-digit hex, e.g. #FF5A1F");
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colours must be 6-digit hex, e.g. #233D32");
 
 export const createVideoInput = z.object({
   prompt: z.string().trim().min(3).max(4000),

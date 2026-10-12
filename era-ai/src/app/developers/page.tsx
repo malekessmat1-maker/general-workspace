@@ -113,7 +113,7 @@ export default async function DevelopersPage() {
           <Guide title="Create a video">
             <CopyField
               block
-              value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", type: "motion", aspect_ratio: "9:16", duration_seconds: 30, colors: { primary: "#FF5A1F" } })}'`}
+              value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", type: "motion", aspect_ratio: "9:16", duration_seconds: 30, colors: { primary: "#233D32" } })}'`}
             />
             <p className="mt-3 text-sm text-muted">
               Optional: <code className="font-mono">look_id</code>, <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"},{" "}

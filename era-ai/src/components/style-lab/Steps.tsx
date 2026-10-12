@@ -33,7 +33,7 @@ const tileGrid = "grid-cols-2 md:grid-cols-3";
 function StepIntro({ title, body }: { title: string; body: string }) {
   return (
     <div className="mb-8">
-      <h2 className="t-h2" tabIndex={-1} data-step-heading>
+      <h2 className="t-h2 outline-none" tabIndex={-1} data-step-heading>
         {title}
       </h2>
       <p className="mt-3 max-w-xl text-ink-2">{body}</p>

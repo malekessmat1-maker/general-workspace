@@ -9,10 +9,10 @@ export function SiteFooter() {
         <div className="md:col-span-5">
           <Logo />
           <p className="mt-5 max-w-sm text-[0.9375rem] leading-relaxed text-muted">
-            Motion graphics and editing for creators, brands and teams. Choose a style, upload your footage, and we build the
-            motion around it.
+            Video editing, captions and motion graphics for creators, brands and teams. Choose a style, bring your footage or an
+            idea, and we build the motion around it.
           </p>
-          <a href={`mailto:${site.contactEmail}`} className="mt-6 inline-block font-mono text-sm text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">
+          <a href={`mailto:${site.contactEmail}`} className="mt-6 inline-block font-mono text-sm text-ink underline decoration-line-strong underline-offset-4 hover:decoration-highlight-ink">
             {site.contactEmail}
           </a>
         </div>
@@ -23,7 +23,7 @@ export function SiteFooter() {
               <ul className="mt-4 space-y-1">
                 {links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="inline-block py-1.5 text-[0.9375rem] text-ink-2 transition-colors hover:text-accent-ink">
+                    <Link href={l.href} className="inline-block py-1.5 text-[0.9375rem] text-ink-2 transition-colors hover:text-ink">
                       {l.label}
                     </Link>
                   </li>
@@ -35,7 +35,7 @@ export function SiteFooter() {
       </div>
       <div className="container-era flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} Era AI. All rights reserved.</p>
-        <p className="font-mono text-xs">Prices in USD · One-time packs or auto-refill</p>
+        <p className="font-mono text-xs">Prices in USD · One-time credit packs</p>
       </div>
     </footer>
   );

@@ -21,9 +21,9 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   return (
     <>
       <section className="relative overflow-hidden border-b border-line">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-[28rem] bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-[28rem] bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_oklab,var(--champagne)_30%,transparent),transparent)]" />
         <div className="container-era relative flex flex-col items-center pb-16 pt-14 md:pt-20">
-          <p className="t-label text-accent-ink">03 — Create</p>
+          <p className="t-label text-highlight-ink">Create</p>
           <h1 className="t-h1 mt-5 max-w-3xl text-center">What are we making?</h1>
           <p className="t-lead mt-5 max-w-xl text-center">
             {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
@@ -41,11 +41,11 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Need more? Packs start at $20.`} link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 
-      <section aria-labelledby="looks-strip" className="bg-[#161618] py-14 text-white">
+      <section aria-labelledby="looks-strip" className="bg-charcoal py-14 text-ivory">
         <div className="container-era">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="looks-strip" className="t-h3">Need inspiration? Start from a look.</h2>
-            <Link href="/#looks" className="text-sm text-white/70 underline underline-offset-4 hover:text-white">All looks</Link>
+            <p className="text-sm text-ivory/65">All {looks.length} looks are in the <span className="text-ivory">Any look</span> menu above. Prefer a full composition? <Link href="/templates" className="text-ivory underline underline-offset-4">Browse templates</Link></p>
           </div>
           <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {looks.slice(0, 8).map((l) => (

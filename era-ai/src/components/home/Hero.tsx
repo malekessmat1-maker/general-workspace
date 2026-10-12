@@ -40,7 +40,9 @@ export function Hero() {
         aria-hidden
         className="absolute inset-0 -z-20 size-full object-cover object-[70%_50%] md:object-center"
       >
+        <source src="/media/hero-720.webm" type="video/webm" media="(max-width: 767px)" />
         <source src="/media/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" />
+        <source src="/media/hero-1080.webm" type="video/webm" />
         <source src={mediaClips.hero.src} type="video/mp4" />
       </video>
       {/* Scrim: charcoal from the left for the copy, and from the bottom for the controls. */}

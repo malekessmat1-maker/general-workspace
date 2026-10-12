@@ -16,7 +16,7 @@ function a(name: string, delay = 0, ease = "var(--ease-out-expo)"): CSSPropertie
 }
 
 /** Real sample edit used where a technique needs a matte we can't fake honestly (text behind subject). */
-const walkSample: StockClip = { id: "walk", src: "/samples/walk.mp4", poster: "/samples/walk.jpg", alt: "", source: "" };
+const walkSample: StockClip = { id: "walk", src: "/samples/walk.mp4", poster: "/samples/walk.jpg", alt: "", source: "", hasWebm: true };
 
 /** Which footage sits behind each element; `null` = full-motion stage (no footage). */
 const footageFor: Record<MotionElementId, StockClip | null> = {

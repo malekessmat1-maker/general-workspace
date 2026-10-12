@@ -138,6 +138,10 @@
   p {
     text-wrap: pretty;
   }
+  /* Fieldsets default to min-content width, which lets a scrolling row inside widen the page. */
+  fieldset {
+    min-inline-size: 0;
+  }
 }
 
 @layer components {

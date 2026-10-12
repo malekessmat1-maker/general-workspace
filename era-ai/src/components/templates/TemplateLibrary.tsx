@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Film, Sparkles } from "lucide-react";
 import { type MotionTypeId, motionTypes } from "@/content/motion";
 import { type TemplateCategoryId, getTemplateCategory, templateCategories, templates } from "@/content/templates";
@@ -23,6 +23,12 @@ export function TemplateLibrary() {
   const rawType = params.get("type");
   const type: MotionTypeId | "all" = motionTypes.some((t) => t.id === rawType) ? (rawType as MotionTypeId) : "all";
   const [hovered, setHovered] = useState<string | null>(null);
+  const fields = useRef<HTMLUListElement>(null);
+
+  // On narrow screens the field list scrolls sideways; keep the active field visible.
+  useEffect(() => {
+    fields.current?.querySelector<HTMLElement>("[aria-current='true']")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [category]);
 
   const set = (key: "category" | "type", value: string) => {
     const next = new URLSearchParams(params);
@@ -36,11 +42,11 @@ export function TemplateLibrary() {
   const counts = new Map(templateCategories.map((c) => [c.id, byType.filter((t) => t.category === c.id).length]));
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[15rem_1fr]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <nav aria-label="Template fields">
           <p className="t-label mb-3 text-muted">Field</p>
-          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
+          <ul ref={fields} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
             {[{ id: "all" as const, name: "All fields", count: byType.length }, ...templateCategories.map((c) => ({ ...c, count: counts.get(c.id) ?? 0 }))].map((c) => (
               <li key={c.id} className="shrink-0">
                 <button

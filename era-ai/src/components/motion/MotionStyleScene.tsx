@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { SceneKind, SceneSpec } from "@/content/templates";
 import { cn } from "@/lib/cn";
+import { VideoLayer } from "@/components/previews/VideoLayer";
+import { mediaClips, type StockClip } from "@/content/stock";
 import { Grain, a, display, label, loop } from "./sceneKit";
-import { Abstract, Character, Collage, GeoGrid, KineticStack, MapRoute, PhoneUI, Product, Splash, TitleCard } from "./variantScenes";
+import { Abstract, Collage, GeoGrid, KineticStack, MapRoute, PhoneUI, TitleCard } from "./variantScenes";
 
 /**
  * Live, code-drawn preview of one Motion-library style. Every scene is pure
@@ -17,12 +19,17 @@ export function MotionStyleScene({ scene, ratio = "4/5", className, still }: { s
       className={cn("relative isolate w-full overflow-hidden [container-type:size]", still && "anim-freeze", className)}
       style={{ aspectRatio: ratio, background: bg, color: fg, ["--fg" as string]: fg, ["--ac" as string]: ac, ["--ac2" as string]: ac2, ["--bg" as string]: bg }}
     >
-      {renderers[scene.kind](scene.t ?? [], scene.c, scene.v)}
+      {renderers[scene.kind](scene.t ?? [], scene.c, scene.v, still)}
     </div>
   );
 }
 
-type R = (t: readonly string[], c: SceneSpec["c"], v?: string) => ReactNode;
+type R = (t: readonly string[], c: SceneSpec["c"], v?: string, still?: boolean) => ReactNode;
+
+/** Real footage behind scenes that sit on a shot (lower third, hook, grade reveal). */
+const Footage = ({ clip = mediaClips.captionTest, still, className }: { clip?: StockClip; still?: boolean; className?: string }) => (
+  <VideoLayer clip={clip} paused={still} className={cn("absolute inset-0 size-full object-cover", className)} />
+);
 
 const renderers: Record<SceneKind, R> = {
   "kinetic-swap": (t) => {
@@ -87,13 +94,11 @@ const renderers: Record<SceneKind, R> = {
     </div>
   ),
   "phone-ui": (t, c, v) => <PhoneUI t={t} c={c} v={v} />,
-  "product-spin": (t, c, v) => <Product t={t} c={c} v={v} />,
   "map-route": (t, c, v) => <MapRoute t={t} c={c} v={v} />,
-  "lower-third": (t) => (
+  "lower-third": (t, _c, _v, still) => (
     <div className="absolute inset-0">
-      <div className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 38%, color-mix(in srgb, var(--fg) 16%, transparent), transparent 70%), linear-gradient(180deg, transparent 50%, rgba(0,0,0,.45))" }} />
-      <span className="absolute left-1/2 top-[22%] h-[44%] w-[40%] -translate-x-1/2 rounded-t-full bg-[var(--ac2)] opacity-80" />
-      <span className="absolute left-1/2 top-[12%] size-[22cqw] -translate-x-1/2 rounded-full bg-[var(--ac2)] opacity-90" />
+      <Footage still={still} />
+      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 50%, rgba(0,0,0,.5))" }} />
       <div className="absolute bottom-[12%] left-[7%] flex overflow-hidden" style={a("ms-in-left", "6s", 0, "cubic-bezier(.7,0,.2,1)")}>
         <span className="w-[1.6cqw] bg-[var(--ac)]" />
         <div className="bg-[var(--fg)] px-[3.5cqw] py-[2.2cqw] text-[var(--bg)]">
@@ -176,13 +181,12 @@ const renderers: Record<SceneKind, R> = {
     </div>
   ),
   collage: (t, c, v) => <Collage t={t} c={c} v={v} />,
-  character: (t, c, v) => <Character t={t} c={c} v={v} />,
   "blob-3d": (t, c, v) => <Abstract t={t} c={c} v={v} />,
   "title-card": (t, c, v) => <TitleCard t={t} c={c} v={v} />,
-  "caption-hook": (t) => (
+  "caption-hook": (t, _c, _v, still) => (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="absolute inset-0" style={{ background: "radial-gradient(60% 45% at 50% 35%, color-mix(in srgb, var(--fg) 18%, transparent), transparent 70%), linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6))" }} />
-      <span className="absolute left-1/2 top-[20%] h-[48%] w-[48%] -translate-x-1/2 rounded-t-full bg-[color-mix(in_srgb,var(--fg)_14%,transparent)]" />
+      <Footage clip={mediaClips.presenterClose} still={still} />
+      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 45%, rgba(0,0,0,.65))" }} />
       <span className="absolute inset-x-[5%] top-[4%] h-[1cqw] overflow-hidden rounded-full bg-white/25"><span className="block h-full origin-left bg-[var(--ac)]" style={a("ms-grow-x", "6s", 0, "linear")} /></span>
       <div className="absolute inset-x-[6%] bottom-[16%] text-center font-display text-[11cqw] font-extrabold uppercase leading-[1.05]">
         <span className="inline-block" style={a("ms-pop", "5s", 0)}>{t[0] ?? "Wait for"}</span>{" "}
@@ -191,11 +195,14 @@ const renderers: Record<SceneKind, R> = {
       <span className="absolute right-[8%] top-[14%] flex size-[16cqw] rotate-12 items-center justify-center rounded-full bg-[var(--ac2)] font-display text-[9cqw] font-extrabold text-white" style={a("ms-pop", "5s", 0.8)}>!</span>
     </div>
   ),
-  "before-after": (t) => (
+  "before-after": (t, _c, _v, still) => (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="absolute inset-0 grayscale" style={{ background: "linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, #888), color-mix(in srgb, var(--bg) 50%, #444))" }} />
-      <div className="absolute inset-0" style={{ background: "linear-gradient(160deg, var(--ac), var(--ac2))", ...a("ms-reveal", "6s", 0, "cubic-bezier(.7,0,.3,1)") }} />
-      <span className="absolute left-1/2 top-[18%] h-[56%] w-[44%] -translate-x-1/2 rounded-t-full bg-black/35" />
+      {/* Before: the flat, ungraded shot. After: the graded shot, revealed by the wipe. */}
+      <Footage still={still} className="brightness-110 contrast-75 grayscale-[0.7]" />
+      <div className="absolute inset-0" style={a("ms-reveal", "6s", 0, "cubic-bezier(.7,0,.3,1)")}>
+        <Footage still={still} className="saturate-125" />
+      </div>
+      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 55%, rgba(0,0,0,.55))" }} />
       <span className={cn(label, "absolute left-[6%] top-[6%] rounded-full bg-black/50 px-[2.5cqw] py-[1cqw] text-white")}>Before</span>
       <span className={cn(label, "absolute right-[6%] top-[6%] rounded-full bg-white px-[2.5cqw] py-[1cqw] text-black")}>After</span>
       <div className="absolute inset-x-[6%] bottom-[12%] text-center font-display text-[10cqw] font-extrabold leading-none text-white [text-shadow:0_0.6cqw_0_rgba(0,0,0,.4)]">
@@ -216,22 +223,6 @@ const renderers: Record<SceneKind, R> = {
         ))}
       </div>
       <span className="font-display text-[7cqw] font-bold">{t[0] ?? "The Show"}</span>
-    </div>
-  ),
-  building: (t) => (
-    <div className="absolute inset-0 overflow-hidden">
-      <span className="absolute right-[12%] top-[12%] size-[22cqw] rounded-full bg-[var(--ac)] opacity-80" />
-      <svg viewBox="0 0 100 125" className="absolute inset-0 size-full" fill="none" stroke="var(--fg)" strokeWidth=".8">
-        <path d="M30 118 V36 H62 V118" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s")} />
-        <path d="M62 118 V60 H82 V118" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s", 0.3)} />
-        {Array.from({ length: 9 }, (_, i) => <line key={i} x1="34" x2="58" y1={44 + i * 8} y2={44 + i * 8} strokeOpacity=".5" />)}
-        <rect x="34" y="68" width="24" height="7" fill="var(--ac)" fillOpacity=".55" stroke="none" style={loop("ms-blink-row", "3s", "ease-in-out")} />
-        <line x1="6" x2="94" y1="118" y2="118" strokeWidth="1.2" />
-      </svg>
-      <div className="absolute bottom-[20%] left-[6%] rounded-[1.5cqw] bg-[var(--fg)] px-[3cqw] py-[2cqw] text-[var(--bg)]" style={a("ms-in-up", "6s", 1)}>
-        <p className="font-display text-[6cqw] font-bold leading-none">{t[0] ?? "The Residence"}</p>
-        <p className="mt-[1cqw] text-[3.4cqw] text-[var(--ac)]">{t[1] ?? "now selling"}</p>
-      </div>
     </div>
   ),
   money: (t) => (
@@ -294,19 +285,6 @@ const renderers: Record<SceneKind, R> = {
       <span className="absolute bottom-[10%] left-[20%] size-[12cqw] rounded-full border-[0.6cqw] border-[var(--fg)] bg-[var(--ac2)]" style={loop("ms-bounce", "1.2s", "cubic-bezier(.5,0,.5,1)")} />
     </div>
   ),
-  whiteboard: (t) => (
-    <div className="absolute inset-0">
-      <svg viewBox="0 0 100 125" className="absolute inset-0 size-full" fill="none" stroke="var(--fg)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M50 18 C36 18 30 30 33 40 C35 47 42 50 42 58 H58 C58 50 65 47 67 40 C70 30 64 18 50 18Z" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s")} />
-        <path d="M43 63 H57 M45 68 H55" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s", 0.5)} />
-        <path d="M50 6 V11 M28 14 l4 4 M72 14 l-4 4 M20 34 h5 M80 34 h-5" stroke="var(--ac)" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s", 0.9)} />
-        <path d="M18 92 C30 84 40 98 52 90 S74 84 84 92" stroke="var(--ac)" strokeWidth="1.8" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s", 1.2)} />
-        <path d="M78 86 l6 6 -7 3" stroke="var(--ac)" strokeWidth="1.8" pathLength={100} strokeDasharray="100" style={a("ms-draw", "6s", 1.6)} />
-      </svg>
-      <span className="absolute inset-x-0 bottom-[10%] text-center font-serif text-[8cqw] italic" style={a("ms-in-up", "6s", 1.8)}>{t[0] ?? "big idea"}</span>
-      <span className="absolute left-[8%] top-[60%] h-[12%] w-[14%] rounded-[1cqw] bg-[var(--ac2)] opacity-80 rotate-[-6deg]" />
-    </div>
-  ),
   steps: (t) => (
     <div className="absolute inset-0 flex flex-col justify-center gap-[5cqh] px-[10%]">
       <span className="absolute bottom-[22%] left-[calc(10%+5cqw)] top-[22%] w-[0.6cqw] origin-top bg-[var(--ac2)]" style={a("ms-grow-y", "6s", 0, "linear")} />
@@ -318,5 +296,4 @@ const renderers: Record<SceneKind, R> = {
       ))}
     </div>
   ),
-  splash: (t, c, v) => <Splash t={t} c={c} v={v} />,
 };

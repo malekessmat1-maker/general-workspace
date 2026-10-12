@@ -1,5 +1,5 @@
 import type { MotionTypeId } from "@/content/motion";
-import { legacyMotionStyleIds } from "@/content/legacyTemplateIds";
+import { legacyMotionStyleIds } from "./legacyTemplateIds.ts";
 
 /**
  * Era's template library. A template is a complete starting composition for an
@@ -18,10 +18,10 @@ import { legacyMotionStyleIds } from "@/content/legacyTemplateIds";
 
 export type SceneKind =
   | "kinetic-swap" | "kinetic-stack" | "marquee" | "bar-chart" | "line-chart" | "donut"
-  | "phone-ui" | "product-spin" | "map-route" | "lower-third" | "logo-sting" | "shape-wipe"
+  | "phone-ui" | "map-route" | "lower-third" | "logo-sting" | "shape-wipe"
   | "geo-grid" | "countdown" | "sale-burst" | "versus" | "breaking" | "collage"
-  | "character" | "blob-3d" | "title-card" | "caption-hook" | "before-after" | "waveform"
-  | "building" | "money" | "lyric" | "ui-cursor" | "scoreboard" | "whiteboard" | "steps" | "splash";
+  | "blob-3d" | "title-card" | "caption-hook" | "before-after" | "waveform"
+  | "money" | "lyric" | "ui-cursor" | "scoreboard" | "steps";
 
 /** bg, ink, accent, second accent. */
 export type SceneColors = readonly [string, string, string, string];
