@@ -61,10 +61,14 @@ export const captionScenes: Record<CaptionStyleId, CaptionScene> = {
 };
 
 /**
- * One controlled shot for comparing caption looks and animations side by side: the same dark,
- * low-detail street so only the typography and motion change between options.
+ * One controlled shot for comparing caption looks and animations side by side: a creator talking
+ * to camera under cinematic blue studio light (Mixkit 41290, credited on /legal/credits) — the
+ * kind of shot captions actually sit on — so only the typography and motion change between options.
  */
-export const comparisonScene: CaptionScene = { clip: stockClips.nightStreet, shade: 0.15 };
+export const comparisonScene: CaptionScene = {
+  clip: { id: "creator-studio", src: "/stock/captions/creator-studio.mp4", poster: "/stock/captions/creator-studio.webp", alt: "A creator talking to camera under blue studio light", source: "https://mixkit.co/free-stock-video/face-of-a-vlogger-speaking-to-the-camera-41290/" },
+  shade: 0.08,
+};
 
 /** Seven distinct scenes (kept for other previews). */
 export const animationScenes: readonly CaptionScene[] = [
