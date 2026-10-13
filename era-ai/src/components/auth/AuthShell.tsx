@@ -12,7 +12,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <Suspense>{children}</Suspense>
       </div>
       <div className="hidden lg:block">
-        <div className="rounded-[var(--radius-md)] bg-[#151E30] p-4">
+        <div className="rounded-[var(--radius-md)] bg-[#161618] p-4">
           <LookScene id={look.id} className="rounded-[var(--radius-sm)]" />
           <div className="mt-4 flex items-center justify-between">
             <LookPill look={look} />

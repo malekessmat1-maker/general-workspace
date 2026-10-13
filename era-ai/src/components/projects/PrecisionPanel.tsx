@@ -164,7 +164,7 @@ export function PrecisionPanel({
     <aside
       aria-label="Precision editing"
       className={cn(
-        "fixed z-[70] flex flex-col overflow-hidden border-white/10 bg-[#0F172A]/[0.97] text-white shadow-[0_0_80px_rgba(0,0,0,0.6)] supports-[backdrop-filter]:backdrop-blur-xl",
+        "fixed z-[70] flex flex-col overflow-hidden border-white/10 bg-[#0B0C10]/[0.97] text-white shadow-[0_0_80px_rgba(0,0,0,0.6)] supports-[backdrop-filter]:backdrop-blur-xl",
         full ? "inset-0" : "inset-x-0 bottom-0 h-[72dvh] rounded-t-[22px] border-t md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[var(--pw)] md:rounded-none md:border-l md:border-t-0",
       )}
       style={{ ["--pw" as string]: `${width}px` }}
@@ -175,12 +175,12 @@ export function PrecisionPanel({
           aria-orientation="vertical"
           aria-label="Resize panel"
           onPointerDown={startResize}
-          className="absolute inset-y-0 left-0 z-10 hidden w-1.5 cursor-ew-resize touch-none bg-transparent transition-colors hover:bg-[#2563EB]/60 md:block"
+          className="absolute inset-y-0 left-0 z-10 hidden w-1.5 cursor-ew-resize touch-none bg-transparent transition-colors hover:bg-[#3B6CFF]/60 md:block"
         />
       )}
       <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-full bg-[#2563EB]/20 text-[#60A5FA]"><Crosshair className="size-4" aria-hidden /></span>
+          <span className="flex size-8 items-center justify-center rounded-full bg-[#3B6CFF]/20 text-[#9DB8FF]"><Crosshair className="size-4" aria-hidden /></span>
           <div>
             <h2 className="text-sm font-semibold">Precision editing</h2>
             <p className="text-[11px] text-white/50">Change one moment. Lock everything else.</p>
@@ -204,15 +204,15 @@ export function PrecisionPanel({
             <div key={m.id} className="max-w-[92%] text-sm text-white/80">
               <p className="rounded-2xl rounded-bl-md bg-white/[0.06] px-3.5 py-2.5">{m.text}</p>
               {m.id === 0 && (
-                <button type="button" onClick={() => { setDraft(EXAMPLE); inputRef.current?.focus(); }} className="mt-2 rounded-full border border-white/15 px-3 py-1.5 text-left text-xs text-white/70 hover:border-[#60A5FA] hover:text-white">
+                <button type="button" onClick={() => { setDraft(EXAMPLE); inputRef.current?.focus(); }} className="mt-2 rounded-full border border-white/15 px-3 py-1.5 text-left text-xs text-white/70 hover:border-[#9DB8FF] hover:text-white">
                   Try: “{EXAMPLE}”
                 </button>
               )}
               {m.id !== 0 && pending && m.id === msgs[msgs.length - 1].id && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => pin(pointScope(now, total, "playhead"))} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-[#60A5FA]">Pin to playhead · {stamp(now)}</button>
+                  <button type="button" onClick={() => pin(pointScope(now, total, "playhead"))} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-[#9DB8FF]">Pin to playhead · {stamp(now)}</button>
                   {selection && (
-                    <button type="button" onClick={() => pin(clampScope({ ...selection, from: "selection" }, total))} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-[#60A5FA]">
+                    <button type="button" onClick={() => pin(clampScope({ ...selection, from: "selection" }, total))} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-[#9DB8FF]">
                       Selected clip · {stamp(selection.start)}–{stamp(selection.end)}
                     </button>
                   )}
@@ -237,7 +237,7 @@ export function PrecisionPanel({
       </div>
 
       <form onSubmit={send} className={cn("border-t border-white/10 p-3", full && "mx-auto w-full max-w-3xl")}>
-        <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-2 focus-within:border-[#60A5FA]">
+        <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-2 focus-within:border-[#9DB8FF]">
           <label htmlFor="precision-input" className="sr-only">Describe the change</label>
           <textarea
             id="precision-input"
@@ -255,7 +255,7 @@ export function PrecisionPanel({
             placeholder="e.g. At 00:34, swap the chart for a cleaner bar graph"
             className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-white outline-none placeholder:text-white/35"
           />
-          <button type="submit" disabled={draft.trim().length < 3} aria-label="Send" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white disabled:opacity-30">
+          <button type="submit" disabled={draft.trim().length < 3} aria-label="Send" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3B6CFF] text-white disabled:opacity-30">
             <ArrowUp className="size-4" aria-hidden />
           </button>
         </div>
@@ -292,14 +292,14 @@ function PlanCard({
   const disabled = !target || busy || sent || (target.kind === "revise" && target.disabled);
 
   return (
-    <div className="max-w-full rounded-2xl border border-[#2563EB]/40 bg-[#2563EB]/[0.08] p-3.5 text-sm">
+    <div className="max-w-full rounded-2xl border border-[#3B6CFF]/40 bg-[#3B6CFF]/[0.08] p-3.5 text-sm">
       <p className="text-white/85">
         I’ll change only <strong className="font-semibold text-white">{stamp(scope.start)}–{stamp(scope.end)}</strong> and lock everything else.
       </p>
       {/* The whole video, with the one section that changes. */}
       <div className="relative mt-3 h-7 overflow-hidden rounded-md bg-white/[0.06]" aria-hidden>
         <div className="absolute inset-y-0 left-0 flex items-center pl-1.5 text-white/35" style={{ width: `${left}%` }}>{left > 12 && <Lock className="size-3" />}</div>
-        <div className="absolute inset-y-0 rounded-[4px] bg-[#2563EB] shadow-[0_0_16px_rgba(37,99,235,0.6)]" style={{ left: `${left}%`, width: `${Math.max(width, 1.2)}%` }} />
+        <div className="absolute inset-y-0 rounded-[4px] bg-[#3B6CFF] shadow-[0_0_16px_rgba(59,108,255,0.6)]" style={{ left: `${left}%`, width: `${Math.max(width, 1.2)}%` }} />
         <div className="absolute inset-y-0 right-0 flex items-center justify-end pr-1.5 text-white/35" style={{ width: `${100 - left - width}%` }}>{100 - left - width > 12 && <Lock className="size-3" />}</div>
       </div>
       <div className="mt-1 flex justify-between font-mono text-[10px] text-white/40"><span>00:00</span><span>{stamp(total)}</span></div>
@@ -321,7 +321,7 @@ function PlanCard({
       <p className="mt-3 text-xs text-white/55">“{plan.request}”</p>
 
       {sent ? (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-[#60A5FA]"><Check className="size-3.5" aria-hidden /> {plan.note}</p>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-[#9DB8FF]"><Check className="size-3.5" aria-hidden /> {plan.note}</p>
       ) : (
         <>
           <button

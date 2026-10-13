@@ -22,7 +22,7 @@ type TypeKey = "t1" | "t2" | "t3";
 const typeInfo: Record<TypeKey, { code: string; name: string; dot: string }> = {
   t1: { code: "Type 1", name: "Pop-ups", dot: "bg-[#FFB020]" },
   t2: { code: "Type 2", name: "Full motion", dot: "bg-[#FF5A1F]" },
-  t3: { code: "Type 3", name: "Hybrid", dot: "bg-[#3B82F6]" },
+  t3: { code: "Type 3", name: "Hybrid", dot: "bg-[#5B8CFF]" },
 };
 
 const steps: readonly { at: number; tag: string; name: string; kind: string; type: TypeKey | null }[] = [
@@ -178,7 +178,7 @@ function Overlays({ t }: { t: number }) {
 
       {/* Full motion A: circle wipe → kinetic type */}
       {within(t, 5.333, 6.833) && (
-        <div className="absolute inset-0 bg-[#0B1120]" style={{ clipPath: `circle(${ease(t, 5.333, 5.6) * 120}% at 50% 50%)` }}>
+        <div className="absolute inset-0 bg-[#0B0B0C]" style={{ clipPath: `circle(${ease(t, 5.333, 5.6) * 120}% at 50% 50%)` }}>
           <div className="absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_45%,rgba(255,90,31,0.35),transparent)]" />
           <div className="absolute inset-x-[7%] top-[22%] text-white">
             <p className="font-display text-[48cqw] font-extrabold leading-[0.8] tracking-[-0.06em] text-[#FF5A1F]" style={{ transform: `translateY(${(1 - ease(t, 5.45, 5.75)) * 30}%)`, opacity: ease(t, 5.45, 5.6) }}>
@@ -210,7 +210,7 @@ function Overlays({ t }: { t: number }) {
 
       {/* Full motion B: diagonal wipe → data viz */}
       {within(t, 8.633, 10.033) && (
-        <div className="absolute inset-0 bg-[#0B1120] text-white" style={{ clipPath: `polygon(0 0, ${ease(t, 8.633, 8.9) * 220}% 0, ${ease(t, 8.633, 8.9) * 220 - 100}% 100%, 0 100%)` }}>
+        <div className="absolute inset-0 bg-[#0B0B0C] text-white" style={{ clipPath: `polygon(0 0, ${ease(t, 8.633, 8.9) * 220}% 0, ${ease(t, 8.633, 8.9) * 220 - 100}% 100%, 0 100%)` }}>
           <p className="absolute left-[8%] top-[13%] font-mono text-[3.4cqw] uppercase tracking-[0.25em] text-white/60">Tries to land it</p>
           <p className="absolute left-[8%] top-[17%] font-display text-[24cqw] font-extrabold leading-none tracking-[-0.05em] tabular-nums">
             {Math.round(1000 * ease(t, 8.85, 9.75)).toLocaleString("en-US")}
@@ -266,7 +266,7 @@ function Overlays({ t }: { t: number }) {
 
       {/* Full motion C: logo reveal */}
       {t >= 14.7 && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B1120] text-white" style={{ clipPath: `circle(${ease(t, 14.7, 14.95) * 120}% at 50% 55%)` }}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0B0C] text-white" style={{ clipPath: `circle(${ease(t, 14.7, 14.95) * 120}% at 50% 55%)` }}>
           <svg viewBox="0 0 80 80" className="size-[28cqw]">
             <rect x="6" y="6" width="68" height="68" rx="20" fill="none" stroke="#FF5A1F" strokeWidth="5" strokeDasharray="260" strokeDashoffset={260 * (1 - ease(t, 14.95, 15.5))} />
             <path d="M24 46 Q40 58 56 46 M28 30 h24" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" strokeDasharray="60" strokeDashoffset={60 * (1 - ease(t, 15.2, 15.6))} />
@@ -340,7 +340,7 @@ export function EditPlan() {
   };
 
   return (
-    <section ref={section} aria-labelledby="edit-plan-title" className="stage-dark defer-render section-y border-t border-white/[0.06] bg-[#0B1120] text-ink">
+    <section ref={section} aria-labelledby="edit-plan-title" className="stage-dark defer-render section-y border-t border-white/[0.06] bg-[#0b0b0c] text-ink">
       <div className="container-era">
         <SectionHeader
           id="edit-plan-title"

@@ -65,14 +65,14 @@ export function DnaBoot({ onReveal, onDone }: { onReveal?: () => void; onDone?: 
     >
       {/* Star dust and the blue horizon, like the Era for Creators stage. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(1px_1px_at_12%_18%,#fff9,transparent),radial-gradient(1px_1px_at_78%_12%,#fff8,transparent),radial-gradient(1px_1px_at_34%_72%,#fff7,transparent),radial-gradient(1px_1px_at_88%_64%,#fff9,transparent),radial-gradient(1px_1px_at_58%_30%,#fff6,transparent),radial-gradient(1px_1px_at_22%_48%,#fff5,transparent)]" style={{ animation: "cr-twinkle 3.2s ease-in-out infinite" }} />
-      <div aria-hidden className="pointer-events-none absolute inset-x-[-25%] bottom-[-62%] h-[95%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(37,99,235,0.5),rgba(37,99,235,0.1)_62%,transparent)] blur-2xl" style={{ animation: "cr-fade 1.2s ease both" }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-[-25%] bottom-[-62%] h-[95%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(59,108,255,0.5),rgba(59,108,255,0.1)_62%,transparent)] blur-2xl" style={{ animation: "cr-fade 1.2s ease both" }} />
 
       <div className="relative flex flex-col items-center" style={{ animation: "cr-fade 500ms ease both" }}>
         <DnaHelix rows={14} pitch={20} radius={84} bar={8.5} speed={1.6} label="Era DNA loading" />
         <div className="mt-8 flex items-center gap-2.5" style={{ animation: "cr-rise 800ms cubic-bezier(0.16,1,0.3,1) 250ms both" }}>
           <LogoMark className="size-6 text-white" />
           <span className="font-display text-2xl font-semibold tracking-[-0.03em]">
-            Era <span className="text-[#60A5FA]">DNA</span>
+            Era <span className="text-[#8FB0FF]">DNA</span>
           </span>
         </div>
         <p className="mt-3 h-5 font-mono text-xs tracking-wide text-white/55" key={step} style={{ animation: "cr-fade 300ms ease both" }}>
@@ -80,7 +80,7 @@ export function DnaBoot({ onReveal, onDone }: { onReveal?: () => void; onDone?: 
           {step < STEPS.length - 1 ? "…" : ""}
         </p>
         <div className="mt-5 h-[3px] w-56 overflow-hidden rounded-full bg-white/10" aria-hidden>
-          <div className="h-full origin-left rounded-full bg-[linear-gradient(90deg,#2563EB,#60A5FA,#fff)]" style={{ animation: `cr-progress ${ms}ms cubic-bezier(0.45,0,0.2,1) both` }} />
+          <div className="h-full origin-left rounded-full bg-[linear-gradient(90deg,#3B6CFF,#8FB0FF,#fff)]" style={{ animation: `cr-progress ${ms}ms cubic-bezier(0.45,0,0.2,1) both` }} />
         </div>
       </div>
       <p className="absolute bottom-6 text-[11px] text-white/35">Click or press Esc to skip</p>

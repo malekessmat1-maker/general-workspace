@@ -69,8 +69,8 @@ export function IntroOpening() {
               <rect className="intro-bar intro-bar-2" x="3" y="13.5" width="15" height="5" rx="1.25" fill="#f4f1ea" />
               <rect className="intro-bar intro-bar-3" x="3" y="21" width="23" height="5" rx="1.25" fill="#f4f1ea" />
               <g className="intro-head">
-                <path d="M20.25 1.5h5.5l-2.75 3.25z" fill="#2563EB" />
-                <rect x="22.25" y="4" width="1.5" height="26.5" rx="0.75" fill="#2563EB" />
+                <path d="M20.25 1.5h5.5l-2.75 3.25z" fill="#ff5a1f" />
+                <rect x="22.25" y="4" width="1.5" height="26.5" rx="0.75" fill="#ff5a1f" />
               </g>
             </svg>
           </div>

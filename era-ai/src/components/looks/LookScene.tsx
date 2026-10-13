@@ -52,7 +52,7 @@ export function LookScene({
   }, [onTime, id]);
 
   return (
-    <div ref={box} aria-hidden className={cn("relative isolate aspect-video overflow-hidden bg-[#0B1120]", className)}>
+    <div ref={box} aria-hidden className={cn("relative isolate aspect-video overflow-hidden bg-[#0B0B0C]", className)}>
       <video
         key={id}
         ref={ref}

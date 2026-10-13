@@ -51,17 +51,17 @@ function Curtain({ x, y }: { x: number; y: number }) {
       style={{ ["--cx" as string]: `${x}px`, ["--cy" as string]: `${y}px`, animation: "cr-iris 720ms cubic-bezier(0.7,0,0.2,1) both" }}
     >
       <span className="sr-only">Opening Era for Creators</span>
-      <div aria-hidden className="pointer-events-none absolute inset-x-[-20%] bottom-[-55%] h-[90%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(37,99,235,0.55),rgba(37,99,235,0.12)_60%,transparent)] blur-2xl" style={{ animation: "cr-fade 900ms ease 200ms both" }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-[-20%] bottom-[-55%] h-[90%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(59,108,255,0.55),rgba(59,108,255,0.12)_60%,transparent)] blur-2xl" style={{ animation: "cr-fade 900ms ease 200ms both" }} />
       <div className="relative text-center">
         <p className="flex items-center justify-center gap-[0.35em] font-display text-[clamp(1.8rem,6vw,4.25rem)] font-semibold tracking-[-0.03em]">
           {words.map((w, i) => (
-            <span key={w} className={cn("inline-block", w === "CREATORS" && "text-[#60A5FA]")} style={{ animation: `cr-rise 700ms cubic-bezier(0.16,1,0.3,1) ${260 + i * 110}ms both` }}>
+            <span key={w} className={cn("inline-block", w === "CREATORS" && "text-[#8FB0FF]")} style={{ animation: `cr-rise 700ms cubic-bezier(0.16,1,0.3,1) ${260 + i * 110}ms both` }}>
               {w}
             </span>
           ))}
         </p>
         <div className="relative mx-auto mt-5 h-px w-56 overflow-hidden bg-white/10" style={{ animation: "cr-fade 400ms ease 400ms both" }}>
-          <span className="absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,transparent,#2563EB,#fff,#2563EB,transparent)]" style={{ animation: "cr-sweep 900ms cubic-bezier(0.65,0,0.35,1) 420ms both" }} />
+          <span className="absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,transparent,#3B6CFF,#fff,#3B6CFF,transparent)]" style={{ animation: "cr-sweep 900ms cubic-bezier(0.65,0,0.35,1) 420ms both" }} />
         </div>
       </div>
     </div>

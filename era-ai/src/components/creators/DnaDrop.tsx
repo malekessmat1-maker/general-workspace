@@ -69,10 +69,10 @@ export function DnaDrop({ onLoaded, compact = false, className }: { onLoaded: (d
         className={cn(
           "relative flex flex-col items-center justify-center overflow-hidden rounded-[20px] border border-dashed text-center transition-colors",
           compact ? "px-5 py-6" : "px-6 py-12",
-          over ? "border-[#60A5FA] bg-[#2563EB]/15" : "border-white/20 bg-white/[0.02] hover:border-white/35",
+          over ? "border-[#8FB0FF] bg-[#3B6CFF]/15" : "border-white/20 bg-white/[0.02] hover:border-white/35",
         )}
       >
-        <span className={cn("flex items-center justify-center rounded-full bg-[#2563EB]/15 text-[#60A5FA]", compact ? "size-10" : "size-14")}>
+        <span className={cn("flex items-center justify-center rounded-full bg-[#3B6CFF]/15 text-[#8FB0FF]", compact ? "size-10" : "size-14")}>
           {state.status === "reading" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : over ? <FileUp className="size-5" aria-hidden /> : <DnaIcon className="size-5" aria-hidden />}
         </span>
         <p className={cn("mt-4 font-medium", compact ? "text-sm" : "text-lg")}>{over ? "Drop to load your DNA" : "Drop your Era DNA PDF"}</p>

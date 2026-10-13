@@ -50,7 +50,7 @@ export function EarlyAccess() {
   return (
     <div className="creators fixed inset-0 z-[60] overflow-y-auto overflow-x-hidden">
       <Starfield />
-      <div aria-hidden className="pointer-events-none fixed inset-x-[-30%] bottom-[-60%] h-[95%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(37,99,235,0.7),rgba(37,99,235,0.18)_58%,transparent)] blur-2xl" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-[-30%] bottom-[-60%] h-[95%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(59,108,255,0.7),rgba(59,108,255,0.18)_58%,transparent)] blur-2xl" />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo className="text-white" />
@@ -58,7 +58,7 @@ export function EarlyAccess() {
       </header>
 
       <main className="relative flex min-h-[calc(100svh-80px)] flex-col items-center px-5 pb-10 pt-[8vh] text-center">
-        <p className="cr-rise font-mono text-[11px] tracking-[0.22em] text-[#60A5FA]">EARLY ACCESS</p>
+        <p className="cr-rise font-mono text-[11px] tracking-[0.22em] text-[#8FB0FF]">EARLY ACCESS</p>
         <h1 className="cr-rise mt-5 max-w-2xl font-display text-[clamp(2.4rem,6vw,4.25rem)] font-medium leading-[1.05] tracking-[-0.035em]" style={{ animationDelay: "80ms" }}>
           Get early access to Era
         </h1>
@@ -69,12 +69,12 @@ export function EarlyAccess() {
         <div id="join" className="cr-rise mt-8 w-full max-w-md scroll-mt-24" style={{ animationDelay: "240ms" }}>
           {join.status === "done" ? (
             <p role="status" className="flex items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-5 py-3 text-sm">
-              <Check className="size-4 text-[#60A5FA]" aria-hidden /> You’re on the list. We’ll email you when your access is ready.
+              <Check className="size-4 text-[#8FB0FF]" aria-hidden /> You’re on the list. We’ll email you when your access is ready.
             </p>
           ) : (
             <form onSubmit={onJoin} noValidate className="flex gap-2">
               <label htmlFor={`${id}-email`} className="sr-only">Email</label>
-              <input id={`${id}-email`} name="email" type="email" autoComplete="email" placeholder="Enter your email" className="h-12 min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.05] px-5 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#60A5FA]" />
+              <input id={`${id}-email`} name="email" type="email" autoComplete="email" placeholder="Enter your email" className="h-12 min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.05] px-5 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#8FB0FF]" />
               <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
               <button type="submit" disabled={join.status === "sending"} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black disabled:opacity-60">
                 {join.status === "sending" && <Loader2 className="size-4 animate-spin" aria-hidden />} Join waitlist
@@ -92,9 +92,9 @@ export function EarlyAccess() {
             <label htmlFor={`${id}-code`} className="sr-only">Access code</label>
             <div className="relative min-w-0 flex-1">
               <KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/40" aria-hidden />
-              <input id={`${id}-code`} name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Enter access code" className="h-12 w-full rounded-full border border-[#2563EB]/40 bg-[#2563EB]/[0.08] pl-11 pr-4 font-mono text-sm tracking-wide text-white outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-white/40 focus:border-[#60A5FA]" />
+              <input id={`${id}-code`} name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Enter access code" className="h-12 w-full rounded-full border border-[#3B6CFF]/40 bg-[#3B6CFF]/[0.08] pl-11 pr-4 font-mono text-sm tracking-wide text-white outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-white/40 focus:border-[#8FB0FF]" />
             </div>
-            <button type="submit" disabled={code.status === "checking" || code.status === "ok"} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#2563EB] px-5 text-sm font-medium text-white disabled:opacity-60">
+            <button type="submit" disabled={code.status === "checking" || code.status === "ok"} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#3B6CFF] px-5 text-sm font-medium text-white disabled:opacity-60">
               {code.status === "checking" || code.status === "ok" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />} Enter Era
             </button>
           </form>

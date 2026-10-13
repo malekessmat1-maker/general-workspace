@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { helixBars, helixColor } from "@/lib/helix";
 
-const ACCENT = "#60A5FA";
+const ACCENT = "#FF5A1F";
 
 /**
  * The Era DNA mark in motion: a double helix of timeline clips turning around the Era playhead.
@@ -65,7 +65,7 @@ export function DnaHelix({
         const lit = Math.max(0, 1 - Math.abs(y - top - scanY) / 26);
         ctx.fillStyle = helixColor(b.depth, reveal * (0.92 + 0.08 * lit));
         if (b.depth > 0.35) {
-          ctx.shadowColor = lit > 0.2 ? "rgba(96,165,250,0.55)" : "rgba(96,165,250,0.45)";
+          ctx.shadowColor = lit > 0.2 ? "rgba(255,138,92,0.55)" : "rgba(120,160,255,0.45)";
           ctx.shadowBlur = 6 + 10 * lit;
         } else {
           ctx.shadowBlur = 0;
@@ -77,7 +77,7 @@ export function DnaHelix({
         ctx.fill();
         if (lit > 0.05) {
           ctx.shadowBlur = 0;
-          ctx.fillStyle = `rgba(96,165,250,${(0.5 * lit * reveal).toFixed(3)})`;
+          ctx.fillStyle = `rgba(255,140,96,${(0.5 * lit * reveal).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -87,9 +87,9 @@ export function DnaHelix({
       const lineH = (rows * pitch + 4) * eased;
       const grad = ctx.createLinearGradient(0, top, 0, top + lineH);
       grad.addColorStop(0, ACCENT);
-      grad.addColorStop(1, "rgba(96,165,250,0.85)");
+      grad.addColorStop(1, "rgba(255,90,31,0.85)");
       ctx.fillStyle = grad;
-      ctx.shadowColor = "rgba(37,99,235,0.6)";
+      ctx.shadowColor = "rgba(255,90,31,0.6)";
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.roundRect(cx - 1.25, top - 2, 2.5, lineH, 1.25);
@@ -102,8 +102,8 @@ export function DnaHelix({
       ctx.fill();
       if (scanY > -20 && scanY < rows * pitch + 20) {
         const g = ctx.createRadialGradient(cx, top + scanY, 0, cx, top + scanY, 18);
-        g.addColorStop(0, "rgba(191,219,254,0.95)");
-        g.addColorStop(1, "rgba(37,99,235,0)");
+        g.addColorStop(0, "rgba(255,190,160,0.95)");
+        g.addColorStop(1, "rgba(255,90,31,0)");
         ctx.shadowBlur = 0;
         ctx.fillStyle = g;
         ctx.fillRect(cx - 18, top + scanY - 18, 36, 36);

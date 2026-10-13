@@ -92,7 +92,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
       </p>
 
       <div className="relative mx-auto max-w-3xl pt-[clamp(1.5rem,6vw,4.5rem)] text-center">
-        <p className="font-display text-xl font-semibold tracking-tight text-[#60A5FA] sm:text-2xl">Era AI</p>
+        <p className="font-display text-xl font-semibold tracking-tight text-[#9cc4ff] sm:text-2xl">Era AI</p>
         <h2 id={headingId} className="t-h2 mt-3">{heading}</h2>
         <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-white/70">{lead}</p>
       </div>
@@ -107,7 +107,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
                 "group relative flex flex-col rounded-[28px] border p-6 backdrop-blur-2xl transition-[transform,box-shadow,border-color] duration-500 ease-[var(--ease-out-expo)] motion-safe:hover:-translate-y-1.5",
                 "shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
                 p.recommended
-                  ? "border-[#60A5FA]/60 bg-[linear-gradient(180deg,rgba(96,165,250,0.16),rgba(20,24,40,0.55))] shadow-[0_0_0_1px_rgba(156,196,255,0.25),0_0_40px_-6px_rgba(90,140,255,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]"
+                  ? "border-[#9cc4ff]/60 bg-[linear-gradient(180deg,rgba(120,160,255,0.16),rgba(20,24,40,0.55))] shadow-[0_0_0_1px_rgba(156,196,255,0.25),0_0_40px_-6px_rgba(90,140,255,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]"
                   : "border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] hover:border-white/30",
               )}
             >
@@ -169,7 +169,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
               id={ids.plan}
               value={planId}
               onChange={(e) => setPlanId(e.target.value)}
-              className="h-11 rounded-xl border border-white/15 bg-[#151E30] px-3 text-white [&>option]:text-black"
+              className="h-11 rounded-xl border border-white/15 bg-[#161618] px-3 text-white [&>option]:text-black"
             >
               {plans.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>
@@ -187,7 +187,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
               value={index}
               onChange={(e) => setLengthIndex(Number(e.target.value))}
               aria-valuetext={fmtLength(seconds)}
-              className="w-full accent-[#60A5FA]"
+              className="w-full accent-[#9cc4ff]"
             />
           </div>
           <p className="text-sm text-white/60">{plan.how}. Rounded up, minimum 10 credits per video.</p>
@@ -206,7 +206,7 @@ export function CreditPricing({ headingId, heading, lead }: { headingId: string;
 
       <div id="priority" className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <p className="flex max-w-2xl items-start gap-3 text-white/75">
-          <Zap aria-hidden className="mt-1 size-4 shrink-0 text-[#60A5FA]" fill="currentColor" />
+          <Zap aria-hidden className="mt-1 size-4 shrink-0 text-[#9cc4ff]" fill="currentColor" />
           <span>
             <strong className="font-semibold text-white">Priority, {formatUsd(priority.priceCents)} once, yours for life.</strong> {priority.pitch} Around half the
             wait on processing, rendering and export.

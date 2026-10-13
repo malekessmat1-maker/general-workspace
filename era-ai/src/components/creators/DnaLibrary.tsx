@@ -39,12 +39,12 @@ export function DnaLibrary({ library, onEdit }: { library: ReturnType<typeof use
         {library.entries.map(({ dna, savedAt, where }) => {
           const active = library.activeId === dna.id;
           return (
-            <li key={dna.id} className={cn("rounded-[20px] border p-4 transition-colors sm:p-5", active ? "border-[#2563EB] bg-[#2563EB]/[0.08]" : "border-white/10 bg-white/[0.02]")}>
+            <li key={dna.id} className={cn("rounded-[20px] border p-4 transition-colors sm:p-5", active ? "border-[#3B6CFF] bg-[#3B6CFF]/[0.08]" : "border-white/10 bg-white/[0.02]")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate font-medium">
                     {dna.name}
-                    {active && <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">Active</span>}
+                    {active && <span className="rounded-full bg-[#3B6CFF] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">Active</span>}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-white/45">
                     {where === "account" ? <Cloud className="size-3.5" aria-hidden /> : <HardDrive className="size-3.5" aria-hidden />}

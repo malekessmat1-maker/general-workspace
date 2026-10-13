@@ -19,7 +19,7 @@ export function Hero({ studio = false }: { studio?: boolean }) {
   return (
     <>
       <EngineHero />
-      <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-[#0B1120] text-white">
+      <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-[#0b0b0c] text-white">
         <div className="container-era py-14 md:py-20">
           <div className="mx-auto max-w-3xl">
             <h2 id="create-title" className="font-display text-2xl font-semibold tracking-[-0.03em] md:text-3xl">

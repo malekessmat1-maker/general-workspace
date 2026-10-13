@@ -169,7 +169,7 @@ function Stage({ job }: { job: PublicJob }) {
   }
   const pct = job.progress ? Math.round((job.progress.done / job.progress.total) * 100) : null;
   return (
-    <div role="status" aria-live="polite" className="frame relative flex min-h-[22rem] flex-col items-center justify-center overflow-hidden bg-[#151E30] px-6 py-14 text-center text-white">
+    <div role="status" aria-live="polite" className="frame relative flex min-h-[22rem] flex-col items-center justify-center overflow-hidden bg-[#161618] px-6 py-14 text-center text-white">
       {job.active && (
         <div aria-hidden className="pointer-events-none absolute -inset-[30%] opacity-40 blur-[80px] motion-safe:animate-[aurora_22s_ease-in-out_infinite_alternate]">
           <div className="absolute left-[15%] top-[20%] size-[34%] rounded-full bg-accent" />
