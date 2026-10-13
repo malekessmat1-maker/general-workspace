@@ -5,7 +5,7 @@ import { getLook, looks } from "@/content/looks";
 
 /** Split layout for auth pages: form on the left, a playing look on the right. */
 export function AuthShell({ children }: { children: ReactNode }) {
-  const look = getLook("filmstrip")!;
+  const look = getLook("blockbuster")!;
   return (
     <div className="container-era grid min-h-[calc(100dvh-68px)] gap-12 py-10 lg:grid-cols-2 lg:items-center lg:gap-20">
       <div className="mx-auto w-full max-w-md">

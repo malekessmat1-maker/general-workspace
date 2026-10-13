@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Composer } from "@/components/create/Composer";
 import { LookPill } from "@/components/looks/LookPill";
 import { LookScene } from "@/components/looks/LookScene";
-import { looks } from "@/content/looks";
+import { getLook, looks } from "@/content/looks";
 import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
 import { creditRates } from "@/content/pricing";
 import { videoProviderEnabled } from "@/lib/video/config";
@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
-  const { mode, output } = await searchParams;
+  const { mode, output, look } = await searchParams;
+  const initialLook = getLook(typeof look === "string" ? look : null)?.id ?? null;
   const valid: Output[] = ["motion", "director", "graphic", "cut"];
   const initialOutput: Output = valid.includes(output as Output) ? (output as Output) : mode === "edit" ? "director" : "motion";
   return (
@@ -29,7 +30,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
             {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
           </p>
           <div className="mt-10 w-full max-w-3xl">
-            <Composer initialOutput={initialOutput} studio={videoProviderEnabled()} />
+            <Composer initialOutput={initialOutput} initialLook={initialLook} studio={videoProviderEnabled()} />
           </div>
         </div>
       </section>

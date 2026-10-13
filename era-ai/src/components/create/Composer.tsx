@@ -113,13 +113,13 @@ function putWithProgress(url: string, headers: Record<string, string>, file: Fil
  * The prompt box. `variant="hero"` is the compact homepage version: it hands
  * the draft to /create. `variant="full"` uploads footage and submits projects.
  */
-export function Composer({ variant = "full", initialOutput = "motion", studio = false }: { variant?: "hero" | "full"; initialOutput?: Output; studio?: boolean }) {
+export function Composer({ variant = "full", initialOutput = "motion", initialLook = null, studio = false }: { variant?: "hero" | "full"; initialOutput?: Output; initialLook?: LookId | null; studio?: boolean }) {
   const router = useRouter();
   const { account, ready } = useAccount();
   const [output, setOutputState] = useState<Output>(initialOutput);
   const mode: Mode = getOutput(output).mode;
   const [prompt, setPrompt] = useState("");
-  const [lookId, setLookId] = useState<LookId | null>(null);
+  const [lookId, setLookId] = useState<LookId | null>(initialLook);
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
@@ -147,10 +147,10 @@ export function Composer({ variant = "full", initialOutput = "motion", studio = 
     if (d.output && outputs.some((o) => o.id === d.output)) setOutputState(d.output);
     else if (d.mode) setOutputState(d.mode === "edit" ? "director" : "motion");
     if (d.prompt) setPrompt(d.prompt);
-    if (d.lookId) setLookId(d.lookId);
+    if (d.lookId && !initialLook) setLookId(getLook(d.lookId)?.id ?? null);
     if (d.aspect) setAspect(d.aspect);
     if (d.duration) setDuration(d.duration);
-  }, [variant]);
+  }, [variant, initialLook]);
 
   /** Switch output; a generated output keeps the length only if that output offers it. */
   function setOutput(next: Output) {
