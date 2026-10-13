@@ -25,6 +25,6 @@ export const faqs: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is this a subscription?",
-    a: "Only if you want it to be. Buy a pack once, or turn on auto-refill: when your credits run out, the same pack is bought again on your saved card. There’s no monthly fee and nothing is charged while you still have credits. Priority is always a one-time purchase.",
+    a: "Not a monthly one. Your pack refills: when your credits run out, the same pack is bought again. There’s no monthly fee, nothing is charged while you still have credits, and you can stop refills any time in Settings. Priority is always a one-time purchase.",
   },
 ];

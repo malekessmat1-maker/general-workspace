@@ -1,4 +1,4 @@
-import { autoRefillAvailable, paymentProvider } from "@/lib/payments";
+import { paymentProvider } from "@/lib/payments";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
@@ -12,7 +12,7 @@ import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Pricing — credit packs from $20",
-  description: "Credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800, bought once or on auto-refill. Add Priority processing for $4.99, once.",
+  description: "Credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800, refilled automatically when your credits run out. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -49,18 +49,17 @@ export default function PricingPage() {
         <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <Eyebrow code="01">Pricing</Eyebrow>
-            <h1 className="t-h1 mt-5">Buy credits once. Spend them on any video.</h1>
+            <h1 className="t-h1 mt-5">Pick a pack. It refills when you run out.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit. Buy once, or turn on
-            auto-refill and your pack renews only when your credits run out.
+            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit, and your pack renews
+            only when your credits run out.
           </p>
         </header>
         <Suspense>
           <CheckoutNotice />
         </Suspense>
         <CreditPricing
-          autoRefill={autoRefillAvailable()}
           headingId="packs-title"
           heading="Pick a pack."
           lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."

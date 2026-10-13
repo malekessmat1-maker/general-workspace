@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Zap } from "lucide-react";
+import { Check, RefreshCw, Zap } from "lucide-react";
 import { type MotionTypeId } from "@/content/motion";
-import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
+import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, videosPerPack, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
 import { durationsFor, outputCredits, type Output } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 import { CheckoutButton } from "./CheckoutButton";
 
-const REEL = outputCredits("director", 30);
 
 /** Calculator rows: the four outputs, with AI Director split by motion type. */
 const plans: { id: string; label: string; output: Output; type?: MotionTypeId; how: string }[] = [
@@ -60,13 +59,11 @@ function CountUp({ to }: { to: number }) {
 }
 
 /**
- * Cinematic credit pricing (dark stage in both themes): one-time packs or
- * auto-refill, a per-video calculator and the Priority add-on. Colours come
+ * Cinematic credit pricing (dark stage in both themes): packs on auto-refill,
+ * a per-video calculator and the Priority add-on. Colours come
  * from the brand accent and the editor's track colours.
  */
-export function CreditPricing({ headingId, heading, lead, autoRefill = true }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; autoRefill?: boolean }) {
-  const [refillChoice, setRefill] = useState(true);
-  const refill = autoRefill && refillChoice;
+export function CreditPricing({ headingId, heading, lead }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode }) {
   const [planId, setPlanId] = useState("director-1");
   const plan = plans.find((p) => p.id === planId)!;
   const lengths = plan.output === "motion" || plan.output === "graphic" ? durationsFor(plan.output) : FOOTAGE_LENGTHS;
@@ -119,7 +116,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
               </div>
               <p className="mt-2 font-display text-[2.6rem] font-semibold leading-none tracking-[-0.04em]">
                 {formatUsd(p.priceCents)}
-                <span className="ml-1 text-lg font-normal tracking-normal text-white/55">{refill ? "/refill" : "/once"}</span>
+                <span className="ml-1 text-lg font-normal tracking-normal text-white/55">/refill</span>
               </p>
               <p className="mt-4 min-h-[2.75rem] text-sm leading-snug text-white/65">{p.blurb}</p>
               <ul className="mt-5 grid gap-3 text-sm text-white/85">
@@ -127,7 +124,7 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
                   <Tick />
                   <span>
                     <span className="font-semibold text-white"><CountUp to={p.credits} /></span> credits
-                    <span className="mt-0.5 block text-xs text-white/50">≈ {Math.floor(p.credits / REEL)} AI Director reels{saving > 0 ? ` · save ${saving}%` : ""}</span>
+                    <span className="mt-0.5 block text-xs text-white/50">~{videosPerPack(p.credits)[0].toLocaleString("en-US")}–{videosPerPack(p.credits)[1].toLocaleString("en-US")} videos per refill{saving > 0 ? ` · save ${saving}%` : ""}</span>
                   </span>
                 </li>
                 {p.features.map((f) => (
@@ -140,8 +137,8 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
               <div className="mt-auto flex justify-center pt-8">
                 <CheckoutButton
                   product={p.id}
-                  autoRefill={refill}
-                  label={refill ? "Start auto-refill" : `Choose ${p.name}`}
+                  autoRefill
+                  label={`Choose ${p.name}`}
                   variant="outline"
                   className="w-full max-w-[12rem]"
                   buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!"
@@ -151,28 +148,17 @@ export function CreditPricing({ headingId, heading, lead, autoRefill = true }: {
           );
         })}
       </ul>
-      <p className="mt-3 text-center text-xs text-white/45">Reel and video counts assume 30-second videos.</p>
+      <p className="mt-3 text-center text-xs text-white/45">Video counts are estimates; the real number depends on length and motion type.</p>
 
-      {autoRefill && (
-        <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={refill}
-            aria-label="Auto-refill"
-            onClick={() => setRefill(!refill)}
-            className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", refill ? "bg-white" : "bg-white/20")}
-          >
-            <span className={cn("absolute top-1 size-6 rounded-full transition-[left,background-color] duration-300", refill ? "left-7 bg-black" : "left-1 bg-white")} />
-          </button>
-          <p className="text-[0.9375rem] text-white/80" aria-live="polite">
-            <span className="font-medium text-white">Auto-refill</span> —{" "}
-            {refill
-              ? "when your balance reaches zero, the same pack is bought again on your saved card, so a video never stalls halfway. You only pay after you’ve used every credit."
-              : "off: buy a pack once and top up whenever you need more."}
-          </p>
-        </div>
-      )}
+      <p className="mt-8 flex items-start gap-3 text-[0.9375rem] text-white/80">
+        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-black" aria-hidden>
+          <RefreshCw className="size-3.5" strokeWidth={2.5} />
+        </span>
+        <span>
+          <span className="font-medium text-white">Every pack refills automatically</span> — when your balance reaches zero, the same pack is bought again, so a video
+          never stalls halfway. You only pay again after you’ve used every credit, and you can stop refills any time in Settings.
+        </span>
+      </p>
 
       <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="grid gap-5 rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">

@@ -1,5 +1,5 @@
 /**
- * Credit packs and the Priority add-on. Prices and credit amounts come from the
+ * Credit packs (bought on auto-refill: the same pack again when credits run out) and the Priority add-on. Prices and credit amounts come from the
  * client brief. Pack names and the "recommended" flag are agency suggestions.
  * Amounts are in US cents to avoid floating-point money.
  */
@@ -18,9 +18,9 @@ const CLAUDE = "Make videos from Claude and other AI apps";
 const DEV_API = "Developer API and API keys for your own code";
 const BYOK = "Bring your own API keys and those generations cost no credits";
 const tierFeatures = {
-  one: ["60 export minutes per month", "1080p exports", "Discord support", "All templates included", CLAUDE],
-  two: ["100 export minutes per month", "Up to 4K infographic exports", "Discord support", "All templates included", "Access to more premium video models", CLAUDE],
-  three: ["200 export minutes per month", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to all premium video models", CLAUDE, DEV_API, BYOK],
+  one: ["30 export minutes per refill", "1080p exports", "Discord support", "All templates included", CLAUDE],
+  two: ["50 export minutes per refill", "Up to 4K infographic exports", "Discord support", "All templates included", "Access to more premium video models", CLAUDE],
+  three: ["100 export minutes per refill", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to all premium video models", CLAUDE, DEV_API, BYOK],
   four: ["Unlimited video exports", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to ALL premium video models", CLAUDE, DEV_API, BYOK],
 } as const;
 
@@ -55,6 +55,11 @@ export const apiAccess = {
 export const API_INCLUDED_PACKS: readonly CreditPack["id"][] = ["sequence", "feature", "studio"];
 
 export type ProductId = CreditPack["id"] | typeof priority.id | typeof apiAccess.id;
+
+/** Rough number of videos a pack covers: about 3–6 per 100 credits. */
+export function videosPerPack(credits: number): [number, number] {
+  return [Math.floor(credits * 0.03), Math.floor(credits * 0.06)];
+}
 
 export const BASE_CENTS_PER_CREDIT = creditPacks[0].priceCents / creditPacks[0].credits;
 

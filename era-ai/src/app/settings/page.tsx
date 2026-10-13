@@ -121,14 +121,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               </Panel>
 
               {!account.unlimited && (
-                <Panel title="Top up credits" lead="One-time packs. Credits are added to this account as soon as payment completes.">
+                <Panel title="Your pack" lead="Choose a pack. Credits are added as soon as payment completes, and the same pack refills when your credits run out.">
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                     {creditPacks.map((p) => (
                       <div key={p.id} className={cn("frame flex flex-col p-4", p.recommended && "border-accent")}>
                         <p className="font-medium">{p.name}</p>
                         <p className="mt-2 font-display text-2xl font-semibold tracking-tight">{formatUsd(p.priceCents)}</p>
                         <p className="font-mono text-xs text-muted">{p.credits.toLocaleString("en-US")} credits</p>
-                        <CheckoutButton product={p.id} label="Buy" variant={p.recommended ? "primary" : "outline"} className="mt-4" />
+                        <CheckoutButton product={p.id} autoRefill label="Choose" variant={p.recommended ? "primary" : "outline"} className="mt-4" />
                       </div>
                     ))}
                   </div>
