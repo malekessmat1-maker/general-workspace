@@ -1,5 +1,5 @@
-import { creditRates } from "@/content/pricing";
-import type { MotionTypeId } from "@/content/motion";
+import { creditRates } from "../content/pricing.ts";
+import type { MotionTypeId } from "../content/motion.ts";
 
 /** CLIENT-APPROVAL: credits per second for videos generated from a prompt alone. */
 export const GENERATE_CREDITS_PER_SECOND = 3;

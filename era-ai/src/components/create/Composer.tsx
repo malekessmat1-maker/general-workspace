@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
@@ -11,7 +11,12 @@ import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
 import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
-import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
+import { FREE_SIGNUP_CREDITS, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
+import { creditRates } from "@/content/pricing";
+import { type EditPrefs, type Intent, intentOf, intents, motionOptions, motionTypesFor, outputFor, pacingOptions, prefsFor } from "@/lib/intents";
+import { basisText, billingBasis, editRatePerMinute, estimateFor, freeAllowanceExamples, shortfall } from "@/lib/pricing-guide";
+import { lengthConflict } from "@/lib/prompt-settings";
+import { type ComposerExample as Example, composerExamples as examples } from "@/content/composer-examples";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_REFERENCE_BYTES, MAX_REFERENCE_IMAGES, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, formatBytes, referenceTypeFor, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
@@ -48,42 +53,12 @@ function takeDraft(): Partial<Draft> | null {
   }
 }
 
-const examples: Record<Output, string[]> = {
-  motion: [
-    "A 30-second explainer on how compound interest works, warm and simple",
-    "Launch teaser for my budgeting app — dark, premium, one bold accent",
-    "The Silk Road in 45 seconds, told on a map with routes drawing on",
-  ],
-  director: [
-    "Cut this podcast into a tight vertical short with bold captions and pop-ups on key words",
-    "Turn this product demo into a 60-second ad with tracked labels",
-    "Make my vlog feel cinematic: punchy captions, text behind me, a clean end card",
-  ],
-  retention: [
-    "Cut this 12-minute podcast into a 60-second short that hooks in the first second",
-    "Make my talking-head video fast-paced: no pauses, punch-ins and b-roll on every point",
-    "Turn this vlog into a high-retention YouTube video with sound design and a strong open",
-  ],
-  graphic: [
-    "A lower third for Maya Brooks, Founder of Northbound",
-    "An end card for my app Flow: logo spin, tagline, download button",
-    "A stat card that counts up to $1M in revenue",
-  ],
-  cut: [
-    "Tighten the pauses and add clean captions",
-    "Tidy up my talking-head video and add a warm colour grade",
-    "Cut the best 30 seconds into a vertical clip with captions",
-  ],
-};
+const intentIcons = { idea: Sparkles, edit: Clapperboard, graphic: Film } as const;
 
-const outputIcons = { motion: Sparkles, director: Clapperboard, retention: Activity, graphic: Film, cut: Scissors } as const;
-
-const placeholders: Record<Output, string> = {
-  motion: "Describe the video you want — topic, tone, length, anything…",
-  director: "Attach your footage and tell VIVI how to cut and animate it…",
-  retention: "Attach your footage and tell VIVI who it’s for and where it’s going (Shorts, YouTube, TikTok…)",
+const placeholders: Record<Intent, string> = {
+  idea: "Describe the video — topic, tone, anything you want on screen…",
+  edit: "Attach your footage, then tell us who it’s for and anything to emphasise…",
   graphic: "Describe the graphic — what it says and how it should move…",
-  cut: "Attach your footage and tell us what to tighten…",
 };
 
 function readDuration(file: File): Promise<number | undefined> {
@@ -123,8 +98,12 @@ function putWithProgress(url: string, headers: Record<string, string>, file: Fil
 export function Composer({ variant = "full", initialOutput = "motion", initialLook = null, studio = false }: { variant?: "hero" | "full"; initialOutput?: Output; initialLook?: LookId | null; studio?: boolean }) {
   const router = useRouter();
   const { account, ready } = useAccount();
-  const [output, setOutputState] = useState<Output>(initialOutput);
+  const [intent, setIntentState] = useState<Intent>(intentOf(initialOutput));
+  const [prefs, setPrefs] = useState<EditPrefs>(() => prefsFor(initialOutput));
+  const output: Output = outputFor(intent, prefs);
   const mode: Mode = getOutput(output).mode;
+  /** The length mismatch the customer has already looked at and accepted ("mentioned:selected"). */
+  const [lengthAck, setLengthAck] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [lookId, setLookId] = useState<LookId | null>(initialLook);
   const [aspect, setAspect] = useState<Aspect>("9:16");
@@ -144,27 +123,43 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
-  const ids = { prompt: useId(), picker: useId() };
+  const ids = { prompt: useId(), picker: useId(), motion: useId() };
 
   // Restore a draft handed over from the homepage or kept across sign-up.
   useEffect(() => {
     const d = takeDraft();
+    const saved = loadBrief();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage
-    setBrief(loadBrief());
+    setBrief(saved);
+    // With a saved Style Test, an AI Director edit uses its motion choices unless changed here.
+    if (saved) setPrefs((p) => (p.pacing === "natural" && p.motion === "type1" ? { ...p, motion: "style-test" } : p));
     if (!d || variant === "hero") return;
-    if (d.output && outputs.some((o) => o.id === d.output)) setOutputState(d.output);
-    else if (d.mode) setOutputState(d.mode === "edit" ? "director" : "motion");
+    const restoredOutput: Output | null = d.output && outputs.some((o) => o.id === d.output) ? d.output : d.mode ? (d.mode === "edit" ? "director" : "motion") : null;
+    if (restoredOutput) {
+      setIntentState(intentOf(restoredOutput));
+      setPrefs(prefsFor(restoredOutput, Boolean(saved)));
+    }
     if (d.prompt) setPrompt(d.prompt);
     if (d.lookId && !initialLook) setLookId(getLook(d.lookId)?.id ?? null);
     if (d.aspect) setAspect(d.aspect);
     if (d.duration) setDuration(d.duration);
   }, [variant, initialLook]);
 
-  /** Switch output; a generated output keeps the length only if that output offers it. */
-  function setOutput(next: Output) {
-    setOutputState(next);
-    const allowed = durationsFor(next);
-    if (getOutput(next).mode === "generate" && !allowed.includes(duration)) setDuration(allowed[0]);
+  /** Switch intention; a generated output keeps the length only if that output offers it. */
+  function setIntent(next: Intent) {
+    setIntentState(next);
+    const nextOutput = outputFor(next, prefs);
+    const allowed = durationsFor(nextOutput);
+    if (getOutput(nextOutput).mode === "generate" && !allowed.includes(duration)) setDuration(allowed[0]);
+  }
+
+  /** Use an example: its words, and the settings those words imply. */
+  function applyExample(ex: Example) {
+    setPrompt(ex.text);
+    if (ex.duration) setDuration(ex.duration);
+    if (ex.prefs) setPrefs(ex.prefs);
+    setLengthAck(null);
+    textRef.current?.focus();
   }
 
   // Auto-grow the textarea like a chat box.
@@ -231,7 +226,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     }
     if (!requireAccount()) return;
     setNotice(null);
-    if (mode !== "edit") setOutput("director");
+    if (mode !== "edit") setIntent("edit");
     const rejected: string[] = [];
     const accepted: Attachment[] = [];
     for (const file of Array.from(list)) {
@@ -270,13 +265,24 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const uploading = files.some((f) => f.status === "uploading") || (instant && refs.some((f) => f.status === "uploading"));
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
-  const estimate = useMemo(
-    () => (mode === "generate" ? outputCredits(output, duration) : footageSeconds > 0 ? outputCredits(output, footageSeconds, brief?.motion.types ?? "type1") : null),
-    [mode, output, duration, footageSeconds, brief],
-  );
+  const chosenTypes = useMemo(() => motionTypesFor(prefs), [prefs]);
+  const pricedTypes = useMemo(() => chosenTypes ?? brief?.motion.types ?? (["type1"] as const), [chosenTypes, brief]);
+  const estimate = estimateFor({ output, durationSeconds: duration, footageSeconds, chosenTypes, briefTypes: brief?.motion.types });
+  const perMinute = mode === "edit" ? editRatePerMinute(output, [...pricedTypes].sort((a, b) => creditRates[b] - creditRates[a])[0]) : null;
+  const conflict = mode === "generate" ? lengthConflict(prompt, duration, durationsFor(output)) : null;
+  const conflictOpen = conflict !== null && lengthAck !== `${conflict.mentioned}:${duration}`;
+  const short = account && !account.unlimited && estimate !== null ? shortfall(account.balance, estimate) : 0;
 
   const missing =
-    prompt.trim().length < 3 ? "Describe what you want" : mode === "edit" && ready_.length === 0 ? (uploading ? "Waiting for upload…" : "Attach your footage") : null;
+    prompt.trim().length < 3
+      ? "Describe what you want"
+      : mode === "edit" && ready_.length === 0
+        ? uploading ? "Waiting for upload…" : "Attach your footage"
+        : conflictOpen
+          ? "Confirm the video length first"
+          : short > 0
+            ? `You need ${short} more credits`
+            : null;
   const canSend = !missing && !uploading && submit.status !== "sending";
 
   /** Prompt-only videos continue in the chat, where the finished video appears. */
@@ -319,6 +325,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           aspect,
           durationSeconds: mode === "generate" ? duration : undefined,
           brief,
+          ...(output === "director" && chosenTypes ? { motionTypes: chosenTypes } : {}),
           ...(output === "retention" ? { retention } : {}),
           files: mode === "edit" ? ready_.map((f) => ({ key: f.key, name: f.file.name, size: f.file.size, duration: f.duration })) : [],
         }),
@@ -352,9 +359,10 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     return (
       <div role="status" className="frame bg-raised p-6 sm:p-8">
         <span className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success"><Check className="size-5" aria-hidden /></span>
-        <h2 className="t-h3 mt-5">{mode === "generate" ? `${MODEL_NAME} is on it — your ${output === "graphic" ? "graphic" : "video"} is in the queue.` : "Footage received — VIVI is on it."}</h2>
+        <h2 className="t-h3 mt-5">{mode === "generate" ? `Your ${output === "graphic" ? "graphic" : "video"} is in the production queue.` : "Footage received — it’s in the production queue."}</h2>
         <p className="mt-2 text-ink-2">
-          Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. Track its status any time in My projects.
+          Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. The Era team produces it and
+          delivers it to My projects, where you can follow its status and download it.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/projects" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">View my projects</Link>
@@ -377,15 +385,42 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const look = getLook(lookId);
   const dark = variant === "hero";
 
+  const lengthLabel = (sec: number) => (sec < 60 ? `${sec} s` : `${sec / 60} min`);
+  const segment = (on: boolean) =>
+    cn(
+      "rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+      on
+        ? dark ? "border-white bg-white text-black" : "border-ink bg-ink text-bg"
+        : dark ? "border-white/20 text-white/85 hover:border-white/45" : "border-line-strong text-ink-2 hover:border-ink hover:text-ink",
+    );
+
   return (
     <div className="w-full">
+      {/* 1 · What do you want to do? */}
+      <div role="radiogroup" aria-label="What do you want to do?" className="mb-3 grid grid-cols-3 gap-2">
+        {intents.map((it) => {
+          const Icon = intentIcons[it.id];
+          const on = intent === it.id;
+          return (
+            <button key={it.id} type="button" role="radio" aria-checked={on} onClick={() => setIntent(it.id)} className={cn(segment(on), "flex min-h-[3.5rem] flex-col gap-1 sm:flex-row sm:items-start sm:gap-2.5 sm:px-3.5 sm:py-3")}>
+              <Icon className="size-4 shrink-0 sm:mt-0.5" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-tight"><span className="sm:hidden">{it.short}</span><span className="hidden sm:inline">{it.name}</span></span>
+                <span className={cn("mt-0.5 hidden text-[13px] leading-snug sm:block", on ? "opacity-80" : dark ? "text-white/65" : "text-muted")}>{it.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className={cn("mb-3 text-sm sm:hidden", dark ? "text-white/70" : "text-ink-2")}>{intents.find((i) => i.id === intent)!.hint}</p>
+
       <div
         onDragEnter={(e) => { e.preventDefault(); setDragging(true); }}
         onDragOver={(e) => e.preventDefault()}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
         onDrop={onDrop}
         className={cn(
-          "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)]",
+          "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)] sm:p-4",
           dark ? "border-white/15 bg-[#1b1b1e]/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
           dragging && "border-accent",
         )}
@@ -402,14 +437,14 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
                 <FileVideo className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate">{f.file.name}</span>
-                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "text-muted")}>
-                    {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)}${f.duration ? ` · ${Math.round(f.duration)}s` : ""}`}
+                  <span className={cn("block font-mono text-xs", f.status === "error" ? "text-danger" : "text-muted")}>
+                    {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)}${f.duration ? ` · ${Math.round(f.duration)} s` : ""}`}
                   </span>
                 </span>
                 {f.status === "error" && (
-                  <button type="button" onClick={() => void uploadOne(f)} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
+                  <button type="button" onClick={() => void uploadOne(f)} aria-label={`Retry ${f.file.name}`} className="flex size-8 items-center justify-center rounded hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
                 )}
-                <button type="button" onClick={() => { f.abort?.(); setFiles((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="rounded p-1 hover:bg-surface">
+                <button type="button" onClick={() => { f.abort?.(); setFiles((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="flex size-8 items-center justify-center rounded hover:bg-surface">
                   <X className="size-3.5" aria-hidden />
                 </button>
                 <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]" style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }} aria-hidden />
@@ -425,14 +460,14 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
                 <ImageIcon className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate">{f.file.name}</span>
-                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "text-muted")}>
+                  <span className={cn("block font-mono text-xs", f.status === "error" ? "text-danger" : "text-muted")}>
                     {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)} · reference`}
                   </span>
                 </span>
                 {f.status === "error" && (
-                  <button type="button" onClick={() => void uploadOne(f, "reference")} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
+                  <button type="button" onClick={() => void uploadOne(f, "reference")} aria-label={`Retry ${f.file.name}`} className="flex size-8 items-center justify-center rounded hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
                 )}
-                <button type="button" onClick={() => { f.abort?.(); setRefs((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="rounded p-1 hover:bg-surface">
+                <button type="button" onClick={() => { f.abort?.(); setRefs((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="flex size-8 items-center justify-center rounded hover:bg-surface">
                   <X className="size-3.5" aria-hidden />
                 </button>
                 <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]" style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }} aria-hidden />
@@ -450,160 +485,231 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           maxLength={4000}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={placeholders[output]}
-          className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/45" : "placeholder:text-muted")}
+          placeholder={placeholders[intent]}
+          className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/75" : "placeholder:text-muted")}
         />
+        <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+        {instant && <input ref={imageRef} type="file" multiple accept={REFERENCE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addImages(e.target.files); e.target.value = ""; }} />}
 
-        {/* Toolbar */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span
-            className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium", dark ? "border-white/20 bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink")}
-            title={`${MODEL_NAME} — Era’s video model`}
-          >
-            <span className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--success)]" aria-hidden />
-            {MODEL_NAME}
-          </span>
-          <ToolButton dark={dark} onClick={() => (variant === "hero" ? addFiles([]) : requireAccount() && fileRef.current?.click())} label={mode === "edit" ? "Attach footage (required)" : "Attach footage"}>
-            <Paperclip className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Footage"}</span>
-          </ToolButton>
-          <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
-          {instant && (
-            <>
-              <ToolButton dark={dark} onClick={() => requireAccount() && imageRef.current?.click()} label="Add reference images (optional)">
-                <ImagePlus className="size-4" aria-hidden />
-                <span className="hidden sm:inline">Images</span>
-              </ToolButton>
-              <input ref={imageRef} type="file" multiple accept={REFERENCE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addImages(e.target.files); e.target.value = ""; }} />
-            </>
-          )}
-
-          <div className="relative">
-            <ToolButton dark={dark} onClick={() => setPicker((v) => !v)} label="Choose a look" expanded={picker} controls={ids.picker}>
-              <Palette className="size-4" aria-hidden />
-              <span className="max-w-[9rem] truncate">{look?.name ?? "Any look"}</span>
-              <ChevronDown className="size-3.5 opacity-60" aria-hidden />
-            </ToolButton>
-            {picker && (
-              <div id={ids.picker} className="absolute bottom-[calc(100%+8px)] left-0 z-30 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl">
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <p className="t-label text-white/60">Looks</p>
-                  <button type="button" className="text-xs text-white/70 underline" onClick={() => { setLookId(null); setPicker(false); }}>Let Era choose</button>
+        {/* 2 · Essential settings */}
+        <div className={cn("mt-3 grid gap-3 border-t pt-3", dark ? "border-white/10" : "border-line")}>
+          {mode === "generate" ? (
+            <div role="radiogroup" aria-label={intent === "graphic" ? "Graphic length" : "Video length"} className="flex flex-wrap items-center gap-2">
+              <span className={cn("mr-1 text-sm font-medium", dark ? "text-white/80" : "text-ink-2")}>Length</span>
+              {durationsFor(output).map((d) => (
+                <button key={d} type="button" role="radio" aria-checked={duration === d} onClick={() => setDuration(d)} className={cn(segment(duration === d), "min-h-10 min-w-[3.5rem] text-center text-sm font-medium")}>
+                  {lengthLabel(d)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <button
+                type="button"
+                onClick={() => (variant === "hero" ? addFiles([]) : requireAccount() && fileRef.current?.click())}
+                className={cn("flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-sm font-medium transition-colors", dark ? "border-white/25 hover:border-white/60" : "border-line-strong hover:border-ink")}
+              >
+                <Paperclip className="size-4" aria-hidden /> {files.length ? "Add more footage" : "Attach footage (MP4, MOV, WebM, MKV)"}
+              </button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div role="radiogroup" aria-label="Pacing" className="grid gap-1.5">
+                  <span className={cn("text-sm font-medium", dark ? "text-white/80" : "text-ink-2")}>Pacing</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {pacingOptions.map((p) => (
+                      <button key={p.id} type="button" role="radio" aria-checked={prefs.pacing === p.id} onClick={() => setPrefs((x) => ({ ...x, pacing: p.id }))} className={segment(prefs.pacing === p.id)}>
+                        <span className="block text-sm font-medium">{p.name}</span>
+                        <span className="block text-xs leading-snug opacity-75">{p.hint}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {looks.map((l) => (
-                    <button key={l.id} type="button" onClick={() => { setLookId(l.id); setPicker(false); }} aria-pressed={lookId === l.id} className={cn("rounded-xl p-1 text-left ring-1 transition", lookId === l.id ? "ring-accent" : "ring-white/10 hover:ring-white/30")}>
-                      <LookScene id={l.id} className="rounded-lg" />
-                      <span className="mt-1 block px-1 text-xs">{l.name}</span>
-                    </button>
-                  ))}
+                <div className="grid gap-1.5">
+                  <label htmlFor={ids.motion} className={cn("text-sm font-medium", dark ? "text-white/80" : "text-ink-2")}>Motion graphics</label>
+                  {prefs.pacing === "retention" ? (
+                    <p id={ids.motion} className={cn("rounded-xl border px-3 py-2 text-sm", dark ? "border-white/15 text-white/75" : "border-line text-ink-2")}>
+                      Included: text pops, punch-ins and sound design, set by the retention plan below.
+                    </p>
+                  ) : (
+                    <div className="relative">
+                      <select
+                        id={ids.motion}
+                        value={prefs.motion}
+                        onChange={(e) => setPrefs((x) => ({ ...x, motion: e.target.value as EditPrefs["motion"] }))}
+                        className={cn("h-11 w-full appearance-none rounded-xl border bg-transparent pl-3 pr-8 text-sm", dark ? "border-white/20 text-white [&>option]:text-black" : "border-line-strong text-ink")}
+                      >
+                        {brief && <option value="style-test">From my Style Test</option>}
+                        {motionOptions.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.hint}</option>)}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 opacity-60" aria-hidden />
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-
-          <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
-          {mode === "generate" && (
-            <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
-          )}
-          {instant && output === "motion" && (
-            <>
-              <Select dark={dark} label="Visuals" value={visuals} onChange={(v) => setVisuals(v as "graphics" | "mixed")} options={[["graphics", "Motion graphics only"], ["mixed", "Add AI footage where it fits"]]} />
-              <Select dark={dark} label="Voiceover" value={voice} onChange={(v) => setVoice(v as "auto" | "on" | "off")} options={[["auto", "Voiceover: auto"], ["on", "Voiceover: on"], ["off", "Voiceover: off"]]} />
-              <Select dark={dark} label="Music" value={music} onChange={(v) => setMusic(v as "auto" | "on" | "off")} options={[["auto", "Music: auto"], ["on", "Music: on"], ["off", "Music: off"]]} />
-            </>
-          )}
-          {brief && variant === "full" && (
-            <Link href="/style-lab" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong" title="Your saved style brief is attached">
-              <Check className="size-3.5 text-success" aria-hidden /> Style brief
-            </Link>
+              <p className={cn("text-xs", dark ? "text-white/65" : "text-muted")}>
+                Captions are included in every edit{brief ? " in your Style Test look" : ""}.{" "}
+                {!brief && <Link href="/style-lab" className="underline underline-offset-2">Choose a caption style</Link>}
+              </p>
+            </div>
           )}
 
-          <div className="ml-auto flex items-center gap-3">
-            {estimate !== null && (
-              <span className={cn("font-mono text-xs", dark ? "text-white/60" : "text-muted")} aria-live="polite">
-                ≈ {estimate} cr
+          {/* Length written in the prompt vs the length control */}
+          {conflictOpen && conflict && (
+            <div role="alert" className={cn("flex flex-col gap-2 rounded-xl border px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between", dark ? "border-accent/60 bg-accent/15 text-white" : "border-accent/60 bg-accent/10 text-ink")}>
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  Your prompt says <strong>{lengthLabel(conflict.mentioned)}</strong>, but the length is set to <strong>{lengthLabel(duration)}</strong>.
+                  {conflict.offered !== conflict.mentioned && ` Lengths come in ${durationsFor(output).map(lengthLabel).join(", ")}.`}
+                </span>
+              </p>
+              <span className="flex shrink-0 gap-2">
+                {conflict.offered !== duration && (
+                  <button type="button" onClick={() => { setDuration(conflict.offered); setLengthAck(`${conflict.mentioned}:${conflict.offered}`); }} className="h-9 rounded-full bg-ink px-3 text-sm font-medium text-bg">
+                    Use {lengthLabel(conflict.offered)} · {outputCredits(output, conflict.offered)} cr
+                  </button>
+                )}
+                <button type="button" onClick={() => setLengthAck(`${conflict.mentioned}:${duration}`)} className="h-9 rounded-full border border-line-strong px-3 text-sm font-medium">
+                  Keep {lengthLabel(duration)}
+                </button>
               </span>
-            )}
+            </div>
+          )}
+
+          {/* 3 · Cost and send */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0" aria-live="polite">
+              <p className="font-display text-xl font-semibold tracking-tight">
+                {estimate !== null ? `${estimate} credits` : perMinute !== null ? `${perMinute} credits / min` : "—"}
+                <span className={cn("ml-2 text-sm font-normal", dark ? "text-white/70" : "text-muted")}>
+                  {mode === "generate" ? `for a ${lengthLabel(duration)} ${intent === "graphic" ? "graphic" : "video"}` : estimate !== null ? `for ${Math.round(footageSeconds)} s of footage` : "of footage"}
+                </span>
+              </p>
+              <p className={cn("text-xs", dark ? "text-white/65" : "text-muted")}>{basisText[billingBasis(output)]}</p>
+            </div>
             <button
               type="button"
               onClick={() => void send()}
               disabled={variant === "full" && !canSend}
-              aria-label={missing ?? "Send"}
-              title={missing ?? "Send (Enter)"}
-              className={cn(
-                "flex size-10 items-center justify-center rounded-full bg-accent text-on-accent transition-[opacity,transform] active:scale-95 disabled:opacity-35",
-              )}
+              aria-label={missing ?? "Create"}
+              title={missing ?? "Create (Enter)"}
+              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-5 font-medium text-on-accent transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               {submit.status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
+              <span className="hidden sm:inline">Create</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* What VIVI makes */}
-      <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {outputs.map((o) => {
-          const Icon = outputIcons[o.id];
-          const on = output === o.id;
-          return (
-            <button
-              key={o.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setOutput(o.id)}
-              className={cn(
-                "flex min-h-[3.25rem] items-start gap-2 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
-                on
-                  ? dark ? "border-white bg-white text-black" : "border-ink bg-ink text-bg"
-                  : dark ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+      {/* Secondary settings */}
+      {variant === "full" && (
+        <details className="group mt-3 rounded-[18px] border border-line bg-raised open:pb-4">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden /> More settings</span>
+            <span className="flex items-center gap-2 text-xs font-normal text-muted">
+              {aspect} · {look?.name ?? "Any look"}{output === "retention" ? " · retention plan" : ""}
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+            </span>
+          </summary>
+          <div className="grid gap-4 px-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select dark={false} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
+              <div className="relative">
+                <ToolButton dark={false} onClick={() => setPicker((v) => !v)} label="Choose a look" expanded={picker} controls={ids.picker}>
+                  <Palette className="size-4" aria-hidden />
+                  <span className="max-w-[9rem] truncate">{look?.name ?? "Any look"}</span>
+                  <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+                </ToolButton>
+                {picker && (
+                  <div id={ids.picker} className="absolute left-0 top-[calc(100%+8px)] z-30 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl">
+                    <div className="mb-2 flex items-center justify-between px-1">
+                      <p className="t-label text-white/70">Looks</p>
+                      <button type="button" className="min-h-9 text-sm text-white/80 underline" onClick={() => { setLookId(null); setPicker(false); }}>Let Era choose</button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {looks.map((l) => (
+                        <button key={l.id} type="button" onClick={() => { setLookId(l.id); setPicker(false); }} aria-pressed={lookId === l.id} className={cn("rounded-xl p-1 text-left ring-1 transition", lookId === l.id ? "ring-accent" : "ring-white/10 hover:ring-white/30")}>
+                          <LookScene id={l.id} still className="rounded-lg" />
+                          <span className="mt-1 block px-1 text-xs">{l.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {instant && (
+                <ToolButton dark={false} onClick={() => requireAccount() && imageRef.current?.click()} label="Add reference images (optional)">
+                  <ImagePlus className="size-4" aria-hidden /> Reference images
+                </ToolButton>
               )}
-            >
-              <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium leading-tight">{o.name}</span>
-                <span className={cn("mt-0.5 hidden text-xs leading-snug sm:block", on ? "opacity-70" : "opacity-60")}>{o.hint}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {output === "retention" && variant === "full" && <RetentionPanel plan={retention} onChange={setRetention} />}
+              {instant && output === "motion" && (
+                <>
+                  <Select dark={false} label="Visuals" value={visuals} onChange={(v) => setVisuals(v as "graphics" | "mixed")} options={[["graphics", "Motion graphics only"], ["mixed", "Add AI footage where it fits"]]} />
+                  <Select dark={false} label="Voiceover" value={voice} onChange={(v) => setVoice(v as "auto" | "on" | "off")} options={[["auto", "Voiceover: auto"], ["on", "Voiceover: on"], ["off", "Voiceover: off"]]} />
+                  <Select dark={false} label="Music" value={music} onChange={(v) => setMusic(v as "auto" | "on" | "off")} options={[["auto", "Music: auto"], ["on", "Music: on"], ["off", "Music: off"]]} />
+                </>
+              )}
+              {brief ? (
+                <Link href="/style-lab" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong" title="Your saved Style Test is attached">
+                  <Check className="size-3.5 text-success" aria-hidden /> Style Test attached
+                </Link>
+              ) : (
+                <Link href="/style-lab" className="inline-flex h-10 items-center rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong">Take the Style Test</Link>
+              )}
+            </div>
+            {output === "retention" && <RetentionPanel plan={retention} onChange={setRetention} />}
+          </div>
+        </details>
+      )}
 
       {/* Status line */}
-      <div className={cn("mt-3 min-h-5 text-sm", dark ? "text-white/65" : "text-muted")} aria-live="polite">
+      <div className={cn("mt-3 min-h-5 text-sm", dark ? "text-white/75" : "text-ink-2")} aria-live="polite">
         {submit.status === "error" ? (
           <p role="alert" className="text-danger">
             {submit.message}{" "}
-            {submit.code === "insufficient_credits" && <Link href="/settings?tab=billing" className="font-medium underline">Buy credits</Link>}
+            {submit.code === "insufficient_credits" && <Link href="/pricing" className="font-medium underline">Buy credits</Link>}
             {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create a free account</Link>}
           </p>
         ) : notice ? (
           <p className="text-danger">{notice}</p>
-        ) : variant === "full" && mode === "edit" && files.length === 0 ? (
-          <p>{getOutput(output).name} needs footage — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
+        ) : short > 0 && account ? (
+          <p role="alert" className="text-danger">
+            This needs {estimate} credits and you have {account.balance.toLocaleString("en-US")}. Nothing is charged until you have enough —{" "}
+            {mode === "generate" && durationsFor(output).some((d) => outputCredits(output, d) <= account.balance) ? "choose a shorter length, or " : ""}
+            <Link href="/pricing" className="font-medium underline">buy credits</Link>.
+          </p>
         ) : ready && !account ? (
-          <p>New accounts get 80 free credits. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up free</Link></p>
-        ) : account && instant ? (
-          <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Your video is made with AI and appears in My projects as soon as it’s ready.</p>
+          <p>
+            New accounts get {FREE_SIGNUP_CREDITS} free credits — enough for {freeAllowanceExamples()[0]}.{" "}
+            <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up free</Link>
+          </p>
         ) : account ? (
-          <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Enter to send, Shift + Enter for a new line</p>
+          <p>
+            {account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} ·{" "}
+            {instant ? "Made automatically; it appears in My projects when it’s ready." : "Our team produces it and delivers it to My projects."}
+          </p>
         ) : null}
       </div>
 
       {/* Example prompts */}
       {!prompt && variant === "full" && (
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example prompts">
-          {examples[output].map((ex) => (
-            <li key={ex}>
-              <button type="button" onClick={() => { setPrompt(ex); textRef.current?.focus(); }} className="rounded-full border border-line px-3.5 py-2 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">
-                {ex}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <p className="t-label mb-2 text-muted">Try an example</p>
+          <ul className="grid gap-2" aria-label="Example prompts">
+            {examples[intent].map((ex) => {
+              const exOutput = intent === "edit" ? outputFor("edit", ex.prefs) : outputFor(intent);
+              const cost = ex.duration ? `${outputCredits(exOutput, ex.duration)} credits` : `${editRatePerMinute(exOutput, "type1")} credits / min of footage`;
+              return (
+                <li key={ex.text}>
+                  <button type="button" onClick={() => applyExample(ex)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">
+                    <span>{ex.text}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted">{cost}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

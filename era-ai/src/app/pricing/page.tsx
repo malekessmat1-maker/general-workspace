@@ -1,4 +1,6 @@
-import { paymentProvider } from "@/lib/payments";
+import { autoRefillAvailable, paymentProvider } from "@/lib/payments";
+import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND } from "@/lib/credits";
+import { freeAllowanceExamples } from "@/lib/pricing-guide";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
@@ -12,15 +14,17 @@ import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Pricing — credit packs from $20",
-  description: "Credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800, refilled automatically when your credits run out. Add Priority processing for $4.99, once.",
+  description: "Credit packs from $20 for 250 credits to $800 for 16,000. Videos from an idea are priced by finished length; edits by the length of your footage. One-time purchases.",
   alternates: { canonical: "/pricing" },
 };
 
+/** Editing rates: credits per minute of uploaded footage (input length). */
 const rateRows = [
-  { label: "Captions", detail: "Any caption look and animation", rate: creditRates.captions, base: true },
-  { label: "+ Type 1 · Pop-ups", detail: "Icons, callouts, stickers, lower thirds", rate: creditRates.type1 },
-  { label: "+ Type 3 · Hybrid", detail: "Tracked labels, split-screens, inserts", rate: creditRates.type3 },
-  { label: "+ Type 2 · Full motion", detail: "Kinetic type, charts, transitions, titles", rate: creditRates.type2 },
+  { label: "Cut and captions", detail: "Every edit includes this", rate: creditRates.captions, base: true },
+  { label: "+ Pop-ups", detail: "Icons, callouts, stickers, lower thirds", rate: creditRates.type1 },
+  { label: "+ Hybrid motion", detail: "Tracked labels, split screens, inserts", rate: creditRates.type3 },
+  { label: "+ Full motion", detail: "Kinetic type, charts, full-screen scenes", rate: creditRates.type2 },
+  { label: "+ Retention pacing", detail: "Hook, tight cuts, punch-ins, text pops, sound design", rate: creditRates.retention },
 ];
 
 const productLd = {
@@ -46,35 +50,39 @@ export default function PricingPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
       <div className="container-era pb-20 pt-10 md:pt-14">
-        <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
+        <header className="mb-10 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <Eyebrow code="01">Pricing</Eyebrow>
-            <h1 className="t-h1 mt-5">Pick a pack. It refills when you run out.</h1>
+            <Eyebrow>Pricing</Eyebrow>
+            <h1 className="t-h1 mt-5">Know the cost before you create.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit, and your pack renews
-            only when your credits run out.
+            Pay with credits. New accounts get {FREE_SIGNUP_CREDITS} free — enough for {freeAllowanceExamples()[0]}. Packs are one-time purchases from $20.
           </p>
         </header>
         <Suspense>
           <CheckoutNotice />
         </Suspense>
         <CreditPricing
+          autoRefill={autoRefillAvailable()}
           headingId="packs-title"
-          heading="Pick a pack."
-          lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+          heading="What it costs"
+          lead="Videos from an idea are priced by the length you choose. Edits are priced by the length of the footage you upload."
         />
-        <p className="mt-6 text-sm text-muted">Prices in US dollars. Payments are processed securely by {({ lemonsqueezy: "Lemon Squeezy", paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.</p>
+        <p className="mt-6 text-sm text-ink-2">
+          Prices in US dollars.{" "}
+          {paymentProvider()
+            ? `Payments are processed securely by ${({ lemonsqueezy: "Lemon Squeezy", paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider()!]}; we never see your card or account details.`
+            : "Checkout isn’t connected in this environment, so purchases can’t be completed here."}
+        </p>
       </div>
 
       <section aria-labelledby="rates-title" className="section-y border-t border-line bg-surface">
         <div className="container-era">
           <SectionHeader
             id="rates-title"
-            code="00:01"
-            eyebrow="What credits cover"
-            title="Priced by the minute and the motion."
-            lead="Credits per finished minute of video. Captions are the base; add the motion type you chose in the style test."
+            eyebrow="Rates"
+            title="The rates behind every estimate."
+            lead={`Videos from an idea and graphics: ${GENERATE_CREDITS_PER_SECOND} credits per second of the finished video. Edits: credits per minute of the footage you upload, below.`}
           />
           <div className="mt-12 border-t border-line-strong">
             {rateRows.map((r) => (
@@ -89,9 +97,9 @@ export default function PricingPage() {
             ))}
           </div>
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-xl text-sm text-muted">Rates are guides for planning. Your exact estimate appears at the end of the style test.</p>
-            <ButtonLink href="/style-lab" variant="ink" arrow>
-              Get my estimate
+            <p className="max-w-xl text-sm text-ink-2">The composer shows the exact cost before you send. Edits are prorated to the second; every project is at least 10 credits.</p>
+            <ButtonLink href="/create" variant="ink" arrow>
+              See the cost of your video
             </ButtonLink>
           </div>
         </div>

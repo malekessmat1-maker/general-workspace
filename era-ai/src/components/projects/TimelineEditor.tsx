@@ -508,7 +508,7 @@ export function TimelineEditor({
         <div className="flex items-center gap-3">
           <Scissors className="size-4 text-accent" aria-hidden />
           <h2 className="font-medium">Timeline</h2>
-          <span className="hidden font-mono text-[11px] text-white/45 md:inline">Space play · S split · T text · Delete remove · ⌘Z undo · Alt+←/→ move clip</span>
+          <span className="hidden font-mono text-[11px] text-white/70 md:inline">Space play · S split · T text · Delete remove · ⌘Z undo · Alt+←/→ move clip</span>
         </div>
         <button type="button" onClick={onClose} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
           <X className="size-4" aria-hidden /> Close
@@ -555,7 +555,7 @@ export function TimelineEditor({
         <aside className="border-t border-white/10 p-4 lg:border-l lg:border-t-0">
           {selectedText ? (
             <div className="grid gap-3">
-              <p className="t-label text-white/50">Text</p>
+              <p className="t-label text-white/70">Text</p>
               <label className="grid gap-1.5 text-sm">
                 <span className="sr-only">Text</span>
                 <input
@@ -581,18 +581,18 @@ export function TimelineEditor({
                   </button>
                 ))}
               </div>
-              <p className="font-mono text-xs text-white/50">{formatTime(selectedText.start)} – {formatTime(selectedText.end)}</p>
+              <p className="font-mono text-xs text-white/70">{formatTime(selectedText.start)} – {formatTime(selectedText.end)}</p>
               <button type="button" onClick={del} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/15 text-sm text-white/80 hover:border-danger hover:text-danger">
                 <Trash2 className="size-4" aria-hidden /> Delete text
               </button>
             </div>
           ) : selectedClip ? (
             <div className="grid gap-3">
-              <p className="t-label text-white/50">Clip {clips.indexOf(selectedClip) + 1} of {clips.length}</p>
+              <p className="t-label text-white/70">Clip {clips.indexOf(selectedClip) + 1} of {clips.length}</p>
               <dl className="grid grid-cols-2 gap-2 font-mono text-xs">
-                <div className="rounded-lg bg-white/[0.05] p-2"><dt className="text-white/45">In</dt><dd className="mt-0.5">{formatTime(selectedClip.in)}</dd></div>
-                <div className="rounded-lg bg-white/[0.05] p-2"><dt className="text-white/45">Out</dt><dd className="mt-0.5">{formatTime(selectedClip.out)}</dd></div>
-                <div className="col-span-2 rounded-lg bg-white/[0.05] p-2"><dt className="text-white/45">Length</dt><dd className="mt-0.5">{clipLength(selectedClip).toFixed(2)} s</dd></div>
+                <div className="rounded-lg bg-white/[0.05] p-2"><dt className="text-white/70">In</dt><dd className="mt-0.5">{formatTime(selectedClip.in)}</dd></div>
+                <div className="rounded-lg bg-white/[0.05] p-2"><dt className="text-white/70">Out</dt><dd className="mt-0.5">{formatTime(selectedClip.out)}</dd></div>
+                <div className="col-span-2 rounded-lg bg-white/[0.05] p-2"><dt className="text-white/70">Length</dt><dd className="mt-0.5">{clipLength(selectedClip).toFixed(2)} s</dd></div>
               </dl>
               <div className="grid grid-cols-2 gap-1.5">
                 <button type="button" onClick={() => moveSelected(-1)} disabled={clips[0]?.id === selectedClip.id} className="h-9 rounded-lg border border-white/15 text-xs text-white/80 hover:border-white/40 disabled:opacity-30">Move earlier</button>
@@ -604,10 +604,10 @@ export function TimelineEditor({
             </div>
           ) : (
             <div className="grid gap-2 text-sm text-white/65">
-              <p className="t-label text-white/50">How it works</p>
+              <p className="t-label text-white/70">How it works</p>
               <p>Drag the playhead to find a moment, press <Kbd>S</Kbd> to split, select a clip and press <Kbd>Delete</Kbd> to cut it out.</p>
               <p>Drag a clip to reorder it, drag its edges to trim, and press <Kbd>T</Kbd> to add text you can drag along the text track.</p>
-              <p className="text-white/45">Nothing changes your original — export the new cut whenever you like.</p>
+              <p className="text-white/70">Nothing changes your original — export the new cut whenever you like.</p>
             </div>
           )}
         </aside>
@@ -621,7 +621,7 @@ export function TimelineEditor({
         </button>
         <IconBtn label="Go to end" onClick={() => { stop(); seek(total); }}><SkipForward className="size-4" aria-hidden /></IconBtn>
         <span className="mx-2 font-mono text-xs tabular-nums text-white/80" aria-live="off">
-          {formatTime(now)} <span className="text-white/40">/ {formatTime(total)}</span>
+          {formatTime(now)} <span className="text-white/70">/ {formatTime(total)}</span>
         </span>
         <span className="mx-1 h-6 w-px bg-white/10" aria-hidden />
         <ToolBtn onClick={split} disabled={!edit}><Scissors className="size-4" aria-hidden /> Split</ToolBtn>
@@ -639,7 +639,7 @@ export function TimelineEditor({
 
       {/* Tracks */}
       <div className="flex">
-        <div className="w-14 shrink-0 border-r border-white/10 bg-[#0B0B0C] font-mono text-[10px] text-white/50" aria-hidden>
+        <div className="w-14 shrink-0 border-r border-white/10 bg-[#0B0B0C] font-mono text-[10px] text-white/70" aria-hidden>
           <div className="flex h-7 items-center justify-center border-b border-white/10" />
           <div className="flex items-center justify-center border-b border-white/5" style={{ height: THUMB_H + 16 }}>V1</div>
           <div className="flex h-10 items-center justify-center">T1</div>
@@ -649,7 +649,7 @@ export function TimelineEditor({
             {/* Ruler */}
             <div className="relative h-7 cursor-text touch-none border-b border-white/10" onPointerDown={(e) => startDrag(e, { kind: "scrub" })}>
               {ruler.marks.map((m) => (
-                <span key={m} className="absolute top-0 h-full border-l border-white/15 pl-1 font-mono text-[10px] leading-7 text-white/45" style={{ left: TRACK_PAD + m * pps }}>
+                <span key={m} className="absolute top-0 h-full border-l border-white/15 pl-1 font-mono text-[10px] leading-7 text-white/70" style={{ left: TRACK_PAD + m * pps }}>
                   {formatTime(m).replace(/\.0$/, "")}
                 </span>
               ))}
@@ -781,7 +781,7 @@ export function TimelineEditor({
           <button type="button" onClick={reset} disabled={untouched} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-sm text-white/80 hover:border-white/40 disabled:opacity-30">
             <RotateCcw className="size-4" aria-hidden /> Reset to original
           </button>
-          <span className="font-mono text-xs text-white/45">{clips.length} clip{clips.length === 1 ? "" : "s"} · {edit?.texts.length ?? 0} text · {formatTime(total)}</span>
+          <span className="font-mono text-xs text-white/70">{clips.length} clip{clips.length === 1 ? "" : "s"} · {edit?.texts.length ?? 0} text · {formatTime(total)}</span>
         </div>
 
         <div className="grid gap-3 lg:max-w-md lg:justify-items-end">
@@ -816,15 +816,15 @@ export function TimelineEditor({
               </button>
             )}
           </div>
-          <p className="text-xs text-white/50 lg:text-right">
+          <p className="text-xs text-white/70 lg:text-right">
             Export plays the cut in real time and saves it from your browser — free and exact.
             {revise ? " Sending to VIVI makes a new version from your cut list; VIVI follows the list and keeps the original look." : ""}
           </p>
           {exp.status === "error" && <p role="alert" className="text-sm text-danger">{exp.message}</p>}
           {send.status === "error" && <p role="alert" className="text-sm text-danger">{send.message}</p>}
-          {revise?.disabled && <p className="text-xs text-white/50 lg:text-right">Wait for the current version to finish before sending a new cut.</p>}
+          {revise?.disabled && <p className="text-xs text-white/70 lg:text-right">Wait for the current version to finish before sending a new cut.</p>}
           {revise && !untouched && (
-            <details className="w-full text-xs text-white/60 lg:text-right">
+            <details className="w-full text-xs text-white/75 lg:text-right">
               <summary className="cursor-pointer">Cut list sent to VIVI</summary>
               <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/[0.05] p-3 text-left font-mono text-[11px] text-white/75">{instructions}</pre>
             </details>

@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { captionAnimations, captionPositions, captionSizes, captionSpeed, captionStyles, formatCaptionSpeed, wordsPerLine } from "@/content/captions";
-import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
-import { palettes } from "@/content/palettes";
-import { looks, resolveLookId } from "@/content/looks";
-import { motionStyleIds } from "@/content/motionLibrary";
-import { creditRates } from "@/content/pricing";
-import { motionRate } from "@/lib/credits";
+import { captionAnimations, captionPositions, captionSizes, captionSpeed, captionStyles, formatCaptionSpeed, wordsPerLine } from "../content/captions.ts";
+import { type MotionElementId, type MotionTypeId, motionTypes } from "../content/motion.ts";
+import { palettes } from "../content/palettes.ts";
+import { looks, resolveLookId } from "../content/looks.ts";
+import { motionStyleIds } from "../content/motionLibrary.ts";
+import { creditRates } from "../content/pricing.ts";
+import { motionRate } from "./credits.ts";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
   list.map((x) => x.id) as [T["id"], ...T["id"][]];

@@ -9,13 +9,15 @@ export const lookMedia = (id: LookId) => ({ poster: `/looks/${id}.webp`, mp4: `/
 
 /**
  * A look's 5-second edit, 16:9. Downloads lazily and loops only while on screen;
- * `still` (and reduced motion) shows the poster frame. `onTime` reports playback
+ * `still` (and reduced motion) shows the poster frame. Pass `play` to control playback from the
+ * parent (e.g. only the hovered tile in a grid), so many tiles never play at once. `onTime` reports playback
  * progress (0–1) for players that draw a progress bar.
  */
 export function LookScene({
   id,
   className,
   still,
+  play: playProp,
   onTime,
   onEnded,
   loop = true,
@@ -23,6 +25,7 @@ export function LookScene({
   id: LookId;
   className?: string;
   still?: boolean;
+  play?: boolean;
   onTime?: (progress: number) => void;
   onEnded?: () => void;
   loop?: boolean;
@@ -31,7 +34,7 @@ export function LookScene({
   const ref = useRef<HTMLVideoElement>(null);
   const inView = useInViewport(box, "200px");
   const reduced = usePrefersReducedMotion();
-  const play = inView && !reduced && !still;
+  const play = inView && !reduced && !still && playProp !== false;
   const media = lookMedia(id);
 
   useEffect(() => {

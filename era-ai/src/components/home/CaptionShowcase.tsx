@@ -38,7 +38,6 @@ export function CaptionShowcase() {
       <div className="container-era">
         <SectionHeader
           id="captions-title"
-          code="00:02"
           eyebrow="Captions"
           title="Captions people actually read."
           lead={`Most short-form is watched on mute. ${captionStyles.length} caption looks, ${captionAnimations.length} animations, any colour. Every look shows the same sentence over the same shot, so you’re judging the type — hover a look to play it.`}

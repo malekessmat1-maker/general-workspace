@@ -1,8 +1,9 @@
 import type { MotionTypeId } from "@/content/motion";
 
 /**
- * Real samples made by Era's render pipeline (VIVI 2.0), 9:16. Footage is
- * licensed from Mixkit; the "generated" ones use no footage at all. Files live
+ * Illustrative samples, 9:16, assembled by hand for this site to show each motion type. They are
+ * not automatic outputs of a customer project. Footage is licensed from Mixkit; the "generated"
+ * ones use no footage at all (motion graphics only). Files live
  * in /public/samples as {id}.mp4 with a {id}.jpg poster. Names, brands and
  * numbers shown in them are placeholders.
  */
@@ -28,9 +29,9 @@ export const samples: readonly Sample[] = [
   { id: "roof", type: "type1", use: "ads", title: "Travel diary", detail: "Location pin, POV caption, weather, budget counting up, walking-route map, save tap." },
   { id: "shop", type: "type1", use: "ads", title: "Fashion ad", detail: "Price tag pinned to the dress, rating, −30% burst, price drop, shop-now tap." },
   // Type 2 · Full motion
-  { id: "compound", type: "type2", use: "creators", generated: true, title: "Finance explainer", detail: "Generated from one prompt: coins, a compound-interest chart with real maths, end slate." },
-  { id: "silk", type: "type2", use: "creators", generated: true, title: "History map", detail: "Generated from one prompt: the Silk Road drawing across a parchment map, city by city." },
-  { id: "intro", type: "type2", use: "creators", generated: true, title: "Channel intro", detail: "Generated from one prompt: pixel logo build, glitch title, new-episode card, subscribe tap." },
+  { id: "compound", type: "type2", use: "creators", generated: true, title: "Finance explainer", detail: "coins, a compound-interest chart with real maths, end slate." },
+  { id: "silk", type: "type2", use: "creators", generated: true, title: "History map", detail: "the Silk Road drawing across a parchment map, city by city." },
+  { id: "intro", type: "type2", use: "creators", generated: true, title: "Channel intro", detail: "pixel logo build, glitch title, new-episode card, subscribe tap." },
   { id: "parcel", type: "type2", use: "ads", title: "Delivery brand", detail: "Kinetic headline, warehouse footage with live tracking, van driving the route on a map." },
   { id: "food", type: "type2", use: "ads", title: "Food brand", detail: "Ingredient labels on real footage, running timer, calorie ring, recipe card, end card." },
   { id: "tokyo", type: "type2", use: "ads", title: "Travel app", detail: "“48h in Tokyo” over real night streets, phone itinerary with a route, app end card." },

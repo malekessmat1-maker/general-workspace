@@ -1,28 +1,31 @@
 import { videoProviderEnabled } from "@/lib/video/config";
-import { CaptionShowcase } from "@/components/home/CaptionShowcase";
+import { AboutExamples } from "@/components/home/AboutExamples";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
-import { Hero } from "@/components/home/Hero";
-import { LooksGallery } from "@/components/home/LooksGallery";
+import { HashCompat } from "@/components/home/HashCompat";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HowItWorks } from "@/components/home/HowItWorks";
 import { IntroOpening } from "@/components/home/IntroOpening";
-import { MotionTypes } from "@/components/home/MotionTypes";
-import { MotionLibrary } from "@/components/home/MotionLibrary";
-import { PaletteBand } from "@/components/home/PaletteBand";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
-import { Process } from "@/components/home/Process";
+import { StylePreview } from "@/components/home/StylePreview";
+import { UseCases } from "@/components/home/UseCases";
 
+/**
+ * Homepage: promise + one playable result, three examples, how it works, a compact style preview,
+ * pricing examples, then honest notes, FAQ and a final call to action. The full caption, look and
+ * motion catalogues live on /captions, /looks and /motion.
+ */
 export default function HomePage() {
   return (
     <>
+      <HashCompat />
       <IntroOpening />
-      <Hero studio={videoProviderEnabled()} />
-      <Process />
-      <CaptionShowcase />
-      <LooksGallery />
-      <MotionTypes />
-      <MotionLibrary />
-      <PaletteBand />
+      <HomeHero />
+      <UseCases />
+      <HowItWorks studio={videoProviderEnabled()} />
+      <StylePreview />
       <PricingTeaser />
+      <AboutExamples />
       <Faq />
       <FinalCta />
     </>

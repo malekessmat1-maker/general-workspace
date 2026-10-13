@@ -425,7 +425,7 @@ function JobMessage({ job }: { job: PublicJob }) {
             <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-line">
               <div className={cn("h-full rounded-full bg-accent transition-[width] duration-700", pct === null && "w-1/3 animate-pulse")} style={pct !== null ? { width: `${Math.max(6, pct)}%` } : undefined} />
             </div>
-            <p className="mt-2 text-xs text-muted">Usually 3–8 minutes. You can stay here — the video will appear in this chat.</p>
+            <p className="mt-2 text-xs text-muted">This can take a while for longer videos. You can stay here — the video will appear in this chat.</p>
           </>
         )}
       </div>

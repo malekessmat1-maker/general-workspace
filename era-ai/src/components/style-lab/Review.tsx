@@ -98,7 +98,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
 
       <div className="mt-8">
         <label htmlFor={notesId} className="t-label text-muted">
-          Notes for your editor <span className="normal-case tracking-normal">(optional)</span>
+          Notes for the Era team <span className="normal-case tracking-normal">(optional)</span>
         </label>
         <textarea
           id={notesId}
@@ -130,11 +130,11 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <ButtonLink href="/upload" size="lg" arrow>
-          Upload footage with this style
+        <ButtonLink href="/create?intent=edit" size="lg" arrow>
+          Edit my footage with this style
         </ButtonLink>
-        <ButtonLink href="/pricing" size="lg" variant="outline">
-          Get credits
+        <ButtonLink href="/create?intent=idea" size="lg" variant="outline">
+          Create from an idea
         </ButtonLink>
         <Button
           variant="ghost"

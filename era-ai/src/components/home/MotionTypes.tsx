@@ -7,7 +7,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { type MotionTypeId, motionTypes } from "@/content/motion";
 import { type SampleUse, sampleUses, samplesFor } from "@/content/samples";
-import { MODEL_NAME } from "@/lib/credits";
 import { cn } from "@/lib/cn";
 
 export function MotionTypes() {
@@ -30,7 +29,7 @@ export function MotionTypes() {
       <div className="container-era">
         <SectionHeader
           id="motion-title"
-          code="00:03"
+
           eyebrow="Motion graphics"
           title="Three ways to move. Pick one, then pick the pieces."
           lead="Every project starts with a motion type. Inside it you choose the exact elements you want — nothing gets added that you didn’t ask for."
@@ -87,8 +86,8 @@ export function MotionTypes() {
           <div className="mt-14 border-t border-line pt-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h3 className="t-h3">Real samples · {type.name}</h3>
-                <p className="t-label mt-2 text-muted">Made with {MODEL_NAME} · real footage or generated from a prompt</p>
+                <h3 className="t-h3">Illustrative samples · {type.name}</h3>
+                <p className="mt-2 text-sm text-ink-2">Made by hand by the Era team to show the style — not automatic outputs. Stock footage from Mixkit.</p>
               </div>
               <div role="radiogroup" aria-label="Show samples for" className="flex flex-wrap gap-2">
                 {sampleUses.map((u) => (
@@ -114,7 +113,7 @@ export function MotionTypes() {
                 <li key={s.id}>
                   <div className="relative">
                     <SampleVideo id={s.id} label={`${s.title} — ${type.name} sample`} className="rounded-[var(--radius-md)]" />
-                    {s.generated && <span className="t-label pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white backdrop-blur">Generated · no footage</span>}
+                    {s.generated && <span className="t-label pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white backdrop-blur">Motion graphics · no footage</span>}
                   </div>
                   <h4 className="mt-4 font-medium">{s.title}</h4>
                   <p className="mt-1 text-sm leading-snug text-muted">{s.detail}</p>

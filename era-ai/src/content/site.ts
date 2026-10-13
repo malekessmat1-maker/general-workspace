@@ -14,10 +14,11 @@ export const site = {
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "eraaistudios1@gmail.com",
 } as const;
 
+/** Main navigation. "Create" is the primary action and is shown as a button next to these. */
 export const primaryNav = [
-  { href: "/pricing", label: "Pricing" },
+  { href: "/looks", label: "Looks" },
   { href: "/style-lab", label: "Style Test" },
-  { href: "/create", label: "Create" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/chat", label: "Chat" },
 ] as const;
 
@@ -26,16 +27,16 @@ export const footerNav = {
     { href: "/style-lab", label: "Style Test" },
     { href: "/chat", label: "Chat with VIVI" },
     { href: "/create", label: "Create a video" },
-    { href: "/create?mode=edit", label: "Upload footage" },
+    { href: "/create?intent=edit", label: "Edit my footage" },
     { href: "/pricing", label: "Pricing & credits" },
-    { href: "/pricing#priority", label: "Priority queue" },
+    { href: "/pricing#priority", label: "Priority" },
     { href: "/developers", label: "API & MCP" },
   ],
   Explore: [
-    { href: "/#looks", label: "Looks" },
-    { href: "/#captions", label: "Caption styles" },
-    { href: "/#motion", label: "Motion types" },
-    { href: "/#process", label: "How it works" },
+    { href: "/looks", label: "Looks" },
+    { href: "/captions", label: "Caption styles" },
+    { href: "/motion", label: "Motion types" },
+    { href: "/#how", label: "How it works" },
     { href: "/#faq", label: "FAQ" },
   ],
   Account: [

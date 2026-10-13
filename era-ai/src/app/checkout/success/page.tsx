@@ -26,8 +26,8 @@ export default async function CheckoutSuccess({ searchParams }: PageProps<"/chec
             : `Stripe emails a receipt as soon as the payment completes. If anything looks wrong, write to ${site.contactEmail}.`}
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/upload" size="lg" arrow>
-            Upload footage
+          <ButtonLink href="/create" size="lg" arrow>
+            Create a video
           </ButtonLink>
           <ButtonLink href="/style-lab" size="lg" variant="outline">
             Set your style

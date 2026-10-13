@@ -171,7 +171,7 @@ function Stage({ job }: { job: PublicJob }) {
             <div className={cn("h-full rounded-full bg-accent transition-[width] duration-700", pct === null && "w-1/3 animate-pulse")} style={pct !== null ? { width: `${Math.max(6, pct)}%` } : undefined} />
           </div>
         )}
-        {job.active && <p className="mt-4 text-xs text-white/50">Most videos are ready in 3–8 minutes; longer ones can take up to 15. You can leave this page.</p>}
+        {job.active && <p className="mt-4 text-xs text-white/70">How long it takes depends on the length. You can leave this page — the video appears here when it’s ready.</p>}
       </div>
     </div>
   );

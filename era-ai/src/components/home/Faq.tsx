@@ -8,7 +8,7 @@ export function Faq() {
     <section id="faq" aria-labelledby="faq-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <SectionHeader id="faq-title" code="00:07" eyebrow="Questions" title="Before you upload." className="lg:grid-cols-1" />
+          <SectionHeader id="faq-title" eyebrow="Questions" title="Before you start." className="lg:grid-cols-1" />
           <p className="mt-6 text-ink-2">
             Something not covered here?{" "}
             <a href={`mailto:${site.contactEmail}`} className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">

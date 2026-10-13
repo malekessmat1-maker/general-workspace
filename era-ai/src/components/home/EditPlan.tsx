@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flame, Heart, MessageCircle, Pause, Play, Send } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { usePrefersReducedMotion } from "@/hooks/useMedia";
-import { outputCredits } from "@/lib/credits";
+import { editRatePerMinute } from "@/lib/pricing-guide";
 import { cn } from "@/lib/cn";
 
 /**
@@ -211,7 +211,7 @@ function Overlays({ t }: { t: number }) {
       {/* Full motion B: diagonal wipe → data viz */}
       {within(t, 8.633, 10.033) && (
         <div className="absolute inset-0 bg-[#0B0B0C] text-white" style={{ clipPath: `polygon(0 0, ${ease(t, 8.633, 8.9) * 220}% 0, ${ease(t, 8.633, 8.9) * 220 - 100}% 100%, 0 100%)` }}>
-          <p className="absolute left-[8%] top-[13%] font-mono text-[3.4cqw] uppercase tracking-[0.25em] text-white/60">Tries to land it</p>
+          <p className="absolute left-[8%] top-[13%] font-mono text-[3.4cqw] uppercase tracking-[0.25em] text-white/75">Tries to land it</p>
           <p className="absolute left-[8%] top-[17%] font-display text-[24cqw] font-extrabold leading-none tracking-[-0.05em] tabular-nums">
             {Math.round(1000 * ease(t, 8.85, 9.75)).toLocaleString("en-US")}
           </p>
@@ -225,7 +225,7 @@ function Overlays({ t }: { t: number }) {
               );
             })}
           </div>
-          <div className="absolute inset-x-[8%] bottom-[11%] flex justify-between font-mono text-[2.8cqw] text-white/55">
+          <div className="absolute inset-x-[8%] bottom-[11%] flex justify-between font-mono text-[2.8cqw] text-white/75">
             {["M1", "M6", "Y1", "Y1.5", "Y2", "Y3"].map((m) => (
               <span key={m}>{m}</span>
             ))}
@@ -278,7 +278,7 @@ function Overlays({ t }: { t: number }) {
               </span>
             ))}
           </p>
-          <p className="mt-[2.5cqw] font-mono text-[3.2cqw] uppercase tracking-[0.3em] text-white/60" style={{ opacity: ease(t, 15.75, 16) }}>
+          <p className="mt-[2.5cqw] font-mono text-[3.2cqw] uppercase tracking-[0.3em] text-white/75" style={{ opacity: ease(t, 15.75, 16) }}>
             Part 2 tomorrow
           </p>
           <span className="mt-[6cqw] rounded-full bg-[#FF2E55] px-[6cqw] py-[2.6cqw] text-[4.4cqw] font-bold" style={{ transform: `scale(${pop(t, 15.95, 0.2)})` }}>
@@ -290,7 +290,7 @@ function Overlays({ t }: { t: number }) {
   );
 }
 
-export function EditPlan() {
+export function EditPlan({ embedded = false }: { embedded?: boolean }) {
   const section = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -340,15 +340,22 @@ export function EditPlan() {
   };
 
   return (
-    <section ref={section} aria-labelledby="edit-plan-title" className="stage-dark defer-render section-y border-t border-white/[0.06] bg-[#0b0b0c] text-ink">
-      <div className="container-era">
-        <SectionHeader
-          id="edit-plan-title"
-          eyebrow="AI Director · edit plan"
-          title="Every motion type. One edit."
-          lead="Pop-ups, full motion and hybrid in one 16-second short: a hook, trackers, a callout, split screen, a screen insert, text behind the subject, a data viz and a logo reveal. An illustrative edit on licensed footage — each step of the plan lights up the moment it lands."
-        />
-        <div className="mt-12 grid gap-6 md:mt-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
+    <section
+      ref={section}
+      aria-labelledby={embedded ? undefined : "edit-plan-title"}
+      aria-label={embedded ? "Demonstration edit" : undefined}
+      className={cn("stage-dark text-ink", embedded ? "" : "defer-render section-y border-t border-white/[0.06] bg-[#0b0b0c]")}
+    >
+      <div className={embedded ? "" : "container-era"}>
+        {!embedded && (
+          <SectionHeader
+            id="edit-plan-title"
+            eyebrow="Illustrative edit"
+            title="Every motion type. One edit."
+            lead="Pop-ups, full motion and hybrid in one 16.5-second short. Made by hand by the Era team from licensed stock footage to show what each motion type looks like — not an automatic output."
+          />
+        )}
+        <div className={cn("grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10", !embedded && "mt-12 md:mt-16")}>
           <figure className="mx-auto w-full max-w-[22rem]">
             <div className="relative aspect-[9/16] overflow-hidden rounded-[20px] bg-black shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
               <video
@@ -384,8 +391,8 @@ export function EditPlan() {
 
           <div className="flex min-w-0 flex-col gap-5 rounded-[20px] border border-white/10 bg-white/[0.03] p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">Street-skate short · all 3 motion types · {Math.round(CLIP)} s</h3>
-              <span className="t-label inline-flex items-center gap-2 text-white/60">
+              <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">Street-skate short · all 3 motion types · {CLIP} s</h3>
+              <span className="t-label inline-flex items-center gap-2 text-white/75">
                 <span className={cn("size-1.5 rounded-full", playing ? "bg-accent" : "bg-white/40")} aria-hidden />
                 {playing ? "Playing" : "Paused"} · {timecode(Math.min(t, CLIP))}
               </span>
@@ -393,7 +400,7 @@ export function EditPlan() {
             <div className="h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
               <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (t / CLIP) * 100)}%` }} />
             </div>
-            <ul className="flex flex-wrap gap-2" aria-label="Motion types in this edit">
+            <ul className="hidden flex-wrap gap-2 sm:flex" aria-label="Motion types in this edit">
               {(Object.keys(typeInfo) as TypeKey[]).map((k) => (
                 <li key={k} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/75">
                   <span className={cn("size-2 rounded-full", typeInfo[k].dot)} aria-hidden />
@@ -401,7 +408,7 @@ export function EditPlan() {
                 </li>
               ))}
             </ul>
-            <ol className="grid gap-1" aria-label="Edit plan">
+            <ol className="hidden gap-1 sm:grid" aria-label="Edit plan">
               {steps.map((s, i) => {
                 const state = i < current ? "done" : i === current ? "now" : "next";
                 return (
@@ -411,13 +418,13 @@ export function EditPlan() {
                     className={cn(
                       "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors duration-200 sm:grid-cols-[6.5rem_auto_minmax(0,1fr)_auto]",
                       state === "now" ? "border-accent/70 bg-accent/10 text-white" : "border-transparent",
-                      state === "done" ? "text-white/80" : state === "next" ? "text-white/45" : "",
+                      state === "done" ? "text-white/80" : state === "next" ? "text-white/70" : "",
                     )}
                   >
                     <span className="hidden font-mono text-xs tabular-nums sm:block">{timecode(s.at)}</span>
-                    <span className={cn("flex size-6 items-center justify-center rounded-md font-mono text-[10px] font-semibold", state === "now" ? "bg-accent text-on-accent" : state === "done" ? "bg-white/85 text-black" : "bg-white/10 text-white/60")}>{s.tag}</span>
+                    <span className={cn("flex size-6 items-center justify-center rounded-md font-mono text-[10px] font-semibold", state === "now" ? "bg-accent text-on-accent" : state === "done" ? "bg-white/85 text-black" : "bg-white/10 text-white/75")}>{s.tag}</span>
                     <span className="min-w-0">{s.name}</span>
-                    <span className="t-label hidden items-center gap-1.5 text-[10px] text-white/55 sm:inline-flex">
+                    <span className="t-label hidden items-center gap-1.5 text-[10px] text-white/75 sm:inline-flex">
                       {s.type ? <span className={cn("size-1.5 rounded-full", typeInfo[s.type].dot)} aria-hidden /> : null}
                       {s.type ? `${typeInfo[s.type].name} · ${s.kind}` : s.kind}
                     </span>
@@ -427,13 +434,13 @@ export function EditPlan() {
             </ol>
             <dl className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-3">
               {[
-                ["Mode", "AI Director"],
-                [`This edit · ${Math.round(CLIP)} s`, `${outputCredits("director", CLIP, ["type1", "type2", "type3"])} credits`],
-                ["Same edit, 60 s", `${outputCredits("director", 60, ["type1", "type2", "type3"])} credits`],
+                ["How this was made", "By hand, illustrative"],
+                ["To order an edit like it", "Edit my footage · full motion"],
+                ["Cost of that edit", `${editRatePerMinute("director", "type2")} credits / min of your footage`],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
-                  <dt className="t-label text-white/55">{k}</dt>
-                  <dd className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] tabular-nums">{v}</dd>
+                  <dt className="t-label text-white/70">{k}</dt>
+                  <dd className="mt-1.5 font-display text-base font-semibold tracking-[-0.01em]">{v}</dd>
                 </div>
               ))}
             </dl>

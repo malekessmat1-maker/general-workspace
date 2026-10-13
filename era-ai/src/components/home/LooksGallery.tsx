@@ -18,6 +18,7 @@ export function LooksGallery() {
   const [category, setCategory] = useState<LookCategory | "all">("all");
   const [activeId, setActiveId] = useState<LookId>(looks[0].id);
   const [progress, setProgress] = useState(0);
+  const [hovered, setHovered] = useState<LookId | null>(null);
   const stage = useRef<HTMLDivElement>(null);
 
   const index = looks.findIndex((l) => l.id === activeId);
@@ -37,7 +38,7 @@ export function LooksGallery() {
   };
 
   return (
-    <section id="looks" aria-labelledby="looks-title" className="defer-render relative isolate scroll-mt-16 overflow-hidden bg-[#08080A] text-white">
+    <section id="looks" aria-labelledby="looks-title" className="relative isolate scroll-mt-16 overflow-hidden bg-[#08080A] text-white">
       {/* Ambient glow picked up from the playing look */}
       <div
         aria-hidden
@@ -48,15 +49,14 @@ export function LooksGallery() {
       <div className="container-era section-y">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <p className="t-label text-white/55">00:03 — Looks</p>
-            <h2 id="looks-title" className="t-h2 mt-5">
+            <h2 id="looks-title" className="t-h2">
               Edited like the pros.{" "}
               <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">Every look moves.</span>
             </h2>
           </div>
-          <p className="text-lg leading-relaxed text-white/70 lg:col-span-5">
-            {looks.length} editing styles professional editors use: speed ramps, film burns, impact frames, text behind the subject. Each one below is a
-            real edit. Pick one for your video, or describe your own.
+          <p className="text-lg leading-relaxed text-white/85 lg:col-span-5">
+            {looks.length} editing styles: speed ramps, film burns, impact frames, text behind the subject. Each is an illustrative edit made by hand from
+            stock footage. The stage plays them in turn; hover or focus a tile to preview it.
           </p>
         </div>
 
@@ -85,16 +85,16 @@ export function LooksGallery() {
           </div>
 
           <aside className="flex flex-col rounded-[22px] border border-white/10 bg-white/[0.035] p-6 backdrop-blur-xl lg:col-span-4">
-            <p className="t-label text-white/50">{pad(index + 1)} — {categoryName(active.category)}</p>
+            <p className="t-label text-white/70">{pad(index + 1)} — {categoryName(active.category)}</p>
             <p className="mt-3 font-display text-[clamp(2.2rem,4vw,3.2rem)] font-semibold leading-none tracking-[-0.04em]" aria-live="polite">{active.name}</p>
             <p className="mt-4 text-lg leading-snug text-white/80">{active.vibe}</p>
             <dl className="mt-6 grid gap-4 text-sm">
               <div>
-                <dt className="t-label text-white/45">Best for</dt>
+                <dt className="t-label text-white/70">Best for</dt>
                 <dd className="mt-1.5 text-white/85">{active.bestFor}</dd>
               </div>
               <div>
-                <dt className="t-label text-white/45">In the edit</dt>
+                <dt className="t-label text-white/70">In the edit</dt>
                 <dd className="mt-2 flex flex-wrap gap-1.5">
                   {active.techniques.map((t) => (
                     <span key={t} className="rounded-full border border-white/15 px-2.5 py-1 text-xs text-white/80">{t}</span>
@@ -130,7 +130,7 @@ export function LooksGallery() {
                 )}
               >
                 {c.name}
-                <span className={cn("font-mono text-xs", category === c.id ? "text-black/50" : "text-white/40")}>{count}</span>
+                <span className={cn("font-mono text-xs", category === c.id ? "text-black/70" : "text-white/70")}>{count}</span>
               </button>
             );
           })}
@@ -145,6 +145,10 @@ export function LooksGallery() {
                 <button
                   type="button"
                   onClick={() => pick(look.id)}
+                  onMouseEnter={() => setHovered(look.id)}
+                  onMouseLeave={() => setHovered((h) => (h === look.id ? null : h))}
+                  onFocus={() => setHovered(look.id)}
+                  onBlur={() => setHovered((h) => (h === look.id ? null : h))}
                   aria-pressed={on}
                   aria-label={`Play ${look.name}`}
                   className={cn(
@@ -152,7 +156,7 @@ export function LooksGallery() {
                     on ? "ring-2 ring-accent shadow-[0_0_0_4px_rgba(255,90,31,0.15)]" : "ring-white/10 hover:ring-white/35",
                   )}
                 >
-                  <LookScene id={look.id} className="transition-transform duration-700 ease-[var(--ease-out-expo)] motion-safe:group-hover:scale-[1.04]" />
+                  <LookScene id={look.id} play={hovered === look.id} className="transition-transform duration-700 ease-[var(--ease-out-expo)] motion-safe:group-hover:scale-[1.04]" />
                   <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] sm:left-3 sm:top-3 sm:text-[10px] uppercase tracking-[0.14em] text-white/85 backdrop-blur">
                     {categoryName(look.category)}
                   </span>
@@ -160,16 +164,16 @@ export function LooksGallery() {
                 <button type="button" onClick={() => pick(look.id)} tabIndex={-1} aria-hidden className="mt-3 flex w-full items-start justify-between gap-2 text-left">
                   <span>
                     <span className={cn("block font-display text-base font-semibold leading-tight tracking-[-0.02em] sm:text-lg", on ? "text-accent" : "text-white")}>{look.name}</span>
-                    <span className="mt-0.5 hidden text-xs text-white/55 sm:block">{look.techniques.slice(0, 3).join(" · ")}</span>
+                    <span className="mt-0.5 hidden text-xs text-white/75 sm:block">{look.techniques.slice(0, 3).join(" · ")}</span>
                   </span>
-                  <ArrowUpRight className="mt-1 size-4 shrink-0 text-white/50" aria-hidden />
+                  <ArrowUpRight className="mt-1 size-4 shrink-0 text-white/70" aria-hidden />
                 </button>
               </li>
             );
           })}
         </ul>
 
-        <p className="mt-6 text-center text-xs text-white/40">Illustrative edits made for this site from licensed stock footage · <a href="/legal/credits" className="underline underline-offset-2 hover:text-white/70">Credits</a></p>
+        <p className="mt-6 text-center text-xs text-white/70">Illustrative edits made for this site from licensed stock footage · <a href="/legal/credits" className="underline underline-offset-2 hover:text-white/70">Credits</a></p>
 
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
           <ButtonLink href="/create" size="lg" arrow>

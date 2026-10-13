@@ -32,6 +32,11 @@ export const projectInputSchema = z.object({
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
   brief: briefSchema.nullable().optional(),
+  /**
+   * Motion types chosen in the composer for an AI Director edit. Overrides the Style Test brief's
+   * types for pricing and production; absent = the brief's types (or Pop-ups).
+   */
+  motionTypes: z.array(z.enum(["type1", "type2", "type3"])).min(1).max(3).optional(),
   /** Retention editing plan; only used (and defaulted) for the "retention" output. */
   retention: retentionSchema.optional(),
   files: z.array(fileSchema).max(MAX_FILES_PER_PROJECT).default([]),
@@ -76,11 +81,15 @@ export async function createProject(user: { id: string; email?: string | null },
     if (!allowed.includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${allowed.join(", ")} seconds.` };
     duration = requested;
   }
-  const credits = outputCredits(output, duration, data.brief?.motion.types ?? "type1");
+  const motionTypes = output === "director" ? (data.motionTypes ?? data.brief?.motion.types ?? ["type1" as const]) : undefined;
+  const credits = outputCredits(output, duration, motionTypes ?? "type1");
   // The retention plan travels with the brief (stored as JSON), so the editors see it next to the style choices.
   const retention = output === "retention" ? (data.retention ?? defaultRetention) : null;
-  const brief = data.brief ? briefForSubmit(data.brief) : null;
-  const storedBrief = retention ? { ...(brief ?? {}), retention } : brief;
+  const submitted = data.brief ? briefForSubmit(data.brief) : null;
+  // Composer motion choice wins over the brief, so production matches what was priced.
+  const brief = submitted && data.motionTypes && output === "director" ? { ...submitted, motion: { ...submitted.motion, types: [...data.motionTypes] } } : submitted;
+  const extra = { ...(retention ? { retention } : {}), ...(!brief && data.motionTypes && output === "director" ? { motionTypes: data.motionTypes } : {}) };
+  const storedBrief = Object.keys(extra).length ? { ...(brief ?? {}), ...extra } : brief;
 
   const ref = projectRef();
   const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);

@@ -12,7 +12,6 @@ export function MotionLibrary() {
       <div className="container-era">
         <SectionHeader
           id="motion-library-title"
-          code="00:04"
           eyebrow="Motion library"
           title="Full motion for every field."
           lead={`${motionStyles.length} motion styles across ${motionCategories.length - 1} fields — YouTubers, creators, agencies, ads, real estate, gaming and more — plus a General set that works for anyone. Pick a category, then a style.`}

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Infinity as InfinityIcon, Zap } from "lucide-react";
-import { ButtonLink } from "@/components/ui/Button";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
@@ -86,9 +85,9 @@ export function AccountMenu() {
         <Link href="/login" className="rounded-full px-4 py-2.5 text-[0.9375rem] text-ink hover:bg-surface">
           Log in
         </Link>
-        <ButtonLink href="/signup" variant="ink">
+        <Link href="/signup" className="rounded-full px-4 py-2.5 text-[0.9375rem] font-medium text-ink underline-offset-4 hover:bg-surface">
           Sign up free
-        </ButtonLink>
+        </Link>
       </div>
     );
   }

@@ -23,10 +23,11 @@ const steps = [
   { id: "motion", label: "Motion", Component: MotionStep },
   { id: "look", label: "Look", Component: LookStep },
   { id: "palette", label: "Palette", Component: PaletteStep },
-  { id: "review", label: "Your brief", Component: null },
+  { id: "review", label: "Review", Component: null },
 ] as const;
 
 const DRAFT_KEY = "era.brief.draft.v1";
+const CHOICES = steps.length - 1; // six choices, then the review
 
 export function StyleLab() {
   const [brief, setBrief] = useState<Brief>(defaultBrief);
@@ -128,7 +129,7 @@ export function StyleLab() {
                   <span className={cn("absolute inset-x-0 top-0 h-0.5 transition-colors", state === "current" ? "bg-accent" : state === "done" ? "bg-ink/40" : "bg-transparent")} aria-hidden />
                   <span className="flex items-center gap-1.5 font-mono text-[11px]">
                     {state === "done" && i !== step ? <Check className="size-3 text-accent-ink" strokeWidth={3} aria-hidden /> : null}
-                    {String(i + 1).padStart(2, "0")}
+                    {i < CHOICES ? String(i + 1).padStart(2, "0") : "✓"}
                   </span>
                   <span className="whitespace-nowrap text-sm font-medium">{s.label}</span>
                 </button>
@@ -141,8 +142,27 @@ export function StyleLab() {
       <div className="grid gap-10 pt-10 lg:grid-cols-12 lg:gap-14">
         <div className="min-w-0 lg:col-span-8">
           <p className="t-label mb-4 text-accent-ink" aria-live="polite">
-            Step {step + 1} of {steps.length} · {steps[step].label}
+            {isReview ? "Review" : `Choice ${step + 1} of ${CHOICES} · ${steps[step].label}`}
           </p>
+          {restored && step === 0 && visited === 0 && (
+            <div className="mb-8 flex flex-col gap-3 rounded-[var(--radius-md)] border border-accent/50 bg-accent/[0.07] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-ink-2">
+                <strong className="font-semibold text-ink">In a hurry?</strong> Use the recommended style — bold captions that pop in, Pop-up motion and the Ember
+                palette — and adjust anything later.
+              </p>
+              <Button
+                variant="ink"
+                className="shrink-0"
+                onClick={() => {
+                  setBrief(defaultBrief);
+                  go(steps.length - 1);
+                  setVisited(steps.length - 1);
+                }}
+              >
+                Use recommended
+              </Button>
+            </div>
+          )}
           {!restored ? (
             <div className="min-h-[36rem] animate-pulse rounded-[var(--radius-md)] bg-surface" aria-hidden />
           ) : (
@@ -170,10 +190,17 @@ export function StyleLab() {
                 <ArrowLeft className="size-4" aria-hidden /> Back
               </Button>
               <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                <Button size="lg" arrow onClick={() => go(step + 1)} disabled={motionBlocked}>
-                  {step === steps.length - 2 ? "See my brief" : `Next: ${steps[step + 1].label}`}
-                </Button>
-                {motionProblem && <p className="text-sm text-danger">{motionProblem}</p>}
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+                  {step < steps.length - 2 && (
+                    <Button variant="ghost" onClick={() => go(steps.length - 1)} disabled={motionBlocked}>
+                      Skip to review
+                    </Button>
+                  )}
+                  <Button size="lg" arrow onClick={() => go(step + 1)} disabled={motionBlocked}>
+                    {step === steps.length - 2 ? "Review my choices" : `Next: ${steps[step + 1].label}`}
+                  </Button>
+                </div>
+                {motionProblem ? <p className="text-sm text-danger">{motionProblem}</p> : step < steps.length - 2 && <p className="text-sm text-ink-2">Skipping keeps the defaults for the remaining choices.</p>}
               </div>
             </div>
           )}

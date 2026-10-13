@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
 import { MotionPreview } from "@/components/previews/MotionPreview";
@@ -43,9 +43,36 @@ function StepIntro({ title, body }: { title: string; body: string }) {
   );
 }
 
+/**
+ * Show a curated handful first, with every option one click away. If the current choice isn't in
+ * the curated set (e.g. restored from a saved brief), the full list opens so it stays visible.
+ */
+function useCurated<T extends { id: string }>(all: readonly T[], curated: readonly string[], selected: string) {
+  const [open, setOpen] = useState(false);
+  const showAll = open || !curated.includes(selected);
+  const items = showAll ? all : curated.map((id) => all.find((x) => x.id === id)!).filter(Boolean);
+  const toggle =
+    all.length > curated.length ? (
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={showAll}
+        className="mt-5 inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm font-medium text-ink hover:border-ink"
+      >
+        {showAll ? "Show fewer" : `Show all ${all.length}`}
+      </button>
+    ) : null;
+  return { items, toggle };
+}
+
+const CURATED_STYLES = ["punch", "clean", "boxed", "highlight", "editorial", "glow"];
+const CURATED_ANIMATIONS = ["pop", "rise", "karaoke", "typewriter", "slam", "fade"];
+const CURATED_LOOKS = ["velocity", "blockbuster", "film-burn", "documentary", "multicam", "luxe"];
+
 /* ── 1. Caption look ─────────────────────────────────────────────────────── */
 export function CaptionStyleStep({ brief, set }: StepProps) {
   const c = brief.captions;
+  const { items, toggle } = useCurated(captionStyles, CURATED_STYLES, c.style);
   return (
     <>
       <StepIntro title="Pick a caption look" body="Every look shows the same sentence over the same shot, so only the typography changes. Hover or select a look to play it — you’ll tune colour and size in step 3." />
@@ -56,7 +83,7 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.style}
         onChange={(style) => set({ ...brief, captions: { ...c, style } })}
-        options={captionStyles.map((s) => ({
+        options={items.map((s) => ({
           id: s.id,
           label: s.name,
           hint: s.bestFor,
@@ -71,6 +98,7 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
           ),
         }))}
       />
+      {toggle}
     </>
   );
 }
@@ -78,6 +106,7 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
 /* ── 2. Caption animation ────────────────────────────────────────────────── */
 export function CaptionAnimationStep({ brief, set }: StepProps) {
   const c = brief.captions;
+  const { items, toggle } = useCurated(captionAnimations, CURATED_ANIMATIONS, c.animation);
   return (
     <>
       <StepIntro title="How should the words move?" body={`${captionAnimations.length} animations, all on your chosen look, the same sentence and the same shot — so you’re only comparing the movement. Hover or select one to play it.`} />
@@ -88,7 +117,7 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
         listClassName={tileGrid}
         value={c.animation}
         onChange={(animation) => set({ ...brief, captions: { ...c, animation } })}
-        options={captionAnimations.map((a) => ({
+        options={items.map((a) => ({
           id: a.id,
           label: a.name,
           hint: a.description,
@@ -103,6 +132,7 @@ export function CaptionAnimationStep({ brief, set }: StepProps) {
           ),
         }))}
       />
+      {toggle}
     </>
   );
 }
@@ -255,9 +285,10 @@ export function MotionStep({ brief, set }: StepProps) {
 
 /* ── 5. Look ─────────────────────────────────────────────────────────────── */
 export function LookStep({ brief, set }: StepProps) {
+  const { items, toggle } = useCurated(looks, CURATED_LOOKS, brief.lookId ?? CURATED_LOOKS[0]);
   return (
     <>
-      <StepIntro title="Pick a look" body="A look is the whole visual language of the motion — texture, type and pacing. Every one below is playing live." />
+      <StepIntro title="Pick a look (optional)" body="A look is the overall visual style — texture, type and pacing. Hover or select one to play it, or let Era choose." />
       <ChoiceGroup
         legend="Look"
         legendHidden
@@ -266,10 +297,16 @@ export function LookStep({ brief, set }: StepProps) {
         value={brief.lookId ?? ""}
         onChange={(lookId) => set({ ...brief, lookId: lookId || undefined } as Brief)}
         options={[
-          ...looks.map((l) => ({ id: l.id as string, label: l.name, hint: l.vibe, media: <LookScene id={l.id} /> })),
+          ...items.map((l) => ({
+            id: l.id as string,
+            label: l.name,
+            hint: l.vibe,
+            media: <HoverPlay active={brief.lookId === l.id}>{(playing) => <LookScene id={l.id} play={playing} />}</HoverPlay>,
+          })),
           { id: "", label: "Let Era choose", hint: "We’ll match a look to your content and palette." },
         ]}
       />
+      {toggle}
     </>
   );
 }

@@ -55,19 +55,16 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-1">
-            {primaryNav.map((item, i) => (
+            {primaryNav.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "group flex items-baseline gap-2 rounded-full px-4 py-2.5 text-[0.9375rem] transition-colors",
-                    isActive(item.href) ? "text-ink" : "text-muted hover:text-ink",
+                    "flex items-center rounded-full px-4 py-2.5 text-[0.9375rem] transition-colors",
+                    isActive(item.href) ? "font-medium text-ink" : "text-ink-2 hover:text-ink",
                   )}
                 >
-                  <span className={cn("font-mono text-[0.6875rem]", isActive(item.href) ? "text-accent-ink" : "text-muted/70 group-hover:text-accent-ink")}>
-                    0{i + 1}
-                  </span>
                   {item.label}
                 </Link>
               </li>
@@ -78,6 +75,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <AccountMenu />
+          <ButtonLink href="/create" className="hidden sm:inline-flex">Create</ButtonLink>
           <button
             type="button"
             onClick={() => dialogRef.current?.showModal()}
@@ -111,11 +109,10 @@ export function SiteHeader() {
         </div>
         <nav aria-label="Mobile" className="container-era flex flex-1 flex-col justify-between pb-10 pt-6">
           <ul className="border-t border-line">
-            {[{ href: "/", label: "Home" }, ...primaryNav, { href: "/projects", label: "My projects" }, { href: "/settings", label: "Settings" }].map((item, i) => (
+            {[{ href: "/create", label: "Create" }, { href: "/", label: "Home" }, ...primaryNav, { href: "/projects", label: "My projects" }, { href: "/settings", label: "Settings" }].map((item) => (
               <li key={item.href} className="border-b border-line">
                 <Link href={item.href} className="flex items-baseline justify-between py-5">
-                  <span className="t-h2">{item.label}</span>
-                  <span className="font-mono text-xs text-accent-ink">0{i}</span>
+                  <span className={cn("t-h2", item.href === "/create" && "text-accent-ink")}>{item.label}</span>
                 </Link>
               </li>
             ))}

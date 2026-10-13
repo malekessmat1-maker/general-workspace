@@ -123,7 +123,7 @@ export default async function DevelopersPage() {
           <Guide title="Check status and download">
             <CopyField block value={`curl ${site.url}/api/v1/videos/VIDEO_ID \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
             <p className="mt-3 text-sm text-muted">
-              <code className="font-mono">status</code> is queued, working, ready, failed or canceled. Poll every ~30 seconds; most videos are ready in 3–8 minutes. When ready, <code className="font-mono">download_url</code> is valid for one hour — fetch the video again for a fresh link.
+              <code className="font-mono">status</code> is queued, working, ready, failed or canceled. Poll every ~30 seconds; how long a video takes depends on its length. When ready, <code className="font-mono">download_url</code> is valid for one hour — fetch the video again for a fresh link.
             </p>
           </Guide>
           <Guide title="Request changes (new version)">

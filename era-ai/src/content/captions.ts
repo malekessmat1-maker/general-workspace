@@ -15,7 +15,7 @@ export const captionStyles: readonly { id: CaptionStyleId; name: string; bestFor
   { id: "outline", name: "Outline", bestFor: "Music, sport, hype", description: "Hollow stroked letters that fill in as each word is spoken." },
   { id: "editorial", name: "Editorial", bestFor: "Podcasts, brands", description: "A serif italic paired with a grotesk. Calm, considered, premium." },
   { id: "mono", name: "Mono", bestFor: "Tech, tutorials", description: "Monospaced type with a cursor. Built for screen recordings and product demos." },
-  { id: "highlight", name: "Highlight Box", bestFor: "Creators, coaching", description: "Bold white words; a coloured box jumps to each word as it’s spoken. The most-watched short-form style." },
+  { id: "highlight", name: "Highlight Box", bestFor: "Creators, coaching", description: "Bold white words; a coloured box jumps to each word as it’s spoken." },
   { id: "marker", name: "Marker", bestFor: "Education, explainers", description: "A highlighter swipe sits under the spoken word, like a student marking the key point." },
   { id: "gradient", name: "Gradient", bestFor: "Lifestyle, beauty, brands", description: "Rounded heavy type filled with a soft brand gradient. Modern and friendly." },
   { id: "glow", name: "Neon Glow", bestFor: "Gaming, music, nightlife", description: "Clean type with a soft neon glow that blooms on the active word." },

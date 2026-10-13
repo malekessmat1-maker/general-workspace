@@ -30,7 +30,8 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
 
-  const protectedPath = /^\/(settings|projects|admin|chat)(\/|$)/.test(request.nextUrl.pathname);
+  // /chat itself explains Chat to logged-out visitors before asking them to sign in; conversations stay protected.
+  const protectedPath = /^\/(settings|projects|admin)(\/|$)/.test(request.nextUrl.pathname) || /^\/chat\/.+/.test(request.nextUrl.pathname);
   if (protectedPath && !data.user) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
