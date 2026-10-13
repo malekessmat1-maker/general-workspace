@@ -151,7 +151,7 @@ export function DnaStudio() {
   return (
     <div data-dark-stage className="creators relative min-h-[calc(100svh-68px)] overflow-hidden">
       <DnaBoot onReveal={() => setBooted(true)} />
-      <div aria-hidden className="pointer-events-none absolute inset-x-[-30%] top-[-50%] h-[80%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(59,108,255,0.22),transparent)] blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-[-30%] top-[-50%] h-[80%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(37,99,235,0.22),transparent)] blur-2xl" />
 
       <div ref={topRef} className={cn("container-era relative scroll-mt-20 pb-24 pt-8 md:pt-12", booted ? "cr-rise" : "opacity-0")}>
         <Link href="/creators" className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white">
@@ -160,7 +160,7 @@ export function DnaStudio() {
 
         <header className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs tracking-[0.2em] text-[#8FB0FF]">ERA DNA</p>
+            <p className="font-mono text-xs tracking-[0.2em] text-[#60A5FA]">ERA DNA</p>
             <label htmlFor="dna-name" className="sr-only">DNA name</label>
             <input
               id="dna-name"
@@ -193,7 +193,7 @@ export function DnaStudio() {
                     step === i ? "border-white bg-white text-black" : "border-white/12 text-white/70 hover:border-white/35 hover:text-white",
                   )}
                 >
-                  <span className={cn("font-mono text-[11px]", step === i ? "text-[#3B6CFF]" : "text-white/40")}>0{i + 1}</span> {s.label}
+                  <span className={cn("font-mono text-[11px]", step === i ? "text-[#2563EB]" : "text-white/40")}>0{i + 1}</span> {s.label}
                 </button>
               </li>
             ))}
@@ -239,7 +239,7 @@ type StepProps = { dna: Dna; update: (fn: (d: Dna) => Dna) => void };
 function StepHead({ n, title, lead }: { n: string; title: string; lead: string }) {
   return (
     <div className="mb-6">
-      <p className="font-mono text-xs text-[#8FB0FF]">{n}</p>
+      <p className="font-mono text-xs text-[#60A5FA]">{n}</p>
       <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] md:text-3xl">{title}</h2>
       <p className="mt-2 max-w-2xl text-white/55">{lead}</p>
     </div>
@@ -255,11 +255,11 @@ function Card({ selected, onClick, children, className, role = "radio" }: { sele
       onClick={onClick}
       className={cn(
         "relative rounded-2xl border p-4 text-left transition-colors",
-        selected ? "border-[#3B6CFF] bg-[#3B6CFF]/[0.1] shadow-[0_0_0_1px_#3B6CFF]" : "border-white/10 bg-white/[0.02] hover:border-white/30",
+        selected ? "border-[#2563EB] bg-[#2563EB]/[0.1] shadow-[0_0_0_1px_#2563EB]" : "border-white/10 bg-white/[0.02] hover:border-white/30",
         className,
       )}
     >
-      {selected && <Check className="absolute right-3 top-3 size-4 text-[#8FB0FF]" aria-hidden />}
+      {selected && <Check className="absolute right-3 top-3 size-4 text-[#60A5FA]" aria-hidden />}
       {children}
     </button>
   );
@@ -327,9 +327,9 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
           }}
           onDragLeave={() => setOver(false)}
           onDrop={onDrop}
-          className={cn("flex flex-col items-center justify-center rounded-2xl border border-dashed px-5 py-8 text-center transition-colors", over ? "border-[#8FB0FF] bg-[#3B6CFF]/15" : "border-white/20 bg-white/[0.02]")}
+          className={cn("flex flex-col items-center justify-center rounded-2xl border border-dashed px-5 py-8 text-center transition-colors", over ? "border-[#60A5FA] bg-[#2563EB]/15" : "border-white/20 bg-white/[0.02]")}
         >
-          <Film className="size-6 text-[#8FB0FF]" aria-hidden />
+          <Film className="size-6 text-[#60A5FA]" aria-hidden />
           <p className="mt-3 font-medium">Drop video files</p>
           <p className="mt-1 text-xs text-white/50">They stay on your computer — Era keeps the name and one frame for your PDF.</p>
           <button type="button" disabled={room <= 0} onClick={() => input.current?.click()} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-sm hover:border-white/50 disabled:opacity-40">
@@ -346,11 +346,11 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
           className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/[0.02] p-5"
         >
           <label htmlFor={`${id}-link`} className="flex items-center gap-2 font-medium">
-            <Link2 className="size-4 text-[#8FB0FF]" aria-hidden /> Add a link
+            <Link2 className="size-4 text-[#60A5FA]" aria-hidden /> Add a link
           </label>
           <p className="mt-1 text-xs text-white/50">YouTube, TikTok, Instagram, Vimeo, Drive — any edit online.</p>
           <div className="mt-4 flex gap-2">
-            <input id={`${id}-link`} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtube.com/watch?v=…" className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm outline-none placeholder:text-white/30 focus:border-[#8FB0FF]" />
+            <input id={`${id}-link`} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtube.com/watch?v=…" className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm outline-none placeholder:text-white/30 focus:border-[#60A5FA]" />
             <button type="submit" disabled={!link.trim() || room <= 0} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-black disabled:opacity-40">
               <Plus className="size-4" aria-hidden /> Add
             </button>
@@ -361,12 +361,12 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
 
       <div className="mt-6 flex items-center justify-between">
         <p className="text-sm text-white/60">
-          <span className={cn("font-mono", dna.references.length >= DNA_MIN_REFERENCES ? "text-[#8FB0FF]" : "text-white")}>{dna.references.length}</span> of {DNA_MAX_REFERENCES} · at least {DNA_MIN_REFERENCES}
+          <span className={cn("font-mono", dna.references.length >= DNA_MIN_REFERENCES ? "text-[#60A5FA]" : "text-white")}>{dna.references.length}</span> of {DNA_MAX_REFERENCES} · at least {DNA_MIN_REFERENCES}
         </p>
         {reading > 0 && <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 className="size-3.5 animate-spin" aria-hidden /> Reading {reading} video{reading > 1 ? "s" : ""}…</p>}
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-        <div className="h-full rounded-full bg-[#3B6CFF] transition-[width] duration-500" style={{ width: `${(Math.min(dna.references.length, DNA_MAX_REFERENCES) / DNA_MAX_REFERENCES) * 100}%` }} />
+        <div className="h-full rounded-full bg-[#2563EB] transition-[width] duration-500" style={{ width: `${(Math.min(dna.references.length, DNA_MAX_REFERENCES) / DNA_MAX_REFERENCES) * 100}%` }} />
       </div>
 
       <ul className="mt-5 grid gap-3">
@@ -398,7 +398,7 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
                   maxLength={240}
                   onChange={(e) => update((d) => ({ ...d, references: d.references.map((x) => (refKey(x) === refKey(r) ? { ...x, note: e.target.value } : x)) }))}
                   placeholder="What you love about it — e.g. the punch-ins on every key line"
-                  className="mt-2 h-9 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 text-sm outline-none placeholder:text-white/30 focus:border-[#8FB0FF]"
+                  className="mt-2 h-9 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 text-sm outline-none placeholder:text-white/30 focus:border-[#60A5FA]"
                 />
               </div>
             </li>
@@ -449,7 +449,7 @@ function CaptionsStep({ dna, update }: StepProps) {
         </div>
         <div>
           <ColorField label="Highlight colour" value={c.highlight} onChange={(highlight) => set({ highlight })} />
-          <Presets colors={[...captionHighlightColors, "#3B6CFF"]} value={c.highlight} onPick={(highlight) => set({ highlight })} label="highlight" />
+          <Presets colors={[...captionHighlightColors, "#2563EB"]} value={c.highlight} onPick={(highlight) => set({ highlight })} label="highlight" />
         </div>
       </div>
       <SpeedLine className="mt-8" value={c.speed} onChange={(speed) => set({ speed })} />
@@ -491,7 +491,7 @@ function GraphicsStep({ dna, update }: StepProps) {
       <div role="group" aria-label="Motion graphics types" className="grid gap-3 sm:grid-cols-3">
         {motionTypes.map((m) => (
           <Card key={m.id} role="checkbox" selected={dna.graphics.types.includes(m.id)} onClick={() => toggle(m.id)}>
-            <span className="font-mono text-xs text-[#8FB0FF]">{m.code}</span>
+            <span className="font-mono text-xs text-[#60A5FA]">{m.code}</span>
             <span className="mt-1 block font-medium">{m.name}</span>
             <span className="mt-1 block text-xs text-white/50">{m.summary}</span>
           </Card>
@@ -545,7 +545,7 @@ function StyleStep({ dna, update }: StepProps) {
             <span className="block font-medium">{p.name}</span>
             <span className="mt-1 block text-xs text-white/50">{p.hint}</span>
             <span aria-hidden className="mt-3 flex h-1.5 gap-1">
-              {Array.from({ length: p.id === "calm" ? 3 : p.id === "balanced" ? 5 : 8 }, (_, i) => <span key={i} className="flex-1 rounded-full bg-[#3B6CFF]/70" />)}
+              {Array.from({ length: p.id === "calm" ? 3 : p.id === "balanced" ? 5 : 8 }, (_, i) => <span key={i} className="flex-1 rounded-full bg-[#2563EB]/70" />)}
             </span>
           </Card>
         ))}
@@ -556,7 +556,7 @@ function StyleStep({ dna, update }: StepProps) {
         {dnaTransitions.map((t) => {
           const on = s.transitions.includes(t.id);
           return (
-            <button key={t.id} type="button" role="checkbox" aria-checked={on} title={t.hint} onClick={() => set({ transitions: dnaTransitions.map((x) => x.id).filter((x) => (x === t.id ? !on : s.transitions.includes(x))) })} className={cn("h-9 rounded-full border px-3.5 text-sm", on ? "border-[#3B6CFF] bg-[#3B6CFF]/20 text-white" : "border-white/15 text-white/70 hover:border-white/40")}>
+            <button key={t.id} type="button" role="checkbox" aria-checked={on} title={t.hint} onClick={() => set({ transitions: dnaTransitions.map((x) => x.id).filter((x) => (x === t.id ? !on : s.transitions.includes(x))) })} className={cn("h-9 rounded-full border px-3.5 text-sm", on ? "border-[#2563EB] bg-[#2563EB]/20 text-white" : "border-white/15 text-white/70 hover:border-white/40")}>
               {on && <Check className="-ml-0.5 mr-1 inline size-3.5" aria-hidden />}
               {t.name}
             </button>
@@ -610,8 +610,8 @@ function RetentionStep({ dna, update }: StepProps) {
         {retentionTechniques.map((t) => {
           const on = r.techniques.includes(t.id);
           return (
-            <button key={t.id} type="button" role="checkbox" aria-checked={on} onClick={() => setTechniques(on ? r.techniques.filter((x) => x !== t.id) : [...r.techniques, t.id])} className={cn("flex items-start gap-3 rounded-xl border p-3 text-left", on ? "border-[#3B6CFF]/70 bg-[#3B6CFF]/[0.08]" : "border-white/10 hover:border-white/30")}>
-              <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-[#3B6CFF] bg-[#3B6CFF]" : "border-white/30")}>{on && <Check className="size-3" aria-hidden />}</span>
+            <button key={t.id} type="button" role="checkbox" aria-checked={on} onClick={() => setTechniques(on ? r.techniques.filter((x) => x !== t.id) : [...r.techniques, t.id])} className={cn("flex items-start gap-3 rounded-xl border p-3 text-left", on ? "border-[#2563EB]/70 bg-[#2563EB]/[0.08]" : "border-white/10 hover:border-white/30")}>
+              <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-[#2563EB] bg-[#2563EB]" : "border-white/30")}>{on && <Check className="size-3" aria-hidden />}</span>
               <span>
                 <span className="block text-sm font-medium">{t.name}</span>
                 <span className="mt-0.5 block text-xs text-white/50">{t.what}</span>
@@ -642,7 +642,7 @@ function RetentionStep({ dna, update }: StepProps) {
         value={dna.notes}
         onChange={(e) => update((d) => ({ ...d, notes: e.target.value }))}
         placeholder="e.g. Never cover faces with graphics. Logo bottom-right in the last 2 seconds."
-        className="mt-3 w-full resize-y rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-sm outline-none placeholder:text-white/30 focus:border-[#8FB0FF]"
+        className="mt-3 w-full resize-y rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-sm outline-none placeholder:text-white/30 focus:border-[#60A5FA]"
       />
     </section>
   );
@@ -672,8 +672,8 @@ function SaveStep({
       <StepHead n="06" title="Save your DNA" lead="Saving downloads your DNA as a PDF and keeps it on your account. To reuse it anywhere, drop the PDF into Era for Creators." />
 
       {save.status === "saved" ? (
-        <div className="relative overflow-hidden rounded-[24px] border border-[#3B6CFF]/50 bg-[#3B6CFF]/[0.08] p-6 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#3B6CFF]"><Check className="size-6" aria-hidden /></span>
+        <div className="relative overflow-hidden rounded-[24px] border border-[#2563EB]/50 bg-[#2563EB]/[0.08] p-6 text-center">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#2563EB]"><Check className="size-6" aria-hidden /></span>
           <p className="mt-4 font-display text-2xl font-semibold">“{dna.name.trim()}” is saved</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-white/60">
             The PDF is in your downloads, and the profile is {save.where === "account" ? "on your account" : "on this device"} and set as your active DNA.
@@ -694,18 +694,18 @@ function SaveStep({
               {problems.map((p) => (
                 <li key={p} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm">
                   <span>{p}</span>
-                  <button type="button" onClick={() => onFix(/reference/i.test(p) || /name/i.test(p) ? 0 : /type/i.test(p) ? 2 : 0)} className="shrink-0 text-[#8FB0FF] underline underline-offset-4">Fix</button>
+                  <button type="button" onClick={() => onFix(/reference/i.test(p) || /name/i.test(p) ? 0 : /type/i.test(p) ? 2 : 0)} className="shrink-0 text-[#60A5FA] underline underline-offset-4">Fix</button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="flex items-center gap-2 rounded-xl border border-[#3B6CFF]/40 bg-[#3B6CFF]/[0.08] px-4 py-3 text-sm"><Check className="size-4 text-[#8FB0FF]" aria-hidden /> Everything’s set. Your DNA is ready to save.</p>
+            <p className="flex items-center gap-2 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/[0.08] px-4 py-3 text-sm"><Check className="size-4 text-[#60A5FA]" aria-hidden /> Everything’s set. Your DNA is ready to save.</p>
           )}
           <button
             type="button"
             onClick={onSave}
             disabled={problems.length > 0 || save.status === "saving"}
-            className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[#3B6CFF] px-8 text-base font-semibold text-white shadow-[0_16px_50px_-16px_#3B6CFF] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-40 sm:w-auto"
+            className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[#2563EB] px-8 text-base font-semibold text-white shadow-[0_16px_50px_-16px_#2563EB] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-40 sm:w-auto"
           >
             {save.status === "saving" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Download className="size-5" aria-hidden />} SAVE DNA
           </button>
@@ -730,9 +730,9 @@ function SaveStep({
 function DnaPreviewCard({ dna, problems, save, onSave }: { dna: Dna; problems: string[]; save: { status: string }; onSave: () => void }) {
   const first = dna.graphics.types[0];
   return (
-    <div className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[linear-gradient(160deg,#10131C,#06070A)] p-5 shadow-[0_30px_100px_-40px_rgba(59,108,255,0.55)]">
+    <div className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[linear-gradient(160deg,#10131C,#06070A)] p-5 shadow-[0_30px_100px_-40px_rgba(37,99,235,0.55)]">
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[11px] tracking-[0.2em] text-[#8FB0FF]">ERA DNA</p>
+        <p className="font-mono text-[11px] tracking-[0.2em] text-[#60A5FA]">ERA DNA</p>
         <span className="font-mono text-[11px] text-white/40">v{dna.v}</span>
       </div>
       <p className={cn("mt-2 truncate font-display text-xl font-semibold tracking-[-0.02em]", !dna.name.trim() && "text-white/30")}>{dna.name.trim() || "Untitled DNA"}</p>

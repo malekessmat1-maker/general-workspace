@@ -73,7 +73,7 @@ export default async function ProjectsPage() {
                   <Link href={`/projects/${p.ref}`} className="hover:underline hover:underline-offset-4">{p.title}</Link>
                 </h2>
                 {savedEdits.has(p.ref) && (
-                  <Link href={`/projects/${p.ref}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#3B6CFF]/40 bg-[#3B6CFF]/10 px-2.5 py-0.5 text-xs text-[#2F5BE0] dark:text-[#9DB8FF]">
+                  <Link href={`/projects/${p.ref}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/40 bg-[#2563EB]/10 px-2.5 py-0.5 text-xs text-[#1D4ED8] dark:text-[#60A5FA]">
                     <Scissors className="size-3" aria-hidden /> Timeline edit saved
                   </Link>
                 )}

@@ -149,7 +149,7 @@ export function LooksGallery() {
                   aria-label={`Play ${look.name}`}
                   className={cn(
                     "group relative block w-full overflow-hidden rounded-[16px] text-left ring-1 transition-[box-shadow,transform] duration-500 ease-[var(--ease-out-expo)] motion-safe:hover:-translate-y-1",
-                    on ? "ring-2 ring-accent shadow-[0_0_0_4px_rgba(255,90,31,0.15)]" : "ring-white/10 hover:ring-white/35",
+                    on ? "ring-2 ring-accent shadow-[0_0_0_4px_rgba(37,99,235,0.15)]" : "ring-white/10 hover:ring-white/35",
                   )}
                 >
                   <LookScene id={look.id} className="transition-transform duration-700 ease-[var(--ease-out-expo)] motion-safe:group-hover:scale-[1.04]" />

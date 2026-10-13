@@ -41,7 +41,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Need more? Packs start at $20.`} link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 
-      <section aria-labelledby="looks-strip" className="bg-[#161618] py-14 text-white">
+      <section aria-labelledby="looks-strip" className="bg-[#151E30] py-14 text-white">
         <div className="container-era">
           <div className="flex items-end justify-between gap-4">
             <h2 id="looks-strip" className="t-h3">Need inspiration? Start from a look.</h2>

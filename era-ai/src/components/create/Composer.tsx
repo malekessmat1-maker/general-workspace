@@ -485,7 +485,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
               <ChevronDown className="size-3.5 opacity-60" aria-hidden />
             </ToolButton>
             {picker && (
-              <div id={ids.picker} className="absolute bottom-[calc(100%+8px)] left-0 z-30 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl">
+              <div id={ids.picker} className="absolute bottom-[calc(100%+8px)] left-0 z-30 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#151E30] p-3 text-white shadow-2xl">
                 <div className="mb-2 flex items-center justify-between px-1">
                   <p className="t-label text-white/60">Looks</p>
                   <button type="button" className="text-xs text-white/70 underline" onClick={() => { setLookId(null); setPicker(false); }}>Let Era choose</button>

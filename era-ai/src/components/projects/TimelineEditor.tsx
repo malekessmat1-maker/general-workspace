@@ -606,7 +606,7 @@ export function TimelineEditor({
   }
 
   return (
-    <section aria-label="Timeline editor" className="mt-10 overflow-hidden rounded-[22px] border border-white/10 bg-[#0E0E10] text-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
+    <section aria-label="Timeline editor" className="mt-10 overflow-hidden rounded-[22px] border border-white/10 bg-[#0F172A] text-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
@@ -621,7 +621,7 @@ export function TimelineEditor({
             aria-expanded={precisionOpen}
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
-              precisionOpen ? "border-[#3B6CFF] bg-[#3B6CFF] text-white" : "border-[#3B6CFF]/50 text-[#9DB8FF] hover:border-[#3B6CFF] hover:text-white",
+              precisionOpen ? "border-[#2563EB] bg-[#2563EB] text-white" : "border-[#2563EB]/50 text-[#60A5FA] hover:border-[#2563EB] hover:text-white",
             )}
           >
             <Crosshair className="size-4" aria-hidden /> Precision editing
@@ -756,7 +756,7 @@ export function TimelineEditor({
 
       {/* Tracks */}
       <div className="flex">
-        <div className="w-14 shrink-0 border-r border-white/10 bg-[#0B0B0C] font-mono text-[10px] text-white/50" aria-hidden>
+        <div className="w-14 shrink-0 border-r border-white/10 bg-[#0B1120] font-mono text-[10px] text-white/50" aria-hidden>
           <div className="flex h-7 items-center justify-center border-b border-white/10" />
           <div className="flex items-center justify-center border-b border-white/5" style={{ height: THUMB_H + 16 }}>V1</div>
           <div className="flex h-10 items-center justify-center">T1</div>
@@ -854,8 +854,8 @@ export function TimelineEditor({
                       startDrag(e, { kind: "text-move", id: x.id, startX: e.clientX, base: x.start, moved: false });
                     }}
                     className={cn(
-                      "group absolute top-1.5 flex h-7 cursor-grab touch-none items-center overflow-hidden rounded-md bg-[#5B8CFF]/25 px-2 text-[11px] text-white outline-none ring-1 active:cursor-grabbing",
-                      selected ? "z-10 ring-2 ring-[#9CC4FF]" : "ring-[#5B8CFF]/50 hover:ring-[#9CC4FF] focus-visible:ring-white",
+                      "group absolute top-1.5 flex h-7 cursor-grab touch-none items-center overflow-hidden rounded-md bg-[#3B82F6]/25 px-2 text-[11px] text-white outline-none ring-1 active:cursor-grabbing",
+                      selected ? "z-10 ring-2 ring-[#60A5FA]" : "ring-[#3B82F6]/50 hover:ring-[#60A5FA] focus-visible:ring-white",
                     )}
                     style={{ left: TRACK_PAD + x.start * pps, width: Math.max(6, (x.end - x.start) * pps) }}
                   >
@@ -868,7 +868,7 @@ export function TimelineEditor({
                         setSelection({ kind: "text", id: x.id });
                         startDrag(e, { kind: "text-resize", id: x.id, edge: "start", startX: e.clientX, base: x.start });
                       }}
-                      className="absolute inset-y-0 left-0 w-2 cursor-ew-resize touch-none group-hover:bg-[#9CC4FF]/70"
+                      className="absolute inset-y-0 left-0 w-2 cursor-ew-resize touch-none group-hover:bg-[#60A5FA]/70"
                     />
                     <span
                       role="separator"
@@ -877,7 +877,7 @@ export function TimelineEditor({
                         setSelection({ kind: "text", id: x.id });
                         startDrag(e, { kind: "text-resize", id: x.id, edge: "end", startX: e.clientX, base: x.end });
                       }}
-                      className="absolute inset-y-0 right-0 w-2 cursor-ew-resize touch-none group-hover:bg-[#9CC4FF]/70"
+                      className="absolute inset-y-0 right-0 w-2 cursor-ew-resize touch-none group-hover:bg-[#60A5FA]/70"
                     />
                   </div>
                 );
@@ -888,10 +888,10 @@ export function TimelineEditor({
             {scope && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-y-0 z-30 border-x-2 border-[#3B6CFF] bg-[#3B6CFF]/20"
+                className="pointer-events-none absolute inset-y-0 z-30 border-x-2 border-[#2563EB] bg-[#2563EB]/20"
                 style={{ left: TRACK_PAD + scope.start * pps, width: Math.max(2, (scope.end - scope.start) * pps) }}
               >
-                <span className="absolute left-1 top-1 rounded bg-[#3B6CFF] px-1.5 py-0.5 font-mono text-[9px] font-medium text-white">CHANGE</span>
+                <span className="absolute left-1 top-1 rounded bg-[#2563EB] px-1.5 py-0.5 font-mono text-[9px] font-medium text-white">CHANGE</span>
               </div>
             )}
 
@@ -913,7 +913,7 @@ export function TimelineEditor({
               disabled={!edit || saved.status === "saving" || !unsaved}
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:cursor-default",
-                unsaved ? "bg-[#3B6CFF] text-white hover:bg-[#2F5BE0] disabled:opacity-60" : "border border-[#3B6CFF]/50 text-[#9DB8FF]",
+                unsaved ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-60" : "border border-[#2563EB]/50 text-[#60A5FA]",
               )}
             >
               {saved.status === "saving" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : unsaved ? <FolderCheck className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
