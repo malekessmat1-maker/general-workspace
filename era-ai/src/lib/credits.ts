@@ -38,6 +38,11 @@ export const FREE_SIGNUP_CREDITS = 80;
  */
 export const REVISION_CREDITS = MIN_PROJECT_CREDITS;
 
+/** Credits for retention editing: captions + the retention rate, per started minute of footage. */
+export function retentionCredits(totalSeconds: number): number {
+  return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * (creditRates.captions + creditRates.retention)));
+}
+
 /** Credits for a straight edit: cut, captions and colour, no motion graphics. */
 export function cutCredits(totalSeconds: number): number {
   return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * creditRates.captions));
@@ -51,13 +56,16 @@ export const MODEL_NAME = "VIVI 2.0";
 
 /**
  * What the user asks VIVI to make. The two "generate" outputs start from a
- * prompt; the two "edit" outputs need footage.
+ * prompt; the three "edit" outputs need footage.
  */
-export type Output = "motion" | "director" | "graphic" | "cut";
+export type Output = "motion" | "director" | "retention" | "graphic" | "cut";
+
+export const OUTPUT_IDS = ["motion", "director", "retention", "graphic", "cut"] as const satisfies readonly Output[];
 
 export const outputs: readonly { id: Output; mode: "generate" | "edit"; name: string; hint: string; prefix: string }[] = [
   { id: "motion", mode: "generate", name: "Motion graphics", hint: "A full animated video from your prompt", prefix: "Motion graphics" },
   { id: "director", mode: "edit", name: "AI Director", hint: "Your footage, cut with captions and motion", prefix: "AI Director" },
+  { id: "retention", mode: "edit", name: "Retention editing", hint: "Paced to keep people watching to the end", prefix: "Retention edit" },
   { id: "graphic", mode: "generate", name: "Single graphic", hint: "One animated element for your own edit", prefix: "Single graphic" },
   { id: "cut", mode: "edit", name: "Just edit my video", hint: "Clean cut, captions and colour", prefix: "Edit" },
 ] as const;
@@ -70,6 +78,7 @@ export const durationsFor = (output: Output): readonly number[] => (output === "
 /** One price for every output: the composer, the API preview and the server all use it. */
 export function outputCredits(output: Output, seconds: number, motionTypes: MotionTypes = "type1"): number {
   if (output === "director") return editCredits(seconds, motionTypes);
+  if (output === "retention") return retentionCredits(seconds);
   if (output === "cut") return cutCredits(seconds);
   return generateCredits(seconds);
 }

@@ -65,5 +65,18 @@ export const wordsPerLine: readonly { id: WordsPerLineId; name: string; hint: st
   { id: "sentence", name: "Full line", hint: "Best for long-form" },
 ];
 
+/**
+ * Caption speed: a multiplier on how fast words are revealed and how fast each entry animation
+ * runs. 1× is natural speech pace (one word every 380 ms ≈ 158 words a minute).
+ */
+export const CAPTION_WORD_MS = 380;
+export const captionSpeed = { min: 0.5, max: 2, step: 0.05, default: 1, marks: [0.5, 0.75, 1, 1.25, 1.5, 2] } as const;
+export const clampCaptionSpeed = (x: number) =>
+  Number.isFinite(x) ? Math.min(captionSpeed.max, Math.max(captionSpeed.min, Math.round(x / captionSpeed.step) * captionSpeed.step)) : captionSpeed.default;
+/** Words per minute at a given speed. */
+export const captionWpm = (speed: number) => Math.round((60_000 / CAPTION_WORD_MS) * speed);
+/** "1.25×", "0.5×", "2×". */
+export const formatCaptionSpeed = (speed: number) => `${Number(speed.toFixed(2))}×`;
+
 export const captionTextColors = ["#FFFFFF", "#F3F0E8", "#FFE14D", "#12110F"] as const;
 export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3"] as const;

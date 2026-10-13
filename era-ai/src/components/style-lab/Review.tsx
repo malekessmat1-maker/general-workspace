@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Pencil, RotateCcw } from "lucide-react";
 import { ButtonLink, Button } from "@/components/ui/Button";
-import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
+import { captionAnimations, captionPositions, captionSizes, captionStyles, formatCaptionSpeed, wordsPerLine } from "@/content/captions";
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
 import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
@@ -32,11 +32,11 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
     { label: "Caption look", value: nameOf(captionStyles, c.style), step: 0 },
     { label: "Animation", value: nameOf(captionAnimations, c.animation), step: 1 },
     {
-      label: "Colour & size",
+      label: "Colour, size & speed",
       value: (
         <span className="inline-flex flex-wrap items-center gap-2">
           <Dot hex={c.textColor} /> text <Dot hex={c.highlightColor} /> highlight · {nameOf(captionSizes, c.size)} · {nameOf(captionPositions, c.position)} ·{" "}
-          {nameOf(wordsPerLine, c.wordsPerLine)}
+          {nameOf(wordsPerLine, c.wordsPerLine)} · {formatCaptionSpeed(c.speed)} speed
         </span>
       ),
       step: 2,

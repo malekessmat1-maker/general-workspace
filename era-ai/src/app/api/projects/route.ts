@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { outputCredits, type Output } from "@/lib/credits";
+import { OUTPUT_IDS, outputCredits, type Output } from "@/lib/credits";
 import type { MotionTypeId } from "@/content/motion";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createProject, projectInputSchema } from "@/lib/projects";
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const mode = url.searchParams.get("mode");
   const requested = url.searchParams.get("output");
-  const output: Output = requested === "motion" || requested === "director" || requested === "graphic" || requested === "cut" ? requested : mode === "generate" ? "motion" : "director";
+  const output: Output = (OUTPUT_IDS as readonly string[]).includes(requested ?? "") ? (requested as Output) : mode === "generate" ? "motion" : "director";
   const seconds = Number(url.searchParams.get("seconds") ?? 0);
   // ?type=type1,type2 — any combination of motion types (or one, as before).
   const types = (url.searchParams.get("type") ?? "type1").split(",").filter((t): t is MotionTypeId => t === "type1" || t === "type2" || t === "type3");

@@ -7,6 +7,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { briefSchema, briefSummary } from "@/lib/brief";
+import { retentionSchema, retentionSummary } from "@/lib/retention";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -104,7 +105,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               )}
               {p.brief != null && (
                 <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer text-muted">Style brief</summary>
+                  <summary className="cursor-pointer text-muted">Style brief & plan</summary>
+                  <RetentionText brief={p.brief} />
                   <BriefText brief={p.brief} />
                   <pre className="mt-2 overflow-x-auto rounded bg-surface p-3 font-mono text-xs">{JSON.stringify(p.brief, null, 2)}</pre>
                 </details>
@@ -122,6 +124,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 }
 
 /** Editor-readable brief (old single-type briefs are upgraded on parse). */
+function RetentionText({ brief }: { brief: unknown }) {
+  const raw = brief && typeof brief === "object" ? (brief as { retention?: unknown }).retention : undefined;
+  const parsed = raw === undefined ? null : retentionSchema.safeParse(raw);
+  if (!parsed?.success) return null;
+  return <p className="mt-2 whitespace-pre-line rounded border-l-2 border-accent bg-surface p-3 text-sm">{retentionSummary(parsed.data)}</p>;
+}
+
 function BriefText({ brief }: { brief: unknown }) {
   const parsed = briefSchema.safeParse(brief);
   if (!parsed.success) return null;

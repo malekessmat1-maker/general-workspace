@@ -17,6 +17,7 @@ import {
 } from "@/content/captions";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
 import { LookScene } from "@/components/looks/LookScene";
+import { SpeedLine } from "@/components/ui/SpeedLine";
 import { looks } from "@/content/looks";
 import { defaultCustomPalette, paletteSlots, palettes } from "@/content/palettes";
 import { type Brief, motionIssue, motionSelection } from "@/lib/brief";
@@ -140,7 +141,7 @@ export function ColorSizeStep({ brief, set }: StepProps) {
   const patch = (p: Partial<Brief["captions"]>) => set({ ...brief, captions: { ...c, ...p } });
   return (
     <>
-      <StepIntro title="Colour, size and placement" body="Set the text colour and the highlight that marks the spoken word. Watch the preview update as you go." />
+      <StepIntro title="Colour, size, placement and speed" body="Set the text colour and the highlight that marks the spoken word, then drag the speed line to match how fast you talk. Watch the preview update as you go." />
       <div className="grid gap-10 sm:grid-cols-2">
         <SwatchPicker legend="Text colour" swatches={captionTextColors} value={c.textColor} onChange={(textColor) => patch({ textColor })} />
         <SwatchPicker legend="Highlight colour" swatches={captionHighlightColors} value={c.highlightColor} onChange={(highlightColor) => patch({ highlightColor })} />
@@ -154,6 +155,7 @@ export function ColorSizeStep({ brief, set }: StepProps) {
           value={c.wordsPerLine}
           onChange={(w) => patch({ wordsPerLine: w })}
         />
+        <SpeedLine className="max-w-md" value={c.speed} onChange={(speed) => patch({ speed })} />
       </div>
     </>
   );

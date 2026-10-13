@@ -8,6 +8,8 @@ import {
   type CaptionStyleId,
   type WordsPerLineId,
   CAPTION_SAMPLE,
+  CAPTION_WORD_MS,
+  clampCaptionSpeed,
   captionSizes,
 } from "@/content/captions";
 import { useInViewport, usePrefersReducedMotion } from "@/hooks/useMedia";
@@ -21,9 +23,10 @@ export type CaptionLook = {
   size: CaptionSizeId;
   position: CaptionPositionId;
   wordsPerLine: WordsPerLineId;
+  /** Speed multiplier (see captionSpeed); 1 when omitted. */
+  speed?: number;
 };
 
-const TICK_MS = 380;
 const HOLD_TICKS = 3;
 const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6 };
 
@@ -211,15 +214,17 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
   const reduced = usePrefersReducedMotion();
   const [tick, setTick] = useState(0);
 
+  const speed = clampCaptionSpeed(look.speed ?? 1);
+  const tickMs = CAPTION_WORD_MS / speed;
   const chunks = useMemo(() => chunk(text.split(" "), chunkSizes[look.wordsPerLine]), [text, look.wordsPerLine]);
   const totalTicks = useMemo(() => chunks.reduce((n, c) => n + c.length + HOLD_TICKS, 0), [chunks]);
 
   const playing = inView && !reduced && !paused;
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => setTick((t) => (t + 1) % totalTicks), TICK_MS);
+    const id = window.setInterval(() => setTick((t) => (t + 1) % totalTicks), tickMs);
     return () => window.clearInterval(id);
-  }, [playing, totalTicks]);
+  }, [playing, totalTicks, tickMs]);
 
   // Locate the current chunk and spoken word for this tick.
   let t = tick % totalTicks;
@@ -261,14 +266,14 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
         className={cn("relative w-full text-center", (look.animation === "wipe" || look.animation === "line") && "py-[0.12em]", styleClass[look.style])}
         style={{
           fontSize: `${Math.min(baseSize[look.style] * scale, fitCap(words))}cqw`,
-          animation: anim.perWord || decorated || still ? undefined : `${anim.name} ${anim.ms}ms ${anim.ease} both`,
+          animation: anim.perWord || decorated || still ? undefined : `${anim.name} ${Math.round(anim.ms / speed)}ms ${anim.ease} both`,
         }}
       >
         {look.animation === "block" && block && (
           <span
             aria-hidden
             className="absolute -z-10 rounded-[0.12em]"
-            style={{ left: block.x - 4, top: block.y + block.h * 0.08, width: block.w + 8, height: block.h * 0.88, background: look.highlightColor, transition: "left 220ms var(--ease-out-expo), top 220ms var(--ease-out-expo), width 220ms var(--ease-out-expo)" }}
+            style={{ left: block.x - 4, top: block.y + block.h * 0.08, width: block.w + 8, height: block.h * 0.88, background: look.highlightColor, transition: `left ${Math.round(220 / speed)}ms var(--ease-out-expo), top ${Math.round(220 / speed)}ms var(--ease-out-expo), width ${Math.round(220 / speed)}ms var(--ease-out-expo)` }}
           />
         )}
         {words.map((word, i) => (
@@ -287,10 +292,10 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
                       backgroundRepeat: "no-repeat",
                       backgroundPosition: "0 96%",
                       backgroundSize: i === activeWord ? "100% 0.11em" : i < activeWord ? "100% 0.11em" : "0% 0.11em",
-                      transition: "background-size 300ms var(--ease-out-expo), color 120ms ease",
+                      transition: `background-size ${Math.round(300 / speed)}ms var(--ease-out-expo), color 120ms ease`,
                     }
                   : null),
-                animation: anim.perWord && !still ? `${anim.name} ${anim.ms}ms ${anim.ease} ${i * TICK_MS}ms both` : undefined,
+                animation: anim.perWord && !still ? `${anim.name} ${Math.round(anim.ms / speed)}ms ${anim.ease} ${Math.round(i * tickMs)}ms both` : undefined,
                 marginInline: "0.09em",
                 ...(look.animation === "underline" ? null : { transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease" }),
                 ...(look.style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),

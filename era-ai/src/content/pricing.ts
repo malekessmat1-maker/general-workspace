@@ -99,4 +99,6 @@ export const creditRates = {
   type1: 30,
   type3: 60,
   type2: 120,
+  /** Retention editing (pacing, punch-ins, cutaways, text pops, sound design), on top of captions. */
+  retention: 60,
 } as const;

@@ -4,7 +4,7 @@ import { Composer } from "@/components/create/Composer";
 import { LookPill } from "@/components/looks/LookPill";
 import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
-import { FREE_SIGNUP_CREDITS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
+import { FREE_SIGNUP_CREDITS, OUTPUT_IDS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
 import { creditRates } from "@/content/pricing";
 import { videoProviderEnabled } from "@/lib/video/config";
 
@@ -17,8 +17,7 @@ export const metadata: Metadata = {
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   const { mode, output, look } = await searchParams;
   const initialLook = getLook(typeof look === "string" ? look : null)?.id ?? null;
-  const valid: Output[] = ["motion", "director", "graphic", "cut"];
-  const initialOutput: Output = valid.includes(output as Output) ? (output as Output) : mode === "edit" ? "director" : "motion";
+  const initialOutput: Output = (OUTPUT_IDS as readonly string[]).includes(output as string) ? (output as Output) : mode === "edit" ? "director" : "motion";
   return (
     <>
       <section className="relative overflow-hidden border-b border-line">
@@ -27,7 +26,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
           <p className="t-label text-accent-ink">03 — Create</p>
           <h1 className="t-h1 mt-5 max-w-3xl text-center">What are we making?</h1>
           <p className="t-lead mt-5 max-w-xl text-center">
-            {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
+            {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, cuts it for retention, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
           </p>
           <div className="mt-10 w-full max-w-3xl">
             <Composer initialOutput={initialOutput} initialLook={initialLook} studio={videoProviderEnabled()} />
@@ -38,7 +37,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
         <Note title="Motion graphics & single graphics" body={`${GENERATE_CREDITS_PER_SECOND} credits per second of finished video — a 15-second clip is ${15 * GENERATE_CREDITS_PER_SECOND} credits.`} />
-        <Note title="AI Director & Just edit" body={`Priced by footage length: ${creditRates.captions} credits a minute to cut and caption; AI Director adds your motion type from the style test.`} />
+        <Note title="Editing your footage" body={`Priced by footage length: ${creditRates.captions} credits a minute to cut and caption. AI Director adds your motion type from the style test; retention editing adds ${creditRates.retention} a minute.`} />
         <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Need more? Packs start at $20.`} link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 

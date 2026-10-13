@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
+import { DeliveredEdit } from "@/components/projects/DeliveredEdit";
 import { VideoVersions } from "@/components/projects/VideoVersions";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
@@ -63,14 +64,12 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
 
       <div className="mt-10">
         {versions.length > 0 ? (
-          <VideoVersions initial={versions} revisable={revisable} revisionCredits={REVISION_CREDITS} />
+          <VideoVersions initial={versions} revisable={revisable} revisionCredits={REVISION_CREDITS} title={project.title} />
         ) : (
           <div className="frame bg-surface px-6 py-10">
             <p className="text-ink-2">{project.prompt}</p>
             {project.delivery_url ? (
-              <a href={project.delivery_url} target="_blank" rel="noreferrer" className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">
-                <Download className="size-4" aria-hidden /> Download
-              </a>
+              <DeliveredEdit url={project.delivery_url} projectRef={project.ref} title={project.title} />
             ) : (
               <p className="mt-6 text-sm text-muted">Our team is producing this one. You’ll find the download here as soon as it’s delivered.</p>
             )}

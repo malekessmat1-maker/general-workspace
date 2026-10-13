@@ -5,7 +5,8 @@ import { z } from "zod";
 import { maybeAutoRefill } from "@/lib/auto-refill";
 import { looks, resolveLookId } from "@/content/looks";
 import { briefForSubmit, briefSchema } from "@/lib/brief";
-import { durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
+import { OUTPUT_IDS, durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
+import { defaultRetention, retentionSchema, retentionSummary } from "@/lib/retention";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
 import { MAX_FILES_PER_PROJECT, referencePrefix } from "@/lib/storage/config";
@@ -24,13 +25,15 @@ const fileSchema = z.object({
 export const projectInputSchema = z.object({
   mode: z.enum(["edit", "generate"]),
   /** What VIVI makes. Optional for older clients: generate → motion graphics, edit → AI Director. */
-  output: z.enum(["motion", "director", "graphic", "cut"]).optional(),
+  output: z.enum(OUTPUT_IDS).optional(),
   prompt: z.string().trim().min(3, "Describe what you want in a few words.").max(4000),
   title: z.string().trim().max(140).optional(),
   lookId: z.preprocess(resolveLookId, z.enum(lookIds).nullable().optional()),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   durationSeconds: z.number().int().optional(),
   brief: briefSchema.nullable().optional(),
+  /** Retention editing plan; only used (and defaulted) for the "retention" output. */
+  retention: retentionSchema.optional(),
   files: z.array(fileSchema).max(MAX_FILES_PER_PROJECT).default([]),
 });
 
@@ -74,6 +77,10 @@ export async function createProject(user: { id: string; email?: string | null },
     duration = requested;
   }
   const credits = outputCredits(output, duration, data.brief?.motion.types ?? "type1");
+  // The retention plan travels with the brief (stored as JSON), so the editors see it next to the style choices.
+  const retention = output === "retention" ? (data.retention ?? defaultRetention) : null;
+  const brief = data.brief ? briefForSubmit(data.brief) : null;
+  const storedBrief = retention ? { ...(brief ?? {}), retention } : brief;
 
   const ref = projectRef();
   const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
@@ -88,7 +95,7 @@ export async function createProject(user: { id: string; email?: string | null },
       p_look_id: data.lookId ?? data.brief?.lookId ?? null,
       p_aspect: data.aspect,
       p_duration: Math.max(1, duration),
-      p_brief: data.brief ? briefForSubmit(data.brief) : null,
+      p_brief: storedBrief,
       p_files: data.files,
       p_credits: credits,
     });
@@ -99,7 +106,7 @@ export async function createProject(user: { id: string; email?: string | null },
   if (!result.ok) {
     return { ok: false, status: 402, error: `This project needs ${result.required} credits and you have ${result.balance}.`, code: "insufficient_credits", balance: result.balance, required: result.required };
   }
-  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}\n\n${credits} credits`, ref);
+  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}${retention ? `\n\n${retentionSummary(retention)}` : ""}\n\n${credits} credits`, ref);
   after(() => maybeAutoRefill(user.id).then(() => undefined));
   return { ok: true, ref, credits, balance: result.balance ?? null };
 }

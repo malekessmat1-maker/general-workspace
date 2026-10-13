@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
+import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
 import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
+import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_REFERENCE_BYTES, MAX_REFERENCE_IMAGES, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, formatBytes, referenceTypeFor, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
@@ -58,6 +59,11 @@ const examples: Record<Output, string[]> = {
     "Turn this product demo into a 60-second ad with tracked labels",
     "Make my vlog feel cinematic: punchy captions, text behind me, a clean end card",
   ],
+  retention: [
+    "Cut this 12-minute podcast into a 60-second short that hooks in the first second",
+    "Make my talking-head video fast-paced: no pauses, punch-ins and b-roll on every point",
+    "Turn this vlog into a high-retention YouTube video with sound design and a strong open",
+  ],
   graphic: [
     "A lower third for Maya Brooks, Founder of Northbound",
     "An end card for my app Flow: logo spin, tagline, download button",
@@ -70,11 +76,12 @@ const examples: Record<Output, string[]> = {
   ],
 };
 
-const outputIcons = { motion: Sparkles, director: Clapperboard, graphic: Film, cut: Scissors } as const;
+const outputIcons = { motion: Sparkles, director: Clapperboard, retention: Activity, graphic: Film, cut: Scissors } as const;
 
 const placeholders: Record<Output, string> = {
   motion: "Describe the video you want — topic, tone, length, anything…",
   director: "Attach your footage and tell VIVI how to cut and animate it…",
+  retention: "Attach your footage and tell VIVI who it’s for and where it’s going (Shorts, YouTube, TikTok…)",
   graphic: "Describe the graphic — what it says and how it should move…",
   cut: "Attach your footage and tell us what to tighten…",
 };
@@ -123,6 +130,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [retention, setRetention] = useState<RetentionPlan>(defaultRetention);
   const [files, setFiles] = useState<Attachment[]>([]);
   /** Reference images for a generated video (only when instant generation is on). */
   const [refs, setRefs] = useState<Attachment[]>([]);
@@ -311,6 +319,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           aspect,
           durationSeconds: mode === "generate" ? duration : undefined,
           brief,
+          ...(output === "retention" ? { retention } : {}),
           files: mode === "edit" ? ready_.map((f) => ({ key: f.key, name: f.file.name, size: f.file.size, duration: f.duration })) : [],
         }),
       });
@@ -533,7 +542,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
       </div>
 
       {/* What VIVI makes */}
-      <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {outputs.map((o) => {
           const Icon = outputIcons[o.id];
           const on = output === o.id;
@@ -560,6 +569,8 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           );
         })}
       </div>
+
+      {output === "retention" && variant === "full" && <RetentionPanel plan={retention} onChange={setRetention} />}
 
       {/* Status line */}
       <div className={cn("mt-3 min-h-5 text-sm", dark ? "text-white/65" : "text-muted")} aria-live="polite">
@@ -626,5 +637,76 @@ function Select({ label, value, onChange, options, dark }: { label: string; valu
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 opacity-60" aria-hidden />
     </label>
+  );
+}
+
+/** The retention plan: how hard to pace the edit and which retention techniques to use. */
+function RetentionPanel({ plan, onChange }: { plan: RetentionPlan; onChange: (p: RetentionPlan) => void }) {
+  const toggle = (id: RetentionPlan["techniques"][number]) =>
+    onChange({ ...plan, techniques: plan.techniques.includes(id) ? plan.techniques.filter((t) => t !== id) : [...plan.techniques, id] });
+  const pace = retentionPaces.find((p) => p.id === plan.pace)!;
+  return (
+    <section aria-labelledby="retention-title" className="mt-4 rounded-[18px] border border-line bg-raised p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="retention-title" className="font-medium">Retention plan</h3>
+        <p className="text-xs text-muted">{plan.techniques.length} of {retentionTechniques.length} techniques · {pace.name.toLowerCase()} pacing</p>
+      </div>
+      <p className="mt-1 text-sm text-ink-2">
+        Retention editing cuts for watch time: win the first seconds, remove anything that isn’t moving the story, and reset attention at a steady rhythm.
+      </p>
+
+      <div role="radiogroup" aria-label="Pacing" className="mt-4 grid gap-2 sm:grid-cols-3">
+        {retentionPaces.map((p) => {
+          const on = plan.pace === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange({ ...plan, pace: p.id })}
+              className={cn(
+                "rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                on ? "border-ink bg-ink text-bg" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+              )}
+            >
+              <span className="block text-sm font-medium">{p.name}</span>
+              <span className={cn("mt-0.5 block text-xs leading-snug", on ? "opacity-75" : "text-muted")}>{p.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <fieldset className="mt-4">
+        <legend className="t-label mb-2 text-muted">Techniques</legend>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {retentionTechniques.map((t) => {
+            const on = plan.techniques.includes(t.id);
+            return (
+              <li key={t.id}>
+                <label
+                  className={cn(
+                    "flex h-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
+                    on ? "border-accent/60 bg-accent/[0.06]" : "border-line hover:border-line-strong",
+                  )}
+                >
+                  <input type="checkbox" checked={on} onChange={() => toggle(t.id)} className="sr-only" />
+                  <span
+                    aria-hidden
+                    className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-on-accent" : "border-line-strong")}
+                  >
+                    {on && <Check className="size-3" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{t.name}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-muted">{t.what}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+    </section>
   );
 }

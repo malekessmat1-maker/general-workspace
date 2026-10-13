@@ -6,7 +6,8 @@ import { SceneMonitor } from "@/components/previews/SceneMonitor";
 import { ButtonLink } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionStyles } from "@/content/captions";
+import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed } from "@/content/captions";
+import { SpeedLine } from "@/components/ui/SpeedLine";
 import { cn } from "@/lib/cn";
 import { comparisonScene } from "@/content/stock";
 import { CaptionPlayer, HoverPlay } from "@/components/previews/CaptionPlayer";
@@ -22,13 +23,14 @@ const highlightFor: Partial<Record<CaptionStyleId, string>> = {
   duo: "#FFC857",
 };
 
-function lookFor(style: CaptionStyleId, animation: CaptionAnimationId, size: CaptionLook["size"], position: CaptionLook["position"]): CaptionLook {
-  return { style, animation, textColor: "#FFFFFF", highlightColor: highlightFor[style] ?? "#FF5A1F", size, position, wordsPerLine: "few" };
+function lookFor(style: CaptionStyleId, animation: CaptionAnimationId, size: CaptionLook["size"], position: CaptionLook["position"], speed = 1): CaptionLook {
+  return { style, animation, textColor: "#FFFFFF", highlightColor: highlightFor[style] ?? "#FF5A1F", size, position, wordsPerLine: "few", speed };
 }
 
 export function CaptionShowcase() {
   const [style, setStyle] = useState<CaptionStyleId>("highlight");
   const [animation, setAnimation] = useState<CaptionAnimationId>("pop");
+  const [speed, setSpeed] = useState<number>(captionSpeed.default);
   const current = captionStyles.find((s) => s.id === style)!;
 
   return (
@@ -60,7 +62,7 @@ export function CaptionShowcase() {
                     <HoverPlay active={active}>
                       {(playing) => (
                         <SceneMonitor ratio="4/5" scene={comparisonScene} paused={!playing} className="rounded-none">
-                          <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "m", "bottom")} paused={!playing} />
+                          <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "m", "bottom", speed)} paused={!playing} />
                         </SceneMonitor>
                       )}
                     </HoverPlay>
@@ -77,7 +79,7 @@ export function CaptionShowcase() {
           <div className="order-1 lg:order-2 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <div className="mx-auto max-w-[340px]">
-                <CaptionPlayer key={style} look={lookFor(style, animation, "m", "bottom")} label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name}`} />
+                <CaptionPlayer key={style} look={lookFor(style, animation, "m", "bottom", speed)} label={`${current.name} / ${captionAnimations.find((a) => a.id === animation)!.name} / ${formatCaptionSpeed(speed)}`} />
               </div>
               <p className="mx-auto mt-6 max-w-md text-[1.0625rem] leading-relaxed text-ink-2" aria-live="polite">
                 <strong className="font-semibold text-ink">{current.name}.</strong> {current.description}
@@ -89,6 +91,7 @@ export function CaptionShowcase() {
                 value={animation}
                 onChange={setAnimation}
               />
+              <SpeedLine className="mx-auto mt-8 max-w-md" value={speed} onChange={setSpeed} />
               <div className="mx-auto mt-8 max-w-md">
                 <ButtonLink href="/style-lab" variant="ink" arrow>
                   Build your full caption look

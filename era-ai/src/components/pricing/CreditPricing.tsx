@@ -9,12 +9,13 @@ import { cn } from "@/lib/cn";
 import { CheckoutButton } from "./CheckoutButton";
 
 
-/** Calculator rows: the four outputs, with AI Director split by motion type. */
+/** Calculator rows: every output, with AI Director split by motion type. */
 const plans: { id: string; label: string; output: Output; type?: MotionTypeId; how: string }[] = [
   { id: "motion", label: "Motion graphics (from a prompt)", output: "motion", how: "3 credits per second of finished video" },
   { id: "director-1", label: "AI Director · pop-ups", output: "director", type: "type1", how: "Captions 20 + pop-ups 30 credits per minute of footage" },
   { id: "director-3", label: "AI Director · hybrid", output: "director", type: "type3", how: "Captions 20 + hybrid 60 credits per minute of footage" },
   { id: "director-2", label: "AI Director · full motion", output: "director", type: "type2", how: "Captions 20 + full motion 120 credits per minute of footage" },
+  { id: "retention", label: "Retention editing", output: "retention", how: "Captions 20 + retention 60 credits per minute of footage" },
   { id: "graphic", label: "Single graphic", output: "graphic", how: "3 credits per second of the graphic" },
   { id: "cut", label: "Just edit my video", output: "cut", how: "20 credits per minute of footage to cut and caption" },
 ];

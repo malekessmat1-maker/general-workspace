@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { captionAnimations, captionPositions, captionSizes, captionStyles, wordsPerLine } from "@/content/captions";
+import { captionAnimations, captionPositions, captionSizes, captionSpeed, captionStyles, formatCaptionSpeed, wordsPerLine } from "@/content/captions";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { looks, resolveLookId } from "@/content/looks";
@@ -40,6 +40,8 @@ const briefObject = z.object({
     size: z.enum(ids(captionSizes)),
     position: z.enum(ids(captionPositions)),
     wordsPerLine: z.enum(ids(wordsPerLine)),
+    /** Reveal and animation speed multiplier (1 = natural pace). Older briefs default to 1. */
+    speed: z.number().min(captionSpeed.min).max(captionSpeed.max).default(captionSpeed.default),
   }),
   motion: z.object({
     /** One, two or all three motion types. */
@@ -71,6 +73,7 @@ export const defaultBrief: Brief = {
     size: "m",
     position: "bottom",
     wordsPerLine: "few",
+    speed: captionSpeed.default,
   },
   motion: { types: ["type1"], elements: ["icon-pops", "stickers"] },
   palette: { id: "ember", colors: ["#FF5A1F", "#FFC857", "#12110F", "#F3F0E8"] },
@@ -118,7 +121,7 @@ export function briefSummary(brief: Brief): string {
     .map((g) => `${g.type.code} ${g.type.name}: ${g.elements.map((e) => e.name).join(", ") || "none"}`)
     .join(" | ");
   return [
-    `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}`,
+    `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}, ${formatCaptionSpeed(brief.captions.speed)} speed`,
     `Motion: ${motion}${brief.motion.styleId ? ` (style ${brief.motion.styleId})` : ""}`,
     `Palette: ${brief.palette.colors.join(" ")}`,
     brief.lookId ? `Look: ${brief.lookId}` : null,

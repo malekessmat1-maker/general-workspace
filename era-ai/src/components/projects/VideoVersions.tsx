@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Download, Loader2, RotateCcw, Sparkles, Wand2 } from "lucide-react";
+import { AlertCircle, Check, Download, Loader2, RotateCcw, Scissors, Sparkles, Wand2 } from "lucide-react";
+import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/storage/config";
-import type { PublicJob } from "@/lib/video/status";
+import { type PublicJob, resultFileName } from "@/lib/video/status";
 
 const POLL_MS = 6000;
 
@@ -14,11 +15,12 @@ const POLL_MS = 6000;
  * preview + download when it's ready, and "request changes" to make the next
  * version. Earlier versions stay available.
  */
-export function VideoVersions({ initial, revisable, revisionCredits }: { initial: PublicJob[]; revisable: boolean; revisionCredits: number }) {
+export function VideoVersions({ initial, revisable, revisionCredits, title }: { initial: PublicJob[]; revisable: boolean; revisionCredits: number; title: string }) {
   const router = useRouter();
   const [versions, setVersions] = useState(initial);
   const [selected, setSelected] = useState(initial[initial.length - 1]?.id);
   const current = versions.find((v) => v.id === selected) ?? versions[versions.length - 1];
+  const [timeline, setTimeline] = useState(false);
 
   // Poll the versions that are still being made.
   const active = versions.filter((v) => v.active).map((v) => v.id).join(",");
@@ -50,6 +52,7 @@ export function VideoVersions({ initial, revisable, revisionCredits }: { initial
   const added = useCallback((job: PublicJob) => {
     setVersions((list) => [...list.filter((v) => v.id !== job.id), job]);
     setSelected(job.id);
+    setTimeline(false);
     window.dispatchEvent(new Event("era:credits"));
     router.refresh();
   }, [router]);
@@ -58,7 +61,11 @@ export function VideoVersions({ initial, revisable, revisionCredits }: { initial
   const latestReady = [...versions].reverse().find((v) => v.phase === "ready");
   const busy = versions.some((v) => v.active);
 
+  const nextVersion = Math.max(...versions.map((v) => v.version)) + 1;
+  const editing = timeline && current.phase === "ready" && current.hasFile;
+
   return (
+    <>
     <div className="grid gap-10 lg:grid-cols-12">
       <div className="lg:col-span-8">
         <Stage job={current} />
@@ -67,6 +74,16 @@ export function VideoVersions({ initial, revisable, revisionCredits }: { initial
             <a href={`/api/video-jobs/${current.id}/file?download=1`} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">
               <Download className="size-4" aria-hidden /> Download v{current.version}
             </a>
+            {current.hasFile && (
+              <button
+                type="button"
+                onClick={() => setTimeline((v) => !v)}
+                aria-expanded={editing}
+                className={cn("inline-flex h-11 items-center gap-2 rounded-full border px-5 text-[0.9375rem] font-medium transition-colors", editing ? "border-accent text-accent-ink" : "border-line-strong hover:border-ink")}
+              >
+                <Scissors className="size-4" aria-hidden /> {editing ? "Close timeline" : "Edit in timeline"}
+              </button>
+            )}
             {current.fileSize ? <span className="font-mono text-xs text-muted">MP4 · {formatBytes(current.fileSize)}</span> : null}
           </div>
         )}
@@ -102,10 +119,21 @@ export function VideoVersions({ initial, revisable, revisionCredits }: { initial
         </ol>
 
         {revisable && latestReady && (
-          <Revise parent={latestReady} nextVersion={Math.max(...versions.map((v) => v.version)) + 1} disabled={busy} credits={revisionCredits} onCreated={added} />
+          <Revise parent={latestReady} nextVersion={nextVersion} disabled={busy} credits={revisionCredits} onCreated={added} />
         )}
       </aside>
     </div>
+    {editing && (
+      <TimelineEditor
+        key={current.id}
+        src={`/api/video-jobs/${current.id}/file`}
+        fileName={resultFileName(title, current.version)}
+        storageKey={`era.timeline.${current.id}`}
+        onClose={() => setTimeline(false)}
+        revise={revisable ? { jobId: current.id, credits: revisionCredits, nextVersion, disabled: busy, onCreated: added } : undefined}
+      />
+    )}
+    </>
   );
 }
 
