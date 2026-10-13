@@ -15,7 +15,21 @@ const POLL_MS = 6000;
  * preview + download when it's ready, and "request changes" to make the next
  * version. Earlier versions stay available.
  */
-export function VideoVersions({ initial, revisable, revisionCredits, title }: { initial: PublicJob[]; revisable: boolean; revisionCredits: number; title: string }) {
+export function VideoVersions({
+  initial,
+  revisable,
+  revisionCredits,
+  title,
+  projectRef,
+  owner = false,
+}: {
+  initial: PublicJob[];
+  revisable: boolean;
+  revisionCredits: number;
+  title: string;
+  projectRef?: string;
+  owner?: boolean;
+}) {
   const router = useRouter();
   const [versions, setVersions] = useState(initial);
   const [selected, setSelected] = useState(initial[initial.length - 1]?.id);
@@ -131,6 +145,7 @@ export function VideoVersions({ initial, revisable, revisionCredits, title }: { 
         storageKey={`era.timeline.${current.id}`}
         onClose={() => setTimeline(false)}
         revise={revisable ? { jobId: current.id, credits: revisionCredits, nextVersion, disabled: busy, onCreated: added } : undefined}
+        project={owner && projectRef ? { ref: projectRef, source: current.id } : undefined}
       />
     )}
     </>

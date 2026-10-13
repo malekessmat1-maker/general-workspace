@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Clapperboard, Sparkles, Upload } from "lucide-react";
+import { Clapperboard, Scissors, Sparkles, Upload } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { ProjectActions } from "@/components/projects/ProjectActions";
 import { ButtonLink } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
+import { listRecords, recordsAvailable } from "@/lib/storage/records";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My projects", robots: { index: false } };
@@ -38,6 +39,8 @@ export default async function ProjectsPage() {
   for (const j of (jobRows ?? []) as { id: string; project_ref: string; version: number; status: string }[]) {
     jobs.set(j.project_ref, [...(jobs.get(j.project_ref) ?? []), j]);
   }
+  // Projects with a timeline cut saved via “Save in projects”.
+  const savedEdits = new Set(projects.length && recordsAvailable() ? (await listRecords(account.id, "edits").catch(() => [])).map((n) => n.split("--")[0]) : []);
   const activeStatuses = ["waiting", "submitting", "queued", "in_progress", "delivering", "needs_attention"];
 
   return (
@@ -69,6 +72,11 @@ export default async function ProjectsPage() {
                 <h2 className="mt-1.5 text-lg font-medium">
                   <Link href={`/projects/${p.ref}`} className="hover:underline hover:underline-offset-4">{p.title}</Link>
                 </h2>
+                {savedEdits.has(p.ref) && (
+                  <Link href={`/projects/${p.ref}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#3B6CFF]/40 bg-[#3B6CFF]/10 px-2.5 py-0.5 text-xs text-[#2F5BE0] dark:text-[#9DB8FF]">
+                    <Scissors className="size-3" aria-hidden /> Timeline edit saved
+                  </Link>
+                )}
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{p.prompt}</p>
               </div>
               <p className="text-sm text-ink-2 md:col-span-3">

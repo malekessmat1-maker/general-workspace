@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { footerNav, site } from "@/content/site";
 
 export function SiteFooter() {
@@ -15,6 +16,7 @@ export function SiteFooter() {
           <a href={`mailto:${site.contactEmail}`} className="mt-6 inline-block font-mono text-sm text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent">
             {site.contactEmail}
           </a>
+          <EmailUpdates source="Footer" className="mt-6 max-w-sm" />
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-7">
           {Object.entries(footerNav).map(([heading, links]) => (

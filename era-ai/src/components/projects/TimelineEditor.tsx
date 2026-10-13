@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   AlertCircle,
+  Check,
+  Crosshair,
   Download,
+  FolderCheck,
   Loader2,
   Maximize2,
   Pause,
@@ -47,7 +51,9 @@ import {
   updateText,
 } from "@/lib/timeline";
 import { exportEdit, exportSupported } from "@/lib/timeline-export";
+import type { Scope } from "@/lib/precision";
 import type { PublicJob } from "@/lib/video/status";
+import { PrecisionPanel, type PrecisionTarget } from "./PrecisionPanel";
 
 type Selection = { kind: "clip" | "text"; id: string } | null;
 type Thumb = { t: number; url: string };
@@ -73,12 +79,15 @@ export function TimelineEditor({
   storageKey,
   onClose,
   revise,
+  project,
 }: {
   src: string;
   fileName: string;
   storageKey: string;
   onClose: () => void;
   revise?: { jobId: string; credits: number; nextVersion: number; disabled?: boolean; onCreated: (job: PublicJob) => void };
+  /** The project this video belongs to: enables “Save in projects” and team precision requests. */
+  project?: { ref: string; source: "delivery" | string; email?: string | null };
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -104,6 +113,8 @@ export function TimelineEditor({
     editRef.current = edit;
   }, [edit]);
   const ciRef = useRef(0);
+  /** Timeline time where playback should stop (precision “watch section”). */
+  const stopAtRef = useRef<number | null>(null);
   const rafRef = useRef(0);
   const dragRef = useRef<Drag | null>(null);
   const gestureBase = useRef<Edit | null>(null);
@@ -136,12 +147,44 @@ export function TimelineEditor({
     setHistory((h) => (h.future.length && h.present ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h));
   };
 
+  // ── Saved in projects (account copy of the cut) ───────────────────────────
+  const [saved, setSaved] = useState<{ status: "idle" | "saving" } | { status: "saved"; at: string; json: string } | { status: "error"; message: string }>({ status: "idle" });
+  const accountEdit = useRef<Edit | null>(null);
+  const durationRef = useRef<number | null>(null);
+  const editPath = project ? `/api/projects/${project.ref}/edit?source=${encodeURIComponent(project.source)}` : null;
+  /** A saved cut is only usable if it still fits this file. */
+  const fits = (e: Edit | null | undefined, d: number): e is Edit =>
+    Boolean(e?.clips?.length && e.clips.every((c) => c.in >= 0 && c.out <= d + 0.01 && c.out - c.in >= MIN_CLIP - 0.001));
+  useEffect(() => {
+    if (!editPath) return;
+    let cancelled = false;
+    fetch(editPath, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { saved: { edit: Edit; savedAt: string } | null } | null) => {
+        if (cancelled || !d?.saved) return;
+        accountEdit.current = d.saved.edit;
+        const savedAt = d.saved.savedAt;
+        // Arrived after the video loaded: use it unless the creator has already started cutting.
+        setHistory((h) => {
+          const dur = durationRef.current;
+          if (!dur || h.past.length || !fits(d.saved!.edit, dur)) return h;
+          return { past: [], present: d.saved!.edit, future: [] };
+        });
+        setSaved({ status: "saved", at: savedAt, json: JSON.stringify(d.saved.edit) });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [editPath]);
+
   // ── Load: duration, frame size, saved edit ────────────────────────────────
   const onMeta = () => {
     const v = videoRef.current;
     if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
     const d = Math.round(v.duration * 1000) / 1000;
     setSourceDuration(d);
+    durationRef.current = d;
     setFrame({ w: v.videoWidth || 16, h: v.videoHeight || 9 });
     let restored: Edit | null = null;
     try {
@@ -149,10 +192,21 @@ export function TimelineEditor({
       const saved = raw ? (JSON.parse(raw) as Edit) : null;
       if (saved?.clips?.length && saved.clips.every((c) => c.in >= 0 && c.out <= d + 0.01 && c.out - c.in >= MIN_CLIP - 0.001)) restored = saved;
     } catch {}
+    // The copy saved in projects wins over this browser's draft.
+    if (fits(accountEdit.current, d)) restored = accountEdit.current;
     setHistory({ past: [], present: restored ?? initialEdit(d), future: [] });
     const width = scrollRef.current?.clientWidth ?? 800;
     setPps(Math.max(8, Math.min(400, (width - TRACK_PAD * 2) / d)));
   };
+
+  // Metadata can arrive before React attaches onLoadedMetadata (cached or server-rendered video).
+  const metaRef = useRef(onMeta);
+  useLayoutEffect(() => {
+    metaRef.current = onMeta;
+  });
+  useEffect(() => {
+    if ((videoRef.current?.readyState ?? 0) >= 1) metaRef.current();
+  }, []);
 
   // Keep the edit across reloads of this page.
   useEffect(() => {
@@ -225,12 +279,12 @@ export function TimelineEditor({
 
   const stop = halt;
 
-  const play = useCallback(() => {
+  const play = useCallback((fromTime?: number) => {
     const e = editRef.current;
     const v = videoRef.current;
     if (!e || !v) return;
     const tot = totalDuration(e);
-    const from = t >= tot - 0.05 ? 0 : t;
+    const from = fromTime ?? (t >= tot - 0.05 ? 0 : t);
     seek(from);
     // Follow the video through the cut: at each clip's out point, jump to the next clip's in point.
     const loop = () => {
@@ -251,7 +305,12 @@ export function TimelineEditor({
         }
       }
       const cur = ed.clips[ci];
-      setT(s[ci] + Math.max(0, Math.min(clipLength(cur), v.currentTime - cur.in)));
+      const at = s[ci] + Math.max(0, Math.min(clipLength(cur), v.currentTime - cur.in));
+      setT(at);
+      if (stopAtRef.current !== null && at >= stopAtRef.current) {
+        stopAtRef.current = null;
+        return halt();
+      }
       rafRef.current = requestAnimationFrame(loop);
     };
     void v.play().then(
@@ -264,7 +323,11 @@ export function TimelineEditor({
     );
   }, [halt, seek, t]);
 
-  const toggle = () => (playing ? stop() : play());
+  const toggle = () => {
+    stopAtRef.current = null;
+    if (playing) stop();
+    else play();
+  };
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
   // When the cut changes (paused), show the frame now under the playhead.
@@ -476,6 +539,47 @@ export function TimelineEditor({
     }
   }
 
+  async function saveToProjects() {
+    if (!editPath || !edit || !project || saved.status === "saving") return;
+    setSaved({ status: "saving" });
+    try {
+      const res = await fetch(editPath.split("?")[0], {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: project.source, edit }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { savedAt?: string; error?: string };
+      if (!res.ok || !data.savedAt) return setSaved({ status: "error", message: res.status === 401 ? "Log in again to save." : (data.error ?? "We couldn’t save it. Try again.") });
+      setSaved({ status: "saved", at: data.savedAt, json: JSON.stringify(edit) });
+    } catch {
+      setSaved({ status: "error", message: "We couldn’t reach the server. Try again." });
+    }
+  }
+  const unsaved = saved.status !== "saved" || saved.json !== JSON.stringify(edit);
+
+  // ── Precision editing ─────────────────────────────────────────────────────
+  const [precisionOpen, setPrecisionOpen] = useState(false);
+  const [scope, setScope] = useState<Scope | null>(null);
+  const precisionTarget: PrecisionTarget | null = revise
+    ? { kind: "revise", ...revise }
+    : project
+      ? { kind: "team", projectRef: project.ref, email: project.email }
+      : null;
+  const toSource = useCallback((time: number) => {
+    const e = editRef.current;
+    return (e && locate(e.clips, time)?.source) ?? time;
+  }, []);
+  const previewScope = useCallback((sc: Scope) => {
+    halt();
+    seek(sc.start);
+    stopAtRef.current = sc.end;
+    play(sc.start);
+  }, [halt, seek, play]);
+  const seekTo = useCallback((time: number) => {
+    halt();
+    seek(time);
+  }, [halt, seek]);
+
   // ── Render ────────────────────────────────────────────────────────────────
   const width = Math.max(0, total * pps);
   const ruler = useMemo(() => {
@@ -510,9 +614,22 @@ export function TimelineEditor({
           <h2 className="font-medium">Timeline</h2>
           <span className="hidden font-mono text-[11px] text-white/45 md:inline">Space play · S split · T text · Delete remove · ⌘Z undo · Alt+←/→ move clip</span>
         </div>
-        <button type="button" onClick={onClose} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
-          <X className="size-4" aria-hidden /> Close
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPrecisionOpen((v) => !v)}
+            aria-expanded={precisionOpen}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+              precisionOpen ? "border-[#3B6CFF] bg-[#3B6CFF] text-white" : "border-[#3B6CFF]/50 text-[#9DB8FF] hover:border-[#3B6CFF] hover:text-white",
+            )}
+          >
+            <Crosshair className="size-4" aria-hidden /> Precision editing
+          </button>
+          <button type="button" onClick={onClose} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
+            <X className="size-4" aria-hidden /> Close
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -767,6 +884,17 @@ export function TimelineEditor({
               })}
             </div>
 
+            {/* Precision scope: the one section that will change */}
+            {scope && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 z-30 border-x-2 border-[#3B6CFF] bg-[#3B6CFF]/20"
+                style={{ left: TRACK_PAD + scope.start * pps, width: Math.max(2, (scope.end - scope.start) * pps) }}
+              >
+                <span className="absolute left-1 top-1 rounded bg-[#3B6CFF] px-1.5 py-0.5 font-mono text-[9px] font-medium text-white">CHANGE</span>
+              </div>
+            )}
+
             {/* Playhead */}
             <div aria-hidden className="pointer-events-none absolute inset-y-0 z-40 w-px bg-accent" style={{ left: TRACK_PAD + now * pps }}>
               <span className="absolute -left-[5px] top-0 size-[11px] rotate-45 rounded-[2px] bg-accent" />
@@ -778,10 +906,29 @@ export function TimelineEditor({
       {/* Output */}
       <div className="flex flex-col gap-4 border-t border-white/10 px-4 py-4 sm:px-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
+          {project && (
+            <button
+              type="button"
+              onClick={() => void saveToProjects()}
+              disabled={!edit || saved.status === "saving" || !unsaved}
+              className={cn(
+                "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:cursor-default",
+                unsaved ? "bg-[#3B6CFF] text-white hover:bg-[#2F5BE0] disabled:opacity-60" : "border border-[#3B6CFF]/50 text-[#9DB8FF]",
+              )}
+            >
+              {saved.status === "saving" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : unsaved ? <FolderCheck className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+              {unsaved ? "Save in projects" : "Saved in projects"}
+            </button>
+          )}
           <button type="button" onClick={reset} disabled={untouched} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-sm text-white/80 hover:border-white/40 disabled:opacity-30">
             <RotateCcw className="size-4" aria-hidden /> Reset to original
           </button>
           <span className="font-mono text-xs text-white/45">{clips.length} clip{clips.length === 1 ? "" : "s"} · {edit?.texts.length ?? 0} text · {formatTime(total)}</span>
+          {project && saved.status === "saved" && !unsaved && (
+            <Link href="/projects" className="w-full text-xs text-white/50 underline-offset-4 hover:text-white hover:underline">Saved to your account — it opens like this from My projects on any device.</Link>
+          )}
+          {project && saved.status === "saved" && unsaved && <span className="w-full text-xs text-white/50">Unsaved changes since your last save.</span>}
+          {saved.status === "error" && <p role="alert" className="w-full text-sm text-danger">{saved.message}</p>}
         </div>
 
         <div className="grid gap-3 lg:max-w-md lg:justify-items-end">
@@ -831,6 +978,19 @@ export function TimelineEditor({
           )}
         </div>
       </div>
+      {precisionOpen && edit && (
+        <PrecisionPanel
+          total={total}
+          now={now}
+          selection={selectedClip ? { start: starts[clips.indexOf(selectedClip)], end: starts[clips.indexOf(selectedClip)] + clipLength(selectedClip) } : null}
+          toSource={toSource}
+          onScope={setScope}
+          onSeek={seekTo}
+          onPreview={previewScope}
+          target={precisionTarget}
+          onClose={() => setPrecisionOpen(false)}
+        />
+      )}
     </section>
   );
 }

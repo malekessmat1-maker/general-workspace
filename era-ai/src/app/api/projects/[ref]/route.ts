@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
+import { listRecords, removeRecords } from "@/lib/storage/records";
 import { removeStored } from "@/lib/storage/results";
 import { currentUser, serverRpc } from "@/lib/supabase/server";
 
@@ -76,5 +77,8 @@ export async function DELETE(req: Request, ctx: RouteContext<"/api/projects/[ref
   }
   if (!r.ok) return fail(r.code ?? "");
   await removeStored(g.user.id, r.keys ?? []);
+  // Timeline edits saved on this project go with it.
+  const edits = await listRecords(g.user.id, "edits", `${g.ref}--`).catch(() => []);
+  await removeRecords(g.user.id, "edits", edits);
   return NextResponse.json({ ok: true });
 }

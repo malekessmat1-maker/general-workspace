@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { resultFileName } from "@/lib/video/status";
 
 /** A finished edit delivered by the team: download it, or open it in the timeline to cut it further. */
-export function DeliveredEdit({ url, projectRef, title }: { url: string; projectRef: string; title: string }) {
+export function DeliveredEdit({ url, projectRef, title, owner = false, email }: { url: string; projectRef: string; title: string; owner?: boolean; email?: string | null }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -24,7 +24,7 @@ export function DeliveredEdit({ url, projectRef, title }: { url: string; project
           <Scissors className="size-4" aria-hidden /> {open ? "Close timeline" : "Edit in timeline"}
         </button>
       </div>
-      {open && <TimelineEditor src={url} fileName={resultFileName(title, 1)} storageKey={`era.timeline.${projectRef}`} onClose={() => setOpen(false)} />}
+      {open && <TimelineEditor src={url} fileName={resultFileName(title, 1)} storageKey={`era.timeline.${projectRef}`} onClose={() => setOpen(false)} project={owner ? { ref: projectRef, source: "delivery", email } : undefined} />}
     </>
   );
 }

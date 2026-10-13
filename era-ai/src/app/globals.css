@@ -513,3 +513,46 @@ html[data-intro="done"] .intro-root.intro-skip { display: none; }
 @keyframes intro-lift { to { transform: translateY(-105%); pointer-events: none; visibility: hidden; } }
 @keyframes intro-fade { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 @media (prefers-reduced-motion: reduce) { .intro-root { display: none; } }
+
+/* ── Era for Creators: black, white and Era blue ─────────────────────────── */
+.creators {
+  color-scheme: dark;
+  --bg: #050506;
+  --surface: #0c0d11;
+  --raised: #12141a;
+  --ink: #ffffff;
+  --ink-2: #d5d9e4;
+  --muted: #8b91a1;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.2);
+  --accent: #3b6cff;
+  --accent-ink: #8fb0ff;
+  --on-accent: #ffffff;
+  --focus: #8fb0ff;
+  --screen: #000000;
+  background: var(--bg);
+  color: var(--ink);
+}
+@keyframes cr-rise {
+  from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes cr-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cr-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+@keyframes cr-orbit { to { transform: rotate(360deg); } }
+@keyframes cr-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes cr-iris {
+  from { clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); }
+  to { clip-path: circle(150vmax at var(--cx, 50%) var(--cy, 50%)); }
+}
+@keyframes cr-boot-out {
+  to { opacity: 0; transform: scale(1.04); filter: blur(8px); visibility: hidden; }
+}
+.cr-rise { animation: cr-rise 0.9s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cr-rise { animation: cr-fade 0.3s ease both; }
+}
+@keyframes cr-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }

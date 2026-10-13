@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CreatorsLink } from "@/components/creators/CreatorsLink";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { ArrowDown, Clapperboard, Film, MessageSquareText, Palette, Sparkles, Type } from "lucide-react";
 import { INTRO_DONE_EVENT, introPlaying } from "./IntroOpening";
@@ -104,6 +105,11 @@ export function EngineHero() {
           <Link href="#looks" className="inline-flex h-12 items-center rounded-full border border-white/15 bg-white/[0.04] px-7 text-[0.9375rem] font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white">
             See the looks
           </Link>
+          <CreatorsLink className="group relative inline-flex h-12 items-center gap-2.5 overflow-hidden rounded-full border border-[#3B6CFF]/60 bg-[#3B6CFF]/[0.12] px-6 text-[0.9375rem] font-medium text-white shadow-[0_10px_40px_-14px_#3B6CFF] transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-[#8FB0FF] hover:bg-[#3B6CFF]/20">
+            <span aria-hidden className="absolute inset-y-0 -left-full w-full bg-[linear-gradient(90deg,transparent,rgba(143,176,255,0.35),transparent)] transition-transform duration-700 group-hover:translate-x-[200%]" />
+            <span aria-hidden className="relative size-2 rounded-full bg-[#8FB0FF] shadow-[0_0_10px_#3B6CFF]" />
+            <span className="relative">Era for Creators</span>
+          </CreatorsLink>
         </div>
 
         <Circuit live={live} animate={live && !reduce} />

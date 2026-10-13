@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { ButtonLink } from "@/components/ui/Button";
 import { primaryNav } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -15,14 +16,15 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   // On the homepage the header joins the dark hero stage until you scroll past it.
-  const [overStage, setOverStage] = useState(pathname === "/");
+  const darkPage = (p: string) => p === "/" || p === "/creators" || p.startsWith("/creators/") || p === "/early-access";
+  const [overStage, setOverStage] = useState(darkPage(pathname));
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
       // The dark stage runs from the hero through the "Start creating" band.
-      const stage = document.getElementById("create") ?? document.getElementById("engine");
+      const stage = document.querySelector<HTMLElement>("[data-dark-stage]") ?? document.getElementById("create") ?? document.getElementById("engine");
       setOverStage(Boolean(stage) && stage!.getBoundingClientRect().bottom > 68);
     };
     onScroll();
@@ -127,6 +129,7 @@ export function SiteHeader() {
             <ButtonLink href="/login" size="lg" variant="outline">
               Log in / Sign up
             </ButtonLink>
+            <EmailUpdates source="Mobile menu" />
           </div>
         </nav>
       </dialog>

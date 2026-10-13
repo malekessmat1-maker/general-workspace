@@ -30,6 +30,7 @@ export const footerNav = {
     { href: "/pricing", label: "Pricing & credits" },
     { href: "/pricing#priority", label: "Priority queue" },
     { href: "/developers", label: "API & MCP" },
+    { href: "/creators", label: "Era for Creators" },
   ],
   Explore: [
     { href: "/#looks", label: "Looks" },
@@ -43,6 +44,7 @@ export const footerNav = {
     { href: "/login", label: "Log in" },
     { href: "/projects", label: "My projects" },
     { href: "/settings", label: "Settings" },
+    { href: "/support", label: "Support" },
   ],
   Legal: [
     { href: "/legal/terms", label: "Terms of service" },

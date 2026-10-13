@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
+import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { Button } from "@/components/ui/Button";
 import { FREE_SIGNUP_CREDITS } from "@/lib/credits";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -166,6 +167,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {loading ? <><Loader2 className="size-4 animate-spin" aria-hidden /> Please wait…</> : c.cta}
         </Button>
       </form>
+      {(mode === "login" || mode === "signup") && <EmailUpdates source={mode === "login" ? "Log in page" : "Sign up page"} className="mt-3" />}
       <p className="mt-8 text-sm text-muted">
         {mode === "login" && (
           <>New to Era? <Link className="font-medium text-ink underline underline-offset-4" href={`/signup?next=${encodeURIComponent(next)}`}>Create a free account</Link></>

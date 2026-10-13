@@ -64,12 +64,12 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
 
       <div className="mt-10">
         {versions.length > 0 ? (
-          <VideoVersions initial={versions} revisable={revisable} revisionCredits={REVISION_CREDITS} title={project.title} />
+          <VideoVersions initial={versions} revisable={revisable} revisionCredits={REVISION_CREDITS} title={project.title} projectRef={project.ref} owner={owner} />
         ) : (
           <div className="frame bg-surface px-6 py-10">
             <p className="text-ink-2">{project.prompt}</p>
             {project.delivery_url ? (
-              <DeliveredEdit url={project.delivery_url} projectRef={project.ref} title={project.title} />
+              <DeliveredEdit url={project.delivery_url} projectRef={project.ref} title={project.title} owner={owner} email={owner ? account.email : null} />
             ) : (
               <p className="mt-6 text-sm text-muted">Our team is producing this one. You’ll find the download here as soon as it’s delivered.</p>
             )}
