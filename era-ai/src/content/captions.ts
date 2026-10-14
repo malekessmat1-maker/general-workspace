@@ -1,4 +1,5 @@
 export type CaptionStyleId =
+  | "vu-blue" | "vu-yellow" | "vu-glow"
   | "punch" | "clean" | "boxed" | "outline" | "editorial" | "mono"
   | "highlight" | "marker" | "gradient" | "glow" | "stacked" | "sticker" | "glass" | "cinema" | "duo";
 export type CaptionAnimationId =
@@ -8,7 +9,19 @@ export type CaptionSizeId = "s" | "m" | "l" | "xl";
 export type CaptionPositionId = "top" | "middle" | "bottom";
 export type WordsPerLineId = "one" | "few" | "sentence";
 
-export const captionStyles: readonly { id: CaptionStyleId; name: string; bestFor: string; description: string }[] = [
+export type CaptionStyle = {
+  id: CaptionStyleId;
+  name: string;
+  bestFor: string;
+  description: string;
+  /** Ready-made templates are flagged so pickers can badge them and apply their own colours. */
+  template?: boolean;
+};
+
+export const captionStyles: readonly CaptionStyle[] = [
+  { id: "vu-blue", name: "Vu Blue", bestFor: "Podcasts, talking heads, Shorts", description: "Heavy white caps with a thick black outline. The spoken word turns electric blue and pops forward with a soft blue glow.", template: true },
+  { id: "vu-yellow", name: "Vu Yellow", bestFor: "Hooks, motivation, Reels", description: "Bold outlined caps; the spoken word snaps to bright yellow, grows and tilts — loud, fast and easy to follow on mute.", template: true },
+  { id: "vu-glow", name: "Vu Glow", bestFor: "Night edits, music, storytelling", description: "Heavy italic caps; the spoken word blooms in a red neon glow while the rest of the line keeps a faint red halo.", template: true },
   { id: "punch", name: "Punch", bestFor: "Reels, TikTok, Shorts", description: "Heavy uppercase type with a hard shadow. Reads instantly on a phone with the sound off." },
   { id: "clean", name: "Clean", bestFor: "YouTube, explainers", description: "Sentence case, medium weight, soft shadow. Stays out of the way of the picture." },
   { id: "boxed", name: "Boxed", bestFor: "Busy footage", description: "Words sit on a solid bar, so they stay legible over any background." },
@@ -79,4 +92,19 @@ export const captionWpm = (speed: number) => Math.round((60_000 / CAPTION_WORD_M
 export const formatCaptionSpeed = (speed: number) => `${Number(speed.toFixed(2))}×`;
 
 export const captionTextColors = ["#FFFFFF", "#F3F0E8", "#FFE14D", "#12110F"] as const;
-export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3"] as const;
+export const captionHighlightColors = ["#FF5A1F", "#E8FF3A", "#3A86FF", "#FF4FA3", "#2B7BFF", "#FFD60A", "#FF2E3B"] as const;
+
+/**
+ * A caption template is a look plus the colours and animation it was designed with. Choosing one
+ * applies these as a starting point; text colour, highlight, animation and speed all stay editable.
+ */
+export type CaptionTemplate = { textColor: string; highlightColor: string; animation: CaptionAnimationId };
+
+export const captionTemplates: Partial<Record<CaptionStyleId, CaptionTemplate>> = {
+  "vu-blue": { textColor: "#FFFFFF", highlightColor: "#2B7BFF", animation: "pop" },
+  "vu-yellow": { textColor: "#FFFFFF", highlightColor: "#FFD60A", animation: "bounce" },
+  "vu-glow": { textColor: "#FFFFFF", highlightColor: "#FF2E3B", animation: "pop" },
+};
+
+/** Colours and animation a style starts from: the template's own, or nothing for plain looks. */
+export const templateFor = (style: CaptionStyleId): CaptionTemplate | undefined => captionTemplates[style];

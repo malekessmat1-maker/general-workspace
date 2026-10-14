@@ -6,7 +6,7 @@ import { SceneMonitor } from "@/components/previews/SceneMonitor";
 import { ButtonLink } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed } from "@/content/captions";
+import { type CaptionAnimationId, type CaptionStyleId, captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed, templateFor } from "@/content/captions";
 import { SpeedLine } from "@/components/ui/SpeedLine";
 import { cn } from "@/lib/cn";
 import { comparisonScene } from "@/content/stock";
@@ -24,7 +24,8 @@ const highlightFor: Partial<Record<CaptionStyleId, string>> = {
 };
 
 function lookFor(style: CaptionStyleId, animation: CaptionAnimationId, size: CaptionLook["size"], position: CaptionLook["position"], speed = 1): CaptionLook {
-  return { style, animation, textColor: "#FFFFFF", highlightColor: highlightFor[style] ?? "#FF5A1F", size, position, wordsPerLine: "few", speed };
+  const tpl = templateFor(style);
+  return { style, animation, textColor: tpl?.textColor ?? "#FFFFFF", highlightColor: tpl?.highlightColor ?? highlightFor[style] ?? "#FF5A1F", size, position, wordsPerLine: "few", speed };
 }
 
 export function CaptionShowcase() {
@@ -58,16 +59,29 @@ export function CaptionShowcase() {
                       active ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong",
                     )}
                   >
-                    <input type="radio" name="showcase-style" checked={active} onChange={() => setStyle(s.id)} className="sr-only" />
+                    <input
+                      type="radio"
+                      name="showcase-style"
+                      checked={active}
+                      onChange={() => {
+                        setStyle(s.id);
+                        const tpl = templateFor(s.id);
+                        if (tpl) setAnimation(tpl.animation);
+                      }}
+                      className="sr-only"
+                    />
                     <HoverPlay active={active}>
                       {(playing) => (
                         <SceneMonitor ratio="4/5" scene={comparisonScene} paused={!playing} className="rounded-none">
-                          <CaptionPreview look={lookFor(s.id, active ? animation : "pop", "m", "bottom", speed)} paused={!playing} />
+                          <CaptionPreview look={lookFor(s.id, active ? animation : (templateFor(s.id)?.animation ?? "pop"), "m", "bottom", speed)} paused={!playing} />
                         </SceneMonitor>
                       )}
                     </HoverPlay>
                     <span className="block px-3 py-2.5">
-                      <span className="block text-sm font-medium">{s.name}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                        {s.name}
+                        {s.template && <span className="rounded-full bg-accent/15 px-1.5 py-px font-mono text-[10px] font-medium uppercase tracking-wide text-accent-ink">Template</span>}
+                      </span>
                       <span className="block truncate text-xs text-muted">{s.bestFor}</span>
                     </span>
                   </label>

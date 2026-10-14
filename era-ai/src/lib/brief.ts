@@ -121,7 +121,12 @@ export function briefSummary(brief: Brief): string {
     .map((g) => `${g.type.code} ${g.type.name}: ${g.elements.map((e) => e.name).join(", ") || "none"}`)
     .join(" | ");
   return [
-    `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}, ${formatCaptionSpeed(brief.captions.speed)} speed`,
+    `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}, ${formatCaptionSpeed(brief.captions.speed)} speed, text ${brief.captions.textColor}, highlight ${brief.captions.highlightColor}`,
+    // Templates are Era's own names, so spell out what the editor should build.
+    (() => {
+      const style = captionStyles.find((s) => s.id === brief.captions.style);
+      return style?.template ? `Caption template ${style.name}: ${style.description}` : null;
+    })(),
     `Motion: ${motion}${brief.motion.styleId ? ` (style ${brief.motion.styleId})` : ""}`,
     `Palette: ${brief.palette.colors.join(" ")}`,
     brief.lookId ? `Look: ${brief.lookId}` : null,

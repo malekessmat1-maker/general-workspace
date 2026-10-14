@@ -13,6 +13,7 @@ import {
   captionSizes,
   captionStyles,
   captionTextColors,
+  templateFor,
   wordsPerLine,
 } from "@/content/captions";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
@@ -48,23 +49,24 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
   const c = brief.captions;
   return (
     <>
-      <StepIntro title="Pick a caption look" body="Every look shows the same sentence over the same shot, so only the typography changes. Hover or select a look to play it — you’ll tune colour and size in step 3." />
+      <StepIntro title="Pick a caption look" body="Every look shows the same sentence over the same shot, so only the typography changes. Hover or select a look to play it — you’ll tune colour and size in step 3. Templates come with their own colours, which you can change too." />
       <ChoiceGroup
         legend="Caption look"
         legendHidden
         variant="tile"
         listClassName={tileGrid}
         value={c.style}
-        onChange={(style) => set({ ...brief, captions: { ...c, style } })}
+        // A template brings its own colours and animation; everything stays editable afterwards.
+        onChange={(style) => set({ ...brief, captions: { ...c, style, ...templateFor(style) } })}
         options={captionStyles.map((s) => ({
           id: s.id,
-          label: s.name,
+          label: s.template ? <TemplateLabel name={s.name} /> : s.name,
           hint: s.bestFor,
           media: (
             <HoverPlay active={c.style === s.id}>
               {(playing) => (
                 <SceneMonitor ratio="1/1" scene={comparisonScene} paused={!playing} className="rounded-none">
-                  <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} paused={!playing} />
+                  <CaptionPreview look={{ ...c, ...(c.style === s.id ? null : templateFor(s.id)), style: s.id, size: "m", position: "middle" }} paused={!playing} />
                 </SceneMonitor>
               )}
             </HoverPlay>
@@ -72,6 +74,16 @@ export function CaptionStyleStep({ brief, set }: StepProps) {
         }))}
       />
     </>
+  );
+}
+
+/** Name plus a small "Template" badge for ready-made caption templates. */
+export function TemplateLabel({ name }: { name: string }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {name}
+      <span className="rounded-full bg-accent/15 px-1.5 py-px font-mono text-[10px] font-medium uppercase tracking-wide text-accent-ink">Template</span>
+    </span>
   );
 }
 

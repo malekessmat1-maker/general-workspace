@@ -180,6 +180,8 @@ export function dnaBrief(dna: Dna): string {
     `Style ${nameOf(captionStyles, c.style)}, animation ${nameOf(captionAnimations, c.animation)}, speed ${formatCaptionSpeed(c.speed)}.`,
     `Text colour ${c.text}, active-word highlight ${c.highlight}.`,
   );
+  const template = captionStyles.find((s) => s.id === c.style && s.template);
+  if (template) lines.push(`Template ${template.name}: ${template.description}`);
   lines.push("", "MOTION GRAPHICS");
   for (const t of dna.graphics.types) lines.push(`${motionTypeName(t)} — colours ${dna.graphics.palettes[t].join(" ")}.`);
   const s = dna.style;

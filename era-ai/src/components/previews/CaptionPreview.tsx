@@ -32,9 +32,13 @@ const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6
 
 /** Base font size per style, in container-query width units. */
 const baseSize: Record<CaptionStyleId, number> = {
+  "vu-blue": 13, "vu-yellow": 13, "vu-glow": 12.5,
   punch: 13.5, clean: 11.5, boxed: 10.5, outline: 13.5, editorial: 12.5, mono: 10,
   highlight: 12.5, marker: 10.5, gradient: 13, glow: 11, stacked: 11.5, sticker: 10.5, glass: 9.5, cinema: 11, duo: 12.5,
 };
+
+/** Extra side room for the spoken word in templates whose spoken word grows, so it never crowds its neighbours. */
+const growRoom: Partial<Record<CaptionStyleId, string>> = { "vu-blue": "0.16em", "vu-yellow": "0.22em", "vu-glow": "0.12em" };
 
 /** Keeps the longest word in a line inside the frame (≈0.62em per character for the widest faces). */
 const fitCap = (words: string[]) => 84 / (Math.max(...words.map((w) => w.length)) * 0.62);
@@ -78,6 +82,35 @@ function wordStyle(look: CaptionLook, active: boolean, index = 0): CSSProperties
   const { style, textColor, highlightColor } = look;
   const color = active ? highlightColor : textColor;
   switch (style) {
+    // Vu templates. The spoken word grows with the individual `scale`/`rotate` properties, so it
+    // never fights the entry animations (which run on `transform`); timing lives in the shared transition.
+    case "vu-blue":
+      return {
+        color,
+        WebkitTextStroke: "0.1em #000",
+        paintOrder: "stroke fill",
+        textShadow: active ? `0 0.07em 0 #000, 0 0 0.5em ${highlightColor}99` : "0 0.07em 0 #000",
+        scale: active ? "1.12" : "1",
+      };
+    case "vu-yellow":
+      return {
+        color,
+        WebkitTextStroke: "0.1em #000",
+        paintOrder: "stroke fill",
+        textShadow: "0 0.08em 0 #000",
+        scale: active ? "1.16" : "1",
+        rotate: active ? "-3deg" : "0deg",
+      };
+    case "vu-glow":
+      return {
+        color: active ? highlightColor : textColor,
+        WebkitTextStroke: "0.045em rgba(0,0,0,0.85)",
+        paintOrder: "stroke fill",
+        textShadow: active
+          ? `0 0 0.05em #fff, 0 0 0.22em ${highlightColor}, 0 0 0.55em ${highlightColor}, 0 0 1.1em ${highlightColor}`
+          : `0 0.05em 0 rgba(0,0,0,0.6), 0 0 0.4em ${highlightColor}40`,
+        scale: active ? "1.08" : "1",
+      };
     case "punch":
       return {
         color,
@@ -186,6 +219,9 @@ export function readableOn(hex: string): string {
 }
 
 const styleClass: Record<CaptionStyleId, string> = {
+  "vu-blue": "font-display font-extrabold uppercase leading-[1.02] tracking-[-0.015em] [font-variation-settings:'wdth'_76]",
+  "vu-yellow": "font-display font-extrabold uppercase leading-[1.02] tracking-[-0.015em] [font-variation-settings:'wdth'_76]",
+  "vu-glow": "font-display font-extrabold italic uppercase leading-[1.04] tracking-[-0.01em] [font-variation-settings:'wdth'_80]",
   cinema: "font-sans font-medium leading-[1.25]",
   duo: "font-display font-extrabold italic uppercase leading-[1.05] tracking-[-0.02em] [font-variation-settings:'wdth'_82]",
   highlight: "font-display font-extrabold uppercase leading-[1.15] tracking-[-0.01em] [font-variation-settings:'wdth'_80]",
@@ -296,8 +332,10 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
                     }
                   : null),
                 animation: anim.perWord && !still ? `${anim.name} ${Math.round(anim.ms / speed)}ms ${anim.ease} ${Math.round(i * tickMs)}ms both` : undefined,
-                marginInline: "0.09em",
-                ...(look.animation === "underline" ? null : { transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease" }),
+                marginInline: i === activeWord && !still && growRoom[look.style] ? growRoom[look.style] : "0.09em",
+                ...(look.animation === "underline"
+                  ? null
+                  : { transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease, scale 140ms var(--ease-snap), rotate 140ms var(--ease-snap), margin 140ms var(--ease-snap), text-shadow 140ms ease" }),
                 ...(look.style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),
               }}
             >

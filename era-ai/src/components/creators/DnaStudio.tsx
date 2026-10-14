@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Download, Film, Link2, Loader2, Plus, Upl
 import { CaptionPreview } from "@/components/previews/CaptionPreview";
 import { ColorField } from "@/components/ui/ColorField";
 import { SpeedLine } from "@/components/ui/SpeedLine";
-import { captionAnimations, captionHighlightColors, captionStyles, captionTextColors } from "@/content/captions";
+import { captionAnimations, captionHighlightColors, captionStyles, captionTextColors, templateFor, type CaptionStyleId } from "@/content/captions";
 import { motionTypes, type MotionTypeId } from "@/content/motion";
 import { cn } from "@/lib/cn";
 import {
@@ -413,6 +413,11 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
 function CaptionsStep({ dna, update }: StepProps) {
   const c = dna.captions;
   const set = (patch: Partial<Dna["captions"]>) => update((d) => ({ ...d, captions: { ...d.captions, ...patch } }));
+  // Templates start from their own colours and animation; all of it stays editable below.
+  const pickStyle = (style: CaptionStyleId) => {
+    const tpl = templateFor(style);
+    set(tpl ? { style, text: tpl.textColor, highlight: tpl.highlightColor, animation: tpl.animation } : { style });
+  };
   return (
     <section>
       <StepHead n="02" title="Captions" lead="How your words look and move. The preview plays your choices live." />
@@ -425,12 +430,24 @@ function CaptionsStep({ dna, update }: StepProps) {
 
       <h3 className="mt-8 t-label text-white/50">Style</h3>
       <div role="radiogroup" aria-label="Caption style" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {captionStyles.map((s) => (
-          <Card key={s.id} selected={c.style === s.id} onClick={() => set({ style: s.id })} className="p-3">
-            <span className="block text-sm font-medium">{s.name}</span>
-            <span className="mt-0.5 block text-xs text-white/45">{s.bestFor}</span>
-          </Card>
-        ))}
+        {captionStyles.map((s) => {
+          const tpl = templateFor(s.id);
+          return (
+            <Card key={s.id} selected={c.style === s.id} onClick={() => pickStyle(s.id)} className="p-3">
+              <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                {s.name}
+                {s.template && <span className="rounded-full bg-[#2563EB]/25 px-1.5 py-px font-mono text-[10px] uppercase tracking-wide text-[#60A5FA]">Template</span>}
+              </span>
+              <span className="mt-0.5 block text-xs text-white/45">{s.bestFor}</span>
+              {tpl && (
+                <span className="mt-2 flex gap-1" aria-hidden>
+                  <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.textColor }} />
+                  <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.highlightColor }} />
+                </span>
+              )}
+            </Card>
+          );
+        })}
       </div>
 
       <h3 className="mt-8 t-label text-white/50">Animation</h3>

@@ -41,8 +41,12 @@ export type CaptionScene = {
   shade?: number;
 };
 
-/** One distinct background per caption look — nothing repeats in the grid. */
+/** One background per caption look (the Vu templates reuse three of them). */
 export const captionScenes: Record<CaptionStyleId, CaptionScene> = {
+  // Templates share loops with the plain looks; templates are compared on the creator shot anyway.
+  "vu-blue": { clip: stockClips.nightStreet },
+  "vu-yellow": { clip: stockClips.stormMono },
+  "vu-glow": { clip: stockClips.darkClouds },
   highlight: { clip: stockClips.nightStreet },
   punch: { clip: stockClips.stormMono },
   clean: { clip: stockClips.plantShadow, shade: 0.4 },
