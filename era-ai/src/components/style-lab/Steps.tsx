@@ -14,6 +14,7 @@ import {
   captionStyles,
   captionTextColors,
   templateFor,
+  type CaptionStyleId,
   wordsPerLine,
 } from "@/content/captions";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
@@ -25,6 +26,7 @@ import { type Brief, motionIssue, motionSelection } from "@/lib/brief";
 import { cn } from "@/lib/cn";
 import { comparisonScene } from "@/content/stock";
 import { HoverPlay } from "@/components/previews/CaptionPlayer";
+import { SampleVideo } from "@/components/previews/TemplateSample";
 import { motionStyles } from "@/content/motionLibrary";
 import { MotionLibraryPicker } from "@/components/motion/MotionLibraryPicker";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
@@ -45,28 +47,59 @@ function StepIntro({ title, body }: { title: string; body: string }) {
 }
 
 /* ── 1. Caption look ─────────────────────────────────────────────────────── */
+const captionTemplateStyles = captionStyles.filter((s) => s.template);
+const captionLookStyles = captionStyles.filter((s) => !s.template);
+
 export function CaptionStyleStep({ brief, set }: StepProps) {
   const c = brief.captions;
+  // A template brings its own colours and animation; everything stays editable afterwards.
+  const pick = (style: CaptionStyleId) => {
+    const tpl = templateFor(style);
+    set({ ...brief, captions: { ...c, style, ...(tpl && { textColor: tpl.textColor, highlightColor: tpl.highlightColor, animation: tpl.animation }) } });
+  };
   return (
     <>
-      <StepIntro title="Pick a caption look" body="Every look shows the same sentence over the same shot, so only the typography changes. Hover or select a look to play it — you’ll tune colour and size in step 3. Templates come with their own colours, which you can change too." />
+      <StepIntro title="Pick a caption look" body="Start from a template — each one comes with a full sample edit — or pick a look. Looks show the same sentence over the same shot, so only the typography changes. Hover or select one to play it; you’ll tune colour, size and speed in step 3, templates included." />
       <ChoiceGroup
-        legend="Caption look"
-        legendHidden
+        legend="Templates · sample edits"
+        variant="tile"
+        listClassName="sm:grid-cols-3"
+        value={c.style}
+        onChange={pick}
+        options={captionTemplateStyles.map((s) => {
+          const tpl = templateFor(s.id)!;
+          return {
+            id: s.id,
+            label: <TemplateLabel name={s.name} />,
+            hint: s.bestFor,
+            media: (
+              <HoverPlay active={c.style === s.id}>
+                {(playing) => (
+                  <span className="relative block aspect-video overflow-hidden bg-black">
+                    <SampleVideo key={tpl.sample.src} sample={tpl.sample} playing={playing} decorative />
+                  </span>
+                )}
+              </HoverPlay>
+            ),
+          };
+        })}
+      />
+      <ChoiceGroup
+        className="mt-10"
+        legend="Caption looks"
         variant="tile"
         listClassName={tileGrid}
         value={c.style}
-        // A template brings its own colours and animation; everything stays editable afterwards.
-        onChange={(style) => set({ ...brief, captions: { ...c, style, ...templateFor(style) } })}
-        options={captionStyles.map((s) => ({
+        onChange={pick}
+        options={captionLookStyles.map((s) => ({
           id: s.id,
-          label: s.template ? <TemplateLabel name={s.name} /> : s.name,
+          label: s.name,
           hint: s.bestFor,
           media: (
             <HoverPlay active={c.style === s.id}>
               {(playing) => (
                 <SceneMonitor ratio="1/1" scene={comparisonScene} paused={!playing} className="rounded-none">
-                  <CaptionPreview look={{ ...c, ...(c.style === s.id ? null : templateFor(s.id)), style: s.id, size: "m", position: "middle" }} paused={!playing} />
+                  <CaptionPreview look={{ ...c, style: s.id, size: "m", position: "middle" }} paused={!playing} />
                 </SceneMonitor>
               )}
             </HoverPlay>

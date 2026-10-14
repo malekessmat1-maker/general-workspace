@@ -12,6 +12,8 @@ import { loadBrief } from "@/hooks/useStoredBrief";
 import { getMotionType } from "@/content/motion";
 import { getMotionStyle } from "@/content/motionLibrary";
 import { CaptionPlayer } from "@/components/previews/CaptionPlayer";
+import { TemplateViews } from "@/components/previews/TemplateSample";
+import { captionStyles, templateFor } from "@/content/captions";
 import { MotionStyleScene } from "@/components/motion/MotionStyleScene";
 import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
@@ -184,7 +186,15 @@ export function StyleLab() {
           <div className="mx-auto max-w-[240px] lg:sticky lg:top-24 lg:max-w-none">
             <p className="t-label mb-3 hidden text-muted lg:block">Live preview</p>
             {step < 3 ? (
-              <CaptionPlayer look={brief.captions} label="Your captions" />
+              // A template opens on its sample edit; any change to the captions shows the viewer's version.
+              <TemplateViews
+                template={templateFor(brief.captions.style)}
+                name={captionStyles.find((s) => s.id === brief.captions.style)?.name ?? ""}
+                look={brief.captions}
+                editKey={[brief.captions.animation, brief.captions.textColor, brief.captions.highlightColor, brief.captions.size, brief.captions.position, brief.captions.wordsPerLine, brief.captions.speed].join("|")}
+              >
+                <CaptionPlayer look={brief.captions} label="Your captions" />
+              </TemplateViews>
             ) : chosenStyle ? (
               <div className="relative overflow-hidden rounded-[var(--radius-md)]">
                 <MotionStyleScene scene={chosenStyle.scene} ratio="9/16" />

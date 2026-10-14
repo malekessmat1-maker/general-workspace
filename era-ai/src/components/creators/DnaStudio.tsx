@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, Download, Film, Link2, Loader2, Plus, Upload, X } from "lucide-react";
-import { CaptionPreview } from "@/components/previews/CaptionPreview";
+import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
+import { HoverPlay } from "@/components/previews/CaptionPlayer";
+import { SampleVideo, TemplateViews } from "@/components/previews/TemplateSample";
 import { ColorField } from "@/components/ui/ColorField";
 import { SpeedLine } from "@/components/ui/SpeedLine";
 import { captionAnimations, captionHighlightColors, captionStyles, captionTextColors, templateFor, type CaptionStyleId } from "@/content/captions";
@@ -418,36 +420,54 @@ function CaptionsStep({ dna, update }: StepProps) {
     const tpl = templateFor(style);
     set(tpl ? { style, text: tpl.textColor, highlight: tpl.highlightColor, animation: tpl.animation } : { style });
   };
+  const styleName = captionStyles.find((s) => s.id === c.style)?.name ?? "";
+  const look: CaptionLook = { style: c.style, animation: c.animation, textColor: c.text, highlightColor: c.highlight, size: "m", position: "middle", wordsPerLine: "few", speed: c.speed };
   return (
     <section>
-      <StepHead n="02" title="Captions" lead="How your words look and move. The preview plays your choices live." />
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(120%_90%_at_30%_20%,#26324f,#090a0e)]" style={{ aspectRatio: "16 / 7" }}>
-        <CaptionPreview
-          className="absolute inset-0"
-          look={{ style: c.style, animation: c.animation, textColor: c.text, highlightColor: c.highlight, size: "m", position: "middle", wordsPerLine: "few", speed: c.speed }}
-        />
+      <StepHead n="02" title="Captions" lead="How your words look and move. Templates open on their sample edit; your version plays your choices live." />
+      <TemplateViews tone="dark" template={templateFor(c.style)} name={styleName} look={look} editKey={[c.animation, c.text, c.highlight, c.speed].join("|")}>
+        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(120%_90%_at_30%_20%,#26324f,#090a0e)]" style={{ aspectRatio: "16 / 7" }}>
+          <CaptionPreview className="absolute inset-0" look={look} />
+        </div>
+      </TemplateViews>
+
+      <h3 className="mt-8 t-label text-white/50">Templates · sample edits</h3>
+      <div role="radiogroup" aria-label="Caption templates" className="mt-3 grid gap-2 sm:grid-cols-3">
+        {captionStyles
+          .filter((s) => s.template)
+          .map((s) => {
+            const tpl = templateFor(s.id)!;
+            return (
+              <Card key={s.id} selected={c.style === s.id} onClick={() => pickStyle(s.id)} className="overflow-hidden p-0">
+                <HoverPlay as="span" active={c.style === s.id} className="relative block aspect-video bg-black">
+                  {(playing) => <SampleVideo key={tpl.sample.src} sample={tpl.sample} playing={playing} decorative />}
+                </HoverPlay>
+                <span className="block p-3">
+                  <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                    {s.name}
+                    <span className="rounded-full bg-[#2563EB]/25 px-1.5 py-px font-mono text-[10px] uppercase tracking-wide text-[#60A5FA]">Template</span>
+                  </span>
+                  <span className="mt-0.5 block text-xs text-white/45">{s.bestFor}</span>
+                  <span className="mt-2 flex gap-1" aria-hidden>
+                    <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.textColor }} />
+                    <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.highlightColor }} />
+                  </span>
+                </span>
+              </Card>
+            );
+          })}
       </div>
 
       <h3 className="mt-8 t-label text-white/50">Style</h3>
       <div role="radiogroup" aria-label="Caption style" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {captionStyles.map((s) => {
-          const tpl = templateFor(s.id);
-          return (
+        {captionStyles
+          .filter((s) => !s.template)
+          .map((s) => (
             <Card key={s.id} selected={c.style === s.id} onClick={() => pickStyle(s.id)} className="p-3">
-              <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                {s.name}
-                {s.template && <span className="rounded-full bg-[#2563EB]/25 px-1.5 py-px font-mono text-[10px] uppercase tracking-wide text-[#60A5FA]">Template</span>}
-              </span>
+              <span className="block text-sm font-medium">{s.name}</span>
               <span className="mt-0.5 block text-xs text-white/45">{s.bestFor}</span>
-              {tpl && (
-                <span className="mt-2 flex gap-1" aria-hidden>
-                  <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.textColor }} />
-                  <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: tpl.highlightColor }} />
-                </span>
-              )}
             </Card>
-          );
-        })}
+          ))}
       </div>
 
       <h3 className="mt-8 t-label text-white/50">Animation</h3>

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { captionAnimations, captionPositions, captionSizes, captionSpeed, captionStyles, formatCaptionSpeed, wordsPerLine } from "@/content/captions";
+import { captionAnimations, captionPositions, captionSizes, captionSpeed, captionStyles, formatCaptionSpeed, templateFor, wordsPerLine } from "@/content/captions";
+import { site } from "@/content/site";
 import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/motion";
 import { palettes } from "@/content/palettes";
 import { looks, resolveLookId } from "@/content/looks";
@@ -122,10 +123,11 @@ export function briefSummary(brief: Brief): string {
     .join(" | ");
   return [
     `Captions: ${brief.captions.style}, ${brief.captions.animation}, ${brief.captions.size}, ${brief.captions.position}, ${brief.captions.wordsPerLine}, ${formatCaptionSpeed(brief.captions.speed)} speed, text ${brief.captions.textColor}, highlight ${brief.captions.highlightColor}`,
-    // Templates are Era's own names, so spell out what the editor should build.
+    // Templates are Era's own names, so spell out what the editor should build and link its sample edit.
     (() => {
       const style = captionStyles.find((s) => s.id === brief.captions.style);
-      return style?.template ? `Caption template ${style.name}: ${style.description}` : null;
+      const tpl = templateFor(brief.captions.style);
+      return style?.template && tpl ? `Caption template ${style.name}: ${style.description} Sample edit: ${site.url}${tpl.sample.src}` : null;
     })(),
     `Motion: ${motion}${brief.motion.styleId ? ` (style ${brief.motion.styleId})` : ""}`,
     `Palette: ${brief.palette.colors.join(" ")}`,

@@ -6,13 +6,16 @@ import { comparisonScene } from "@/content/stock";
 import { CaptionPreview, type CaptionLook } from "./CaptionPreview";
 import { SceneMonitor } from "./SceneMonitor";
 
-/** Plays only while hovered or focused (or when `active`), so a gallery never autoplays all at once. */
-export function HoverPlay({ active, children }: { active: boolean; children: (playing: boolean) => ReactNode }) {
+/**
+ * Plays only while hovered or focused (or when `active`), so a gallery never autoplays all at once.
+ * Use `as="span"` inside buttons, where a div isn't allowed.
+ */
+export function HoverPlay({ active, children, as: Tag = "div", className }: { active: boolean; children: (playing: boolean) => ReactNode; as?: "div" | "span"; className?: string }) {
   const [hover, setHover] = useState(false);
   return (
-    <div onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+    <Tag className={className} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
       {children(active || hover)}
-    </div>
+    </Tag>
   );
 }
 

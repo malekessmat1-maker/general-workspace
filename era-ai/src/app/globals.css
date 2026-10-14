@@ -75,6 +75,8 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-caption: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-caption-serif: var(--font-playfair), var(--font-instrument), ui-serif, Georgia, serif;
 
   --radius-xs: 3px;
   --radius-sm: 6px;

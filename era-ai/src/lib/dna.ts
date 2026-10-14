@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed } from "../content/captions.ts";
+import { captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed, templateFor } from "../content/captions.ts";
+import { site } from "../content/site.ts";
 import { motionTypes, type MotionTypeId } from "../content/motion.ts";
 import { retentionSchema, retentionSummary, defaultRetention } from "./retention.ts";
 
@@ -181,7 +182,8 @@ export function dnaBrief(dna: Dna): string {
     `Text colour ${c.text}, active-word highlight ${c.highlight}.`,
   );
   const template = captionStyles.find((s) => s.id === c.style && s.template);
-  if (template) lines.push(`Template ${template.name}: ${template.description}`);
+  const tpl = templateFor(c.style);
+  if (template && tpl) lines.push(`Template ${template.name}: ${template.description}`, `Match its sample edit: ${site.url}${tpl.sample.src}`);
   lines.push("", "MOTION GRAPHICS");
   for (const t of dna.graphics.types) lines.push(`${motionTypeName(t)} — colours ${dna.graphics.palettes[t].join(" ")}.`);
   const s = dna.style;
