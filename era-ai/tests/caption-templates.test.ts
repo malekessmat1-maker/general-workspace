@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { captionFonts, captionHighlightColors, captionStyles, captionTemplates, everydayCaptionStyles, isTemplateStyle, templateFor, type CaptionTemplateId } from "../src/content/captions.ts";
+import { captionFonts, captionHighlightColors, captionStyles, captionTemplates, isTemplateStyle, templateFor, type CaptionTemplateId } from "../src/content/captions.ts";
 import { blankDna, dnaBrief, dnaSchema, parseDna } from "../src/lib/dna.ts";
 
 const VU = ["vu-blue", "vu-yellow", "vu-glow"] as const;
@@ -23,7 +23,6 @@ test("Vu templates: listed first, named, flagged and carrying their own colours"
   for (const id of VU) {
     const style = captionStyles.find((s) => s.id === id)!;
     assert.equal(style.template, true);
-    assert.notEqual(style.creatorsOnly, true);
     const tpl = templateFor(id)!;
     assert.match(tpl.textColor, /^#[0-9A-F]{6}$/);
     assert.match(tpl.highlightColor, /^#[0-9A-F]{6}$/);
@@ -36,15 +35,11 @@ test("Vu templates: listed first, named, flagged and carrying their own colours"
   assert.equal(isTemplateStyle("punch"), false);
 });
 
-test("Caption pack: ten creators-only templates, kept out of everyday Era", () => {
+test("Caption pack: ten more templates after the Vu ones, offered wherever templates are", () => {
   assert.deepEqual(captionStyles.slice(3, 13).map((s) => s.id), [...PACK]);
-  for (const id of PACK) {
-    const style = captionStyles.find((s) => s.id === id)!;
-    assert.equal(style.template, true, id);
-    assert.equal(style.creatorsOnly, true, id);
-    assert.ok(!everydayCaptionStyles.some((s) => s.id === id), id);
-  }
-  assert.deepEqual(everydayCaptionStyles.filter((s) => s.template).map((s) => s.id), [...VU]);
+  for (const id of PACK) assert.equal(captionStyles.find((s) => s.id === id)!.template, true, id);
+  // Pickers list templates by this flag, so all thirteen show up together, Vu first.
+  assert.deepEqual(captionStyles.filter((s) => s.template).map((s) => s.id), [...ALL]);
   assert.equal(Object.keys(captionTemplates).length, ALL.length);
 });
 

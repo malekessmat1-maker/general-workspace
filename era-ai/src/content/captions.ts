@@ -22,25 +22,23 @@ export type CaptionStyle = {
   description: string;
   /** Ready-made templates are flagged so pickers can badge them and apply their own colours. */
   template?: boolean;
-  /** Offered only in Era for Creators (the Era DNA builder), not in the everyday Style Test. */
-  creatorsOnly?: boolean;
 };
 
 export const captionStyles: readonly CaptionStyle[] = [
   { id: "vu-blue", name: "Vu Blue", bestFor: "Talking heads, podcasts, Shorts", description: "Bold words blur in one at a time beside the speaker. The lead words are silver-white; the key word drops to its own line in glowing blue.", template: true },
   { id: "vu-yellow", name: "Vu Yellow", bestFor: "Storytelling, lifestyle, Reels", description: "Bold words blur in one at a time beside the speaker. The lead words are silver-white; the key word drops to its own line in a gold italic serif.", template: true },
   { id: "vu-glow", name: "Vu Glow", bestFor: "Hooks, hot takes, night edits", description: "Bold words blur in one at a time beside the speaker. The lead words are silver-white; the key word drops to its own line in glowing red.", template: true },
-  // The viral caption pack: Era for Creators only.
-  { id: "gilded", name: "Gilded", bestFor: "Podcasts, interviews, storytelling", description: "A quiet line of small white words, with the key word set large in a gold italic serif beneath it.", template: true, creatorsOnly: true },
-  { id: "hype-stack", name: "Hype Stack", bestFor: "Hooks, motivation, Reels", description: "Heavy capitals stacked beside the speaker with a 3D shadow; the key word lands big in yellow.", template: true, creatorsOnly: true },
-  { id: "serif-story", name: "Serif Story", bestFor: "Storytelling, lifestyle, vlogs", description: "A white italic serif line low in the frame; each word brightens as it’s spoken.", template: true, creatorsOnly: true },
-  { id: "minimal", name: "Minimal", bestFor: "Talking heads, explainers, YouTube", description: "Clean white sentence-case words under the speaker that brighten as they’re spoken.", template: true, creatorsOnly: true },
-  { id: "soft-rise", name: "Soft Rise", bestFor: "Podcasts, calm edits, long-form", description: "Clean white words rise in one at a time at the bottom of the frame.", template: true, creatorsOnly: true },
-  { id: "yellow-punch", name: "Yellow Punch", bestFor: "Shorts, TikTok, hooks", description: "Heavy outlined capitals; the word being spoken turns yellow.", template: true, creatorsOnly: true },
-  { id: "editor-box", name: "Editor Box", bestFor: "Tech, tutorials, explainers", description: "Bold capitals that alternate between a blue box wiping in behind them and a red dashed frame.", template: true, creatorsOnly: true },
-  { id: "blue-shine", name: "Blue Shine", bestFor: "Lifestyle, beauty, brands", description: "A bold blue italic serif line with a sheen of light sweeping across it.", template: true, creatorsOnly: true },
-  { id: "chrome", name: "Chrome", bestFor: "Sport, cinematic, hype", description: "Tall condensed capitals in a silver gradient with a deep shadow.", template: true, creatorsOnly: true },
-  { id: "ultraviolet", name: "Ultraviolet", bestFor: "Gaming, music, nightlife", description: "Heavy italic capitals in glowing purple with a sweep of light.", template: true, creatorsOnly: true },
+  // The viral caption pack.
+  { id: "gilded", name: "Gilded", bestFor: "Podcasts, interviews, storytelling", description: "A quiet line of small white words, with the key word set large in a gold italic serif beneath it.", template: true },
+  { id: "hype-stack", name: "Hype Stack", bestFor: "Hooks, motivation, Reels", description: "Heavy capitals stacked beside the speaker with a 3D shadow; the key word lands big in yellow.", template: true },
+  { id: "serif-story", name: "Serif Story", bestFor: "Storytelling, lifestyle, vlogs", description: "A white italic serif line low in the frame; each word brightens as it’s spoken.", template: true },
+  { id: "minimal", name: "Minimal", bestFor: "Talking heads, explainers, YouTube", description: "Clean white sentence-case words under the speaker that brighten as they’re spoken.", template: true },
+  { id: "soft-rise", name: "Soft Rise", bestFor: "Podcasts, calm edits, long-form", description: "Clean white words rise in one at a time at the bottom of the frame.", template: true },
+  { id: "yellow-punch", name: "Yellow Punch", bestFor: "Shorts, TikTok, hooks", description: "Heavy outlined capitals; the word being spoken turns yellow.", template: true },
+  { id: "editor-box", name: "Editor Box", bestFor: "Tech, tutorials, explainers", description: "Bold capitals that alternate between a blue box wiping in behind them and a red dashed frame.", template: true },
+  { id: "blue-shine", name: "Blue Shine", bestFor: "Lifestyle, beauty, brands", description: "A bold blue italic serif line with a sheen of light sweeping across it.", template: true },
+  { id: "chrome", name: "Chrome", bestFor: "Sport, cinematic, hype", description: "Tall condensed capitals in a silver gradient with a deep shadow.", template: true },
+  { id: "ultraviolet", name: "Ultraviolet", bestFor: "Gaming, music, nightlife", description: "Heavy italic capitals in glowing purple with a sweep of light.", template: true },
   { id: "punch", name: "Punch", bestFor: "Reels, TikTok, Shorts", description: "Heavy uppercase type with a hard shadow. Reads instantly on a phone with the sound off." },
   { id: "clean", name: "Clean", bestFor: "YouTube, explainers", description: "Sentence case, medium weight, soft shadow. Stays out of the way of the picture." },
   { id: "boxed", name: "Boxed", bestFor: "Busy footage", description: "Words sit on a solid bar, so they stay legible over any background." },
@@ -182,6 +180,3 @@ export const isTemplateStyle = (style: CaptionStyleId): style is CaptionTemplate
 
 /** Colours and animation a style starts from: the template's own, or nothing for plain looks. */
 export const templateFor = (style: CaptionStyleId): CaptionTemplate | undefined => (isTemplateStyle(style) ? captionTemplates[style] : undefined);
-
-/** Caption looks for everyday Era (homepage, Style Test): everything except the creators-only templates. */
-export const everydayCaptionStyles = captionStyles.filter((s) => !s.creatorsOnly);
