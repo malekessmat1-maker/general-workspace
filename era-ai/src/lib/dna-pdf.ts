@@ -13,7 +13,7 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
-import { captionAnimations, captionStyles, formatCaptionSpeed } from "../content/captions.ts";
+import { captionAnimations, captionStyles, fontName, formatCaptionSpeed, templateFor } from "../content/captions.ts";
 import { DNA_FILE_NAME, DNA_VERSION, dnaAvoid, dnaBrief, dnaPacing, dnaTransitions, dnaTypography, dnaZooms, motionTypeName, parseDna, type Dna } from "./dna.ts";
 import { helixBars, helixRgb } from "./helix.ts";
 import { retentionPaces, retentionTechniques } from "./retention.ts";
@@ -291,13 +291,14 @@ export async function buildDnaPdf({ dna, thumbs = [] }: DnaPdfInput): Promise<Ui
     y -= 146;
   }
 
-  ensure(170);
+  ensure(200);
   y -= 10;
   sectionTitle(ctx, page, "02", "Captions", y);
   y -= 34;
   y = row(ctx, page, "Style", `${nameOf(captionStyles, dna.captions.style)} — ${captionStyles.find((s) => s.id === dna.captions.style)?.description ?? ""}`, y);
   y = row(ctx, page, "Animation", `${nameOf(captionAnimations, dna.captions.animation)} — ${captionAnimations.find((a) => a.id === dna.captions.animation)?.description ?? ""}`, y);
   y = row(ctx, page, "Speed", formatCaptionSpeed(dna.captions.speed), y);
+  y = row(ctx, page, "Font", dna.captions.font === "auto" ? `Original${templateFor(dna.captions.style) ? ` — ${templateFor(dna.captions.style)!.fonts.map(fontName).join(" + ")}` : ""}` : fontName(dna.captions.font), y);
   text(ctx, page, "COLOURS", M, y, 7, { font: bold, color: MUTED, spacing: 0.7 });
   swatches(ctx, page, [dna.captions.text, dna.captions.highlight], M + 130, H - y - 8, 26);
   text(ctx, page, "Text", M + 130, y - 46, 7, { color: MUTED });

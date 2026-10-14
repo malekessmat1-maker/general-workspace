@@ -13,6 +13,7 @@ import {
   captionSizes,
   captionStyles,
   captionTextColors,
+  everydayCaptionStyles,
   templateFor,
   type CaptionStyleId,
   wordsPerLine,
@@ -47,7 +48,8 @@ function StepIntro({ title, body }: { title: string; body: string }) {
 }
 
 /* ── 1. Caption look ─────────────────────────────────────────────────────── */
-const captionTemplateStyles = captionStyles.filter((s) => s.template);
+// Creators-only templates live in Era for Creators (the Era DNA builder), not in the Style Test.
+const captionTemplateStyles = everydayCaptionStyles.filter((s) => s.template);
 const captionLookStyles = captionStyles.filter((s) => !s.template);
 
 export function CaptionStyleStep({ brief, set }: StepProps) {

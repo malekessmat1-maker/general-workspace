@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed, templateFor } from "../content/captions.ts";
+import { captionAnimations, captionFonts, captionSpeed, captionStyles, fontName, formatCaptionSpeed, templateFor } from "../content/captions.ts";
 import { site } from "../content/site.ts";
 import { motionTypes, type MotionTypeId } from "../content/motion.ts";
 import { retentionSchema, retentionSummary, defaultRetention } from "./retention.ts";
@@ -70,6 +70,7 @@ export const dnaAvoid = [
 const ids = <T extends readonly { id: string }[]>(list: T) => list.map((o) => o.id) as [T[number]["id"], ...T[number]["id"][]];
 const captionStyleIds = ids(captionStyles);
 const captionAnimationIds = ids(captionAnimations);
+const captionFontIds = ids(captionFonts);
 const motionTypeIds = ["type1", "type2", "type3"] as const;
 
 export const dnaReferenceSchema = z.object({
@@ -96,6 +97,8 @@ export const dnaSchema = z.object({
     text: hex,
     highlight: hex,
     speed: z.number().min(captionSpeed.min).max(captionSpeed.max),
+    /** "auto" keeps the look's own type. Profiles saved before fonts were editable load as "auto". */
+    font: z.enum(captionFontIds).default("auto"),
   }),
   graphics: z.object({
     types: z.array(z.enum(motionTypeIds)).min(1).max(3),
@@ -129,7 +132,7 @@ export function blankDna(name = ""): Dna {
     name,
     createdAt: new Date().toISOString(),
     references: [],
-    captions: { style: "highlight", animation: "pop", text: "#FFFFFF", highlight: "#3B6CFF", speed: 1 },
+    captions: { style: "highlight", animation: "pop", text: "#FFFFFF", highlight: "#3B6CFF", speed: 1, font: "auto" },
     graphics: {
       types: ["type1"],
       palettes: {
@@ -183,6 +186,7 @@ export function dnaBrief(dna: Dna): string {
   );
   const template = captionStyles.find((s) => s.id === c.style && s.template);
   const tpl = templateFor(c.style);
+  lines.push(`Font: ${c.font === "auto" ? (tpl ? `the template’s own (${tpl.fonts.map(fontName).join(" + ")})` : "the look’s own") : fontName(c.font)}.`);
   if (template && tpl) lines.push(`Template ${template.name}: ${template.description}`, `Match its sample edit: ${site.url}${tpl.sample.src}`);
   lines.push("", "MOTION GRAPHICS");
   for (const t of dna.graphics.types) lines.push(`${motionTypeName(t)} — colours ${dna.graphics.palettes[t].join(" ")}.`);

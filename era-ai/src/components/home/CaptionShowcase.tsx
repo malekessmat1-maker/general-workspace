@@ -6,7 +6,7 @@ import { SceneMonitor } from "@/components/previews/SceneMonitor";
 import { ButtonLink } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { type CaptionAnimationId, type CaptionStyle, type CaptionStyleId, captionAnimations, captionSpeed, captionStyles, formatCaptionSpeed, templateFor } from "@/content/captions";
+import { type CaptionAnimationId, type CaptionStyle, type CaptionStyleId, captionAnimations, captionSpeed, captionStyles, everydayCaptionStyles, formatCaptionSpeed, templateFor } from "@/content/captions";
 import { SpeedLine } from "@/components/ui/SpeedLine";
 import { cn } from "@/lib/cn";
 import { comparisonScene } from "@/content/stock";
@@ -24,7 +24,8 @@ const highlightFor: Partial<Record<CaptionStyleId, string>> = {
   duo: "#FFC857",
 };
 
-const templates = captionStyles.filter((s) => s.template);
+// Creators-only templates live in Era for Creators, not here.
+const templates = everydayCaptionStyles.filter((s) => s.template);
 const plainLooks = captionStyles.filter((s) => !s.template);
 
 function lookFor(style: CaptionStyleId, animation: CaptionAnimationId, size: CaptionLook["size"], position: CaptionLook["position"], speed = 1): CaptionLook {

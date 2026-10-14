@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/layout/Providers";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -14,9 +14,12 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-br
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "optional" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap", preload: false });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-instrument", display: "swap", preload: false });
-// The Vu caption templates' own faces. Not preloaded: they download only where a Vu caption renders.
-const captionSans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: "800", variable: "--font-jakarta", display: "swap", preload: false });
-const captionSerif = Playfair_Display({ subsets: ["latin"], weight: "700", style: "italic", variable: "--font-playfair", display: "swap", preload: false });
+// Caption faces for the templates and the creators' font picker. Not preloaded: each downloads only
+// where a caption actually uses it.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap", preload: false });
+const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-playfair", display: "swap", preload: false });
+const montserrat = Montserrat({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-montserrat", display: "swap", preload: false });
+const oswald = Oswald({ subsets: ["latin"], variable: "--font-oswald", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -51,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${serif.variable} ${captionSans.variable} ${captionSerif.variable}`}
+      className={`${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${serif.variable} ${jakarta.variable} ${playfair.variable} ${montserrat.variable} ${oswald.variable}`}
     >
       <head>
         <ThemeScript />

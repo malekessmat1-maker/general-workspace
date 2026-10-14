@@ -1,4 +1,4 @@
-import type { CaptionStyleId } from "./captions";
+import type { CaptionLookId } from "./captions";
 
 /**
  * Atmospheric stock loops behind the caption previews — faceless, moody
@@ -41,12 +41,8 @@ export type CaptionScene = {
   shade?: number;
 };
 
-/** One background per caption look (the Vu templates reuse three of them). */
-export const captionScenes: Record<CaptionStyleId, CaptionScene> = {
-  // Templates share loops with the plain looks; templates are compared on the creator shot anyway.
-  "vu-blue": { clip: stockClips.nightStreet },
-  "vu-yellow": { clip: stockClips.stormMono },
-  "vu-glow": { clip: stockClips.darkClouds },
+/** One background per plain caption look (templates show their own sample edit instead). */
+export const captionScenes: Record<CaptionLookId, CaptionScene> = {
   highlight: { clip: stockClips.nightStreet },
   punch: { clip: stockClips.stormMono },
   clean: { clip: stockClips.plantShadow, shade: 0.4 },

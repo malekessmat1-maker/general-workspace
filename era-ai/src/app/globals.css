@@ -75,8 +75,6 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
-  --font-caption: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-caption-serif: var(--font-playfair), var(--font-instrument), ui-serif, Georgia, serif;
 
   --radius-xs: 3px;
   --radius-sm: 6px;
@@ -264,6 +262,11 @@
 @keyframes cap-flip {
   0% { transform: perspective(4em) rotateX(-95deg); transform-origin: 50% 100%; opacity: 0; }
   100% { transform: perspective(4em) rotateX(0); transform-origin: 50% 100%; opacity: 1; }
+}
+/* A sheen of light sweeping across caption words (the first background layer), then a pause. */
+@keyframes cap-sheen {
+  0% { background-position: 100% 0, 0 0; }
+  55%, 100% { background-position: 0% 0, 0 0; }
 }
 
 /* Motion element examples */

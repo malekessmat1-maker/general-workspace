@@ -3,6 +3,8 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type CaptionAnimationId,
+  type CaptionFontId,
+  type CaptionLookId,
   type CaptionPositionId,
   type CaptionSizeId,
   type CaptionStyleId,
@@ -11,9 +13,12 @@ import {
   CAPTION_WORD_MS,
   clampCaptionSpeed,
   captionSizes,
+  fontFamily,
+  isTemplateStyle,
 } from "@/content/captions";
 import { useInViewport, usePrefersReducedMotion } from "@/hooks/useMedia";
 import { cn } from "@/lib/cn";
+import { familyFor, templateSpecs, wordPaint } from "./templateSpecs";
 
 export type CaptionLook = {
   style: CaptionStyleId;
@@ -25,51 +30,18 @@ export type CaptionLook = {
   wordsPerLine: WordsPerLineId;
   /** Speed multiplier (see captionSpeed); 1 when omitted. */
   speed?: number;
+  /** Font override; "auto" or omitted keeps the look's own type. */
+  font?: CaptionFontId;
 };
 
 const HOLD_TICKS = 3;
 const chunkSizes: Record<WordsPerLineId, number> = { one: 1, few: 3, sentence: 6 };
 
-/** Base font size per style, in container-query width units. */
-const baseSize: Record<CaptionStyleId, number> = {
-  "vu-blue": 8.5, "vu-yellow": 8.5, "vu-glow": 8.5,
+/** Base font size per plain look, in container-query width units (templates size themselves). */
+const baseSize: Record<CaptionLookId, number> = {
   punch: 13.5, clean: 11.5, boxed: 10.5, outline: 13.5, editorial: 12.5, mono: 10,
   highlight: 12.5, marker: 10.5, gradient: 13, glow: 11, stacked: 11.5, sticker: 10.5, glass: 9.5, cinema: 11, duo: 12.5,
 };
-
-/**
- * Vu templates, matched to their sample edits: a silver-white lead line, then the phrase's key word
- * on its own line in the highlight colour with a soft glow (Vu Yellow sets it in a gold italic
- * serif). Phrases alternate between the left and right of the frame, as if placed beside the speaker.
- */
-type VuSpec = { keyClass: string; keyScale: number; glow: string; glowMix: number };
-const vu: Partial<Record<CaptionStyleId, VuSpec>> = {
-  "vu-blue": { keyClass: "font-caption font-extrabold tracking-[-0.035em]", keyScale: 1, glow: "0.16em", glowMix: 70 },
-  "vu-yellow": { keyClass: "font-caption-serif font-bold italic tracking-[-0.01em]", keyScale: 1.12, glow: "0.12em", glowMix: 50 },
-  "vu-glow": { keyClass: "font-caption font-extrabold tracking-[-0.035em]", keyScale: 1, glow: "0.2em", glowMix: 80 },
-};
-
-/** A gradient clipped to the glyphs, padded so descenders and italic overhangs keep their fill. */
-const clipFill = (image: string, filter: string): CSSProperties => ({
-  display: "inline-block",
-  backgroundImage: image,
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  filter,
-  padding: "0.04em 0.1em 0.2em",
-  margin: "-0.04em -0.1em -0.2em",
-});
-
-/** Lead words: the text colour fading to silver. Key words: the highlight colour, lit from above, glowing. */
-function vuFill({ textColor: t, highlightColor: h }: CaptionLook, key: boolean, spec: VuSpec): CSSProperties {
-  return key
-    ? clipFill(
-        `linear-gradient(180deg, color-mix(in srgb, ${h} 62%, #fff) 12%, ${h} 88%)`,
-        `drop-shadow(0 0 ${spec.glow} color-mix(in srgb, ${h} ${spec.glowMix}%, transparent)) drop-shadow(0 0.03em 0.04em rgba(0,0,0,0.35))`,
-      )
-    : clipFill(`linear-gradient(180deg, ${t} 30%, color-mix(in srgb, ${t} 62%, #7D879E) 100%)`, "drop-shadow(0 0.04em 0.05em rgba(0,0,0,0.5))");
-}
 
 /** Keeps the longest word in a line inside the frame (≈0.62em per character for the widest faces). */
 const fitCap = (words: string[]) => 84 / (Math.max(...words.map((w) => w.length)) * 0.62);
@@ -109,15 +81,10 @@ function chunk(words: string[], size: number): string[][] {
   return out;
 }
 
-function wordStyle(look: CaptionLook, active: boolean, index = 0): CSSProperties {
-  const { style, textColor, highlightColor } = look;
+function wordStyle(style: CaptionLookId, look: CaptionLook, active: boolean, index = 0): CSSProperties {
+  const { textColor, highlightColor } = look;
   const color = active ? highlightColor : textColor;
   switch (style) {
-    // Vu templates render through their own two-line layout (see `vu` and `vuFill`).
-    case "vu-blue":
-    case "vu-yellow":
-    case "vu-glow":
-      return { color };
     case "punch":
       return {
         color,
@@ -225,10 +192,7 @@ export function readableOn(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? "#0d0d0b" : "#ffffff";
 }
 
-const styleClass: Record<CaptionStyleId, string> = {
-  "vu-blue": "font-caption font-extrabold tracking-[-0.035em]",
-  "vu-yellow": "font-caption font-extrabold tracking-[-0.035em]",
-  "vu-glow": "font-caption font-extrabold tracking-[-0.035em]",
+const styleClass: Record<CaptionLookId, string> = {
   cinema: "font-sans font-medium leading-[1.25]",
   duo: "font-display font-extrabold italic uppercase leading-[1.05] tracking-[-0.02em] [font-variation-settings:'wdth'_82]",
   highlight: "font-display font-extrabold uppercase leading-[1.15] tracking-[-0.01em] [font-variation-settings:'wdth'_80]",
@@ -311,64 +275,89 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
     />
   );
 
-  const spec = vu[look.style];
-  if (spec) {
-    // One-word phrases alternate between lead and key lines; longer ones put their last word on the key line.
-    const split = words.length > 1 ? words.length - 1 : chunkIndex % 2;
+  const style = look.style;
+  if (isTemplateStyle(style)) {
+    const tpl = templateSpecs[style];
+    // Stacked templates put a phrase's last word on its own line (one-word phrases alternate); line templates keep one line.
+    const split = tpl.layout === "stack" ? (words.length > 1 ? words.length - 1 : chunkIndex % 2) : words.length;
     const lines = [words.slice(0, split), words.slice(split)];
-    const widest = Math.max(lines[0].join(" ").length, lines[1].join(" ").length * spec.keyScale);
-    const size = 8.5 * scale;
+    const specs = [tpl.lead, tpl.key ?? tpl.lead];
+    // Keep every line inside the frame: phrases beside the speaker get ~60% of the width, centred ones ~86%.
+    const room = tpl.side === "alternate" ? 60 : 86;
+    const fit = Math.min(...lines.map((line, li) => (line.length ? room / (line.join(" ").length * specs[li].em * specs[li].scale) : Infinity)));
+    const size = tpl.base * scale;
+    const y = look.position === "top" ? 20 : look.position === "bottom" ? 84 : tpl.y;
+    const right = tpl.side === "alternate" && chunkIndex % 2 === 1;
+    // Editor Box: phrases alternate between a highlight box and a red dashed frame.
+    const box: CSSProperties | null =
+      tpl.box === "editor"
+        ? chunkIndex % 2
+          ? { border: "0.05em dashed #E5484D", padding: "0.1em 0.35em" }
+          : { background: look.highlightColor, borderRadius: "0.14em", padding: "0.1em 0.35em" }
+        : null;
     return (
-      <div
-        ref={ref}
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-0 flex px-[7%] [container-type:size]",
-          chunkIndex % 2 ? "justify-end" : "justify-start",
-          look.position === "top" && "items-start pt-[12%]",
-          // "Middle" sits a little high, beside the speaker's head, as in the sample edits.
-          look.position === "middle" && "items-center pb-[8%]",
-          look.position === "bottom" && "items-end pb-[14%]",
-          className,
-        )}
-      >
-        <p
-          key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
-          className="relative flex flex-col items-center text-center leading-[1.02]"
-          // Sized by width and height, so it reads the same in portrait, square and widescreen frames.
-          style={{ fontSize: `min(${size.toFixed(2)}cqw, ${(size * 1.06).toFixed(2)}cqh, ${(62 / (widest * 0.62)).toFixed(2)}cqw)`, animation: lineAnimation }}
-        >
-          {blockSpan}
-          {lines.map((line, li) =>
-            line.length ? (
-              <span key={li} className={cn("block whitespace-nowrap", li ? spec.keyClass : styleClass[look.style])} style={li ? { fontSize: `${spec.keyScale}em`, marginTop: "-0.04em" } : undefined}>
-                {line.map((word, j) => {
-                  const i = li ? split + j : j;
-                  return (
-                    <span key={i}>
-                      <span
-                        ref={(el) => {
-                          wordRefs.current[i] = el;
-                        }}
-                        className="inline-block"
-                        style={{
-                          marginInline: "0.1em",
-                          animation: wordAnimation(i),
-                          opacity: look.animation === "karaoke" && !still && i > activeWord ? 0.35 : undefined,
-                          transition: "opacity 120ms ease",
-                          ...underline(i),
-                        }}
-                      >
-                        <span style={{ ...vuFill(look, li === 1, spec), ...(look.animation === "block" && i === activeWord ? { backgroundImage: "none", color: inkOn(look.highlightColor), filter: "none" } : null) }}>{word}</span>
+      <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 [container-type:size]", className)}>
+        <div className={cn("absolute inset-x-0 flex -translate-y-1/2 px-[7%]", tpl.side === "center" ? "justify-center" : right ? "justify-end" : "justify-start")} style={{ top: `${y}%` }}>
+          <p
+            key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
+            className={cn("relative flex flex-col items-center text-center leading-[1.04]", (look.animation === "wipe" || look.animation === "line") && "py-[0.12em]")}
+            // Sized by height and width, so it reads the same in widescreen, square and portrait frames.
+            style={{ fontSize: `min(${size.toFixed(2)}cqh, ${(size * 0.95).toFixed(2)}cqw, ${fit.toFixed(2)}cqw)`, animation: lineAnimation }}
+          >
+            {blockSpan}
+            {lines.map((line, li) => {
+              const spec = specs[li];
+              return line.length ? (
+                <span
+                  key={li}
+                  className="block whitespace-nowrap"
+                  style={{
+                    fontSize: `${spec.scale}em`,
+                    fontFamily: familyFor(spec, look.font),
+                    fontWeight: spec.weight,
+                    fontStyle: spec.italic ? "italic" : undefined,
+                    textTransform: spec.upper ? "uppercase" : undefined,
+                    letterSpacing: spec.tracking,
+                    marginTop: li ? "-0.04em" : undefined,
+                    ...box,
+                  }}
+                >
+                  {line.map((word, j) => {
+                    const i = li ? split + j : j;
+                    const coloured = tpl.activeHighlight && i === activeWord && look.animation !== "fade" && !decorated;
+                    return (
+                      <span key={i}>
+                        <span
+                          ref={(el) => {
+                            wordRefs.current[i] = el;
+                          }}
+                          className="inline-block"
+                          style={{
+                            marginInline: "0.1em",
+                            animation: wordAnimation(i),
+                            opacity: look.animation === "karaoke" && !still && i > activeWord ? 0.4 : undefined,
+                            transition: "opacity 120ms ease",
+                            ...underline(i),
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...wordPaint(spec, look.textColor, look.highlightColor, { coloured, sheen: tpl.sheen, sheenDelay: i * 90 }),
+                              ...(look.animation === "block" && i === activeWord ? { backgroundImage: "none", color: inkOn(look.highlightColor), filter: "none", textShadow: "none", WebkitTextStroke: "0", animation: "none" } : null),
+                            }}
+                          >
+                            {word}
+                          </span>
+                        </span>
+                        {j < line.length - 1 && " "}
                       </span>
-                      {j < line.length - 1 && " "}
-                    </span>
-                  );
-                })}
-              </span>
-            ) : null,
-          )}
-        </p>
+                    );
+                  })}
+                </span>
+              ) : null;
+            })}
+          </p>
+        </div>
       </div>
     );
   }
@@ -387,9 +376,11 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
     >
       <p
         key={`${chunkIndex}-${look.animation}-${look.style}-${look.wordsPerLine}`}
-        className={cn("relative w-full text-center", (look.animation === "wipe" || look.animation === "line") && "py-[0.12em]", styleClass[look.style])}
+        className={cn("relative w-full text-center", (look.animation === "wipe" || look.animation === "line") && "py-[0.12em]", styleClass[style])}
         style={{
-          fontSize: `${Math.min(baseSize[look.style] * scale, fitCap(words))}cqw`,
+          fontSize: `${Math.min(baseSize[style] * scale, fitCap(words))}cqw`,
+          // A creator's chosen font replaces the look's own; weight, case and effects stay.
+          fontFamily: fontFamily(look.font),
           animation: lineAnimation,
         }}
       >
@@ -402,13 +393,13 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
               }}
               className="inline-block whitespace-nowrap"
               style={{
-                ...wordStyle(look, i === activeWord && look.animation !== "fade" && !decorated, i),
+                ...wordStyle(style, look, i === activeWord && look.animation !== "fade" && !decorated, i),
                 ...(look.animation === "block" && i === activeWord ? { color: inkOn(look.highlightColor), WebkitTextStroke: "0", textShadow: "none" } : null),
                 ...underline(i),
                 animation: wordAnimation(i),
                 marginInline: "0.09em",
                 ...(look.animation === "underline" ? null : { transition: "color 120ms ease, background-color 120ms ease, font-size 160ms ease" }),
-                ...(look.style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),
+                ...(style === "sticker" ? { rotate: `${i % 2 ? 3 : -3}deg` } : null),
               }}
             >
               {word}
@@ -416,7 +407,7 @@ export function CaptionPreview({ look, text = CAPTION_SAMPLE, className, paused 
             {i < words.length - 1 && " "}
           </span>
         ))}
-        {look.style === "mono" && (
+        {style === "mono" && (
           <span className="ml-[0.1em] inline-block w-[0.55em] animate-[mo-blink_1s_steps(1)_infinite]" style={{ background: look.textColor, height: "1em", verticalAlign: "-0.12em" }} />
         )}
       </p>

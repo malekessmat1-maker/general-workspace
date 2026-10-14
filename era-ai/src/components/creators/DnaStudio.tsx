@@ -9,7 +9,7 @@ import { HoverPlay } from "@/components/previews/CaptionPlayer";
 import { SampleVideo, TemplateViews } from "@/components/previews/TemplateSample";
 import { ColorField } from "@/components/ui/ColorField";
 import { SpeedLine } from "@/components/ui/SpeedLine";
-import { captionAnimations, captionHighlightColors, captionStyles, captionTextColors, templateFor, type CaptionStyleId } from "@/content/captions";
+import { captionAnimations, captionFonts, captionHighlightColors, captionStyles, captionTextColors, fontName, templateFor, type CaptionStyleId } from "@/content/captions";
 import { motionTypes, type MotionTypeId } from "@/content/motion";
 import { cn } from "@/lib/cn";
 import {
@@ -421,11 +421,12 @@ function CaptionsStep({ dna, update }: StepProps) {
     set(tpl ? { style, text: tpl.textColor, highlight: tpl.highlightColor, animation: tpl.animation } : { style });
   };
   const styleName = captionStyles.find((s) => s.id === c.style)?.name ?? "";
-  const look: CaptionLook = { style: c.style, animation: c.animation, textColor: c.text, highlightColor: c.highlight, size: "m", position: "middle", wordsPerLine: "few", speed: c.speed };
+  const look: CaptionLook = { style: c.style, animation: c.animation, textColor: c.text, highlightColor: c.highlight, size: "m", position: "middle", wordsPerLine: "few", speed: c.speed, font: c.font };
+  const tpl = templateFor(c.style);
   return (
     <section>
       <StepHead n="02" title="Captions" lead="How your words look and move. Templates open on their sample edit; your version plays your choices live." />
-      <TemplateViews tone="dark" template={templateFor(c.style)} name={styleName} look={look} editKey={[c.animation, c.text, c.highlight, c.speed].join("|")}>
+      <TemplateViews tone="dark" template={templateFor(c.style)} name={styleName} look={look} editKey={[c.animation, c.text, c.highlight, c.speed, c.font].join("|")}>
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(120%_90%_at_30%_20%,#26324f,#090a0e)]" style={{ aspectRatio: "16 / 7" }}>
           <CaptionPreview className="absolute inset-0" look={look} />
         </div>
@@ -488,6 +489,23 @@ function CaptionsStep({ dna, update }: StepProps) {
           <ColorField label="Highlight colour" value={c.highlight} onChange={(highlight) => set({ highlight })} />
           <Presets colors={[...captionHighlightColors, "#3B6CFF"]} value={c.highlight} onPick={(highlight) => set({ highlight })} label="highlight" />
         </div>
+      </div>
+      <h3 className="mt-8 t-label text-white/50">Font</h3>
+      <div role="radiogroup" aria-label="Caption font" className="mt-3 flex flex-wrap gap-2">
+        {captionFonts.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={c.font === f.id}
+            onClick={() => set({ font: f.id })}
+            // Each name is set in its own face, so the choice is visible before it's made.
+            style={{ fontFamily: f.family || undefined }}
+            className={cn("h-10 rounded-full border px-4 text-[15px]", c.font === f.id ? "border-white bg-white text-black" : "border-white/15 text-white/80 hover:border-white/40")}
+          >
+            {f.id === "auto" && tpl ? `Original · ${tpl.fonts.map(fontName).join(" + ")}` : f.name}
+          </button>
+        ))}
       </div>
       <SpeedLine className="mt-8" value={c.speed} onChange={(speed) => set({ speed })} />
     </section>
