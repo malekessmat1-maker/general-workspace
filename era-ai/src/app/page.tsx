@@ -9,14 +9,15 @@ import { MotionTypes } from "@/components/home/MotionTypes";
 import { MotionLibrary } from "@/components/home/MotionLibrary";
 import { PaletteBand } from "@/components/home/PaletteBand";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
-import { Process } from "@/components/home/Process";
+import { Blueprint } from "@/components/home/Blueprint";
 
 export default function HomePage() {
   return (
     <>
       <IntroOpening />
       <Hero studio={videoProviderEnabled()} />
-      <Process />
+      {/* Previous design: <Process /> (see design-backups/README.md) */}
+      <Blueprint />
       <CaptionShowcase />
       <LooksGallery />
       <MotionTypes />

@@ -556,3 +556,11 @@ html[data-intro="done"] .intro-root.intro-skip { display: none; }
   .cr-rise { animation: cr-fade 0.3s ease both; }
 }
 @keyframes cr-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Homepage blueprint: slow scan line across the drafting table. */
+@keyframes bp-scan {
+  from { top: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  to { top: 100%; opacity: 0; }
+}
