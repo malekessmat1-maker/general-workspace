@@ -6,7 +6,7 @@ import { stockClips } from "@/content/stock";
 /** Mixkit clips in the looks gallery (public/looks). */
 const lookMixkit = [34389, 2385, 10442, 40369, 33906, 44541, 231, 34384, 4531, 34469, 805, 48684, 4451, 2955, 2957, 2960, 49647, 42306, 42308, 42310, 41541, 4805];
 
-const mixkitClips = [41290, 231, 805, 1711, 2385, 2957, 2960, 2963, 4451, 4531, 4705, 4805, 4855, 4863, 10442, 28287, 34469, 34487, 40369, 41272, 41291, 42308, 42310, 42319, 42323, 42648, 43925, 50117, 50422, 52193, 52317];
+const mixkitClips = [41290, 231, 805, 1711, 2385, 2957, 2960, 2963, 4451, 4531, 4705, 4805, 4855, 4863, 10442, 28287, 34469, 34487, 40369, 41272, 41291, 42308, 42310, 42319, 42323, 42648, 43925, 44028, 50117, 50422, 52193, 52317];
 
 export const metadata: Metadata = { title: "Video credits", description: "Credits for the stock footage used in Era AI's previews and motion samples.", alternates: { canonical: "/legal/credits" } };
 

@@ -34,7 +34,9 @@ const SPANS: readonly [number, number][] = [
 ];
 
 // Footage (licensed stock, credited on /legal/credits).
-const CLIP = { mp4: "/stock/captions/creator-studio.mp4", webm: "/stock/captions/creator-studio.webm", poster: "/stock/captions/creator-studio.webp" };
+const CLIP = { mp4: "/stock/blueprint/podcast-host.mp4", webm: "/stock/blueprint/podcast-host.webm", poster: "/stock/blueprint/podcast-host.webp" };
+/** Where the host's face sits in the frame (fractions), for crops and the punch-in. */
+const FACE = { x: 0.6, y: 0.32 };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
@@ -356,13 +358,12 @@ function Sheet({ p }: { p: number }) {
 
       {/* Real footage, revealed by the render */}
       <div style={{ ...place(MON), opacity: render, overflow: "hidden", borderRadius: "0.4%" }}>
-        <div style={{ position: "absolute", inset: "-8%", filter: "blur(18px) brightness(0.55) saturate(1.2)" }}>{video(0, videoStyle())}</div>
-        <div style={{ position: "absolute", inset: 0, transform: `scale(${1 + zoom * 0.12})`, transformOrigin: "50% 38%" }}>
-          {video(1, videoStyle({ objectFit: "contain" }))}
+        <div style={{ position: "absolute", inset: 0, transform: `scale(${1 + zoom * 0.12})`, transformOrigin: `${FACE.x * 100}% ${FACE.y * 100}%` }}>
+          {video(1, videoStyle())}
         </div>
       </div>
-      <div style={{ ...place(V916), opacity: render, overflow: "hidden", borderRadius: "3%" }}>{video(2, videoStyle())}</div>
-      <div style={{ ...place(V11), opacity: render, overflow: "hidden", borderRadius: "2%" }}>{video(3, videoStyle({ objectPosition: "50% 30%" }))}</div>
+      <div style={{ ...place(V916), opacity: render, overflow: "hidden", borderRadius: "3%" }}>{video(2, videoStyle({ objectPosition: `${FACE.x * 100}% 50%` }))}</div>
+      <div style={{ ...place(V11), opacity: render, overflow: "hidden", borderRadius: "2%" }}>{video(3, videoStyle({ objectPosition: `${FACE.x * 100 + 4}% 40%` }))}</div>
 
       <svg viewBox={`0 0 ${BW} ${BH}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
         <defs>
@@ -437,8 +438,8 @@ function Sheet({ p }: { p: number }) {
         <g clipPath="url(#bp-mon)">
           {/* Traced footage, plotted top to bottom */}
           <g clipPath="url(#bp-plot)" opacity={1 - render}>
-            <g style={{ transform: `scale(${1 + zoom * 0.12})`, transformOrigin: `${MON.x + MON.w / 2}px ${MON.y + MON.h * 0.38}px` }}>
-              <image href={CLIP.poster} x={MON.x + MON.w / 2 - 114} y={MON.y} width="228" height={MON.h} preserveAspectRatio="xMidYMid slice" filter="url(#bp-trace)" />
+            <g style={{ transform: `scale(${1 + zoom * 0.12})`, transformOrigin: `${MON.x + MON.w * FACE.x}px ${MON.y + MON.h * FACE.y}px` }}>
+              <image href={CLIP.poster} x={MON.x} y={MON.y} width={MON.w} height={MON.h} preserveAspectRatio="xMidYMid slice" filter="url(#bp-trace)" />
             </g>
           </g>
           {/* plotter head */}
@@ -498,7 +499,7 @@ function Sheet({ p }: { p: number }) {
         <Balloon n={1} x={MON.x + MON.w + 14} y={MON.y + 30} toX={MON.x + MON.w - 4} toY={MON.y + 30} t={seg(s1, 0.7, 1)} fade={ink} />
         <Balloon n={2} x={TRACK_X + 120} y={TL.y - 6} toX={RAW_X[1] + 30} toY={trackY(3) + 10} t={seg(s2, 0.1, 0.5)} fade={ink} red />
         <Balloon n={3} x={MON.x + 40} y={MON.y + MON.h + 14} toX={MON.x + MON.w / 2 - 80} toY={MON.y + MON.h * 0.8} t={seg(s3, 0.2, 0.6)} fade={ink} />
-        <Balloon n={4} x={MON.x + MON.w - 40} y={MON.y + MON.h + 14} toX={MON.x + MON.w * 0.73} toY={MON.y + MON.h * 0.3} t={seg(s4, 0.2, 0.6)} fade={ink} />
+        <Balloon n={4} x={MON.x + MON.w - 40} y={MON.y + MON.h + 14} toX={MON.x + MON.w * (FACE.x + 0.15)} toY={MON.y + MON.h * 0.62} t={seg(s4, 0.2, 0.6)} fade={ink} />
         <Balloon n={5} x={V11.x + V11.w + 20} y={V11.y + V11.h + 10} toX={V11.x + V11.w - 6} toY={V11.y + V11.h - 6} t={seg(s5, 0.2, 0.6)} fade={1} />
 
         <TitleBlock p={p} s5={s5} t={easeOut(seg(s1, 0.5, 0.9))} />
@@ -581,8 +582,9 @@ function Motion({ s4, render }: { s4: number; render: number }) {
   const card = easeOut(seg(s4, 0, 0.4));
   const arrow = seg(s4, 0.25, 0.6);
   const lower = easeOut(seg(s4, 0.35, 0.7));
-  const x = MON.x + MON.w * 0.66;
-  const y = MON.y + MON.h * 0.16;
+  // Top-left, in the empty part of the frame, pointing at the host.
+  const x = MON.x + MON.w * 0.2;
+  const y = MON.y + MON.h * 0.08;
   const solid = render > 0.3;
   return (
     <g>
@@ -593,7 +595,7 @@ function Motion({ s4, render }: { s4: number; render: number }) {
         <text x={x + 56} y={y + 28} fontSize="15" fontWeight="800" fill={solid ? "#12110F" : "#fff"} fontFamily={DISPLAY}>Tip #1</text>
         <text x={x + 56} y={y + 45} fontSize="10" fill={solid ? "#5E5A52" : SOFT} fontFamily={MONO}>start before you&apos;re ready</text>
       </g>
-      <path d={`M ${x + 6} ${y + 62} C ${x - 30} ${y + 100}, ${x - 70} ${y + 110}, ${MON.x + MON.w * 0.56} ${MON.y + MON.h * 0.4}`} fill="none" stroke={VIOLET} strokeWidth="2.2" strokeLinecap="round" {...draw(arrow)} />
+      <path d={`M ${x + 170} ${y + 34} C ${x + 220} ${y + 40}, ${x + 240} ${y + 70}, ${MON.x + MON.w * (FACE.x - 0.07)} ${MON.y + MON.h * (FACE.y + 0.04)}`} fill="none" stroke={VIOLET} strokeWidth="2.2" strokeLinecap="round" {...draw(arrow)} />
       <g opacity={lower} style={{ transform: `translateX(${(1 - lower) * -60}px)` }}>
         <rect x={MON.x + 34} y={MON.y + MON.h * 0.56} width="190" height="44" fill={solid ? "#12110F" : "rgba(11,42,77,0.55)"} stroke={solid ? "none" : VIOLET} />
         <rect x={MON.x + 34} y={MON.y + MON.h * 0.56} width="5" height="44" fill={RED} />
@@ -605,9 +607,9 @@ function Motion({ s4, render }: { s4: number; render: number }) {
 }
 
 function ZoomBrackets({ zoom, t }: { zoom: number; t: number }) {
-  const x0 = lerp(MON.x + 8, MON.x + MON.w * 0.36, zoom);
-  const x1 = lerp(MON.x + MON.w - 8, MON.x + MON.w * 0.64, zoom);
-  const y0 = lerp(MON.y + 8, MON.y + MON.h * 0.12, zoom);
+  const x0 = lerp(MON.x + 8, MON.x + MON.w * (FACE.x - 0.15), zoom);
+  const x1 = lerp(MON.x + MON.w - 8, MON.x + MON.w * (FACE.x + 0.15), zoom);
+  const y0 = lerp(MON.y + 8, MON.y + MON.h * 0.04, zoom);
   const y1 = lerp(MON.y + MON.h - 8, MON.y + MON.h * 0.62, zoom);
   const L = 18;
   return (
