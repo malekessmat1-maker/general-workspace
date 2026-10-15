@@ -48,13 +48,23 @@ Era's gate keeps Motionvid disabled, so this phase can't spend through Era. Its 
 
 Era can enable a Motionvid path only if Motionvid documents an enforceable cap or guaranteed maximum. That would be a code change, reviewed and tested again with mocks before any live test.
 
-## Phase 3: first live billable job (only after Phase 2 shows a real cap exists)
+## Phase 3: first capped-risk Motionvid jobs (real credits; only with your approval)
 
-Approval needed for: lifting the emergency stop and running one job against a provider with a verified cap.
-Limits: one admin account, one job, reservation ≤ 10 credits, stop on any incident.
-Expect:
-- the reservation equal to the cap;
-- settlement equal to the provider's reported cost;
-- the remainder released;
-- invariants `[]`;
-- the emergency stop turned back on afterwards until you decide to open it.
+**Prerequisites:** the ledger migration is applied, and you've chosen the daily limit.
+
+**Approval needed for:** setting `MOTIONVID_CAPPED_RISK=on` with a small `MOTIONVID_DAILY_CREDIT_LIMIT` (for example 30), adding about 40 credits to one test account of yours with **Adjust allowance…**, and lifting the emergency stop.
+
+**Limits:** one account, at most 3 single-scene graphics (Motionvid's flat estimate is 5 credits each), within one hour. Stop at the first surprise.
+
+1. **One graphic.** Expect:
+   - 8 credits set aside, raised to the estimate + 50% once Motionvid replies;
+   - the charge equal to Motionvid's `credits_cost`, with the rest released;
+   - the cross-check row showing "matches";
+   - invariants `[]`.
+2. **Out of credits.** Lower the account's credits below what the next video needs, then try another. Expect:
+   - the chat to stop with "You're out of credits";
+   - either nothing sent, or the queued job cancelled at once with nothing charged.
+
+   Check Motionvid's dashboard too.
+3. **Daily limit.** Set it just above today's commitment and try one more video. Expect it to be refused or cancelled, with nothing charged.
+4. **Afterwards:** turn the emergency stop back on, or leave capped risk on with the daily limit you actually want.

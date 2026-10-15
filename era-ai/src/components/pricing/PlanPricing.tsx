@@ -8,9 +8,9 @@ import { PlanButton } from "./PlanButton";
 export const PLAN_RULES = [
   "Each plan includes generation credits and a separate export allowance, added every time a billing period is paid.",
   "Unused generation credits roll over to the next period, up to your plan’s limit.",
-  "Before a video starts, its full maximum cost is set aside. You’re charged only what it actually uses; the rest is released.",
+  "Before a video starts, its estimated cost plus a safety margin is set aside. You’re charged what it actually costs, never more than that, and the rest is released.",
   "Upgrading adds only the difference in credits, once the upgrade is paid.",
-  "If you run short, your project is kept. Nothing restarts until you press Resume.",
+  "When you run out of credits, the chat stops and tells you. Nothing more is made or charged until you add credits.",
 ] as const;
 
 const per = (p: PublicPlan) => (p.interval === "year" ? "/year" : "/month");

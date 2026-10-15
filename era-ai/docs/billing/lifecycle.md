@@ -98,6 +98,30 @@ settle: needs final, consistent usage for every unit it could have used
 - **Delivery.** Only files the provider reports as playable are copied into Era's private storage, and only their owner can download them. A partial video is labelled as a partial, never as the finished video. Without one, nothing is offered for download, and the customer's request stays on the account.
 - **Resume.** Work that couldn't start is saved as a draft. Paying or renewing never starts it. The customer sees the reservation it needs and presses Resume. The server re-quotes, and if the quote changed, it asks again.
 
+## Motionvid with capped risk, and the chat stopping
+
+```
+chat → /api/chat/videos → open_operation: the floor is set aside (11 or 8 credits), under the daily limit
+  │   not enough → 402 out_of_credits → the chat stops (nothing sent, nothing charged)
+  ▼
+POST /v1/videos → 202 { estimated_credits, estimated_export_minutes, credits_remaining }
+  ▼
+true_up: set aside the estimate + 50% (generation and export)
+  │   customer can't cover it, or daily limit → stop_code out_of_credits / daily_limit → cancel the queued job
+  │   → settled with nothing charged; the chat stops and says why
+  ▼
+follow (chat polling every 5 s, webhook, daily sweep) → completed: credits_cost + the length → settle
+  │   cost ≤ set-aside → charge the cost, release the rest
+  │   cost > set-aside → charge the set-aside only; the excess is an overrun (Era's cost), all new jobs pause
+  │   failed / cancelled (no cost reported) → charge nothing, flag it for the cross-check
+  ▼
+cross-check: Motionvid balance before − after = reported cost (jobs that ran alone); no drop between jobs
+```
+
+- **The chat stops completely** when the customer can't pay for the next video. The input locks, a panel says how many credits the next video needs and how many they have, and plans are offered. It unlocks only when the server reports enough credits again.
+- **The server stays the authority.** Every request is checked again, and refused with 402 when there isn't enough. The same lock applies to the older studio-credit chat.
+- **Running out partway through a video can't happen** to the customer: the estimate plus the margin is set aside before Motionvid starts work. Motionvid doesn't report usage while a video is being made, so Era can't stop one at an exact credit count.
+
 ## Where it stands today
 
 - The gate is live in production: Motionvid generate, edit and render are refused before sending.

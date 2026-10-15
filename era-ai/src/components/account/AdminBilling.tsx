@@ -13,6 +13,8 @@ export type AdminOverview = {
   events: { id: string; provider: string; event_name: string; status: string; attempts: number; last_error: string | null; received_at: string }[];
   payment_failures: { id: string; email: string | null; reason: string; attempt: number; amount_cents: number | null; currency: string | null; code: string | null; final: boolean; next_retry_at: string | null; occurred_at: string }[];
   past_due: { email: string; plan_id: string | null; status: string; payment_method_status: string; since: string | null }[];
+  provider_checks: { day: string; provider: string; checks: number; expected: number; observed: number; unexplained: number }[];
+  overruns: { operation_id: string; email: string; provider: string; generation: number; export: number; estimate: { generation?: number; margin_percent?: number } | null; at: string }[];
 };
 
 const btn = "rounded-full border border-line-strong px-3 py-1.5 text-xs disabled:opacity-40";
@@ -134,6 +136,29 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
             <span className="md:col-span-4 font-mono text-xs">{e.provider} · {e.event_name} · {e.status}</span>
             <span className="md:col-span-5 text-xs text-ink-2">{e.attempts} attempts · {e.last_error ?? ""}</span>
             <span className="md:col-span-3 text-xs text-muted">{when(e.received_at)}</span>
+          </li>
+        ))}
+      </Section>
+
+      <Section title={`Jobs that cost more than was set aside, last 30 days (${overview.overruns.length})`} empty="No overruns.">
+        {overview.overruns.map((o) => (
+          <li key={o.operation_id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
+            <span className="md:col-span-4 truncate">{o.email}</span>
+            <span className="md:col-span-5 font-mono text-xs">
+              {o.provider} · +{o.generation} credits{o.export ? ` · +${o.export} export q` : ""} above the set-aside
+              {o.estimate?.generation !== undefined ? ` (estimate ${o.estimate.generation} + ${o.estimate.margin_percent ?? 0}%)` : ""}
+            </span>
+            <span className="md:col-span-3 text-xs text-muted">{when(o.at)} · yours to cover or recover</span>
+          </li>
+        ))}
+      </Section>
+
+      <Section title="Daily cross-check: provider balance against what Era recorded (last 30 days)" empty="No checks yet — they run as jobs finish.">
+        {overview.provider_checks.map((c) => (
+          <li key={`${c.day}-${c.provider}`} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
+            <span className="md:col-span-3 font-mono text-xs">{c.day} · {c.provider}</span>
+            <span className="md:col-span-6 font-mono text-xs">{c.checks} checks · recorded {c.expected} · balance moved {c.observed}</span>
+            <span className={`md:col-span-3 font-mono text-xs ${Number(c.unexplained) > 0 ? "text-danger" : "text-muted"}`}>{Number(c.unexplained) > 0 ? `${c.unexplained} unexplained` : "matches"}</span>
           </li>
         ))}
       </Section>

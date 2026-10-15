@@ -125,7 +125,7 @@ function retryAfter(res: Response): number | null {
 }
 
 /** Maps a non-2xx reply to a rejection we can act on, or "uncertain" for server errors. */
-async function failure(res: Response): Promise<Error> {
+export async function failure(res: Response): Promise<Error> {
   let code = "unknown";
   try {
     const body = (await res.json()) as { error?: { code?: unknown } };

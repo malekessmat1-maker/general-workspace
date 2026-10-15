@@ -1,5 +1,5 @@
 import { ProviderRejected } from "../video/provider.ts";
-import type { BillableOperation, SpendingDecision } from "./capabilities.ts";
+import { withMargin, type BillableOperation, type SpendingDecision } from "./capabilities.ts";
 import type { Rpc } from "./rpc.ts";
 import type { BillableProvider, ProviderArtifact } from "./provider.ts";
 import { isWholeUnits } from "./units.ts";
@@ -13,7 +13,12 @@ import { isWholeUnits } from "./units.ts";
  *   (charge actual usage, release the rest).
  *
  * Safety rules, all deterministic:
- *  - nothing is sent for a provider/operation without an enforceable maximum;
+ *  - nothing is sent for a provider/operation without an enforceable maximum, except
+ *    under the owner-approved capped-risk policy (estimate_margin): a floor is set
+ *    aside before sending and raised to the provider's estimate plus the margin as
+ *    soon as it replies; if the customer can't cover that (or the daily limit would
+ *    be passed) the still-queued job is cancelled at once and the customer is told
+ *    they're out of credits;
  *  - a request is sent only after its reservation is committed;
  *  - an outcome that may have reached the provider is never re-sent automatically
  *    (submission_uncertain keeps the reservation until it is reconciled);
@@ -32,8 +37,12 @@ export type Operation = {
   provider_job_id: string | null;
   max_generation: number;
   max_export: number;
+  cost_control: "provider_cap" | "guaranteed_max" | "estimate_margin";
   request: Record<string, unknown>;
   stop_requested_at: string | null;
+  stop_code: "customer" | "operator" | "funding_reversed" | "out_of_credits" | "daily_limit" | null;
+  margin_percent: number | null;
+  provider_estimate: Record<string, unknown> | null;
   result: { key: string; size: number } | null;
   partial_result: { key: string; size: number } | null;
   reservations: { unit: string; amount: number; consumed: number; released: number; status: string }[];
@@ -47,6 +56,8 @@ export type StartInput = {
   kind: BillableOperation;
   provider: string;
   request: Record<string, unknown>;
+  /** A new chat: its project is created with the operation, only if the operation opens. */
+  newProject?: { title: string; prompt: string; aspect: string; duration_seconds: number } | null;
 };
 
 export type Refusal =
@@ -55,6 +66,7 @@ export type Refusal =
   | { ok: false; code: "insufficient_allowance"; generation: { available: number; required: number }; export: { available: number; required: number } }
   | { ok: false; code: "account_frozen" | "shortfall_open" | "submissions_blocked"; reason: string | null }
   | { ok: false; code: "active_job"; operationId: string }
+  | { ok: false; code: "daily_limit"; limit: number; committed: number }
   | { ok: false; code: "project_not_found" | "parent_not_found" };
 
 export type StartOutcome = { ok: true; operation: Operation; duplicate: boolean } | Refusal;
@@ -98,9 +110,12 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       p_actor: extra.actor ?? ACTOR,
     });
 
-  /** The enforceable maximum for a request, or why there isn't one. */
+  /**
+   * The enforceable maximum for a request (for estimate_margin: the floor set aside
+   * before sending), or why there isn't one.
+   */
   function quote(provider: string, kind: BillableOperation, request: Record<string, unknown>):
-    | { ok: true; generation: number; export: number; control: string }
+    | { ok: true; generation: number; export: number; control: string; marginPercent: number | null; dailyLimit: number | null }
     | Extract<Refusal, { code: "spending_path_disabled" | "no_enforceable_maximum" }> {
     const decision = deps.spending(provider, kind);
     if (!decision.ok) return { ok: false, code: "spending_path_disabled", reason: decision.reason };
@@ -110,7 +125,49 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     if (!max || !isWholeUnits(max.generation) || !isWholeUnits(max.export) || max.generation + max.export === 0) {
       return { ok: false, code: "no_enforceable_maximum", reason: "This request's maximum cost can't be bounded." };
     }
-    return { ok: true, generation: max.generation, export: max.export, control: decision.control.kind };
+    const c = decision.control;
+    return {
+      ok: true,
+      generation: max.generation,
+      export: max.export,
+      control: c.kind,
+      marginPercent: c.kind === "estimate_margin" ? c.marginPercent : null,
+      dailyLimit: c.kind === "estimate_margin" ? c.dailyLimit : null,
+    };
+  }
+
+  /**
+   * estimate_margin: the provider replied with its own estimate. Set aside the
+   * estimate plus the margin, or stop the job at once (it is still queued, and
+   * queued jobs cancel instantly) when the customer can't cover it or the daily
+   * limit would be passed. With no estimate, nothing can be set aside: it is stopped too.
+   */
+  async function trueUp(op: Operation, accepted: { providerJobId: string; estimate?: { generation: number; export: number } | null; providerBalance?: number | null }) {
+    const adapter = deps.providers[op.provider];
+    const decision = deps.spending(op.provider, op.kind);
+    const margin = op.margin_percent ?? (decision.ok && decision.control.kind === "estimate_margin" ? decision.control.marginPercent : null);
+    const dailyLimit = decision.ok && decision.control.kind === "estimate_margin" ? decision.control.dailyLimit : null;
+    const est = accepted.estimate;
+    const cancelAtProvider = () => adapter?.cancel?.(accepted.providerJobId).catch(() => undefined);
+    if (!est || !isWholeUnits(est.generation) || !isWholeUnits(est.export) || margin === null || dailyLimit === null) {
+      await rpc("server_billing_request_stop", { p_operation_id: op.id, p_reason: "The provider gave no estimate, so nothing could be set aside", p_actor: ACTOR, p_code: "operator" });
+      await cancelAtProvider();
+      await notify("Capped-risk job stopped: no estimate", `Operation ${op.id} (${op.provider}) was accepted without a usable estimate${dailyLimit === null ? " (capped-risk mode is now off)" : ""}, so it was cancelled at once.`);
+      return;
+    }
+    const r = await rpc<Json>("server_billing_true_up", {
+      p_operation_id: op.id,
+      p_max_generation: withMargin(est.generation, margin),
+      p_max_export: withMargin(est.export, margin),
+      p_estimate: { generation: est.generation, export: est.export, margin_percent: margin },
+      p_balance_before: accepted.providerBalance ?? null,
+      p_daily_limit: dailyLimit,
+      p_actor: ACTOR,
+    });
+    if (!r.ok && r.cancel) await cancelAtProvider();
+    if (!r.ok && r.code === "daily_limit") {
+      await notify("Daily spending limit reached", `${op.provider}: ${String(r.committed)} of ${String(r.limit)} credits are committed today. New jobs are refused until tomorrow (UTC) or until you raise the limit.`);
+    }
   }
 
   async function submit(id: string): Promise<Operation | null> {
@@ -127,6 +184,10 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     try {
       const accepted = await adapter.submit(op.kind, op.request, { generation: op.max_generation, export: op.max_export }, op.id);
       await outcome(id, "accepted", { jobId: accepted.providerJobId });
+      if (op.cost_control === "estimate_margin") {
+        const bound = await get(id);
+        if (bound) await trueUp(bound, accepted);
+      }
     } catch (err) {
       if (err instanceof ProviderRejected) {
         if (err.retryable) {
@@ -160,7 +221,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     if (!adapter) return op;
     let status;
     try {
-      status = await adapter.status(op.provider_job_id);
+      status = await adapter.status(op.provider_job_id, op.request);
     } catch {
       return op; // reading status is always safe to repeat later
     }
@@ -194,13 +255,23 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       const result = status.state === "completed" ? await deliver(op, status.result, "") : null;
       if (status.state === "completed" && status.result && deps.saveArtifact && !result) return op; // copy failed: try again next time
       const partial = status.state !== "completed" ? await deliver(op, status.partial, "-partial") : null;
-      await rpc("server_billing_set_terminal", { p_operation_id: op.id, p_status: status.state, p_result: result, p_partial: partial, p_actor: ACTOR });
+      await rpc("server_billing_set_terminal", {
+        p_operation_id: op.id,
+        p_status: status.state,
+        p_result: result,
+        p_partial: partial,
+        p_actor: ACTOR,
+        p_provider_balance: status.providerBalance ?? null,
+      });
     }
     op = await get(id);
     if (op && ["completed", "failed", "canceled", "reconciling"].includes(op.state)) {
       const settled = await rpc<Json>("server_billing_settle", { p_operation_id: op.id, p_actor: ACTOR });
       if (settled.cap_breach) {
         await notify("CRITICAL: provider charge above the enforceable maximum", `Operation ${op.id} (${op.provider}) used more than it reserved. All new submissions were stopped automatically. See /admin → Billing.`);
+      }
+      if (settled.overrun) {
+        await notify("A job cost more than was set aside", `Operation ${op.id} (${op.provider}) cost more than its estimate plus the safety margin. The customer was charged only what was set aside; the rest is yours to cover or recover. New jobs are paused until you lift the stop in /admin → Billing.`);
       }
       op = await get(id);
     }
@@ -212,7 +283,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     submit,
     refresh,
 
-    /** Reserves the enforceable maximum, then sends the job. Refusals change nothing. */
+    /** Reserves the enforceable maximum (or, capped risk, the floor), then sends the job. Refusals change nothing. */
     async start(input: StartInput): Promise<StartOutcome> {
       const q = quote(input.provider, input.kind, input.request);
       if (!q.ok) return q;
@@ -228,9 +299,13 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         p_max_export: q.export,
         p_request: input.request,
         p_actor: ACTOR,
+        p_daily_limit: q.dailyLimit,
+        p_margin_percent: q.marginPercent,
+        p_new_project: input.newProject ?? null,
       });
       if (!r.ok) {
         const code = String(r.code);
+        if (code === "daily_limit") return { ok: false, code, limit: Number(r.limit), committed: Number(r.committed) };
         if (code === "insufficient_allowance") {
           return { ok: false, code, generation: r.generation as { available: number; required: number }, export: r.export as { available: number; required: number } };
         }
@@ -244,10 +319,10 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     },
 
     /** Stops a job. Running jobs show "stopping" until the provider confirms; their reservation is kept meanwhile. */
-    async stop(id: string, reason: string, actor: string): Promise<Operation | null> {
+    async stop(id: string, reason: string, actor: string, code: Operation["stop_code"] = null): Promise<Operation | null> {
       const op = await get(id);
       if (!op) return null;
-      const r = await rpc<Json>("server_billing_request_stop", { p_operation_id: id, p_reason: reason, p_actor: actor });
+      const r = await rpc<Json>("server_billing_request_stop", { p_operation_id: id, p_reason: reason, p_actor: actor, p_code: code });
       const adapter = deps.providers[op.provider];
       if (r.cancel && op.provider_job_id && adapter?.cancel) await adapter.cancel(op.provider_job_id).catch(() => undefined);
       return get(id);

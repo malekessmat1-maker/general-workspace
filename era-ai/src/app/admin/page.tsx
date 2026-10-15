@@ -12,6 +12,7 @@ import { retentionSchema, retentionSummary } from "@/lib/retention";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { billingPlans, billingReady } from "@/lib/billing/server";
+import { cappedRiskConfig } from "@/lib/billing/capabilities";
 import { serverRpc, supabaseServer } from "@/lib/supabase/server";
 import { providerHealth } from "@/lib/video/config";
 import { attentionJobs } from "@/lib/video/supabase-store";
@@ -45,6 +46,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const attention = health.mode !== "off" ? await attentionJobs().catch(() => null) : [];
   const ledger = await billingReady();
   const overview = ledger ? await serverRpc<AdminOverview>("server_billing_admin_overview", { p_limit: 100 }).catch(() => null) : null;
+  const capped = cappedRiskConfig(process.env);
+  const motionvidToday = ledger ? await serverRpc<{ committed: number; day: string }>("server_billing_provider_today", { p_provider: "motionvid" }).catch(() => null) : null;
   const plans = billingPlans();
 
   return (
@@ -82,6 +85,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <p className="mt-1 text-sm text-ink-2">
           Plans ready to sell: {plans.filter((p) => p.ready).map((p) => p.name).join(", ") || "none"}.{" "}
           {plans.some((p) => !p.ready) && <>Missing: {plans.filter((p) => !p.ready).map((p) => `${p.name} (${p.missing.join(", ")})`).join("; ")}.</>}
+        </p>
+        <p className="mt-2 text-sm text-ink-2">
+          Motionvid capped risk: {capped.on ? `on · estimate + ${capped.marginPercent}% set aside · daily limit ${capped.dailyLimit} credits${motionvidToday ? ` · ${motionvidToday.committed} committed today (UTC)` : ""}` : `off (${capped.reason})`}
         </p>
         <div className="mt-4">{overview ? <AdminBilling overview={overview} /> : <p className="text-sm text-muted">Operator tools appear once the billing migration is applied. See docs/billing/operator-guide.md.</p>}</div>
       </section>

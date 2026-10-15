@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshBillingJob } from "@/lib/billing/server";
 import { getVideoService } from "@/lib/video/config";
 import { verifyWebhook } from "@/lib/video/webhook";
 
@@ -19,7 +20,9 @@ export async function POST(req: Request) {
   if (!verified) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
 
   try {
-    await service.onWebhook(verified.eventId, verified.providerJobId);
+    const r = await service.onWebhook(verified.eventId, verified.providerJobId);
+    // Not a studio-credit job: it may be a plan-credit (billing engine) job.
+    if (!r.handled && r.reason === "unknown job" && verified.providerJobId) await refreshBillingJob("motionvid", verified.providerJobId);
   } catch (err) {
     // Not acknowledging lets the sender retry; polling also covers this job.
     console.error("[webhooks/video] handling failed:", (err as Error).message);

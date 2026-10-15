@@ -3,10 +3,13 @@ import { site } from "@/content/site";
 import { notifyOps } from "@/lib/notify";
 import { saveResult } from "@/lib/storage/results";
 import { serverRpc } from "@/lib/supabase/server";
-import { providerMode } from "@/lib/video/config";
-import { spendingDecision } from "./capabilities";
+import { fileLinkSecret, providerMode, siteUrl } from "@/lib/video/config";
+import { signFileLink } from "@/lib/video/links";
+import { MOTIONVID_RESOLUTIONS, type MotionvidResolution } from "@/lib/video/motionvid";
+import { billingSpendingDecision, cappedRiskConfig, withMargin } from "./capabilities";
 import { sendCustomerEmail } from "./customer-email";
 import { createCappedMockProvider } from "./mock-provider";
+import { createMotionvidBillable, MOTIONVID_FLAT_ESTIMATE_GRAPHIC, MOTIONVID_MIN_CREDITS_MULTI_SCENE } from "./motionvid-billable";
 import { createOrchestrator, type Orchestrator } from "./orchestrator";
 import { selectPaymentProvider, type ProviderSelection } from "./payments/registry";
 import { ProviderRequestError } from "./payments/types";
@@ -114,22 +117,85 @@ export async function getDrafts(userId: string): Promise<BillingDraft[]> {
 }
 
 /**
- * Providers Era may spend allowance on. None in production: Motionvid has no
- * enforceable maximum cost (capabilities.ts). The capped simulator is offered
- * only outside production when VIDEO_PROVIDER=mock.
+ * Providers Era may spend allowance on:
+ *  - Motionvid, ONLY under the owner-approved capped-risk policy: VIDEO_PROVIDER=motionvid,
+ *    MOTIONVID_API_KEY, MOTIONVID_CAPPED_RISK=on and MOTIONVID_DAILY_CREDIT_LIMIT (see
+ *    capabilities.ts). Off by default, so nothing is spent until the owner switches it on.
+ *  - the capped simulator, only outside production when VIDEO_PROVIDER=mock.
  */
 let mock: BillableProvider | null = null;
+let motionvid: { key: string; provider: BillableProvider } | null = null;
 function billableProviders(): Record<string, BillableProvider> {
-  if (process.env.VERCEL_ENV === "production" || providerMode() !== "mock") return {};
+  const mode = providerMode();
+  if (mode === "motionvid") {
+    const capped = cappedRiskConfig(process.env);
+    const apiKey = process.env.MOTIONVID_API_KEY ?? "";
+    const secret = fileLinkSecret();
+    if (!capped.on || !apiKey || !secret) return {};
+    const resolution = (MOTIONVID_RESOLUTIONS as readonly string[]).includes(process.env.MOTIONVID_RESOLUTION ?? "") ? (process.env.MOTIONVID_RESOLUTION as MotionvidResolution) : "1080p";
+    const key = [apiKey.length, capped.marginPercent, resolution, process.env.MOTIONVID_API_BASE_URL ?? "", Boolean(process.env.MOTIONVID_WEBHOOK_SECRET)].join("|");
+    if (motionvid?.key !== key) {
+      const base = siteUrl();
+      motionvid = {
+        key,
+        provider: createMotionvidBillable({
+          apiKey,
+          marginPercent: capped.marginPercent,
+          resolution,
+          baseUrl: process.env.MOTIONVID_API_BASE_URL || undefined,
+          webhookUrl: process.env.MOTIONVID_WEBHOOK_SECRET ? `${base}/api/webhooks/video` : null,
+          imageUrl(ref) {
+            // Valid long enough for Motionvid to copy it when the job starts.
+            const token = signFileLink(secret, ref.key, Math.floor(Date.now() / 1000) + 6 * 3600);
+            const ext = ref.contentType === "image/png" ? "png" : ref.contentType === "image/webp" ? "webp" : "jpg";
+            return `${base}/api/media/${token}/reference.${ext}`;
+          },
+        }),
+      };
+    }
+    return { motionvid: motionvid.provider };
+  }
+  if (process.env.VERCEL_ENV === "production" || mode !== "mock") return {};
   mock ??= createCappedMockProvider({ sampleUrl: `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "")}/samples/compound.mp4` });
   return { mock };
+}
+
+/** The billing engine's spending decision (capped-risk Motionvid included when switched on). */
+const billingSpending = (provider: string, operation: Parameters<typeof billingSpendingDecision>[1]) => billingSpendingDecision(provider, operation, process.env);
+
+/**
+ * The provider the chat makes videos with on the billing engine, or null when the
+ * chat stays on the old studio-credit path: the ledger must be installed and a
+ * billable provider must be allowed to start new videos.
+ */
+export async function chatEngine(): Promise<{ provider: string; minimum: { motion: number; graphic: number } } | null> {
+  const providers = billableProviders();
+  const name = providers.motionvid ? "motionvid" : providers.mock ? "mock" : null;
+  if (!name || !billingSpending(name, "generate").ok) return null;
+  if (!(await billingReady())) return null;
+  const decision = billingSpending(name, "generate");
+  const margin = decision.ok && decision.control.kind === "estimate_margin" ? decision.control.marginPercent : 0;
+  // The least a new video needs available: what is set aside before it is sent.
+  const minimum =
+    name === "motionvid"
+      ? { motion: withMargin(MOTIONVID_MIN_CREDITS_MULTI_SCENE, margin), graphic: withMargin(MOTIONVID_FLAT_ESTIMATE_GRAPHIC, margin) }
+      : { motion: 1, graphic: 1 };
+  return { provider: name, minimum };
+}
+
+/** A provider webhook for a billing-engine job: re-read it now (settle and deliver without waiting for the sweep). */
+export async function refreshBillingJob(provider: string, providerJobId: string): Promise<boolean> {
+  const op = await rpc<{ id: string } | null>("server_billing_operation_by_job", { p_provider: provider, p_provider_job_id: providerJobId }).catch(() => null);
+  if (!op) return false;
+  await getOrchestrator().refresh(op.id);
+  return true;
 }
 
 export function getOrchestrator(): Orchestrator {
   return createOrchestrator({
     rpc,
     providers: billableProviders(),
-    spending: spendingDecision,
+    spending: billingSpending,
     notify: (subject, body) => notifyOps(subject, body, "billing"),
     async saveArtifact(key, artifact) {
       const res = await fetch(artifact.url, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(240_000) });

@@ -2,7 +2,7 @@
 
 | Document | What it covers |
 |---|---|
-| [motionvid-capabilities.md](motionvid-capabilities.md) | What Motionvid documents, what was only simulated, and the missing capabilities that keep every Motionvid spending path disabled |
+| [motionvid-capabilities.md](motionvid-capabilities.md) | What Motionvid documents, what was only simulated, and the owner-approved capped-risk policy (off until switched on) |
 | [lifecycle.md](lifecycle.md) | How the ledger, payments, reservations and the job state machine work |
 | [operator-guide.md](operator-guide.md) | What to do in /admin → Billing for every incident |
 | [configuration.md](configuration.md) | What you must set (migration, plan values, the payment provider once chosen) and the policies still to decide |
@@ -13,7 +13,9 @@
 ## Code
 
 - `supabase/migrations/20261015120000_billing_ledger.sql` — schema and every rule, as token-gated database functions. **Not applied.**
-- `src/lib/billing/capabilities.ts` — the spending gate (Motionvid generate, edit and render: no enforceable maximum, so disabled).
+- `src/lib/billing/capabilities.ts` — the spending gate. Motionvid has no enforceable maximum: generate and edit open only under capped risk (`MOTIONVID_CAPPED_RISK=on` plus a daily limit); render stays off.
+- `src/lib/billing/motionvid-billable.ts` — Motionvid for the billing engine (set-aside floor, estimate true-up, reported cost, cancel).
+- `src/lib/billing/chat.ts`, `chat-public.ts`, `src/app/api/chat/{videos,credits}` — the chat on plan credits, including the out-of-credits stop.
 - `src/lib/billing/plans.ts`, `src/content/plans.ts` — plans from trusted configuration (all values empty, so all disabled).
 - `src/lib/billing/payments/` — the provider contract (`types.ts`), provider selection (`registry.ts`, none selected) and the signed simulator (`mock.ts`).
 - `src/lib/billing/subscription-events.ts`, `notices.ts` — neutral payment events to grants, failures, refunds, disputes, cancellations, incidents and customer notices.
@@ -25,9 +27,9 @@
 
 | | Status |
 |---|---|
-| Implemented and tested with mocks | Yes. 66 billing tests via `scripts/billing-test-db.sh` (53 of them against a real PostgreSQL 16 with the migration applied, using the capped job simulator and webhooks signed by the simulated payment provider); the 13 database-free ones also run in `npm test`. |
+| Implemented and tested with mocks | Yes. 79 billing tests via `scripts/billing-test-db.sh` (62 of them against a real PostgreSQL 16 with the migration applied, using the capped job simulator, a scripted fake Motionvid and webhooks signed by the simulated payment provider); the 17 database-free ones also run in `npm test`. |
 | Verified against a live payment provider | **No.** No provider is selected. Phase 1 of the live validation plan needs your choice and approval. |
-| Verified against live Motionvid | **No, and not possible through Era:** Motionvid has no enforceable maximum cost, so Era refuses to send billable work. |
+| Verified against live Motionvid | **No.** Capped risk is built and tested against a scripted fake only; it stays off until you set it and run Phase 3 of the live validation plan yourself. |
 | Deployed | The spending gate (live since 2026-10-15), packs off sale, auto-refill off, plans UI (shows "on the way"), admin tools (show "ledger not installed" until the migration is applied), and the provider-neutral payment layer with no provider selected (Lemon Squeezy removed). |
 
 Run the database tests:

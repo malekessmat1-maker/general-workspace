@@ -5,7 +5,26 @@ Era did **not** call Motionvid, use any Motionvid credits, or open the Motionvid
 
 ## Verdict
 
-**No Motionvid billable path has an enforceable maximum cost.** Under the approved rule ("do not submit a billable operation unless Era can reserve enough entitlement to cover an enforceable maximum cost"), generate, edit and render are all **disabled** in code (`src/lib/billing/capabilities.ts`). Since 2026-10-15, production refuses those requests before anything is sent, and the site sends prompts to the manual production queue instead.
+**Motionvid has no enforceable maximum cost.** Generate, edit and render stay **disabled** in the old fixed-price video path, which takes a set number of studio credits up front (`src/lib/billing/capabilities.ts`, `spendingDecision`). Production refuses those requests before anything is sent.
+
+**Capped risk (approved by the owner on 2026-10-15, not switched on yet).** Generate and edit may run through the **billing engine only** (plan credits), under these rules:
+
+- **Before sending:** Era sets aside a floor taken from Motionvid's documented minimums, plus the margin. That's 11 credits for a multi-scene video and 8 for a single graphic.
+- **When Motionvid replies:** the reply to the create request carries Motionvid's estimate, while the job is still queued. Era then raises the set-aside amount to that **estimate plus up to 50%**. If the customer can't cover it, or the daily limit would be passed, Era cancels the queued job at once (queued jobs cancel instantly) and the chat says the customer is out of credits.
+- **What the customer pays:** the **real cost** Motionvid reports when the video completes (`credits_cost`), and never more than was set aside.
+- **If the real cost is higher:** the excess is Era's cost. It is recorded as an overrun incident, and every new job pauses until a person lifts the stop. The customer's account is not frozen.
+- **Failed or cancelled videos:** Motionvid reports no cost for these, so the customer is charged nothing. Any cost shows up in the balance cross-check.
+- **Daily limit:** a limit across all customers caps what Motionvid can be committed to in a UTC day.
+- **Cross-check:** Motionvid's whole-account balance (`credits_remaining`) is compared with what Era recorded, after each job that ran alone and between jobs.
+- **Render** (re-export) stays disabled.
+- **Off until switched on:** none of this runs until `MOTIONVID_CAPPED_RISK=on` and `MOTIONVID_DAILY_CREDIT_LIMIT` are set (configuration.md), and the billing ledger is installed.
+
+Re-checked in the public docs on 2026-10-15 (no API call):
+
+- **Usage during a job.** The running credit counter added in the changelog of 5 August 2026 is in Motionvid's **editor app** only. The REST API reports `credits_cost` only once a job has completed. There is no REST balance or usage endpoint, and webhooks have no per-scene events. Era therefore can't stop a video at an exact credit count while it's being made. Instead, it never starts one the customer can't cover with the estimate plus the margin.
+- **The estimate before sending.** `estimated_credits` is returned only in the 202 reply to the create request. `GET /v1/models` lists `min_credits_to_start` (7 for multi-scene) and `flat_credit_estimate` (5 for `miltos-4`), which Era uses as the floor.
+- **Edits.** Edit replies aren't documented to carry an estimate. When one doesn't, Era uses what the edited video really cost, plus the margin. The changelog says edits cost "a fraction of a rebuild".
+- **Cancellation.** It is cooperative, and "credits for scenes already generated still apply". What the cancel request returns isn't documented.
 
 ## 1. Documented capabilities
 

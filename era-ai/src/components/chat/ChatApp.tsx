@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, ChevronDown, Download, History, Loader2, Palette, Plus, Sparkles, Wand2, X } from "lucide-react";
-import { durationsFor } from "@/lib/credits";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { AlertCircle, ArrowUp, ChevronDown, Download, History, Loader2, Palette, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { durationsFor, outputCredits } from "@/lib/credits";
 import { getSkipCustomise, setSkipCustomise, takePendingChat, type PendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import type { PublicJob } from "@/lib/video/status";
@@ -19,6 +19,21 @@ type Turn =
   | { id: string; kind: "error"; text: string; code?: string };
 
 export type ChatSummary = { ref: string; title: string; createdAt: string };
+
+/**
+ * What the chat may spend. "billing": plan credits; `minimum` is what a new video sets aside
+ * before it is sent. "studio": the older studio credits with a fixed price per video.
+ */
+export type ChatCredits = { engine: "billing" | "studio"; available: number; unlimited: boolean; minimum: { motion: number; graphic: number } | null };
+
+/** The chat has stopped because the customer can't pay for the next video. */
+type OutOfCredits = { need: number; have: number; why: "refused" | "stopped" | "empty"; prompt?: string };
+
+/** The least a new video can need: anything below it means the customer is out of credits. */
+function cheapestNew(c: ChatCredits): number {
+  if (c.engine === "billing") return c.minimum ? Math.min(c.minimum.motion, c.minimum.graphic) : 1;
+  return Math.min(...(["motion", "graphic"] as const).flatMap((o) => durationsFor(o).map((d) => outputCredits(o, d))));
+}
 
 const POLL_MS = 5000;
 const uid = () => Math.random().toString(36).slice(2);
@@ -42,6 +57,7 @@ export function ChatApp({
   revisable,
   revisionCredits,
   enabled,
+  credits,
 }: {
   initialRef: string | null;
   initialVersions: PublicJob[];
@@ -50,6 +66,7 @@ export function ChatApp({
   revisable: boolean;
   revisionCredits: number;
   enabled: boolean;
+  credits: ChatCredits;
 }) {
   const [ref, setRef] = useState(initialRef);
   const [title, setTitle] = useState(initialTitle);
@@ -65,6 +82,21 @@ export function ChatApp({
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const requestId = useRef<string | null>(null);
+  const billing = credits.engine === "billing";
+  const api = useMemo(
+    () => ({
+      create: billing ? "/api/chat/videos" : "/api/video-jobs",
+      revise: (id: string) => (billing ? `/api/chat/videos/${id}/edit` : `/api/video-jobs/${id}/revise`),
+      poll: (id: string) => (billing ? `/api/chat/videos/${id}` : `/api/video-jobs/${id}`),
+    }),
+    [billing],
+  );
+  // The least the next request can need: an edit in an existing chat, otherwise the cheapest new video.
+  const nextNeed = (c: ChatCredits) => (initialRef && c.engine === "studio" ? revisionCredits : initialRef && c.minimum ? c.minimum.motion : cheapestNew(c));
+  const [wallet, setWallet] = useState(credits);
+  const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
+    enabled && !credits.unlimited && credits.available < nextNeed(credits) ? { need: nextNeed(credits), have: credits.available, why: "empty" } : null,
+  );
 
   const jobs = turns.flatMap((t) => (t.kind === "job" ? [t.job] : []));
   const busy = jobs.some((j) => j.active) || sending;
@@ -84,11 +116,12 @@ export function ChatApp({
     const tick = async () => {
       for (const id of active.split(",")) {
         try {
-          const res = await fetch(`/api/video-jobs/${id}`, { cache: "no-store" });
+          const res = await fetch(api.poll(id), { cache: "no-store" });
           if (!res.ok) continue;
           const { job } = (await res.json()) as { job: PublicJob };
           if (stopped) return;
           setTurns((list) => list.map((t) => (t.kind === "job" && t.job.id === job.id ? { ...t, job } : t)));
+          if (job.stopCode === "out_of_credits") setOutOfCredits((o) => o ?? { need: job.cost?.setAside ?? 0, have: 0, why: "stopped" });
           if (!job.active) window.dispatchEvent(new Event("era:credits"));
         } catch {
           // offline for a moment — next tick
@@ -101,7 +134,54 @@ export function ChatApp({
       stopped = true;
       clearInterval(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- api depends only on the engine, fixed for this chat
   }, [active]);
+
+  // Credits: re-read whenever they may have changed (a video ended, another tab, coming back to the page).
+  // Out of credits locks the whole chat; it unlocks only once the server says there's enough again.
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/chat/credits", { cache: "no-store" });
+        if (!res.ok || !alive) return;
+        const c = (await res.json()) as ChatCredits;
+        setWallet(c);
+        setOutOfCredits((o) => {
+          if (c.unlimited) return null;
+          const need = o?.why === "refused" || o?.why === "stopped" ? Math.max(o.need, nextNeed(c)) : nextNeed(c);
+          if (c.available >= need) {
+            if (o?.prompt) setText((t) => t || o.prompt!);
+            return null;
+          }
+          return o ? { ...o, have: c.available } : jobs.some((j) => j.active) ? null : { need, have: c.available, why: "empty" };
+        });
+      } catch {
+        // offline for a moment — next event
+      }
+    };
+    const onVisible = () => document.visibilityState === "visible" && void check();
+    window.addEventListener("era:credits", check);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = outOfCredits ? setInterval(() => void check(), 30_000) : null;
+    return () => {
+      alive = false;
+      window.removeEventListener("era:credits", check);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer) clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-armed when the lock changes
+  }, [Boolean(outOfCredits), active]);
+
+  /** A refusal from the server: the chat stops and says why. */
+  const refusedForCredits = useCallback((data: { code?: string; need?: number; have?: number; required?: number; balance?: number }, prompt: string) => {
+    if (data.code !== "out_of_credits" && data.code !== "insufficient_credits") return false;
+    setOutOfCredits({ need: data.need ?? data.required ?? 0, have: data.have ?? data.balance ?? 0, why: "refused", prompt });
+    window.dispatchEvent(new Event("era:credits"));
+    return true;
+  }, []);
 
   const create = useCallback(
     async (prompt: string, custom: Customization, s: Settings) => {
@@ -111,7 +191,7 @@ export function ChatApp({
       const customised = custom.lookId || custom.colors || custom.motionStyleId;
       setTurns((list) => [...list.filter((t) => t.kind !== "offer" && t.kind !== "customize"), ...(customised ? [{ id: uid(), kind: "summary" as const, c: custom }] : [])]);
       try {
-        const res = await fetch("/api/video-jobs", {
+        const res = await fetch(api.create, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -126,10 +206,11 @@ export function ChatApp({
             style: custom.colors || custom.motionStyleId ? { ...(custom.colors ? { colors: custom.colors } : {}), ...(custom.motionStyleId ? { motionStyleId: custom.motionStyleId } : {}) } : undefined,
           }),
         });
-        const data = (await res.json()) as { ref?: string; job?: PublicJob; error?: string; code?: string };
+        const data = (await res.json()) as { ref?: string; job?: PublicJob; error?: string; code?: string; need?: number; have?: number; required?: number; balance?: number };
         if (!res.ok || !data.ref || !data.job) {
           requestId.current = null;
-          setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
+          if (data.job) setTurns((list) => [...list, { id: `j-${data.job!.id}`, kind: "job", job: data.job! }]);
+          if (!refusedForCredits(data, prompt)) setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
           return;
         }
         requestId.current = null;
@@ -147,7 +228,7 @@ export function ChatApp({
         setSending(false);
       }
     },
-    [],
+    [api.create, refusedForCredits],
   );
 
   const startNew = useCallback(
@@ -161,9 +242,9 @@ export function ChatApp({
     [create],
   );
 
-  // A prompt handed over from the homepage or the Create page.
+  // A prompt handed over from the homepage or the Create page (kept for later while out of credits).
   useEffect(() => {
-    if (initialRef || !enabled) return;
+    if (initialRef || !enabled || outOfCredits) return;
     const p = takePendingChat();
     if (!p) return;
     const allowed = durationsFor(p.output);
@@ -172,7 +253,7 @@ export function ChatApp({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from another page
     setSettings(s);
     startNew(p.prompt, s, { lookId: p.lookId ?? null, visuals: p.visuals ?? "graphics", narration: p.narration, music: p.music });
-  }, [initialRef, enabled, startNew]);
+  }, [initialRef, enabled, startNew, outOfCredits]);
 
   async function revise(change: string) {
     if (!latestReady) return;
@@ -180,14 +261,18 @@ export function ChatApp({
     requestId.current ??= crypto.randomUUID();
     setTurns((list) => [...list, { id: uid(), kind: "user", text: change }]);
     try {
-      const res = await fetch(`/api/video-jobs/${latestReady.id}/revise`, {
+      const res = await fetch(api.revise(latestReady.id), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clientRequestId: requestId.current, prompt: change }),
       });
-      const data = (await res.json()) as { job?: PublicJob; error?: string; code?: string };
+      const data = (await res.json()) as { job?: PublicJob; error?: string; code?: string; need?: number; have?: number; required?: number; balance?: number };
       requestId.current = null;
-      if (!res.ok || !data.job) return setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
+      if (!res.ok && data.job) setTurns((list) => [...list, { id: `j-${data.job!.id}`, kind: "job", job: data.job! }]);
+      if (!res.ok || !data.job) {
+        if (refusedForCredits(data, change)) return;
+        return setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
+      }
       setTurns((list) => [...list, { id: `j-${data.job!.id}`, kind: "job", job: data.job! }]);
       window.dispatchEvent(new Event("era:credits"));
     } catch {
@@ -199,7 +284,7 @@ export function ChatApp({
 
   function send() {
     const value = text.trim();
-    if (value.length < 3 || busy || pending) return;
+    if (value.length < 3 || busy || pending || outOfCredits) return;
     setText("");
     if (!ref) return startNew(value, settings);
     if (canRevise) return void revise(value);
@@ -220,10 +305,12 @@ export function ChatApp({
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [text]);
 
-  const inputLocked = !enabled || busy || Boolean(pending) || (Boolean(ref) && !canRevise);
+  const inputLocked = !enabled || busy || Boolean(pending) || Boolean(outOfCredits) || (Boolean(ref) && !canRevise);
   const placeholder = !enabled
     ? "Instant generation isn't switched on yet."
-    : pending
+    : outOfCredits
+      ? "You're out of credits — add credits to keep going."
+      : pending
       ? "Choose how to continue above…"
       : busy
         ? "VIVI is making your video…"
@@ -312,7 +399,7 @@ export function ChatApp({
                         <button type="button" onClick={() => setTurns((l) => l.map((x) => (x.id === t.id ? { id: x.id, kind: "customize" } : x)))} className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-sm hover:border-ink">
                           <Palette className="size-4" aria-hidden /> Customise colours & motion
                         </button>
-                        <button type="button" onClick={() => { if (skipNext) setSkipCustomise(true); void create(pending.prompt, pending.custom, settings); }} className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent">
+                        <button type="button" disabled={Boolean(outOfCredits)} onClick={() => { if (skipNext) setSkipCustomise(true); void create(pending.prompt, pending.custom, settings); }} className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-40">
                           <Sparkles className="size-4" aria-hidden /> No thanks, just make it
                         </button>
                       </div>
@@ -321,7 +408,7 @@ export function ChatApp({
                       </label>
                     </Assistant>
                   )}
-                  {t.kind === "customize" && pending && (
+                  {t.kind === "customize" && pending && !outOfCredits && (
                     <Assistant>
                       <p>Pick anything you care about — leave the rest on “Let VIVI choose”.</p>
                       <CustomizePanel initial={pending.custom} multiScene={settings.output === "motion"} onDone={(c) => void create(pending.prompt, c, settings)} onSkip={() => void create(pending.prompt, emptyCustomization(), settings)} />
@@ -332,7 +419,7 @@ export function ChatApp({
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
-                      {t.code === "insufficient_credits" && <Link href="/pricing" className="mt-2 inline-block text-sm font-medium underline">See plans</Link>}
+                      {(t.code === "daily_limit" || t.code === "paused") && <p className="mt-1 text-sm text-muted">This isn’t about your credits.</p>}
                     </Assistant>
                   )}
                 </li>
@@ -350,6 +437,7 @@ export function ChatApp({
         {/* Input */}
         <div className="border-t border-line bg-bg/80 px-4 pb-4 pt-3 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
+            {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} wallet={wallet} onCheck={() => window.dispatchEvent(new Event("era:credits"))} />}
             <div className={cn("rounded-[22px] border bg-raised p-2.5 transition-colors focus-within:border-[var(--focus)]", inputLocked ? "border-line" : "border-line-strong")}>
               <label htmlFor="chat-input" className="sr-only">Message</label>
               <textarea
@@ -372,14 +460,23 @@ export function ChatApp({
                     <Pick label="Length" value={String(settings.durationSeconds)} onChange={(v) => setSettings((s) => ({ ...s, durationSeconds: Number(v) }))} options={durationsFor(settings.output).map((d) => [String(d), `${d}s`])} />
                   </>
                 )}
-                {ref && canRevise && <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted"><Wand2 className="size-3.5" aria-hidden /> Changes make a new version · {revisionCredits} credits</span>}
+                {ref && canRevise && (
+                  <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted">
+                    <Wand2 className="size-3.5" aria-hidden /> Changes make a new version{billing ? "" : ` · ${revisionCredits} credits`}
+                  </span>
+                )}
                 {ref && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
                 <button type="button" onClick={send} disabled={inputLocked || text.trim().length < 3} aria-label="Send" className="ml-auto flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35">
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-center text-[11px] text-muted">Videos are made with AI and may contain mistakes. Credits are only kept for videos that finish.</p>
+            <p className="mt-2 text-center text-[11px] text-muted">
+              Videos are made with AI and may contain mistakes.{" "}
+              {billing
+                ? "Each video sets aside its estimate plus a safety margin; you're charged what it really costs, never more. When you run out of credits, the chat stops."
+                : "Credits are only kept for videos that finish."}
+            </p>
           </div>
         </div>
       </section>
@@ -396,30 +493,51 @@ function Assistant({ children }: { children: React.ReactNode }) {
   );
 }
 
+const withDownload = (url: string) => `${url}${url.includes("?") ? "&" : "?"}download=1`;
+
 function JobMessage({ job }: { job: PublicJob }) {
+  const file = job.fileUrl ?? `/api/video-jobs/${job.id}/file`;
   if (job.phase === "ready" && job.hasFile) {
     return (
       <Assistant>
         <p>{job.version > 1 ? `Here’s version ${job.version}.` : "Your video is ready."}</p>
         <div className="mt-3 overflow-hidden rounded-2xl bg-black ring-1 ring-line">
-          <video src={`/api/video-jobs/${job.id}/file`} controls playsInline preload="metadata" className="mx-auto max-h-[60vh] w-full bg-black" style={{ aspectRatio: job.options.aspect.replace(":", " / ") }} />
+          <video src={file} controls playsInline preload="metadata" className="mx-auto max-h-[60vh] w-full bg-black" style={{ aspectRatio: job.options.aspect.replace(":", " / ") }} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <a href={`/api/video-jobs/${job.id}/file?download=1`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm text-bg"><Download className="size-4" aria-hidden /> Download</a>
-          <span className="text-xs text-muted">v{job.version} · AI-generated — label it as such where platforms require.</span>
+          <a href={withDownload(file)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm text-bg"><Download className="size-4" aria-hidden /> Download</a>
+          <span className="text-xs text-muted">
+            v{job.version}
+            {job.cost?.charged != null ? ` · ${job.cost.charged} credit${job.cost.charged === 1 ? "" : "s"}` : ""} · AI-generated — label it as such where platforms require.
+          </span>
         </div>
+        {job.detail.includes("charged") && <p className="mt-1 text-xs text-muted">{job.detail.replace("Preview it below or download the file. ", "")}</p>}
       </Assistant>
     );
   }
+  const credits = job.stopCode === "out_of_credits";
   const pct = job.progress ? Math.round((job.progress.done / job.progress.total) * 100) : null;
   return (
     <Assistant>
       <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
         <p className="flex items-center gap-2 font-medium">
-          {job.active ? <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden /> : <AlertCircle className="size-4 text-danger" aria-hidden />}
+          {job.active ? (
+            <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />
+          ) : credits ? (
+            <Wallet className="size-4 text-accent-ink" aria-hidden />
+          ) : (
+            <AlertCircle className="size-4 text-danger" aria-hidden />
+          )}
           {job.label}
         </p>
         <p className="mt-1 text-sm text-muted">{job.detail}</p>
+        {!job.active && job.partialUrl && (
+          <div className="mt-3">
+            <p className="text-sm">The part finished before it stopped was saved. It isn’t the full video.</p>
+            <video src={job.partialUrl} controls playsInline preload="metadata" className="mt-2 max-h-[40vh] w-full rounded-xl bg-black" />
+            <a href={withDownload(job.partialUrl)} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm"><Download className="size-4" aria-hidden /> Saved part</a>
+          </div>
+        )}
         {job.active && (
           <>
             <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-line">
@@ -430,6 +548,31 @@ function JobMessage({ job }: { job: PublicJob }) {
         )}
       </div>
     </Assistant>
+  );
+}
+
+/** Shown above the locked input: the chat has stopped because the customer is out of credits. */
+function OutOfCreditsPanel({ state, wallet, onCheck }: { state: OutOfCredits; wallet: ChatCredits; onCheck: () => void }) {
+  const have = Math.max(0, Math.min(state.have, wallet.available));
+  return (
+    <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
+      <p className="flex items-center gap-2 font-medium">
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
+      </p>
+      <p className="mt-1 text-ink-2">
+        {state.why === "stopped"
+          ? "This video needs more credits than you have, so we stopped it and this chat is paused."
+          : state.need > 0
+            ? `The next video needs ${state.need} credit${state.need === 1 ? "" : "s"} and you have ${have}, so this chat is paused.`
+            : `You have ${have} credit${have === 1 ? "" : "s"} left, so this chat is paused.`}{" "}
+        {state.prompt ? "Your message is saved and will be back in the box once you’ve added credits." : "Nothing more will be made or charged until you add credits."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">See plans</Link>
+        <Link href="/settings?tab=billing" className="inline-flex h-9 items-center rounded-full border border-line-strong px-4">Your credits</Link>
+        <button type="button" onClick={onCheck} className="inline-flex h-9 items-center rounded-full px-3 text-muted underline-offset-4 hover:underline">I’ve added credits — check again</button>
+      </div>
+    </div>
   );
 }
 

@@ -190,7 +190,11 @@ create table billing.operations (
   video_job_id        uuid,
   kind                text not null check (kind in ('generate', 'revise', 'render')),
   provider            text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
-  cost_control        text not null check (cost_control in ('provider_cap', 'guaranteed_max')),
+  -- provider_cap / guaranteed_max: an enforceable maximum is reserved. estimate_margin: the owner
+  -- accepted a capped risk for a provider without one (Motionvid): the provider's own estimate plus
+  -- a safety margin is set aside, the customer is charged the real cost but never more than that,
+  -- and anything above it is Era's cost (recorded as an overrun, new jobs pause until checked).
+  cost_control        text not null check (cost_control in ('provider_cap', 'guaranteed_max', 'estimate_margin')),
   max_generation      bigint not null check (max_generation >= 0),
   max_export          bigint not null check (max_export >= 0),
   request             jsonb not null default '{}'::jsonb,
@@ -202,6 +206,16 @@ create table billing.operations (
   next_attempt_at     timestamptz,
   stop_requested_at   timestamptz,
   stop_reason         text check (char_length(stop_reason) <= 300),
+  -- Why it was stopped, for the customer's screen (the reason above is free text for people).
+  stop_code           text check (stop_code in ('customer', 'operator', 'funding_reversed', 'out_of_credits', 'daily_limit')),
+  margin_percent      integer check (margin_percent between 0 and 100),
+  provider_estimate   jsonb,
+  overrun_generation  bigint not null default 0 check (overrun_generation >= 0),
+  overrun_export      bigint not null default 0 check (overrun_export >= 0),
+  -- The provider's whole-account balance just before the job spent anything, and after it finished
+  -- (for the cross-check; never used to work out a customer's charge).
+  provider_balance_before bigint,
+  provider_balance_after  bigint,
   terminal_status     text check (terminal_status in ('completed', 'failed', 'canceled')),
   result              jsonb,
   partial_result      jsonb,
@@ -328,7 +342,7 @@ create table billing.incidents (
                    'stuck_operation', 'shortfall', 'partial_refund_review', 'upgrade_refunded',
                    'payment_unmatched', 'payment_amount_mismatch', 'plan_change_unmatched', 'out_of_order_payment',
                    'test_payment', 'subscription_owner_mismatch', 'event_unprocessable', 'non_integer_usage', 'payment_disputed',
-                   'duplicate_subscription')),
+                   'duplicate_subscription', 'cost_overrun', 'unreported_provider_usage', 'provider_usage_mismatch')),
   severity       text not null check (severity in ('warning', 'critical')),
   user_id        uuid,
   operation_id   uuid,
@@ -430,13 +444,30 @@ create table billing.notifications (
   updated_at timestamptz not null default now()
 );
 
+-- Cross-checks of the provider's own account balance against what Era recorded (estimate_margin providers).
+--   job: one job that ran alone: balance before − balance after should equal its reported cost.
+--   gap: between two jobs: the balance should not drop when no job was running.
+create table billing.provider_checks (
+  id           uuid primary key default gen_random_uuid(),
+  provider     text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
+  operation_id uuid not null references billing.operations(id),
+  kind         text not null check (kind in ('job', 'gap')),
+  expected     bigint not null,
+  observed     bigint not null,
+  difference   bigint not null,
+  details      jsonb not null default '{}'::jsonb,
+  created_at   timestamptz not null default now(),
+  unique (operation_id, kind)
+);
+create index provider_checks_recent_idx on billing.provider_checks (created_at desc);
+
 -- Nobody but the functions below may touch these tables.
 do $$
 declare t text;
 begin
   foreach t in array array['controls', 'accounts', 'subscriptions', 'payments', 'periods', 'plan_changes', 'lots', 'operations',
                            'reservations', 'reservation_lots', 'usage_reports', 'ledger', 'shortfalls', 'incidents', 'provider_events', 'audit_log', 'drafts',
-                           'payment_failures', 'notifications'] loop
+                           'payment_failures', 'notifications', 'provider_checks'] loop
     execute format('alter table billing.%I enable row level security', t);
     execute format('revoke all on billing.%I from public', t);
   end loop;
@@ -728,25 +759,80 @@ begin
 end $$;
 
 -- Stops an operation for the given reason. Returns the new state.
-create function billing.stop_operation(p_operation_id uuid, p_reason text, p_actor text) returns text
+create function billing.stop_operation(p_operation_id uuid, p_reason text, p_actor text, p_code text default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare v_op billing.operations;
 begin
   select * into v_op from billing.operations where id = p_operation_id for update;
   if v_op.state = 'reserved' then
+    update billing.operations set stop_code = coalesce(stop_code, p_code), stop_requested_at = coalesce(stop_requested_at, now()),
+           stop_reason = coalesce(stop_reason, left(p_reason, 300)) where id = v_op.id;
     perform billing.release_operation(v_op.id, p_actor, 'Stopped before submission: ' || p_reason);
     return 'released';
   elsif v_op.state = 'running' then
     update billing.operations set state = 'stopping', stop_requested_at = coalesce(stop_requested_at, now()),
-           stop_reason = coalesce(stop_reason, left(p_reason, 300)), updated_at = now() where id = v_op.id;
+           stop_reason = coalesce(stop_reason, left(p_reason, 300)), stop_code = coalesce(stop_code, p_code), updated_at = now() where id = v_op.id;
     return 'stopping';
   elsif v_op.state in ('submitting', 'submission_uncertain', 'stopping') then
     -- Applied as soon as the job is bound to a provider job (see server_billing_submission_outcome).
     update billing.operations set stop_requested_at = coalesce(stop_requested_at, now()),
-           stop_reason = coalesce(stop_reason, left(p_reason, 300)), updated_at = now() where id = v_op.id;
+           stop_reason = coalesce(stop_reason, left(p_reason, 300)), stop_code = coalesce(stop_code, p_code), updated_at = now() where id = v_op.id;
     return v_op.state;
   end if;
   return v_op.state;
+end $$;
+
+-- What a provider has committed today (UTC) across every customer: what is set aside or was
+-- charged for jobs opened today, plus any cost above a set-aside amount (an overrun).
+create function billing.daily_committed(p_provider text) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select sum(r.amount - r.released) from billing.reservations r join billing.operations o on o.id = r.operation_id
+                    where o.provider = p_provider and r.unit = 'generation'
+                      and o.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'), 0)::bigint
+       + coalesce((select sum(o.overrun_generation) from billing.operations o
+                    where o.provider = p_provider and o.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'), 0)::bigint
+$$;
+
+-- Adds `p_amount` to an operation's held reservation for one unit, from the customer's free lots (oldest first).
+create function billing.extend_reservation(p_operation_id uuid, p_user_id uuid, p_unit text, p_amount bigint, p_actor text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_res billing.reservations;
+  v_left bigint := p_amount;
+  v_take bigint;
+  v_lot billing.lots;
+  v_seq integer;
+begin
+  if p_amount <= 0 then return; end if;
+  select * into v_res from billing.reservations where operation_id = p_operation_id and unit = p_unit for update;
+  if not found then
+    insert into billing.reservations (operation_id, user_id, unit, amount) values (p_operation_id, p_user_id, p_unit, p_amount) returning * into v_res;
+  else
+    if v_res.status <> 'held' then raise exception 'reservation % is closed', v_res.id; end if;
+    update billing.reservations set amount = amount + p_amount where id = v_res.id;
+  end if;
+  select coalesce(max(seq), 0) into v_seq from billing.reservation_lots where reservation_id = v_res.id;
+  for v_lot in
+    select * from billing.lots
+     where user_id = p_user_id and unit = p_unit and revoked_at is null and unspent - reserved > 0
+     order by ord for update
+  loop
+    exit when v_left = 0;
+    v_take := least(v_lot.unspent - v_lot.reserved, v_left);
+    if exists (select 1 from billing.reservation_lots where reservation_id = v_res.id and lot_id = v_lot.id) then
+      update billing.reservation_lots set amount = amount + v_take where reservation_id = v_res.id and lot_id = v_lot.id;
+    else
+      v_seq := v_seq + 1;
+      insert into billing.reservation_lots (reservation_id, lot_id, seq, amount) values (v_res.id, v_lot.id, v_seq, v_take);
+    end if;
+    update billing.lots set reserved = reserved + v_take where id = v_lot.id;
+    perform billing.log(p_user_id, p_unit, 'reserve', 0, v_take, v_lot.id, p_operation_id, v_res.id, p_actor,
+                        'Set aside the provider''s estimate plus the safety margin');
+    v_left := v_left - v_take;
+  end loop;
+  if v_left > 0 then
+    raise exception 'could not reserve % % (available changed)', p_amount, p_unit;
+  end if;
 end $$;
 
 -- Renewal rollover for one unit of one subscription: carries unreserved unused
@@ -1174,7 +1260,7 @@ begin
       join billing.lots l on l.id = rl.lot_id
      where l.payment_id = v_pay.id and o.state in ('reserved', 'submitting', 'submission_uncertain', 'running', 'stopping')
   loop
-    v_state := billing.stop_operation(v_op.id, 'its funding payment was reversed', p_actor);
+    v_state := billing.stop_operation(v_op.id, 'its funding payment was reversed', p_actor, 'funding_reversed');
     v_stops := v_stops || jsonb_build_object('operation_id', v_op.id, 'state', v_state);
   end loop;
 
@@ -1235,9 +1321,13 @@ end $$;
 
 -- ── Operations: reserve → submit → follow → settle ──────────────────────────
 
+-- p_daily_limit: the most this provider may commit per UTC day across every customer (estimate_margin
+-- providers; null = no daily limit). p_new_project: create the chat's project with the operation, in
+-- the same transaction, only if the operation is opened ({ title, prompt, aspect, duration_seconds }).
 create function public.server_billing_open_operation(
   p_token text, p_user_id uuid, p_client_request_id text, p_project_ref text, p_parent_operation_id uuid,
-  p_kind text, p_provider text, p_cost_control text, p_max_generation bigint, p_max_export bigint, p_request jsonb, p_actor text
+  p_kind text, p_provider text, p_cost_control text, p_max_generation bigint, p_max_export bigint, p_request jsonb, p_actor text,
+  p_daily_limit bigint default null, p_margin_percent integer default null, p_new_project jsonb default null
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_acct billing.accounts;
@@ -1255,8 +1345,11 @@ declare
   v_lot billing.lots;
 begin
   perform billing.assert_token(p_token);
-  if p_cost_control is null or p_cost_control not in ('provider_cap', 'guaranteed_max') then
+  if p_cost_control is null or p_cost_control not in ('provider_cap', 'guaranteed_max', 'estimate_margin') then
     raise exception 'no enforceable maximum cost' using errcode = '22023';
+  end if;
+  if p_cost_control = 'estimate_margin' and (p_daily_limit is null or p_daily_limit <= 0 or p_margin_percent is null) then
+    raise exception 'a capped-risk job needs a daily limit and a safety margin' using errcode = '22023';
   end if;
   if p_max_generation is null or p_max_export is null or p_max_generation < 0 or p_max_export < 0 or p_max_generation + p_max_export = 0 then
     raise exception 'invalid maximum cost' using errcode = '22023';
@@ -1285,7 +1378,7 @@ begin
   end if;
   if p_project_ref is not null and not exists (
     select 1 from public.projects where ref = p_project_ref and user_id = p_user_id and deleted_at is null
-  ) then
+  ) and (p_new_project is null or exists (select 1 from public.projects where ref = p_project_ref)) then
     return jsonb_build_object('ok', false, 'code', 'project_not_found');
   end if;
   if p_parent_operation_id is not null and not exists (
@@ -1301,11 +1394,24 @@ begin
       'generation', jsonb_build_object('available', v_gen.remaining - v_gen.reserved, 'required', p_max_generation),
       'export', jsonb_build_object('available', v_exp.remaining - v_exp.reserved, 'required', p_max_export));
   end if;
+  if p_daily_limit is not null then
+    -- Serialises every customer's jobs for the daily limit (the controls row is the global lock).
+    perform 1 from billing.controls where id = 1 for update;
+    if billing.daily_committed(p_provider) + p_max_generation > p_daily_limit then
+      return jsonb_build_object('ok', false, 'code', 'daily_limit', 'limit', p_daily_limit, 'committed', billing.daily_committed(p_provider));
+    end if;
+  end if;
+
+  if p_new_project is not null and p_project_ref is not null and not exists (select 1 from public.projects where ref = p_project_ref) then
+    insert into public.projects (ref, user_id, mode, title, prompt, aspect, duration_seconds, credits, priority, status)
+    values (p_project_ref, p_user_id, 'generate', left(coalesce(p_new_project->>'title', 'Video'), 140), left(coalesce(p_new_project->>'prompt', ''), 4000),
+            coalesce(p_new_project->>'aspect', '9:16'), greatest(1, coalesce((p_new_project->>'duration_seconds')::integer, 15)), 0, false, 'in_production');
+  end if;
 
   insert into billing.operations (user_id, client_request_id, project_ref, parent_operation_id, kind, provider, cost_control,
-                                  max_generation, max_export, request, state, next_attempt_at)
+                                  max_generation, max_export, request, state, next_attempt_at, margin_percent)
   values (p_user_id, p_client_request_id, p_project_ref, p_parent_operation_id, p_kind, p_provider, p_cost_control,
-          p_max_generation, p_max_export, coalesce(p_request, '{}'::jsonb), 'reserved', now())
+          p_max_generation, p_max_export, coalesce(p_request, '{}'::jsonb), 'reserved', now(), p_margin_percent)
   returning * into v_op;
 
   foreach v_unit in array array['generation', 'export'] loop
@@ -1493,7 +1599,8 @@ begin
 end $$;
 
 -- The provider says the job ended. Usage is settled separately (server_billing_settle).
-create function public.server_billing_set_terminal(p_token text, p_operation_id uuid, p_status text, p_result jsonb, p_partial jsonb, p_actor text)
+create function public.server_billing_set_terminal(p_token text, p_operation_id uuid, p_status text, p_result jsonb, p_partial jsonb, p_actor text,
+                                                   p_provider_balance bigint default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_op billing.operations;
 begin
@@ -1511,7 +1618,8 @@ begin
   end if;
   update billing.operations
      set state = p_status, terminal_status = p_status, terminal_at = now(),
-         result = coalesce(p_result, result), partial_result = coalesce(p_partial, partial_result), updated_at = now()
+         result = coalesce(p_result, result), partial_result = coalesce(p_partial, partial_result),
+         provider_balance_after = coalesce(p_provider_balance, provider_balance_after), updated_at = now()
    where id = v_op.id returning * into v_op;
   return jsonb_build_object('ok', true, 'duplicate', false, 'operation', billing.operation_json(v_op));
 end $$;
@@ -1529,6 +1637,7 @@ declare
   v_reserved bigint;
   v_out jsonb := '{}'::jsonb;
   v_breach boolean := false;
+  v_overrun boolean := false;
 begin
   perform billing.assert_token(p_token);
   select * into v_op from billing.operations where id = p_operation_id;
@@ -1559,6 +1668,16 @@ begin
         jsonb_build_object('unit', v_unit, 'note', 'Usage reports disagree; nothing was settled.'), 'conflict:settle:' || v_op.id::text || ':' || v_unit);
       return jsonb_build_object('ok', false, 'code', 'conflicting_usage', 'unit', v_unit);
     end if;
+    if v_reserved > 0 and (v_u.o_total is null or not v_u.o_final) and v_op.cost_control = 'estimate_margin'
+       and v_op.terminal_status in ('failed', 'canceled') and v_u.o_reports = 0 then
+      -- Capped-risk provider (Motionvid) reports no cost for failed or canceled jobs: the customer is
+      -- charged nothing for this unit; whatever the provider charged is Era's cost and shows in the cross-check.
+      perform billing.raise_incident('unreported_provider_usage', 'warning', v_op.user_id, v_op.id, null, false,
+        jsonb_build_object('unit', v_unit, 'reserved', v_reserved, 'terminal_status', v_op.terminal_status,
+                           'note', 'The provider reports no cost for failed or canceled jobs. The customer was charged nothing; any cost is Era''s and appears in the balance cross-check.'),
+        'unreported:' || v_op.id::text || ':' || v_unit);
+      continue;
+    end if;
     if v_reserved > 0 and (v_u.o_total is null or not v_u.o_final) then
       update billing.operations set state = 'reconciling', updated_at = now() where id = v_op.id;
       perform billing.raise_incident('missing_usage', 'warning', v_op.user_id, v_op.id, null, false,
@@ -1580,7 +1699,20 @@ begin
     end if;
     v_out := v_out || jsonb_build_object(v_unit, jsonb_build_object('reserved', v_reserved, 'used', coalesce(v_u.o_total, 0),
                                                                    'released', greatest(v_reserved - coalesce(v_u.o_total, 0), 0), 'excess', v_excess));
-    if v_excess > 0 then
+    if v_excess > 0 and v_op.cost_control = 'estimate_margin' then
+      -- The customer pays only what was set aside. The rest is Era's cost: recorded, flagged, and
+      -- every new job pauses until a person has checked it.
+      v_overrun := true;
+      if v_unit = 'generation' then
+        update billing.operations set overrun_generation = overrun_generation + v_excess where id = v_op.id;
+      else
+        update billing.operations set overrun_export = overrun_export + v_excess where id = v_op.id;
+      end if;
+      perform billing.raise_incident('cost_overrun', 'critical', v_op.user_id, v_op.id, null, false,
+        jsonb_build_object('unit', v_unit, 'set_aside', v_reserved, 'reported', v_u.o_total, 'excess', v_excess, 'estimate', v_op.provider_estimate,
+                           'note', 'The job cost more than its estimate plus the safety margin. The customer was charged only what was set aside; the excess is yours to cover or recover. New jobs are paused until you lift the stop.'),
+        'cost_overrun:' || v_op.id::text || ':' || v_unit);
+    elsif v_excess > 0 then
       v_breach := true;
       insert into billing.shortfalls (user_id, unit, amount, cause, operation_id) values (v_op.user_id, v_unit, v_excess, 'usage_excess', v_op.id);
       perform billing.raise_incident('cap_breach', 'critical', v_op.user_id, v_op.id, null, true,
@@ -1594,13 +1726,151 @@ begin
     perform billing.freeze(v_op.user_id, 'Usage exceeded the reserved maximum; new paid work is frozen until this is resolved.');
     perform billing.block_submissions('Automatic stop: a provider charge exceeded its enforceable maximum (operation ' || v_op.id::text || ').', 'system:cap-breach');
   end if;
+  if v_overrun then
+    perform billing.block_submissions('Automatic pause: a ' || v_op.provider || ' job cost more than was set aside (operation ' || v_op.id::text || '). Check it, then lift the stop.', 'system:cost-overrun');
+  end if;
   update billing.operations set state = 'settled', closed_at = now(), updated_at = now() where id = v_op.id returning * into v_op;
   update billing.incidents set status = 'resolved', resolved_by = p_actor, resolved_reason = 'Usage received and settled', resolved_at = now()
    where operation_id = v_op.id and kind = 'missing_usage' and status = 'open';
-  return jsonb_build_object('ok', true, 'duplicate', false, 'settlement', v_out, 'cap_breach', v_breach, 'operation', billing.operation_json(v_op));
+  if v_op.cost_control = 'estimate_margin' then
+    perform billing.check_job_balance(v_op.id);
+  end if;
+  return jsonb_build_object('ok', true, 'duplicate', false, 'settlement', v_out, 'cap_breach', v_breach, 'overrun', v_overrun,
+                            'operation', billing.operation_json(v_op));
 end $$;
 
-create function public.server_billing_request_stop(p_token text, p_operation_id uuid, p_reason text, p_actor text)
+-- Cross-check for one finished job that ran alone at its provider: the provider's own balance
+-- should have dropped by exactly the cost it reported. A difference is flagged, never charged.
+create function billing.check_job_balance(p_operation_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_op billing.operations;
+  v_used bigint;
+begin
+  select * into v_op from billing.operations where id = p_operation_id;
+  if v_op.terminal_status <> 'completed' or v_op.provider_balance_before is null or v_op.provider_balance_after is null
+     or v_op.submitted_at is null or v_op.terminal_at is null then
+    return;
+  end if;
+  if exists (select 1 from billing.operations o
+              where o.provider = v_op.provider and o.id <> v_op.id and o.submitted_at is not null
+                and o.submitted_at < v_op.terminal_at and coalesce(o.terminal_at, 'infinity'::timestamptz) > v_op.submitted_at) then
+    return; -- another job ran at the same time: the shared balance can't be attributed
+  end if;
+  v_used := coalesce((select sum(consumed) from billing.reservations where operation_id = v_op.id and unit = 'generation'), 0) + v_op.overrun_generation;
+  insert into billing.provider_checks (provider, operation_id, kind, expected, observed, difference, details)
+  values (v_op.provider, v_op.id, 'job', v_used, v_op.provider_balance_before - v_op.provider_balance_after,
+          v_op.provider_balance_before - v_op.provider_balance_after - v_used,
+          jsonb_build_object('before', v_op.provider_balance_before, 'after', v_op.provider_balance_after))
+  on conflict (operation_id, kind) do nothing;
+  if v_op.provider_balance_before - v_op.provider_balance_after <> v_used then
+    perform billing.raise_incident('provider_usage_mismatch', 'warning', v_op.user_id, v_op.id, null, false,
+      jsonb_build_object('before', v_op.provider_balance_before, 'after', v_op.provider_balance_after, 'reported_cost', v_used,
+                         'note', 'The provider''s balance moved by a different amount than the cost it reported for this job. Nothing was charged for the difference; check the provider''s records.'),
+      'balance_check:job:' || v_op.id::text);
+  end if;
+end $$;
+
+-- After the provider accepts an estimate_margin job: records its estimate and the provider's balance,
+-- then raises the set-aside amount to the estimate plus the safety margin (p_max_*). If the customer
+-- can't cover it, or the daily limit would be passed, the job is stopped at once (the caller cancels
+-- it at the provider) and nothing more is set aside.
+create function public.server_billing_true_up(
+  p_token text, p_operation_id uuid, p_max_generation bigint, p_max_export bigint, p_estimate jsonb, p_balance_before bigint,
+  p_daily_limit bigint, p_actor text
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_op billing.operations;
+  v_gen record;
+  v_exp record;
+  v_cur_gen bigint;
+  v_cur_exp bigint;
+  v_add_gen bigint;
+  v_add_exp bigint;
+  v_state text;
+  v_prev billing.operations;
+  v_between bigint;
+begin
+  perform billing.assert_token(p_token);
+  if p_max_generation is null or p_max_export is null or p_max_generation < 0 or p_max_export < 0 then
+    raise exception 'invalid set-aside amount' using errcode = '22023';
+  end if;
+  select * into v_op from billing.operations where id = p_operation_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'not_found'); end if;
+  perform billing.lock_account(v_op.user_id);
+  select * into v_op from billing.operations where id = p_operation_id for update;
+  if v_op.cost_control <> 'estimate_margin' then raise exception 'not a capped-risk job' using errcode = '22023'; end if;
+  if v_op.provider_estimate is not null then
+    return jsonb_build_object('ok', true, 'duplicate', true, 'operation', billing.operation_json(v_op));
+  end if;
+  if v_op.state not in ('running', 'stopping') then
+    return jsonb_build_object('ok', false, 'code', 'invalid_state', 'state', v_op.state);
+  end if;
+  update billing.operations set provider_estimate = coalesce(p_estimate, '{}'::jsonb), provider_balance_before = p_balance_before, updated_at = now()
+   where id = v_op.id returning * into v_op;
+
+  -- Gap cross-check: since the last job that ran alone finished, nothing else of ours ran, so the
+  -- provider's balance should have dropped by what the jobs in between reported (normally nothing).
+  if p_balance_before is not null then
+    select * into v_prev from billing.operations o
+     where o.provider = v_op.provider and o.id <> v_op.id and o.provider_balance_after is not null and o.terminal_at is not null
+       and o.terminal_at <= v_op.submitted_at
+     order by o.terminal_at desc limit 1;
+    if v_prev.id is not null and not exists (
+      select 1 from billing.operations o
+       where o.provider = v_op.provider and o.id not in (v_op.id, v_prev.id) and o.submitted_at is not null
+         and ((o.submitted_at < v_prev.terminal_at and coalesce(o.terminal_at, 'infinity'::timestamptz) > v_prev.terminal_at)
+              or (o.submitted_at < v_op.submitted_at and coalesce(o.terminal_at, 'infinity'::timestamptz) > v_op.submitted_at)
+              or (o.submitted_at >= v_prev.terminal_at and o.submitted_at < v_op.submitted_at and o.state not in ('settled', 'released')))
+    ) then
+      v_between := coalesce((select sum(r.consumed) from billing.reservations r join billing.operations o on o.id = r.operation_id
+                              where o.provider = v_op.provider and r.unit = 'generation'
+                                and o.submitted_at >= v_prev.terminal_at and o.submitted_at < v_op.submitted_at), 0)
+                 + coalesce((select sum(o.overrun_generation) from billing.operations o
+                              where o.provider = v_op.provider and o.submitted_at >= v_prev.terminal_at and o.submitted_at < v_op.submitted_at), 0);
+      insert into billing.provider_checks (provider, operation_id, kind, expected, observed, difference, details)
+      values (v_op.provider, v_op.id, 'gap', v_between, v_prev.provider_balance_after - p_balance_before,
+              v_prev.provider_balance_after - p_balance_before - v_between,
+              jsonb_build_object('previous_operation', v_prev.id, 'previous_after', v_prev.provider_balance_after, 'before', p_balance_before))
+      on conflict (operation_id, kind) do nothing;
+      if v_prev.provider_balance_after - p_balance_before > v_between then
+        perform billing.raise_incident('provider_usage_mismatch', 'warning', v_op.user_id, v_op.id, null, false,
+          jsonb_build_object('previous_after', v_prev.provider_balance_after, 'before', p_balance_before, 'recorded_between', v_between,
+                             'note', 'The provider''s balance dropped between jobs by more than Era recorded (failed or canceled jobs it doesn''t report, or use outside Era).'),
+          'balance_check:gap:' || v_op.id::text);
+      end if;
+    end if;
+  end if;
+
+  v_cur_gen := coalesce((select amount from billing.reservations where operation_id = v_op.id and unit = 'generation'), 0);
+  v_cur_exp := coalesce((select amount from billing.reservations where operation_id = v_op.id and unit = 'export'), 0);
+  v_add_gen := greatest(p_max_generation - v_cur_gen, 0);
+  v_add_exp := greatest(p_max_export - v_cur_exp, 0);
+  select * into v_gen from billing.totals(v_op.user_id, 'generation');
+  select * into v_exp from billing.totals(v_op.user_id, 'export');
+  if v_gen.remaining - v_gen.reserved < v_add_gen or v_exp.remaining - v_exp.reserved < v_add_exp then
+    v_state := billing.stop_operation(v_op.id, 'Not enough credits for the estimate plus the safety margin', p_actor, 'out_of_credits');
+    return jsonb_build_object('ok', false, 'code', 'out_of_credits', 'state', v_state, 'cancel', v_state = 'stopping',
+      'generation', jsonb_build_object('available', v_gen.remaining - v_gen.reserved + v_cur_gen, 'required', greatest(p_max_generation, v_cur_gen)),
+      'export', jsonb_build_object('available', v_exp.remaining - v_exp.reserved + v_cur_exp, 'required', greatest(p_max_export, v_cur_exp)));
+  end if;
+  if p_daily_limit is not null then
+    perform 1 from billing.controls where id = 1 for update;
+    if billing.daily_committed(v_op.provider) + v_add_gen > p_daily_limit then
+      v_state := billing.stop_operation(v_op.id, 'The daily spending limit would be passed', p_actor, 'daily_limit');
+      return jsonb_build_object('ok', false, 'code', 'daily_limit', 'state', v_state, 'cancel', v_state = 'stopping',
+                                'limit', p_daily_limit, 'committed', billing.daily_committed(v_op.provider));
+    end if;
+  end if;
+  perform billing.extend_reservation(v_op.id, v_op.user_id, 'generation', v_add_gen, p_actor);
+  perform billing.extend_reservation(v_op.id, v_op.user_id, 'export', v_add_exp, p_actor);
+  update billing.operations set max_generation = greatest(max_generation, p_max_generation), max_export = greatest(max_export, p_max_export), updated_at = now()
+   where id = v_op.id returning * into v_op;
+  return jsonb_build_object('ok', true, 'duplicate', false, 'added', jsonb_build_object('generation', v_add_gen, 'export', v_add_exp),
+                            'operation', billing.operation_json(v_op));
+end $$;
+
+create function public.server_billing_request_stop(p_token text, p_operation_id uuid, p_reason text, p_actor text, p_code text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_op billing.operations;
@@ -1611,7 +1881,7 @@ begin
   select * into v_op from billing.operations where id = p_operation_id;
   if not found then return jsonb_build_object('ok', false, 'code', 'not_found'); end if;
   perform billing.lock_account(v_op.user_id);
-  v_state := billing.stop_operation(p_operation_id, p_reason, p_actor);
+  v_state := billing.stop_operation(p_operation_id, p_reason, p_actor, p_code);
   return jsonb_build_object('ok', true, 'state', v_state, 'cancel', v_state = 'stopping');
 end $$;
 
@@ -1721,11 +1991,41 @@ begin
       'generation_carried_in', v_period.gen_carried_in, 'export_carried_in', v_period.export_carried_in) end,
     'operations', coalesce((select jsonb_agg(jsonb_build_object(
         'id', o.id, 'kind', o.kind, 'state', o.state, 'project_ref', o.project_ref,
-        'max_generation', o.max_generation, 'max_export', o.max_export, 'stop_reason', o.stop_reason,
+        'max_generation', o.max_generation, 'max_export', o.max_export, 'stop_reason', o.stop_reason, 'stop_code', o.stop_code,
         'has_result', o.result is not null, 'has_partial', o.partial_result is not null,
         'created_at', o.created_at, 'updated_at', o.updated_at) order by o.created_at desc)
       from (select * from billing.operations where user_id = p_user_id order by created_at desc limit 20) o), '[]'::jsonb)
   );
+end $$;
+
+-- One chat's jobs (a project's operations), oldest first, for its owner only.
+create function public.server_billing_project_operations(p_token text, p_user_id uuid, p_project_ref text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return coalesce((select jsonb_agg(billing.operation_json(o) order by o.created_at)
+                     from billing.operations o where o.user_id = p_user_id and o.project_ref = p_project_ref), '[]'::jsonb);
+end $$;
+
+-- The customer's chats that run on the billing engine, newest first.
+create function public.server_billing_chat_projects(p_token text, p_user_id uuid, p_limit integer)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return coalesce((select jsonb_agg(jsonb_build_object('ref', p.ref, 'title', p.title, 'created_at', p.created_at) order by p.created_at desc)
+    from (select pr.ref, pr.title, pr.created_at from public.projects pr
+           where pr.user_id = p_user_id and pr.deleted_at is null
+             and exists (select 1 from billing.operations o where o.project_ref = pr.ref and o.user_id = p_user_id)
+           order by pr.created_at desc limit least(greatest(p_limit, 1), 100)) p), '[]'::jsonb);
+end $$;
+
+-- What a provider has committed today across every customer (for the daily limit and /admin).
+create function public.server_billing_provider_today(p_token text, p_provider text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return jsonb_build_object('provider', p_provider, 'committed', billing.daily_committed(p_provider),
+                            'day', to_char(now() at time zone 'utc', 'YYYY-MM-DD'));
 end $$;
 
 create function public.server_billing_ledger(p_token text, p_user_id uuid, p_limit integer)
@@ -1786,7 +2086,19 @@ begin
         left join public.profiles p on p.id = f.user_id), '[]'::jsonb),
     'past_due', coalesce((select jsonb_agg(jsonb_build_object('email', p.email, 'plan_id', s.plan_id, 'status', s.status,
                                                               'payment_method_status', s.payment_method_status, 'since', s.last_payment_failed_at))
-        from billing.subscriptions s join public.profiles p on p.id = s.user_id where s.status in ('past_due', 'unpaid')), '[]'::jsonb)
+        from billing.subscriptions s join public.profiles p on p.id = s.user_id where s.status in ('past_due', 'unpaid')), '[]'::jsonb),
+    -- Daily cross-check: per UTC day, what the provider's balance showed against what Era recorded.
+    'provider_checks', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'provider', d.provider, 'checks', d.checks,
+                                                                     'expected', d.expected, 'observed', d.observed, 'unexplained', d.unexplained) order by d.day desc)
+        from (select to_char(c.created_at at time zone 'utc', 'YYYY-MM-DD') as day, c.provider, count(*) as checks,
+                     sum(c.expected) as expected, sum(c.observed) as observed, sum(greatest(c.difference, 0)) as unexplained
+                from billing.provider_checks c where c.created_at > now() - interval '30 days'
+               group by 1, 2) d), '[]'::jsonb),
+    'overruns', coalesce((select jsonb_agg(jsonb_build_object('operation_id', o.id, 'email', p.email, 'provider', o.provider,
+                                                              'generation', o.overrun_generation, 'export', o.overrun_export,
+                                                              'estimate', o.provider_estimate, 'at', o.closed_at) order by o.closed_at desc)
+        from billing.operations o join public.profiles p on p.id = o.user_id
+       where (o.overrun_generation > 0 or o.overrun_export > 0) and o.closed_at > now() - interval '30 days'), '[]'::jsonb)
   );
 end $$;
 

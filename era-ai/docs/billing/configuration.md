@@ -49,6 +49,22 @@ Never paste keys into chat.
 
 **Local development only.** `BILLING_PAYMENT_PROVIDER=mock` with `BILLING_MOCK_WEBHOOK_SECRET` (16+ characters) selects the simulator. It is refused on every Vercel deployment.
 
+## 3b. Motionvid with capped risk (approved; off until you switch it on)
+
+How it works is described in motionvid-capabilities.md. To turn it on:
+
+1. Apply the ledger migration (step 1). Customers need plan credits: plans must be on sale (step 3), or you add credits with **Adjust allowance…** in /admin.
+2. In Vercel, set:
+   - `MOTIONVID_CAPPED_RISK=on`
+   - `MOTIONVID_DAILY_CREDIT_LIMIT=<credits>` (required): the most Motionvid credits all customers together may commit in one UTC day. There is no default; choose it from your Motionvid balance.
+   - `MOTIONVID_SAFETY_MARGIN_PERCENT` (optional, 0–50, default **50**)
+
+   `VIDEO_PROVIDER=motionvid` and `MOTIONVID_API_KEY` are already set. `MOTIONVID_WEBHOOK_SECRET` is recommended: finished videos are then saved and settled straight away, not only when someone looks.
+3. In /admin → Billing, lift the emergency stop when you're ready. It starts on.
+4. Run Phase 3 of the live validation plan first, with your approval.
+
+To turn it off at once, remove `MOTIONVID_CAPPED_RISK` or press **Emergency stop…**. Videos already sent are still followed and settled.
+
 ## 4. Optional switches
 
 - `BILLING_ACCEPT_TEST_PAYMENTS=true` lets **test-mode** payments grant credits. It's off by default. Set it only during the approved test in live-validation-plan.md, then remove it.
@@ -67,6 +83,8 @@ The cron at `/api/video-jobs/sweep` also does three billing jobs: it retries sto
 | Cancellation or expiry | Credits already granted stay usable. Nothing new is granted. | Keep, or expire at period end? |
 | Failed renewals (past due) | Credits already granted stay usable while the provider retries. Nothing new is granted until a payment succeeds. | Keep, or pause paid work while past due? |
 | Renewal reminders | Off until you set `BILLING_RENEWAL_NOTICE_DAYS`. | How many days before renewal (if Era sends them)? |
+| Failed or cancelled Motionvid videos | The customer is charged nothing, because Motionvid reports no cost for them. Any cost is yours and shows in the cross-check. | Keep? |
+| Motionvid overruns | Above the set-aside amount, the cost is yours. Recover it with **Adjust allowance…** if you choose. | Recover, or absorb? |
 | Downgrades | Not offered in Era. A portal downgrade raises an incident. | Allow? When does it take effect, and what's granted? |
 | Partial refunds | Account frozen, and a person decides what to revoke. | A rule (e.g. proportional)? |
 | Refund window for plans | Not published. The refunds page says plan terms will appear when plans are on sale. | Write the plan refund terms. |

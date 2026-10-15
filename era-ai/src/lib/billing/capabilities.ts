@@ -15,6 +15,15 @@ export type BillableOperation = "generate" | "revise" | "render";
 export type CostControl =
   | { kind: "provider_cap"; source: string }
   | { kind: "guaranteed_max"; source: string }
+  /**
+   * Capped risk, accepted by the owner for a provider without a maximum (Motionvid):
+   * the provider's own estimate plus `marginPercent` is set aside, the customer is
+   * charged the real cost but never more than that, anything above it is Era's cost
+   * (an overrun: flagged, and new jobs pause), and all customers together can't
+   * commit more than `dailyLimit` provider credits per UTC day. Used ONLY by the
+   * billing engine (orchestrator), never by the old fixed-price video service.
+   */
+  | { kind: "estimate_margin"; source: string; marginPercent: number; dailyLimit: number }
   | { kind: "none"; missing: string };
 
 export type SpendingDecision = { ok: true; control: CostControl } | { ok: false; code: "spending_path_disabled"; reason: string };
@@ -60,5 +69,55 @@ export function spendingDecision(provider: string, operation: BillableOperation)
 }
 
 export type SpendingGuard = (operation: BillableOperation) => SpendingDecision;
+
+/** The most safety margin the owner approved ("up to 50%"). */
+export const MAX_SAFETY_MARGIN_PERCENT = 50;
+
+export type CappedRiskConfig = { on: true; marginPercent: number; dailyLimit: number } | { on: false; reason: string };
+
+/**
+ * Motionvid capped-risk settings (server environment, set by the owner):
+ *   MOTIONVID_CAPPED_RISK=on              the explicit switch (off unless exactly "on")
+ *   MOTIONVID_DAILY_CREDIT_LIMIT=<n>      required: Motionvid credits all customers may commit per UTC day
+ *   MOTIONVID_SAFETY_MARGIN_PERCENT=<n>   optional: 0–50, default 50
+ * With anything missing or invalid it stays off.
+ */
+export function cappedRiskConfig(env: Record<string, string | undefined>): CappedRiskConfig {
+  if ((env.MOTIONVID_CAPPED_RISK ?? "").trim().toLowerCase() !== "on") return { on: false, reason: "MOTIONVID_CAPPED_RISK is not on." };
+  const limit = Number((env.MOTIONVID_DAILY_CREDIT_LIMIT ?? "").trim());
+  if (!Number.isSafeInteger(limit) || limit <= 0) return { on: false, reason: "MOTIONVID_DAILY_CREDIT_LIMIT must be a whole number of credits above 0." };
+  const rawMargin = (env.MOTIONVID_SAFETY_MARGIN_PERCENT ?? "").trim();
+  const margin = rawMargin === "" ? MAX_SAFETY_MARGIN_PERCENT : Number(rawMargin);
+  if (!Number.isInteger(margin) || margin < 0 || margin > MAX_SAFETY_MARGIN_PERCENT) {
+    return { on: false, reason: `MOTIONVID_SAFETY_MARGIN_PERCENT must be a whole number from 0 to ${MAX_SAFETY_MARGIN_PERCENT}.` };
+  }
+  return { on: true, marginPercent: margin, dailyLimit: limit };
+}
+
+/**
+ * The billing engine's spending decision. Same as `spendingDecision`, except that
+ * Motionvid generate and revise may run under the capped-risk policy when the
+ * owner switched it on. Render (re-export) stays disabled. The old fixed-price
+ * video service keeps using `spendingDecision`, which never opens Motionvid.
+ */
+export function billingSpendingDecision(provider: string, operation: BillableOperation, env: Record<string, string | undefined>): SpendingDecision {
+  if (provider === "motionvid" && (operation === "generate" || operation === "revise")) {
+    const c = cappedRiskConfig(env);
+    if (!c.on) return { ok: false, code: "spending_path_disabled", reason: `Motionvid has no enforceable maximum and capped-risk mode is off (${c.reason})` };
+    return {
+      ok: true,
+      control: {
+        kind: "estimate_margin",
+        source: "Owner-approved capped risk: Motionvid's own estimate (from its reply to POST /v1/videos) plus the safety margin is set aside.",
+        marginPercent: c.marginPercent,
+        dailyLimit: c.dailyLimit,
+      },
+    };
+  }
+  return spendingDecision(provider, operation);
+}
+
+/** Set-aside amount: the estimate plus the margin, rounded up to whole units. */
+export const withMargin = (estimate: number, marginPercent: number) => Math.ceil((estimate * (100 + marginPercent)) / 100);
 
 export const spendingGuardFor = (provider: string): SpendingGuard => (operation) => spendingDecision(provider, operation);

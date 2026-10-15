@@ -65,6 +65,23 @@ The provider charged more than the job's enforceable maximum. Era has already ch
 - **"Plans with an unpaid renewal"** lists subscriptions that are past due or unpaid, with whether a payment method is on file.
 - Nothing to do while the provider retries. If retries end, the customer can update their card on the provider's page from Settings. The provider's next successful charge grants the renewal once. Era never charges a card by itself.
 
+## Motionvid with capped risk
+
+- **`cost_overrun` (critical):** a Motionvid video cost more than its estimate plus the margin.
+  - The customer was charged only the set-aside amount. Their account stays open.
+  - The emergency stop turned on by itself.
+  - Check the job in Motionvid's dashboard. Decide whether to recover the excess (**Adjust allowance…**, with a reason) or absorb it. Then resolve the incident and lift the stop.
+  - Overruns are listed under "Jobs that cost more than was set aside".
+- **`unreported_provider_usage` (warning):** a Motionvid video failed or was cancelled. Motionvid reports no cost for those, so the customer was charged nothing. Check the cross-check for any cost, then resolve the incident.
+- **`provider_usage_mismatch` (warning):** Motionvid's balance didn't move as Era expected. Either a job's reported cost didn't match the balance change, or the balance dropped between jobs. Common causes:
+  - failed or cancelled videos, which Motionvid doesn't report;
+  - someone using the Motionvid account outside Era;
+  - a top-up, which shows as a negative gap and isn't flagged.
+
+  Compare with Motionvid's dashboard.
+- **Daily limit reached:** new Motionvid videos are refused, or cancelled before they start, until the next UTC day. Nothing is charged. You get one email. The admin page shows today's commitment against the limit; raise `MOTIONVID_DAILY_CREDIT_LIMIT` only on purpose.
+- **"Out of credits" in the chat:** this is the customer's own balance, not an incident. The chat stops and offers plans. Nothing is made or charged until they have enough credits again.
+
 ## Ledger consistency
 
 **Check ledger consistency** runs every invariant: lots against reservations, ledger against balances, closed jobs holding nothing, revoked lots holding no free credits, one active job per account, every grant backed by a payment, and every shortfall frozen. It should return `[]`. Anything else is a bug: turn on the emergency stop and investigate before changing balances.

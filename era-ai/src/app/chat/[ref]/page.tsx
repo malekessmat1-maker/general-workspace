@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ChatApp } from "@/components/chat/ChatApp";
+import { ChatApp, type ChatCredits } from "@/components/chat/ChatApp";
 import { getAccount } from "@/lib/account";
+import { chatCredits, projectOperations } from "@/lib/billing/chat";
+import { publicOperation } from "@/lib/billing/chat-public";
 import { chatHistory } from "@/lib/chat-data";
 import { REVISION_CREDITS } from "@/lib/credits";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -25,7 +27,28 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
 
   const service = getVideoService();
   let jobs = await supabaseJobStore.forProject(ref).catch(() => []);
-  if (!jobs.length) redirect(`/projects/${ref}`);
+  const title = (project.title as string).replace(/^(Motion graphics|Single graphic) · /, "");
+  if (!jobs.length) {
+    // A chat on the billing engine (plan credits).
+    const ops = await projectOperations(account.id, ref);
+    if (!ops.length) redirect(`/projects/${ref}`);
+    const billing = await chatCredits(account.id);
+    const versions = ops.map((o, i) => publicOperation(o, i + 1));
+    const credits: ChatCredits = { engine: "billing", available: billing?.available ?? 0, unlimited: false, minimum: billing?.minimum ?? null };
+    return (
+      <ChatApp
+        key={ref}
+        initialRef={ref}
+        initialVersions={versions}
+        initialTitle={title}
+        history={await chatHistory(account.id)}
+        revisable={Boolean(billing) && versions[0]?.options.output === "motion"}
+        revisionCredits={REVISION_CREDITS}
+        enabled={Boolean(billing)}
+        credits={credits}
+      />
+    );
+  }
   if (service) jobs = await Promise.all(jobs.map((j) => service.touch(j).catch(() => j)));
 
   return (
@@ -33,11 +56,12 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
       key={ref}
       initialRef={ref}
       initialVersions={jobs.map(publicJob)}
-      initialTitle={(project.title as string).replace(/^(Motion graphics|Single graphic) · /, "")}
+      initialTitle={title}
       history={await chatHistory(account.id)}
       revisable={Boolean(service?.accepting("revise")) && motionvidCapabilities.revise(jobs[0].options)}
       revisionCredits={REVISION_CREDITS}
       enabled={Boolean(service)}
+      credits={{ engine: "studio", available: account.balance, unlimited: account.unlimited, minimum: null }}
     />
   );
 }

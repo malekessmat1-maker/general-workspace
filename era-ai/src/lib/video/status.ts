@@ -23,6 +23,13 @@ export type PublicJob = {
   fileSize: number | null;
   /** True while the page should keep polling. */
   active: boolean;
+  /** Billing-engine videos only: where the finished file (and a verified partial, if any) is served. */
+  fileUrl?: string;
+  partialUrl?: string | null;
+  /** Billing-engine videos only: why it stopped ("out_of_credits" locks the chat). */
+  stopCode?: string | null;
+  /** Billing-engine videos only: credits set aside and (once settled) charged. */
+  cost?: { setAside: number; charged: number | null } | null;
 };
 
 const FAILURE_TEXT: Record<FailureCode, string> = {
