@@ -5,7 +5,7 @@ Nothing below has been switched on. Each step is yours to decide. Steps marked *
 ## 1. Apply the ledger migration (approval)
 
 `supabase/migrations/20261015120000_billing_ledger.sql` adds a separate, non-exposed `billing` schema. It does not change existing tables. Until it's applied, the site shows "Plans aren't open yet", /admin shows "ledger not installed", and no plan can be bought (so no subscription events can arrive). One-time orders (Priority, API access) keep working as before.
-- It has been tested on a throwaway PostgreSQL 16; production runs PostgreSQL 17. Run `scripts/billing-test-db.sh` to repeat the 53 database-backed tests.
+- It has been tested on a throwaway PostgreSQL 16; production runs PostgreSQL 17. Run `scripts/billing-test-db.sh` to repeat the 53 billing tests (45 run against the database).
 - After applying it, `server_billing_check_invariants` should return `[]`, and **/admin → Billing** should load with the **emergency stop ON**.
 
 ## 2. Plan values (you decide; nothing was invented)

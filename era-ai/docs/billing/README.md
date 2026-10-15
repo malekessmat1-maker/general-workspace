@@ -22,7 +22,7 @@
 
 | | Status |
 |---|---|
-| Implemented and tested with mocks | Yes. 53 database-backed tests (`scripts/billing-test-db.sh`, real PostgreSQL 16 with the migration applied, simulated provider and simulated Lemon Squeezy webhooks), plus unit tests in `npm test`. |
+| Implemented and tested with mocks | Yes. 53 billing tests via `scripts/billing-test-db.sh` (45 of them against a real PostgreSQL 16 with the migration applied, using the simulated provider and simulated Lemon Squeezy webhooks); the 8 database-free ones also run in `npm test`. |
 | Verified against live Lemon Squeezy | **No.** Phase 1 of the live validation plan needs your approval. |
 | Verified against live Motionvid | **No, and not possible through Era:** Motionvid has no enforceable maximum cost, so Era refuses to send billable work. |
 | Deployed | The spending gate (live since 2026-10-15), packs off sale, auto-refill off, plans UI (shows "on the way"), admin tools (show "ledger not installed" until the migration is applied). |

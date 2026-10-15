@@ -333,7 +333,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 - **The ledger:**
   - Migration `20261015120000_billing_ledger.sql` is **not applied**.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
-  - It is tested with 53 database-backed tests: `scripts/billing-test-db.sh`.
+  - It is tested by 53 billing tests (45 against a real PostgreSQL): `scripts/billing-test-db.sh`.
 - **Interfaces:**
   - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan and upgrades, Resume for saved work, stop and downloads, and the plans popup.
   - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).
