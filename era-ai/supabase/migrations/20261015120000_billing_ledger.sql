@@ -253,7 +253,9 @@ create table billing.usage_reports (
   final        boolean not null default false,
   actor        text not null check (char_length(actor) between 1 and 200),
   reported_at  timestamptz not null default now(),
-  unique (operation_id, unit, source, source_ref)
+  -- The identical report twice is one report. A running (cumulative) total may be
+  -- re-reported under the same reference as it grows; see server_billing_record_usage.
+  unique (operation_id, unit, source, source_ref, mode, quantity, final)
 );
 
 -- Append-only ledger: every change to unspent (amount) or reserved (reserved_delta).
@@ -359,12 +361,33 @@ create table billing.audit_log (
 create trigger audit_log_append_only before update or delete on billing.audit_log
   for each row execute function billing.ledger_append_only();
 
+-- Work a customer asked for that couldn't start (not enough allowance, frozen, blocked...).
+-- Kept so nothing is lost; it only starts again when the customer presses Resume.
+create table billing.drafts (
+  id                  uuid primary key default gen_random_uuid(),
+  user_id             uuid not null references billing.accounts(user_id),
+  client_request_id   text not null check (char_length(client_request_id) between 8 and 80),
+  project_ref         text references public.projects(ref),
+  parent_operation_id uuid references billing.operations(id),
+  kind                text not null check (kind in ('generate', 'revise', 'render')),
+  provider            text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
+  request             jsonb not null,
+  max_generation      bigint not null check (max_generation >= 0),
+  max_export          bigint not null check (max_export >= 0),
+  reason              text not null check (char_length(reason) between 1 and 60),
+  status              text not null default 'waiting' check (status in ('waiting', 'resumed', 'discarded')),
+  resumed_operation_id uuid references billing.operations(id),
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now(),
+  unique (user_id, client_request_id)
+);
+
 -- Nobody but the functions below may touch these tables.
 do $$
 declare t text;
 begin
   foreach t in array array['controls', 'accounts', 'subscriptions', 'payments', 'periods', 'plan_changes', 'lots', 'operations',
-                           'reservations', 'reservation_lots', 'usage_reports', 'ledger', 'shortfalls', 'incidents', 'provider_events', 'audit_log'] loop
+                           'reservations', 'reservation_lots', 'usage_reports', 'ledger', 'shortfalls', 'incidents', 'provider_events', 'audit_log', 'drafts'] loop
     execute format('alter table billing.%I enable row level security', t);
     execute format('revoke all on billing.%I from public', t);
   end loop;
@@ -733,9 +756,9 @@ begin
   returning * into v;
   if v.id is null then
     select * into v from billing.provider_events where provider = p_provider and dedupe_key = p_dedupe_key;
-    return jsonb_build_object('id', v.id, 'duplicate', true, 'status', v.status);
+    return jsonb_build_object('id', v.id, 'duplicate', true, 'status', v.status, 'attempts', v.attempts);
   end if;
-  return jsonb_build_object('id', v.id, 'duplicate', false, 'status', v.status);
+  return jsonb_build_object('id', v.id, 'duplicate', false, 'status', v.status, 'attempts', v.attempts);
 end $$;
 
 create function public.server_billing_mark_event(p_token text, p_event_id uuid, p_status text, p_error text)
@@ -986,6 +1009,21 @@ begin
   return jsonb_build_object('ok', true, 'duplicate', false, 'revoked', v_revoked, 'shortfall', v_short, 'stopping', v_stops);
 end $$;
 
+-- What Era knows about a subscription, for deciding what a payment grants.
+create function public.server_billing_subscription_context(p_token text, p_provider text, p_subscription_ref text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_sub billing.subscriptions;
+  v_change billing.plan_changes;
+begin
+  perform billing.assert_token(p_token);
+  select * into v_sub from billing.subscriptions where provider = p_provider and provider_subscription_id = p_subscription_ref;
+  if not found then return null; end if;
+  select * into v_change from billing.plan_changes where subscription_id = v_sub.id and status = 'requested' order by created_at desc limit 1;
+  return jsonb_build_object('user_id', v_sub.user_id, 'variant_id', v_sub.variant_id, 'plan_id', v_sub.plan_id, 'status', v_sub.status,
+                            'payment_processor', v_sub.payment_processor, 'pending_change_plan_id', v_change.to_plan_id);
+end $$;
+
 create function public.server_billing_request_plan_change(p_token text, p_user_id uuid, p_provider text, p_subscription_ref text, p_to_plan_id text, p_actor text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -1217,52 +1255,56 @@ create function public.server_billing_record_usage(
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_op billing.operations;
-  v_existing billing.usage_reports;
+  v_final boolean := coalesce(p_final, false);
+  v_conflict text;
   v_prev_max bigint;
-  v_other_mode boolean;
 begin
   perform billing.assert_token(p_token);
   if p_quantity is null or p_quantity < 0 then raise exception 'invalid quantity' using errcode = '22023'; end if;
+  if p_mode not in ('cumulative', 'incremental') then raise exception 'invalid mode' using errcode = '22023'; end if;
   select * into v_op from billing.operations where id = p_operation_id;
   if not found then return jsonb_build_object('ok', false, 'code', 'not_found'); end if;
   perform billing.lock_account(v_op.user_id);
   select * into v_op from billing.operations where id = p_operation_id for update;
 
-  select * into v_existing from billing.usage_reports
-   where operation_id = p_operation_id and unit = p_unit and source = p_source and source_ref = p_source_ref;
-  if found then
-    if v_existing.quantity = p_quantity and v_existing.mode = p_mode and v_existing.final = coalesce(p_final, false) then
-      return jsonb_build_object('ok', true, 'duplicate', true);
-    end if;
-    update billing.operations set usage_conflict = true, updated_at = now() where id = v_op.id;
-    perform billing.raise_incident('conflicting_usage', 'critical', v_op.user_id, v_op.id, null, false,
-      jsonb_build_object('unit', p_unit, 'source', p_source, 'source_ref', p_source_ref, 'first', v_existing.quantity, 'again', p_quantity),
-      'conflict:' || v_op.id::text || ':' || p_unit || ':' || p_source || ':' || p_source_ref || ':' || p_quantity::text);
-    return jsonb_build_object('ok', false, 'code', 'conflicting_usage');
+  if exists (select 1 from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and source = p_source
+               and source_ref = p_source_ref and mode = p_mode and quantity = p_quantity and final = v_final) then
+    return jsonb_build_object('ok', true, 'duplicate', true);
   end if;
 
   if v_op.state in ('settled', 'released') then
     perform billing.raise_incident('late_usage', 'critical', v_op.user_id, v_op.id, null, false,
       jsonb_build_object('unit', p_unit, 'quantity', p_quantity, 'source', p_source, 'source_ref', p_source_ref, 'state', v_op.state),
-      'late:' || v_op.id::text || ':' || p_unit || ':' || p_source_ref);
+      'late:' || v_op.id::text || ':' || p_unit || ':' || p_source_ref || ':' || p_quantity::text);
     return jsonb_build_object('ok', false, 'code', 'operation_closed');
   end if;
 
-  select exists (select 1 from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and mode <> p_mode)
-    into v_other_mode;
-  select max(quantity) into v_prev_max from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and mode = 'cumulative';
-  if v_other_mode or (p_mode = 'cumulative' and v_prev_max is not null and p_quantity < v_prev_max) then
-    update billing.operations set usage_conflict = true, updated_at = now() where id = v_op.id;
-    perform billing.raise_incident('conflicting_usage', 'critical', v_op.user_id, v_op.id, null, false,
-      jsonb_build_object('unit', p_unit, 'mode', p_mode, 'quantity', p_quantity, 'previous_max', v_prev_max, 'mixed_modes', v_other_mode),
-      'conflict:' || v_op.id::text || ':' || p_unit || ':' || p_mode || ':' || p_source_ref);
-    insert into billing.usage_reports (operation_id, unit, mode, source, source_ref, quantity, final, actor)
-    values (p_operation_id, p_unit, p_mode, p_source, p_source_ref, p_quantity, coalesce(p_final, false), p_actor);
-    return jsonb_build_object('ok', false, 'code', 'conflicting_usage');
+  -- Is the report consistent with what was reported before?
+  if exists (select 1 from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and mode <> p_mode) then
+    v_conflict := 'mixed cumulative and incremental reports';
+  elsif p_mode = 'incremental' and exists (
+    select 1 from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and source = p_source and source_ref = p_source_ref
+  ) then
+    v_conflict := 'the same increment was reported with a different value';
+  elsif p_mode = 'cumulative' then
+    select max(quantity) into v_prev_max from billing.usage_reports where operation_id = p_operation_id and unit = p_unit;
+    if v_prev_max is not null and p_quantity < v_prev_max then
+      v_conflict := 'a running total went down';
+    elsif exists (select 1 from billing.usage_reports where operation_id = p_operation_id and unit = p_unit and final and quantity <> p_quantity) then
+      v_conflict := 'a final total changed';
+    end if;
   end if;
 
   insert into billing.usage_reports (operation_id, unit, mode, source, source_ref, quantity, final, actor)
-  values (p_operation_id, p_unit, p_mode, p_source, p_source_ref, p_quantity, coalesce(p_final, false), p_actor);
+  values (p_operation_id, p_unit, p_mode, p_source, p_source_ref, p_quantity, v_final, p_actor);
+  if v_conflict is not null then
+    update billing.operations set usage_conflict = true, updated_at = now() where id = v_op.id;
+    perform billing.raise_incident('conflicting_usage', 'critical', v_op.user_id, v_op.id, null, false,
+      jsonb_build_object('unit', p_unit, 'source', p_source, 'source_ref', p_source_ref, 'mode', p_mode, 'quantity', p_quantity,
+                         'previous_max', v_prev_max, 'problem', v_conflict),
+      'conflict:' || v_op.id::text || ':' || p_unit || ':' || p_source_ref || ':' || p_quantity::text);
+    return jsonb_build_object('ok', false, 'code', 'conflicting_usage', 'problem', v_conflict);
+  end if;
   return jsonb_build_object('ok', true, 'duplicate', false);
 end $$;
 
@@ -1389,7 +1431,57 @@ begin
   return jsonb_build_object('ok', true, 'state', v_state, 'cancel', v_state = 'stopping');
 end $$;
 
+-- ── Drafts: preserved requests waiting for the customer to press Resume ──────
+
+create function public.server_billing_save_draft(
+  p_token text, p_user_id uuid, p_client_request_id text, p_project_ref text, p_parent_operation_id uuid, p_kind text, p_provider text,
+  p_request jsonb, p_max_generation bigint, p_max_export bigint, p_reason text
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v billing.drafts;
+begin
+  perform billing.assert_token(p_token);
+  perform billing.lock_account(p_user_id);
+  if p_project_ref is not null and not exists (select 1 from public.projects where ref = p_project_ref and user_id = p_user_id) then
+    return jsonb_build_object('ok', false, 'code', 'project_not_found');
+  end if;
+  insert into billing.drafts (user_id, client_request_id, project_ref, parent_operation_id, kind, provider, request, max_generation, max_export, reason)
+  values (p_user_id, p_client_request_id, p_project_ref, p_parent_operation_id, p_kind, p_provider, coalesce(p_request, '{}'::jsonb),
+          p_max_generation, p_max_export, p_reason)
+  on conflict (user_id, client_request_id) do update set reason = excluded.reason, updated_at = now()
+  returning * into v;
+  return jsonb_build_object('ok', true, 'draft', to_jsonb(v));
+end $$;
+
+create function public.server_billing_drafts(p_token text, p_user_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return coalesce((select jsonb_agg(to_jsonb(d) order by d.created_at desc)
+    from (select * from billing.drafts where user_id = p_user_id and status = 'waiting' order by created_at desc limit 20) d), '[]'::jsonb);
+end $$;
+
+-- Marks a draft resumed (with the operation it started) or discarded. Owner only.
+create function public.server_billing_close_draft(p_token text, p_draft_id uuid, p_user_id uuid, p_status text, p_operation_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  if p_status not in ('resumed', 'discarded') then raise exception 'invalid status' using errcode = '22023'; end if;
+  perform billing.lock_account(p_user_id);
+  update billing.drafts set status = p_status, resumed_operation_id = p_operation_id, updated_at = now()
+   where id = p_draft_id and user_id = p_user_id and status = 'waiting';
+  if not found then return jsonb_build_object('ok', false, 'code', 'not_found'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ── Reads ───────────────────────────────────────────────────────────────────
+
+create function public.server_billing_status(p_token text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return (select jsonb_build_object('submissions_blocked', c.submissions_blocked, 'reason', c.reason, 'updated_at', c.updated_at, 'updated_by', c.updated_by)
+            from billing.controls c where c.id = 1);
+end $$;
 
 create function public.server_billing_operation(p_token text, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$

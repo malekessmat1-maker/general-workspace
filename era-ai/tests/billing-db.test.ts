@@ -475,7 +475,10 @@ test("usage: a total that goes down, a changed report or mixed modes block settl
   for (const bad of ["decrease", "changed", "mixed"] as const) {
     const o = await open(user, { gen: 40 });
     await run(o.operation.id);
-    await usage(o.operation.id, "generation", 20, { ref: "a", final: false });
+    // A running total may grow under the same reference…
+    await usage(o.operation.id, "generation", 15, { ref: "a", final: false });
+    assert.equal((await usage(o.operation.id, "generation", 20, { ref: "a", final: bad === "changed" })).ok, true);
+    // …but it may not go down, a final total may not change, and modes may not be mixed.
     const r =
       bad === "decrease"
         ? await usage(o.operation.id, "generation", 12, { ref: "b" })
