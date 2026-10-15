@@ -25,6 +25,6 @@ export const faqs: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is this a subscription?",
-    a: "Era is moving to subscription plans. They aren’t on sale yet — when they are, the pricing page lists each plan’s price, credits and export minutes. Credit packs are no longer sold and auto-refill is off. Priority is always a one-time purchase.",
+    a: "Yes. Era plans are billed monthly: each paid month adds your plan’s credits and exports, and you can cancel any time from Settings — your plan stays active until the end of the month you’ve paid for. Priority is a one-time purchase.",
   },
 ];

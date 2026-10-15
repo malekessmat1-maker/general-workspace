@@ -10,13 +10,13 @@ import { billingPlans } from "@/lib/billing/server";
 import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = {
-  title: "Pricing — plans",
-  description: "Era AI monthly plans include generation credits and exports. Credit packs are no longer sold. Add Priority processing for $4.99, once.",
+  title: "Pricing — monthly plans from $20",
+  description: "Era AI monthly plans from $20: generation credits and exports every month, from 250 credits and 30 exports up to 16,000 credits and unlimited exports. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 
 export default function PricingPage() {
-  const plans = billingPlans().filter((p) => p.ready);
+  const plans = billingPlans();
   const productLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -24,7 +24,7 @@ export default function PricingPage() {
     description: "Subscription plans and add-ons for motion graphics and video editing by Era AI.",
     brand: { "@type": "Brand", name: site.name },
     offers: [
-      ...plans.map((p) => ({ "@type": "Offer", name: p.name, price: (p.priceCents! / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing` })),
+      ...plans.filter((p) => p.priceCents).map((p) => ({ "@type": "Offer", name: `${p.name} (monthly)`, price: (p.priceCents! / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing` })),
       { "@type": "Offer", name: "Priority (lifetime)", price: (priority.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing#priority` },
       { "@type": "Offer", name: "API access (lifetime)", price: (apiAccess.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/developers` },
     ],
@@ -36,11 +36,11 @@ export default function PricingPage() {
         <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <Eyebrow code="01">Pricing</Eyebrow>
-            <h1 className="t-h1 mt-5">Plans, not packs.</h1>
+            <h1 className="t-h1 mt-5">Simple monthly plans.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            A plan gives you generation credits and exports every month. Every video sets aside its maximum cost before it starts, and you’re
-            charged only what it uses.
+            Every plan unlocks every caption style, motion type and palette. Larger plans cost less per credit, and you can upgrade or cancel at any
+            time.
           </p>
         </header>
         <Suspense>
@@ -49,7 +49,7 @@ export default function PricingPage() {
         <PlanPricing
           headingId="plans-title"
           heading="Choose a plan."
-          lead={plans.length ? "Every plan works for every output. Cancel any time in your billing portal." : "We’re finishing our plans. Here’s how they’ll work."}
+          lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
         />
         <p className="mt-6 text-sm text-muted">
           Prices in US dollars. Payments are processed securely by {({ paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.

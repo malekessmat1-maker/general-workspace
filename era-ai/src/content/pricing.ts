@@ -1,5 +1,5 @@
 /**
- * Credit packs (bought on auto-refill: the same pack again when credits run out) and the Priority add-on. Prices and credit amounts come from the
+ * The five tiers (now monthly plans, see content/plans.ts) with what each includes, and the Priority add-on. Prices and credit amounts come from the
  * client brief. Pack names and the "recommended" flag are agency suggestions.
  * Amounts are in US cents to avoid floating-point money.
  */
@@ -18,10 +18,10 @@ const CLAUDE = "Make videos from Claude and other AI apps";
 const DEV_API = "Developer API and API keys for your own code";
 const BYOK = "Bring your own API keys and those generations cost no credits";
 const tierFeatures = {
-  one: ["30 export minutes per refill", "1080p exports", "Discord support", "All templates included", CLAUDE],
-  two: ["50 export minutes per refill", "Up to 4K infographic exports", "Discord support", "All templates included", "Access to more premium video models", CLAUDE],
-  three: ["100 export minutes per refill", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to all premium video models", CLAUDE, DEV_API, BYOK],
-  four: ["Unlimited video exports", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to ALL premium video models", CLAUDE, DEV_API, BYOK],
+  one: ["30 exports a month", "1080p exports", "Discord support", "All templates included", CLAUDE],
+  two: ["50 exports a month", "Up to 4K infographic exports", "Discord support", "All templates included", "Access to more premium video models", CLAUDE],
+  three: ["100 exports a month", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to all premium video models", CLAUDE, DEV_API, BYOK],
+  four: ["Unlimited exports", "Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to ALL premium video models", CLAUDE, DEV_API, BYOK],
 } as const;
 
 export const creditPacks: readonly CreditPack[] = [

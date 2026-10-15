@@ -8,10 +8,10 @@ export function PricingTeaser() {
           headingId="pricing-teaser-title"
           heading={
             <>
-              Plans, <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">not packs.</span>
+              Simple <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">monthly plans.</span>
             </>
           }
-          lead="Generation credits and exports every month, with the full cost of each video set aside before it starts — so you’re only ever charged what it uses."
+          lead="Credits and exports every month, for every output: motion graphics, AI Director edits, single graphics and straight cuts."
         />
       </div>
     </section>
