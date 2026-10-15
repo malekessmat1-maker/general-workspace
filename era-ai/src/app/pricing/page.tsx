@@ -1,47 +1,34 @@
-import { paymentProvider } from "@/lib/payments";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
 import { CheckoutNotice } from "@/components/pricing/CheckoutNotice";
-import { CreditPricing } from "@/components/pricing/CreditPricing";
-import { ButtonLink } from "@/components/ui/Button";
+import { PlanPricing } from "@/components/pricing/PlanPricing";
 import { Eyebrow } from "@/components/ui/Eyebrow";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { creditPacks, creditRates, priority } from "@/content/pricing";
+import { apiAccess, priority } from "@/content/pricing";
 import { site } from "@/content/site";
+import { billingPlans } from "@/lib/billing/server";
+import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = {
-  title: "Pricing — credit packs from $20",
-  description: "Credit packs for motion graphics and video editing: 250 credits for $20 up to 16,000 credits for $800, refilled automatically when your credits run out. Add Priority processing for $4.99, once.",
+  title: "Pricing — plans",
+  description: "Era AI plans include generation credits and a separate export allowance every billing period. Credit packs are no longer sold. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 
-const rateRows = [
-  { label: "Captions", detail: "Any caption look and animation", rate: creditRates.captions, base: true },
-  { label: "+ Type 1 · Pop-ups", detail: "Icons, callouts, stickers, lower thirds", rate: creditRates.type1 },
-  { label: "+ Type 3 · Hybrid", detail: "Tracked labels, split-screens, inserts", rate: creditRates.type3 },
-  { label: "+ Type 2 · Full motion", detail: "Kinetic type, charts, transitions, titles", rate: creditRates.type2 },
-];
-
-const productLd = {
-  "@context": "https://schema.org",
-  "@type": "Product",
-  name: `${site.name} editing credits`,
-  description: "Credits for motion graphics and video editing by Era AI.",
-  brand: { "@type": "Brand", name: site.name },
-  offers: [
-    ...creditPacks.map((p) => ({
-      "@type": "Offer",
-      name: `${p.name} — ${p.credits} credits`,
-      price: (p.priceCents / 100).toFixed(2),
-      priceCurrency: "USD",
-      url: `${site.url}/pricing`,
-    })),
-    { "@type": "Offer", name: "Priority (lifetime)", price: (priority.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing#priority` },
-  ],
-};
-
 export default function PricingPage() {
+  const plans = billingPlans().filter((p) => p.ready);
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${site.name} plans`,
+    description: "Subscription plans and add-ons for motion graphics and video editing by Era AI.",
+    brand: { "@type": "Brand", name: site.name },
+    offers: [
+      ...plans.map((p) => ({ "@type": "Offer", name: p.name, price: (p.priceCents! / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing` })),
+      { "@type": "Offer", name: "Priority (lifetime)", price: (priority.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing#priority` },
+      { "@type": "Offer", name: "API access (lifetime)", price: (apiAccess.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/developers` },
+    ],
+  };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
@@ -49,54 +36,25 @@ export default function PricingPage() {
         <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <Eyebrow code="01">Pricing</Eyebrow>
-            <h1 className="t-h1 mt-5">Pick a pack. It refills when you run out.</h1>
+            <h1 className="t-h1 mt-5">Plans, not packs.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            Every pack unlocks every caption style, motion type and palette. Larger packs cost less per credit, and your pack renews
-            only when your credits run out.
+            A plan gives you generation credits and export minutes every billing period. Every video sets aside its maximum cost before it starts, and you’re
+            charged only what it uses.
           </p>
         </header>
         <Suspense>
           <CheckoutNotice />
         </Suspense>
-        <CreditPricing
-          headingId="packs-title"
-          heading="Pick a pack."
-          lead="Every pack works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+        <PlanPricing
+          headingId="plans-title"
+          heading="Choose a plan."
+          lead={plans.length ? "Every plan works for every output. Cancel any time in your billing portal." : "We’re finishing our plans. Here’s how they’ll work."}
         />
-        <p className="mt-6 text-sm text-muted">Prices in US dollars. Payments are processed securely by {({ lemonsqueezy: "Lemon Squeezy", paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.</p>
+        <p className="mt-6 text-sm text-muted">
+          Prices in US dollars. Payments are processed securely by {({ lemonsqueezy: "Lemon Squeezy", paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.
+        </p>
       </div>
-
-      <section aria-labelledby="rates-title" className="section-y border-t border-line bg-surface">
-        <div className="container-era">
-          <SectionHeader
-            id="rates-title"
-            code="00:01"
-            eyebrow="What credits cover"
-            title="Priced by the minute and the motion."
-            lead="Credits per finished minute of video. Captions are the base; add the motion type you chose in the style test."
-          />
-          <div className="mt-12 border-t border-line-strong">
-            {rateRows.map((r) => (
-              <div key={r.label} className="grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-line py-5 md:grid-cols-12">
-                <p className="font-display text-xl font-semibold tracking-[-0.02em] md:col-span-4">{r.label}</p>
-                <p className="col-span-2 row-start-2 text-sm text-muted md:col-span-6 md:row-start-auto">{r.detail}</p>
-                <p className="text-right font-mono text-sm md:col-span-2">
-                  {r.base ? "" : "+"}
-                  {r.rate} cr / min
-                </p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-xl text-sm text-muted">Rates are guides for planning. Your exact estimate appears at the end of the style test.</p>
-            <ButtonLink href="/style-lab" variant="ink" arrow>
-              Get my estimate
-            </ButtonLink>
-          </div>
-        </div>
-      </section>
-
       <Faq />
     </>
   );

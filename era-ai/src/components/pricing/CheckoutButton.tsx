@@ -6,36 +6,9 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ProductId } from "@/content/pricing";
 import { cn } from "@/lib/cn";
+import { loadLemon } from "./lemon";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
-
-type LemonSqueezyEvent = { event: string };
-type LemonSqueezyGlobal = { Setup: (o: { eventHandler: (e: LemonSqueezyEvent) => void }) => void; Url: { Open: (url: string) => void; Close: () => void } };
-
-let lemonLoad: Promise<LemonSqueezyGlobal> | null = null;
-
-/** Loads Lemon.js once (from Lemon Squeezy's CDN, as they require) and returns its global. */
-function loadLemon(): Promise<LemonSqueezyGlobal> {
-  lemonLoad ??= new Promise<LemonSqueezyGlobal>((resolve, reject) => {
-    const w = window as unknown as { createLemonSqueezy?: () => void; LemonSqueezy?: LemonSqueezyGlobal };
-    const ready = () => {
-      w.createLemonSqueezy?.();
-      if (w.LemonSqueezy) resolve(w.LemonSqueezy);
-      else reject(new Error("Lemon.js unavailable"));
-    };
-    if (w.LemonSqueezy) return ready();
-    const el = document.createElement("script");
-    el.src = "https://app.lemonsqueezy.com/js/lemon.js";
-    el.defer = true;
-    el.onload = ready;
-    el.onerror = () => reject(new Error("Lemon.js failed to load"));
-    document.body.appendChild(el);
-  }).catch((err) => {
-    lemonLoad = null;
-    throw err;
-  });
-  return lemonLoad;
-}
 
 /**
  * Starts checkout for one product. With Lemon Squeezy it opens as an overlay on this page (card,
@@ -56,12 +29,12 @@ export function CheckoutButton({
   size?: "md" | "lg";
   className?: string;
   buttonClassName?: string;
-  /** Packs only: save the card so the same pack is bought again when credits run out. */
+  /** Retired with credit packs; kept so older callers still compile. Never sent. */
   autoRefill?: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "idle" });
-  const withRefill = autoRefill && product !== "priority" && product !== "api_access";
+  void autoRefill;
   const toSignup = () => router.push(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
 
   async function start() {
@@ -70,7 +43,7 @@ export function CheckoutButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product, ...(withRefill ? { autoRefill: true } : {}) }),
+        body: JSON.stringify({ product }),
       });
       const data = (await res.json()) as { url?: string; overlay?: boolean; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") return toSignup();

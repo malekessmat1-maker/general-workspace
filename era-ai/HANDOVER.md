@@ -322,3 +322,19 @@ Lemon Squeezy is the client's choice for an Amazon-style checkout: no redirect a
   5. Create a webhook to `https://eraaistudio.vercel.app/api/lemonsqueezy/webhook` with events `order_created` and `order_refunded`, and a signing secret.
   6. Set `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID` and `LEMONSQUEEZY_WEBHOOK_SECRET` in Vercel.
   7. Test mode uses a test-mode API key and webhook; live mode uses live ones.
+
+## 11. Credit accounting and spending control — added 2026-10-15
+
+Full details are in [docs/billing/](docs/billing/README.md). In short:
+
+- **Motionvid spending is blocked.** Motionvid documents only estimates, with no cap or guaranteed maximum, for generate, edit and render ([assessment](docs/billing/motionvid-capabilities.md)). Era refuses those requests before anything is sent. Production had `VIDEO_PROVIDER` and the Motionvid key set, so this went live first, on its own. Jobs already sent are still followed and delivered. Prompts go to the manual production queue.
+- **Credit packs are no longer sold.** `/api/checkout` answers 410 for pack ids. Auto-refill can't charge anyone (it can only be turned off). Pricing, the homepage, FAQ, settings and the legal pages no longer promise packs or refills. Credits customers already hold ("studio credits") keep working in the manual queue. Priority and API access are still one-time purchases.
+- **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set a Lemon Squeezy variant per plan ([configuration](docs/billing/configuration.md)).
+- **The ledger:**
+  - Migration `20261015120000_billing_ledger.sql` is **not applied**.
+  - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
+  - It is tested with 53 database-backed tests: `scripts/billing-test-db.sh`.
+- **Interfaces:**
+  - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan and upgrades, Resume for saved work, stop and downloads, and the plans popup.
+  - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).
+- **Live tests** are only with your approval, one phase at a time ([plan](docs/billing/live-validation-plan.md)).

@@ -14,5 +14,5 @@ export function paymentProvider(): "lemonsqueezy" | "paypal" | "stripe" | null {
   return null;
 }
 
-/** Auto-refill needs a saved card, which only the Stripe integration supports today. */
-export const autoRefillAvailable = () => paymentProvider() === "stripe";
+/** Auto-refill bought one-time credit packs, which are no longer sold, so it is off for everyone. */
+export const autoRefillAvailable = () => false;

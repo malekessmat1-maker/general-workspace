@@ -37,7 +37,7 @@ export default async function DevelopersPage() {
         and appear in your <Link href="/projects" className="underline underline-offset-4">projects</Link> and <Link href="/chat" className="underline underline-offset-4">chat</Link> too.
       </p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        API access is included with the Sequence, Feature and Studio packs, or a one-time {formatUsd(apiAccess.priceCents)} unlock.
+        API access is a one-time {formatUsd(apiAccess.priceCents)} unlock. Accounts that bought a Sequence, Feature or Studio pack already have it.
       </p>
 
       <section aria-labelledby="mcp-url" className="mt-12 grid gap-4 md:max-w-2xl">

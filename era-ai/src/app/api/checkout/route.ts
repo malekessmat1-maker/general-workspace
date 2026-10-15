@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkoutItem } from "@/lib/checkout";
+import { creditPacks } from "@/content/pricing";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { paymentProvider } from "@/lib/payments";
 import { createLemonSqueezyCheckout } from "@/lib/lemonsqueezy";
@@ -24,6 +25,10 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, "Invalid request body.");
 
+  // One-time credit packs are no longer sold (approved rule); plans are bought through /api/billing/subscribe.
+  if (creditPacks.some((p) => p.id === parsed.data.product)) {
+    return jsonError(410, "Credit packs are no longer sold. Choose a plan instead.", { code: "packs_retired" });
+  }
   const item = checkoutItem(parsed.data.product);
   if (!item) return jsonError(400, "Unknown product.");
   const { product, pack, description } = item;

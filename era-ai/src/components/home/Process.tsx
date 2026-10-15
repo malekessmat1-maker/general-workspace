@@ -21,9 +21,9 @@ const steps = [
   {
     n: "03",
     title: "Pay in credits, get the edit",
-    body: "Credits cover the work, priced by length and how much motion you chose. Buy a pack once and spend it across as many videos as it covers.",
+    body: "Credits cover the work, priced by length and how much motion you chose. You always see the cost before anything starts.",
     href: "/pricing",
-    cta: "See credit packs",
+    cta: "See pricing",
   },
 ] as const;
 

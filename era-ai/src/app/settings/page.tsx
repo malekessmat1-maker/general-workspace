@@ -3,19 +3,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
-import { AutoRefillToggle } from "@/components/account/AutoRefillToggle";
+import { PlanPanel, type PanelDraft, type PanelSummary } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
-import { autoRefillAvailable } from "@/lib/payments";
+import { billingPlans, billingReady, getBillingSummary, getDrafts, getOrchestrator, publicPlan } from "@/lib/billing/server";
+import { upgradesFrom } from "@/lib/billing/plans";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
-import { creditPacks, findProduct, formatUsd, priority } from "@/content/pricing";
+import { findProduct, formatUsd, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
@@ -51,10 +52,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   ]);
 
   const entitled = tab === "api" ? await apiEntitled(account.id) : false;
-  const refill =
-    tab === "billing"
-      ? await serverRpc<{ product_id: string; active: boolean; last_error: string | null; last_charged_at: string | null } | null>("server_auto_refill_status", { p_user_id: account.id }).catch(() => null)
-      : null;
+  const plans = billingPlans();
+  const ready = tab === "billing" ? await billingReady() : false;
+  const [summary, rawDrafts] = ready ? await Promise.all([getBillingSummary(account.id), getDrafts(account.id)]) : [null, []];
+  const orchestrator = ready && rawDrafts.length ? getOrchestrator() : null;
+  const drafts: PanelDraft[] = rawDrafts.map((d) => {
+    const q = orchestrator!.quote(d.provider, d.kind as "generate" | "revise" | "render", d.request);
+    return { id: d.id, kind: d.kind, reason: d.reason, created_at: d.created_at, quote: q.ok ? { ok: true, generation: q.generation, export: q.export } : { ok: false, code: q.code } };
+  });
   const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
   const projectCount = usage?.data?.length ?? 0;
 
@@ -90,19 +95,22 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
           {tab === "billing" && (
             <>
-              <Panel title="Usage & billing" lead="Your balance, plan and every credit in and out.">
+              <Panel title="Plan & allowance" lead="What’s available, what’s set aside for running work, and your plan.">
+                <PlanPanel
+                  ready={ready}
+                  plans={plans.map(publicPlan)}
+                  upgrades={summary?.subscription?.plan_id ? upgradesFrom(plans, summary.subscription.plan_id).map((p) => p.id) : []}
+                  summary={summary as PanelSummary | null}
+                  drafts={drafts}
+                />
+              </Panel>
+
+              <Panel title="Studio credits" lead="Credits from earlier packs and your sign-up bonus, used for projects our team produces. Packs are no longer sold.">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Stat label="Credit balance" value={account.unlimited ? <InfinityIcon className="size-9" aria-label="Unlimited" /> : account.balance.toLocaleString("en-US")} />
                   <Stat label="Credits used" value={spent.toLocaleString("en-US")} />
                   <Stat label="Projects" value={projectCount} />
                 </div>
-                {!account.unlimited && (refill || autoRefillAvailable()) && (
-                  <div className="frame mt-6 bg-surface p-5">
-                    <AutoRefillToggle
-                      status={refill ? { product: creditPacks.find((p) => p.id === refill.product_id)?.name ?? refill.product_id, active: refill.active, lastError: refill.last_error, lastChargedAt: refill.last_charged_at } : null}
-                    />
-                  </div>
-                )}
                 <div className="frame mt-6 flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="t-label text-muted">Plan</p>
@@ -120,28 +128,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 </div>
               </Panel>
 
-              {!account.unlimited && (
-                <Panel title="Your pack" lead="Choose a pack. Credits are added as soon as payment completes, and the same pack refills when your credits run out.">
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                    {creditPacks.map((p) => (
-                      <div key={p.id} className={cn("frame flex flex-col p-4", p.recommended && "border-accent")}>
-                        <p className="font-medium">{p.name}</p>
-                        <p className="mt-2 font-display text-2xl font-semibold tracking-tight">{formatUsd(p.priceCents)}</p>
-                        <p className="font-mono text-xs text-muted">{p.credits.toLocaleString("en-US")} credits</p>
-                        <CheckoutButton product={p.id} autoRefill label="Choose" variant={p.recommended ? "primary" : "outline"} className="mt-4" />
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              )}
-
               <Panel title="Credit history">
                 <Table
                   head={["Date", "Activity", "Reference", "Credits"]}
                   rows={(ledger?.data ?? []).map((l) => [
                     formatDate(l.created_at as string),
                     (l.note as string) && l.reason !== "signup_bonus" ? `${reasonLabel[l.reason as string]} · ${l.note}` : reasonLabel[l.reason as string],
-                    <span key="r" className="font-mono text-xs">{l.reason === "project" ? l.ref : l.reason === "purchase" ? "Stripe" : "—"}</span>,
+                    <span key="r" className="font-mono text-xs">{l.reason === "project" ? l.ref : l.reason === "purchase" ? "Payment" : "—"}</span>,
                     <span key="d" className={cn("font-mono", (l.delta as number) > 0 ? "text-success" : "")}>
                       {(l.delta as number) > 0 ? "+" : ""}
                       {l.delta as number}
@@ -159,7 +152,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                     findProduct(o.product_id as string)?.name ?? (o.product_id as string),
                     o.amount_total != null ? formatUsd(o.amount_total as number) : "—",
                   ])}
-                  empty="No purchases yet. Stripe emails a receipt for every payment."
+                  empty="No purchases yet. You get an emailed receipt for every payment."
                 />
               </Panel>
             </>

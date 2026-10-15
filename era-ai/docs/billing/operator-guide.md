@@ -1,0 +1,64 @@
+# Operator recovery guide
+
+Everything here happens in **/admin → Billing** (admins only). Every action asks for a reason and is recorded with your email in `billing.audit_log` and, for balance changes, in the append-only ledger. You can't edit or delete history: you correct it with new, explained entries.
+
+Golden rules:
+- **Never release a reservation because time passed.** Release only when you've confirmed in the provider's records that the job never arrived, or settle it with the real figures.
+- **Never resubmit a job whose outcome is unknown** until you've confirmed in the provider's dashboard that it isn't there. A second submission is a second bill.
+- **The emergency stop blocks new submissions only.** Jobs already running at a provider stop only if that provider honours cancellation. Motionvid's cancellation is cooperative, and work already done is still charged.
+
+## Emergency stop
+
+- **When:** a cap breach, an unexplained charge, a provider incident, or any doubt about spending.
+- **How:** Billing → "Emergency stop…" with a reason. New billable jobs are refused at once, and jobs reserved but not yet sent are released when the sweep reaches them.
+- **Automatic:** a provider charge above a job's enforceable maximum turns it on by itself (`system:cap-breach`).
+- **Lifting it:** only after the cause is understood. "Lift the stop…" with a reason. It starts **on** after the migration is applied.
+
+## Uncertain submission (`submission_uncertain`)
+
+The request may or may not have reached the provider. Its reservation stays held, and it counts as the customer's active job.
+1. Press **Look up**. If the provider supports lookup by submission key and the job is found, it's bound and followed automatically.
+2. Otherwise, search the provider's dashboard around the time shown.
+   - **Found:** note its final cost, then **Settle by hand…** with the real figures. If it's still running, wait and check again.
+   - **Not there:** **Release…** with a reason such as "not in provider job list at 14:05". Everything goes back to the customer.
+
+## Missing or conflicting usage (`reconciling`)
+
+The job ended but the provider gave no final cost, or its figures disagree (a total that went down, a final total that changed, or mixed report types). The reservation stays held.
+- Press **Check** to read the provider again. If a final figure arrives, the job settles itself.
+- Otherwise take the real figures from the provider's records and **Settle by hand…**. Your figures replace the provider's reports for that job. If they exceed the reservation, it's treated as a cap breach (see below).
+
+## Cap breach (critical incident)
+
+The provider charged more than the job's enforceable maximum. Era has already charged the reserved maximum, recorded the excess as a **shortfall**, frozen the customer and turned on the **emergency stop**.
+1. Confirm the figures in the provider's records.
+2. Contact the provider: their cap didn't hold. Keep the stop on until they explain it.
+3. Decide the excess: absorb it (resolve the shortfall as "written off") or recover it under your terms. Never charge the customer's card automatically.
+4. Resolve the shortfall, then the incident, then **Unfreeze…** the customer.
+
+## Refunds, chargebacks and shortfalls
+
+- **Full refund** (arrives by webhook): the payment's unused credits are revoked, and work it funds is stopped. Spent credits become a **shortfall** and the customer is **frozen**. Projects and downloads stay available.
+- **Chargeback:** Lemon Squeezy sends no dispute event. Use **Record chargeback…** with the subscription invoice id. It does the same as a full refund.
+- **Partial refund:** the customer is frozen with a "partial refund" incident, and nothing is revoked automatically (no policy is configured). Decide how many credits it covers. Remove them with **Adjust allowance…** (negative amount, a reason, and export in quarter-minutes). Then resolve the incident and unfreeze.
+- **Resolving a shortfall:** record what happened ("customer paid by invoice", "written off", "deducted 30 credits via adjustment"). Unfreezing needs every shortfall and account-blocking incident resolved first.
+
+## Payment events that didn't process
+
+- **"Payment events waiting"** lists events still waiting or needing review. Most fix themselves: a payment that arrives before its subscription is retried by Lemon Squeezy (about 5 s, 25 s and 125 s later) and by the background sweep.
+- **Retry payment events now** processes them immediately.
+- After 10 failed attempts an event stops retrying and raises a critical incident. Read its error. The common causes are below.
+  - **`payment_unmatched`:** the invoice wasn't paid, the subscription had no Era account, or its variant isn't a configured plan. If the customer paid, either configure the plan and retry, or refund them in Lemon Squeezy.
+  - **`payment_amount_mismatch`:** wrong currency, a discount, or a price different from the plan's configured price. Nothing was granted. Fix the price or the plan, or refund. If you decide to honour it, grant by **Adjust allowance…** with a reason.
+  - **`plan_change_unmatched`:** a plan change Era didn't request (for example in the customer portal). Nothing was granted. Decide the difference manually.
+  - **`test_payment`:** a test-mode payment. It is never granted unless `BILLING_ACCEPT_TEST_PAYMENTS=true` (only during an approved test).
+  - **`upgrade_refunded`:** the period keeps its raised level, so a repeat upgrade would grant nothing. Adjust by hand if the customer upgrades again in the same period.
+
+## Ledger consistency
+
+**Check ledger consistency** runs every invariant: lots against reservations, ledger against balances, closed jobs holding nothing, revoked lots holding no free credits, one active job per account, every grant backed by a payment, and every shortfall frozen. It should return `[]`. Anything else is a bug: turn on the emergency stop and investigate before changing balances.
+
+## Customer questions
+
+- **"Why can't I start?"** The settings page gives the exact reason: not enough credits on their plan (the popup offers upgrades or plans), their account is paused, or videos are paused for everyone (not their plan; upgrading won't help).
+- **"Where's my video?"** Finished videos and verified partials are under Settings → Plan & allowance. If nothing playable was saved, the request details are kept.

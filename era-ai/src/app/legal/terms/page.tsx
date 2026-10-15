@@ -34,8 +34,8 @@ export default function TermsPage() {
         <p>
           Work is paid for with credits. The credit cost is shown before you confirm. Credits are taken when a video starts and returned automatically if a generated video doesn’t
           finish. A further edit of a finished video makes a new version and costs credits again. Credits have no cash value, can’t be transferred, and are covered by the{" "}
-          <Link className="underline" href="/legal/refunds">Refunds & credits</Link> policy. Prices may change; changes don’t affect credits you already hold. With auto-refill, the same
-          pack is bought again on your saved card when your balance runs out, until you turn it off.
+          <Link className="underline" href="/legal/refunds">Refunds & credits</Link> policy. Prices may change; changes don’t affect credits you already hold. Credit packs are no longer
+          sold and auto-refill is off for everyone.
         </p>
         {paymentProvider() === "lemonsqueezy" && (
           <p>

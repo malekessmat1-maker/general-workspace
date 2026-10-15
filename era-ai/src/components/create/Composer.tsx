@@ -577,7 +577,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         {submit.status === "error" ? (
           <p role="alert" className="text-danger">
             {submit.message}{" "}
-            {submit.code === "insufficient_credits" && <Link href="/settings?tab=billing" className="font-medium underline">Buy credits</Link>}
+            {submit.code === "insufficient_credits" && <Link href="/pricing" className="font-medium underline">See plans</Link>}
             {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create a free account</Link>}
           </p>
         ) : notice ? (

@@ -332,7 +332,7 @@ export function ChatApp({
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
-                      {t.code === "insufficient_credits" && <Link href="/settings?tab=billing" className="mt-2 inline-block text-sm font-medium underline">Buy credits</Link>}
+                      {t.code === "insufficient_credits" && <Link href="/pricing" className="mt-2 inline-block text-sm font-medium underline">See plans</Link>}
                     </Assistant>
                   )}
                 </li>

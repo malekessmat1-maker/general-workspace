@@ -25,6 +25,6 @@ export const faqs: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is this a subscription?",
-    a: "Not a monthly one. Your pack refills: when your credits run out, the same pack is bought again. There’s no monthly fee, nothing is charged while you still have credits, and you can stop refills any time in Settings. Priority is always a one-time purchase.",
+    a: "Era is moving to subscription plans. They aren’t on sale yet — when they are, the pricing page lists each plan’s price, credits and export minutes. Credit packs are no longer sold and auto-refill is off. Priority is always a one-time purchase.",
   },
 ];

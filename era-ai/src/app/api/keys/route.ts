@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in first.");
-  if (!(await apiEntitled(user.id))) return jsonError(402, "API access is included with the Sequence pack and above, or unlock it once for $49.", { code: "api_access_required" });
+  if (!(await apiEntitled(user.id))) return jsonError(402, "Unlock API access once for $49 to create keys.", { code: "api_access_required" });
 
   let name = "My key";
   try {

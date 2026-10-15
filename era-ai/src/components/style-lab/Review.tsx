@@ -7,7 +7,6 @@ import { captionAnimations, captionPositions, captionSizes, captionStyles, forma
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
 import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
-import { creditPacks } from "@/content/pricing";
 import { type Brief, creditsPerMinute, motionSelection } from "@/lib/brief";
 import { saveBrief } from "@/hooks/useStoredBrief";
 
@@ -118,14 +117,6 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em]">
           ≈ {perMinute} credits <span className="text-lg font-medium text-muted">per finished minute</span>
         </p>
-        <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-          {creditPacks.map((p) => (
-            <li key={p.id} className="flex justify-between gap-2 border-b border-line pb-2">
-              <span>{p.name}</span>
-              <span className="font-mono">≈ {Math.floor(p.credits / perMinute)} min</span>
-            </li>
-          ))}
-        </ul>
         <p className="mt-4 text-xs text-muted">Estimates only. Final credit use depends on footage length and the elements used.</p>
       </section>
 
@@ -134,7 +125,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
           Upload footage with this style
         </ButtonLink>
         <ButtonLink href="/pricing" size="lg" variant="outline">
-          Get credits
+          See pricing
         </ButtonLink>
         <Button
           variant="ghost"

@@ -38,7 +38,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
         <Note title="Motion graphics & single graphics" body={`${GENERATE_CREDITS_PER_SECOND} credits per second of finished video — a 15-second clip is ${15 * GENERATE_CREDITS_PER_SECOND} credits.`} />
         <Note title="Editing your footage" body={`Priced by footage length: ${creditRates.captions} credits a minute to cut and caption. AI Director adds your motion type from the style test; retention editing adds ${creditRates.retention} a minute.`} />
-        <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Need more? Packs start at $20.`} link={{ href: "/pricing", label: "See pricing" }} />
+        <Note title="Free to start" body={`Every new account gets ${FREE_SIGNUP_CREDITS} credits. Plans are on the way.`} link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 
       <section aria-labelledby="looks-strip" className="bg-[#161618] py-14 text-white">

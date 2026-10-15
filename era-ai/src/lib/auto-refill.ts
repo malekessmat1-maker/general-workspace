@@ -5,6 +5,8 @@ import { notifyOps } from "@/lib/notify";
 import { chargeSavedCard, stripeConfigured } from "@/lib/stripe";
 import { serverRpc } from "@/lib/supabase/server";
 
+const AUTO_REFILL_ENABLED = false;
+
 type Claim = { product_id: string; customer_id: string; payment_method_id: string; claim_key: string; balance: number };
 
 /**
@@ -13,7 +15,8 @@ type Claim = { product_id: string; customer_id: string; payment_method_id: strin
  * Safe to call often — the database lets only one refill through at a time.
  */
 export async function maybeAutoRefill(userId: string): Promise<"charged" | "failed" | "skipped"> {
-  if (!stripeConfigured()) return "skipped";
+  // One-time credit packs are no longer sold, so nothing is ever bought again automatically.
+  if (!AUTO_REFILL_ENABLED || !stripeConfigured()) return "skipped";
   let claim: Claim | null;
   try {
     claim = await serverRpc<Claim | null>("server_auto_refill_claim", { p_user_id: userId, p_threshold: MIN_PROJECT_CREDITS });

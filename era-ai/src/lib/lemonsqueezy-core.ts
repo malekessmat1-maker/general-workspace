@@ -48,6 +48,41 @@ export function checkoutBody(p: {
   };
 }
 
+/**
+ * A checkout for one subscription plan at the variant's own price (no custom price), so the
+ * webhook can check the paid amount against the configured plan price.
+ */
+export function planCheckoutBody(p: { storeId: string; variantId: string; userId: string; planId: string; email: string | null; redirectUrl: string; expiresAt: string }) {
+  return {
+    data: {
+      type: "checkouts",
+      attributes: {
+        product_options: {
+          redirect_url: p.redirectUrl,
+          enabled_variants: [Number(p.variantId)],
+          receipt_button_text: "Go to Era AI",
+          receipt_link_url: p.redirectUrl,
+        },
+        checkout_options: { embed: true, media: false, discount: false },
+        checkout_data: {
+          ...(p.email ? { email: p.email } : {}),
+          custom: { user_id: p.userId, plan_id: p.planId },
+        },
+        expires_at: p.expiresAt,
+      },
+      relationships: {
+        store: { data: { type: "stores", id: String(p.storeId) } },
+        variant: { data: { type: "variants", id: String(p.variantId) } },
+      },
+    },
+  };
+}
+
+/** Moves a subscription to another variant and charges the prorated difference now (docs: invoice_immediately). */
+export function planChangeBody(subscriptionId: string, variantId: string) {
+  return { data: { type: "subscriptions", id: String(subscriptionId), attributes: { variant_id: Number(variantId), invoice_immediately: true } } };
+}
+
 /** The checkout URL from a create-checkout response, only if it points at Lemon Squeezy. */
 export function checkoutUrl(res: unknown): string | null {
   const url = (res as { data?: { attributes?: { url?: unknown } } })?.data?.attributes?.url;

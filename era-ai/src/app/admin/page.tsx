@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Sparkles, Upload } from "lucide-react";
+import { AdminBilling, type AdminOverview } from "@/components/account/AdminBilling";
 import { AdminStatus } from "@/components/account/AdminStatus";
 import { AdminVideoJob } from "@/components/account/AdminVideoJob";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -10,7 +11,8 @@ import { briefSchema, briefSummary } from "@/lib/brief";
 import { retentionSchema, retentionSummary } from "@/lib/retention";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
-import { supabaseServer } from "@/lib/supabase/server";
+import { billingPlans, billingReady } from "@/lib/billing/server";
+import { serverRpc, supabaseServer } from "@/lib/supabase/server";
 import { providerHealth } from "@/lib/video/config";
 import { attentionJobs } from "@/lib/video/supabase-store";
 
@@ -41,6 +43,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { count: users } = await supabase.from("profiles").select("id", { count: "exact", head: true });
   const health = providerHealth();
   const attention = health.mode !== "off" ? await attentionJobs().catch(() => null) : [];
+  const ledger = await billingReady();
+  const overview = ledger ? await serverRpc<AdminOverview>("server_billing_admin_overview", { p_limit: 100 }).catch(() => null) : null;
+  const plans = billingPlans();
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -70,6 +75,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </ul>
         )}
         {attention && attention.length === 0 && health.mode !== "off" && <p className="mt-2 text-sm text-muted">No video jobs need attention.</p>}
+      </section>
+
+      <section aria-labelledby="billing-admin" className="frame mt-8 bg-surface p-5">
+        <h2 id="billing-admin" className="font-medium">Billing · {ledger ? "ledger installed" : "ledger not installed (migration not applied)"}</h2>
+        <p className="mt-1 text-sm text-ink-2">
+          Plans ready to sell: {plans.filter((p) => p.ready).map((p) => p.name).join(", ") || "none"}.{" "}
+          {plans.some((p) => !p.ready) && <>Missing: {plans.filter((p) => !p.ready).map((p) => `${p.name} (${p.missing.join(", ")})`).join("; ")}.</>}
+        </p>
+        <div className="mt-4">{overview ? <AdminBilling overview={overview} /> : <p className="text-sm text-muted">Operator tools appear once the billing migration is applied. See docs/billing/operator-guide.md.</p>}</div>
       </section>
 
       <nav aria-label="Filter" className="mt-8 flex flex-wrap gap-2 text-sm">

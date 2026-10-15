@@ -26,7 +26,20 @@ export function lemonSqueezyConfigured(): boolean {
 
 export const lemonSqueezyWebhookSecret = () => env().webhook;
 
-async function call(path: string, init: { method: "GET" | "POST"; body?: unknown }) {
+/** Subscriptions need the API key, store and webhook secret (not the one-time product variant). */
+export function lemonSqueezyApiConfigured(): boolean {
+  const e = env();
+  return Boolean(e.key && /^\d+$/.test(e.store) && e.webhook);
+}
+
+export const lemonSqueezyStoreId = () => env().store;
+
+/** Server-side Lemon Squeezy API call (JSON:API). Never exposes the key. */
+export async function lemonSqueezyApi(path: string, init: { method: "GET" | "POST" | "PATCH"; body?: unknown }) {
+  return call(path, init);
+}
+
+async function call(path: string, init: { method: "GET" | "POST" | "PATCH"; body?: unknown }) {
   const res = await fetch(`${LS_API}${path}`, {
     method: init.method,
     headers: { Accept: "application/vnd.api+json", "Content-Type": "application/vnd.api+json", Authorization: `Bearer ${env().key}` },
