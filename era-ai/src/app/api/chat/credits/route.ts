@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
-import { billingWallet, chatCredits, studioWallet } from "@/lib/billing/chat";
+import { billingWallet, chatCredits, studioWallet, isUnlimitedAccount } from "@/lib/billing/chat";
 import { jsonError } from "@/lib/http";
 
 /**
@@ -16,8 +16,11 @@ export async function GET(req: Request) {
   const want = new URL(req.url).searchParams.get("engine");
   if (want !== "studio") {
     const billing = await chatCredits(account.id);
-    if (billing === "unavailable") return jsonError(503, "Your credits can't be read right now.", { code: "unavailable" });
-    if (billing) return NextResponse.json(billingWallet(billing), { headers: { "Cache-Control": "private, no-store" } });
+    if (billing === "unavailable") {
+      if (isUnlimitedAccount(account)) return NextResponse.json(billingWallet("unavailable", true), { headers: { "Cache-Control": "private, no-store" } });
+      return jsonError(503, "Your credits can't be read right now.", { code: "unavailable" });
+    }
+    if (billing) return NextResponse.json(billingWallet(billing, isUnlimitedAccount(account)), { headers: { "Cache-Control": "private, no-store" } });
     if (want === "billing") return jsonError(503, "Plan credits aren't in use right now.", { code: "engine_off" });
   }
   return NextResponse.json(studioWallet(account), { headers: { "Cache-Control": "private, no-store" } });

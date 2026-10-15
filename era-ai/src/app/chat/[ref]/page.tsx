@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChatApp, type ChatCredits } from "@/components/chat/ChatApp";
 import { getAccount } from "@/lib/account";
-import { billingWallet, chatCredits, projectOperations, studioWallet } from "@/lib/billing/chat";
+import { billingWallet, chatCredits, projectOperations, studioWallet, isUnlimitedAccount } from "@/lib/billing/chat";
 import { publicOperation } from "@/lib/billing/chat-public";
 import { chatHistory } from "@/lib/chat-data";
 import { REVISION_CREDITS } from "@/lib/credits";
@@ -34,7 +34,7 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
     if (!ops.length) redirect(`/projects/${ref}`);
     const billing = await chatCredits(account.id);
     const versions = ops.map((o, i) => publicOperation(o, i + 1));
-    const credits: ChatCredits = billingWallet(billing ?? "unavailable");
+    const credits: ChatCredits = billingWallet(billing ?? "unavailable", isUnlimitedAccount(account));
     return (
       <ChatApp
         key={ref}

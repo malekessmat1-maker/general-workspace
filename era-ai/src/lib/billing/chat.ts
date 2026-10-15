@@ -63,11 +63,42 @@ export async function chatCredits(userId: string): Promise<BillingWallet | "unav
   return { available: summary.generation.available, exportAvailable: summary.export.available, minimum: engine.minimum };
 }
 
-/** The chat's wallet for the browser. An unreadable balance is "unknown", so it never locks the chat by mistake. */
-export function billingWallet(b: BillingWallet | "unavailable"): ChatCredits {
+/**
+ * The chat's wallet for the browser. An unreadable balance is "unknown", so it never locks the
+ * chat by mistake; an unlimited (or admin) account is never locked either.
+ */
+export function billingWallet(b: BillingWallet | "unavailable", unlimited = false): ChatCredits {
   return b === "unavailable"
-    ? { engine: "billing", available: null, exportAvailable: null, unlimited: false, minimum: null }
-    : { engine: "billing", available: b.available, exportAvailable: b.exportAvailable, unlimited: false, minimum: b.minimum };
+    ? { engine: "billing", available: null, exportAvailable: null, unlimited, minimum: null }
+    : { engine: "billing", available: b.available, exportAvailable: b.exportAvailable, unlimited, minimum: b.minimum };
+}
+
+/** Accounts marked unlimited (and admins) make videos without plan credits; Era covers the cost. */
+export const isUnlimitedAccount = (a: { unlimited?: boolean; isAdmin?: boolean } | null | undefined) => Boolean(a?.unlimited || a?.isAdmin);
+
+/** What an unlimited account always has available on the ledger (topped up before each video). */
+const UNLIMITED_FLOAT = { generation: 2000, export: 200 };
+
+/**
+ * An unlimited account still goes through the ledger (so every video is set aside, followed,
+ * cross-checked and counted against the daily limit); its allowance is simply topped up first,
+ * recorded as an operator adjustment by "system:unlimited-account".
+ */
+async function topUpUnlimited(userId: string): Promise<void> {
+  const summary = await getBillingSummary(userId);
+  if (!summary) return;
+  for (const unit of ["generation", "export"] as const) {
+    const short = UNLIMITED_FLOAT[unit] - summary[unit].available;
+    if (short > 0) {
+      await serverRpc("server_billing_admin_adjust", {
+        p_user_id: userId,
+        p_unit: unit,
+        p_amount: short,
+        p_actor: "system:unlimited-account",
+        p_reason: "Unlimited account: allowance topped up so the video can run (Era covers the cost)",
+      }).catch((err) => console.error("[chat] unlimited top-up failed:", (err as Error).message));
+    }
+  }
 }
 
 export const studioWallet = (account: { balance: number; unlimited: boolean }): ChatCredits => ({
@@ -121,9 +152,10 @@ async function mapStart(userId: string, out: StartOutcome): Promise<ChatResult> 
   return { ok: true, ref: op.project_ref ?? "", job };
 }
 
-export async function startChatVideo(user: { id: string; email?: string | null }, d: StartInput): Promise<ChatResult> {
+export async function startChatVideo(user: { id: string; email?: string | null; unlimited?: boolean }, d: StartInput): Promise<ChatResult> {
   const engine = await chatEngine();
   if (!engine) return { ok: false, status: 503, code: "provider_off", message: "Instant generation isn't switched on yet." };
+  if (user.unlimited) await topUpUnlimited(user.id);
   const refs = await checkReferences(user.id, d.references);
   if (!refs.ok) return { ok: false, status: refs.status, code: "invalid_reference", message: refs.message };
   const allowed = durationsFor(d.output);
@@ -156,9 +188,10 @@ export async function startChatVideo(user: { id: string; email?: string | null }
   return mapStart(user.id, out);
 }
 
-export async function editChatVideo(user: { id: string }, parentId: string, d: { clientRequestId: string; prompt: string; references: ReferenceImage[] }): Promise<ChatResult> {
+export async function editChatVideo(user: { id: string; unlimited?: boolean }, parentId: string, d: { clientRequestId: string; prompt: string; references: ReferenceImage[] }): Promise<ChatResult> {
   const engine = await chatEngine();
   if (!engine) return { ok: false, status: 503, code: "provider_off", message: "Edits aren't switched on yet." };
+  if (user.unlimited) await topUpUnlimited(user.id);
   const parent = await serverRpc<Op | null>("server_billing_operation", { p_operation_id: parentId }).catch(() => null);
   if (!parent || parent.user_id !== user.id || !parent.project_ref) return { ok: false, status: 404, code: "parent_not_found", message: "We couldn't find that video." };
   if (parent.state !== "settled" || parent.terminal_status !== "completed" || !parent.result || !parent.provider_job_id) {

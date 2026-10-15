@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { editChatVideo } from "@/lib/billing/chat";
+import { getAccount } from "@/lib/account";
+import { editChatVideo, isUnlimitedAccount } from "@/lib/billing/chat";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { currentUser } from "@/lib/supabase/server";
 import { checkReferences } from "@/lib/video/requests";
@@ -24,7 +25,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/chat/videos/[id
   const refs = await checkReferences(user.id, body.data.references);
   if (!refs.ok) return jsonError(refs.status, refs.message, { code: "invalid_reference" });
   try {
-    const r = await editChatVideo({ id: user.id }, id, { clientRequestId: body.data.clientRequestId, prompt: body.data.prompt, references: refs.refs });
+    const r = await editChatVideo({ id: user.id, unlimited: isUnlimitedAccount(await getAccount()) }, id, { clientRequestId: body.data.clientRequestId, prompt: body.data.prompt, references: refs.refs });
     if (!r.ok) return jsonError(r.status, r.message, { code: r.code, ...(r.need !== undefined ? { unit: r.unit, need: r.need, have: r.have } : {}), ...(r.job ? { job: r.job } : {}) });
     return NextResponse.json({ job: r.job }, { status: 201 });
   } catch (err) {
