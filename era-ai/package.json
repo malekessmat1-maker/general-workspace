@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Era AI — motion graphics and editing studio website",
+  "description": "Era AI \u2014 motion graphics and editing studio website",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "test:billing-db": "scripts/billing-test-db.sh"
   },
   "engines": {
     "node": ">=20.9"
@@ -35,10 +36,12 @@
     "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.0",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"
   }
