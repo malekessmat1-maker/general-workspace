@@ -10,7 +10,7 @@ import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { REVISION_CREDITS } from "@/lib/credits";
 import { formatDate, formatDuration } from "@/lib/format";
-import { supabaseServer } from "@/lib/supabase/server";
+import { serverRpc, supabaseServer } from "@/lib/supabase/server";
 import { getVideoService } from "@/lib/video/config";
 import { motionvidCapabilities } from "@/lib/video/motionvid";
 import { publicJob } from "@/lib/video/status";
@@ -36,6 +36,11 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
     .maybeSingle();
   const project = data as Row | null;
   if (!project) notFound();
+  // A chat made on plan credits lives in the chat.
+  if (project.user_id === account.id) {
+    const chat = await serverRpc<{ ref: string }[]>("server_billing_project_refs", { p_refs: [ref] }).catch(() => []);
+    if (chat?.length) redirect(`/chat/${ref}`);
+  }
 
   const service = getVideoService();
   let jobs = service ? await supabaseJobStore.forProject(ref).catch(() => []) : [];

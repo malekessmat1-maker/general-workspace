@@ -35,6 +35,8 @@ export type BillableVideoRequest = {
   /** Edits: the finished job to edit, and what it really cost (used when the edit's reply has no estimate). */
   parentProviderJobId?: string;
   parentUsedGeneration?: number;
+  /** Edits: the export the finished job really used, in quarter-minutes. */
+  parentUsedExport?: number;
 };
 
 type Fetch = typeof fetch;
@@ -83,6 +85,12 @@ export function createMotionvidBillable(config: {
     }
   }
 
+  /** Export for a request with no export estimate: an edit's parent's real use, else the requested length. */
+  const exportFallback = (operation: BillableOperation, req: BillableVideoRequest) =>
+    operation === "revise" && num(req.parentUsedExport) !== null
+      ? Math.max(num(req.parentUsedExport)!, exportQuartersFor(req.options?.durationSeconds ?? 0, resolution))
+      : exportQuartersFor(req.options?.durationSeconds ?? 0, resolution);
+
   const images = (req: BillableVideoRequest): ProviderImage[] =>
     (req.references ?? []).map((r) => ({ url: config.imageUrl(r), ...(r.note ? { context: r.note } : {}) }));
 
@@ -90,13 +98,18 @@ export function createMotionvidBillable(config: {
     name: "motionvid",
     resumesFromCheckpoint: false,
 
-    /** What is set aside before sending: the documented minimum to start, plus the margin. Raised once the estimate arrives. */
+    /**
+     * What is set aside before sending: the documented minimum to start plus the margin, and the
+     * export the requested length needs plus the margin (an edit: what the video it edits used).
+     * Raised once the estimate arrives.
+     */
     maxCost(operation: BillableOperation, request: Record<string, unknown>): MaxCost | null {
       const req = asRequest(request);
       if (operation === "render" || typeof req.prompt !== "string" || !req.options) return null;
       if (operation === "revise" && (req.options.output !== "motion" || !req.parentProviderJobId)) return null;
       const floor = operation === "generate" && req.options.output === "graphic" ? MOTIONVID_FLAT_ESTIMATE_GRAPHIC : MOTIONVID_MIN_CREDITS_MULTI_SCENE;
-      return { generation: withMargin(floor, config.marginPercent), export: 0 };
+      const exportFloor = Math.max(1, exportFallback(operation, req));
+      return { generation: withMargin(floor, config.marginPercent), export: withMargin(exportFloor, config.marginPercent) };
     },
 
     async submit(operation, request) {
@@ -119,7 +132,7 @@ export function createMotionvidBillable(config: {
       const estimate =
         credits === null
           ? null
-          : { generation: Math.ceil(credits), export: minutes !== null ? Math.ceil(minutes * 4) : exportQuartersFor(req.options?.durationSeconds ?? 0, resolution) };
+          : { generation: Math.ceil(credits), export: minutes !== null ? Math.ceil(minutes * 4) : exportFallback(operation, req) };
       return { providerJobId: json.id, estimate, providerBalance: num(json.credits_remaining) };
     },
 
@@ -147,7 +160,11 @@ export function createMotionvidBillable(config: {
           const url = typeof j.download_url === "string" && /^https:\/\//.test(j.download_url) ? j.download_url : null;
           const cost = num(j.credits_cost);
           const scenes = Array.isArray(j.scenes) ? (j.scenes as { duration_seconds?: unknown }[]).map((s) => num(s?.duration_seconds)) : [];
-          const seconds = scenes.length && scenes.every((s) => s !== null) ? (scenes as number[]).reduce((a, b) => a + b, 0) : asRequest(request ?? {}).options?.durationSeconds ?? 0;
+          // Summed in whole milliseconds: 2.3 + 12.3 + 0.4 must be 15, not 15.000000000000002.
+          const seconds =
+            scenes.length && scenes.every((s) => s !== null)
+              ? (scenes as number[]).reduce((a, b) => a + Math.round(b * 1000), 0) / 1000
+              : asRequest(request ?? {}).options?.durationSeconds ?? 0;
           return {
             state: "completed",
             usage:

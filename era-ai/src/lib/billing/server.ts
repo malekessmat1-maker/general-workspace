@@ -6,7 +6,7 @@ import { serverRpc } from "@/lib/supabase/server";
 import { fileLinkSecret, providerMode, siteUrl } from "@/lib/video/config";
 import { signFileLink } from "@/lib/video/links";
 import { MOTIONVID_RESOLUTIONS, type MotionvidResolution } from "@/lib/video/motionvid";
-import { billingSpendingDecision, cappedRiskConfig, withMargin } from "./capabilities";
+import { billingSpendingDecision, cappedRiskConfig, MAX_SAFETY_MARGIN_PERCENT, withMargin, type SpendingDecision } from "./capabilities";
 import { sendCustomerEmail } from "./customer-email";
 import { createCappedMockProvider } from "./mock-provider";
 import { createMotionvidBillable, MOTIONVID_FLAT_ESTIMATE_GRAPHIC, MOTIONVID_MIN_CREDITS_MULTI_SCENE } from "./motionvid-billable";
@@ -117,10 +117,11 @@ export async function getDrafts(userId: string): Promise<BillingDraft[]> {
 }
 
 /**
- * Providers Era may spend allowance on:
- *  - Motionvid, ONLY under the owner-approved capped-risk policy: VIDEO_PROVIDER=motionvid,
- *    MOTIONVID_API_KEY, MOTIONVID_CAPPED_RISK=on and MOTIONVID_DAILY_CREDIT_LIMIT (see
- *    capabilities.ts). Off by default, so nothing is spent until the owner switches it on.
+ * Billable provider adapters (to send, follow, cancel and settle jobs):
+ *  - Motionvid, whenever VIDEO_PROVIDER=motionvid with its key and the link secret, so jobs
+ *    already sent are still followed, cancelled and settled after capped risk is switched
+ *    off. Whether NEW work may be sent is decided separately by `billingSpending`
+ *    (capped-risk mode on, a daily limit and storage for the finished videos).
  *  - the capped simulator, only outside production when VIDEO_PROVIDER=mock.
  */
 let mock: BillableProvider | null = null;
@@ -131,16 +132,18 @@ function billableProviders(): Record<string, BillableProvider> {
     const capped = cappedRiskConfig(process.env);
     const apiKey = process.env.MOTIONVID_API_KEY ?? "";
     const secret = fileLinkSecret();
-    if (!capped.on || !apiKey || !secret) return {};
+    if (!apiKey || !secret) return {};
+    // With capped risk off nothing new is sent; the margin only shapes set-asides of new work.
+    const marginPercent = capped.on ? capped.marginPercent : MAX_SAFETY_MARGIN_PERCENT;
     const resolution = (MOTIONVID_RESOLUTIONS as readonly string[]).includes(process.env.MOTIONVID_RESOLUTION ?? "") ? (process.env.MOTIONVID_RESOLUTION as MotionvidResolution) : "1080p";
-    const key = [apiKey.length, capped.marginPercent, resolution, process.env.MOTIONVID_API_BASE_URL ?? "", Boolean(process.env.MOTIONVID_WEBHOOK_SECRET)].join("|");
+    const key = [apiKey.length, marginPercent, resolution, process.env.MOTIONVID_API_BASE_URL ?? "", Boolean(process.env.MOTIONVID_WEBHOOK_SECRET)].join("|");
     if (motionvid?.key !== key) {
       const base = siteUrl();
       motionvid = {
         key,
         provider: createMotionvidBillable({
           apiKey,
-          marginPercent: capped.marginPercent,
+          marginPercent,
           resolution,
           baseUrl: process.env.MOTIONVID_API_BASE_URL || undefined,
           webhookUrl: process.env.MOTIONVID_WEBHOOK_SECRET ? `${base}/api/webhooks/video` : null,
@@ -160,26 +163,43 @@ function billableProviders(): Record<string, BillableProvider> {
   return { mock };
 }
 
-/** The billing engine's spending decision (capped-risk Motionvid included when switched on). */
-const billingSpending = (provider: string, operation: Parameters<typeof billingSpendingDecision>[1]) => billingSpendingDecision(provider, operation, process.env);
+/**
+ * The billing engine's spending decision (capped-risk Motionvid included when switched on).
+ * On Vercel a finished Motionvid video can only be kept with Blob storage, so without it
+ * nothing new is sent.
+ */
+const billingSpending = (provider: string, operation: Parameters<typeof billingSpendingDecision>[1]): SpendingDecision => {
+  if (provider === "motionvid" && process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return { ok: false, code: "spending_path_disabled", reason: "Blob storage is not connected, so finished videos can't be stored." };
+  }
+  return billingSpendingDecision(provider, operation, process.env);
+};
 
 /**
  * The provider the chat makes videos with on the billing engine, or null when the
  * chat stays on the old studio-credit path: the ledger must be installed and a
  * billable provider must be allowed to start new videos.
  */
-export async function chatEngine(): Promise<{ provider: string; minimum: { motion: number; graphic: number } } | null> {
+/** Whether new chat videos may go to a billable provider, from configuration alone (no database call). */
+export function chatEngineConfigured(): boolean {
+  const providers = billableProviders();
+  const name = providers.motionvid ? "motionvid" : providers.mock ? "mock" : null;
+  return Boolean(name && billingSpending(name, "generate").ok);
+}
+
+export async function chatEngine(): Promise<{ provider: string; minimum: { motion: number; graphic: number; export: number } } | null> {
   const providers = billableProviders();
   const name = providers.motionvid ? "motionvid" : providers.mock ? "mock" : null;
   if (!name || !billingSpending(name, "generate").ok) return null;
   if (!(await billingReady())) return null;
   const decision = billingSpending(name, "generate");
   const margin = decision.ok && decision.control.kind === "estimate_margin" ? decision.control.marginPercent : 0;
-  // The least a new video needs available: what is set aside before it is sent.
+  // The least a new video needs available: what is set aside before it is sent (export: the
+  // shortest video's quarter-minute plus the margin).
   const minimum =
     name === "motionvid"
-      ? { motion: withMargin(MOTIONVID_MIN_CREDITS_MULTI_SCENE, margin), graphic: withMargin(MOTIONVID_FLAT_ESTIMATE_GRAPHIC, margin) }
-      : { motion: 1, graphic: 1 };
+      ? { motion: withMargin(MOTIONVID_MIN_CREDITS_MULTI_SCENE, margin), graphic: withMargin(MOTIONVID_FLAT_ESTIMATE_GRAPHIC, margin), export: withMargin(1, margin) }
+      : { motion: 1, graphic: 1, export: 1 };
   return { provider: name, minimum };
 }
 

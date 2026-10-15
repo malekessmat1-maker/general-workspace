@@ -10,7 +10,7 @@ import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
 import { listRecords, recordsAvailable } from "@/lib/storage/records";
-import { supabaseServer } from "@/lib/supabase/server";
+import { serverRpc, supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My projects", robots: { index: false } };
 
@@ -39,6 +39,11 @@ export default async function ProjectsPage() {
   for (const j of (jobRows ?? []) as { id: string; project_ref: string; version: number; status: string }[]) {
     jobs.set(j.project_ref, [...(jobs.get(j.project_ref) ?? []), j]);
   }
+  // Chat projects made on plan credits (billing engine): opened in the chat; deletable once nothing is in progress.
+  const billingRows = projects.length
+    ? await serverRpc<{ ref: string; active: boolean }[]>("server_billing_project_refs", { p_refs: projects.map((p) => p.ref) }).catch(() => [])
+    : [];
+  const billing = new Map((billingRows ?? []).map((b) => [b.ref, b.active]));
   // Projects with a timeline cut saved via “Save in projects”.
   const savedEdits = new Set(projects.length && recordsAvailable() ? (await listRecords(account.id, "edits").catch(() => [])).map((n) => n.split("--")[0]) : []);
   const activeStatuses = ["waiting", "submitting", "queued", "in_progress", "delivering", "needs_attention"];
@@ -89,16 +94,17 @@ export default async function ProjectsPage() {
                 {(() => {
                   const versions = jobs.get(p.ref) ?? [];
                   const ready = [...versions].reverse().find((v) => v.status === "completed");
-                  const busy = versions.some((v) => activeStatuses.includes(v.status));
-                  const manualOpen = versions.length === 0 && (p.status === "queued" || p.status === "in_production");
+                  const chat = billing.has(p.ref);
+                  const busy = versions.some((v) => activeStatuses.includes(v.status)) || billing.get(p.ref) === true;
+                  const manualOpen = !chat && versions.length === 0 && (p.status === "queued" || p.status === "in_production");
                   return (
                     <ProjectActions
                       projectRef={p.ref}
                       title={p.title}
                       prompt={p.prompt}
-                      openHref={versions.length ? `/chat/${p.ref}` : `/projects/${p.ref}`}
+                      openHref={versions.length || chat ? `/chat/${p.ref}` : `/projects/${p.ref}`}
                       downloadHref={ready ? `/api/video-jobs/${ready.id}/file?download=1` : p.delivery_url}
-                      promptEditable={versions.length === 0 && p.status === "queued"}
+                      promptEditable={!chat && versions.length === 0 && p.status === "queued"}
                       deletable={!busy && !manualOpen}
                       deleteBlockedReason={busy ? "Still being made — you can delete it once it finishes." : manualOpen ? "Our team is working on it. Contact us to cancel." : undefined}
                     />

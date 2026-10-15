@@ -1,3 +1,4 @@
+import { chatEngineConfigured } from "@/lib/billing/server";
 import { videoProviderEnabled } from "@/lib/video/config";
 import { CaptionShowcase } from "@/components/home/CaptionShowcase";
 import { Faq } from "@/components/home/Faq";
@@ -15,7 +16,7 @@ export default function HomePage() {
   return (
     <>
       <IntroOpening />
-      <Hero studio={videoProviderEnabled()} />
+      <Hero studio={videoProviderEnabled() || chatEngineConfigured()} />
       {/* Previous design: <Process /> (see design-backups/README.md) */}
       <Blueprint />
       <CaptionShowcase />

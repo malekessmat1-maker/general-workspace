@@ -314,7 +314,8 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
   - Before a video is sent, Era sets aside Motionvid's documented minimum plus the safety margin (up to 50%). When Motionvid replies with its estimate, the set-aside is raised to the estimate plus the margin. If the customer can't cover that, or today's limit would be passed, the still-queued job is cancelled and nothing is charged.
   - The customer is charged Motionvid's reported `credits_cost`, never more than was set aside. If a job costs more, the extra is flagged in /admin → Billing and new Motionvid jobs pause until you check it.
   - Failed or cancelled jobs (Motionvid reports no cost for them) charge the customer nothing and raise an incident.
-  - A daily limit across all customers, and a cross-check of Motionvid's balance after each job and between jobs.
+  - A daily limit across all customers (failed or stopped videos keep their set-aside counted), and a cross-check of Motionvid's balance after each job and between jobs.
+  - Motionvid's acceptance and the larger set-aside are recorded together; if that can't be recorded, the job is cancelled at once. Turning capped risk off stops new videos but still follows and settles the ones already sent.
   - It only runs on the billing ledger (studio credits never reach Motionvid). Render/export stays off.
   - To switch on: apply the migration (needs your approval), set `MOTIONVID_CAPPED_RISK=on`, `MOTIONVID_DAILY_CREDIT_LIMIT` (required, no default) and optionally `MOTIONVID_SAFETY_MARGIN_PERCENT` (0–50, default 50), then run Phase 3 of the [live validation plan](docs/billing/live-validation-plan.md) yourself.
 - **Out of credits in the chat:** when the customer can't cover the next video, the chat stops: the input locks, a panel says they're out of credits (with links to plans and their credits), and it unlocks by itself once credits are added. A video stopped because it needed more than they have says so and charges nothing. Until plans are on sale, credits can only be added by an admin adjustment.
@@ -324,7 +325,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 - **The ledger:**
   - Migration `20261015120000_billing_ledger.sql` is **not applied**.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
-  - It is tested by 79 billing tests (62 against a real PostgreSQL): `scripts/billing-test-db.sh`.
+  - It is tested by 89 billing tests (69 against a real PostgreSQL): `scripts/billing-test-db.sh`.
 - **Interfaces:**
   - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan, renewal date, past-due and missing-card warnings, cancel, payment method and invoices (on the provider's page), upgrades, Resume for saved work, stop and downloads, and the plans popup.
   - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).

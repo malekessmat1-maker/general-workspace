@@ -11,6 +11,13 @@ type Op = Operation & { created_at: string; terminal_at: string | null; terminal
 
 const res = (op: Op, unit: string) => op.reservations.find((r) => r.unit === unit);
 
+/** What a video stopped for credits needed set aside: the estimate plus the margin, once it arrived. */
+function needed(op: Op): { generation: number; export: number } {
+  const est = (op.provider_estimate ?? {}) as { required_generation?: unknown; required_export?: unknown };
+  const n = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+  return { generation: n(est.required_generation, res(op, "generation")?.amount ?? 0), export: n(est.required_export, res(op, "export")?.amount ?? 0) };
+}
+
 export function publicOperation(op: Op, version: number): PublicJob {
   const req = (op.request ?? {}) as { prompt?: string; options?: JobOptions };
   const gen = res(op, "generation");
@@ -29,6 +36,7 @@ export function publicOperation(op: Op, version: number): PublicJob {
     partialUrl: op.partial_result ? `/api/billing/operations/${op.id}/file?partial=1` : null,
     stopCode: op.stop_code,
     cost: gen ? { setAside: gen.amount, charged } : null,
+    need: op.stop_code === "out_of_credits" ? needed(op) : null,
   };
   const hasResult = Boolean(op.result);
   const done = (phase: PublicJob["phase"], label: string, detail: string, file = false): PublicJob => ({
@@ -44,6 +52,8 @@ export function publicOperation(op: Op, version: number): PublicJob {
 
   switch (op.state) {
     case "reserved":
+      if ((op.attempts ?? 0) > 0) return done("queued", "Waiting for the studio", "The studio is busy. Its cost is set aside, and it starts as soon as there's room.");
+      return done("queued", "Starting", "Its cost is set aside; it starts in a moment.");
     case "submitting":
       return done("queued", "Starting", "Its cost is set aside; it starts in a moment.");
     case "running":

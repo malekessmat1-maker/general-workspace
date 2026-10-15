@@ -44,9 +44,11 @@ export function createCappedMockProvider(opts: { sampleUrl?: string } = {}) {
     calls: { submit: 0, cancel: 0 },
 
     maxCost(_op: BillableOperation, request: Record<string, unknown>): MaxCost | null {
-      const seconds = request.durationSeconds;
+      // Tests send { durationSeconds }; the chat sends { options: { durationSeconds } }.
+      const options = (request.options ?? {}) as Record<string, unknown>;
+      const seconds = request.durationSeconds ?? options.durationSeconds;
       if (typeof seconds !== "number" || !Number.isSafeInteger(seconds) || seconds <= 0 || seconds > 600) return null;
-      return { generation: seconds, export: request.render === false ? 0 : Math.ceil(seconds / 15) };
+      return { generation: seconds, export: (request.render ?? options.render) === false ? 0 : Math.ceil(seconds / 15) };
     },
 
     async submit(_op, request, cap, submissionKey) {

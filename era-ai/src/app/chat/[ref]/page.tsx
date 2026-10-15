@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChatApp, type ChatCredits } from "@/components/chat/ChatApp";
 import { getAccount } from "@/lib/account";
-import { chatCredits, projectOperations } from "@/lib/billing/chat";
+import { billingWallet, chatCredits, projectOperations, studioWallet } from "@/lib/billing/chat";
 import { publicOperation } from "@/lib/billing/chat-public";
 import { chatHistory } from "@/lib/chat-data";
 import { REVISION_CREDITS } from "@/lib/credits";
@@ -34,7 +34,7 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
     if (!ops.length) redirect(`/projects/${ref}`);
     const billing = await chatCredits(account.id);
     const versions = ops.map((o, i) => publicOperation(o, i + 1));
-    const credits: ChatCredits = { engine: "billing", available: billing?.available ?? 0, unlimited: false, minimum: billing?.minimum ?? null };
+    const credits: ChatCredits = billingWallet(billing ?? "unavailable");
     return (
       <ChatApp
         key={ref}
@@ -61,7 +61,7 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
       revisable={Boolean(service?.accepting("revise")) && motionvidCapabilities.revise(jobs[0].options)}
       revisionCredits={REVISION_CREDITS}
       enabled={Boolean(service)}
-      credits={{ engine: "studio", available: account.balance, unlimited: account.unlimited, minimum: null }}
+      credits={studioWallet(account)}
     />
   );
 }

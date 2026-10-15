@@ -40,7 +40,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   if (typeof status === "string" && status) query = query.eq("status", status);
   else query = query.in("status", ["queued", "in_production"]);
   const { data } = await query;
-  const rows = (data ?? []) as unknown as Row[];
+  let rows = (data ?? []) as unknown as Row[];
+  // Chat videos made on plan credits aren't manual work: they're followed in Billing below.
+  if (!(typeof status === "string" && status) && rows.length) {
+    const chat = await serverRpc<{ ref: string }[]>("server_billing_project_refs", { p_refs: rows.map((r) => r.ref) }).catch(() => []);
+    const skip = new Set((chat ?? []).map((c) => c.ref));
+    rows = rows.filter((r) => !skip.has(r.ref));
+  }
   const { count: users } = await supabase.from("profiles").select("id", { count: "exact", head: true });
   const health = providerHealth();
   const attention = health.mode !== "off" ? await attentionJobs().catch(() => null) : [];

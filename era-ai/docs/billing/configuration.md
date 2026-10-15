@@ -56,14 +56,14 @@ How it works is described in motionvid-capabilities.md. To turn it on:
 1. Apply the ledger migration (step 1). Customers need plan credits: plans must be on sale (step 3), or you add credits with **Adjust allowance…** in /admin.
 2. In Vercel, set:
    - `MOTIONVID_CAPPED_RISK=on`
-   - `MOTIONVID_DAILY_CREDIT_LIMIT=<credits>` (required): the most Motionvid credits all customers together may commit in one UTC day. There is no default; choose it from your Motionvid balance.
+   - `MOTIONVID_DAILY_CREDIT_LIMIT=<credits>` (required): the most Motionvid credits all customers together may commit in one UTC day. There is no default; choose it from your Motionvid balance. A set-aside counts on the day it is made. It is given back only when Motionvid reports the real cost (a finished video counts what it cost) or nothing was sent. A video that failed or was stopped after it was sent keeps its whole set-aside counted, because Motionvid reports no cost for it.
    - `MOTIONVID_SAFETY_MARGIN_PERCENT` (optional, 0–50, default **50**)
 
    `VIDEO_PROVIDER=motionvid` and `MOTIONVID_API_KEY` are already set. `MOTIONVID_WEBHOOK_SECRET` is recommended: finished videos are then saved and settled straight away, not only when someone looks.
 3. In /admin → Billing, lift the emergency stop when you're ready. It starts on.
 4. Run Phase 3 of the live validation plan first, with your approval.
 
-To turn it off at once, remove `MOTIONVID_CAPPED_RISK` or press **Emergency stop…**. Videos already sent are still followed and settled.
+To turn it off at once, remove `MOTIONVID_CAPPED_RISK` or press **Emergency stop…**. Videos already sent are still followed, cancelled when asked and settled, as long as `VIDEO_PROVIDER=motionvid` and the API key stay set. On Vercel nothing new is sent without Blob storage (`BLOB_READ_WRITE_TOKEN`), because finished videos couldn't be kept.
 
 ## 4. Optional switches
 

@@ -79,6 +79,9 @@ The provider charged more than the job's enforceable maximum. Era has already ch
   - a top-up, which shows as a negative gap and isn't flagged.
 
   Compare with Motionvid's dashboard.
+- **Billable job accepted but not recorded:** Motionvid accepted a video but Era's database didn't record it after three tries. Era already sent a cancel by the job's id. Check the job in Motionvid's records, then **Release** it (nothing is charged to the customer).
+- **Couldn't cancel a job at the provider:** a stop couldn't be delivered after three tries. It is retried on every refresh; if it keeps failing, check Motionvid.
+- **A finished video can't be delivered** (`stuck_operation`): the video finished but couldn't be copied into storage five times. Its set-aside stays held. Check Blob storage, then refresh the job.
 - **Daily limit reached:** new Motionvid videos are refused, or cancelled before they start, until the next UTC day. Nothing is charged. You get one email. The admin page shows today's commitment against the limit; raise `MOTIONVID_DAILY_CREDIT_LIMIT` only on purpose.
 - **"Out of credits" in the chat:** this is the customer's own balance, not an incident. The chat stops and offers plans. Nothing is made or charged until they have enough credits again.
 

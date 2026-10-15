@@ -21,19 +21,49 @@ type Turn =
 export type ChatSummary = { ref: string; title: string; createdAt: string };
 
 /**
- * What the chat may spend. "billing": plan credits; `minimum` is what a new video sets aside
- * before it is sent. "studio": the older studio credits with a fixed price per video.
+ * What the chat may spend. "billing": plan credits and export time (quarter-minutes); `minimum`
+ * is what a new video sets aside before it is sent. "studio": the older studio credits with a
+ * fixed price per video. `available: null` means the balance couldn't be read: never a lock.
  */
-export type ChatCredits = { engine: "billing" | "studio"; available: number; unlimited: boolean; minimum: { motion: number; graphic: number } | null };
+export type ChatCredits = {
+  engine: "billing" | "studio";
+  available: number | null;
+  exportAvailable: number | null;
+  unlimited: boolean;
+  minimum: { motion: number; graphic: number; export: number } | null;
+};
+
+type Unit = "generation" | "export";
+type Need = { generation: number; export: number };
 
 /** The chat has stopped because the customer can't pay for the next video. */
-type OutOfCredits = { need: number; have: number; why: "refused" | "stopped" | "empty"; prompt?: string };
+type OutOfCredits = { unit: Unit; need: Need; have: Need; why: "refused" | "stopped" | "empty"; prompt?: string };
 
 /** The least a new video can need: anything below it means the customer is out of credits. */
 function cheapestNew(c: ChatCredits): number {
   if (c.engine === "billing") return c.minimum ? Math.min(c.minimum.motion, c.minimum.graphic) : 1;
   return Math.min(...(["motion", "graphic"] as const).flatMap((o) => durationsFor(o).map((d) => outputCredits(o, d))));
 }
+
+/** The least the next request in this chat can need: an edit when it can be changed, otherwise a new video. */
+function needFor(c: ChatCredits, s: { canRevise: boolean; revisionCredits: number }): Need {
+  if (c.engine === "studio") return { generation: s.canRevise ? s.revisionCredits : cheapestNew(c), export: 0 };
+  // An edit sets aside at least the multi-scene minimum.
+  return { generation: s.canRevise && c.minimum ? c.minimum.motion : cheapestNew(c), export: c.minimum?.export ?? 0 };
+}
+
+const haveOf = (c: ChatCredits): Need => ({ generation: Math.max(0, c.available ?? 0), export: Math.max(0, c.exportAvailable ?? 0) });
+
+/** Which unit the customer is short of for `need`, or null when they can go ahead (or the balance is unknown). */
+function shortOf(c: ChatCredits, need: Need): Unit | null {
+  if (c.unlimited || c.available === null) return null;
+  if (c.available < need.generation) return "generation";
+  if (c.exportAvailable !== null && c.exportAvailable < need.export) return "export";
+  return null;
+}
+
+/** A refusal from the server: `need`/`have` are in `unit` (export: quarter-minutes); studio sends `required`/`balance`. */
+type RefusalBody = { code?: string; unit?: string; need?: number; have?: number; required?: number; balance?: number };
 
 const POLL_MS = 5000;
 const uid = () => Math.random().toString(36).slice(2);
@@ -91,17 +121,23 @@ export function ChatApp({
     }),
     [billing],
   );
-  // The least the next request can need: an edit in an existing chat, otherwise the cheapest new video.
-  const nextNeed = (c: ChatCredits) => (initialRef && c.engine === "studio" ? revisionCredits : initialRef && c.minimum ? c.minimum.motion : cheapestNew(c));
   const [wallet, setWallet] = useState(credits);
-  const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
-    enabled && !credits.unlimited && credits.available < nextNeed(credits) ? { need: nextNeed(credits), have: credits.available, why: "empty" } : null,
-  );
+  const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() => {
+    if (!enabled) return null;
+    const need = needFor(credits, { canRevise: Boolean(initialRef) && revisable && initialVersions.some((v) => v.phase === "ready"), revisionCredits });
+    const unit = shortOf(credits, need);
+    return unit ? { unit, need, have: haveOf(credits), why: "empty" } : null;
+  });
 
   const jobs = turns.flatMap((t) => (t.kind === "job" ? [t.job] : []));
   const busy = jobs.some((j) => j.active) || sending;
   const latestReady = [...jobs].reverse().find((j) => j.phase === "ready");
   const canRevise = Boolean(ref) && revisable && Boolean(latestReady);
+  // The latest chat state for the credit checks below (their listeners outlive renders).
+  const live = useRef({ canRevise, anyActive: busy });
+  useEffect(() => {
+    live.current = { canRevise, anyActive: busy };
+  });
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -121,7 +157,10 @@ export function ChatApp({
           const { job } = (await res.json()) as { job: PublicJob };
           if (stopped) return;
           setTurns((list) => list.map((t) => (t.kind === "job" && t.job.id === job.id ? { ...t, job } : t)));
-          if (job.stopCode === "out_of_credits") setOutOfCredits((o) => o ?? { need: job.cost?.setAside ?? 0, have: 0, why: "stopped" });
+          if (job.stopCode === "out_of_credits") {
+            const need = job.need ?? { generation: job.cost?.setAside ?? 0, export: 0 };
+            setOutOfCredits((o) => o ?? { unit: "generation", need, have: { generation: 0, export: 0 }, why: "stopped" });
+          }
           if (!job.active) window.dispatchEvent(new Event("era:credits"));
         } catch {
           // offline for a moment — next tick
@@ -139,46 +178,65 @@ export function ChatApp({
 
   // Credits: re-read whenever they may have changed (a video ended, another tab, coming back to the page).
   // Out of credits locks the whole chat; it unlocks only once the server says there's enough again.
+  // Listeners are registered once and read the latest state, so no answer is dropped by a re-render.
+  const check = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/chat/credits?engine=${credits.engine}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const c = (await res.json()) as ChatCredits;
+      if (c.engine !== credits.engine) return; // another chat's wallet
+      setWallet(c);
+      const { canRevise: revisableNow, anyActive } = live.current;
+      setOutOfCredits((o) => {
+        const base = needFor(c, { canRevise: revisableNow, revisionCredits });
+        const need = o && o.why !== "empty" ? { generation: Math.max(o.need.generation, base.generation), export: Math.max(o.need.export, base.export) } : base;
+        const unit = shortOf(c, need);
+        if (!unit) {
+          if (c.available === null) return o; // balance unknown: keep things as they are
+          if (o?.prompt) setText((t) => t || o.prompt!);
+          return null;
+        }
+        if (o) return { ...o, unit, need, have: haveOf(c) };
+        return anyActive ? null : { unit, need, have: haveOf(c), why: "empty" };
+      });
+    } catch {
+      // offline for a moment — next event
+    }
+  }, [credits.engine, revisionCredits]);
+
   useEffect(() => {
-    let alive = true;
-    const check = async () => {
-      try {
-        const res = await fetch("/api/chat/credits", { cache: "no-store" });
-        if (!res.ok || !alive) return;
-        const c = (await res.json()) as ChatCredits;
-        setWallet(c);
-        setOutOfCredits((o) => {
-          if (c.unlimited) return null;
-          const need = o?.why === "refused" || o?.why === "stopped" ? Math.max(o.need, nextNeed(c)) : nextNeed(c);
-          if (c.available >= need) {
-            if (o?.prompt) setText((t) => t || o.prompt!);
-            return null;
-          }
-          return o ? { ...o, have: c.available } : jobs.some((j) => j.active) ? null : { need, have: c.available, why: "empty" };
-        });
-      } catch {
-        // offline for a moment — next event
-      }
-    };
     const onVisible = () => document.visibilityState === "visible" && void check();
     window.addEventListener("era:credits", check);
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", onVisible);
-    const timer = outOfCredits ? setInterval(() => void check(), 30_000) : null;
     return () => {
-      alive = false;
       window.removeEventListener("era:credits", check);
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", onVisible);
-      if (timer) clearInterval(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-armed when the lock changes
-  }, [Boolean(outOfCredits), active]);
+  }, [check]);
+
+  // While locked, look again every 30 seconds (credits may be added in another tab or by us).
+  const locked = Boolean(outOfCredits);
+  useEffect(() => {
+    if (!locked) return;
+    const timer = setInterval(() => void check(), 30_000);
+    return () => clearInterval(timer);
+  }, [locked, check]);
 
   /** A refusal from the server: the chat stops and says why. */
-  const refusedForCredits = useCallback((data: { code?: string; need?: number; have?: number; required?: number; balance?: number }, prompt: string) => {
+  const refusedForCredits = useCallback((data: RefusalBody, prompt: string) => {
     if (data.code !== "out_of_credits" && data.code !== "insufficient_credits") return false;
-    setOutOfCredits({ need: data.need ?? data.required ?? 0, have: data.have ?? data.balance ?? 0, why: "refused", prompt });
+    const unit: Unit = data.unit === "export" ? "export" : "generation";
+    const need = data.need ?? data.required ?? 0;
+    const have = data.have ?? data.balance ?? 0;
+    setOutOfCredits({
+      unit,
+      need: unit === "export" ? { generation: 0, export: need } : { generation: need, export: 0 },
+      have: unit === "export" ? { generation: 0, export: have } : { generation: have, export: 0 },
+      why: "refused",
+      prompt,
+    });
     window.dispatchEvent(new Event("era:credits"));
     return true;
   }, []);
@@ -206,7 +264,7 @@ export function ChatApp({
             style: custom.colors || custom.motionStyleId ? { ...(custom.colors ? { colors: custom.colors } : {}), ...(custom.motionStyleId ? { motionStyleId: custom.motionStyleId } : {}) } : undefined,
           }),
         });
-        const data = (await res.json()) as { ref?: string; job?: PublicJob; error?: string; code?: string; need?: number; have?: number; required?: number; balance?: number };
+        const data = (await res.json()) as RefusalBody & { ref?: string; job?: PublicJob; error?: string };
         if (!res.ok || !data.ref || !data.job) {
           requestId.current = null;
           if (data.job) setTurns((list) => [...list, { id: `j-${data.job!.id}`, kind: "job", job: data.job! }]);
@@ -266,7 +324,7 @@ export function ChatApp({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clientRequestId: requestId.current, prompt: change }),
       });
-      const data = (await res.json()) as { job?: PublicJob; error?: string; code?: string; need?: number; have?: number; required?: number; balance?: number };
+      const data = (await res.json()) as RefusalBody & { job?: PublicJob; error?: string };
       requestId.current = null;
       if (!res.ok && data.job) setTurns((list) => [...list, { id: `j-${data.job!.id}`, kind: "job", job: data.job! }]);
       if (!res.ok || !data.job) {
@@ -553,18 +611,22 @@ function JobMessage({ job }: { job: PublicJob }) {
 
 /** Shown above the locked input: the chat has stopped because the customer is out of credits. */
 function OutOfCreditsPanel({ state, wallet, onCheck }: { state: OutOfCredits; wallet: ChatCredits; onCheck: () => void }) {
-  const have = Math.max(0, Math.min(state.have, wallet.available));
+  const exportShort = state.unit === "export";
+  const current = haveOf(wallet);
+  const have = exportShort ? Math.min(state.have.export, current.export) : Math.min(state.have.generation, wallet.available === null ? state.have.generation : current.generation);
+  const need = exportShort ? state.need.export : state.need.generation;
+  const amount = (n: number) => (exportShort ? `${n / 4} min of export` : `${n} credit${n === 1 ? "" : "s"}`);
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
-        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> {exportShort ? "You’re out of export time" : "You’re out of credits"}
       </p>
       <p className="mt-1 text-ink-2">
         {state.why === "stopped"
-          ? "This video needs more credits than you have, so we stopped it and this chat is paused."
-          : state.need > 0
-            ? `The next video needs ${state.need} credit${state.need === 1 ? "" : "s"} and you have ${have}, so this chat is paused.`
-            : `You have ${have} credit${have === 1 ? "" : "s"} left, so this chat is paused.`}{" "}
+          ? `This video needs more ${exportShort ? "export time" : "credits"} than you have, so we stopped it and this chat is paused.`
+          : need > 0
+            ? `The next video needs ${amount(need)} and you have ${exportShort ? `${have / 4} min` : have}, so this chat is paused.`
+            : `You have ${amount(have)} left, so this chat is paused.`}{" "}
         {state.prompt ? "Your message is saved and will be back in the box once you’ve added credits." : "Nothing more will be made or charged until you add credits."}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

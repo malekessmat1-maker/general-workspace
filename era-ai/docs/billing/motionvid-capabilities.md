@@ -14,7 +14,7 @@ Era did **not** call Motionvid, use any Motionvid credits, or open the Motionvid
 - **What the customer pays:** the **real cost** Motionvid reports when the video completes (`credits_cost`), and never more than was set aside.
 - **If the real cost is higher:** the excess is Era's cost. It is recorded as an overrun incident, and every new job pauses until a person lifts the stop. The customer's account is not frozen.
 - **Failed or cancelled videos:** Motionvid reports no cost for these, so the customer is charged nothing. Any cost shows up in the balance cross-check.
-- **Daily limit:** a limit across all customers caps what Motionvid can be committed to in a UTC day.
+- **Daily limit:** a limit across all customers caps what Motionvid can be committed to in a UTC day. Failed or stopped videos keep their whole set-aside counted (Motionvid reports no cost for them), so the limit also covers what they may have cost.
 - **Cross-check:** Motionvid's whole-account balance (`credits_remaining`) is compared with what Era recorded, after each job that ran alone and between jobs.
 - **Render** (re-export) stays disabled.
 - **Off until switched on:** none of this runs until `MOTIONVID_CAPPED_RISK=on` and `MOTIONVID_DAILY_CREDIT_LIMIT` are set (configuration.md), and the billing ledger is installed.

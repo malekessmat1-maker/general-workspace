@@ -101,12 +101,14 @@ settle: needs final, consistent usage for every unit it could have used
 ## Motionvid with capped risk, and the chat stopping
 
 ```
-chat → /api/chat/videos → open_operation: the floor is set aside (11 or 8 credits), under the daily limit
+chat → /api/chat/videos → open_operation: the floor is set aside (11 or 8 credits, and the length's export + 50%), under the daily limit
   │   not enough → 402 out_of_credits → the chat stops (nothing sent, nothing charged)
   ▼
 POST /v1/videos → 202 { estimated_credits, estimated_export_minutes, credits_remaining }
   ▼
-true_up: set aside the estimate + 50% (generation and export)
+accepted + true_up, in ONE transaction: bind the job and set aside the estimate + 50% (generation and export)
+  │   recording fails (retried 3×) → cancel the job by its id, flag it — never left running unrecorded
+  │   a stop arrived while sending → bound as stopping, cancelled, nothing more set aside
   │   customer can't cover it, or daily limit → stop_code out_of_credits / daily_limit → cancel the queued job
   │   → settled with nothing charged; the chat stops and says why
   ▼

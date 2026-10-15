@@ -25,7 +25,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/chat/videos/[id
   if (!refs.ok) return jsonError(refs.status, refs.message, { code: "invalid_reference" });
   try {
     const r = await editChatVideo({ id: user.id }, id, { clientRequestId: body.data.clientRequestId, prompt: body.data.prompt, references: refs.refs });
-    if (!r.ok) return jsonError(r.status, r.message, { code: r.code, ...(r.need !== undefined ? { need: r.need, have: r.have } : {}), ...(r.job ? { job: r.job } : {}) });
+    if (!r.ok) return jsonError(r.status, r.message, { code: r.code, ...(r.need !== undefined ? { unit: r.unit, need: r.need, have: r.have } : {}), ...(r.job ? { job: r.job } : {}) });
     return NextResponse.json({ job: r.job }, { status: 201 });
   } catch (err) {
     console.error("[chat/videos] edit failed:", (err as Error).message);

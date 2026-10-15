@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!body.success) return jsonError(400, body.error.issues[0]?.message ?? "Invalid request.");
   try {
     const r = await startChatVideo({ id: user.id, email: user.email ?? null }, body.data);
-    if (!r.ok) return jsonError(r.status, r.message, { code: r.code, ...(r.need !== undefined ? { need: r.need, have: r.have } : {}), ...(r.job ? { job: r.job } : {}) });
+    if (!r.ok) return jsonError(r.status, r.message, { code: r.code, ...(r.need !== undefined ? { unit: r.unit, need: r.need, have: r.have } : {}), ...(r.job ? { job: r.job } : {}) });
     return NextResponse.json({ ref: r.ref, job: r.job }, { status: 201 });
   } catch (err) {
     console.error("[chat/videos] start failed:", (err as Error).message);

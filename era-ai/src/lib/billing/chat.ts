@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { getOutput } from "@/lib/credits";
+import type { ChatCredits } from "@/components/chat/ChatApp";
+import { durationsFor, getOutput } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { serverRpc } from "@/lib/supabase/server";
 import { brandFor, type StartInput } from "@/lib/video/start";
@@ -23,38 +24,70 @@ type Op = Parameters<typeof publicOperation>[0];
 
 export type ChatResult =
   | { ok: true; ref: string; job: PublicJob }
-  | { ok: false; status: number; code: string; message: string; need?: number; have?: number; job?: PublicJob };
+  | { ok: false; status: number; code: string; message: string; unit?: "generation" | "export"; need?: number; have?: number; job?: PublicJob };
 
 function projectRef(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return "ERA-" + Array.from(randomBytes(6), (b) => alphabet[b % alphabet.length]).join("");
 }
 
-const outOfCredits = (need: number, have: number, job?: PublicJob): ChatResult => ({
+/** Export allowance is counted in quarter-minutes. */
+const minutes = (quarters: number) => `${Math.max(quarters, 0) / 4} min`;
+
+const outOfCredits = (unit: "generation" | "export", need: number, have: number, job?: PublicJob): ChatResult => ({
   ok: false,
   status: 402,
   code: "out_of_credits",
-  message: `You're out of credits. This video needs ${need} credit${need === 1 ? "" : "s"} set aside and you have ${Math.max(have, 0)}.`,
+  message:
+    unit === "export"
+      ? `You're out of export time. This video needs ${minutes(need)} of export set aside and you have ${minutes(have)}.`
+      : `You're out of credits. This video needs ${need} credit${need === 1 ? "" : "s"} set aside and you have ${Math.max(have, 0)}.`,
+  unit,
   need,
   have: Math.max(have, 0),
   ...(job ? { job } : {}),
 });
 
-/** Credits the chat can spend right now (for the out-of-credits lock). */
-export async function chatCredits(userId: string): Promise<{ available: number; minimum: { motion: number; graphic: number } } | null> {
+const DAILY_LIMIT_MESSAGE = "New videos are paused for today. Nothing was charged — please try again tomorrow.";
+
+export type BillingWallet = { available: number; exportAvailable: number; minimum: { motion: number; graphic: number; export: number } };
+
+/**
+ * What the chat can spend right now (for the out-of-credits lock): null when the chat isn't on
+ * the billing engine, "unavailable" when it is but the balance can't be read (never shown as 0).
+ */
+export async function chatCredits(userId: string): Promise<BillingWallet | "unavailable" | null> {
   const engine = await chatEngine();
   if (!engine) return null;
   const summary = await getBillingSummary(userId);
-  return { available: summary?.generation.available ?? 0, minimum: engine.minimum };
+  if (!summary) return "unavailable";
+  return { available: summary.generation.available, exportAvailable: summary.export.available, minimum: engine.minimum };
 }
+
+/** The chat's wallet for the browser. An unreadable balance is "unknown", so it never locks the chat by mistake. */
+export function billingWallet(b: BillingWallet | "unavailable"): ChatCredits {
+  return b === "unavailable"
+    ? { engine: "billing", available: null, exportAvailable: null, unlimited: false, minimum: null }
+    : { engine: "billing", available: b.available, exportAvailable: b.exportAvailable, unlimited: false, minimum: b.minimum };
+}
+
+export const studioWallet = (account: { balance: number; unlimited: boolean }): ChatCredits => ({
+  engine: "studio",
+  available: account.balance,
+  exportAvailable: null,
+  unlimited: account.unlimited,
+  minimum: null,
+});
 
 async function mapStart(userId: string, out: StartOutcome): Promise<ChatResult> {
   if (!out.ok) {
     switch (out.code) {
-      case "insufficient_allowance":
-        return outOfCredits(out.generation.required, out.generation.available);
+      case "insufficient_allowance": {
+        const unit = out.generation.available < out.generation.required ? "generation" : "export";
+        return outOfCredits(unit, out[unit].required, out[unit].available);
+      }
       case "daily_limit":
-        return { ok: false, status: 503, code: "daily_limit", message: "New videos are paused for today. Nothing was charged — please try again tomorrow." };
+        return { ok: false, status: 503, code: "daily_limit", message: DAILY_LIMIT_MESSAGE };
       case "submissions_blocked":
         return { ok: false, status: 503, code: "paused", message: "New videos are paused right now. Nothing was charged." };
       case "account_frozen":
@@ -75,11 +108,17 @@ async function mapStart(userId: string, out: StartOutcome): Promise<ChatResult> 
   const job = publicOperation(op, version);
   // Sent, but the estimate plus the margin was more than the customer has: it was cancelled at once.
   if (op.stop_code === "out_of_credits") {
-    const est = op.provider_estimate as { generation?: number; margin_percent?: number } | null;
-    const need = est?.generation !== undefined ? Math.ceil((est.generation * (100 + (est.margin_percent ?? 0))) / 100) : (op.reservations.find((r) => r.unit === "generation")?.amount ?? 0);
-    const have = (await getBillingSummary(userId))?.generation.available ?? 0;
-    return outOfCredits(need, have, job);
+    const tu = out.trueUp;
+    if (tu?.code === "out_of_credits" && tu.unit && tu[tu.unit]) return outOfCredits(tu.unit, tu[tu.unit]!.required, tu[tu.unit]!.available, job);
+    // A repeated request for the same video: the figures come from what was recorded.
+    const est = (op.provider_estimate ?? {}) as { required_generation?: number; required_export?: number };
+    const summary = await getBillingSummary(userId);
+    const held = (unit: string) => op.reservations.find((r) => r.unit === unit && r.status === "held")?.amount ?? 0;
+    const gen = { required: Number(est.required_generation ?? 0), available: (summary?.generation.available ?? 0) + held("generation") };
+    const exp = { required: Number(est.required_export ?? 0), available: (summary?.export.available ?? 0) + held("export") };
+    return exp.required > exp.available && gen.required <= gen.available ? outOfCredits("export", exp.required, exp.available, job) : outOfCredits("generation", gen.required, gen.available, job);
   }
+  if (op.stop_code === "daily_limit") return { ok: false, status: 503, code: "daily_limit", message: DAILY_LIMIT_MESSAGE, job };
   return { ok: true, ref: op.project_ref ?? "", job };
 }
 
@@ -88,7 +127,9 @@ export async function startChatVideo(user: { id: string; email?: string | null }
   if (!engine) return { ok: false, status: 503, code: "provider_off", message: "Instant generation isn't switched on yet." };
   const refs = await checkReferences(user.id, d.references);
   if (!refs.ok) return { ok: false, status: refs.status, code: "invalid_reference", message: refs.message };
-  const duration = d.durationSeconds ?? 15;
+  const allowed = durationsFor(d.output);
+  const duration = d.durationSeconds ?? allowed[0];
+  if (!allowed.includes(duration)) return { ok: false, status: 400, code: "invalid_duration", message: `Choose a length of ${allowed.join(", ")} seconds.` };
   const brand = brandFor(d);
   const request: BillableVideoRequest = {
     prompt: d.prompt,
@@ -131,7 +172,9 @@ export async function editChatVideo(user: { id: string }, parentId: string, d: {
     options: prev.options,
     references: d.references,
     parentProviderJobId: parent.provider_job_id,
-    parentUsedGeneration: parent.reservations.find((r) => r.unit === "generation")?.consumed ?? undefined,
+    // What the video being edited really cost, including anything above its set-aside.
+    parentUsedGeneration: (parent.reservations.find((r) => r.unit === "generation")?.consumed ?? 0) + Number(parent.overrun_generation ?? 0),
+    parentUsedExport: (parent.reservations.find((r) => r.unit === "export")?.consumed ?? 0) + Number(parent.overrun_export ?? 0),
   };
   const out = await getOrchestrator().start({
     userId: user.id,
@@ -150,7 +193,9 @@ export async function projectOperations(userId: string, ref: string): Promise<Op
 }
 
 const lastRefresh = new Map<string, number>();
-const ACTIVE = ["submitting", "running", "stopping", "completed", "failed", "canceled", "reconciling"];
+const ACTIVE = ["reserved", "submitting", "running", "stopping", "completed", "failed", "canceled", "reconciling"];
+/** A video the studio was too busy to take is retried this many times, then not started (nothing charged). */
+const MAX_SEND_ATTEMPTS = 5;
 
 /** One of the customer's chat videos, refreshed from the provider at most every 10 seconds while it is in progress. */
 export async function chatOperation(userId: string, id: string): Promise<PublicJob | null> {
@@ -160,8 +205,16 @@ export async function chatOperation(userId: string, id: string): Promise<PublicJ
   if (ACTIVE.includes(op.state) && now - (lastRefresh.get(id) ?? 0) > 10_000) {
     lastRefresh.set(id, now);
     if (lastRefresh.size > 5000) lastRefresh.clear();
-    const refreshed = (await getOrchestrator().refresh(id).catch(() => null)) as Op | null;
-    if (refreshed) op = refreshed;
+    const orchestrator = getOrchestrator();
+    let next: Op | null = null;
+    if (op.state === "reserved") {
+      // The studio was busy: send it again once its retry time has come (not only at the daily sweep).
+      if ((op.attempts ?? 0) >= MAX_SEND_ATTEMPTS) next = (await orchestrator.stop(id, "The studio stayed busy", "system:chat", "operator").catch(() => null)) as Op | null;
+      else if (op.next_attempt_at && Date.parse(op.next_attempt_at) <= now) next = (await orchestrator.submit(id).catch(() => null)) as Op | null;
+    } else {
+      next = (await orchestrator.refresh(id).catch(() => null)) as Op | null;
+    }
+    if (next) op = next;
   }
   const all = op.project_ref ? await projectOperations(userId, op.project_ref) : [op];
   return publicOperation(op as Op, Math.max(1, all.findIndex((o) => o.id === op!.id) + 1));

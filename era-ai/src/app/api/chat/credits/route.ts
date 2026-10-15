@@ -1,20 +1,24 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
-import { chatCredits } from "@/lib/billing/chat";
+import { billingWallet, chatCredits, studioWallet } from "@/lib/billing/chat";
 import { jsonError } from "@/lib/http";
 
 /**
  * What the chat may spend right now, so it can stop and say "out of credits"
  * (or unlock once credits are added). The server still refuses on its own.
- *   engine "billing": plan credits; `minimum` is what a new video sets aside before it is sent.
+ *   engine "billing": plan credits and export time; `minimum` is what a new video sets aside before it is sent.
  *   engine "studio":  the older studio credits; each video has a fixed price.
+ * `?engine=` asks for the wallet of the chat that is open; a balance that can't be read is a 503, never 0.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
-  const billing = await chatCredits(account.id);
-  const body = billing
-    ? { engine: "billing", available: billing.available, unlimited: false, minimum: billing.minimum }
-    : { engine: "studio", available: account.balance, unlimited: account.unlimited, minimum: null };
-  return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
+  const want = new URL(req.url).searchParams.get("engine");
+  if (want !== "studio") {
+    const billing = await chatCredits(account.id);
+    if (billing === "unavailable") return jsonError(503, "Your credits can't be read right now.", { code: "unavailable" });
+    if (billing) return NextResponse.json(billingWallet(billing), { headers: { "Cache-Control": "private, no-store" } });
+    if (want === "billing") return jsonError(503, "Plan credits aren't in use right now.", { code: "engine_off" });
+  }
+  return NextResponse.json(studioWallet(account), { headers: { "Cache-Control": "private, no-store" } });
 }

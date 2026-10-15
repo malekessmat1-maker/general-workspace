@@ -27,7 +27,7 @@
 
 | | Status |
 |---|---|
-| Implemented and tested with mocks | Yes. 79 billing tests via `scripts/billing-test-db.sh` (62 of them against a real PostgreSQL 16 with the migration applied, using the capped job simulator, a scripted fake Motionvid and webhooks signed by the simulated payment provider); the 17 database-free ones also run in `npm test`. |
+| Implemented and tested with mocks | Yes. 89 billing tests via `scripts/billing-test-db.sh` (69 of them against a real PostgreSQL 16 with the migration applied, using the capped job simulator, a scripted fake Motionvid and webhooks signed by the simulated payment provider); the 20 database-free ones also run in `npm test`. |
 | Verified against a live payment provider | **No.** No provider is selected. Phase 1 of the live validation plan needs your choice and approval. |
 | Verified against live Motionvid | **No.** Capped risk is built and tested against a scripted fake only; it stays off until you set it and run Phase 3 of the live validation plan yourself. |
 | Deployed | The spending gate (live since 2026-10-15), packs off sale, auto-refill off, plans UI (shows "on the way"), admin tools (show "ledger not installed" until the migration is applied), and the provider-neutral payment layer with no provider selected (Lemon Squeezy removed). |

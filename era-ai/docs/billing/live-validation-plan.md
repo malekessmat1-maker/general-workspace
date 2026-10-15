@@ -52,7 +52,7 @@ Era can enable a Motionvid path only if Motionvid documents an enforceable cap o
 
 **Prerequisites:** the ledger migration is applied, and you've chosen the daily limit.
 
-**Approval needed for:** setting `MOTIONVID_CAPPED_RISK=on` with a small `MOTIONVID_DAILY_CREDIT_LIMIT` (for example 30), adding about 40 credits to one test account of yours with **Adjust allowance…**, and lifting the emergency stop.
+**Approval needed for:** setting `MOTIONVID_CAPPED_RISK=on` with a small `MOTIONVID_DAILY_CREDIT_LIMIT` (for example 30), adding about 40 credits and a few minutes of export (unit `export`, in quarter-minutes, e.g. 20) to one test account of yours with **Adjust allowance…**, and lifting the emergency stop.
 
 **Limits:** one account, at most 3 single-scene graphics (Motionvid's flat estimate is 5 credits each), within one hour. Stop at the first surprise.
 

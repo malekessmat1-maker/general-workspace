@@ -43,6 +43,10 @@ export type Operation = {
   stop_code: "customer" | "operator" | "funding_reversed" | "out_of_credits" | "daily_limit" | null;
   margin_percent: number | null;
   provider_estimate: Record<string, unknown> | null;
+  overrun_generation?: number;
+  overrun_export?: number;
+  attempts?: number;
+  next_attempt_at?: string | null;
   result: { key: string; size: number } | null;
   partial_result: { key: string; size: number } | null;
   reservations: { unit: string; amount: number; consumed: number; released: number; status: string }[];
@@ -69,7 +73,16 @@ export type Refusal =
   | { ok: false; code: "daily_limit"; limit: number; committed: number }
   | { ok: false; code: "project_not_found" | "parent_not_found" };
 
-export type StartOutcome = { ok: true; operation: Operation; duplicate: boolean } | Refusal;
+/** What happened when a capped-risk job's estimate arrived (null when it was set aside in full). */
+export type TrueUp = {
+  ok: boolean;
+  code?: "out_of_credits" | "daily_limit" | "no_estimate" | "stopping" | "invalid_state";
+  unit?: "generation" | "export";
+  generation?: { available: number; required: number };
+  export?: { available: number; required: number };
+} | null;
+
+export type StartOutcome = { ok: true; operation: Operation; duplicate: boolean; trueUp?: TrueUp } | Refusal;
 
 export type OrchestratorDeps = {
   rpc: Rpc;
@@ -79,6 +92,8 @@ export type OrchestratorDeps = {
   saveArtifact?: (key: string, artifact: ProviderArtifact) => Promise<number | null>;
   notify?: (subject: string, body: string) => Promise<void>;
   now?: () => Date;
+  /** Waits between retries (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 const ACTOR = "system:orchestrator";
@@ -100,7 +115,12 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     const o = await rpc<Json | null>("server_billing_operation", { p_operation_id: id });
     return o ? toOperation(o) : null;
   };
-  const outcome = (id: string, kind: "accepted" | "rejected" | "retry_later" | "uncertain", extra: { jobId?: string; retryAt?: Date; detail?: string; actor?: string } = {}) =>
+  const sleep = (ms: number) => (deps.sleep ? deps.sleep(ms) : new Promise<void>((r) => setTimeout(r, ms)));
+  const outcome = (
+    id: string,
+    kind: "accepted" | "rejected" | "retry_later" | "uncertain",
+    extra: { jobId?: string; retryAt?: Date; detail?: string; actor?: string; trueUp?: Json } = {},
+  ) =>
     rpc<Json>("server_billing_submission_outcome", {
       p_operation_id: id,
       p_outcome: kind,
@@ -108,7 +128,26 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       p_retry_at: extra.retryAt ?? null,
       p_detail: extra.detail ?? null,
       p_actor: extra.actor ?? ACTOR,
+      ...(extra.trueUp ?? {}),
     });
+
+  /** Cancels at the provider, retrying a few times (honouring Retry-After). Never throws. */
+  async function cancelAtProvider(op: Pick<Operation, "id" | "provider">, providerJobId: string): Promise<boolean> {
+    const adapter = deps.providers[op.provider];
+    if (!adapter?.cancel) return false;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await adapter.cancel(providerJobId);
+        return true;
+      } catch (err) {
+        if (err instanceof ProviderRejected && !err.retryable) break;
+        const after = err instanceof ProviderRejected ? (err.retryAfterSeconds ?? 1) : 1;
+        if (attempt < 2) await sleep(Math.min(5, Math.max(1, after)) * 1000 * (attempt + 1));
+      }
+    }
+    await notify("Couldn't cancel a job at the provider", `Operation ${op.id} (${op.provider}, job ${providerJobId}) should be stopped, but the cancel request failed. It is retried on every refresh; check it in /admin → Billing.`);
+    return false;
+  }
 
   /**
    * The enforceable maximum for a request (for estimate_margin: the floor set aside
@@ -137,57 +176,60 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   }
 
   /**
-   * estimate_margin: the provider replied with its own estimate. Set aside the
-   * estimate plus the margin, or stop the job at once (it is still queued, and
-   * queued jobs cancel instantly) when the customer can't cover it or the daily
-   * limit would be passed. With no estimate, nothing can be set aside: it is stopped too.
+   * estimate_margin: what to record with the binding. The set-aside is raised to the
+   * estimate plus the margin in the same database transaction that binds the job, or
+   * the job is stopped (the customer can't cover it, the daily limit would be passed,
+   * a stop was requested, or there is no usable estimate) and cancelled here at once,
+   * while it is still queued.
    */
-  async function trueUp(op: Operation, accepted: { providerJobId: string; estimate?: { generation: number; export: number } | null; providerBalance?: number | null }) {
-    const adapter = deps.providers[op.provider];
+  function trueUpArgs(op: Operation, accepted: { estimate?: { generation: number; export: number } | null; providerBalance?: number | null }): Json | undefined {
+    if (op.cost_control !== "estimate_margin") return undefined;
     const decision = deps.spending(op.provider, op.kind);
-    const margin = op.margin_percent ?? (decision.ok && decision.control.kind === "estimate_margin" ? decision.control.marginPercent : null);
-    const dailyLimit = decision.ok && decision.control.kind === "estimate_margin" ? decision.control.dailyLimit : null;
+    const control = decision.ok && decision.control.kind === "estimate_margin" ? decision.control : null;
+    const margin = op.margin_percent ?? control?.marginPercent ?? null;
     const est = accepted.estimate;
-    const cancelAtProvider = () => adapter?.cancel?.(accepted.providerJobId).catch(() => undefined);
-    if (!est || !isWholeUnits(est.generation) || !isWholeUnits(est.export) || margin === null || dailyLimit === null) {
-      await rpc("server_billing_request_stop", { p_operation_id: op.id, p_reason: "The provider gave no estimate, so nothing could be set aside", p_actor: ACTOR, p_code: "operator" });
-      await cancelAtProvider();
-      await notify("Capped-risk job stopped: no estimate", `Operation ${op.id} (${op.provider}) was accepted without a usable estimate${dailyLimit === null ? " (capped-risk mode is now off)" : ""}, so it was cancelled at once.`);
-      return;
-    }
-    const r = await rpc<Json>("server_billing_true_up", {
-      p_operation_id: op.id,
-      p_max_generation: withMargin(est.generation, margin),
-      p_max_export: withMargin(est.export, margin),
-      p_estimate: { generation: est.generation, export: est.export, margin_percent: margin },
+    const usable = est && isWholeUnits(est.generation) && isWholeUnits(est.export) && margin !== null && control;
+    return {
+      p_max_generation: usable ? withMargin(est.generation, margin) : null,
+      p_max_export: usable ? withMargin(est.export, margin) : null,
+      p_estimate: usable ? { generation: est.generation, export: est.export, margin_percent: margin } : null,
       p_balance_before: accepted.providerBalance ?? null,
-      p_daily_limit: dailyLimit,
-      p_actor: ACTOR,
-    });
-    if (!r.ok && r.cancel) await cancelAtProvider();
-    if (!r.ok && r.code === "daily_limit") {
-      await notify("Daily spending limit reached", `${op.provider}: ${String(r.committed)} of ${String(r.limit)} credits are committed today. New jobs are refused until tomorrow (UTC) or until you raise the limit.`);
-    }
+      p_daily_limit: usable ? control.dailyLimit : null,
+    };
   }
 
-  async function submit(id: string): Promise<Operation | null> {
+  async function afterTrueUp(op: Operation, providerJobId: string, tu: Json | null): Promise<TrueUp> {
+    if (!tu || tu.ok) return null;
+    if (tu.cancel) await cancelAtProvider(op, providerJobId);
+    if (tu.code === "daily_limit") {
+      await notify("Daily spending limit reached", `${op.provider}: ${String(tu.committed)} of ${String(tu.limit)} credits are committed today. New jobs are refused until tomorrow (UTC) or until you raise the limit.`);
+    }
+    if (tu.code === "no_estimate") {
+      await notify("Capped-risk job stopped: no estimate", `Operation ${op.id} (${op.provider}) was accepted without a usable estimate (or capped-risk mode is now off), so it was cancelled at once.`);
+    }
+    return {
+      ok: false,
+      code: tu.code as NonNullable<TrueUp>["code"],
+      unit: tu.unit as "generation" | "export" | undefined,
+      generation: tu.generation as { available: number; required: number } | undefined,
+      export: tu.export as { available: number; required: number } | undefined,
+    };
+  }
+
+  async function submitDetailed(id: string): Promise<{ op: Operation | null; trueUp: TrueUp }> {
     const claim = await rpc<Json>("server_billing_begin_submit", { p_operation_id: id, p_actor: ACTOR });
-    if (!claim.ok) return get(id);
+    if (!claim.ok) return { op: await get(id), trueUp: null };
     const op = toOperation(claim.operation as Json);
     const adapter = deps.providers[op.provider];
     const decision = deps.spending(op.provider, op.kind);
     if (!adapter || !decision.ok) {
       // Nothing was sent: release it.
       await outcome(id, "rejected", { detail: "spending path disabled before sending" });
-      return get(id);
+      return { op: await get(id), trueUp: null };
     }
+    let accepted: Awaited<ReturnType<typeof adapter.submit>>;
     try {
-      const accepted = await adapter.submit(op.kind, op.request, { generation: op.max_generation, export: op.max_export }, op.id);
-      await outcome(id, "accepted", { jobId: accepted.providerJobId });
-      if (op.cost_control === "estimate_margin") {
-        const bound = await get(id);
-        if (bound) await trueUp(bound, accepted);
-      }
+      accepted = await adapter.submit(op.kind, op.request, { generation: op.max_generation, export: op.max_export }, op.id);
     } catch (err) {
       if (err instanceof ProviderRejected) {
         if (err.retryable) {
@@ -202,9 +244,38 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         await outcome(id, "uncertain", { detail: (err as Error).message?.slice(0, 300) ?? "unknown error" });
         await notify("Billable job outcome unknown", `Operation ${id} may or may not have reached ${op.provider}. Its reservation is kept. Reconcile it in /admin → Billing.`);
       }
+      return { op: await get(id), trueUp: null };
     }
-    return get(id);
+
+    // The provider has the job from here on: it is never treated as "uncertain". Record it
+    // (with the capped-risk true-up, atomically), retrying a database hiccup.
+    const args = trueUpArgs(op, accepted);
+    let bound: Json | null = null;
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3 && !bound; attempt++) {
+      try {
+        bound = await outcome(id, "accepted", { jobId: accepted.providerJobId, trueUp: args });
+      } catch (err) {
+        lastError = err;
+        if (attempt < 2) await sleep(400 * (attempt + 1));
+      }
+    }
+    if (!bound) {
+      // Couldn't record it: don't let it run unrecorded. Cancel it (it is still queued) and tell a person.
+      await cancelAtProvider(op, accepted.providerJobId);
+      await outcome(id, "uncertain", { detail: `accepted as ${accepted.providerJobId} but not recorded; cancel sent` }).catch(() => undefined);
+      await notify(
+        "Billable job accepted but not recorded",
+        `Operation ${id}: ${op.provider} accepted it as job ${accepted.providerJobId}, but Era couldn't record that (${(lastError as Error)?.message?.slice(0, 200) ?? "unknown error"}). A cancel was sent. Reconcile it in /admin → Billing.`,
+      );
+      return { op: await get(id), trueUp: null };
+    }
+    if (!bound.ok) return { op: await get(id), trueUp: null };
+    const trueUp = await afterTrueUp(op, accepted.providerJobId, (bound.true_up as Json | null) ?? null);
+    return { op: await get(id), trueUp };
   }
+
+  const submit = async (id: string) => (await submitDetailed(id)).op;
 
   async function deliver(op: Operation, artifact: ProviderArtifact | null | undefined, suffix: "" | "-partial") {
     if (!artifact || !deps.saveArtifact) return null;
@@ -219,14 +290,21 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     if (!op || !op.provider_job_id || !["running", "stopping", "completed", "failed", "canceled", "reconciling"].includes(op.state)) return op;
     const adapter = deps.providers[op.provider];
     if (!adapter) return op;
+    const jobId = op.provider_job_id;
+    // Safety net: a capped-risk job bound without its estimate recorded (shouldn't happen) is stopped.
+    if (op.cost_control === "estimate_margin" && !op.provider_estimate && op.state === "running") {
+      await rpc("server_billing_request_stop", { p_operation_id: op.id, p_reason: "Bound without a recorded estimate", p_actor: ACTOR, p_code: "operator" });
+      await notify("Capped-risk job stopped: no recorded estimate", `Operation ${op.id} (${op.provider}) was running without a recorded estimate, so it was stopped.`);
+      op = (await get(id)) ?? op;
+    }
     let status;
     try {
-      status = await adapter.status(op.provider_job_id, op.request);
+      status = await adapter.status(jobId, op.request);
     } catch {
       return op; // reading status is always safe to repeat later
     }
     if (op.state === "stopping" && adapter.cancel && !["completed", "failed", "canceled"].includes(status.state)) {
-      await adapter.cancel(op.provider_job_id).catch(() => undefined);
+      await adapter.cancel(jobId).catch(() => undefined);
     }
     for (const u of status.usage) {
       if (!isWholeUnits(u.quantity)) {
@@ -253,7 +331,12 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     }
     if (["completed", "failed", "canceled"].includes(status.state) && ["running", "stopping"].includes(op.state)) {
       const result = status.state === "completed" ? await deliver(op, status.result, "") : null;
-      if (status.state === "completed" && status.result && deps.saveArtifact && !result) return op; // copy failed: try again next time
+      if (status.state === "completed" && status.result && deps.saveArtifact && !result) {
+        // Copy failed: kept running and retried; a person is told after a few failures.
+        const f = await rpc<Json>("server_billing_delivery_failed", { p_operation_id: op.id, p_detail: "The finished video couldn't be copied into storage" }).catch(() => null);
+        if (f?.flagged) await notify("A finished video can't be delivered", `Operation ${op.id} (${op.provider}) finished, but its file couldn't be copied into storage after ${String(f.attempts)} tries. Check storage in /admin → Billing.`);
+        return op;
+      }
       const partial = status.state !== "completed" ? await deliver(op, status.partial, "-partial") : null;
       await rpc("server_billing_set_terminal", {
         p_operation_id: op.id,
@@ -315,7 +398,8 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       }
       const op = toOperation(r.operation as Json);
       if (r.duplicate) return { ok: true, operation: op, duplicate: true };
-      return { ok: true, operation: (await submit(op.id)) ?? op, duplicate: false };
+      const sent = await submitDetailed(op.id);
+      return { ok: true, operation: sent.op ?? op, duplicate: false, trueUp: sent.trueUp };
     },
 
     /** Stops a job. Running jobs show "stopping" until the provider confirms; their reservation is kept meanwhile. */
@@ -323,8 +407,9 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       const op = await get(id);
       if (!op) return null;
       const r = await rpc<Json>("server_billing_request_stop", { p_operation_id: id, p_reason: reason, p_actor: actor, p_code: code });
-      const adapter = deps.providers[op.provider];
-      if (r.cancel && op.provider_job_id && adapter?.cancel) await adapter.cancel(op.provider_job_id).catch(() => undefined);
+      // Re-read: it may have been bound to a provider job meanwhile.
+      const after = await get(id);
+      if (r.cancel && after?.provider_job_id) await cancelAtProvider(after, after.provider_job_id);
       return get(id);
     },
 
@@ -336,7 +421,8 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       if (!adapter?.findBySubmissionKey) return op;
       const found = await adapter.findBySubmissionKey(op.id).catch(() => null);
       if (found) {
-        await outcome(id, "accepted", { jobId: found.providerJobId, detail: "found in the provider's records" });
+        const bound = await outcome(id, "accepted", { jobId: found.providerJobId, detail: "found in the provider's records", trueUp: trueUpArgs(op, {}) });
+        await afterTrueUp(op, found.providerJobId, (bound.true_up as Json | null) ?? null);
         return refresh(id);
       }
       return op;
