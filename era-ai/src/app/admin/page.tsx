@@ -50,7 +50,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.
       </p>
       <section aria-labelledby="video-provider" className="frame mt-8 bg-surface p-5">
-        <h2 id="video-provider" className="font-medium">Instant generation · {health.mode === "off" ? "off" : health.mode}{health.ready ? " · live" : ""}{health.webhooks ? " · webhooks on" : ""}</h2>
+        <h2 id="video-provider" className="font-medium">Instant generation · {health.mode === "off" ? "off" : health.mode}{health.acceptingNewJobs ? " · live" : health.ready ? " · following existing jobs only (new jobs blocked)" : ""}{health.webhooks ? " · webhooks on" : ""}</h2>
         {health.problems.length > 0 && (
           <ul className="mt-2 list-disc pl-5 text-sm text-ink-2">
             {health.problems.map((p) => <li key={p}>{p}</li>)}

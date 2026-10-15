@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { spendingDecision, spendingGuardFor } from "@/lib/billing/capabilities";
 import { notifyOps } from "@/lib/notify";
 import { openResult, saveResult } from "@/lib/storage/results";
 import { serverTokenConfigured } from "@/lib/supabase/server";
@@ -43,8 +44,12 @@ function fileLinkSecret(): string {
   return token ? createHmac("sha256", token).update("era-file-links-v1").digest("hex") : "";
 }
 
-/** Why the integration is or isn't live — for /admin only. */
-export function providerHealth(): { mode: ProviderMode; ready: boolean; webhooks: boolean; problems: string[] } {
+/**
+ * Why the integration is or isn't live — for /admin only. `ready` means jobs that
+ * were already sent can be followed; `acceptingNewJobs` means new billable jobs may
+ * be started, which also needs an enforceable maximum cost (lib/billing/capabilities.ts).
+ */
+export function providerHealth(): { mode: ProviderMode; ready: boolean; acceptingNewJobs: boolean; webhooks: boolean; problems: string[] } {
   const mode = providerMode();
   const problems: string[] = [];
   if (mode === "off") problems.push("VIDEO_PROVIDER is off — prompts go to the manual production queue.");
@@ -56,11 +61,15 @@ export function providerHealth(): { mode: ProviderMode; ready: boolean; webhooks
   if (mode === "motionvid" && !webhooks) problems.push("MOTIONVID_WEBHOOK_SECRET is not set — updates rely on polling only.");
   if (mode === "motionvid" && !process.env.CRON_SECRET) problems.push("CRON_SECRET is not set — the background check can't run.");
   const blocking = problems.filter((p) => !/polling only|background check/.test(p));
-  return { mode, ready: mode !== "off" && blocking.length === 0, webhooks, problems };
+  const ready = mode !== "off" && blocking.length === 0;
+  const gate = mode === "off" ? null : spendingDecision(mode, "generate");
+  if (gate && !gate.ok) problems.push(`New jobs are blocked: there is no enforceable maximum cost. ${gate.reason}`);
+  return { mode, ready, acceptingNewJobs: ready && Boolean(gate?.ok), webhooks, problems };
 }
 
+/** Instant generation is offered only when new jobs may actually be started; otherwise prompts go to the manual queue. */
 export function videoProviderEnabled(): boolean {
-  return providerHealth().ready;
+  return providerHealth().acceptingNewJobs;
 }
 
 let cached: { key: string; service: VideoService } | null = null;
@@ -89,6 +98,7 @@ export function getVideoService(): VideoService | null {
   const service = createVideoService({
     store: supabaseJobStore,
     provider,
+    spending: spendingGuardFor(provider.name),
     webhookUrl: health.webhooks ? `${base}/api/webhooks/video` : null,
     notify: (subject, body) => notifyOps(subject, body, "video"),
     files: {

@@ -43,7 +43,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
   if (service) jobs = await Promise.all(jobs.map((j) => service.touch(j).catch(() => j)));
   const versions = jobs.map(publicJob);
   const owner = project.user_id === account.id;
-  const revisable = Boolean(service) && owner && jobs.length > 0 && motionvidCapabilities.revise(jobs[0].options);
+  const revisable = Boolean(service?.accepting("revise")) && owner && jobs.length > 0 && motionvidCapabilities.revise(jobs[0].options);
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">

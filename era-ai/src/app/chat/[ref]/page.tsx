@@ -35,7 +35,7 @@ export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]"
       initialVersions={jobs.map(publicJob)}
       initialTitle={(project.title as string).replace(/^(Motion graphics|Single graphic) · /, "")}
       history={await chatHistory(account.id)}
-      revisable={Boolean(service) && motionvidCapabilities.revise(jobs[0].options)}
+      revisable={Boolean(service?.accepting("revise")) && motionvidCapabilities.revise(jobs[0].options)}
       revisionCredits={REVISION_CREDITS}
       enabled={Boolean(service)}
     />

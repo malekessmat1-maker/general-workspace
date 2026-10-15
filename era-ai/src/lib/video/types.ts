@@ -46,7 +46,8 @@ export type FailureCode =
   | "generation_failed" // the provider reported a failed build
   | "canceled"
   | "delivery_failed" // finished but we could not copy the file
-  | "timed_out"; // no result within the allowed time
+  | "timed_out" // no result within the allowed time
+  | "paused"; // never sent: Era isn't starting this kind of job right now (credits returned)
 
 /** Options a customer can choose. Only settings the provider documents are mapped. */
 export type JobOptions = {

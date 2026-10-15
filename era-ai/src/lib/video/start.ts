@@ -68,6 +68,7 @@ export function brandFor(d: Pick<StartInput, "lookId" | "style">): JobOptions["b
 export async function startVideo(user: { id: string; email?: string | null }, d: StartInput): Promise<StartResult> {
   const service = getVideoService();
   if (!service) return { ok: false, status: 503, code: "provider_off", message: "Instant generation isn't switched on yet." };
+  if (!service.accepting("generate")) return { ok: false, status: 503, code: "spending_path_disabled", message: "Instant generation is paused. Nothing was charged." };
   const allowed = durationsFor(d.output);
   const duration = d.durationSeconds ?? allowed[0];
   if (!allowed.includes(duration)) return { ok: false, status: 400, code: "invalid_duration", message: `Choose a supported length: ${allowed.join(", ")} seconds.` };
@@ -111,6 +112,7 @@ export const reviseSchema = z.object({
 export async function reviseVideo(userId: string, parentJobId: string, d: z.infer<typeof reviseSchema>, title: string): Promise<StartResult> {
   const service = getVideoService();
   if (!service) return { ok: false, status: 503, code: "provider_off", message: "Edits aren't switched on yet." };
+  if (!service.accepting("revise")) return { ok: false, status: 503, code: "spending_path_disabled", message: "Edits are paused. Nothing was charged." };
   const refs = await checkReferences(userId, d.references);
   if (!refs.ok) return { ok: false, status: refs.status, code: "invalid_reference", message: refs.message };
   const outcome = await service.revise({ userId, parentJobId, prompt: d.prompt, references: refs.refs, credits: REVISION_CREDITS, clientRequestId: d.clientRequestId, title });

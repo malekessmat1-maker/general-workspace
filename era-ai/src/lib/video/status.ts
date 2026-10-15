@@ -34,6 +34,7 @@ const FAILURE_TEXT: Record<FailureCode, string> = {
   canceled: "This video was canceled.",
   delivery_failed: "The video finished but we couldn't prepare the file.",
   timed_out: "This video took too long to finish.",
+  paused: "Instant generation is paused, so this video wasn't started. Your credits were returned.",
 };
 
 export const failureText = (code: FailureCode | null) => (code ? FAILURE_TEXT[code] : FAILURE_TEXT.generation_failed);

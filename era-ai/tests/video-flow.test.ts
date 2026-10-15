@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spendingDecision, type SpendingGuard } from "../src/lib/billing/capabilities.ts";
 import { createMemoryStore } from "../src/lib/video/memory-store.ts";
 import { createMockProvider } from "../src/lib/video/mock-provider.ts";
 import { ProviderRejected, ProviderUncertain, type ProviderSnapshot, type VideoProvider } from "../src/lib/video/provider.ts";
@@ -16,7 +17,10 @@ import type { JobOptions, ReferenceImage, ServerJob } from "../src/lib/video/typ
 const USER = "user-1";
 const options: JobOptions = { output: "motion", aspect: "9:16", durationSeconds: 30, visuals: "graphics", narration: true, music: true };
 
-function harness(opts: { balance?: number } = {}) {
+/** The legacy flow tests run with sending allowed; the gate tests below close it. */
+const allowAll: SpendingGuard = () => ({ ok: true, control: { kind: "provider_cap", source: "test" } });
+
+function harness(opts: { balance?: number; spending?: SpendingGuard } = {}) {
   let clock = Date.parse("2026-10-11T12:00:00Z");
   const now = () => new Date(clock);
   const advance = (s: number) => (clock += s * 1000);
@@ -50,9 +54,11 @@ function harness(opts: { balance?: number } = {}) {
   const downloads: string[] = [];
   let downloadReply: () => Response = () => new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), { headers: { "content-type": "video/mp4", "content-length": "8" } });
   const notes: string[] = [];
+  let guard = opts.spending ?? allowAll;
   const service = createVideoService({
     store: mem.store,
     provider,
+    spending: (op) => guard(op),
     webhookUrl: "https://era.test/api/webhooks/video",
     now,
     notify: async (s) => void notes.push(s),
@@ -72,6 +78,7 @@ function harness(opts: { balance?: number } = {}) {
   return {
     mem, service, sent, snapshots, snap, saved, downloads, notes, advance, createReplies,
     setDownload: (f: () => Response) => (downloadReply = f),
+    setSpending: (g: SpendingGuard) => (guard = g),
   };
 }
 
@@ -315,4 +322,78 @@ test("mock provider walks through every stage without any network", async () => 
   const f = await p.create({ prompt: "x [mock-fail]", options, images: [], webhookUrl: null });
   t += 30_000;
   assert.equal((await p.get(f.providerJobId)).state, "failed");
+});
+
+// ── Spending gate: Motionvid has no enforceable maximum cost ────────────────
+
+const motionvidGate: SpendingGuard = (op) => spendingDecision("motionvid", op);
+
+test("gate: Motionvid generate, edit and render are refused before anything is sent", () => {
+  for (const op of ["generate", "revise", "render"] as const) {
+    const d = spendingDecision("motionvid", op);
+    assert.equal(d.ok, false, op);
+    assert.equal(d.ok ? null : d.code, "spending_path_disabled");
+  }
+  assert.equal(spendingDecision("some-new-provider", "generate").ok, false);
+  assert.equal(spendingDecision("mock", "generate").ok, true);
+});
+
+test("gate closed: new videos and edits are refused with nothing sent, created or charged", async () => {
+  const h = harness();
+  const first = await request(h);
+  assert.ok(first.ok);
+  h.snapshots.set("vj_1", [h.snap("completed", { downloadUrl: "https://provider.example/a.mp4" })]);
+  await h.service.refresh(first.job.id);
+  h.setSpending(motionvidGate);
+  const sentBefore = h.sent.length;
+  const balanceBefore = h.mem.balance(USER);
+
+  const out = await request(h);
+  assert.deepEqual(out.ok ? null : [out.status, out.code], [503, "spending_path_disabled"]);
+  const edit = await h.service.revise({ userId: USER, parentJobId: first.job.id, prompt: "make it blue", references: [], credits: 10, clientRequestId: "edit-req-1", title: "t" });
+  assert.deepEqual(edit.ok ? null : [edit.status, edit.code], [503, "spending_path_disabled"]);
+  assert.equal(h.service.accepting("generate"), false);
+  assert.equal(h.service.accepting("revise"), false);
+  assert.equal(h.sent.length, sentBefore);
+  assert.equal(h.mem.balance(USER), balanceBefore);
+  assert.equal((await h.mem.store.forProject("ERA-TEST01")).length, 1);
+});
+
+test("gate closed: a job that was waiting is never sent; it fails as paused and is refunded once", async () => {
+  const h = harness();
+  h.createReplies.push(() => {
+    throw new ProviderRejected("too_many_in_flight", 409, true, 60);
+  });
+  const out = await request(h);
+  assert.ok(out.ok);
+  assert.equal(out.job.status, "waiting");
+  assert.equal(h.mem.balance(USER), 410);
+  h.setSpending(motionvidGate);
+  h.advance(3600);
+  await h.service.sweep();
+  await h.service.sweep();
+  const job = (await h.mem.store.get(out.job.id))!;
+  assert.deepEqual([job.status, job.failure], ["failed", "paused"]);
+  assert.equal(publicJob(job).detail.includes("Your credits were returned"), true);
+  assert.equal(h.sent.length, 1); // only the first, refused attempt
+  assert.equal(h.mem.balance(USER), 500);
+});
+
+test("gate closed: jobs already sent are still followed, delivered and never resubmitted", async () => {
+  const h = harness();
+  h.createReplies.push(() => {
+    throw new ProviderUncertain("timeout");
+  });
+  const unsure = await request(h, { ref: "ERA-UNSURE" });
+  const running = await request(h, { ref: "ERA-RUNNING" });
+  assert.ok(unsure.ok && running.ok);
+  h.setSpending(motionvidGate);
+  // An admin can't resubmit while the gate is closed.
+  await h.service.admin(unsure.job.id, "resubmit");
+  assert.equal((await h.mem.store.get(unsure.job.id))!.status, "needs_attention");
+  assert.equal(h.sent.length, 2);
+  // The running job still finishes and is delivered.
+  h.snapshots.set(running.job.providerJobId!, [h.snap("completed", { downloadUrl: "https://provider.example/b.mp4" })]);
+  const done = await h.service.refresh(running.job.id);
+  assert.equal(done?.status, "completed");
 });

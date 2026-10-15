@@ -1,5 +1,6 @@
+import type { SpendingGuard } from "../billing/capabilities.ts";
 import { ProviderRejected, ProviderUncertain, type ProviderImage, type ProviderSnapshot, type VideoProvider } from "./provider.ts";
-import type { FailureCode, JobStatus, JobStore, NewJob, ReferenceImage, ServerJob } from "./types.ts";
+import type { FailureCode, JobKind, JobStatus, JobStore, NewJob, ReferenceImage, ServerJob } from "./types.ts";
 
 /**
  * Orchestrates a job's life: submit once, follow progress (webhook first,
@@ -11,7 +12,9 @@ import type { FailureCode, JobStatus, JobStore, NewJob, ReferenceImage, ServerJo
  *    never send it twice;
  *  - it is re-sent automatically only when the provider clearly refused it
  *    without accepting (busy / rate limited);
- *  - any doubt about whether it was received → `needs_attention`, never re-sent.
+ *  - any doubt about whether it was received → `needs_attention`, never re-sent;
+ *  - nothing billable is sent unless the spending guard allows that operation
+ *    (see lib/billing/capabilities.ts). Following jobs already sent is always allowed.
  */
 
 export type FileAccess = {
@@ -24,6 +27,8 @@ export type FileAccess = {
 export type ServiceDeps = {
   store: JobStore;
   provider: VideoProvider;
+  /** Decides whether a billable request may be sent at all. Required: there is no default. */
+  spending: SpendingGuard;
   files: FileAccess;
   /** Fetches the provider's finished file (server-side). */
   download: (url: string) => Promise<Response>;
@@ -67,6 +72,18 @@ export function createVideoService(deps: ServiceDeps) {
     }
   };
 
+  const operationFor = (kind: JobKind) => (kind === "revise" ? "revise" : "generate");
+  const refusal = (kind: JobKind) => {
+    const decision = deps.spending(operationFor(kind));
+    return decision.ok ? null : decision;
+  };
+  const pausedOutcome = (): RequestOutcome => ({
+    ok: false,
+    status: 503,
+    code: "spending_path_disabled",
+    message: "Instant generation is paused. Nothing was charged.",
+  });
+
   const images = (refs: ReferenceImage[]): ProviderImage[] => refs.map((r) => ({ url: deps.files.linkFor(r), ...(r.note ? { context: r.note } : {}) }));
 
   async function fail(job: ServerJob, from: readonly JobStatus[], code: FailureCode, status: "failed" | "canceled" = "failed") {
@@ -85,6 +102,8 @@ export function createVideoService(deps: ServiceDeps) {
   async function submit(id: string): Promise<ServerJob | null> {
     const current = await store.get(id);
     if (!current || current.status !== "waiting") return current;
+    // A waiting job was never accepted by the provider, so refusing it here costs nothing.
+    if (refusal(current.kind)) return fail(current, ["waiting"], "paused");
     const job = await store.transition(id, ["waiting"], { status: "submitting", attempts: current.attempts + 1, nextCheckAt: null });
     if (!job) return store.get(id); // another worker claimed it
 
@@ -219,8 +238,14 @@ export function createVideoService(deps: ServiceDeps) {
     refresh,
     touch,
 
+    /** Whether a new first version (generate) or further edit (revise) may be started right now. */
+    accepting(kind: JobKind): boolean {
+      return !refusal(kind);
+    },
+
     /** Creates a first version and sends it. */
     async request(input: Omit<NewJob, "kind" | "parentJobId">): Promise<RequestOutcome> {
+      if (refusal("generate")) return pausedOutcome();
       if (input.references.length > provider.capabilities.maxReferenceImages) {
         return { ok: false, status: 400, code: "too_many_references", message: `Attach up to ${provider.capabilities.maxReferenceImages} reference images.` };
       }
@@ -229,6 +254,7 @@ export function createVideoService(deps: ServiceDeps) {
 
     /** Creates the next version of a finished video from an instruction. */
     async revise(input: { userId: string; parentJobId: string; prompt: string; references: ReferenceImage[]; credits: number; clientRequestId: string; title: string }): Promise<RequestOutcome> {
+      if (refusal("revise")) return pausedOutcome();
       const parent = await store.get(input.parentJobId);
       if (!parent || parent.userId !== input.userId) return { ok: false, status: 404, code: "not_found", message: "We couldn't find that video." };
       if (!provider.capabilities.revise(parent.options)) return { ok: false, status: 400, code: "revise_unsupported", message: "This kind of video can't be edited further. Start a new one instead." };
@@ -295,6 +321,7 @@ export function createVideoService(deps: ServiceDeps) {
         // Only for a job that never got a provider id, after a person has
         // confirmed in the provider dashboard that it was not received.
         if (job.status !== "needs_attention" || job.providerJobId) return job;
+        if (refusal(job.kind)) return job;
         const reset = await store.transition(id, ["needs_attention"], { status: "waiting", attempts: 0, nextCheckAt: now().toISOString() });
         return reset ? submit(id) : store.get(id);
       }
