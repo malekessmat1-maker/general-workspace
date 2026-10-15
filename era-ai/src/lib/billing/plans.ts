@@ -1,5 +1,5 @@
 import { plans as catalogue, type PlanConfig, type PlanId } from "../../content/plans.ts";
-import { minutesToQuarters } from "./units.ts";
+import { UNLIMITED_EXPORTS } from "./units.ts";
 
 /**
  * Which plans can be sold, from trusted server-side configuration only: the
@@ -9,7 +9,7 @@ import { minutesToQuarters } from "./units.ts";
  * reference is whatever id the selected provider gives the recurring price.
  */
 
-/** What the ledger stores for a plan (export amounts in quarter-minutes). */
+/** What the ledger stores for a plan (exports as a count; unlimited = UNLIMITED_EXPORTS). */
 export type PlanTerms = { id: PlanId; generation: number; export: number; generation_rollover: number; export_rollover: number };
 
 export type ResolvedPlan = PlanConfig & {
@@ -36,11 +36,11 @@ export function resolvePlans(env: Record<string, string | undefined>, list: read
     if (!positiveCents(p.priceCents)) missing.push("price");
     if (p.interval !== "month" && p.interval !== "year") missing.push("billing interval");
     if (!wholeCount(p.generationCredits, 1)) missing.push("generation credits per period");
-    const exportQ = p.exportMinutes === null ? null : minutesToQuarters(p.exportMinutes);
-    if (exportQ === null) missing.push("export minutes per period (multiples of 0.25)");
+    const exportCount = p.exports === "unlimited" ? UNLIMITED_EXPORTS : wholeCount(p.exports, 1) ? p.exports : null;
+    if (exportCount === null) missing.push("exports per period");
     if (!wholeCount(p.generationRolloverLimit, 0)) missing.push("generation rollover limit");
-    const exportRolloverQ = p.exportRolloverMinutes === null ? null : minutesToQuarters(p.exportRolloverMinutes);
-    if (exportRolloverQ === null) missing.push("export rollover limit (minutes, multiples of 0.25)");
+    const exportRollover = wholeCount(p.exportRollover, 0) ? p.exportRollover : null;
+    if (exportRollover === null) missing.push("export rollover limit");
     const priceRef = PRICE_REF.test(prices[i]) ? prices[i] : null;
     if (!priceRef) missing.push(`price reference at the payment provider (${priceEnvName(p.id)})`);
     else if (prices.filter((v) => v === priceRef).length > 1) missing.push("its own price reference (another plan uses the same one)");
@@ -51,7 +51,7 @@ export function resolvePlans(env: Record<string, string | undefined>, list: read
       ready,
       missing,
       terms: ready
-        ? { id: p.id, generation: p.generationCredits!, export: exportQ!, generation_rollover: p.generationRolloverLimit!, export_rollover: exportRolloverQ! }
+        ? { id: p.id, generation: p.generationCredits!, export: exportCount!, generation_rollover: p.generationRolloverLimit!, export_rollover: exportRollover! }
         : null,
     };
   });

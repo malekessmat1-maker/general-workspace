@@ -33,10 +33,10 @@ export const billingPlans = (): ResolvedPlan[] => resolvePlans(process.env);
 export const paymentSelection = (): ProviderSelection => selectPaymentProvider(process.env);
 
 /** What the browser may know about a plan (no provider price ids). */
-export type PublicPlan = Pick<ResolvedPlan, "id" | "name" | "priceCents" | "interval" | "generationCredits" | "exportMinutes" | "generationRolloverLimit" | "exportRolloverMinutes" | "ready">;
+export type PublicPlan = Pick<ResolvedPlan, "id" | "name" | "priceCents" | "interval" | "generationCredits" | "exports" | "generationRolloverLimit" | "exportRollover" | "blurb" | "recommended" | "ready">;
 export const publicPlan = (p: ResolvedPlan): PublicPlan => ({
   id: p.id, name: p.name, priceCents: p.priceCents, interval: p.interval, generationCredits: p.generationCredits,
-  exportMinutes: p.exportMinutes, generationRolloverLimit: p.generationRolloverLimit, exportRolloverMinutes: p.exportRolloverMinutes, ready: p.ready,
+  exports: p.exports, generationRolloverLimit: p.generationRolloverLimit, exportRollover: p.exportRollover, blurb: p.blurb, recommended: p.recommended, ready: p.ready,
 });
 
 /** Test-mode payments grant nothing unless this is explicitly switched on (for an approved test). */
@@ -194,11 +194,10 @@ export async function chatEngine(): Promise<{ provider: string; minimum: { motio
   if (!(await billingReady())) return null;
   const decision = billingSpending(name, "generate");
   const margin = decision.ok && decision.control.kind === "estimate_margin" ? decision.control.marginPercent : 0;
-  // The least a new video needs available: what is set aside before it is sent (export: the
-  // shortest video's quarter-minute plus the margin).
+  // The least a new video needs available: what is set aside before it is sent (and one export).
   const minimum =
     name === "motionvid"
-      ? { motion: withMargin(MOTIONVID_MIN_CREDITS_MULTI_SCENE, margin), graphic: withMargin(MOTIONVID_FLAT_ESTIMATE_GRAPHIC, margin), export: withMargin(1, margin) }
+      ? { motion: withMargin(MOTIONVID_MIN_CREDITS_MULTI_SCENE, margin), graphic: withMargin(MOTIONVID_FLAT_ESTIMATE_GRAPHIC, margin), export: 1 }
       : { motion: 1, graphic: 1, export: 1 };
   return { provider: name, minimum };
 }

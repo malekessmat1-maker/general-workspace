@@ -1,20 +1,22 @@
 import { Check, Zap } from "lucide-react";
-import { apiAccess, formatUsd, priority } from "@/content/pricing";
+import { apiAccess, creditPacks, formatUsd, priority } from "@/content/pricing";
 import { billingPlans, paymentSelection, publicPlan, type PublicPlan } from "@/lib/billing/server";
 import { CheckoutButton } from "./CheckoutButton";
 import { PlanButton } from "./PlanButton";
 
 /** How plans work — the approved rules the billing system enforces. */
 export const PLAN_RULES = [
-  "Each plan includes generation credits and a separate export allowance, added every time a billing period is paid.",
-  "Unused generation credits roll over to the next period, up to your plan’s limit.",
+  "Each plan includes generation credits and a number of exports (one per finished video or edit), added every time a month is paid.",
+  "Unused credits and exports don’t roll over: each paid month starts fresh.",
   "Before a video starts, its estimated cost plus a safety margin is set aside. You’re charged what it actually costs, never more than that, and the rest is released.",
   "Upgrading adds only the difference in credits, once the upgrade is paid.",
   "When you run out of credits, the chat stops and tells you. Nothing more is made or charged until you add credits.",
 ] as const;
 
 const per = (p: PublicPlan) => (p.interval === "year" ? "/year" : "/month");
-const minutes = (m: number) => (m === 1 ? "1 export minute" : `${m} export minutes`);
+const exportsLine = (e: PublicPlan["exports"]) => (e === "unlimited" ? "Unlimited exports" : `${e!.toLocaleString("en-US")} exports`);
+/** What each tier includes beyond credits and exports (from the tier descriptions). */
+const tierExtras = (id: string) => (creditPacks.find((c) => c.id === id)?.features ?? []).filter((f) => !/export minutes|video exports/i.test(f));
 
 function Tick() {
   return (
@@ -54,21 +56,21 @@ export function PlanPricing({ headingId, heading, lead }: { headingId: string; h
         <ul className="relative mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {plans.map((p) => (
             <li key={p.id} className="flex flex-col rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
-              <h3 className="text-xl font-medium">{p.name}</h3>
+              <h3 className="flex items-center gap-2 text-xl font-medium">
+                {p.name}
+                {p.recommended && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">Most popular</span>}
+              </h3>
+              <p className="mt-1 text-sm text-white/60">{p.blurb}</p>
               <p className="mt-2 font-display text-[2.6rem] font-semibold leading-none tracking-[-0.04em]">
                 {formatUsd(p.priceCents!)}
                 <span className="ml-1 text-lg font-normal tracking-normal text-white/55">{per(p)}</span>
               </p>
               <ul className="mt-6 grid gap-3 text-sm text-white/85">
-                <li className="flex items-start gap-3"><Tick /><span className="pt-0.5"><strong className="font-semibold text-white">{p.generationCredits!.toLocaleString("en-US")}</strong> generation credits every period</span></li>
-                <li className="flex items-start gap-3"><Tick /><span className="pt-0.5"><strong className="font-semibold text-white">{minutes(p.exportMinutes!)}</strong> every period</span></li>
-                <li className="flex items-start gap-3">
-                  <Tick />
-                  <span className="pt-0.5">
-                    {p.generationRolloverLimit! > 0 ? `Up to ${p.generationRolloverLimit!.toLocaleString("en-US")} unused credits roll over` : "Unused credits don’t roll over"}
-                    {p.exportRolloverMinutes! > 0 ? `, and up to ${minutes(p.exportRolloverMinutes!)}` : ""}
-                  </span>
-                </li>
+                <li className="flex items-start gap-3"><Tick /><span className="pt-0.5"><strong className="font-semibold text-white">{p.generationCredits!.toLocaleString("en-US")}</strong> generation credits a month</span></li>
+                <li className="flex items-start gap-3"><Tick /><span className="pt-0.5"><strong className="font-semibold text-white">{exportsLine(p.exports)}</strong> a month</span></li>
+                {tierExtras(p.id).map((f) => (
+                  <li key={f} className="flex items-start gap-3"><Tick /><span className="pt-0.5">{f}</span></li>
+                ))}
               </ul>
               <div className="mt-auto pt-8">
                 <PlanButton plan={p.id} label={`Choose ${p.name}`} buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!" />

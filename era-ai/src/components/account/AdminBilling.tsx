@@ -83,7 +83,7 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
         {overview.shortfalls.map((s) => (
           <li key={s.id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
             <span className="md:col-span-4 truncate">{s.email}</span>
-            <span className="md:col-span-4 font-mono text-xs">{s.amount} {s.unit === "export" ? "export quarter-min" : "credits"} · {s.cause} · {when(s.created_at)}</span>
+            <span className="md:col-span-4 font-mono text-xs">{s.amount} {s.unit === "export" ? "exports" : "credits"} · {s.cause} · {when(s.created_at)}</span>
             <span className="md:col-span-4"><button type="button" disabled={busy} className={btn} onClick={() => withReason("Mark this shortfall resolved (e.g. paid by invoice, written off, deducted)", { action: "resolve_shortfall", id: s.id })}>Resolve…</button></span>
           </li>
         ))}
@@ -117,7 +117,7 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
                 className={btn}
                 onClick={() => {
                   const g = prompt("Final generation credits used (from the provider's records):");
-                  const e = g === null ? null : prompt("Final export quarter-minutes used (0 if none):", "0");
+                  const e = g === null ? null : prompt("Exports used (1 for a finished video, 0 if none):", "0");
                   if (g === null || e === null || !/^\d+$/.test(g.trim()) || !/^\d+$/.test(e.trim())) return;
                   withReason("Settle with these figures", { action: "settle_manual", operationId: o.id, generation: Number(g), export: Number(e) });
                 }}
@@ -210,7 +210,7 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
           onClick={() => {
             const userId = prompt("Customer account id (uuid):");
             const unit = userId ? prompt("Unit: generation or export", "generation") : null;
-            const amount = unit ? prompt("Amount (negative to remove; export in quarter-minutes):") : null;
+            const amount = unit ? prompt("Amount (negative to remove; export = number of exports):") : null;
             if (!userId || !unit || !amount || !/^-?\d+$/.test(amount.trim()) || !["generation", "export"].includes(unit.trim())) return;
             withReason("Adjust allowance", { action: "adjust", userId: userId.trim(), unit: unit.trim(), amount: Number(amount) });
           }}

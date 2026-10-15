@@ -7,10 +7,10 @@ import { AlertTriangle, Download, Loader2, PauseCircle, X } from "lucide-react";
 import { PlanButton } from "@/components/pricing/PlanButton";
 import { Button } from "@/components/ui/Button";
 import { formatUsd } from "@/content/pricing";
-import { formatMinutes } from "@/lib/billing/units";
+import { formatExports, isUnlimitedExports } from "@/lib/billing/units";
 import { cn } from "@/lib/cn";
 
-export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; generationCredits: number | null; exportMinutes: number | null; ready: boolean };
+export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; generationCredits: number | null; exports: number | "unlimited" | null; ready: boolean };
 type Balance = { remaining: number; reserved: number; available: number; shortfall: number };
 export type PanelSummary = {
   generation: Balance;
@@ -39,8 +39,8 @@ export type PanelDraft = {
   quote: { ok: true; generation: number; export: number } | { ok: false; code: string };
 };
 
-/** "1 export minute", "2.5 export minutes" (from quarter-minutes). */
-const exportMinutes = (q: number) => `${formatMinutes(q)} export minute${q === 4 ? "" : "s"}`;
+/** "1 export", "30 exports" (one per finished video). */
+const exportCount = (n: number) => formatExports(n).toLowerCase();
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—");
 
@@ -218,9 +218,9 @@ export function PlanPanel({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Available credits" value={g.available.toLocaleString("en-US")} sub={g.reserved ? `${g.reserved.toLocaleString("en-US")} set aside for running work` : "None set aside"} />
-        <Stat label="Export minutes" value={formatMinutes(e.available)} sub={e.reserved ? `${formatMinutes(e.reserved)} set aside` : "Available now"} />
+        <Stat label="Exports" value={isUnlimitedExports(e.available) ? "Unlimited" : e.available.toLocaleString("en-US")} sub={e.reserved ? `${e.reserved.toLocaleString("en-US")} set aside` : "Available now"} />
         {g.shortfall || e.shortfall ? (
-          <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub={e.shortfall ? `and ${exportMinutes(e.shortfall)}` : "Our team will contact you"} tone="danger" />
+          <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub={e.shortfall ? `and ${exportCount(e.shortfall)}` : "Our team will contact you"} tone="danger" />
         ) : (
           <Stat
             label="Plan"
@@ -301,7 +301,7 @@ export function PlanPanel({
                   <p className="text-muted">{REASON[d.reason] ?? "Couldn’t start"}.</p>
                   <p className="mt-1">
                     {d.quote.ok
-                      ? `Resume sets aside up to ${d.quote.generation.toLocaleString("en-US")} credits${d.quote.export ? ` and ${exportMinutes(d.quote.export)}` : ""}. You’re charged only what it uses.`
+                      ? `Resume sets aside up to ${d.quote.generation.toLocaleString("en-US")} credits${d.quote.export ? ` and ${exportCount(d.quote.export)}` : ""}. You’re charged only what it uses.`
                       : BLOCKED[d.quote.code] ?? "This can’t start right now. Nothing was charged."}
                   </p>
                 </div>
@@ -396,7 +396,7 @@ function PlanChoices({ plans, mode }: { plans: PanelPlan[]; mode: "subscribe" | 
             <span className="text-sm font-normal text-muted">{p.interval === "year" ? "/year" : "/month"}</span>
           </p>
           <p className="font-mono text-xs text-muted">
-            {p.generationCredits!.toLocaleString("en-US")} credits · {p.exportMinutes} export min
+            {p.generationCredits!.toLocaleString("en-US")} credits · {p.exports === "unlimited" ? "unlimited exports" : `${p.exports} exports`}
           </p>
           <PlanButton plan={p.id} mode={mode} label={mode === "upgrade" ? `Upgrade to ${p.name}` : `Choose ${p.name}`} variant="primary" className="mt-4" />
         </div>
@@ -435,8 +435,8 @@ export function PlanPrompt({
         </div>
         <p className="mt-3 text-ink-2">
           This needs up to {need.generation.required.toLocaleString("en-US")} credits
-          {need.export.required ? ` and ${exportMinutes(need.export.required)}` : ""}; you have {need.generation.available.toLocaleString("en-US")} credits
-          {need.export.required ? ` and ${exportMinutes(need.export.available)}` : ""} available. Your request is saved — nothing was charged.
+          {need.export.required ? ` and ${exportCount(need.export.required)}` : ""}; you have {need.generation.available.toLocaleString("en-US")} credits
+          {need.export.required ? ` and ${exportCount(need.export.available)}` : ""} available. Your request is saved — nothing was charged.
         </p>
         <p className="mt-2 text-sm text-muted">After paying, come back and press Resume. Nothing starts on its own.</p>
         {pastDue && (

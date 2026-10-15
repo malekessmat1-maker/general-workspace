@@ -11,7 +11,7 @@ import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = {
   title: "Pricing — plans",
-  description: "Era AI plans include generation credits and a separate export allowance every billing period. Credit packs are no longer sold. Add Priority processing for $4.99, once.",
+  description: "Era AI monthly plans include generation credits and exports. Credit packs are no longer sold. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -39,7 +39,7 @@ export default function PricingPage() {
             <h1 className="t-h1 mt-5">Plans, not packs.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            A plan gives you generation credits and export minutes every billing period. Every video sets aside its maximum cost before it starts, and you’re
+            A plan gives you generation credits and exports every month. Every video sets aside its maximum cost before it starts, and you’re
             charged only what it uses.
           </p>
         </header>

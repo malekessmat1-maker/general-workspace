@@ -31,8 +31,7 @@ function projectRef(): string {
   return "ERA-" + Array.from(randomBytes(6), (b) => alphabet[b % alphabet.length]).join("");
 }
 
-/** Export allowance is counted in quarter-minutes. */
-const minutes = (quarters: number) => `${Math.max(quarters, 0) / 4} min`;
+const exportsText = (n: number) => `${Math.max(n, 0)} export${n === 1 ? "" : "s"}`;
 
 const outOfCredits = (unit: "generation" | "export", need: number, have: number, job?: PublicJob): ChatResult => ({
   ok: false,
@@ -40,7 +39,7 @@ const outOfCredits = (unit: "generation" | "export", need: number, have: number,
   code: "out_of_credits",
   message:
     unit === "export"
-      ? `You're out of export time. This video needs ${minutes(need)} of export set aside and you have ${minutes(have)}.`
+      ? `You're out of exports. This video needs ${exportsText(need)} and you have ${exportsText(have)} left.`
       : `You're out of credits. This video needs ${need} credit${need === 1 ? "" : "s"} set aside and you have ${Math.max(have, 0)}.`,
   unit,
   need,
@@ -174,7 +173,6 @@ export async function editChatVideo(user: { id: string }, parentId: string, d: {
     parentProviderJobId: parent.provider_job_id,
     // What the video being edited really cost, including anything above its set-aside.
     parentUsedGeneration: (parent.reservations.find((r) => r.unit === "generation")?.consumed ?? 0) + Number(parent.overrun_generation ?? 0),
-    parentUsedExport: (parent.reservations.find((r) => r.unit === "export")?.consumed ?? 0) + Number(parent.overrun_export ?? 0),
   };
   const out = await getOrchestrator().start({
     userId: user.id,

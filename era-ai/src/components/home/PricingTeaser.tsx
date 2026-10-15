@@ -11,7 +11,7 @@ export function PricingTeaser() {
               Plans, <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">not packs.</span>
             </>
           }
-          lead="Generation credits and export minutes every billing period, with the full cost of each video set aside before it starts — so you’re only ever charged what it uses."
+          lead="Generation credits and exports every month, with the full cost of each video set aside before it starts — so you’re only ever charged what it uses."
         />
       </div>
     </section>

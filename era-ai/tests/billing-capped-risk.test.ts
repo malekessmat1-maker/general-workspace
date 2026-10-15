@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { billingSpendingDecision, cappedRiskConfig, spendingDecision, withMargin } from "../src/lib/billing/capabilities.ts";
 import { publicOperation } from "../src/lib/billing/chat-public.ts";
-import { createMotionvidBillable, exportQuartersFor } from "../src/lib/billing/motionvid-billable.ts";
+import { createMotionvidBillable } from "../src/lib/billing/motionvid-billable.ts";
 import { createOrchestrator } from "../src/lib/billing/orchestrator.ts";
 import type { Rpc } from "../src/lib/billing/rpc.ts";
 
@@ -47,35 +47,31 @@ test("only the billing engine can use capped risk; the old fixed-price path neve
 test("Motionvid adapter: floors before sending, the estimate from its reply, the real cost and length when it completes", async () => {
   const mv = fakeMotionvid();
   const p = createMotionvidBillable({ apiKey: "test", marginPercent: 50, imageUrl: (r) => `https://era.test/${r.key}`, baseUrl: "https://mv.test", fetch: mv.fetch });
-  // 7 to start a multi-scene job, +50%; a 15-second video's quarter-minute of export, +50%.
-  assert.deepEqual(p.maxCost("generate", REQ()), { generation: 11, export: 2 });
-  assert.deepEqual(p.maxCost("generate", REQ({ output: "graphic", durationSeconds: 5 })), { generation: 8, export: 2 }); // flat 5, +50%
+  // 7 to start a multi-scene job, +50%; and the one export the finished video will use (exact, no margin).
+  assert.deepEqual(p.maxCost("generate", REQ()), { generation: 11, export: 1 });
+  assert.deepEqual(p.maxCost("generate", REQ({ output: "graphic", durationSeconds: 5 })), { generation: 8, export: 1 }); // flat 5, +50%
   assert.equal(p.maxCost("render", REQ()), null);
   mv.next({ estimate: 14, exportMinutes: 0.5, cost: 12, seconds: [10, 5] });
-  const sent = await p.submit("generate", REQ(), { generation: 11, export: 2 }, "k1");
-  assert.deepEqual([sent.estimate, sent.providerBalance], [{ generation: 14, export: 2 }, 1000]);
+  const sent = await p.submit("generate", REQ(), { generation: 11, export: 1 }, "k1");
+  assert.deepEqual([sent.estimate, sent.providerBalance], [{ generation: 14, export: 1 }, 1000]);
   assert.equal((await p.status(sent.providerJobId, REQ())).state, "running");
   const done = await p.status(sent.providerJobId, REQ());
   assert.deepEqual(done.usage.map((u) => [u.unit, u.quantity, u.final]), [["generation", 12, true], ["export", 1, true]]);
   assert.equal(done.providerBalance, 988);
-  assert.deepEqual([exportQuartersFor(15, "1080p"), exportQuartersFor(16, "1080p"), exportQuartersFor(60, "4K"), exportQuartersFor(0, "1080p")], [1, 2, 8, 0]);
   await p.cancel!(sent.providerJobId); // already completed: Motionvid answers 409 not_cancelable, which is fine
 });
 
-test("export from scene lengths is summed in whole milliseconds (no float overshoot into a second quarter-minute)", async () => {
+test("one export per finished video, however long; the video's length is summed in whole milliseconds", async () => {
   const mv = fakeMotionvid();
   const p = createMotionvidBillable({ apiKey: "test", marginPercent: 50, imageUrl: (r) => `https://era.test/${r.key}`, baseUrl: "https://mv.test", fetch: mv.fetch });
-  mv.next({ estimate: 10, cost: 8, seconds: [2.3, 12.3, 0.4] }); // 15.000000000000002 if added as floats
-  const sent = await p.submit("generate", REQ(), { generation: 11, export: 2 }, "k2");
+  mv.next({ estimate: 10, cost: 8, seconds: [2.3, 12.3, 0.4, 40] });
+  const sent = await p.submit("generate", REQ(), { generation: 11, export: 1 }, "k2");
   await p.status(sent.providerJobId, REQ());
   const done = await p.status(sent.providerJobId, REQ());
   assert.deepEqual(done.usage.find((u) => u.unit === "export")?.quantity, 1);
-});
-
-test("an edit's export set-aside follows what the edited video really used", () => {
-  const p = createMotionvidBillable({ apiKey: "test", marginPercent: 50, imageUrl: (r) => `https://era.test/${r.key}` });
-  // Picked 15 s, but the script made a 40 s video (3 quarter-minutes): the edit sets aside 3 + 50%.
-  assert.deepEqual(p.maxCost("revise", { ...REQ(), parentProviderJobId: "vj_1", parentUsedGeneration: 12, parentUsedExport: 3 }), { generation: 11, export: 5 });
+  assert.equal(done.result?.seconds, 55); // 15.000000000000002 + 40 if added as floats
+  // An edit is one export too.
+  assert.deepEqual(p.maxCost("revise", { ...REQ(), parentProviderJobId: "vj_1", parentUsedGeneration: 12 }), { generation: 11, export: 1 });
 });
 
 test("the capped simulator accepts the chat's request shape (options.durationSeconds)", async () => {
@@ -197,11 +193,11 @@ function harness(env: Record<string, string> = ENV, opts: { rpc?: Rpc; saveArtif
   });
   return { orch, mv, notes };
 }
-async function customer(credits: number, exportQuarters = 20) {
+async function customer(credits: number, exports = 20) {
   const user = randomUUID();
   await pool.query("insert into public.profiles (id, email) values ($1, $2)", [user, `${user}@test.local`]);
   if (credits) await rpc("server_billing_admin_adjust", { p_user_id: user, p_unit: "generation", p_amount: credits, p_actor: "test", p_reason: "test allowance" });
-  if (exportQuarters) await rpc("server_billing_admin_adjust", { p_user_id: user, p_unit: "export", p_amount: exportQuarters, p_actor: "test", p_reason: "test allowance" });
+  if (exports) await rpc("server_billing_admin_adjust", { p_user_id: user, p_unit: "export", p_amount: exports, p_actor: "test", p_reason: "test allowance" });
   return user;
 }
 const bal = (user: string) => rpc<{ generation: { remaining: number; reserved: number; available: number; shortfall: number }; export: { remaining: number }; frozen: boolean }>("server_billing_summary", { p_user_id: user });
@@ -230,7 +226,7 @@ test("the estimate plus 50% is set aside when Motionvid replies; the real cost i
   const op = await runToEnd(h, id);
   assert.equal(op.state, "settled");
   const after = await bal(user);
-  assert.deepEqual([after.generation.remaining, after.generation.reserved, after.export.remaining], [88, 0, 19]); // charged 12 credits and 1 quarter-minute
+  assert.deepEqual([after.generation.remaining, after.generation.reserved, after.export.remaining], [88, 0, 19]); // charged 12 credits and 1 export
   const check = (await pool.query("select kind, expected, observed, difference from billing.provider_checks where operation_id = $1", [id])).rows;
   assert.deepEqual(check, [{ kind: "job", expected: "12", observed: "12", difference: "0" }]);
   await invariants();
@@ -257,10 +253,10 @@ test("out of credits for the estimate: the queued job is cancelled at once, noth
   const b = await bal(user);
   assert.deepEqual([b.generation.remaining, b.generation.reserved, b.generation.available], [20, 0, 20]);
   // The chat is told which unit was short, with the customer's real figures (their floor added back).
-  assert.deepEqual(out.ok && out.trueUp, { ok: false, code: "out_of_credits", unit: "generation", generation: { available: 20, required: 45 }, export: { available: 20, required: 3 } });
+  assert.deepEqual(out.ok && out.trueUp, { ok: false, code: "out_of_credits", unit: "generation", generation: { available: 20, required: 45 }, export: { available: 20, required: 1 } });
   const shown = publicOperation(op as never, 1);
   assert.equal(shown.label, "Stopped: out of credits");
-  assert.deepEqual(shown.need, { generation: 45, export: 3 }); // so the chat's lock doesn't lift on the floor alone
+  assert.deepEqual(shown.need, { generation: 45, export: 1 }); // so the chat's lock doesn't lift on the floor alone
   // Only the floors were ever set aside, and Motionvid reports nothing for a cancelled job.
   assert.deepEqual((await incidents(id)).map((i) => i.kind), ["unreported_provider_usage", "unreported_provider_usage"]);
   await invariants();
@@ -457,11 +453,11 @@ test("the daily total keeps what Motionvid may have spent: a failed job's whole 
   await invariants();
 });
 
-test("no export time left: refused before anything is sent, and the refusal names export", { skip }, async () => {
+test("no exports left: refused before anything is sent, and the refusal names export", { skip }, async () => {
   const h = harness();
   const user = await customer(100, 0);
   const out = await start(h, user);
-  assert.deepEqual(!out.ok && out.code === "insufficient_allowance" && out.export, { available: 0, required: 2 });
+  assert.deepEqual(!out.ok && out.code === "insufficient_allowance" && out.export, { available: 0, required: 1 });
   assert.equal(h.mv.calls.length, 0);
 });
 

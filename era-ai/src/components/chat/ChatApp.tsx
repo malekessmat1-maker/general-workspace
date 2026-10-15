@@ -21,7 +21,7 @@ type Turn =
 export type ChatSummary = { ref: string; title: string; createdAt: string };
 
 /**
- * What the chat may spend. "billing": plan credits and export time (quarter-minutes); `minimum`
+ * What the chat may spend. "billing": plan credits and exports (one per finished video); `minimum`
  * is what a new video sets aside before it is sent. "studio": the older studio credits with a
  * fixed price per video. `available: null` means the balance couldn't be read: never a lock.
  */
@@ -62,7 +62,7 @@ function shortOf(c: ChatCredits, need: Need): Unit | null {
   return null;
 }
 
-/** A refusal from the server: `need`/`have` are in `unit` (export: quarter-minutes); studio sends `required`/`balance`. */
+/** A refusal from the server: `need`/`have` are in `unit` (credits or exports); studio sends `required`/`balance`. */
 type RefusalBody = { code?: string; unit?: string; need?: number; have?: number; required?: number; balance?: number };
 
 const POLL_MS = 5000;
@@ -615,17 +615,17 @@ function OutOfCreditsPanel({ state, wallet, onCheck }: { state: OutOfCredits; wa
   const current = haveOf(wallet);
   const have = exportShort ? Math.min(state.have.export, current.export) : Math.min(state.have.generation, wallet.available === null ? state.have.generation : current.generation);
   const need = exportShort ? state.need.export : state.need.generation;
-  const amount = (n: number) => (exportShort ? `${n / 4} min of export` : `${n} credit${n === 1 ? "" : "s"}`);
+  const amount = (n: number) => (exportShort ? `${n} export${n === 1 ? "" : "s"}` : `${n} credit${n === 1 ? "" : "s"}`);
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
-        <Wallet className="size-4 text-accent-ink" aria-hidden /> {exportShort ? "You’re out of export time" : "You’re out of credits"}
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> {exportShort ? "You’re out of exports" : "You’re out of credits"}
       </p>
       <p className="mt-1 text-ink-2">
         {state.why === "stopped"
-          ? `This video needs more ${exportShort ? "export time" : "credits"} than you have, so we stopped it and this chat is paused.`
+          ? `This video needs more ${exportShort ? "exports" : "credits"} than you have, so we stopped it and this chat is paused.`
           : need > 0
-            ? `The next video needs ${amount(need)} and you have ${exportShort ? `${have / 4} min` : have}, so this chat is paused.`
+            ? `The next video needs ${amount(need)} and you have ${have}, so this chat is paused.`
             : `You have ${amount(have)} left, so this chat is paused.`}{" "}
         {state.prompt ? "Your message is saved and will be back in the box once you’ve added credits." : "Nothing more will be made or charged until you add credits."}
       </p>

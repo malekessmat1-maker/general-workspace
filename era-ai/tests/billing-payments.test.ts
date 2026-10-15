@@ -26,7 +26,7 @@ import {
   type EventDeps,
   type SubscriptionContext,
 } from "../src/lib/billing/subscription-events.ts";
-import { formatMinutes, minutesToQuarters } from "../src/lib/billing/units.ts";
+import { formatExports, isUnlimitedExports, UNLIMITED_EXPORTS } from "../src/lib/billing/units.ts";
 
 /**
  * Plans, the provider-independent payment layer and the grants it produces.
@@ -37,11 +37,11 @@ import { formatMinutes, minutesToQuarters } from "../src/lib/billing/units.ts";
 
 // Example values for tests ONLY — not proposals for real prices or allowances.
 const TEST_PLANS: PlanConfig[] = [
-  { id: "take", name: "Take", priceCents: 1000, interval: "month", generationCredits: 100, exportMinutes: 10, generationRolloverLimit: 30, exportRolloverMinutes: 0 },
-  { id: "scene", name: "Scene", priceCents: 2500, interval: "month", generationCredits: 250, exportMinutes: 25, generationRolloverLimit: 60, exportRolloverMinutes: 5 },
-  { id: "sequence", name: "Sequence", priceCents: 9000, interval: "year", generationCredits: 1200, exportMinutes: 120, generationRolloverLimit: 0, exportRolloverMinutes: 0 },
-  { id: "feature", name: "Feature", priceCents: null, interval: "month", generationCredits: 500, exportMinutes: 50, generationRolloverLimit: 0, exportRolloverMinutes: 0 },
-  { id: "studio", name: "Studio", priceCents: 5000, interval: "month", generationCredits: 400, exportMinutes: 12.3, generationRolloverLimit: 0, exportRolloverMinutes: 0 },
+  { id: "take", name: "Take", priceCents: 1000, interval: "month", generationCredits: 100, exports: 40, generationRolloverLimit: 30, exportRollover: 0, blurb: "t" },
+  { id: "scene", name: "Scene", priceCents: 2500, interval: "month", generationCredits: 250, exports: 100, generationRolloverLimit: 60, exportRollover: 20, blurb: "s" },
+  { id: "sequence", name: "Sequence", priceCents: 9000, interval: "year", generationCredits: 1200, exports: "unlimited", generationRolloverLimit: 0, exportRollover: 0, blurb: "q" },
+  { id: "feature", name: "Feature", priceCents: null, interval: "month", generationCredits: 500, exports: 50, generationRolloverLimit: 0, exportRollover: 0, blurb: "f" },
+  { id: "studio", name: "Studio", priceCents: 5000, interval: "month", generationCredits: 400, exports: 0, generationRolloverLimit: 0, exportRollover: 0, blurb: "u" },
 ];
 const ENV = { BILLING_PRICE_TAKE: "price_take", BILLING_PRICE_SCENE: "price_scene", BILLING_PRICE_SEQUENCE: "price_sequence", BILLING_PRICE_FEATURE: "price_feature", BILLING_PRICE_STUDIO: "price_studio" };
 const PLANS = resolvePlans(ENV, TEST_PLANS);
@@ -53,32 +53,35 @@ const DAY = 86_400;
 
 // ── Plans and units ────────────────────────────────────────────────────────
 
-test("the shipped plan catalogue has no commercial values, so every plan is disabled", () => {
-  const resolved = resolvePlans({}, catalogue);
-  assert.equal(resolved.length, 5);
-  for (const p of resolved) {
+test("the shipped plan catalogue: the owner-approved monthly plans, sold only once each has its provider price", () => {
+  const unpriced = resolvePlans({}, catalogue);
+  assert.equal(unpriced.length, 5);
+  for (const p of unpriced) {
     assert.equal(p.ready, false, p.id);
-    assert.equal(p.terms, null);
-    assert.deepEqual(p.missing.slice(0, 6), [
-      "price",
-      "billing interval",
-      "generation credits per period",
-      "export minutes per period (multiples of 0.25)",
-      "generation rollover limit",
-      "export rollover limit (minutes, multiples of 0.25)",
-    ]);
-    assert.ok(p.missing.includes(`price reference at the payment provider (${priceEnvName(p.id)})`));
+    assert.deepEqual(p.missing, [`price reference at the payment provider (${priceEnvName(p.id)})`]);
   }
+  const priced = resolvePlans(ENV, catalogue);
+  assert.deepEqual(
+    priced.map((p) => [p.id, p.priceCents, p.interval, p.terms?.generation, p.terms?.export, p.terms?.generation_rollover, p.terms?.export_rollover]),
+    [
+      ["take", 2000, "month", 250, 30, 0, 0],
+      ["scene", 4000, "month", 600, 50, 0, 0],
+      ["sequence", 10000, "month", 1500, 100, 0, 0],
+      ["feature", 30000, "month", 5000, UNLIMITED_EXPORTS, 0, 0],
+      ["studio", 80000, "month", 16000, UNLIMITED_EXPORTS, 0, 0],
+    ],
+  );
 });
 
 test("a plan is enabled only when every value and its own provider price are configured", () => {
   const [take, scene, sequence, feature, studio] = PLANS;
   assert.equal(take.ready, true);
   assert.deepEqual(take.terms, { id: "take", generation: 100, export: 40, generation_rollover: 30, export_rollover: 0 });
+  assert.equal(sequence.terms?.export, UNLIMITED_EXPORTS);
   assert.deepEqual(scene.terms, { id: "scene", generation: 250, export: 100, generation_rollover: 60, export_rollover: 20 });
   assert.equal(sequence.ready, true);
   assert.deepEqual([feature.ready, feature.missing], [false, ["price"]]);
-  assert.deepEqual([studio.ready, studio.missing], [false, ["export minutes per period (multiples of 0.25)"]]); // 12.3 isn't whole quarters
+  assert.deepEqual([studio.ready, studio.missing], [false, ["exports per period"]]); // a plan needs at least one export
   const shared = resolvePlans({ ...ENV, BILLING_PRICE_SCENE: "price_take" }, TEST_PLANS);
   assert.equal(shared[0].ready || shared[1].ready, false); // two plans on one price: neither can be sold
   assert.equal(resolvePlans({ ...ENV, BILLING_PRICE_TAKE: "price take; drop" }, TEST_PLANS)[0].ready, false); // not a price id
@@ -90,13 +93,9 @@ test("a plan is enabled only when every value and its own provider price are con
   assert.deepEqual(upgradesFrom(PLANS, "scene"), []);
 });
 
-test("units: export minutes convert to exact quarter-minutes; anything else is rejected", () => {
-  assert.equal(minutesToQuarters(1), 4);
-  assert.equal(minutesToQuarters(0.25), 1);
-  assert.equal(minutesToQuarters(2.75), 11);
-  assert.equal(minutesToQuarters(0.1), null);
-  assert.equal(minutesToQuarters(-1), null);
-  assert.deepEqual([formatMinutes(11), formatMinutes(4), formatMinutes(2)], ["2.75", "1", "0.5"]);
+test("units: exports are a count; unlimited is stored as a large allowance and shown as unlimited", () => {
+  assert.deepEqual([formatExports(1), formatExports(30), formatExports(UNLIMITED_EXPORTS), formatExports(UNLIMITED_EXPORTS - 3)], ["1 export", "30 exports", "Unlimited exports", "Unlimited exports"]);
+  assert.equal(isUnlimitedExports(100), false);
 });
 
 // ── Provider selection and capabilities ────────────────────────────────────

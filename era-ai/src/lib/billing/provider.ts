@@ -9,7 +9,7 @@ import type { Unit } from "./units.ts";
  * as soon as the provider replies with it.
  */
 
-/** Whole units; export in quarter-minutes. */
+/** Whole units: generation credits, and exports (one per finished video). */
 export type MaxCost = { generation: number; export: number };
 
 /** Job-specific usage as the provider reports it. `mode` says whether quantities are running totals or increments. */

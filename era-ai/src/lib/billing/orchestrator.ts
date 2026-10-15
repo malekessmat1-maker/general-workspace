@@ -191,7 +191,8 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     const usable = est && isWholeUnits(est.generation) && isWholeUnits(est.export) && margin !== null && control;
     return {
       p_max_generation: usable ? withMargin(est.generation, margin) : null,
-      p_max_export: usable ? withMargin(est.export, margin) : null,
+      // Exports are an exact count (one per finished video): no margin.
+      p_max_export: usable ? est.export : null,
       p_estimate: usable ? { generation: est.generation, export: est.export, margin_percent: margin } : null,
       p_balance_before: accepted.providerBalance ?? null,
       p_daily_limit: usable ? control.dailyLimit : null,

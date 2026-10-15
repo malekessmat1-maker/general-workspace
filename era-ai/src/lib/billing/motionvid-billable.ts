@@ -19,8 +19,8 @@ import type { BillableProvider, MaxCost, ProviderJobStatus } from "./provider.ts
  *  - No usage while a job runs: usage is reported once, from `credits_cost`, when it completes.
  *  - No cost for failed or canceled jobs: nothing is reported; the ledger charges the
  *    customer nothing and the balance cross-check shows any cost.
- *  - No per-job export usage: it is worked out from the finished video's length by the
- *    documented rule (a quarter-minute per started 15 seconds; 4K counts double).
+ *  - Exports: Era counts one export per finished video (a new video or an edit). What
+ *    Motionvid bills Era's own account for exporting (export minutes) is Era's cost.
  */
 
 /** GET /v1/models: multi-scene models need at least 7 credits to start (min_credits_to_start). */
@@ -35,19 +35,14 @@ export type BillableVideoRequest = {
   /** Edits: the finished job to edit, and what it really cost (used when the edit's reply has no estimate). */
   parentProviderJobId?: string;
   parentUsedGeneration?: number;
-  /** Edits: the export the finished job really used, in quarter-minutes. */
-  parentUsedExport?: number;
 };
 
 type Fetch = typeof fetch;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
-/** Export allowance for a finished video, in quarter-minutes (documented: a quarter per 15 seconds; 4K and 60 fps count double). */
-export function exportQuartersFor(seconds: number, resolution: MotionvidResolution): number {
-  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
-  return Math.ceil(seconds / 15) * (resolution === "4K" ? 2 : 1);
-}
+/** Every finished video (a new video or an edit) is one export. */
+export const EXPORTS_PER_VIDEO = 1;
 
 function asRequest(r: Record<string, unknown>): BillableVideoRequest {
   return r as unknown as BillableVideoRequest;
@@ -85,12 +80,6 @@ export function createMotionvidBillable(config: {
     }
   }
 
-  /** Export for a request with no export estimate: an edit's parent's real use, else the requested length. */
-  const exportFallback = (operation: BillableOperation, req: BillableVideoRequest) =>
-    operation === "revise" && num(req.parentUsedExport) !== null
-      ? Math.max(num(req.parentUsedExport)!, exportQuartersFor(req.options?.durationSeconds ?? 0, resolution))
-      : exportQuartersFor(req.options?.durationSeconds ?? 0, resolution);
-
   const images = (req: BillableVideoRequest): ProviderImage[] =>
     (req.references ?? []).map((r) => ({ url: config.imageUrl(r), ...(r.note ? { context: r.note } : {}) }));
 
@@ -100,16 +89,14 @@ export function createMotionvidBillable(config: {
 
     /**
      * What is set aside before sending: the documented minimum to start plus the margin, and the
-     * export the requested length needs plus the margin (an edit: what the video it edits used).
-     * Raised once the estimate arrives.
+     * one export the finished video will use (an exact count, so no margin). Raised once the estimate arrives.
      */
     maxCost(operation: BillableOperation, request: Record<string, unknown>): MaxCost | null {
       const req = asRequest(request);
       if (operation === "render" || typeof req.prompt !== "string" || !req.options) return null;
       if (operation === "revise" && (req.options.output !== "motion" || !req.parentProviderJobId)) return null;
       const floor = operation === "generate" && req.options.output === "graphic" ? MOTIONVID_FLAT_ESTIMATE_GRAPHIC : MOTIONVID_MIN_CREDITS_MULTI_SCENE;
-      const exportFloor = Math.max(1, exportFallback(operation, req));
-      return { generation: withMargin(floor, config.marginPercent), export: withMargin(exportFloor, config.marginPercent) };
+      return { generation: withMargin(floor, config.marginPercent), export: EXPORTS_PER_VIDEO };
     },
 
     async submit(operation, request) {
@@ -128,11 +115,7 @@ export function createMotionvidBillable(config: {
       if (typeof json.id !== "string" || !json.id) throw new ProviderUncertain("reply without id");
       // Motionvid's own quote. An edit's reply may not carry one: an edit costs at most what the video it edits cost.
       const credits = num(json.estimated_credits) ?? (operation === "revise" ? num(req.parentUsedGeneration) : null);
-      const minutes = num(json.estimated_export_minutes);
-      const estimate =
-        credits === null
-          ? null
-          : { generation: Math.ceil(credits), export: minutes !== null ? Math.ceil(minutes * 4) : exportFallback(operation, req) };
+      const estimate = credits === null ? null : { generation: Math.ceil(credits), export: EXPORTS_PER_VIDEO };
       return { providerJobId: json.id, estimate, providerBalance: num(json.credits_remaining) };
     },
 
@@ -172,7 +155,7 @@ export function createMotionvidBillable(config: {
                 ? []
                 : [
                     { unit: "generation", mode: "cumulative", quantity: cost, final: true, ref: "credits_cost" },
-                    { unit: "export", mode: "cumulative", quantity: exportQuartersFor(seconds, resolution), final: true, ref: "finished_length" },
+                    { unit: "export", mode: "cumulative", quantity: EXPORTS_PER_VIDEO, final: true, ref: "finished_video" },
                   ],
             providerBalance: num(j.credits_remaining),
             result: url ? { url, contentType: "video/mp4", seconds } : null,

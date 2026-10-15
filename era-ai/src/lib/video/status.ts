@@ -30,7 +30,7 @@ export type PublicJob = {
   stopCode?: string | null;
   /** Billing-engine videos only: credits set aside and (once settled) charged. */
   cost?: { setAside: number; charged: number | null } | null;
-  /** Billing-engine videos stopped for credits: what the video needed set aside (export in quarter-minutes). */
+  /** Billing-engine videos stopped for credits: what the video needed set aside (credits and exports). */
   need?: { generation: number; export: number } | null;
 };
 
