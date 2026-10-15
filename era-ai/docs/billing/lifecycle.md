@@ -127,4 +127,4 @@ cross-check: Motionvid balance before − after = reported cost (jobs that ran a
 ## Where it stands today
 
 - The gate is live in production: Motionvid generate, edit and render are refused before sending.
-- The ledger migration is **not applied**. Plans have **no values**, and **no payment provider is selected**, so none can be sold. The emergency stop starts **on**. So the system is dormant until you approve each step (see configuration.md and live-validation-plan.md).
+- The ledger migration is **applied** (2026-10-15) and capped-risk Motionvid is **on** (daily limit 30 credits to start, margin 50%, emergency stop lifted). Until plans are sold, credits reach customers only through **Adjust allowance** in /admin → Billing (see configuration.md and live-validation-plan.md).

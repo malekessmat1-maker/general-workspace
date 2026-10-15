@@ -1,6 +1,8 @@
 -- Era AI · credit accounting and spending control (billing v2)
 --
--- NOT APPLIED to Supabase. Review it, then apply it only with the owner's approval.
+-- APPLIED to Supabase (project hwodwdsotsjhkgrwyjno) on 2026-10-15 with the owner's
+-- approval, as five migrations billing_ledger_part1..part5 (this file without its
+-- comment lines; verified identical by function/column/constraint/index fingerprints).
 -- Nothing here changes existing tables; it adds a separate, non-exposed `billing`
 -- schema. Billable submissions start BLOCKED (billing.controls) until an operator
 -- lifts the block, and no provider path is enabled in code without an enforceable

@@ -12,7 +12,7 @@
 
 ## Code
 
-- `supabase/migrations/20261015120000_billing_ledger.sql` — schema and every rule, as token-gated database functions. **Not applied.**
+- `supabase/migrations/20261015120000_billing_ledger.sql` — schema and every rule, as token-gated database functions. **Applied 2026-10-15.**
 - `src/lib/billing/capabilities.ts` — the spending gate. Motionvid has no enforceable maximum: generate and edit open only under capped risk (`MOTIONVID_CAPPED_RISK=on` plus a daily limit); render stays off.
 - `src/lib/billing/motionvid-billable.ts` — Motionvid for the billing engine (set-aside floor, estimate true-up, reported cost, cancel).
 - `src/lib/billing/chat.ts`, `chat-public.ts`, `src/app/api/chat/{videos,credits}` — the chat on plan credits, including the out-of-credits stop.

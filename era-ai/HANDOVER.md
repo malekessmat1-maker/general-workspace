@@ -323,7 +323,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 - **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set each plan's price id at the chosen provider in `BILLING_PRICE_<PLAN>` ([configuration](docs/billing/configuration.md)).
 - **No payment provider is selected** for plans. The ledger is provider-independent. A provider adapter turns signed webhooks into neutral events ([requirements](docs/billing/payment-provider-requirements.md)). The only adapter is a simulator, used in tests and refused on Vercel. Renewal credits are granted only for a confirmed renewal payment. Failed payments, refunds, disputes, cancellations and payment-method changes are handled, and customer notices are sent once.
 - **The ledger:**
-  - Migration `20261015120000_billing_ledger.sql` is **not applied**.
+  - Migration `20261015120000_billing_ledger.sql` is **applied** (2026-10-15). Capped-risk Motionvid is **on** in production: `MOTIONVID_CAPPED_RISK=on`, daily limit 30 credits (a starting value; raise `MOTIONVID_DAILY_CREDIT_LIMIT` on purpose), margin 50%, emergency stop lifted.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
   - It is tested by 89 billing tests (69 against a real PostgreSQL): `scripts/billing-test-db.sh`.
 - **Interfaces:**
