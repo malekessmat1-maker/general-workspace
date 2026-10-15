@@ -4,7 +4,6 @@ import { checkoutItem } from "@/lib/checkout";
 import { creditPacks } from "@/content/pricing";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { paymentProvider } from "@/lib/payments";
-import { createLemonSqueezyCheckout } from "@/lib/lemonsqueezy";
 import { createPayPalOrder } from "@/lib/paypal";
 import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
@@ -44,17 +43,6 @@ export async function POST(req: Request) {
       code: "payments_unconfigured",
       contact: site.contactEmail,
     });
-  }
-
-  if (provider === "lemonsqueezy") {
-    try {
-      const url = await createLemonSqueezyCheckout({ userId: user.id, email: user.email ?? null, productId: product.id, name: item.name, description, priceCents: product.priceCents, origin });
-      // The browser opens this as an overlay on our page (Lemon.js); it only navigates if that fails.
-      return NextResponse.json({ url, overlay: true });
-    } catch (err) {
-      console.error("[checkout] Lemon Squeezy checkout failed:", (err as Error).message);
-      return jsonError(502, "We couldn't start checkout. Please try again in a moment.");
-    }
   }
 
   if (provider === "paypal") {

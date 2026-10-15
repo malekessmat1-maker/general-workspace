@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { billingEventDeps, getOrchestrator } from "@/lib/billing/server";
-import { retryPendingEvents } from "@/lib/billing/payment-events";
+import { retryPendingEvents } from "@/lib/billing/subscription-events";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
 import { serverRpc } from "@/lib/supabase/server";
 
@@ -17,7 +17,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("unfreeze"), userId: id, reason }),
   z.object({ action: z.literal("release_unsent"), operationId: id, reason }),
   z.object({ action: z.literal("settle_manual"), operationId: id, generation: z.number().int().min(0), export: z.number().int().min(0), reason }),
-  z.object({ action: z.literal("chargeback"), paymentRef: z.string().regex(/^\d{1,20}$/), reason }),
+  z.object({ action: z.literal("chargeback"), provider: z.string().regex(/^[a-z0-9_-]{2,40}$/, "Use the provider name as it appears in the events list."), paymentRef: z.string().trim().min(1).max(100), reason }),
   z.object({ action: z.literal("stop"), operationId: id, reason }),
   z.object({ action: z.literal("refresh"), operationId: id }),
   z.object({ action: z.literal("reconcile"), operationId: id }),
@@ -61,8 +61,8 @@ export async function POST(req: Request) {
       case "settle_manual":
         return NextResponse.json(await serverRpc("server_billing_admin_settle_manual", { p_operation_id: b.operationId, p_generation: b.generation, p_export: b.export, p_actor: actor, p_reason: b.reason }));
       case "chargeback":
-        // Lemon Squeezy sends no dispute webhook, so chargebacks are recorded here by hand.
-        return NextResponse.json(await serverRpc("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: b.paymentRef, p_kind: "chargeback", p_refunded_cents: null, p_actor: actor, p_reason: b.reason }));
+        // Lost disputes arrive by webhook; this records one by hand if that notification was missed.
+        return NextResponse.json(await serverRpc("server_billing_reverse_payment", { p_provider: b.provider, p_payment_ref: b.paymentRef, p_kind: "chargeback", p_refunded_cents: null, p_actor: actor, p_reason: b.reason }));
       case "stop":
         return NextResponse.json({ operation: await getOrchestrator().stop(b.operationId, b.reason, actor) });
       case "refresh":

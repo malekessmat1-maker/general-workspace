@@ -52,7 +52,7 @@ export default function PricingPage() {
           lead={plans.length ? "Every plan works for every output. Cancel any time in your billing portal." : "We’re finishing our plans. Here’s how they’ll work."}
         />
         <p className="mt-6 text-sm text-muted">
-          Prices in US dollars. Payments are processed securely by {({ lemonsqueezy: "Lemon Squeezy", paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.
+          Prices in US dollars. Payments are processed securely by {({ paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.
         </p>
       </div>
       <Faq />

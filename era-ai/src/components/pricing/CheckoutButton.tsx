@@ -6,14 +6,10 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ProductId } from "@/content/pricing";
 import { cn } from "@/lib/cn";
-import { loadLemon } from "./lemon";
 
 type State = { status: "idle" | "loading" } | { status: "error"; message: string; contact?: string };
 
-/**
- * Starts checkout for one product. With Lemon Squeezy it opens as an overlay on this page (card,
- * Apple Pay, Google Pay, PayPal); with PayPal or Stripe it redirects to their checkout.
- */
+/** Starts checkout for one one-time product: redirects to the payment provider's checkout page. */
 export function CheckoutButton({
   product,
   label,
@@ -45,26 +41,8 @@ export function CheckoutButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product }),
       });
-      const data = (await res.json()) as { url?: string; overlay?: boolean; error?: string; contact?: string; code?: string };
+      const data = (await res.json()) as { url?: string; error?: string; contact?: string; code?: string };
       if (data.code === "auth_required") return toSignup();
-      if (res.ok && data.url && data.overlay) {
-        const url = data.url;
-        try {
-          const ls = await loadLemon();
-          ls.Setup({
-            eventHandler: (e) => {
-              if (e.event !== "Checkout.Success") return;
-              ls.Url.Close();
-              router.push(`/checkout/success?provider=lemonsqueezy&product=${encodeURIComponent(product)}`);
-            },
-          });
-          ls.Url.Open(url);
-          setState({ status: "idle" });
-        } catch {
-          window.location.assign(url); // Overlay blocked: use Lemon Squeezy's checkout page instead.
-        }
-        return;
-      }
       if (res.ok && data.url) {
         window.location.assign(data.url);
         return;

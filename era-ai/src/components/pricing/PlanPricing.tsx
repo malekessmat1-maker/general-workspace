@@ -1,6 +1,6 @@
 import { Check, Zap } from "lucide-react";
 import { apiAccess, formatUsd, priority } from "@/content/pricing";
-import { billingPlans, publicPlan, type PublicPlan } from "@/lib/billing/server";
+import { billingPlans, paymentSelection, publicPlan, type PublicPlan } from "@/lib/billing/server";
 import { CheckoutButton } from "./CheckoutButton";
 import { PlanButton } from "./PlanButton";
 
@@ -26,11 +26,11 @@ function Tick() {
 
 /**
  * Subscription plans on a dark stage. Only plans whose every value is configured
- * are shown; until then the section says plans are on the way. Credit packs are
- * no longer sold.
+ * are shown, and only once a payment provider is selected (none is yet); until
+ * then the section says plans are on the way. Credit packs are no longer sold.
  */
 export function PlanPricing({ headingId, heading, lead }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode }) {
-  const plans = billingPlans().filter((p) => p.ready).map(publicPlan);
+  const plans = paymentSelection().provider ? billingPlans().filter((p) => p.ready).map(publicPlan) : [];
   return (
     <div className="relative isolate overflow-hidden rounded-[32px] bg-[#040406] px-4 pb-10 pt-14 text-white sm:px-8 md:px-12 md:pb-14 md:pt-20">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

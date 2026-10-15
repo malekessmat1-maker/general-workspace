@@ -35,6 +35,8 @@ async function call(fn: string, args: Record<string, unknown> = {}, client?: pg.
   return res.rows[0].r;
 }
 
+/** The ledger doesn't depend on any payment provider; tests use a neutral name. */
+const PROVIDER = "testpay";
 const DAY = 86_400_000;
 // Payment dates start now, so they follow the plan-change requests the database stamps with now().
 const T0 = Date.now();
@@ -63,14 +65,15 @@ async function newProject(userId: string) {
 
 async function upsertSub(userId: string, sub: string, plan: Plan | null, updatedAt: Date, status = "active") {
   return call("server_billing_upsert_subscription", {
-    p_provider: "lemonsqueezy", p_subscription_ref: sub, p_user_id: userId, p_variant_id: plan ? `v-${plan.id}` : null,
-    p_plan_id: plan?.id ?? null, p_status: status, p_renews_at: null, p_ends_at: null, p_payment_processor: "stripe", p_provider_updated_at: updatedAt,
+    p_provider: PROVIDER, p_subscription_ref: sub, p_user_id: userId, p_customer_ref: `cus_${userId.slice(0, 8)}`, p_price_ref: plan ? `price_${plan.id}` : null,
+    p_plan_id: plan?.id ?? null, p_status: status, p_current_period_end: null, p_cancel_at_period_end: false, p_ended_at: null,
+    p_payment_method_status: "present", p_provider_updated_at: updatedAt,
   });
 }
 
 async function pay(userId: string, sub: string, kind: "initial" | "renewal" | "upgrade", plan: Plan, paidAt: Date, opts: { ref?: string; amount?: number } = {}) {
   return call("server_billing_apply_payment", {
-    p_provider: "lemonsqueezy", p_payment_ref: opts.ref ?? id("inv"), p_subscription_ref: sub, p_user_id: userId, p_kind: kind,
+    p_provider: PROVIDER, p_payment_ref: opts.ref ?? id("inv"), p_subscription_ref: sub, p_user_id: userId, p_kind: kind,
     p_plan: plan, p_amount_cents: opts.amount ?? 2000, p_currency: "USD", p_test_mode: false, p_paid_at: paidAt, p_actor: "test:webhook",
   });
 }
@@ -237,7 +240,7 @@ test("upgrades grant only the positive difference, once; down-and-up cycles mint
   const { user, sub } = await subscriber(A);
   await spend(user, 70);
   // Upgrade A → B that Era asked for, charged immediately.
-  const change = await call("server_billing_request_plan_change", { p_user_id: user, p_provider: "lemonsqueezy", p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
+  const change = await call("server_billing_request_plan_change", { p_user_id: user, p_provider: PROVIDER, p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
   assert.equal(change.ok, true);
   const upRef = id("inv");
   const up = await pay(user, sub, "upgrade", B, at(10), { ref: upRef, amount: 1500 });
@@ -249,14 +252,14 @@ test("upgrades grant only the positive difference, once; down-and-up cycles mint
 
   // Downgrade in the customer portal, then upgrade again: nothing more is granted this period.
   await upsertSub(user, sub, A, at(12));
-  await call("server_billing_request_plan_change", { p_user_id: user, p_provider: "lemonsqueezy", p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
+  await call("server_billing_request_plan_change", { p_user_id: user, p_provider: PROVIDER, p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
   const again = await pay(user, sub, "upgrade", B, at(13), { amount: 900 });
   assert.deepEqual(again.granted, { generation: 0, export: 0 });
   assert.equal((await bal(user)).gen.remaining, 180);
 
   // An upgrade invoice Era didn't ask for, or one that wasn't paid, grants nothing.
   assert.equal((await pay(user, sub, "upgrade", B, at(14), { amount: 500 })).code, "plan_change_unmatched");
-  await call("server_billing_request_plan_change", { p_user_id: user, p_provider: "lemonsqueezy", p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
+  await call("server_billing_request_plan_change", { p_user_id: user, p_provider: PROVIDER, p_subscription_ref: sub, p_to_plan_id: "b", p_actor: "test" });
   assert.equal((await pay(user, sub, "upgrade", B, at(15), { amount: 0 })).code, "unpaid_upgrade");
   // Next renewal on B: carry up to B's limit, then B's full allowance.
   const r = await pay(user, sub, "renewal", B, at(31));
@@ -270,7 +273,7 @@ test("upgrades grant only the positive difference, once; down-and-up cycles mint
 test("full refund: unused credits revoked, spent credits become a shortfall that freezes new paid work", { skip }, async () => {
   const { user, payment } = await subscriber(A);
   await spend(user, 30);
-  const r = await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test:webhook", p_reason: "Customer refund" });
+  const r = await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test:webhook", p_reason: "Customer refund" });
   assert.deepEqual(r.revoked, { generation: 70, export: 40 });
   assert.deepEqual(r.shortfall, { generation: 30, export: 0 });
   const b = await bal(user);
@@ -278,7 +281,7 @@ test("full refund: unused credits revoked, spent credits become a shortfall that
   assert.equal(b.frozen, true);
   assert.equal((await open(user, { gen: 1 })).code, "account_frozen");
   // Processing the same refund again does nothing.
-  assert.equal((await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test", p_reason: "again" })).duplicate, true);
+  assert.equal((await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test", p_reason: "again" })).duplicate, true);
   assert.equal((await bal(user)).gen.shortfall, 30);
 
   // Unfreezing needs the shortfall resolved and the incident closed, each with an actor and a reason.
@@ -295,18 +298,18 @@ test("full refund: unused credits revoked, spent credits become a shortfall that
 
 test("chargeback of an unused payment revokes it without a shortfall; a partial refund freezes for review", { skip }, async () => {
   const c = await subscriber(A);
-  const cb = await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: c.payment, p_kind: "chargeback", p_refunded_cents: null, p_actor: "admin:ops@era.test", p_reason: "Dispute lost" });
+  const cb = await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: c.payment, p_kind: "chargeback", p_refunded_cents: null, p_actor: "admin:ops@era.test", p_reason: "Dispute lost" });
   assert.deepEqual([cb.revoked, cb.shortfall], [{ generation: 100, export: 40 }, { generation: 0, export: 0 }]);
   assert.equal((await bal(c.user)).frozen, false);
 
   const p = await subscriber(A);
-  const partial = await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: p.payment, p_kind: "partial_refund", p_refunded_cents: 500, p_actor: "test:webhook", p_reason: "Partial refund" });
+  const partial = await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: p.payment, p_kind: "partial_refund", p_refunded_cents: 500, p_actor: "test:webhook", p_reason: "Partial refund" });
   assert.equal(partial.action, "review");
   const b = await bal(p.user);
   assert.equal(b.frozen, true);
   assert.equal(b.gen.remaining, 100); // no revocation rule is configured for partial refunds: a person decides
   assert.deepEqual((await openIncidents(p.user, "partial_refund_review")).map((i) => i.blocks_account), [true]);
-  assert.equal((await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: p.payment, p_kind: "partial_refund", p_refunded_cents: 500, p_actor: "test", p_reason: "again" })).duplicate, true);
+  assert.equal((await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: p.payment, p_kind: "partial_refund", p_refunded_cents: 500, p_actor: "test", p_reason: "again" })).duplicate, true);
   await invariants();
 });
 
@@ -314,7 +317,7 @@ test("refund while its credits fund a running job: the job is stopped, later usa
   const { user, payment } = await subscriber(A);
   const o = await open(user, { gen: 50 });
   await run(o.operation.id);
-  const r = await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test", p_reason: "Refund" });
+  const r = await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: payment, p_kind: "refund", p_refunded_cents: 2000, p_actor: "test", p_reason: "Refund" });
   assert.deepEqual(r.revoked, { generation: 50, export: 40 });
   assert.deepEqual(r.stopping, [{ operation_id: o.operation.id, state: "stopping" }]);
   assert.equal((await op(o.operation.id)).state, "stopping");
@@ -425,7 +428,7 @@ test("cross-account access is refused: projects, parent jobs, subscriptions and 
   assert.equal((await open(y.user, { project: yProject, parent: xOp.operation.id, kind: "revise" })).code, "parent_not_found");
   assert.equal((await upsertSub(y.user, x.sub, A, at(5))).code, "owner_mismatch");
   assert.equal((await pay(y.user, x.sub, "renewal", A, at(31))).code, "owner_mismatch");
-  assert.equal((await call("server_billing_request_plan_change", { p_user_id: y.user, p_provider: "lemonsqueezy", p_subscription_ref: x.sub, p_to_plan_id: "b", p_actor: "t" })).code, "subscription_not_found");
+  assert.equal((await call("server_billing_request_plan_change", { p_user_id: y.user, p_provider: PROVIDER, p_subscription_ref: x.sub, p_to_plan_id: "b", p_actor: "t" })).code, "subscription_not_found");
   await invariants();
 });
 
@@ -732,7 +735,7 @@ test("randomised run: grants, jobs, renewals, upgrades and refunds keep every in
       const r = await pay(s.user, s.sub, "renewal", s.plan, at(s.day), { ref });
       if (r.ok) s.payments.push(ref);
     } else if (action === "upgrade" && s.plan === A) {
-      await call("server_billing_request_plan_change", { p_user_id: s.user, p_provider: "lemonsqueezy", p_subscription_ref: s.sub, p_to_plan_id: "b", p_actor: "t" });
+      await call("server_billing_request_plan_change", { p_user_id: s.user, p_provider: PROVIDER, p_subscription_ref: s.sub, p_to_plan_id: "b", p_actor: "t" });
       const ref = id("inv");
       const r = await pay(s.user, s.sub, "upgrade", B, at(s.day + 1), { ref, amount: 1000 });
       if (r.ok) {
@@ -740,7 +743,7 @@ test("randomised run: grants, jobs, renewals, upgrades and refunds keep every in
         s.plan = B;
       }
     } else if (action === "refund" && rand() < 0.3) {
-      await call("server_billing_reverse_payment", { p_provider: "lemonsqueezy", p_payment_ref: pick(s.payments), p_kind: pick(["refund", "chargeback"]), p_refunded_cents: null, p_actor: "t", p_reason: "random reversal" });
+      await call("server_billing_reverse_payment", { p_provider: PROVIDER, p_payment_ref: pick(s.payments), p_kind: pick(["refund", "chargeback"]), p_refunded_cents: null, p_actor: "t", p_reason: "random reversal" });
     } else if (action === "adjust") {
       await call("server_billing_admin_adjust", { p_user_id: s.user, p_unit: pick(["generation", "export"]), p_amount: 1 + Math.floor(rand() * 20), p_actor: "t", p_reason: "random credit" });
     }

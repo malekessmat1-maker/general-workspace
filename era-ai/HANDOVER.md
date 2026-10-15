@@ -302,26 +302,8 @@ Buy buttons go straight to PayPal checkout. The things below were built and then
 
 They remain in git history (commits "Add Apple Pay and Google Pay checkout via PayPal" and "Add Paymob card checkout and payment links") if needed. The client wants an on-site card form with no redirect and no login. That needs a card processor that accepts an Egyptian business; this is still open.
 
-### Lemon Squeezy checkout — 2026-10-12
-Lemon Squeezy is the client's choice for an Amazon-style checkout: no redirect and no PayPal login. It is the **merchant of record**, so it charges the buyer, handles sales tax and VAT, sends receipts, and pays out to an Egyptian bank or PayPal.
-- **Provider order:** when `LEMONSQUEEZY_*` is set, `paymentProvider()` returns `lemonsqueezy` and every Buy button uses it. PayPal stays as the fallback.
-- **Flow:**
-  1. `/api/checkout` creates a checkout (`POST /v1/checkouts`) on one "Era AI" variant, with our own `custom_price`, a product name and `custom: {user_id, product_id}`.
-  2. The browser opens it with Lemon.js `LemonSqueezy.Url.Open(url)` as an overlay on our page. If Lemon.js can't load, it falls back to a redirect.
-  3. On `Checkout.Success` the buyer goes to `/checkout/success?provider=lemonsqueezy`.
-- **Recording:** the `/api/lemonsqueezy/webhook` handler does the following.
-  - It verifies `X-Signature` (HMAC-SHA256 of the raw body).
-  - On `order_created` with status `paid`, it checks: the variant, a USD price equal to ours, no discount, and a valid user id. If those pass it calls `server_record_purchase` with id `ls_<orderId>`, which is idempotent.
-  - On `order_refunded` it emails ops. Credits are not taken back automatically.
-- **Legal:** the terms, privacy and cookies pages name Lemon Squeezy as merchant of record when it is the provider.
-- **Setup (client):**
-  1. Create a Lemon Squeezy store and finish identity verification and store activation.
-  2. Create one product, "Era AI", as a single payment. Its price doesn't matter, because each checkout sets ours.
-  3. Copy the variant ID.
-  4. Create an API key (Settings → API).
-  5. Create a webhook to `https://eraaistudio.vercel.app/api/lemonsqueezy/webhook` with events `order_created` and `order_refunded`, and a signing secret.
-  6. Set `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID` and `LEMONSQUEEZY_WEBHOOK_SECRET` in Vercel.
-  7. Test mode uses a test-mode API key and webhook; live mode uses live ones.
+### Lemon Squeezy checkout — 2026-10-12 (removed 2026-10-15)
+Lemon Squeezy was added as an overlay checkout, then **removed on 2026-10-15** at the client's request. Its settings were never completed in production (the webhook answered 503), and an inspection found no orders, subscriptions or saved payment methods linked to it ([provider-migration.md](docs/billing/provider-migration.md)). The code is in git history (commit "Billing: plans instead of packs, recovery UI, operator tools and docs" and earlier). Era no longer reads the `LEMONSQUEEZY_*` variables; the client can delete them in Vercel after checking the Lemon Squeezy dashboard.
 
 ## 11. Credit accounting and spending control — added 2026-10-15
 
@@ -329,12 +311,13 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 
 - **Motionvid spending is blocked.** Motionvid documents only estimates, with no cap or guaranteed maximum, for generate, edit and render ([assessment](docs/billing/motionvid-capabilities.md)). Era refuses those requests before anything is sent. Production had `VIDEO_PROVIDER` and the Motionvid key set, so this went live first, on its own. Jobs already sent are still followed and delivered. Prompts go to the manual production queue.
 - **Credit packs are no longer sold.** `/api/checkout` answers 410 for pack ids. Auto-refill can't charge anyone (it can only be turned off). Pricing, the homepage, FAQ, settings and the legal pages no longer promise packs or refills. Credits customers already hold ("studio credits") keep working in the manual queue. Priority and API access are still one-time purchases.
-- **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set a Lemon Squeezy variant per plan ([configuration](docs/billing/configuration.md)).
+- **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set each plan's price id at the chosen provider in `BILLING_PRICE_<PLAN>` ([configuration](docs/billing/configuration.md)).
+- **No payment provider is selected** for plans. The ledger is provider-independent. A provider adapter turns signed webhooks into neutral events ([requirements](docs/billing/payment-provider-requirements.md)). The only adapter is a simulator, used in tests and refused on Vercel. Renewal credits are granted only for a confirmed renewal payment. Failed payments, refunds, disputes, cancellations and payment-method changes are handled, and customer notices are sent once.
 - **The ledger:**
   - Migration `20261015120000_billing_ledger.sql` is **not applied**.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
-  - It is tested by 53 billing tests (45 against a real PostgreSQL): `scripts/billing-test-db.sh`.
+  - It is tested by 66 billing tests (53 against a real PostgreSQL): `scripts/billing-test-db.sh`.
 - **Interfaces:**
-  - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan and upgrades, Resume for saved work, stop and downloads, and the plans popup.
+  - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan, renewal date, past-due and missing-card warnings, cancel, payment method and invoices (on the provider's page), upgrades, Resume for saved work, stop and downloads, and the plans popup.
   - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).
 - **Live tests** are only with your approval, one phase at a time ([plan](docs/billing/live-validation-plan.md)).

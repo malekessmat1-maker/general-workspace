@@ -5,14 +5,14 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { loadLemon } from "./lemon";
 
 type State = { status: "idle" | "loading" } | { status: "done"; message: string } | { status: "error"; message: string };
 
 /**
- * Subscribe to a plan (Lemon Squeezy checkout as an overlay on this page) or
- * upgrade an active plan. Nothing is credited here: credits are added only when
- * the payment provider confirms the payment to our server.
+ * Subscribe to a plan (on the payment provider's own checkout page, where the
+ * card is entered and saved; it never reaches Era) or upgrade an active plan.
+ * Nothing is credited here: credits are added only when the payment provider
+ * confirms the payment to our server.
  */
 export function PlanButton({
   plan,
@@ -41,7 +41,7 @@ export function PlanButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan }),
       });
-      const data = (await res.json()) as { url?: string; overlay?: boolean; error?: string; code?: string };
+      const data = (await res.json()) as { url?: string; error?: string; code?: string };
       if (data.code === "auth_required") return router.push(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       if (!res.ok) return setState({ status: "error", message: data.error ?? "That didn't work. Please try again." });
       if (mode === "upgrade") {
@@ -49,23 +49,8 @@ export function PlanButton({
         router.refresh();
         return;
       }
-      if (data.url) {
-        const url = data.url;
-        try {
-          const ls = await loadLemon();
-          ls.Setup({
-            eventHandler: (e) => {
-              if (e.event !== "Checkout.Success") return;
-              ls.Url.Close();
-              router.push("/settings?tab=billing&checkout=plan");
-            },
-          });
-          ls.Url.Open(url);
-          setState({ status: "idle" });
-        } catch {
-          window.location.assign(url);
-        }
-      }
+      if (data.url) window.location.assign(data.url);
+      else setState({ status: "error", message: "Checkout is unavailable right now." });
     } catch {
       setState({ status: "error", message: "We couldn't reach checkout. Check your connection and try again." });
     }

@@ -5,7 +5,7 @@ import pg from "pg";
 import { spendingDecision } from "../src/lib/billing/capabilities.ts";
 import { createCappedMockProvider } from "../src/lib/billing/mock-provider.ts";
 import { createOrchestrator } from "../src/lib/billing/orchestrator.ts";
-import type { Rpc } from "../src/lib/billing/payment-events.ts";
+import type { Rpc } from "../src/lib/billing/rpc.ts";
 
 /**
  * The job runner end to end: the real ledger functions in a throwaway Postgres

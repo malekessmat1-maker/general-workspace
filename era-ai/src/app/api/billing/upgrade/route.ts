@@ -6,7 +6,7 @@ import { currentUser } from "@/lib/supabase/server";
 
 const bodySchema = z.object({ plan: z.string().max(32) });
 
-/** Upgrades the customer's plan now; the difference is granted when the prorated invoice is paid. */
+/** Upgrades the customer's plan now; the difference is granted when the provider confirms the prorated payment. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return jsonError(403, "Cross-site request blocked.");
   const limited = limit(req, "billing-upgrade", 5);

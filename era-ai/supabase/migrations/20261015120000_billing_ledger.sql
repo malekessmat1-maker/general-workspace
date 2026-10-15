@@ -32,6 +32,12 @@
 --    stops work it funds, and records already-spent credits as a shortfall that
 --    freezes new paid work until an operator resolves it.
 --
+-- Payment provider: none is assumed. Subscriptions, payments, refunds, disputes and
+-- failed payments are recorded in a provider-neutral form (provider name + the
+-- provider's own reference); src/lib/billing/payments/ turns a selected provider's
+-- signed webhooks into these calls. Renewal credits are granted only when a
+-- renewal payment is confirmed paid, never because a renewal date arrives.
+--
 -- Access: billing tables are not readable by anon/authenticated at all. Every read
 -- and write goes through token-gated SECURITY DEFINER `public.server_billing_*`
 -- functions (the token is ERA_SERVER_TOKEN, held only by the server).
@@ -63,20 +69,26 @@ create table billing.accounts (
 );
 
 -- Subscriptions as last reported by the payment provider (newest provider update wins).
+-- Card details never reach Era: the provider stores the payment method; Era only
+-- knows whether one is on file.
 create table billing.subscriptions (
-  id                       uuid primary key default gen_random_uuid(),
-  provider                 text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
-  provider_subscription_id text not null check (char_length(provider_subscription_id) between 1 and 100),
-  user_id                  uuid not null references billing.accounts(user_id),
-  variant_id               text check (char_length(variant_id) <= 100),
-  plan_id                  text check (char_length(plan_id) <= 40),
-  status                   text not null check (char_length(status) between 1 and 40),
-  renews_at                timestamptz,
-  ends_at                  timestamptz,
-  payment_processor        text check (char_length(payment_processor) <= 40),
-  provider_updated_at      timestamptz not null,
-  created_at               timestamptz not null default now(),
-  updated_at               timestamptz not null default now(),
+  id                        uuid primary key default gen_random_uuid(),
+  provider                  text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
+  provider_subscription_id  text not null check (char_length(provider_subscription_id) between 1 and 100),
+  user_id                   uuid not null references billing.accounts(user_id),
+  customer_ref              text check (char_length(customer_ref) <= 100),
+  price_ref                 text check (char_length(price_ref) <= 100),
+  plan_id                   text check (char_length(plan_id) <= 40),
+  status                    text not null check (status in ('incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'paused', 'canceled', 'expired')),
+  current_period_end        timestamptz,
+  cancel_at_period_end      boolean not null default false,
+  ended_at                  timestamptz,
+  payment_method_status     text not null default 'unknown' check (payment_method_status in ('present', 'missing', 'unknown')),
+  payment_method_updated_at timestamptz,
+  last_payment_failed_at    timestamptz,
+  provider_updated_at       timestamptz not null,
+  created_at                timestamptz not null default now(),
+  updated_at                timestamptz not null default now(),
   unique (provider, provider_subscription_id)
 );
 
@@ -315,7 +327,8 @@ create table billing.incidents (
                    'cap_breach', 'missing_usage', 'conflicting_usage', 'late_usage', 'uncertain_submission',
                    'stuck_operation', 'shortfall', 'partial_refund_review', 'upgrade_refunded',
                    'payment_unmatched', 'payment_amount_mismatch', 'plan_change_unmatched', 'out_of_order_payment',
-                   'test_payment', 'subscription_owner_mismatch', 'event_unprocessable', 'non_integer_usage')),
+                   'test_payment', 'subscription_owner_mismatch', 'event_unprocessable', 'non_integer_usage', 'payment_disputed',
+                   'duplicate_subscription')),
   severity       text not null check (severity in ('warning', 'critical')),
   user_id        uuid,
   operation_id   uuid,
@@ -382,12 +395,48 @@ create table billing.drafts (
   unique (user_id, client_request_id)
 );
 
+-- Failed payment attempts (renewals and plan changes). They never grant anything;
+-- they are kept for the customer, the operator and dunning visibility.
+create table billing.payment_failures (
+  id              uuid primary key default gen_random_uuid(),
+  provider        text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
+  provider_payment_id text not null check (char_length(provider_payment_id) between 1 and 100),
+  attempt         integer not null check (attempt >= 1),
+  subscription_id uuid references billing.subscriptions(id),
+  user_id         uuid references billing.accounts(user_id),
+  reason          text not null check (reason in ('initial', 'renewal', 'plan_change')),
+  amount_cents    bigint check (amount_cents >= 0),
+  currency        text check (currency ~ '^[A-Z]{3}$'),
+  failure_code    text check (char_length(failure_code) <= 80),
+  next_retry_at   timestamptz,
+  final           boolean not null default false,
+  occurred_at     timestamptz not null,
+  created_at      timestamptz not null default now(),
+  unique (provider, provider_payment_id, attempt)
+);
+create index payment_failures_recent_idx on billing.payment_failures (occurred_at desc);
+
+-- Customer notifications (renewal reminders, failed payments…), claimed before sending
+-- so each one goes out once even when webhooks repeat or the sweep runs twice.
+create table billing.notifications (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references billing.accounts(user_id),
+  kind       text not null check (kind in ('renewal_reminder', 'payment_failed', 'payment_method_needed', 'plan_cancelled')),
+  dedupe_key text not null unique check (char_length(dedupe_key) between 1 and 300),
+  status     text not null default 'sending' check (status in ('sending', 'sent', 'failed')),
+  details    jsonb not null default '{}'::jsonb,
+  attempts   integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Nobody but the functions below may touch these tables.
 do $$
 declare t text;
 begin
   foreach t in array array['controls', 'accounts', 'subscriptions', 'payments', 'periods', 'plan_changes', 'lots', 'operations',
-                           'reservations', 'reservation_lots', 'usage_reports', 'ledger', 'shortfalls', 'incidents', 'provider_events', 'audit_log', 'drafts'] loop
+                           'reservations', 'reservation_lots', 'usage_reports', 'ledger', 'shortfalls', 'incidents', 'provider_events', 'audit_log', 'drafts',
+                           'payment_failures', 'notifications'] loop
     execute format('alter table billing.%I enable row level security', t);
     execute format('revoke all on billing.%I from public', t);
   end loop;
@@ -787,8 +836,9 @@ end $$;
 -- ── Subscriptions and payments ──────────────────────────────────────────────
 
 create function public.server_billing_upsert_subscription(
-  p_token text, p_provider text, p_subscription_ref text, p_user_id uuid, p_variant_id text, p_plan_id text,
-  p_status text, p_renews_at timestamptz, p_ends_at timestamptz, p_payment_processor text, p_provider_updated_at timestamptz
+  p_token text, p_provider text, p_subscription_ref text, p_user_id uuid, p_customer_ref text, p_price_ref text, p_plan_id text,
+  p_status text, p_current_period_end timestamptz, p_cancel_at_period_end boolean, p_ended_at timestamptz,
+  p_payment_method_status text, p_provider_updated_at timestamptz
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_sub billing.subscriptions;
 begin
@@ -796,10 +846,15 @@ begin
   perform billing.lock_account(p_user_id);
   select * into v_sub from billing.subscriptions where provider = p_provider and provider_subscription_id = p_subscription_ref for update;
   if not found then
-    insert into billing.subscriptions (provider, provider_subscription_id, user_id, variant_id, plan_id, status, renews_at, ends_at, payment_processor, provider_updated_at)
-    values (p_provider, p_subscription_ref, p_user_id, p_variant_id, p_plan_id, p_status, p_renews_at, p_ends_at, p_payment_processor, p_provider_updated_at)
+    insert into billing.subscriptions (provider, provider_subscription_id, user_id, customer_ref, price_ref, plan_id, status, current_period_end,
+                                       cancel_at_period_end, ended_at, payment_method_status, provider_updated_at)
+    values (p_provider, p_subscription_ref, p_user_id, p_customer_ref, p_price_ref, p_plan_id, p_status, p_current_period_end,
+            coalesce(p_cancel_at_period_end, false), p_ended_at, coalesce(p_payment_method_status, 'unknown'), p_provider_updated_at)
     returning * into v_sub;
-    return jsonb_build_object('ok', true, 'applied', true, 'created', true, 'subscription_id', v_sub.id);
+    -- A second live subscription on one account may mean the customer was charged twice: the caller raises an incident.
+    return jsonb_build_object('ok', true, 'applied', true, 'created', true, 'subscription_id', v_sub.id, 'paid_before', false,
+      'other_live', (select count(*) from billing.subscriptions o
+                      where o.user_id = p_user_id and o.id <> v_sub.id and o.status in ('trialing', 'active', 'past_due', 'unpaid', 'paused')));
   end if;
   if v_sub.user_id <> p_user_id then
     return jsonb_build_object('ok', false, 'code', 'owner_mismatch', 'subscription_id', v_sub.id);
@@ -808,11 +863,139 @@ begin
     -- An older notification arriving late never overwrites a newer state.
     return jsonb_build_object('ok', true, 'applied', false, 'reason', 'stale', 'subscription_id', v_sub.id);
   end if;
+  -- A new period or status never grants anything: only a confirmed payment does.
   update billing.subscriptions
-     set variant_id = p_variant_id, plan_id = p_plan_id, status = p_status, renews_at = p_renews_at, ends_at = p_ends_at,
-         payment_processor = p_payment_processor, provider_updated_at = p_provider_updated_at, updated_at = now()
+     set customer_ref = coalesce(p_customer_ref, customer_ref), price_ref = p_price_ref, plan_id = p_plan_id, status = p_status,
+         current_period_end = p_current_period_end, cancel_at_period_end = coalesce(p_cancel_at_period_end, false), ended_at = p_ended_at,
+         payment_method_status = case when p_payment_method_status is null or p_payment_method_status = 'unknown' then payment_method_status else p_payment_method_status end,
+         provider_updated_at = p_provider_updated_at, updated_at = now()
    where id = v_sub.id;
-  return jsonb_build_object('ok', true, 'applied', true, 'created', false, 'subscription_id', v_sub.id);
+  return jsonb_build_object('ok', true, 'applied', true, 'created', false, 'subscription_id', v_sub.id,
+                            'paid_before', exists (select 1 from billing.payments where subscription_id = v_sub.id));
+end $$;
+
+-- A failed payment attempt: recorded once per attempt, never grants anything.
+create function public.server_billing_record_payment_failure(
+  p_token text, p_provider text, p_payment_ref text, p_subscription_ref text, p_attempt integer, p_reason text,
+  p_amount_cents bigint, p_currency text, p_failure_code text, p_next_retry_at timestamptz, p_final boolean, p_occurred_at timestamptz
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_sub billing.subscriptions;
+  v_id uuid;
+begin
+  perform billing.assert_token(p_token);
+  select * into v_sub from billing.subscriptions where provider = p_provider and provider_subscription_id = p_subscription_ref;
+  if not found then return jsonb_build_object('ok', false, 'code', 'unknown_subscription', 'retry', true); end if;
+  perform billing.lock_account(v_sub.user_id);
+  insert into billing.payment_failures (provider, provider_payment_id, attempt, subscription_id, user_id, reason, amount_cents, currency,
+                                        failure_code, next_retry_at, final, occurred_at)
+  values (p_provider, p_payment_ref, greatest(coalesce(p_attempt, 1), 1), v_sub.id, v_sub.user_id, p_reason, p_amount_cents, upper(p_currency),
+          left(p_failure_code, 80), p_next_retry_at, coalesce(p_final, false), p_occurred_at)
+  on conflict (provider, provider_payment_id, attempt) do nothing
+  returning id into v_id;
+  if v_id is null then return jsonb_build_object('ok', true, 'duplicate', true, 'user_id', v_sub.user_id); end if;
+  update billing.subscriptions set last_payment_failed_at = greatest(coalesce(last_payment_failed_at, p_occurred_at), p_occurred_at), updated_at = now()
+   where id = v_sub.id;
+  return jsonb_build_object('ok', true, 'duplicate', false, 'user_id', v_sub.user_id);
+end $$;
+
+-- The customer updated (or lost) the payment method stored at the provider. No card data is involved.
+create function public.server_billing_set_payment_method(p_token text, p_provider text, p_subscription_ref text, p_customer_ref text, p_status text, p_at timestamptz)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_known boolean;
+  v_changed jsonb;
+begin
+  perform billing.assert_token(p_token);
+  if p_status not in ('present', 'missing') then raise exception 'invalid status' using errcode = '22023'; end if;
+  if p_at is null then raise exception 'a time is required' using errcode = '22023'; end if;
+  select exists (select 1 from billing.subscriptions
+                  where provider = p_provider
+                    and ((p_subscription_ref is not null and provider_subscription_id = p_subscription_ref)
+                      or (p_subscription_ref is null and p_customer_ref is not null and customer_ref = p_customer_ref))) into v_known;
+  with u as (
+    update billing.subscriptions
+       set payment_method_status = p_status, payment_method_updated_at = p_at, updated_at = now()
+     where provider = p_provider
+       and ((p_subscription_ref is not null and provider_subscription_id = p_subscription_ref)
+         or (p_subscription_ref is null and p_customer_ref is not null and customer_ref = p_customer_ref))
+       and (payment_method_updated_at is null or payment_method_updated_at <= p_at)
+    returning user_id, provider_subscription_id, plan_id, status, cancel_at_period_end
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('user_id', u.user_id, 'ref', u.provider_subscription_id, 'plan_id', u.plan_id,
+                                               'status', u.status, 'cancel_at_period_end', u.cancel_at_period_end)), '[]'::jsonb)
+    into v_changed from u;
+  return jsonb_build_object('ok', true, 'known', v_known, 'updated', jsonb_array_length(v_changed), 'subscriptions', v_changed);
+end $$;
+
+-- A payment disputed with the customer's bank (chargeback in progress). Opened: new paid work is
+-- frozen and a person reviews it. Won: noted for the person, who lifts the freeze. Lost is a
+-- reversal: server_billing_reverse_payment with kind 'chargeback'.
+create function public.server_billing_payment_dispute(p_token text, p_provider text, p_payment_ref text, p_status text, p_amount_cents bigint, p_actor text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_pay billing.payments;
+  v_id uuid;
+begin
+  perform billing.assert_token(p_token);
+  if p_status not in ('opened', 'won') then raise exception 'invalid dispute status' using errcode = '22023'; end if;
+  select * into v_pay from billing.payments where provider = p_provider and provider_payment_id = p_payment_ref;
+  if not found then return jsonb_build_object('ok', false, 'code', 'unknown_payment', 'retry', true); end if;
+  perform billing.lock_account(v_pay.user_id);
+  if p_status = 'opened' then
+    perform billing.freeze(v_pay.user_id, 'A payment is disputed with the bank; new paid work is frozen until it is settled.');
+    v_id := billing.raise_incident('payment_disputed', 'critical', v_pay.user_id, null, v_pay.id, true,
+      jsonb_build_object('payment', p_payment_ref, 'amount_cents', p_amount_cents, 'paid_cents', v_pay.amount_cents,
+                         'note', 'The customer disputed this payment with their bank. If the dispute is lost, its unused credits are revoked automatically.'),
+      'dispute:' || v_pay.id::text);
+  else
+    v_id := billing.raise_incident('payment_disputed', 'warning', v_pay.user_id, null, v_pay.id, false,
+      jsonb_build_object('payment', p_payment_ref, 'note', 'The dispute was decided in your favour. Resolve the dispute incident and unfreeze the account if nothing else is open.'),
+      'dispute_won:' || v_pay.id::text);
+  end if;
+  perform billing.audit(p_actor, 'dispute_' || p_status, v_pay.id::text, 'Payment dispute ' || p_status || ' at the payment provider',
+                        jsonb_build_object('amount_cents', p_amount_cents));
+  return jsonb_build_object('ok', true, 'user_id', v_pay.user_id, 'incident_id', v_id);
+end $$;
+
+-- Claims a customer notification so it is sent once. A failed send can be claimed again.
+create function public.server_billing_claim_notification(p_token text, p_user_id uuid, p_kind text, p_dedupe_key text, p_details jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v billing.notifications;
+  v_email text;
+begin
+  perform billing.assert_token(p_token);
+  perform billing.lock_account(p_user_id);
+  insert into billing.notifications (user_id, kind, dedupe_key, details)
+  values (p_user_id, p_kind, p_dedupe_key, coalesce(p_details, '{}'::jsonb))
+  on conflict (dedupe_key) do update set status = 'sending', attempts = billing.notifications.attempts + 1, updated_at = now()
+    where billing.notifications.status = 'failed'
+  returning * into v;
+  if v.id is null then return jsonb_build_object('claimed', false); end if;
+  select email into v_email from public.profiles where id = p_user_id;
+  return jsonb_build_object('claimed', true, 'id', v.id, 'email', v_email);
+end $$;
+
+create function public.server_billing_finish_notification(p_token text, p_notification_id uuid, p_sent boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  update billing.notifications set status = case when p_sent then 'sent' else 'failed' end, updated_at = now()
+   where id = p_notification_id and status = 'sending';
+end $$;
+
+-- Subscriptions renewing soon, for Era's own renewal reminders (sent whatever the provider does).
+create function public.server_billing_renewals_due(p_token text, p_within_hours integer, p_limit integer)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform billing.assert_token(p_token);
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'provider', s.provider, 'ref', s.provider_subscription_id,
+                                                       'plan_id', s.plan_id, 'current_period_end', s.current_period_end))
+    from (select * from billing.subscriptions
+           where status in ('active', 'trialing') and not cancel_at_period_end and current_period_end is not null
+             and current_period_end > now() and current_period_end <= now() + make_interval(hours => greatest(p_within_hours, 1))
+           order by current_period_end limit least(greatest(p_limit, 1), 200)) s), '[]'::jsonb);
 end $$;
 
 -- Applies one verified paid invoice exactly once.
@@ -1020,8 +1203,9 @@ begin
   select * into v_sub from billing.subscriptions where provider = p_provider and provider_subscription_id = p_subscription_ref;
   if not found then return null; end if;
   select * into v_change from billing.plan_changes where subscription_id = v_sub.id and status = 'requested' order by created_at desc limit 1;
-  return jsonb_build_object('user_id', v_sub.user_id, 'variant_id', v_sub.variant_id, 'plan_id', v_sub.plan_id, 'status', v_sub.status,
-                            'payment_processor', v_sub.payment_processor, 'pending_change_plan_id', v_change.to_plan_id);
+  return jsonb_build_object('user_id', v_sub.user_id, 'price_ref', v_sub.price_ref, 'customer_ref', v_sub.customer_ref, 'plan_id', v_sub.plan_id,
+                            'status', v_sub.status, 'cancel_at_period_end', v_sub.cancel_at_period_end, 'current_period_end', v_sub.current_period_end,
+                            'pending_change_plan_id', v_change.to_plan_id);
 end $$;
 
 create function public.server_billing_request_plan_change(p_token text, p_user_id uuid, p_provider text, p_subscription_ref text, p_to_plan_id text, p_actor text)
@@ -1516,7 +1700,7 @@ begin
   select * into v_acct from billing.accounts where user_id = p_user_id;
   select * into v_controls from billing.controls where id = 1;
   select * into v_sub from billing.subscriptions where user_id = p_user_id
-   order by (status in ('active', 'on_trial', 'past_due')) desc, provider_updated_at desc limit 1;
+   order by (status in ('active', 'trialing', 'past_due', 'unpaid', 'paused')) desc, provider_updated_at desc limit 1;
   if v_sub.id is not null then
     select * into v_period from billing.periods where subscription_id = v_sub.id order by seq desc limit 1;
   end if;
@@ -1527,8 +1711,10 @@ begin
     'frozen_reason', v_acct.frozen_reason,
     'submissions_blocked', v_controls.submissions_blocked,
     'subscription', case when v_sub.id is null then null else jsonb_build_object(
-      'plan_id', v_sub.plan_id, 'status', v_sub.status, 'renews_at', v_sub.renews_at, 'ends_at', v_sub.ends_at,
-      'payment_processor', v_sub.payment_processor, 'provider', v_sub.provider, 'ref', v_sub.provider_subscription_id) end,
+      'plan_id', v_sub.plan_id, 'status', v_sub.status, 'current_period_end', v_sub.current_period_end,
+      'cancel_at_period_end', v_sub.cancel_at_period_end, 'ended_at', v_sub.ended_at, 'payment_method_status', v_sub.payment_method_status,
+      'last_payment_failed_at', v_sub.last_payment_failed_at, 'provider', v_sub.provider, 'ref', v_sub.provider_subscription_id,
+      'customer_ref', v_sub.customer_ref) end,
     'period', case when v_period.id is null then null else jsonb_build_object(
       'seq', v_period.seq, 'plan_id', v_period.plan_id, 'starts_at', v_period.starts_at,
       'generation_allowance', v_period.gen_allowance, 'export_allowance', v_period.export_allowance,
@@ -1592,7 +1778,15 @@ begin
         join public.profiles p on p.id = o.user_id), '[]'::jsonb),
     'events', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'provider', e.provider, 'event_name', e.event_name, 'status', e.status,
                                                             'attempts', e.attempts, 'last_error', e.last_error, 'received_at', e.received_at) order by e.received_at)
-        from (select * from billing.provider_events where status in ('pending_retry', 'needs_review') order by received_at limit v_limit) e), '[]'::jsonb)
+        from (select * from billing.provider_events where status in ('pending_retry', 'needs_review') order by received_at limit v_limit) e), '[]'::jsonb),
+    'payment_failures', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'email', p.email, 'reason', f.reason, 'attempt', f.attempt,
+                                                                      'amount_cents', f.amount_cents, 'currency', f.currency, 'code', f.failure_code,
+                                                                      'final', f.final, 'next_retry_at', f.next_retry_at, 'occurred_at', f.occurred_at) order by f.occurred_at desc)
+        from (select * from billing.payment_failures where occurred_at > now() - interval '30 days' order by occurred_at desc limit v_limit) f
+        left join public.profiles p on p.id = f.user_id), '[]'::jsonb),
+    'past_due', coalesce((select jsonb_agg(jsonb_build_object('email', p.email, 'plan_id', s.plan_id, 'status', s.status,
+                                                              'payment_method_status', s.payment_method_status, 'since', s.last_payment_failed_at))
+        from billing.subscriptions s join public.profiles p on p.id = s.user_id where s.status in ('past_due', 'unpaid')), '[]'::jsonb)
   );
 end $$;
 

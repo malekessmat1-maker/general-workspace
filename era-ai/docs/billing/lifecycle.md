@@ -18,27 +18,42 @@ All rules are deterministic code and database transactions (`supabase/migrations
 
 ## Payments → grants
 
+The ledger doesn't depend on a payment provider. The selected provider's adapter (none is selected yet) verifies each webhook's signature and timestamp. It then turns the webhook into neutral events (`src/lib/billing/payments/types.ts`). From there, the rules are the same for every provider (`src/lib/billing/subscription-events.ts`):
+
 ```
-Lemon Squeezy webhook ──verify X-Signature──► store event (billing.provider_events, deduped by body hash)
-        │                                         │
-        │                       process ◄─────────┘  (again on redelivery, or by the sweep)
+signed webhook ──adapter verifies signature + timestamp──► neutral events
+        │
         ▼
- subscription_* event ──► upsert subscription (newest provider updated_at wins; older ones ignored)
- subscription_payment_success (paid, USD, no discount)
-    initial / renewal ─► plan from the subscription's variant; amount must equal the configured price
-    updated (upgrade)  ─► only if Era requested that plan change; the prorated total must be > 0
-        └─► server_billing_apply_payment: grants once per invoice id (unique), else incident
- subscription_payment_refunded ─► server_billing_reverse_payment (full or partial)
+store each event (billing.provider_events, once per provider event id)
+        │
+        └─► process (again on redelivery, or by the background sweep)
+
+ subscription        ─► record status, period end, cancel-at-period-end, payment method on file
+                        (newest provider update wins; older ones are ignored; NEVER a grant)
+ payment succeeded   ─► only a payment the provider confirms; USD, no discount
+    first / renewal  ─► plan from the subscription's price; amount must equal the configured price
+    plan change      ─► only if Era requested that change; the prorated total must be > 0
+        └─► server_billing_apply_payment: grants once per payment id (unique), else incident
+ payment failed      ─► recorded once per attempt; nothing granted; customer emailed once when it
+                        first fails and once when retries end
+ refunded            ─► server_billing_reverse_payment (full or partial)
+ dispute opened      ─► new paid work frozen; incident for a person
+ dispute lost        ─► reversed as a chargeback (same as a full refund)
+ renewal coming up   ─► Era's reminder, if reminders are on (also sent by the daily sweep)
+ payment method      ─► recorded as present or missing; customer told if a renewing plan has none
  anything that doesn't match exactly ─► incident for a person; nothing granted
 ```
 
+- **Renewal credits come only from a confirmed renewal payment.** A renewal date passing, a new period, or a status change grants nothing. A failed renewal grants nothing. A renewal that the provider's retries recover grants once, when it is paid.
 - **Initial payment.** Opens period 1 with a snapshot of the plan terms, then grants the allowance.
 - **Renewal.** For each unit, the customer's *unreserved* unused credits from that subscription's earlier periods carry over, up to the **renewing plan's** rollover limit. The rest expires, oldest lots first. Then the new allowance is granted. A renewal that arrives before its subscription or the first payment waits and is retried. One dated before the current period is refused as out of order.
 - **Reservations across a renewal.** Reserved credits are committed funding and **never expire** at renewal. If they are later released, the current period keeps only its remaining rollover headroom (limit − carried in − already kept). The rest expires. So the same credits can never be spent twice, and the limit can't be exceeded.
 - **Upgrade.** Grants max(0, new plan allowance − the highest level already granted this period), per unit, after the upgrade invoice is paid. Downgrading and upgrading again in the same period grants nothing more.
 - **Refund or chargeback (full).** Revokes the payment's unreserved unused credits. Marks its lots revoked, so nothing is ever returned to them. Stops work they fund. Records credits already spent as a **shortfall**, which **freezes** new paid work until an operator resolves it.
 - **Partial refund.** No revocation rule is configured, so the account is frozen and a person decides.
-- **Chargebacks.** Lemon Squeezy sends no dispute webhook, so an operator records them in /admin.
+- **Disputes and chargebacks.** An opened dispute freezes new paid work and raises an incident. A lost dispute reverses the payment like a full refund. A won dispute is noted for the operator, who unfreezes the account. An operator can also record a chargeback by hand in /admin if its notification was missed.
+- **Cancellation.** The customer cancels in Settings (or on the provider's page), and the plan ends with its paid period. Nothing is refunded automatically. Credits already granted stay usable (see the policy table in configuration.md). Era emails a confirmation once, and again once when the plan has ended.
+- **Duplicate charges.** Era won't start a second checkout while a live subscription exists. A double click within ten minutes reuses the same checkout (idempotency key). Each payment id grants once. If an account still ends up with two live subscriptions, Era raises a "duplicate subscription" incident so a person can refund or cancel one.
 - Test-mode payments grant nothing unless `BILLING_ACCEPT_TEST_PAYMENTS=true`.
 
 ## A billable job
@@ -86,4 +101,4 @@ settle: needs final, consistent usage for every unit it could have used
 ## Where it stands today
 
 - The gate is live in production: Motionvid generate, edit and render are refused before sending.
-- The ledger migration is **not applied**. Plans have **no values**, so none can be sold. The emergency stop starts **on**. So the system is dormant until you approve each step (see configuration.md and live-validation-plan.md).
+- The ledger migration is **not applied**. Plans have **no values**, and **no payment provider is selected**, so none can be sold. The emergency stop starts **on**. So the system is dormant until you approve each step (see configuration.md and live-validation-plan.md).

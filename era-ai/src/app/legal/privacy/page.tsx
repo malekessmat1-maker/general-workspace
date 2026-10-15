@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalTable } from "@/components/legal/LegalPage";
 import { site } from "@/content/site";
-import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Privacy policy", description: "What data Era AI collects, why, who processes it, how long we keep it and your rights.", alternates: { canonical: "/legal/privacy" } };
 
 export default function PrivacyPage() {
-  const ls = paymentProvider() === "lemonsqueezy";
-  const payer = ls ? "Lemon Squeezy (our reseller and merchant of record) and its payment partners" : "PayPal";
   const mail = <a className="underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
   return (
     <LegalPage current="/legal/privacy" title="Privacy policy" intro="What personal data we collect when you use Era AI, why we use it, who we share it with and the choices you have.">
@@ -24,7 +21,7 @@ export default function PrivacyPage() {
             ["Account details", "Email address, optional name, password (stored hashed by our authentication provider)", "You, when you sign up"],
             ["Your content", "Prompts, chat messages, change requests, style choices (colours, look, motion style), uploaded footage and reference images", "You"],
             ["Generated videos", "Every version of the videos made for you, and their status", "Created for you"],
-            ["Credits and purchases", `Credit balance and history, what you bought, amounts. Payments are handled by ${payer}; we never see your card or PayPal account details`, ls ? "You and Lemon Squeezy" : "You and PayPal"],
+            ["Credits and purchases", `Credit balance and history, what you bought, amounts. Payments are handled by PayPal; we never see your card or PayPal account details`, "You and PayPal"],
             ["API keys and connected apps", "Each key’s name and first characters (the key itself is stored only as a one-way hash), when it was last used, which apps you connected", "You"],
             ["Technical data", "IP address, browser type, request logs, security events", "Your device"],
           ]}
@@ -60,7 +57,7 @@ export default function PrivacyPage() {
           rows={[
             ["Hosting and file storage", "Runs the website and stores uploads and videos", "Vercel (United States)"],
             ["Accounts and database", "Sign-in, account and project records", "Supabase (United States)"],
-            ["Payments", ls ? "Checkout, payment processing, sales tax and receipts, as merchant of record" : "Checkout and payment processing", ls ? "Lemon Squeezy (United States)" : "PayPal"],
+            ["Payments", "Checkout and payment processing", "PayPal"],
             ["Email", "Account and project emails", "Our email delivery provider"],
             ["AI video generation", "Makes and edits generated videos", "A third-party AI video generation provider"],
           ]}

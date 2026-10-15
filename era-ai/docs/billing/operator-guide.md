@@ -39,20 +39,31 @@ The provider charged more than the job's enforceable maximum. Era has already ch
 ## Refunds, chargebacks and shortfalls
 
 - **Full refund** (arrives by webhook): the payment's unused credits are revoked, and work it funds is stopped. Spent credits become a **shortfall** and the customer is **frozen**. Projects and downloads stay available.
-- **Chargeback:** Lemon Squeezy sends no dispute event. Use **Record chargeback…** with the subscription invoice id. It does the same as a full refund.
+- **Disputes** (arrive by webhook):
+  - **Opened:** the customer is frozen with a `payment_disputed` incident while the bank decides. Answer the dispute at the provider.
+  - **Lost:** the payment is reversed automatically, the same as a full refund.
+  - **Won:** a second, warning incident tells you. Resolve both incidents and **Unfreeze…**.
+- **Chargeback by hand:** if a lost dispute's notification never arrived, use **Record chargeback…** with the provider name (as shown in the events list) and the provider's payment id. It does the same as a full refund.
 - **Partial refund:** the customer is frozen with a "partial refund" incident, and nothing is revoked automatically (no policy is configured). Decide how many credits it covers. Remove them with **Adjust allowance…** (negative amount, a reason, and export in quarter-minutes). Then resolve the incident and unfreeze.
 - **Resolving a shortfall:** record what happened ("customer paid by invoice", "written off", "deducted 30 credits via adjustment"). Unfreezing needs every shortfall and account-blocking incident resolved first.
 
 ## Payment events that didn't process
 
-- **"Payment events waiting"** lists events still waiting or needing review. Most fix themselves: a payment that arrives before its subscription is retried by Lemon Squeezy (about 5 s, 25 s and 125 s later) and by the background sweep.
+- **"Payment events waiting"** lists events still waiting or needing review. Most fix themselves: a payment that arrives before its subscription is redelivered by the provider (Era answers 503 until it can process it) and retried by the background sweep.
 - **Retry payment events now** processes them immediately.
 - After 10 failed attempts an event stops retrying and raises a critical incident. Read its error. The common causes are below.
-  - **`payment_unmatched`:** the invoice wasn't paid, the subscription had no Era account, or its variant isn't a configured plan. If the customer paid, either configure the plan and retry, or refund them in Lemon Squeezy.
+  - **`payment_unmatched`:** the subscription had no Era account, its price isn't a configured plan, or the plan bought at checkout doesn't match. If the customer paid, either configure the plan and retry, or refund them at the provider.
   - **`payment_amount_mismatch`:** wrong currency, a discount, or a price different from the plan's configured price. Nothing was granted. Fix the price or the plan, or refund. If you decide to honour it, grant by **Adjust allowance…** with a reason.
-  - **`plan_change_unmatched`:** a plan change Era didn't request (for example in the customer portal). Nothing was granted. Decide the difference manually.
+  - **`plan_change_unmatched`:** a plan change Era didn't request (for example on the provider's own pages). Nothing was granted. Decide the difference manually.
+  - **`duplicate_subscription`:** one account now has two live subscriptions, which may mean a double charge. Check the provider, then refund or cancel the extra one there. The refund webhook revokes its credits.
   - **`test_payment`:** a test-mode payment. It is never granted unless `BILLING_ACCEPT_TEST_PAYMENTS=true` (only during an approved test).
   - **`upgrade_refunded`:** the period keeps its raised level, so a repeat upgrade would grant nothing. Adjust by hand if the customer upgrades again in the same period.
+
+## Failed payments and past-due plans
+
+- **"Failed payments, last 30 days"** lists every failed attempt. A failed payment never grants anything. The customer is emailed once when it first fails and once when the provider stops retrying.
+- **"Plans with an unpaid renewal"** lists subscriptions that are past due or unpaid, with whether a payment method is on file.
+- Nothing to do while the provider retries. If retries end, the customer can update their card on the provider's page from Settings. The provider's next successful charge grants the renewal once. Era never charges a card by itself.
 
 ## Ledger consistency
 

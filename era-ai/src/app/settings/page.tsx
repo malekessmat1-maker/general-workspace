@@ -6,7 +6,7 @@ import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { PlanPanel, type PanelDraft, type PanelSummary } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
-import { billingPlans, billingReady, getBillingSummary, getDrafts, getOrchestrator, publicPlan } from "@/lib/billing/server";
+import { billingPlans, billingReady, getBillingSummary, getDrafts, getOrchestrator, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
 import { upgradesFrom } from "@/lib/billing/plans";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -98,9 +98,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               <Panel title="Plan & allowance" lead="What’s available, what’s set aside for running work, and your plan.">
                 <PlanPanel
                   ready={ready}
+                  selling={Boolean(paymentSelection().provider)}
                   plans={plans.map(publicPlan)}
                   upgrades={summary?.subscription?.plan_id ? upgradesFrom(plans, summary.subscription.plan_id).map((p) => p.id) : []}
-                  summary={summary as PanelSummary | null}
+                  actions={planActions(summary?.subscription ?? null)}
+                  summary={publicSummary(summary) as PanelSummary | null}
                   drafts={drafts}
                 />
               </Panel>

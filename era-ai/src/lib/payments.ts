@@ -1,14 +1,13 @@
 import "server-only";
-import { lemonSqueezyConfigured } from "@/lib/lemonsqueezy";
 import { paypalConfigured } from "@/lib/paypal";
 import { stripeConfigured } from "@/lib/stripe";
 
 /**
- * Which checkout the site uses: Lemon Squeezy (card, Apple Pay, Google Pay and PayPal on our page) when
- * its keys are set, otherwise PayPal, otherwise Stripe, otherwise none.
+ * Which checkout the site uses for ONE-TIME products (Priority, API access): PayPal when its keys
+ * are set, otherwise Stripe, otherwise none. Plans (subscriptions) go through the payment provider
+ * selected in lib/billing/payments/registry.ts instead; none is selected yet.
  */
-export function paymentProvider(): "lemonsqueezy" | "paypal" | "stripe" | null {
-  if (lemonSqueezyConfigured()) return "lemonsqueezy";
+export function paymentProvider(): "paypal" | "stripe" | null {
   if (paypalConfigured()) return "paypal";
   if (stripeConfigured()) return "stripe";
   return null;

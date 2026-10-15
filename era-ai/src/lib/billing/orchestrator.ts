@@ -1,6 +1,6 @@
 import { ProviderRejected } from "../video/provider.ts";
 import type { BillableOperation, SpendingDecision } from "./capabilities.ts";
-import type { Rpc } from "./payment-events.ts";
+import type { Rpc } from "./rpc.ts";
 import type { BillableProvider, ProviderArtifact } from "./provider.ts";
 import { isWholeUnits } from "./units.ts";
 

@@ -18,9 +18,19 @@ export type PanelSummary = {
   frozen: boolean;
   frozen_reason: string | null;
   submissions_blocked: boolean;
-  subscription: { plan_id: string | null; status: string; renews_at: string | null; ends_at: string | null; payment_processor: string | null } | null;
+  subscription: {
+    plan_id: string | null;
+    status: string;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean;
+    ended_at: string | null;
+    payment_method_status: "present" | "missing" | "unknown";
+    last_payment_failed_at: string | null;
+  } | null;
   operations: { id: string; kind: string; state: string; max_generation: number; max_export: number; stop_reason: string | null; has_result: boolean; has_partial: boolean; created_at: string }[];
 };
+/** What the customer can do with their plan right now (decided on the server). */
+export type PanelActions = { subscribe: boolean; upgrade: boolean; cancel: boolean; manage: boolean };
 export type PanelDraft = {
   id: string;
   kind: string;
@@ -47,6 +57,18 @@ const STATE: Record<string, { label: string; detail: string }> = {
   reconciling: { label: "Confirming cost", detail: "We’re confirming the exact cost. You won’t be charged more than was reserved." },
   settled: { label: "Done", detail: "Charged for what it used; the rest was returned to your plan." },
   released: { label: "Not started", detail: "Nothing was charged." },
+};
+
+/** Customer words for a subscription's status. */
+const SUB_STATUS: Record<string, string> = {
+  incomplete: "first payment pending",
+  trialing: "trial",
+  active: "active",
+  past_due: "payment due",
+  unpaid: "unpaid",
+  paused: "paused",
+  canceled: "ended",
+  expired: "didn’t start",
 };
 
 /** Why saved work can't start right now — kept distinct from "not enough credits". */
@@ -81,14 +103,19 @@ async function post(url: string, body: unknown) {
 
 export function PlanPanel({
   ready,
+  selling,
   plans,
   upgrades,
+  actions,
   summary,
   drafts,
 }: {
   ready: boolean;
+  /** A payment provider is selected, so plans can be bought. */
+  selling: boolean;
   plans: PanelPlan[];
   upgrades: string[];
+  actions: PanelActions;
   summary: PanelSummary | null;
   drafts: PanelDraft[];
 }) {
@@ -96,7 +123,7 @@ export function PlanPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<{ generation: { available: number; required: number }; export: { available: number; required: number } } | null>(null);
-  const readyPlans = plans.filter((p) => p.ready);
+  const readyPlans = selling ? plans.filter((p) => p.ready) : [];
   const sub = summary?.subscription ?? null;
   const planName = (id: string | null) => plans.find((p) => p.id === id)?.name ?? "Your plan";
 
@@ -105,7 +132,22 @@ export function PlanPanel({
     const { res, data } = await post("/api/billing/portal", {});
     setBusy(null);
     if (res.ok && typeof data.url === "string") window.location.assign(data.url);
-    else setMessage(String(data.error ?? "We couldn't open your billing portal."));
+    else setMessage(String(data.error ?? "We couldn't open your billing page."));
+  }
+
+  async function cancel() {
+    const until = sub?.current_period_end ? ` You keep it until ${date(sub.current_period_end)}.` : "";
+    if (!confirm(`Cancel your plan? It won’t renew and won’t be charged again.${until}`)) return;
+    setBusy("cancel");
+    setMessage(null);
+    const { res, data } = await post("/api/billing/cancel", {});
+    setBusy(null);
+    if (res.ok) {
+      setMessage("Cancellation requested. Your plan’s end date shows here once the payment provider confirms it.");
+      router.refresh();
+    } else {
+      setMessage(String(data.error ?? "We couldn't cancel just now. Please try again."));
+    }
   }
 
   async function resume(d: PanelDraft) {
@@ -180,26 +222,62 @@ export function PlanPanel({
         {g.shortfall || e.shortfall ? (
           <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub={e.shortfall ? `and ${exportMinutes(e.shortfall)}` : "Our team will contact you"} tone="danger" />
         ) : (
-          <Stat label="Plan" value={sub ? planName(sub.plan_id) : "None"} sub={sub ? `${sub.status.replace("_", " ")}${sub.renews_at ? ` · renews ${date(sub.renews_at)}` : sub.ends_at ? ` · ends ${date(sub.ends_at)}` : ""}` : "Choose one below"} />
+          <Stat
+            label="Plan"
+            value={sub ? planName(sub.plan_id) : "None"}
+            sub={
+              sub
+                ? `${SUB_STATUS[sub.status] ?? sub.status}${
+                    sub.current_period_end && ["trialing", "active"].includes(sub.status) ? ` · ${sub.cancel_at_period_end ? "ends" : "renews"} ${date(sub.current_period_end)}` : ""
+                  }`
+                : readyPlans.length
+                  ? "Choose one below"
+                  : "Plans aren’t on sale yet"
+            }
+          />
         )}
       </div>
 
       {sub && (
-        <div className="frame flex flex-col gap-3 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm">
-            {sub.status === "past_due" && <p className="font-medium text-danger">Your last payment didn’t go through. Update your payment method to keep your plan.</p>}
-            {sub.status === "cancelled" && <p className="font-medium">Your plan is cancelled and ends on {date(sub.ends_at)}. You can resume it in the billing portal before then.</p>}
-            {sub.status === "expired" && <p className="font-medium">Your plan has ended. Choose a plan below to start again.</p>}
-            {["active", "on_trial"].includes(sub.status) && <p>Change your payment method, see invoices or cancel in the billing portal.</p>}
+        <div className="frame flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="grid gap-1 text-sm">
+            {sub.status === "past_due" && (
+              <p className="font-medium text-danger">Your last payment didn’t go through. We’ll try again automatically; update your payment method to keep your plan.</p>
+            )}
+            {sub.status === "unpaid" && <p className="font-medium text-danger">We couldn’t take your renewal payment and won’t try again automatically. Update your payment method to continue your plan.</p>}
+            {sub.status === "paused" && <p className="font-medium">Your plan is paused, so it isn’t charged and doesn’t renew.</p>}
+            {sub.status === "incomplete" && <p className="font-medium">Your first payment isn’t complete yet. Your allowance is added once it goes through.</p>}
+            {sub.status === "canceled" && <p className="font-medium">Your plan has ended. {readyPlans.length > 0 && "Choose a plan below to start again."}</p>}
+            {sub.status === "expired" && <p className="font-medium">Your plan didn’t start because the first payment wasn’t completed. {readyPlans.length > 0 && "Choose a plan below to try again."}</p>}
+            {["trialing", "active"].includes(sub.status) &&
+              (sub.cancel_at_period_end ? (
+                <p className="font-medium">Your plan is cancelled and won’t renew. It stays active until {date(sub.current_period_end)}.</p>
+              ) : (
+                <p>{sub.current_period_end ? `Renews automatically on ${date(sub.current_period_end)}, charged to your saved payment method.` : "Renews automatically, charged to your saved payment method."} Your new allowance is added once that payment goes through.</p>
+              ))}
+            {sub.payment_method_status === "missing" && ["trialing", "active", "past_due"].includes(sub.status) && !sub.cancel_at_period_end && (
+              <p className="font-medium text-danger">There’s no saved payment method, so your next renewal can’t be charged.</p>
+            )}
           </div>
-          <Button variant="outline" onClick={() => void portal()} disabled={busy === "portal"} className="sm:w-56">
-            {busy === "portal" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Manage billing"}
-          </Button>
+          {(actions.manage || actions.cancel) && (
+            <div className="flex flex-col gap-2 sm:w-56">
+              {actions.manage && (
+                <Button variant="outline" onClick={() => void portal()} disabled={busy === "portal"}>
+                  {busy === "portal" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Payment method & invoices"}
+                </Button>
+              )}
+              {actions.cancel && (
+                <Button variant="ghost" onClick={() => void cancel()} disabled={busy === "cancel"}>
+                  {busy === "cancel" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Cancel plan"}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {(!sub || sub.status === "expired") && readyPlans.length > 0 && <PlanChoices plans={readyPlans} mode="subscribe" />}
-      {sub && ["active", "on_trial"].includes(sub.status) && upgrades.length > 0 && (
+      {actions.subscribe && readyPlans.length > 0 && <PlanChoices plans={readyPlans} mode="subscribe" />}
+      {actions.upgrade && upgrades.length > 0 && readyPlans.length > 0 && (
         <div>
           <p className="t-label text-muted">Upgrade</p>
           <p className="mt-1 text-sm text-ink-2">You’re charged the prorated difference now and get only the extra credits, as soon as it’s paid.</p>
@@ -207,6 +285,9 @@ export function PlanPanel({
         </div>
       )}
       {!sub && readyPlans.length === 0 && <p className="text-sm text-muted">Plans aren’t on sale yet. Your current credits keep working.</p>}
+      {sub && ["trialing", "active", "past_due", "unpaid", "paused"].includes(sub.status) && !actions.manage && !actions.cancel && (
+        <p className="text-sm text-muted">To change or cancel your plan, email us and we’ll do it for you.</p>
+      )}
 
       {drafts.length > 0 && (
         <section aria-labelledby="waiting-title">
@@ -286,10 +367,17 @@ export function PlanPanel({
       {prompt && (
         <PlanPrompt
           need={prompt}
-          plans={sub && ["active", "on_trial"].includes(sub.status) ? readyPlans.filter((p) => upgrades.includes(p.id)) : readyPlans}
-          mode={sub && ["active", "on_trial"].includes(sub.status) ? "upgrade" : "subscribe"}
-          pastDue={sub?.status === "past_due"}
-          onPortal={() => void portal()}
+          plans={actions.upgrade ? readyPlans.filter((p) => upgrades.includes(p.id)) : actions.subscribe ? readyPlans : []}
+          mode={actions.upgrade ? "upgrade" : "subscribe"}
+          pastDue={Boolean(sub && ["past_due", "unpaid"].includes(sub.status))}
+          emptyText={
+            !sub || !["trialing", "active", "past_due", "unpaid", "paused"].includes(sub.status)
+              ? "Plans aren’t on sale yet."
+              : actions.upgrade
+                ? "You’re on our largest plan. Your next allowance is added when your next renewal payment goes through."
+                : "Upgrades aren’t available for your plan right now. Email us and we’ll help."
+          }
+          onPortal={actions.manage ? () => void portal() : null}
           onClose={() => setPrompt(null)}
         />
       )}
@@ -323,6 +411,7 @@ export function PlanPrompt({
   plans,
   mode,
   pastDue,
+  emptyText,
   onPortal,
   onClose,
 }: {
@@ -330,7 +419,9 @@ export function PlanPrompt({
   plans: PanelPlan[];
   mode: "subscribe" | "upgrade";
   pastDue: boolean;
-  onPortal: () => void;
+  /** Shown when there's no plan to offer. */
+  emptyText: string;
+  onPortal: (() => void) | null;
   onClose: () => void;
 }) {
   return (
@@ -351,13 +442,17 @@ export function PlanPrompt({
         {pastDue && (
           <div className="mt-5">
             <p className="text-sm">Your last payment didn’t go through. Updating your payment method lets your plan renew.</p>
-            <Button variant="ink" onClick={onPortal} className="mt-3">Update payment method</Button>
+            {onPortal && (
+              <Button variant="ink" onClick={onPortal} className="mt-3">
+                Update payment method
+              </Button>
+            )}
           </div>
         )}
         {plans.length > 0 ? (
           <PlanChoices plans={plans} mode={mode} />
         ) : (
-          !pastDue && <p className="mt-5 text-sm">{mode === "upgrade" ? "You’re on our largest plan. Your credits renew at the start of your next billing period." : "Plans aren’t on sale yet."}</p>
+          !pastDue && <p className="mt-5 text-sm">{emptyText}</p>
         )}
       </div>
     </div>

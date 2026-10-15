@@ -10,7 +10,9 @@ export type AdminOverview = {
   shortfalls: { id: string; email: string | null; unit: string; amount: number; cause: string; created_at: string }[];
   frozen: { user_id: string; email: string; reason: string | null; since: string | null }[];
   operations: { id: string; email: string; state: string; provider: string; provider_job_id: string | null; max_generation: number; max_export: number; updated_at: string; detail: string | null }[];
-  events: { id: string; event_name: string; status: string; attempts: number; last_error: string | null; received_at: string }[];
+  events: { id: string; provider: string; event_name: string; status: string; attempts: number; last_error: string | null; received_at: string }[];
+  payment_failures: { id: string; email: string | null; reason: string; attempt: number; amount_cents: number | null; currency: string | null; code: string | null; final: boolean; next_retry_at: string | null; occurred_at: string }[];
+  past_due: { email: string; plan_id: string | null; status: string; payment_method_status: string; since: string | null }[];
 };
 
 const btn = "rounded-full border border-line-strong px-3 py-1.5 text-xs disabled:opacity-40";
@@ -129,9 +131,33 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
       <Section title={`Payment events waiting (${overview.events.length})`} empty="Every payment event has been processed.">
         {overview.events.map((e) => (
           <li key={e.id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12">
-            <span className="md:col-span-4 font-mono text-xs">{e.event_name} · {e.status}</span>
+            <span className="md:col-span-4 font-mono text-xs">{e.provider} · {e.event_name} · {e.status}</span>
             <span className="md:col-span-5 text-xs text-ink-2">{e.attempts} attempts · {e.last_error ?? ""}</span>
             <span className="md:col-span-3 text-xs text-muted">{when(e.received_at)}</span>
+          </li>
+        ))}
+      </Section>
+
+      <Section title={`Failed payments, last 30 days (${overview.payment_failures.length})`} empty="No failed payments in the last 30 days.">
+        {overview.payment_failures.map((f) => (
+          <li key={f.id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
+            <span className="md:col-span-4 truncate">{f.email ?? "—"}</span>
+            <span className="md:col-span-5 font-mono text-xs">
+              {f.reason} · attempt {f.attempt}
+              {f.amount_cents !== null ? ` · ${(f.amount_cents / 100).toFixed(2)} ${f.currency ?? ""}` : ""}
+              {f.code ? ` · ${f.code}` : ""} · {f.final ? "no more retries" : `next try ${when(f.next_retry_at)}`}
+            </span>
+            <span className="md:col-span-3 text-xs text-muted">{when(f.occurred_at)}</span>
+          </li>
+        ))}
+      </Section>
+
+      <Section title={`Plans with an unpaid renewal (${overview.past_due.length})`} empty="No plans are past due.">
+        {overview.past_due.map((d, i) => (
+          <li key={`${d.email}-${i}`} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
+            <span className="md:col-span-4 truncate">{d.email}</span>
+            <span className="md:col-span-5 font-mono text-xs">{d.plan_id ?? "unknown plan"} · {d.status} · payment method {d.payment_method_status}</span>
+            <span className="md:col-span-3 text-xs text-muted">failed {when(d.since)}</span>
           </li>
         ))}
       </Section>
@@ -144,8 +170,10 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
           disabled={busy}
           className={btn}
           onClick={() => {
-            const ref = prompt("Lemon Squeezy subscription invoice id that was charged back:");
-            if (ref && /^\d+$/.test(ref.trim())) withReason("Record a chargeback (revokes its unused credits; spent credits become a shortfall)", { action: "chargeback", paymentRef: ref.trim() });
+            // Dispute webhooks normally record this automatically; this is for one that was missed.
+            const provider = prompt("Payment provider name, as Era records it (e.g. the name in the events list):");
+            const ref = provider ? prompt("The provider's id of the payment that was charged back:") : null;
+            if (provider && ref) withReason("Record a chargeback (revokes its unused credits; spent credits become a shortfall)", { action: "chargeback", provider: provider.trim(), paymentRef: ref.trim() });
           }}
         >
           Record chargeback…

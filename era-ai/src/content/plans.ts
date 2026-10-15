@@ -1,9 +1,10 @@
 /**
  * Subscription plans. CLIENT-APPROVAL: every commercial value below is
  * deliberately left empty (null). A plan is offered and can be bought only when
- * ALL of its values are filled in here AND its Lemon Squeezy variant is set in
- * the server environment (LEMONSQUEEZY_VARIANT_<ID>, e.g. LEMONSQUEEZY_VARIANT_TAKE).
- * See docs/billing/configuration.md.
+ * ALL of its values are filled in here AND its recurring price at the payment
+ * provider is set in the server environment (BILLING_PRICE_<ID>, e.g.
+ * BILLING_PRICE_TAKE), AND a payment provider has been selected. No provider is
+ * selected yet. See docs/billing/configuration.md.
  *
  * Rules that apply to every plan (approved):
  *  - 1 Era generation credit = 1 Motionvid generation credit.
@@ -21,7 +22,7 @@ export type PlanId = "take" | "scene" | "sequence" | "feature" | "studio";
 export type PlanConfig = {
   id: PlanId;
   name: string;
-  /** Price per billing period in US cents; must equal the Lemon Squeezy variant's price. */
+  /** Price per billing period in US cents; must equal the provider price's amount exactly. */
   priceCents: number | null;
   interval: "month" | "year" | null;
   /** Generation credits granted per paid period. */
