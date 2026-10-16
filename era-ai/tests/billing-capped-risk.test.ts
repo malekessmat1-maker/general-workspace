@@ -61,6 +61,17 @@ test("Motionvid adapter: floors before sending, the estimate from its reply, the
   await p.cancel!(sent.providerJobId); // already completed: Motionvid answers 409 not_cancelable, which is fine
 });
 
+test("Motionvid's fractional credits are charged as whole credits, rounded up (a cost of 19.7 is 20)", async () => {
+  const mv = fakeMotionvid();
+  const p = createMotionvidBillable({ apiKey: "test", marginPercent: 50, imageUrl: (r) => `https://era.test/${r.key}`, baseUrl: "https://mv.test", fetch: mv.fetch });
+  mv.next({ estimate: 24, cost: 19.7 });
+  const sent = await p.submit("generate", REQ(), { generation: 11, export: 1 }, "k3");
+  await p.status(sent.providerJobId, REQ());
+  const done = await p.status(sent.providerJobId, REQ());
+  assert.deepEqual(done.usage.map((u) => [u.unit, u.quantity]), [["generation", 20], ["export", 1]]);
+  assert.equal(done.providerBalance, 980); // 1000 − 19.7, to the nearest credit
+});
+
 test("one export per finished video, however long; the video's length is summed in whole milliseconds", async () => {
   const mv = fakeMotionvid();
   const p = createMotionvidBillable({ apiKey: "test", marginPercent: 50, imageUrl: (r) => `https://era.test/${r.key}`, baseUrl: "https://mv.test", fetch: mv.fetch });

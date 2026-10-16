@@ -17,6 +17,7 @@ import type { BillableProvider, MaxCost, ProviderJobStatus } from "./provider.ts
  *    before sending, then the estimate plus the margin as soon as the 202 arrives
  *    (the orchestrator cancels the still-queued job if the customer can't cover it).
  *  - No usage while a job runs: usage is reported once, from `credits_cost`, when it completes.
+ *    Motionvid's credits have decimals (a cost of 19.7); Era charges whole credits, rounded up (20).
  *  - No cost for failed or canceled jobs: nothing is reported; the ledger charges the
  *    customer nothing and the balance cross-check shows any cost.
  *  - Exports: Era counts one export per finished video (a new video or an edit). What
@@ -40,6 +41,10 @@ export type BillableVideoRequest = {
 type Fetch = typeof fetch;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+/** Motionvid reports credits with decimals (e.g. a cost of 19.7). Era counts whole credits: a cost is rounded UP. */
+const wholeCredits = (v: number | null) => (v === null ? null : Math.ceil(Math.round(v * 1000) / 1000));
+/** Balances are only cross-checked, so they are rounded to the nearest whole credit. */
+const wholeBalance = (v: number | null) => (v === null ? null : Math.round(v));
 
 /** Every finished video (a new video or an edit) is one export. */
 export const EXPORTS_PER_VIDEO = 1;
@@ -116,7 +121,7 @@ export function createMotionvidBillable(config: {
       // Motionvid's own quote. An edit's reply may not carry one: an edit costs at most what the video it edits cost.
       const credits = num(json.estimated_credits) ?? (operation === "revise" ? num(req.parentUsedGeneration) : null);
       const estimate = credits === null ? null : { generation: Math.ceil(credits), export: EXPORTS_PER_VIDEO };
-      return { providerJobId: json.id, estimate, providerBalance: num(json.credits_remaining) };
+      return { providerJobId: json.id, estimate, providerBalance: wholeBalance(num(json.credits_remaining)) };
     },
 
     async status(id, request): Promise<ProviderJobStatus> {
@@ -141,7 +146,7 @@ export function createMotionvidBillable(config: {
           return { state: "canceled", usage: [] };
         case "completed": {
           const url = typeof j.download_url === "string" && /^https:\/\//.test(j.download_url) ? j.download_url : null;
-          const cost = num(j.credits_cost);
+          const cost = wholeCredits(num(j.credits_cost));
           const scenes = Array.isArray(j.scenes) ? (j.scenes as { duration_seconds?: unknown }[]).map((s) => num(s?.duration_seconds)) : [];
           // Summed in whole milliseconds: 2.3 + 12.3 + 0.4 must be 15, not 15.000000000000002.
           const seconds =
@@ -157,7 +162,7 @@ export function createMotionvidBillable(config: {
                     { unit: "generation", mode: "cumulative", quantity: cost, final: true, ref: "credits_cost" },
                     { unit: "export", mode: "cumulative", quantity: EXPORTS_PER_VIDEO, final: true, ref: "finished_video" },
                   ],
-            providerBalance: num(j.credits_remaining),
+            providerBalance: wholeBalance(num(j.credits_remaining)),
             result: url ? { url, contentType: "video/mp4", seconds } : null,
           };
         }

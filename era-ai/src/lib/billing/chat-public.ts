@@ -46,7 +46,8 @@ export function publicOperation(op: Op, version: number): PublicJob {
     detail,
     hasFile: file,
     fileSize: file ? (op.result?.size ?? null) : null,
-    active: phase === "queued" || phase === "working",
+    // "checking" too: the chat keeps polling, and each poll re-reads the job from the provider and settles it.
+    active: phase === "queued" || phase === "working" || phase === "checking",
   });
   const chargedText = charged === null ? "" : charged > 0 ? ` You were charged ${charged} credit${charged === 1 ? "" : "s"}.` : " Nothing was charged.";
 
