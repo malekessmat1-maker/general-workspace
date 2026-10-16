@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love You, Anas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky-top: #0b1033;
+    --sky-bottom: #2a1b5c;
+    --text: #fdf6ff;
+    --muted: #c9c2ef;
+    --accent: #ff6fa5;
+    --accent-2: #ffd36e;
+    --card: rgba(255, 255, 255, 0.08);
+    --card-border: rgba(255, 255, 255, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Nunito", system-ui, sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ---------- sky ---------- */
+  #stars, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #fx { z-index: 50; }
+
+  .moon {
+    position: fixed; top: 7vh; right: 8vw;
+    width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fffbe6, #ffe9a8 60%, #f5cf6b);
+    box-shadow: 0 0 60px 20px rgba(255, 233, 168, .35);
+    animation: moonGlow 5s ease-in-out infinite;
+  }
+  .moon::before, .moon::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(214, 178, 90, .35);
+  }
+  .moon::before { width: 22px; height: 22px; top: 28px; left: 30px; }
+  .moon::after  { width: 14px; height: 14px; top: 62px; left: 62px; }
+  @keyframes moonGlow {
+    50% { box-shadow: 0 0 90px 34px rgba(255, 233, 168, .5); transform: translateY(-6px); }
+  }
+
+  .cloud {
+    position: fixed; height: 40px; border-radius: 40px;
+    background: rgba(255,255,255,.08); filter: blur(2px);
+    animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: ""; position: absolute; background: inherit; border-radius: 50%;
+  }
+  .cloud::before { width: 50%; height: 160%; top: -70%; left: 15%; }
+  .cloud::after  { width: 35%; height: 130%; top: -45%; left: 50%; }
+  @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+
+  /* ---------- layout ---------- */
+  main {
+    position: relative; z-index: 10;
+    max-width: 760px; margin: 0 auto;
+    padding: 18vh 16px 80px;
+    text-align: center;
+  }
+
+  .hello {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: var(--muted); letter-spacing: .2em; text-transform: uppercase;
+    opacity: 0; animation: fadeUp .8s .2s forwards;
+  }
+
+  h1 {
+    font-family: "Baloo 2", cursive; font-weight: 800;
+    font-size: clamp(4rem, 18vw, 9rem); line-height: 1;
+    margin: 12px 0 8px;
+  }
+  h1 span {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    opacity: 0; transform: translateY(60px) rotate(-12deg) scale(.6);
+    animation: letterIn .7s cubic-bezier(.2,1.6,.4,1) forwards, bob 3s ease-in-out infinite;
+    cursor: pointer;
+  }
+  @keyframes letterIn { to { opacity: 1; transform: none; } }
+  @keyframes bob { 50% { translate: 0 -10px; } }
+
+  .love {
+    font-family: "Baloo 2", cursive; font-weight: 700;
+    font-size: clamp(1.6rem, 6vw, 2.6rem);
+    min-height: 1.4em;
+  }
+  .love .caret { display: inline-block; width: 3px; height: 1em; background: var(--accent); vertical-align: -0.12em; animation: blink .8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .big-heart {
+    font-size: clamp(5rem, 20vw, 8rem);
+    margin: 24px auto 8px; cursor: pointer; user-select: none;
+    display: inline-block;
+    animation: beat 1.2s ease-in-out infinite;
+    filter: drop-shadow(0 0 24px rgba(255,111,165,.6));
+    transition: transform .2s;
+  }
+  .big-heart:active { transform: scale(.85); }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.18); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+  }
+  .hint { color: var(--muted); font-size: .95rem; }
+  .counter { margin-top: 6px; font-weight: 700; color: var(--accent-2); min-height: 1.4em; }
+
+  /* ---------- reasons ---------- */
+  .section-title {
+    font-family: "Baloo 2", cursive; font-size: clamp(1.6rem, 5vw, 2.2rem);
+    margin: 90px 0 24px;
+  }
+  .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .reason {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 20px; padding: 22px 18px;
+    backdrop-filter: blur(8px);
+    opacity: 0; transform: translateY(40px) scale(.95);
+    transition: opacity .7s, transform .7s cubic-bezier(.2,1.4,.4,1), box-shadow .3s;
+  }
+  .reason.show { opacity: 1; transform: none; }
+  .reason:hover { box-shadow: 0 10px 40px rgba(255,111,165,.3); transform: translateY(-6px) rotate(-1deg); }
+  .reason .emoji { font-size: 2.4rem; display: block; margin-bottom: 8px; }
+  .reason p { color: var(--muted); }
+  .reason strong { color: var(--text); display: block; font-size: 1.1rem; margin-bottom: 4px; }
+
+  /* ---------- bedtime card ---------- */
+  .bedtime {
+    margin-top: 90px;
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 28px; padding: 36px 22px;
+    backdrop-filter: blur(10px);
+    position: relative; overflow: hidden;
+    opacity: 0; transform: scale(.9);
+    transition: opacity .8s, transform .8s cubic-bezier(.2,1.4,.4,1);
+  }
+  .bedtime.show { opacity: 1; transform: none; }
+  .bedtime h2 { font-family: "Baloo 2", cursive; font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.2; }
+  .bedtime .plan { color: var(--muted); margin: 14px auto 26px; max-width: 460px; font-size: 1.05rem; }
+  .plan-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
+  .chip {
+    background: rgba(255,255,255,.1); border-radius: 999px; padding: 8px 14px; font-weight: 700;
+    animation: floaty 3s ease-in-out infinite;
+  }
+  .chip:nth-child(2) { animation-delay: .4s; }
+  .chip:nth-child(3) { animation-delay: .8s; }
+  .chip:nth-child(4) { animation-delay: 1.2s; }
+  @keyframes floaty { 50% { transform: translateY(-6px); } }
+
+  .buttons { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; min-height: 60px; position: relative; }
+  button {
+    font-family: "Baloo 2", cursive; font-weight: 700; font-size: 1.2rem;
+    border: none; border-radius: 999px; padding: 12px 30px; cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+  }
+  .yes {
+    background: linear-gradient(135deg, var(--accent), #ff9a6e); color: #fff;
+    box-shadow: 0 8px 24px rgba(255,111,165,.45);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .yes:hover { transform: scale(1.08); }
+  @keyframes pulse { 50% { box-shadow: 0 8px 40px rgba(255,111,165,.8); } }
+  .no { background: rgba(255,255,255,.15); color: var(--text); position: relative; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+
+  .answer {
+    font-family: "Baloo 2", cursive; font-size: clamp(1.4rem, 5vw, 2rem);
+    margin-top: 20px; min-height: 1.5em; color: var(--accent-2);
+  }
+
+  .zzz { position: absolute; font-family: "Baloo 2"; font-weight: 800; color: var(--muted); opacity: 0; pointer-events: none; }
+  .bedtime.asleep .zzz { animation: zzz 3s ease-out infinite; }
+  .zzz:nth-of-type(2) { animation-delay: 1s !important; }
+  .zzz:nth-of-type(3) { animation-delay: 2s !important; }
+  @keyframes zzz {
+    0% { opacity: 0; transform: translate(0,0) scale(.6); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translate(40px,-90px) scale(1.4); }
+  }
+
+  footer {
+    margin-top: 80px; color: var(--muted); font-size: 1rem;
+  }
+  footer .sig { font-family: "Baloo 2", cursive; font-size: 1.6rem; color: var(--text); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
+  @media (max-width: 480px) {
+    .moon { width: 70px; height: 70px; top: 4vh; right: 6vw; }
+    .moon::before { width: 14px; height: 14px; top: 18px; left: 18px; }
+    .moon::after  { width: 9px; height: 9px; top: 40px; left: 40px; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="moon" aria-hidden="true"></div>
+  <div class="cloud" style="top:20vh;width:180px;animation-duration:70s;animation-delay:-20s" aria-hidden="true"></div>
+  <div class="cloud" style="top:55vh;width:240px;animation-duration:95s;animation-delay:-60s" aria-hidden="true"></div>
+  <div class="cloud" style="top:80vh;width:150px;animation-duration:60s;animation-delay:-5s" aria-hidden="true"></div>
+  <canvas id="fx"></canvas>
+
+  <main>
+    <p class="hello">Hey you, superstar</p>
+    <h1 id="name" aria-label="Anas"></h1>
+    <p class="love"><span id="typed"></span><span class="caret"></span></p>
+
+    <div class="big-heart" id="heart" role="button" tabindex="0" aria-label="Tap the heart">❤️</div>
+    <p class="hint">Tap the heart to send love</p>
+    <p class="counter" id="counter"></p>
+
+    <h2 class="section-title">Why I love you so much</h2>
+    <div class="reasons">
+      <div class="reason"><span class="emoji">😂</span><strong>Your laugh</strong><p>It fixes my worst days instantly.</p></div>
+      <div class="reason"><span class="emoji">🦁</span><strong>Your courage</strong><p>You try new things even when they're scary.</p></div>
+      <div class="reason"><span class="emoji">🤗</span><strong>Your hugs</strong><p>Best hugs in the entire universe. Fact.</p></div>
+      <div class="reason"><span class="emoji">⭐</span><strong>Just you</strong><p>Exactly as you are. Always and forever.</p></div>
+    </div>
+
+    <section class="bedtime" id="bedtime">
+      <span class="zzz" style="left:18%;top:40%">z</span>
+      <span class="zzz" style="left:72%;top:30%">Z</span>
+      <span class="zzz" style="left:45%;top:20%">z</span>
+      <h2>🌙 Sleepover tonight in my room? 🌙</h2>
+      <p class="plan">Tonight you're camping out with me — snuggled up, lights low, and a bedtime story before we both drift off.</p>
+      <div class="plan-list">
+        <span class="chip">🍿 Snacks</span>
+        <span class="chip">📖 Story time</span>
+        <span class="chip">🧸 Big blanket fort</span>
+        <span class="chip">😴 Goodnight hugs</span>
+      </div>
+      <div class="buttons">
+        <button class="yes" id="yes">Yes! 🎉</button>
+        <button class="no" id="no">No</button>
+      </div>
+      <p class="answer" id="answer"></p>
+    </section>
+
+    <footer>
+      <p>No matter how big you get, you'll always be my little guy.</p>
+      <p class="sig">I love you, Anas ❤️</p>
+    </footer>
+  </main>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ----- name letters ----- */
+  const nameEl = document.getElementById('name');
+  [...'ANAS'].forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.animationDelay = `${0.5 + i * 0.15}s, ${1.5 + i * 0.2}s`;
+    s.addEventListener('click', e => burst(e.clientX, e.clientY, 18));
+    nameEl.appendChild(s);
+  });
+
+  /* ----- typewriter ----- */
+  const phrases = ['I love you! ❤️', 'You are my whole world 🌍', 'Proud of you every day ⭐', 'I love you more than pizza 🍕'];
+  const typed = document.getElementById('typed');
+  let p = 0, c = 0, deleting = false;
+  function type() {
+    const txt = phrases[p];
+    typed.textContent = [...txt].slice(0, c).join('');
+    if (!deleting && c < [...txt].length) { c++; setTimeout(type, 80); }
+    else if (!deleting) { deleting = true; setTimeout(type, 1800); }
+    else if (c > 0) { c--; setTimeout(type, 35); }
+    else { deleting = false; p = (p + 1) % phrases.length; setTimeout(type, 300); }
+  }
+  setTimeout(type, 1400);
+
+  /* ----- starfield ----- */
+  const sc = document.getElementById('stars'), sx = sc.getContext('2d');
+  let stars = [], shooting = null;
+  function sizeCanvas(cv) { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  function initStars() {
+    sizeCanvas(sc);
+    const n = Math.floor((innerWidth * innerHeight) / 4000);
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * sc.width, y: Math.random() * sc.height,
+      r: (Math.random() * 1.4 + 0.3) * devicePixelRatio,
+      t: Math.random() * Math.PI * 2, s: 0.01 + Math.random() * 0.03
+    }));
+  }
+  function drawStars() {
+    sx.clearRect(0, 0, sc.width, sc.height);
+    for (const st of stars) {
+      st.t += st.s;
+      sx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(st.t));
+      sx.fillStyle = '#fff';
+      sx.beginPath(); sx.arc(st.x, st.y, st.r, 0, Math.PI * 2); sx.fill();
+    }
+    if (!shooting && Math.random() < 0.004) {
+      shooting = { x: Math.random() * sc.width * 0.6, y: Math.random() * sc.height * 0.3, life: 1 };
+    }
+    if (shooting) {
+      const d = devicePixelRatio;
+      const g = sx.createLinearGradient(shooting.x, shooting.y, shooting.x - 120 * d, shooting.y - 50 * d);
+      g.addColorStop(0, 'rgba(255,255,255,' + shooting.life + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      sx.globalAlpha = 1; sx.strokeStyle = g; sx.lineWidth = 2 * d;
+      sx.beginPath(); sx.moveTo(shooting.x, shooting.y); sx.lineTo(shooting.x - 120 * d, shooting.y - 50 * d); sx.stroke();
+      shooting.x += 14 * d; shooting.y += 6 * d; shooting.life -= 0.02;
+      if (shooting.life <= 0) shooting = null;
+    }
+    sx.globalAlpha = 1;
+    if (!reduce) requestAnimationFrame(drawStars);
+  }
+  initStars(); drawStars();
+
+  /* ----- particle fx (hearts / confetti) ----- */
+  const fc = document.getElementById('fx'), fx = fc.getContext('2d');
+  sizeCanvas(fc);
+  addEventListener('resize', () => { initStars(); sizeCanvas(fc); if (reduce) drawStars(); });
+  let parts = [], running = false;
+  const glyphs = ['❤️', '💖', '💕', '⭐', '✨', '💗'];
+  function burst(x, y, n, set = glyphs) {
+    const d = devicePixelRatio;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (3 + Math.random() * 6) * d;
+      parts.push({ x: x * d, y: y * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * d,
+        g: set[(Math.random() * set.length) | 0], size: (18 + Math.random() * 18) * d,
+        rot: Math.random() * 6, vr: (Math.random() - .5) * .3, life: 1 });
+    }
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+  function tick() {
+    fx.clearRect(0, 0, fc.width, fc.height);
+    const d = devicePixelRatio;
+    parts = parts.filter(q => q.life > 0);
+    for (const q of parts) {
+      q.vy += 0.18 * d; q.x += q.vx; q.y += q.vy; q.vx *= 0.99; q.rot += q.vr; q.life -= 0.012;
+      fx.save(); fx.globalAlpha = Math.max(q.life, 0);
+      fx.translate(q.x, q.y); fx.rotate(q.rot);
+      fx.font = `${q.size}px serif`; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+      fx.fillText(q.g, 0, 0); fx.restore();
+    }
+    if (parts.length) requestAnimationFrame(tick); else running = false;
+  }
+
+  /* ----- floating hearts rising in the background ----- */
+  function floatHeart() {
+    const h = document.createElement('div');
+    h.textContent = ['💗', '💖', '💕', '❤️'][(Math.random() * 4) | 0];
+    const size = 14 + Math.random() * 22;
+    Object.assign(h.style, {
+      position: 'fixed', left: Math.random() * 100 + 'vw', bottom: '-40px', fontSize: size + 'px',
+      zIndex: 5, pointerEvents: 'none', opacity: .7, transition: `transform ${8 + Math.random() * 6}s linear, opacity 2s`
+    });
+    document.body.appendChild(h);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      h.style.transform = `translate(${(Math.random() - .5) * 200}px, -${innerHeight + 100}px) rotate(${(Math.random() - .5) * 90}deg)`;
+    }));
+    setTimeout(() => h.remove(), 15000);
+  }
+  if (!reduce) setInterval(floatHeart, 900);
+
+  /* ----- big heart ----- */
+  const heart = document.getElementById('heart'), counter = document.getElementById('counter');
+  let taps = 0;
+  const msgs = ['Love sent! 💌', 'x2 love!', 'Love overload!! 🤯', 'Okay you REALLY love me back 😄', 'Infinity love unlocked ♾️'];
+  function sendLove() {
+    const r = heart.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 24);
+    taps++;
+    counter.textContent = `${msgs[Math.min(taps - 1, msgs.length - 1)]}  (${taps})`;
+  }
+  heart.addEventListener('click', sendLove);
+  heart.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendLove(); } });
+
+  /* ----- scroll reveal ----- */
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add('show'); io.unobserve(en.target); }
+  }), { threshold: 0.2 });
+  document.querySelectorAll('.reason').forEach((el, i) => { el.style.transitionDelay = `${i * 0.12}s`; io.observe(el); });
+  io.observe(document.getElementById('bedtime'));
+
+  /* ----- sleepover question ----- */
+  const yes = document.getElementById('yes'), no = document.getElementById('no'),
+        answer = document.getElementById('answer'), bed = document.getElementById('bedtime');
+  const dodges = ['Nope 🙃', 'Try again 😜', 'Not a chance!', 'Too slow!', 'Just press Yes 😂'];
+  let dodge = 0;
+  function runAway() {
+    const box = no.parentElement.getBoundingClientRect();
+    const maxX = Math.max(box.width / 2 - 60, 40);
+    const x = (Math.random() * 2 - 1) * maxX, y = (Math.random() * 2 - 1) * 40;
+    no.style.transform = `translate(${x}px, ${y}px) rotate(${(Math.random() - .5) * 30}deg)`;
+    no.textContent = dodges[dodge++ % dodges.length];
+    yes.style.transform = `scale(${Math.min(1 + dodge * 0.08, 1.5)})`;
+  }
+  no.addEventListener('mouseenter', runAway);
+  no.addEventListener('click', e => { e.preventDefault(); runAway(); });
+
+  yes.addEventListener('click', () => {
+    const r = yes.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top, 60, ['🎉', '❤️', '⭐', '🧸', '🌙', '✨']);
+    setTimeout(() => burst(innerWidth * 0.2, innerHeight * 0.4, 30), 250);
+    setTimeout(() => burst(innerWidth * 0.8, innerHeight * 0.4, 30), 450);
+    answer.textContent = 'Yay! See you tonight, buddy. Pajamas on! 🛌';
+    no.style.display = 'none';
+    yes.textContent = 'It’s a date! ❤️';
+    bed.classList.add('asleep');
+  });
+})();
+</script>
+</body>
+</html>
