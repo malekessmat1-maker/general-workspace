@@ -357,7 +357,6 @@ add(riser(2.0, 250, 11000), 22.45, 0.75)
 gap(STOP - 0.03, REL)
 
 # ---- release 25.5-28.5: clicks + pad only (clicks above) ----
-add(tick(), 25.0, 0.05); add(tick(), 25.25, 0.04)
 add(riser(0.9, 400, 6000), 27.6, 0.3)
 gap(FLIP - 0.06, FLIP)
 

@@ -97,7 +97,7 @@
             <!-- footage: every window is in stage time (0-24.5) -->
             <video id="v-raw1" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="3" data-duration="4" data-media-start="0" data-playback-rate="0.85" data-track-index="2"></video>
             <video id="v-cap" class="clip" src="assets/footage/f04-askedit.mp4" muted playsinline data-start="7" data-duration="3" data-media-start="0" data-track-index="3"></video>
-            <video id="v-pop" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="10" data-duration="1.5" data-media-start="3.0" data-track-index="2"></video>
+            <video id="v-pop" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="10" data-duration="1.5" data-media-start="3.0" data-playback-rate="0.6" data-track-index="2"></video>
             <video id="v-raw2" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="11.5" data-duration="2" data-media-start="0.8" data-track-index="3"></video>
             <video id="v-grade" class="clip graded" src="assets/footage/f01-graded.mp4" muted playsinline data-start="13" data-duration="1.5" data-media-start="0" data-playback-rate="0.8" data-track-index="4"></video>
             <video id="v-raw3" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="14.5" data-duration="0.5" data-media-start="2.6" data-track-index="2"></video>
@@ -408,7 +408,8 @@
         tl.set("#st-frame", { x: 335, y: -90, width: 450, height: 800, rotationY: -88 }, 18.65);
         tl.to("#st-frame", { rotationY: 0, duration: 0.4, ease: "back.out(1.6)" }, 18.65);
         // the prompt rotates with it and docks vertically on the left
-        tl.to("#st-barwrap", { x: -480, y: -470, rotation: -90, scale: 0.72, duration: 0.5, ease: "expo.inOut" }, 18.45);
+        tl.to("#st-barwrap", { x: -480, y: -470, scale: 0.72, duration: 0.42, ease: "expo.out" }, 18.45);
+        tl.to("#st-barwrap", { rotation: -90, duration: 0.5, ease: "power3.inOut" }, 18.45);
         tl.fromTo(".chip", { opacity: 0, x: 60, scale: 0.8 }, { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: "back.out(2)", stagger: 0.12, immediateRender: false }, 19.0);
         tl.to(".chip", { opacity: 0, x: 60, duration: 0.2, ease: "power2.in", stagger: 0.04 }, 20.2);
         // back for the crescendo
