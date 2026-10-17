@@ -1,0 +1,14 @@
+Era AI: "Idea In" (30 s launch film)
+Made in code with the Lemo-Opuscar library, Dark Tech Keynote style (engine.js adapted from the style's demo engine).
+
+Product, name, wordmark, copy and colours: Era AI (the user's own product and brand).
+
+Fonts (SIL Open Font License 1.1, from github.com/google/fonts):
+- Inter (Rasmus Andersson) - fonts/Inter.ttf
+- Inter Tight (Rasmus Andersson) - fonts/InterTight.ttf
+- JetBrains Mono (JetBrains) - fonts/JetBrainsMono.ttf
+- Bricolage Grotesque (Mathieu Triay) - fonts/Bricolage.ttf
+
+Music and sound: original, fully synthesised with numpy (mix.py). No samples, no stock audio.
+Voice: none.
+Images: none; every interface element, clip thumbnail and the "finished video" scene are drawn procedurally in code.

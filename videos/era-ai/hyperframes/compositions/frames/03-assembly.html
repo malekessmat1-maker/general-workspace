@@ -1,0 +1,120 @@
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #a03-bg { position: absolute; inset: 0; background: #12110F; }
+    #a03-bg .a03-grid { position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 80px 80px; }
+    #a03-bg .a03-streak { position: absolute; right: -120px; top: -200px; width: 300px; height: 1500px; transform: rotate(18deg); border-radius: 200px;
+      background: linear-gradient(180deg, rgba(255,90,31,0), rgba(255,90,31,0.35) 50%, rgba(255,90,31,0)); filter: blur(80px); }
+    .a03-stage { position: absolute; inset: 0; }
+    .a03-kicker { position: absolute; left: 140px; top: 104px; font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 0.16em; color: #FF5A1F; display: flex; gap: 18px; align-items: center; }
+    .a03-kicker i { display: block; width: 36px; height: 2px; background: #FF5A1F; }
+    .a03-head { position: absolute; left: 140px; top: 158px; width: 1180px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 74px;
+      letter-spacing: -0.04em; line-height: 1.02; display: flex; flex-wrap: wrap; column-gap: 22px; }
+    .a03-head span { display: block; }
+    .a03-head .a03-dim { color: #8C877D; }
+    .a03-panel { position: absolute; left: 140px; top: 362px; width: 1080px; height: 540px; border: 1px solid #3A3731; border-radius: 26px;
+      background: linear-gradient(180deg, #191816, #141311); box-shadow: 0 40px 100px rgba(0,0,0,0.5); padding: 26px 30px; }
+    .a03-ph { display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 600; color: #F3F0E8; }
+    .a03-ph .a03-live { font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.14em; color: #8C877D; display: flex; gap: 10px; align-items: center; font-weight: 500; }
+    .a03-ph .a03-live i { width: 9px; height: 9px; border-radius: 50%; background: #FF5A1F; display: block; }
+    .a03-prog { position: relative; height: 4px; background: #2A2825; border-radius: 2px; margin: 18px 0 16px; overflow: hidden; }
+    .a03-prog i { position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: #FF5A1F; transform-origin: 0 50%; display: block; }
+    .a03-row { position: relative; height: 62px; margin-bottom: 8px; border-radius: 12px; border: 1px solid transparent; display: flex; align-items: center; padding: 0 18px; gap: 22px; }
+    .a03-tc { font-family: "JetBrains Mono", monospace; font-size: 19px; color: #8C877D; width: 150px; flex: 0 0 150px; }
+    .a03-ic { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: #2A2825; font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700;
+      color: #F3F0E8; display: flex; align-items: center; justify-content: center; }
+    .a03-desc { flex: 1; font-size: 23px; color: #F3F0E8; white-space: nowrap; }
+    .a03-tag { font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.12em; color: #8C877D; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .a03-tag i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+    .a03-hl { position: absolute; left: 30px; width: 1020px; height: 62px; top: 0; border-radius: 12px; border: 1px solid #FF5A1F; background: rgba(255,90,31,0.10); }
+    .a03-phone { position: absolute; left: 1330px; top: 112px; width: 440px; height: 782px; border-radius: 40px; border: 2px solid #3A3731; overflow: hidden;
+      background: #0A0A0A; box-shadow: 0 40px 120px rgba(0,0,0,0.6); }
+    .a03-foot { position: absolute; inset: 0; background:
+      radial-gradient(ellipse 60% 40% at 30% 75%, rgba(150,120,95,0.55), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 70% 30%, rgba(255,90,31,0.35), transparent 70%),
+      linear-gradient(170deg, #3B342D 0%, #22201D 55%, #151412 100%); }
+    .a03-sun { position: absolute; left: 250px; top: 120px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,150,0.9), rgba(255,90,31,0.0) 70%); }
+    .a03-board { position: absolute; left: 90px; top: 560px; width: 270px; height: 44px; border-radius: 22px; background: #1B1917; transform: rotate(-8deg); box-shadow: 0 20px 30px rgba(0,0,0,0.5); }
+    .a03-wheel { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #E9E1D2; top: 30px; }
+    .a03-pbar { position: absolute; left: 22px; right: 22px; top: 20px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.25); overflow: hidden; }
+    .a03-pbar i { display: block; width: 100%; height: 4px; background: #fff; transform-origin: 0 50%; }
+    .a03-pov { position: absolute; left: 140px; top: 150px; padding: 8px 22px; border-radius: 10px; background: #FFD84D; color: #12110F;
+      font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 50px; letter-spacing: -0.02em; transform: rotate(-5deg); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+    .a03-cap { position: absolute; left: 0; right: 0; top: 248px; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; font-size: 54px; line-height: 1.02;
+      letter-spacing: -0.02em; text-transform: uppercase; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+    .a03-cap span { display: inline-block; }
+    .a03-lt { position: absolute; left: 26px; bottom: 120px; display: flex; align-items: stretch; background: rgba(18,17,15,0.85); border-radius: 8px; overflow: hidden; }
+    .a03-lt i { width: 6px; background: #FF5A1F; display: block; }
+    .a03-lt div { padding: 10px 18px; font-size: 22px; font-weight: 700; color: #fff; }
+    .a03-lt small { display: block; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 500; color: #B8B2A7; letter-spacing: 0.1em; margin-top: 2px; }
+  </style>
+
+  <div id="root" data-composition-id="03-assembly" data-width="1920" data-height="1080" data-duration="4.85">
+    <div id="a03-bg" class="clip" data-start="0" data-duration="4.85" data-track-index="0">
+      <div class="a03-grid"></div>
+      <div class="a03-streak"></div>
+    </div>
+    <div class="a03-stage clip" id="a03-stage" data-start="0" data-duration="4.85" data-track-index="1">
+      <div class="a03-kicker" id="a03-kicker"><i></i>AI DIRECTOR</div>
+      <div class="a03-head" id="a03-head">
+        <span>Raw</span><span>clips</span><span>in.</span><span class="a03-dim">Edited</span><span class="a03-dim">like</span><span class="a03-dim">the</span><span class="a03-dim">pros.</span>
+      </div>
+      <div class="a03-panel" id="a03-panel">
+        <div class="a03-ph"><span>Street-skate short · all 3 motion types · 17 s</span><span class="a03-live"><i></i>PLAYING · <span id="a03-tcl">00:00:00:00</span></span></div>
+        <div class="a03-prog"><i id="a03-prog"></i></div>
+        <div style="position:relative;">
+          <div class="a03-hl" id="a03-hl" style="left:-0px;width:1020px;"></div>
+          <div class="a03-row"><span class="a03-tc">00:00:00:00</span><span class="a03-ic">ST</span><span class="a03-desc">Hook — “POV” sticker</span><span class="a03-tag"><i style="background:#FF5A1F"></i>POP-UPS · STICKER</span></div>
+          <div class="a03-row"><span class="a03-tc">00:00:01:05</span><span class="a03-ic">IC</span><span class="a03-desc">Fire icon pops on the drop-in</span><span class="a03-tag"><i style="background:#FF5A1F"></i>POP-UPS · ICON POP</span></div>
+          <div class="a03-row"><span class="a03-tc">00:00:02:11</span><span class="a03-ic">TL</span><span class="a03-desc">“THAT’S YOU” label tracks the skater</span><span class="a03-tag"><i style="background:#4F7BFF"></i>HYBRID · TRACKED LABEL</span></div>
+          <div class="a03-row"><span class="a03-tc">00:00:05:09</span><span class="a03-ic">KT</span><span class="a03-desc">Circle wipe into kinetic type</span><span class="a03-tag"><i style="background:#E5372B"></i>FULL MOTION · KINETIC TYPE</span></div>
+          <div class="a03-row"><span class="a03-tc">00:00:08:18</span><span class="a03-ic">DV</span><span class="a03-desc">Wipe into an animated chart</span><span class="a03-tag"><i style="background:#E5372B"></i>FULL MOTION · DATA VIZ</span></div>
+          <div class="a03-row"><span class="a03-tc">00:00:14:20</span><span class="a03-ic">LR</span><span class="a03-desc">Logo reveal + follow button</span><span class="a03-tag"><i style="background:#E5372B"></i>FULL MOTION · LOGO REVEAL</span></div>
+        </div>
+      </div>
+      <div class="a03-phone" id="a03-phone">
+        <div class="a03-foot"></div>
+        <div class="a03-sun"></div>
+        <div class="a03-board" id="a03-board"><div class="a03-wheel" style="left:30px;"></div><div class="a03-wheel" style="left:206px;"></div></div>
+        <div class="a03-pbar"><i id="a03-pbar"></i></div>
+        <div class="a03-pov" id="a03-pov">POV:</div>
+        <div class="a03-cap" id="a03-cap"><span>You</span> <span>finally</span> <span>landed</span> <span>it</span></div>
+        <div class="a03-lt" id="a03-lt"><i></i><div>Sunday session<small>@ERA · SKATE</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#a03-kicker", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.05);
+      tl.fromTo("#a03-head span", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out", stagger: 0.07 }, 0.1);
+      tl.fromTo("#a03-panel", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, 0.3);
+      tl.fromTo("#a03-phone", { opacity: 0, x: 80, rotationY: -12 }, { opacity: 1, x: 0, rotationY: 0, duration: 0.7, ease: "expo.out" }, 0.4);
+      // rows waterfall in, highlight steps down
+      const rows = document.querySelectorAll(".a03-row");
+      const tcs = ["00:00:00:00", "00:00:01:05", "00:00:02:11", "00:00:05:09", "00:00:08:18", "00:00:14:20"];
+      rows.forEach((r, i) => {
+        const at = 0.6 + i * 0.36;
+        tl.fromTo(r, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, at);
+        tl.to("#a03-hl", { y: i * 70, duration: 0.28, ease: "power3.inOut" }, i === 0 ? at : at + 0.05);
+        tl.set("#a03-tcl", { textContent: tcs[i] }, at + 0.05);
+      });
+      tl.fromTo("#a03-hl", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
+      tl.fromTo("#a03-prog", { scaleX: 0.02 }, { scaleX: 0.95, duration: 3.6, ease: "none" }, 0.6);
+      tl.fromTo("#a03-pbar", { scaleX: 0 }, { scaleX: 1, duration: 3.8, ease: "none" }, 0.5);
+      // phone builds in sync with rows
+      tl.fromTo("#a03-board", { x: -60 }, { x: 30, duration: 3.8, ease: "none" }, 0.5);
+      tl.fromTo("#a03-pov", { opacity: 0, scale: 1.8, rotation: -14 }, { opacity: 1, scale: 1, rotation: -5, duration: 0.35, ease: "expo.out" }, 0.75);
+      tl.fromTo("#a03-cap span", { opacity: 0, y: 30, scale: 0.8 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "expo.out", stagger: 0.14 }, 1.1);
+      tl.fromTo("#a03-lt", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 2.0);
+      window.__timelines["03-assembly"] = tl;
+    })();
+  </script>
+</template>

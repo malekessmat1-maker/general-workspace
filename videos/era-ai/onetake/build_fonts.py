@@ -16,3 +16,14 @@ for fam, path, w, st in faces:
     css.append(f"@font-face{{font-family:'{fam}';src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');font-weight:{w};font-style:{st};}}")
     print(fam, len(b.getvalue()))
 open("faces.css", "w").write("\n".join(css))
+
+# The site's "era" wordmark renders with a single-storey a (Inter's cv11, set on the page as font-feature-settings
+# "ss01","cv11"). Canvas cannot set font features, so bake it: an Inter subset whose cmap maps a -> a.1.
+f = TTFont("fonts/Inter.ttf")
+o = subset.Options(); o.flavor = "woff2"; o.layout_features = []; o.notdef_outline = True; o.name_IDs = ["*"]
+s = subset.Subsetter(o); s.populate(text="era", glyphs=["a.1"]); s.subset(f)
+for t in f["cmap"].tables:
+    if ord("a") in t.cmap: t.cmap[ord("a")] = "a.1"
+b = io.BytesIO(); f.flavor = "woff2"; f.save(b)
+open("faces.css", "a").write(f"\n@font-face{{font-family:'EraMark';src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');font-weight:100 900;}}")
+print("EraMark", len(b.getvalue()))
