@@ -1,0 +1,3626 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s3-v1\"> has data-start=\"3.4\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s3-v1",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s3-prompt.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.4\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s4-v9\"> has data-start=\"3.0\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-v9",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.0\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s4-v10\"> has data-start=\"3.0\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-v10",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.0\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s4-v11\"> has data-start=\"3.0\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-v11",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.0\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s4-v12\"> has data-start=\"3.0\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-v12",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.0\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s5-v4\"> has data-start=\"1.5\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s5-v4",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s5-giant.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.5\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<video id=\"s5-v5\"> has data-start=\"1.5\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s5-v5",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/general-workspace/videos/era-ai/launch/compositions/scenes/s5-giant.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.5\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      }
+    ],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 20,
+    "warningCount": 4,
+    "infoCount": 56,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.25,
+        "selector": "div.mg.mg-chart > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1195.57,
+          "top": 0,
+          "right": 1330.76,
+          "bottom": 40.41,
+          "width": 135.19,
+          "height": 40.41
+        },
+        "containerSelector": "div.kp",
+        "text": "FULL MOTION · CHART",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1195.57,
+          "y": 0,
+          "width": 135.19,
+          "height": 40.41
+        },
+        "firstSeen": 13.25,
+        "lastSeen": 14.375,
+        "occurrences": 10,
+        "heldMs": 1125,
+        "times": [
+          13.25,
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.375,
+        "selector": "#s4-plane > div:nth-of-type(19) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1607.55,
+          "top": 82.21,
+          "right": 1774.45,
+          "bottom": 166.77,
+          "width": 166.9,
+          "height": 84.56
+        },
+        "containerSelector": "#s4-label",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1607.55,
+          "y": 82.21,
+          "width": 166.9,
+          "height": 84.56
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 14.25,
+        "occurrences": 8,
+        "heldMs": 875,
+        "times": [
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.5,
+        "selector": "#s4-plane > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 24.15,
+          "top": 725.28,
+          "right": 107.94,
+          "bottom": 771.79,
+          "width": 83.79,
+          "height": 46.51
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "CLIENT EDIT",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 24.15,
+          "y": 725.28,
+          "width": 83.79,
+          "height": 46.51
+        },
+        "firstSeen": 13.5,
+        "lastSeen": 14.25,
+        "occurrences": 7,
+        "heldMs": 750,
+        "times": [
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.5,
+        "selector": "#s4-plane > div:nth-of-type(22) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1743.15,
+          "top": 0,
+          "right": 1891.15,
+          "bottom": 30.23,
+          "width": 148,
+          "height": 30.23
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(22) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "text": "16",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1743.15,
+          "y": 0,
+          "width": 148,
+          "height": 30.23
+        },
+        "firstSeen": 13.5,
+        "lastSeen": 14.25,
+        "occurrences": 7,
+        "heldMs": 750,
+        "times": [
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.5,
+        "selector": "#s4-plane > div:nth-of-type(22) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1810.82,
+          "top": 0,
+          "right": 1920,
+          "bottom": 32.77,
+          "width": 109.18,
+          "height": 32.77
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(22) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "text": "EDITING LOOKS",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1810.82,
+          "y": 0,
+          "width": 109.18,
+          "height": 32.77
+        },
+        "firstSeen": 13.5,
+        "lastSeen": 14.25,
+        "occurrences": 7,
+        "heldMs": 750,
+        "times": [
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 267.3,
+          "top": 260.19,
+          "right": 443.65,
+          "bottom": 345.43,
+          "width": 176.35,
+          "height": 85.24
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 267.3,
+          "y": 260.19,
+          "width": 176.35,
+          "height": 85.24
+        },
+        "firstSeen": 14.75,
+        "lastSeen": 15.875,
+        "occurrences": 10,
+        "heldMs": 1125,
+        "times": [
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "div.mg.mg-stat > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 194.84,
+          "top": 630.54,
+          "right": 449.35,
+          "bottom": 880.86,
+          "width": 254.51,
+          "height": 250.32
+        },
+        "containerSelector": "div.mg.mg-stat > div:nth-of-type(2)",
+        "text": "208",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 194.84,
+          "y": 630.54,
+          "width": 254.51,
+          "height": 250.32
+        },
+        "firstSeen": 13.25,
+        "lastSeen": 15.875,
+        "occurrences": 22,
+        "heldMs": 2625,
+        "times": [
+          13.25,
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(12) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 820.01,
+          "top": 265.3,
+          "right": 1037.93,
+          "bottom": 402.75,
+          "width": 217.92,
+          "height": 137.45
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(14) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "POV: YOU FINALLY LANDED IT",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 820.01,
+          "y": 265.3,
+          "width": 217.92,
+          "height": 137.45
+        },
+        "firstSeen": 14.625,
+        "lastSeen": 15.875,
+        "occurrences": 11,
+        "heldMs": 1250,
+        "times": [
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 795.67,
+          "top": 794.58,
+          "right": 939.83,
+          "bottom": 978.69,
+          "width": 144.16,
+          "height": 184.11
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "text": "16",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 795.67,
+          "y": 794.58,
+          "width": 144.16,
+          "height": 184.11
+        },
+        "firstSeen": 13.25,
+        "lastSeen": 15.875,
+        "occurrences": 22,
+        "heldMs": 2625,
+        "times": [
+          13.25,
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 824.8,
+          "top": 891.95,
+          "right": 998.57,
+          "bottom": 987.06,
+          "width": 173.77,
+          "height": 95.11
+        },
+        "containerSelector": "#s4-head > span:nth-of-type(1)",
+        "text": "EDITING LOOKS",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 824.8,
+          "y": 891.95,
+          "width": 173.77,
+          "height": 95.11
+        },
+        "firstSeen": 14.125,
+        "lastSeen": 15.875,
+        "occurrences": 15,
+        "heldMs": 1750,
+        "times": [
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 994.7,
+          "top": 904.75,
+          "right": 1082.76,
+          "bottom": 960.52,
+          "width": 88.06,
+          "height": 55.77
+        },
+        "containerSelector": "span.or",
+        "text": "Film burn",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 994.7,
+          "y": 904.75,
+          "width": 88.06,
+          "height": 55.77
+        },
+        "firstSeen": 14.125,
+        "lastSeen": 15.875,
+        "occurrences": 14,
+        "heldMs": 1750,
+        "times": [
+          14.125,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(3)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1115.53,
+          "top": 864.5,
+          "right": 1174.22,
+          "bottom": 906.09,
+          "width": 58.69,
+          "height": 41.59
+        },
+        "containerSelector": "span.or",
+        "text": "Glitch",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1115.53,
+          "y": 864.5,
+          "width": 58.69,
+          "height": 41.59
+        },
+        "firstSeen": 14.375,
+        "lastSeen": 15,
+        "occurrences": 6,
+        "heldMs": 625,
+        "times": [
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "div.mg.mg-caps > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1151.09,
+          "top": 157.14,
+          "right": 1271.88,
+          "bottom": 247.85,
+          "width": 120.79,
+          "height": 90.71
+        },
+        "containerSelector": "div.mg.mg-caps > div:nth-of-type(2)",
+        "text": "13",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1151.09,
+          "y": 157.14,
+          "width": 120.79,
+          "height": 90.71
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 15.875,
+        "occurrences": 21,
+        "heldMs": 2500,
+        "times": [
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "div.mg.mg-caps > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1191.29,
+          "top": 185.92,
+          "right": 1326.39,
+          "bottom": 251.31,
+          "width": 135.1,
+          "height": 65.39
+        },
+        "containerSelector": "div.c1",
+        "text": "CAPTION STYLES",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1191.29,
+          "y": 185.92,
+          "width": 135.1,
+          "height": 65.39
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 15.875,
+        "occurrences": 21,
+        "heldMs": 2500,
+        "times": [
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "div.c1",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1201.71,
+          "top": 204.28,
+          "right": 1337.69,
+          "bottom": 278,
+          "width": 135.98,
+          "height": 73.72
+        },
+        "containerSelector": "div.c2",
+        "text": "PEOPLE",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1201.71,
+          "y": 204.28,
+          "width": 135.98,
+          "height": 73.72
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 15.875,
+        "occurrences": 21,
+        "heldMs": 2500,
+        "times": [
+          13.375,
+          13.5,
+          13.625,
+          13.75,
+          13.875,
+          14,
+          14.125,
+          14.25,
+          14.375,
+          14.5,
+          14.625,
+          14.75,
+          14.875,
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(19) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1489.93,
+          "top": 111.67,
+          "right": 1730.63,
+          "bottom": 266.6,
+          "width": 240.7,
+          "height": 154.93
+        },
+        "containerSelector": "#s4-label > b:nth-of-type(1)",
+        "text": "Launch day",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1489.93,
+          "y": 111.67,
+          "width": 240.7,
+          "height": 154.93
+        },
+        "firstSeen": 15,
+        "lastSeen": 15.875,
+        "occurrences": 8,
+        "heldMs": 875,
+        "times": [
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(23) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1696.79,
+          "top": 0,
+          "right": 1920,
+          "bottom": 47.84,
+          "width": 223.21,
+          "height": 47.84
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(23) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1696.79,
+          "y": 0,
+          "width": 223.21,
+          "height": 47.84
+        },
+        "firstSeen": 14.375,
+        "lastSeen": 15,
+        "occurrences": 4,
+        "heldMs": 625,
+        "times": [
+          14.375,
+          14.75,
+          14.875,
+          15
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(23) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1795.36,
+          "top": 0,
+          "right": 1920,
+          "bottom": 145.72,
+          "width": 124.64,
+          "height": 145.72
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(24) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Launch day",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1795.36,
+          "y": 0,
+          "width": 124.64,
+          "height": 145.72
+        },
+        "firstSeen": 15,
+        "lastSeen": 15.875,
+        "occurrences": 8,
+        "heldMs": 875,
+        "times": [
+          15,
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 15.125,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 827.62,
+          "top": 952.78,
+          "right": 937.16,
+          "bottom": 1019.52,
+          "width": 109.54,
+          "height": 66.74
+        },
+        "containerSelector": "#s4-head > span:nth-of-type(1)",
+        "text": "Speed ramp",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 827.62,
+          "y": 952.78,
+          "width": 109.54,
+          "height": 66.74
+        },
+        "firstSeen": 15.125,
+        "lastSeen": 15.875,
+        "occurrences": 7,
+        "heldMs": 750,
+        "times": [
+          15.125,
+          15.25,
+          15.375,
+          15.5,
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 19.375,
+        "selector": "#s5-g1",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1261.85,
+          "bottom": 440,
+          "width": 1261.85,
+          "height": 440
+        },
+        "containerSelector": "#s5-p1 > div:nth-of-type(5)",
+        "text": "Captions.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s5-giant.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1261.85,
+          "height": 440
+        },
+        "firstSeen": 19.375,
+        "lastSeen": 20.375,
+        "occurrences": 9,
+        "heldMs": 1000,
+        "times": [
+          19.375,
+          19.5,
+          19.625,
+          19.75,
+          19.875,
+          20,
+          20.125,
+          20.25,
+          20.375
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 13.75,
+        "selector": "div.mg.mg-stat > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 425.86,
+          "top": 809.93,
+          "right": 686.45,
+          "bottom": 941.09,
+          "width": 260.59,
+          "height": 131.16
+        },
+        "containerSelector": "#s4-head > span:nth-of-type(1)",
+        "text": "MOTION STYLES · 25 FIELDS",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 425.86,
+          "y": 809.93,
+          "width": 260.59,
+          "height": 131.16
+        },
+        "firstSeen": 13.75,
+        "lastSeen": 13.875,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          13.75,
+          13.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 0,
+          "top": 654.21,
+          "right": 41.84,
+          "bottom": 779.02,
+          "width": 41.84,
+          "height": 124.81
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "text": "BRAND PALETTE · 6 + CUSTOM HEX",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 0,
+          "y": 654.21,
+          "width": 41.84,
+          "height": 124.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15.25,
+        "occurrences": 3,
+        "heldMs": 250,
+        "times": [
+          15,
+          15.125,
+          15.25
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 15.625,
+        "selector": "#s4-plane > div:nth-of-type(11) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 587.48,
+          "top": 217.56,
+          "right": 726.58,
+          "bottom": 285.58,
+          "width": 139.1,
+          "height": 68.02
+        },
+        "containerSelector": "#s4-plane > div:nth-of-type(12) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "ERA OUTPUT · MOTION",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 587.48,
+          "y": 217.56,
+          "width": 139.1,
+          "height": 68.02
+        },
+        "firstSeen": 15.625,
+        "lastSeen": 15.875,
+        "occurrences": 3,
+        "heldMs": 250,
+        "times": [
+          15.625,
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 15.75,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(6)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 687.95,
+          "top": 960.42,
+          "right": 795.83,
+          "bottom": 1027.71,
+          "width": 107.88,
+          "height": 67.29
+        },
+        "containerSelector": "#s4-head > span:nth-of-type(1)",
+        "text": "Text behind",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 687.95,
+          "y": 960.42,
+          "width": 107.88,
+          "height": 67.29
+        },
+        "firstSeen": 15.75,
+        "lastSeen": 15.875,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          15.75,
+          15.875
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 1.667,
+        "selector": "#s1-blob-a",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -178.12,
+          "top": 433.13,
+          "right": 688.13,
+          "bottom": 1106.88,
+          "width": 866.25,
+          "height": 673.75
+        },
+        "containerSelector": "#s1-bg",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 178.12,
+          "bottom": 26.88
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s1-hook.html",
+        "bbox": {
+          "x": -178.12,
+          "y": 433.13,
+          "width": 866.25,
+          "height": 673.75
+        },
+        "firstSeen": 1.667,
+        "lastSeen": 1.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.667
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 1.667,
+        "selector": "#s1-blob-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 1195,
+          "top": -240,
+          "right": 2035,
+          "bottom": 600,
+          "width": 840,
+          "height": 840
+        },
+        "containerSelector": "#s1-bg",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "right": 115,
+          "top": 240
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s1-hook.html",
+        "bbox": {
+          "x": 1195,
+          "y": -240,
+          "width": 840,
+          "height": 840
+        },
+        "firstSeen": 1.667,
+        "lastSeen": 1.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.667
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 8.333,
+        "selector": "#s3-world",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -34.56,
+          "top": -19.44,
+          "right": 1954.56,
+          "bottom": 1099.44,
+          "width": 1989.12,
+          "height": 1118.88
+        },
+        "containerSelector": "#el-s3 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 34.56,
+          "right": 34.56,
+          "top": 19.44,
+          "bottom": 19.44
+        },
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "5",
+          "data-track-index": "1"
+        },
+        "sourceFile": "compositions/scenes/s3-prompt.html",
+        "bbox": {
+          "x": -34.56,
+          "y": -19.44,
+          "width": 1989.12,
+          "height": 1118.88
+        },
+        "firstSeen": 8.333,
+        "lastSeen": 11.667,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          8.333,
+          11.667
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 8.333,
+        "selector": "#s3-streak",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 1690.63,
+          "top": -300,
+          "right": 1970.63,
+          "bottom": 1400,
+          "width": 280,
+          "height": 1700
+        },
+        "containerSelector": "#s3-bg",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "right": 50.63,
+          "top": 300,
+          "bottom": 320
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s3-prompt.html",
+        "bbox": {
+          "x": 1690.63,
+          "y": -300,
+          "width": 280,
+          "height": 1700
+        },
+        "firstSeen": 8.333,
+        "lastSeen": 11.667,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          8.333,
+          11.667
+        ]
+      },
+      {
+        "code": "connector_orphan",
+        "severity": "info",
+        "time": 11.667,
+        "selector": "#s3-w6",
+        "message": "Connector shaft is visible while its endpoint #s4-plane > div:nth-of-type(9) is not on stage.",
+        "rect": {
+          "left": 1090.31,
+          "top": 690.36,
+          "right": 1334.9,
+          "bottom": 872.8,
+          "width": 244.59,
+          "height": 182.44
+        },
+        "containerSelector": "#s3-wires",
+        "fixHint": "Show the shaft only after both ends are on, and hide it with the earlier exit. Do not give the line its own clock.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s3-prompt.html",
+        "bbox": {
+          "x": 1090.31,
+          "y": 690.36,
+          "width": 244.59,
+          "height": 182.44
+        },
+        "firstSeen": 11.667,
+        "lastSeen": 11.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.667
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -190.88,
+          "top": 671.88,
+          "right": -105.66,
+          "bottom": 718.03,
+          "width": 85.22,
+          "height": 46.15
+        },
+        "containerSelector": "#root",
+        "text": "CLIENT EDIT",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 190.88
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -190.88,
+          "y": 671.88,
+          "width": 85.22,
+          "height": 46.15
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -216.35,
+          "top": 654.21,
+          "right": 41.84,
+          "bottom": 779.02,
+          "width": 258.19,
+          "height": 124.81
+        },
+        "containerSelector": "#root",
+        "text": "BRAND PALETTE · 6 + CUSTOM HEX",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 216.35
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -216.35,
+          "y": 654.21,
+          "width": 258.19,
+          "height": 124.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": -216.35,
+          "top": 654.21,
+          "right": 41.84,
+          "bottom": 779.02,
+          "width": 258.18,
+          "height": 124.81
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "BRAND PALETTE · 6 + CUSTOM HEX",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.22,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -216.35,
+          "y": 654.21,
+          "width": 258.18,
+          "height": 124.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -243.7,
+          "top": 814.29,
+          "right": -196.32,
+          "bottom": 846.11,
+          "width": 47.38,
+          "height": 31.82
+        },
+        "containerSelector": "#root",
+        "text": "Ember",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 243.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -243.7,
+          "y": 814.29,
+          "width": 47.38,
+          "height": 31.82
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -108.33,
+          "top": 755.3,
+          "right": -63.83,
+          "bottom": 785.84,
+          "width": 44.5,
+          "height": 30.54
+        },
+        "containerSelector": "#root",
+        "text": "Signal",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 108.33
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -108.33,
+          "y": 755.3,
+          "width": 44.5,
+          "height": 30.54
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 27.03,
+          "top": 682.96,
+          "right": 98.66,
+          "bottom": 725.57,
+          "width": 71.63,
+          "height": 42.61
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Pastel Pop",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 27.03,
+          "y": 682.96,
+          "width": 71.63,
+          "height": 42.61
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -271.16,
+          "top": 865.47,
+          "right": -189.44,
+          "bottom": 913.48,
+          "width": 81.72,
+          "height": 48.01
+        },
+        "containerSelector": "#root",
+        "text": "Night Drive",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 271.16
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -271.16,
+          "y": 865.47,
+          "width": 81.72,
+          "height": 48.01
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -130.2,
+          "top": 821.03,
+          "right": -89.63,
+          "bottom": 850.72,
+          "width": 40.57,
+          "height": 29.69
+        },
+        "containerSelector": "#root",
+        "text": "Earth",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 130.2
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -130.2,
+          "y": 821.03,
+          "width": 40.57,
+          "height": 29.69
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(6) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 10.77,
+          "top": 757.61,
+          "right": 52.83,
+          "bottom": 787.95,
+          "width": 42.06,
+          "height": 30.35
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Mono",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 10.77,
+          "y": 757.61,
+          "width": 42.06,
+          "height": 30.35
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -313.28,
+          "top": 927.26,
+          "right": -141.57,
+          "bottom": 1016.78,
+          "width": 171.71,
+          "height": 89.52
+        },
+        "containerSelector": "#root",
+        "text": "POP-UPS · STICKER",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 313.28
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -313.28,
+          "y": 927.26,
+          "width": 171.71,
+          "height": 89.52
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -337.98,
+          "top": 1029.64,
+          "right": -224.34,
+          "bottom": 1171.68,
+          "width": 113.64,
+          "height": 142.04
+        },
+        "containerSelector": "#root",
+        "text": "ADD UP",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 337.98,
+          "bottom": 91.68
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -337.98,
+          "y": 1029.64,
+          "width": 113.64,
+          "height": 142.04
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -284.41,
+          "top": 1129.64,
+          "right": -225.13,
+          "bottom": 1193.82,
+          "width": 59.28,
+          "height": 64.18
+        },
+        "containerSelector": "#root",
+        "text": "+1",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 284.41,
+          "bottom": 113.82
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -284.41,
+          "y": 1129.64,
+          "width": 59.28,
+          "height": 64.18
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(4)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -316.55,
+          "top": 1200,
+          "right": -213.29,
+          "bottom": 1301.37,
+          "width": 103.26,
+          "height": 101.37
+        },
+        "containerSelector": "#root",
+        "text": "ON",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 316.55,
+          "bottom": 221.37
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -316.55,
+          "y": 1200,
+          "width": 103.26,
+          "height": 101.37
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(4) > b:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -461.95,
+          "top": 1235.62,
+          "right": -293.3,
+          "bottom": 1366.11,
+          "width": 168.65,
+          "height": 130.49
+        },
+        "containerSelector": "#root",
+        "text": "GAME",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 461.95,
+          "bottom": 286.11
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -461.95,
+          "y": 1235.62,
+          "width": 168.65,
+          "height": 130.49
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(4) > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -159.47,
+          "top": 1196.65,
+          "right": -68.68,
+          "bottom": 1254.23,
+          "width": 90.79,
+          "height": 57.58
+        },
+        "containerSelector": "#root",
+        "text": "UGC EDIT",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 159.47,
+          "bottom": 174.23
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -159.47,
+          "y": 1196.65,
+          "width": 90.79,
+          "height": 57.58
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -518.47,
+          "top": 1344.88,
+          "right": -172.86,
+          "bottom": 1520.12,
+          "width": 345.61,
+          "height": 175.24
+        },
+        "containerSelector": "#root",
+        "text": "EDIT ASSEMBLY · AI DIRECTOR",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 518.47,
+          "bottom": 440.12
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -518.47,
+          "y": 1344.88,
+          "width": 345.61,
+          "height": 175.24
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(2) > em:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -539.1,
+          "top": 1503.8,
+          "right": -431.47,
+          "bottom": 1570.72,
+          "width": 107.63,
+          "height": 66.92
+        },
+        "containerSelector": "#root",
+        "text": "00:00:01:05",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 539.1,
+          "bottom": 490.72
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -539.1,
+          "y": 1503.8,
+          "width": 107.63,
+          "height": 66.92
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -148.09,
+          "top": 1320.04,
+          "right": -15.01,
+          "bottom": 1394.94,
+          "width": 133.08,
+          "height": 74.9
+        },
+        "containerSelector": "#root",
+        "text": "POP-UPS · STICKER",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 148.09,
+          "bottom": 314.94
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -148.09,
+          "y": 1320.04,
+          "width": 133.08,
+          "height": 74.9
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(3) > em:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -562.12,
+          "top": 1558.12,
+          "right": -451.71,
+          "bottom": 1627.19,
+          "width": 110.41,
+          "height": 69.07
+        },
+        "containerSelector": "#root",
+        "text": "00:00:03:18",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 562.12,
+          "bottom": 547.19
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -562.12,
+          "y": 1558.12,
+          "width": 110.41,
+          "height": 69.07
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -161.72,
+          "top": 1356.25,
+          "right": 5.6,
+          "bottom": 1447.15,
+          "width": 167.32,
+          "height": 90.9
+        },
+        "containerSelector": "#root",
+        "text": "FULL MOTION · KINETIC",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 161.72,
+          "bottom": 367.15
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -161.72,
+          "y": 1356.25,
+          "width": 167.32,
+          "height": 90.9
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(4) > em:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -586.28,
+          "top": 1615.08,
+          "right": -472.93,
+          "bottom": 1686.45,
+          "width": 113.35,
+          "height": 71.37
+        },
+        "containerSelector": "#root",
+        "text": "00:00:06:02",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 586.28,
+          "bottom": 606.45
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -586.28,
+          "y": 1615.08,
+          "width": 113.35,
+          "height": 71.37
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -176.01,
+          "top": 1433.05,
+          "right": -59.97,
+          "bottom": 1501.93,
+          "width": 116.04,
+          "height": 68.88
+        },
+        "containerSelector": "#root",
+        "text": "HYBRID · SPLIT",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 176.01,
+          "bottom": 421.93
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -176.01,
+          "y": 1433.05,
+          "width": 116.04,
+          "height": 68.88
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(5) > em:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -611.66,
+          "top": 1674.89,
+          "right": -495.21,
+          "bottom": 1748.7,
+          "width": 116.45,
+          "height": 73.81
+        },
+        "containerSelector": "#root",
+        "text": "00:00:08:11",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 611.66,
+          "bottom": 668.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -611.66,
+          "y": 1674.89,
+          "width": 116.45,
+          "height": 73.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-tl > div:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -191.03,
+          "top": 1484.75,
+          "right": -63.84,
+          "bottom": 1559.46,
+          "width": 127.19,
+          "height": 74.71
+        },
+        "containerSelector": "#root",
+        "text": "CAPTIONS · NEON",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 191.03,
+          "bottom": 479.46
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": -191.03,
+          "y": 1484.75,
+          "width": 127.19,
+          "height": 74.71
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 267.3,
+          "top": 260.19,
+          "right": 443.65,
+          "bottom": 345.43,
+          "width": 176.35,
+          "height": 85.23
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 267.3,
+          "y": 260.19,
+          "width": 176.35,
+          "height": 85.23
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 254.09,
+          "top": 288.12,
+          "right": 519.53,
+          "bottom": 443.02,
+          "width": 265.44,
+          "height": 154.9
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Launch day",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 254.09,
+          "y": 288.12,
+          "width": 265.44,
+          "height": 154.9
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(7) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 221.69,
+          "top": 603.32,
+          "right": 389.05,
+          "bottom": 688.21,
+          "width": 167.37,
+          "height": 84.9
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "CAPTIONS · NEON GLOW",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 221.69,
+          "y": 603.32,
+          "width": 167.37,
+          "height": 84.9
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(8) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 458.49,
+          "top": 498.55,
+          "right": 625.92,
+          "bottom": 582.65,
+          "width": 167.43,
+          "height": 84.1
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "FULL MOTION · RECIPE",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 458.49,
+          "y": 498.55,
+          "width": 167.43,
+          "height": 84.1
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-stat > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 194.84,
+          "top": 630.54,
+          "right": 449.35,
+          "bottom": 880.86,
+          "width": 254.52,
+          "height": 250.32
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "208",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 194.84,
+          "y": 630.54,
+          "width": 254.52,
+          "height": 250.32
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-stat > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 194.52,
+          "top": 752.63,
+          "right": 455.04,
+          "bottom": 883.24,
+          "width": 260.53,
+          "height": 130.61
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "MOTION STYLES · 25 FIELDS",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 194.52,
+          "y": 752.63,
+          "width": 260.53,
+          "height": 130.61
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(10) > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 142.32,
+          "top": 1157.39,
+          "right": 365.3,
+          "bottom": 1276.97,
+          "width": 222.98,
+          "height": 119.58
+        },
+        "containerSelector": "#root",
+        "text": "ERA OUTPUT · PROMPT",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "bottom": 196.97
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 142.32,
+          "y": 1157.39,
+          "width": 222.98,
+          "height": 119.58
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(11) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 671.06,
+          "top": 238.46,
+          "right": 810.71,
+          "bottom": 306.61,
+          "width": 139.65,
+          "height": 68.15
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "ERA OUTPUT · MOTION",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 671.06,
+          "y": 238.46,
+          "width": 139.65,
+          "height": 68.15
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(12) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 679.98,
+          "top": 275.28,
+          "right": 831.61,
+          "bottom": 349.94,
+          "width": 151.63,
+          "height": 74.66
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "CAPTIONS · KINETIC",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 679.98,
+          "y": 275.28,
+          "width": 151.63,
+          "height": 74.66
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(12) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 820.01,
+          "top": 265.3,
+          "right": 1037.93,
+          "bottom": 402.75,
+          "width": 217.92,
+          "height": 137.45
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "YOU FINALLY LANDED IT",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 820.01,
+          "y": 265.3,
+          "width": 217.92,
+          "height": 137.45
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(12) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 760.15,
+          "top": 353.6,
+          "right": 835.72,
+          "bottom": 406.54,
+          "width": 75.57,
+          "height": 52.94
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "POV:",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 760.15,
+          "y": 353.6,
+          "width": 75.57,
+          "height": 52.94
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(13) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 779.12,
+          "top": 704.6,
+          "right": 917.92,
+          "bottom": 778.91,
+          "width": 138.8,
+          "height": 74.31
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "CAPTIONS · VU",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 779.12,
+          "y": 704.6,
+          "width": 138.8,
+          "height": 74.31
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(14) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 962.12,
+          "top": 322.14,
+          "right": 1138.72,
+          "bottom": 408.29,
+          "width": 176.6,
+          "height": 86.15
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "CAPTIONS · KINETIC",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 962.12,
+          "y": 322.14,
+          "width": 176.6,
+          "height": 86.15
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(14) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1025.8,
+          "top": 404.19,
+          "right": 1248.48,
+          "bottom": 581.61,
+          "width": 222.68,
+          "height": 177.42
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "YOU FINALLY LANDED IT",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1025.8,
+          "y": 404.19,
+          "width": 222.68,
+          "height": 177.42
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(14) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1010.27,
+          "top": 446.45,
+          "right": 1113.23,
+          "bottom": 516.7,
+          "width": 102.96,
+          "height": 70.25
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "POV:",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1010.27,
+          "y": 446.45,
+          "width": 102.96,
+          "height": 70.25
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 795.67,
+          "top": 794.58,
+          "right": 939.83,
+          "bottom": 978.69,
+          "width": 144.16,
+          "height": 184.11
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "16",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 795.67,
+          "y": 794.58,
+          "width": 144.16,
+          "height": 184.11
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 824.8,
+          "top": 891.95,
+          "right": 998.57,
+          "bottom": 987.06,
+          "width": 173.77,
+          "height": 95.11
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "EDITING LOOKS",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 824.8,
+          "y": 891.95,
+          "width": 173.77,
+          "height": 95.11
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 850.72,
+          "top": 958.55,
+          "right": 960.53,
+          "bottom": 1025.36,
+          "width": 109.81,
+          "height": 66.81
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Speed ramp",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 850.72,
+          "y": 958.55,
+          "width": 109.81,
+          "height": 66.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 994.7,
+          "top": 904.75,
+          "right": 1082.76,
+          "bottom": 960.52,
+          "width": 88.06,
+          "height": 55.76
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Film burn",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 994.7,
+          "y": 904.75,
+          "width": 88.06,
+          "height": 55.76
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1115.53,
+          "top": 864.5,
+          "right": 1174.22,
+          "bottom": 906.09,
+          "width": 58.69,
+          "height": 41.6
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Glitch",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1115.53,
+          "y": 864.5,
+          "width": 58.69,
+          "height": 41.6
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1205.95,
+          "top": 829.69,
+          "right": 1253.3,
+          "bottom": 865.37,
+          "width": 47.36,
+          "height": 35.68
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "VHS",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1205.95,
+          "y": 829.69,
+          "width": 47.36,
+          "height": 35.68
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1284.12,
+          "top": 775.33,
+          "right": 1376.81,
+          "bottom": 830.16,
+          "width": 92.69,
+          "height": 54.83
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Whip pan",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1284.12,
+          "y": 775.33,
+          "width": 92.69,
+          "height": 54.83
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(15) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 861.63,
+          "top": 1003.84,
+          "right": 971.57,
+          "bottom": 1071.65,
+          "width": 109.94,
+          "height": 67.81
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "Text behind",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 861.63,
+          "y": 1003.84,
+          "width": 109.94,
+          "height": 67.81
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.mg.mg-chart > div:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 998.5,
+          "top": -71.01,
+          "right": 1132.79,
+          "bottom": -8.37,
+          "width": 134.29,
+          "height": 62.64
+        },
+        "containerSelector": "#root",
+        "text": "FULL MOTION · CHART",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 71.01
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 998.5,
+          "y": -71.01,
+          "width": 134.29,
+          "height": 62.64
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.kp",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 1003.23,
+          "top": -54.64,
+          "right": 1127.6,
+          "bottom": 12.34,
+          "width": 124.37,
+          "height": 66.98
+        },
+        "containerSelector": "#root",
+        "text": "+212%",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 54.64
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1003.23,
+          "y": -54.64,
+          "width": 124.37,
+          "height": 66.98
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "div.kp > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 1125.53,
+          "top": -63.34,
+          "right": 1165.33,
+          "bottom": -42.51,
+          "width": 39.8,
+          "height": 20.83
+        },
+        "containerSelector": "#root",
+        "text": "reach",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 63.34
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1125.53,
+          "y": -63.34,
+          "width": 39.8,
+          "height": 20.83
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-plane > div:nth-of-type(17) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1126.76,
+          "top": 101.77,
+          "right": 1253.64,
+          "bottom": 162.19,
+          "width": 126.89,
+          "height": 60.42
+        },
+        "containerSelector": "#s4-scrim",
+        "text": "CAPTION TEMPLATE",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1126.76,
+          "y": 101.77,
+          "width": 126.89,
+          "height": 60.42
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      }
+    ],
+    "duration": 30,
+    "samples": [
+      1.667,
+      5,
+      8.333,
+      11.667,
+      15,
+      18.333,
+      21.667,
+      25,
+      28.333
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 149,
+    "truncated": true
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 8,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.58:1; WCAG AA requires 4.5:1.",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fg": "rgb(58,27,15)",
+        "bg": "rgb(179,55,14)",
+        "ratio": 2.58,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(226,222,220)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(6) > div > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 267.2950439453125,
+          "y": 201.0219268798828,
+          "width": 310.112060546875,
+          "height": 144.40599060058594
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.12:1; WCAG AA requires 4.5:1.",
+        "text": "FULL MOTION · RECIPE",
+        "fg": "rgb(243,240,232)",
+        "bg": "rgb(249,225,176)",
+        "ratio": 1.12,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(102,101,97)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(8) > div",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 447.69940185546875,
+          "y": 489.5410461425781,
+          "width": 189.7271728515625,
+          "height": 102.53103637695312
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.56:1; WCAG AA requires 4.5:1.",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fg": "rgb(40,22,15)",
+        "bg": "rgb(107,37,13)",
+        "ratio": 1.56,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(171,164,161)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(19) > div > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1378.129638671875,
+          "y": 24.13857650756836,
+          "width": 175.889404296875,
+          "height": 84.41755676269531
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.38:1; WCAG AA requires 4.5:1.",
+        "text": "FULL MOTION · LOGO REVEAL",
+        "fg": "rgb(36,21,15)",
+        "bg": "rgb(88,33,13)",
+        "ratio": 1.38,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(159,152,150)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(23) > div > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1696.791259765625,
+          "y": -140.52500915527344,
+          "width": 421.683349609375,
+          "height": 188.3628692626953
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 4.07:1; WCAG AA requires 4.5:1.",
+        "text": "BRAND PALETTE · 6 + CUSTOM HEX",
+        "fg": "rgb(163,158,148)",
+        "bg": "rgb(99,46,24)",
+        "ratio": 4.07,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(171,167,158)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(24) > div > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1911.592529296875,
+          "y": -32.73308181762695,
+          "width": 495.468505859375,
+          "height": 221.4404754638672
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.72:1; WCAG AA requires 4.5:1.",
+        "text": "● REAL ERA RENDERS",
+        "fg": "rgb(163,158,148)",
+        "bg": "rgb(153,54,19)",
+        "ratio": 2.72,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(206,204,198)",
+        "large": false,
+        "selector": "#s4-label",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1536.390625,
+          "y": 118,
+          "width": 273.609375,
+          "height": 27
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.02:1; WCAG AA requires 4.5:1.",
+        "text": "●",
+        "fg": "rgb(255,90,31)",
+        "bg": "rgb(162,66,30)",
+        "ratio": 2.02,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(255,208,191)",
+        "large": false,
+        "selector": "div > div:nth-of-type(4) > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(7) > b",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s4-wall.html",
+        "bbox": {
+          "x": 1536.390625,
+          "y": 118,
+          "width": 15.203125,
+          "height": 26
+        },
+        "time": 15,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.59:1; WCAG AA requires 3:1.",
+        "text": "AI",
+        "fg": "rgb(255,90,31)",
+        "bg": "rgb(243,232,222)",
+        "ratio": 2.59,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(235,83,29)",
+        "large": true,
+        "selector": "#s6-ai",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scenes/s6-flip.html",
+        "bbox": {
+          "x": 1229.3829345703125,
+          "y": 282.7686767578125,
+          "width": 59.6473388671875,
+          "height": 58.052215576171875
+        },
+        "time": 28.333,
+        "times": [
+          28.333
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      1.667,
+      8.333,
+      15,
+      21.667,
+      28.333
+    ],
+    "checked": 70,
+    "passed": 62
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

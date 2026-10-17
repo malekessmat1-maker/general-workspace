@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #s3-bg { position: absolute; inset: 0; background: #12110F; overflow: hidden; }
+    .s3-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 80px 80px; }
+    #s3-streak { position: absolute; width: 280px; height: 1700px; left: 1640px; top: -300px; border-radius: 200px; background: linear-gradient(180deg, rgba(255,90,31,0) 0%, rgba(255,90,31,0.5) 45%, rgba(184,52,10,0.22) 70%, rgba(255,90,31,0) 100%); filter: blur(70px); }
+    .s3-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, transparent 40%, rgba(8,8,8,0.9) 100%); }
+    #s3-world { position: absolute; inset: 0; }
+    #s3-persp { position: absolute; inset: 0; perspective: 1600px; }
+    #s3-box { position: absolute; left: 410px; top: 465px; width: 1100px; height: 150px; border-radius: 30px;
+      background: linear-gradient(180deg, rgba(36,32,28,0.96), rgba(20,18,16,0.96)); border: 1.5px solid rgba(255,90,31,0.45);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 40px 120px rgba(0,0,0,0.7), 0 0 80px rgba(255,90,31,0.30), inset 0 1px 0 rgba(255,255,255,0.12); }
+    #s3-label { position: absolute; left: 44px; top: 24px; font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.18em; color: #8F897E; }
+    #s3-label b { color: #FF5A1F; font-weight: 500; }
+    #s3-text { position: absolute; left: 44px; top: 62px; right: 150px; height: 56px; display: flex; align-items: center; font-family: "Inter", sans-serif; font-weight: 500; font-size: 40px; color: #F3F0E8; white-space: nowrap; overflow: hidden; }
+    #s3-caret { display: block; width: 3px; height: 44px; margin-left: 4px; background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+    #s3-send { position: absolute; right: 30px; top: 33px; width: 84px; height: 84px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 34px rgba(255,90,31,0.7), inset 0 2px 0 rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; }
+    #s3-ring { position: absolute; right: 30px; top: 33px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #FF5A1F; }
+    #s3-wires { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+    .s3-wire { fill: none; stroke: rgba(255,90,31,0.55); stroke-width: 2.5; }
+    .s3-node { position: absolute; height: 72px; width: 236px; border-radius: 999px; display: flex; align-items: center; gap: 16px; padding: 0 22px 0 14px;
+      background: linear-gradient(180deg, #24201C, #171512); border: 1.5px solid rgba(255,255,255,0.10); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+      font-family: "Inter", sans-serif; font-weight: 600; font-size: 28px; color: #F3F0E8; }
+    .s3-node i { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: #2E2A25; flex: none; }
+    .s3-node i svg { display: block; }
+    .s3-in { left: 352px; }
+    .s3-out { left: 1334px; }
+    #s3-n1 { top: 524px; } #s3-n2 { top: 654px; } #s3-n3 { top: 784px; }
+    #s3-o1 { top: 524px; } #s3-o2 { top: 654px; }
+    .s3-glow { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid #FF5A1F; box-shadow: 0 0 26px rgba(255,90,31,0.7), inset 0 0 18px rgba(255,90,31,0.35); opacity: 0; }
+    #s3-chip { position: absolute; left: 830px; top: 630px; width: 260px; height: 120px; border-radius: 30px; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #221E1A, #141210); border: 2.5px solid #FF5A1F; box-shadow: 0 0 60px rgba(255,90,31,0.45), inset 0 0 30px rgba(255,90,31,0.15); }
+    #s3-chipw { position: relative; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 74px; letter-spacing: -0.05em; line-height: 1; margin-top: -10px; }
+    #s3-chipw span { position: absolute; right: -34px; top: 8px; font-family: "Inter", sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 0; color: #FF5A1F; }
+    #s3-vid { position: absolute; left: 1334px; top: 788px; width: 300px; height: 169px; border-radius: 18px; overflow: hidden; background: #000;
+      border: 1.5px solid rgba(255,255,255,0.12); box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+    #s3-vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s3-vidlabel { position: absolute; left: 1334px; top: 970px; font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.16em; color: #A39E94; }
+    #s3-vidlabel b { color: #FF5A1F; font-weight: 500; }
+    .s3-pulse { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #FFD2BF; box-shadow: 0 0 10px 4px #FF5A1F, 0 0 26px 8px rgba(255,90,31,0.55); opacity: 0; }
+  </style>
+
+  <div id="root" data-composition-id="s3-prompt" data-width="1920" data-height="1080">
+    <div id="s3-bg" class="clip" data-start="0" data-duration="5" data-track-index="0">
+      <div class="s3-grid"></div><div id="s3-streak"></div><div class="s3-vig"></div>
+    </div>
+    <div id="s3-world" class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <svg id="s3-wires" viewBox="0 0 1920 1080">
+        <path id="s3-w0" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M960,296 V630" />
+        <path id="s3-w1" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M588,560 C710,560 720,690 830,690" />
+        <path id="s3-w2" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M588,690 C700,690 740,690 830,690" />
+        <path id="s3-w3" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M588,820 C710,820 720,690 830,690" />
+        <path id="s3-w4" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M1090,690 C1210,690 1220,560 1334,560" />
+        <path id="s3-w5" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M1090,690 C1200,690 1240,690 1334,690" />
+        <path id="s3-w6" class="s3-wire" pathLength="1" stroke-dasharray="1 1" d="M1090,690 C1200,690 1210,872 1334,872" />
+      </svg>
+      <div class="s3-node s3-in" id="s3-n1"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg></i>Prompt<div class="s3-glow"></div></div>
+      <div class="s3-node s3-in" id="s3-n2"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z" fill="#FF5A1F"/></svg></i>Footage<div class="s3-glow"></div></div>
+      <div class="s3-node s3-in" id="s3-n3"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.6" fill="#FF5A1F"/><circle cx="14.5" cy="9" r="1.6" fill="#FF5A1F"/><circle cx="15" cy="14" r="1.6" fill="#FF5A1F"/></svg></i>Brand<div class="s3-glow"></div></div>
+      <div id="s3-chip"><div id="s3-chipw">era<span>AI</span></div></div>
+      <div class="s3-node s3-out" id="s3-o1"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 13h4M13 13h4"/></svg></i>Captions<div class="s3-glow"></div></div>
+      <div class="s3-node s3-out" id="s3-o2"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"><path d="M4 16c3-8 6-8 8 0s5 8 8 0"/></svg></i>Motion<div class="s3-glow"></div></div>
+      <div id="s3-vid">
+        <video id="s3-v1" class="clip" src="assets/footage/slot07-output-motion.mp4" muted playsinline data-start="3.4" data-duration="1.6" data-media-start="0.5" data-track-index="3"></video>
+        <div class="s3-glow"></div>
+      </div>
+      <div id="s3-vidlabel"><b>●</b> YOUR VIDEO · 00:30</div>
+      <div class="s3-pulse" id="s3-d0"></div><div class="s3-pulse" id="s3-d1"></div><div class="s3-pulse" id="s3-d2"></div><div class="s3-pulse" id="s3-d3"></div>
+      <div class="s3-pulse" id="s3-d4"></div><div class="s3-pulse" id="s3-d5"></div><div class="s3-pulse" id="s3-d6"></div>
+      <div id="s3-persp">
+        <div id="s3-box">
+          <div id="s3-label"><b>✦</b> DESCRIBE A VIDEO</div>
+          <div id="s3-text"><span id="s3-typed"></span><span id="s3-caret"></span></div>
+          <div id="s3-ring"></div>
+          <div id="s3-send"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#12110F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const PROMPT = "A 30-second launch video for my coffee brand";
+      const T0 = 0.4, CPS = 1 / 0.044; // matches the typing ticks in scripts/make_track.py
+      const typed = document.getElementById("s3-typed"), caret = document.getElementById("s3-caret");
+      const paths = [0, 1, 2, 3, 4, 5, 6].map((i) => document.getElementById("s3-w" + i));
+      const lens = paths.map((p) => p.getTotalLength());
+      const dots = [0, 1, 2, 3, 4, 5, 6].map((i) => document.getElementById("s3-d" + i));
+      // [path, start, duration] local seconds — arrivals land on the beat (3.5 chip, 4.0 outputs)
+      const FLOW = [[0, 3.05, 0.45], [1, 3.1, 0.4], [2, 3.15, 0.35], [3, 3.1, 0.4], [4, 3.55, 0.45], [5, 3.6, 0.4], [6, 3.6, 0.5]];
+      const st = { t: 0 };
+      function render() {
+        const t = st.t;
+        const n = Math.max(0, Math.min(PROMPT.length, Math.floor((t - T0) * CPS)));
+        typed.textContent = PROMPT.slice(0, n);
+        const typing = t > T0 && n < PROMPT.length;
+        caret.style.opacity = t > 2.55 ? 0 : (typing || Math.floor(t * 3) % 2 === 0) ? 1 : 0.15;
+        FLOW.forEach(([pi, s, d], k) => {
+          const p = (t - s) / d;
+          const el = dots[k];
+          if (p <= 0 || p >= 1) { el.style.opacity = 0; return; }
+          const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          const pt = paths[pi].getPointAtLength(lens[pi] * e);
+          el.style.opacity = 1;
+          el.style.transform = "translate(" + pt.x.toFixed(1) + "px," + pt.y.toFixed(1) + "px)";
+        });
+      }
+      tl.to(st, { t: 5, duration: 5, ease: "none", onUpdate: render }, 0);
+      render();
+
+      // prompt box rises out of the dark in 3D
+      tl.fromTo("#s3-box", { y: 220, rotationX: 38, opacity: 0, scale: 0.9 }, { y: 0, rotationX: 0, opacity: 1, scale: 1, duration: 0.7, ease: "back.out(1.4)" }, 0);
+      tl.fromTo("#s3-streak", { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: 1.2, ease: "power2.out" }, 0);
+      // send press on the beat (10.5 global)
+      tl.to("#s3-send", { scale: 0.82, duration: 0.08, ease: "power2.in" }, 2.42);
+      tl.to("#s3-send", { scale: 1, duration: 0.4, ease: "back.out(3)" }, 2.5);
+      tl.fromTo("#s3-ring", { scale: 1, opacity: 0.9 }, { scale: 2.6, opacity: 0, duration: 0.6, ease: "power2.out" }, 2.5);
+      // box lifts away, the graph builds beneath it
+      tl.to("#s3-box", { y: -300, scale: 0.7, duration: 0.55, ease: "expo.inOut" }, 2.6);
+      tl.fromTo(["#s3-n1", "#s3-n2", "#s3-n3"], { opacity: 0, x: -60, scale: 0.8 }, { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: "back.out(2)", stagger: 0.08 }, 2.8);
+      tl.fromTo("#s3-chip", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 2.9);
+      tl.fromTo(paths.slice(0, 4), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out", stagger: 0.04 }, 2.95);
+      tl.fromTo(paths.slice(4), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out", stagger: 0.05 }, 3.4);
+      tl.to("#s3-n1 .s3-glow", { opacity: 1, duration: 0.15 }, 3.0);
+      tl.to("#s3-n2 .s3-glow", { opacity: 1, duration: 0.15 }, 3.05);
+      tl.to("#s3-n3 .s3-glow", { opacity: 1, duration: 0.15 }, 3.1);
+      // chip flash at 3.5 (11.5 global)
+      tl.fromTo("#s3-chip", { boxShadow: "0 0 60px rgba(255,90,31,0.45), inset 0 0 30px rgba(255,90,31,0.15)" }, { boxShadow: "0 0 140px rgba(255,90,31,0.95), inset 0 0 50px rgba(255,90,31,0.45)", duration: 0.12, ease: "power2.out" }, 3.5);
+      tl.to("#s3-chip", { scale: 1.12, duration: 0.1, ease: "power2.out" }, 3.5);
+      tl.to("#s3-chip", { scale: 1, boxShadow: "0 0 80px rgba(255,90,31,0.6), inset 0 0 30px rgba(255,90,31,0.2)", duration: 0.45, ease: "back.out(2.5)" }, 3.62);
+      // outputs light up as the light arrives (4.0 = 12.0 global)
+      tl.fromTo(["#s3-o1", "#s3-o2"], { opacity: 0, x: 60, scale: 0.8 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: "back.out(2)", stagger: 0.06 }, 3.5);
+      tl.fromTo("#s3-vid", { opacity: 0, scale: 0.6, rotationY: -30 }, { opacity: 1, scale: 1, rotationY: 0, duration: 0.5, ease: "back.out(1.8)", transformPerspective: 900 }, 3.6);
+      tl.fromTo("#s3-vidlabel", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3 }, 3.8);
+      tl.to("#s3-o1 .s3-glow", { opacity: 1, duration: 0.15 }, 4.0);
+      tl.to("#s3-o2 .s3-glow", { opacity: 1, duration: 0.15 }, 4.0);
+      tl.to("#s3-vid .s3-glow", { opacity: 1, duration: 0.15 }, 4.1);
+      // slow camera push across the whole beat, then a whip on 12.75
+      tl.fromTo("#s3-world", { scale: 1.04 }, { scale: 1, duration: 4.7, ease: "sine.out" }, 0);
+      tl.to("#s3-world", { x: -900, skewX: -8, filter: "blur(28px)", opacity: 0.3, duration: 0.26, ease: "power3.in" }, 4.74);
+      window.__timelines["s3-prompt"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>
