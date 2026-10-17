@@ -26,7 +26,7 @@ ffmpeg -v error -y -i "$SRC/f01-graded.mp4" -filter_complex \
   "${ENC[@]}" "$OUT/graded.mp4"
 
 # L4: formats. 9:16 (cream motion edit, before its hard cut at ~2.3 s), 16:9 (counter look, after the blue wipe), 1:1 (mono look, square crop)
-ffmpeg -v error -y -i "$SRC/f07-tiktok.mp4" -vf "trim=0:2.2,setpts=1.5*(PTS-STARTPTS),fps=30,tpad=stop_mode=clone:stop_duration=1.6" "${ENC[@]}" "$OUT/vertical.mp4"
+ffmpeg -v error -y -i "$SRC/f07-tiktok.mp4" -vf "trim=0:1.95,setpts=1.5*(PTS-STARTPTS),fps=30,tpad=stop_mode=clone:stop_duration=2.0" "${ENC[@]}" "$OUT/vertical.mp4"
 ffmpeg -v error -y -i "$SRC/f07-youtube.mp4" -vf "trim=0.45:2.15,setpts=1.6*(PTS-STARTPTS),fps=30,tpad=stop_mode=clone:stop_duration=2.1" "${ENC[@]}" "$OUT/wide.mp4"
 ffmpeg -v error -y -i "$SRC/f10-mono.mp4" -vf "crop=534:534:213:0,setpts=1.5*PTS,fps=30,tpad=stop_mode=clone:stop_duration=0.4" "${ENC[@]}" "$OUT/square.mp4"
 
@@ -44,3 +44,4 @@ for spec in "f03-looks.mp4 0.6" "f09-neon.mp4 2.8" "f10-mono.mp4 2.4" "f01-grade
 done
 ls -la "$OUT" "$POS"
 for f in "$OUT"/*.mp4; do echo "$(basename "$f") $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")"; done
+ffmpeg -v error -y -i "$POS/captions.jpg" -vf "scale=1100:-2,boxblur=24:2,eq=brightness=-0.12:saturation=0.8,scale=1102:1102" -q:v 4 "$POS/captions-ext.jpg"
