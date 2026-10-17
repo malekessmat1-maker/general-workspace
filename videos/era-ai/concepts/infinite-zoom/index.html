@@ -343,6 +343,7 @@
         const EL = IDS.map((id) => document.getElementById(id));
         const CONTENT = EL.map((e) => e.querySelector(":scope > .content"));
         const CAP = EL.map((e) => e.querySelector(":scope > .cap"));
+        EL.forEach((e) => { e.style.display = "block"; }); // measure with every layer laid out; render() hides them again
         // measure the AI superscript (L0 lives inside it)
         const eraT = document.getElementById("e-era"), aiT = document.getElementById("e-ai");
         const eraW = eraT.getComputedTextLength(), aiW = aiT.getComputedTextLength();
