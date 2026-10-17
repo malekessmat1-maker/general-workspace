@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s04 { position: absolute; inset: 0; overflow: hidden; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s04-bg { position: absolute; inset: 0; background: #0A0908; }
+    #s04-glow1 { position: absolute; left: 260px; top: 520px; width: 1400px; height: 760px; background: radial-gradient(ellipse at center, rgba(255,110,50,0.30), rgba(255,90,31,0) 62%); }
+    #s04-glow2 { position: absolute; left: 980px; top: 120px; width: 900px; height: 600px; background: radial-gradient(ellipse at center, rgba(255,190,160,0.10), rgba(255,190,160,0) 62%); }
+    .s04-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 80px 80px; }
+    #s04-all { position: absolute; inset: 0; }
+    #s04-hi { position: absolute; left: 0; right: 0; top: 226px; display: flex; justify-content: center; align-items: baseline; gap: 20px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 74px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s04-hi span { display: block; }
+    #s04-hi em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 82px; letter-spacing: -0.01em; color: #FF6A33; }
+    #s04-persp { position: absolute; inset: 0; perspective: 1500px; }
+    .s04-ghost { position: absolute; left: 470px; width: 980px; height: 300px; border-radius: 30px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); }
+    #s04-g1 { top: 470px; } #s04-g2 { top: 500px; }
+    #s04-card { position: absolute; left: 400px; top: 420px; width: 1120px; height: 330px; border-radius: 32px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 45%, rgba(255,120,60,0.10) 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 40px 100px rgba(0,0,0,0.55), 0 0 80px rgba(255,90,31,0.16); }
+    #s04-t1 { position: absolute; left: 44px; top: 34px; font-size: 26px; font-weight: 600; color: #F7F4EE; }
+    #s04-t2 { position: absolute; left: 44px; top: 72px; font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 0.06em; color: #A8A298; }
+    #s04-input { position: absolute; left: 30px; right: 30px; top: 116px; height: 106px; border-radius: 20px; background: rgba(5,4,4,0.55); border: 1px solid rgba(255,255,255,0.1); }
+    #s04-type { position: absolute; left: 26px; top: 30px; font-size: 36px; font-weight: 500; letter-spacing: -0.01em; color: #F7F4EE; white-space: nowrap; display: flex; align-items: center; }
+    #s04-caret { display: block; width: 3px; height: 42px; margin-left: 4px; background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+    #s04-chips { position: absolute; left: 30px; top: 248px; display: flex; gap: 12px; }
+    .s04-chip { height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; gap: 9px;
+      font-family: "JetBrains Mono", monospace; font-size: 16px; color: #E7E2D8; letter-spacing: 0.02em; }
+    .s04-chip i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 8px #FF5A1F; }
+    .s04-chip b { color: #6EE7A8; font-weight: 500; }
+    #s04-send { position: absolute; right: 34px; top: 240px; width: 62px; height: 62px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 10px 30px rgba(255,90,31,0.5), inset 0 2px 0 rgba(255,255,255,0.4);
+      display: flex; align-items: center; justify-content: center; }
+    #s04-ripple { position: absolute; right: 34px; top: 240px; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #FF8A5B; }
+    #s04-streak { position: absolute; left: 0; top: 520px; width: 1920px; height: 6px; background: linear-gradient(90deg, rgba(255,90,31,0), #FFD2BF 50%, rgba(255,90,31,0)); filter: blur(2px); box-shadow: 0 0 30px #FF5A1F; }
+  </style>
+
+  <div id="s04" data-composition-id="s04-prompt" data-width="1920" data-height="1080">
+    <div id="s04-bgl" class="clip" data-start="0" data-duration="2.5" data-track-index="0" style="position:absolute;inset:0;"><div id="s04-bg"><div class="s04-grid"></div><div id="s04-glow1"></div><div id="s04-glow2"></div></div></div>
+    <div id="s04-all">
+      <div id="s04-hi"><span>Hey</span><span>Malek,</span><em>what are we making?</em></div>
+      <div id="s04-persp">
+        <div class="s04-ghost" id="s04-g2"></div>
+        <div class="s04-ghost" id="s04-g1"></div>
+        <div id="s04-card">
+          <div id="s04-t1">Start creating</div>
+          <div id="s04-t2">DESCRIBE IT, OR DROP IN FOOTAGE</div>
+          <div id="s04-input"><div id="s04-type"><span id="s04-txt"></span><i id="s04-caret"></i></div></div>
+          <div id="s04-chips">
+            <div class="s04-chip"><i></i>VIVI 2.0</div>
+            <div class="s04-chip"><b>✓</b>talking-head.mov</div>
+            <div class="s04-chip">Any look</div>
+            <div class="s04-chip">16:9</div>
+          </div>
+          <div id="s04-ripple"></div>
+          <div id="s04-send"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <div id="s04-streak"></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const TXT = "Edit my talking head — captions, motion, my style.";
+      const txt = document.getElementById("s04-txt");
+      const st = { n: 0 };
+      const draw = () => { txt.textContent = TXT.slice(0, Math.round(st.n)); };
+      draw();
+      // glass card rises out of the stack (Trovebase)
+      tl.fromTo("#s04-card", { y: 260, rotationX: 38, scale: 0.86, opacity: 0, transformOrigin: "50% 100%" }, { y: 0, rotationX: 0, scale: 1, opacity: 1, duration: 0.6, ease: "expo.out" }, 0.0);
+      tl.fromTo(".s04-ghost", { y: 200, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out", stagger: 0.05 }, 0.0);
+      tl.fromTo("#s04-g1", { scaleX: 0.9 }, { scaleX: 0.94, duration: 2.0, ease: "sine.inOut" }, 0.2);
+      tl.fromTo("#s04-g2", { scaleX: 0.82 }, { scaleX: 0.86, duration: 2.0, ease: "sine.inOut" }, 0.2);
+      tl.fromTo("#s04-hi > *", { opacity: 0, y: 50, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.1);
+      tl.fromTo(".s04-chip", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.05 }, 0.3);
+      tl.fromTo("#s04-send", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2.4)" }, 0.35);
+      tl.fromTo("#s04-glow1", { opacity: 0.4, scale: 0.9 }, { opacity: 1, scale: 1.08, duration: 2.0, ease: "sine.inOut" }, 0);
+      // typing
+      tl.fromTo(st, { n: 0 }, { n: TXT.length, duration: 1.25, ease: "none", onUpdate: draw }, 0.5);
+      for (let b = 0; b < 4; b++) tl.fromTo("#s04-caret", { opacity: 1 }, { opacity: 0, duration: 0.12, ease: "steps(1)" }, 1.78 + b * 0.24);
+      // send on the beat (11.5 global)
+      tl.to("#s04-send", { scale: 0.82, duration: 0.08, ease: "power2.in" }, 1.92);
+      tl.to("#s04-send", { scale: 1.12, duration: 0.25, ease: "back.out(3)" }, 2.0);
+      tl.fromTo("#s04-ripple", { scale: 1, opacity: 0.9 }, { scale: 2.6, opacity: 0, duration: 0.45, ease: "power2.out" }, 2.0);
+      tl.fromTo("#s04-card", { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.25), 0 40px 100px rgba(0,0,0,0.55), 0 0 80px rgba(255,90,31,0.16)" },
+        { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 40px 100px rgba(0,0,0,0.55), 0 0 160px rgba(255,90,31,0.6)", duration: 0.2, ease: "power2.out" }, 2.0);
+      // fly up and whip out
+      tl.to("#s04-card", { y: -760, rotationX: -32, scale: 0.9, filter: "blur(10px)", duration: 0.42, ease: "power3.in" }, 2.08);
+      tl.to(".s04-ghost", { y: -500, opacity: 0, duration: 0.4, ease: "power3.in" }, 2.1);
+      tl.to("#s04-hi", { y: -260, opacity: 0, filter: "blur(10px)", duration: 0.32, ease: "power3.in" }, 2.1);
+      tl.fromTo("#s04-streak", { opacity: 0, scaleX: 0.1 }, { opacity: 1, scaleX: 1, duration: 0.18, ease: "power3.out" }, 2.2);
+      tl.to("#s04-streak", { opacity: 0, y: -40, duration: 0.12, ease: "power2.in" }, 2.38);
+      window.__timelines["s04-prompt"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

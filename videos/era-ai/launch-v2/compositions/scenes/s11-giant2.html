@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s11 { position: absolute; inset: 0; overflow: hidden; }
+    #s11-bg { position: absolute; inset: 0; background: linear-gradient(120deg, #1C3F9E 0%, #2A52C4 60%, #3A63D8 100%); }
+    #s11-all { position: absolute; inset: 0; }
+    .s11-row { position: absolute; left: 0; display: flex; gap: 70px; white-space: nowrap; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+    .s11-row span { display: block; }
+    #s11-r1 { top: -40px; font-size: 250px; color: rgba(243,240,232,0.14); }
+    #s11-r3 { top: 840px; font-size: 250px; color: rgba(243,240,232,0.14); }
+    #s11-r2 { top: 300px; height: 440px; left: 0; right: 0; justify-content: center; align-items: center; gap: 40px; font-size: 260px; color: #F3F0E8; }
+    #s11-r2 em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 300px; letter-spacing: -0.02em; color: #FFB596; }
+  </style>
+  <div id="s11" data-composition-id="s11-giant2" data-width="1920" data-height="1080">
+    <div id="s11-bgl" class="clip" data-start="0" data-duration="1" data-track-index="0" style="position:absolute;inset:0;"><div id="s11-bg"></div></div>
+    <div id="s11-all" data-layout-allow-overflow>
+      <div class="s11-row" id="s11-r1" aria-hidden="true" data-layout-allow-overflow><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span></div>
+      <div class="s11-row" id="s11-r2" data-layout-allow-overflow><span>Your</span><em>style.</em></div>
+      <div class="s11-row" id="s11-r3" aria-hidden="true" data-layout-allow-overflow><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span><span>has DNA ·</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s11-all", { x: 600, skewX: -12, filter: "blur(24px)" }, { x: 0, skewX: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, 0);
+      tl.fromTo("#s11-r1", { x: -200 }, { x: -620, duration: 1, ease: "none" }, 0);
+      tl.fromTo("#s11-r3", { x: -700 }, { x: -260, duration: 1, ease: "none" }, 0);
+      tl.fromTo("#s11-r2", { x: 160, scale: 1.08 }, { x: -120, scale: 1, duration: 1, ease: "power1.out" }, 0);
+      tl.fromTo("#s11-r2 em", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 0.18);
+      tl.to("#s11-all", { x: -700, skewX: 12, filter: "blur(24px)", duration: 0.18, ease: "power3.in" }, 0.82);
+      window.__timelines["s11-giant2"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

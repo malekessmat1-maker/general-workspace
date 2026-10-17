@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s07 { position: absolute; inset: 0; overflow: hidden; color: #FFFFFF; font-family: "Inter", sans-serif; }
+    #s07-bg { position: absolute; inset: 0; background: linear-gradient(135deg, #1C3F9E 0%, #12317F 45%, #0A2458 100%); }
+    .s07-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 80px 80px; }
+    #s07-glow { position: absolute; left: 1000px; top: 60px; width: 1000px; height: 900px; background: radial-gradient(ellipse at center, rgba(120,160,255,0.22), rgba(120,160,255,0) 62%); }
+    #s07-all { position: absolute; inset: 0; }
+    #s07-cmd { position: absolute; left: 120px; top: 120px; height: 50px; padding: 0 20px; border-radius: 12px; background: rgba(5,15,45,0.55); border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; font-family: "JetBrains Mono", monospace; font-size: 19px; color: #E8EEFF; }
+    #s07-h1 { position: absolute; left: 116px; top: 214px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 120px; letter-spacing: -0.05em; line-height: 1.05; white-space: nowrap; }
+    #s07-h2 { position: absolute; left: 120px; top: 360px; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 128px; letter-spacing: -0.015em; line-height: 1.05; color: #FFB596; white-space: nowrap; }
+    .s07-box { position: absolute; top: 620px; height: 190px; border-radius: 22px; background: rgba(5,15,45,0.55); border: 1px solid rgba(255,255,255,0.14); padding: 28px 30px; }
+    #s07-b1 { left: 120px; width: 330px; } #s07-b2 { left: 476px; width: 430px; border-color: rgba(255,140,100,0.45); box-shadow: 0 0 40px rgba(255,90,31,0.18); }
+    .s07-lab { font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 0.14em; color: #B9C6EE; }
+    .s07-num { margin-top: 18px; font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 92px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    #s07-n2 { color: #FFB596; }
+    #s07-vw { position: absolute; left: 1050px; top: 120px; width: 770px; height: 840px; }
+    #s07-vw video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
+  </style>
+
+  <div id="s07" data-composition-id="s07-keyframes" data-width="1920" data-height="1080">
+    <div id="s07-bgl" class="clip" data-start="0" data-duration="2.5" data-track-index="0" style="position:absolute;inset:0;"><div id="s07-bg"><div class="s07-grid"></div><div id="s07-glow"></div></div></div>
+    <div id="s07-all">
+      <div id="s07-vw"><video id="s07-v" class="clip" src="assets/footage/f06-stack.mp4" muted playsinline data-start="0" data-duration="2.5" data-media-start="1.6" data-track-index="2"></video></div>
+      <div id="s07-cmd">› animate an exploded 3D breakdown of our app</div>
+      <div id="s07-h1">Zero keyframes.</div>
+      <div id="s07-h2">Not one by hand.</div>
+      <div class="s07-box" id="s07-b1"><div class="s07-lab">KEYFRAMES BY YOU</div><div class="s07-num">0</div></div>
+      <div class="s07-box" id="s07-b2"><div class="s07-lab">MOVES ANIMATED BY ERA</div><div class="s07-num" id="s07-n2">0</div></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // decelerates in from the whip
+      tl.fromTo("#s07-all", { x: 700, skewX: -10, filter: "blur(22px)" }, { x: 0, skewX: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#s07-cmd", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.05);
+      tl.fromTo("#s07-h1", { opacity: 0, y: 80, rotationX: -50, transformPerspective: 900 }, { opacity: 1, y: 0, rotationX: 0, duration: 0.5, ease: "back.out(1.6)" }, 0.1);
+      tl.fromTo("#s07-h2", { opacity: 0, y: 80, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0.5);
+      tl.fromTo(".s07-box", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.6);
+      tl.fromTo("#s07-vw", { y: 30, rotation: 2 }, { y: -20, rotation: -1, duration: 2.5, ease: "sine.inOut" }, 0);
+      tl.fromTo("#s07-glow", { opacity: 0.5, scale: 0.9 }, { opacity: 1, scale: 1.1, duration: 2.5, ease: "sine.inOut" }, 0);
+      const n = { v: 0 }; const el = document.getElementById("s07-n2");
+      const draw = () => { el.textContent = Math.round(n.v).toLocaleString("en-US"); };
+      tl.fromTo(n, { v: 0 }, { v: 1284, duration: 1.4, ease: "power2.out", onUpdate: draw }, 0.7);
+      draw();
+      tl.fromTo("#s07-n2", { scale: 1 }, { scale: 1.08, duration: 0.15, ease: "power2.out", yoyo: true, repeat: 1, transformOrigin: "0% 50%" }, 2.05);
+      // whip out to the giant-word field
+      tl.to("#s07-all", { x: -800, skewX: 12, filter: "blur(24px)", duration: 0.22, ease: "power3.in" }, 2.28);
+      window.__timelines["s07-keyframes"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s06 { position: absolute; inset: 0; overflow: hidden; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s06-bg { position: absolute; inset: 0; background: #070606; }
+    #s06-all { position: absolute; inset: 0; }
+    #s06-persp { position: absolute; inset: 0; perspective: 1700px; perspective-origin: 50% 40%; }
+    #s06-plane { position: absolute; left: -340px; top: -210px; width: 2600px; height: 1500px; transform-style: preserve-3d; }
+    .s06-t { position: absolute; height: 300px; border-radius: 20px; overflow: hidden; background-color: #161412; background-size: cover; background-position: center;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55), 0 0 40px rgba(255,90,31,0.10); }
+    .s06-t video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .s06-w { width: 533px; } .s06-n { width: 300px; }
+    .s06-tag { position: absolute; left: 12px; bottom: 12px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(8,7,6,0.8); font-family: "JetBrains Mono", monospace; font-size: 13px; letter-spacing: 0.08em; color: #F3F0E8; display: flex; align-items: center; }
+    .s06-sticker { background: #1A1714; display: flex; align-items: center; justify-content: center; }
+    .s06-sticker div { padding: 18px 26px; border-radius: 18px; background: #FFD43B; color: #12110F; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 64px; letter-spacing: -0.03em; transform: rotate(-8deg); box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+    .s06-fc { background: #120F0D; display: flex; align-items: center; justify-content: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-style: italic; font-size: 66px; letter-spacing: -0.03em; gap: 16px; }
+    .s06-fc b { color: #FF5A1F; font-weight: 800; }
+    .s06-caps { background: #F3F0E8; padding: 26px; color: #12110F; }
+    .s06-caps p { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.03em; line-height: 1.1; }
+    .s06-dots { display: flex; gap: 12px; margin-top: 26px; } .s06-dots i { display: block; width: 40px; height: 40px; border-radius: 50%; }
+    .s06-mark { background: #12110F; display: flex; align-items: center; justify-content: center; }
+    .s06-kf { background: linear-gradient(150deg, #1E44A8, #0B2A62); padding: 34px; }
+    .s06-kf p { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 52px; letter-spacing: -0.04em; line-height: 1.05; color: #FFFFFF; }
+    .s06-kf em { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 54px; color: #FFB596; display: block; }
+    #s06-scrim { position: absolute; left: 260px; top: 260px; width: 1400px; height: 560px; background: radial-gradient(ellipse at center, rgba(5,4,4,0.94) 0%, rgba(5,4,4,0.78) 42%, rgba(5,4,4,0) 72%); }
+    #s06-hl { position: absolute; left: 0; right: 0; top: 476px; display: flex; justify-content: center; align-items: baseline; gap: 24px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 108px; letter-spacing: -0.045em; line-height: 1.1; text-shadow: 0 6px 40px rgba(0,0,0,0.7); }
+    #s06-hl span { display: block; }
+    #s06-hl em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 118px; letter-spacing: -0.01em; color: #FF6A33; }
+    .s06-pill { position: absolute; height: 76px; padding: 0 30px 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; color: #F7F4EE;
+      background: linear-gradient(180deg, #2A2724 0%, #151311 100%); border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 18px 40px rgba(0,0,0,0.55), 0 0 30px rgba(255,90,31,0.18); }
+    .s06-pill i { display: block; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 0 16px currentColor; }
+    #s06-p1 { left: 330px; top: 300px; } #s06-p1 i { background: #FF5A1F; color: #FF5A1F; }
+    #s06-p2 { left: 1260px; top: 290px; } #s06-p2 i { background: #E5484D; color: #E5484D; }
+    #s06-p3 { left: 400px; top: 700px; } #s06-p3 i { background: #4F7BFF; color: #4F7BFF; }
+    #s06-p4 { left: 1270px; top: 706px; } #s06-p4 i { background: #F3F0E8; color: #F3F0E8; }
+  </style>
+
+  <div id="s06" data-composition-id="s06-wall" data-width="1920" data-height="1080">
+    <div id="s06-bgl" class="clip" data-start="0" data-duration="3" data-track-index="0" style="position:absolute;inset:0;"><div id="s06-bg"></div></div>
+    <div id="s06-all">
+      <div id="s06-persp">
+        <div id="s06-plane">
+          <!-- row 1 -->
+          <div class="s06-t s06-w" style="left:0px;top:200px;background-image:url(assets/posters/f03-looks.jpg)"><video id="s06-v1" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="2.0" data-track-index="2"></video><div class="s06-tag" data-layout-allow-overlap>LOOK · HIGH-ENERGY</div></div>
+          <div class="s06-t s06-n s06-sticker" style="left:573px;top:200px;"><div data-layout-allow-overlap>1,000+</div></div>
+          <div class="s06-t s06-w" style="left:913px;top:200px;background-image:url(assets/posters/f09-neon.jpg)"><video id="s06-v2" class="clip" src="assets/footage/f09-neon.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0.2" data-track-index="3"></video><div class="s06-tag" data-layout-allow-overlap>CAPTIONS · NEON</div></div>
+          <div class="s06-t s06-w s06-fc" style="left:1486px;top:200px;"><span data-layout-allow-overlap>FINDING</span><b data-layout-allow-overlap>CLIENTS</b></div>
+          <div class="s06-t s06-n" style="left:2059px;top:200px;background-image:url(assets/posters/f06-stack.jpg)"><video id="s06-v3" class="clip" src="assets/footage/f06-stack.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="1.2" data-track-index="4"></video><div class="s06-tag" data-layout-allow-overlap>FULL MOTION</div></div>
+          <!-- row 2 -->
+          <div class="s06-t s06-w" style="left:-180px;top:560px;background-image:url(assets/posters/f05-dna.jpg)"><video id="s06-v4" class="clip" src="assets/footage/f05-dna.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="2.2" data-track-index="5"></video><div class="s06-tag" data-layout-allow-overlap>ERA DNA</div></div>
+          <div class="s06-t s06-w" style="left:393px;top:560px;background-image:url(assets/posters/f00-raw-slow.jpg)"><video id="s06-v5" class="clip" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0.2" data-track-index="6"></video><div class="s06-tag" data-layout-allow-overlap>RAW</div></div>
+          <div class="s06-t s06-w" style="left:966px;top:560px;background-image:url(assets/posters/f02-rawwipe.jpg)"><video id="s06-v6" class="clip" src="assets/footage/f02-rawwipe.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0.05" data-track-index="7"></video><div class="s06-tag" data-layout-allow-overlap>EDITED BY ERA</div></div>
+          <div class="s06-t s06-w" style="left:1539px;top:560px;background-image:url(assets/posters/f04-askedit.jpg)"><video id="s06-v7" class="clip" src="assets/footage/f04-askedit.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0.4" data-track-index="8"></video><div class="s06-tag" data-layout-allow-overlap>CAPTIONS · BOLD</div></div>
+          <div class="s06-t s06-n s06-caps" style="left:2112px;top:560px;"><p data-layout-allow-overlap>Your captions. Your rules.</p><div class="s06-dots"><i style="background:#4F7BFF"></i><i style="background:#E5484D"></i><i style="background:#FFD43B"></i></div></div>
+          <!-- row 3 -->
+          <div class="s06-t s06-w" style="left:100px;top:920px;background-image:url(assets/posters/f10-mono.jpg)"><video id="s06-v8" class="clip" src="assets/footage/f10-mono.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="9"></video><div class="s06-tag" data-layout-allow-overlap>CAPTIONS · MONO</div></div>
+          <div class="s06-t s06-n s06-mark" style="left:673px;top:920px;">
+            <svg width="200" height="167" viewBox="0 0 240 200"><rect x="10" y="30" width="150" height="34" rx="17" fill="#F7F4EE"/><rect x="10" y="83" width="110" height="34" rx="17" fill="#F7F4EE"/><rect x="10" y="136" width="150" height="34" rx="17" fill="#F7F4EE"/><rect x="176" y="26" width="12" height="168" rx="6" fill="#FF5A1F"/><polygon points="160,6 204,6 186,32 178,32" fill="#FF5A1F"/></svg>
+          </div>
+          <div class="s06-t s06-w" style="left:1013px;top:920px;background-image:url(assets/posters/f03-looks-x15.jpg)"><video id="s06-v9" class="clip" src="assets/footage/f03-looks-x15.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="10"></video><div class="s06-tag" data-layout-allow-overlap>ONE CLIP · EVERY LOOK</div></div>
+          <div class="s06-t s06-w s06-kf" style="left:1586px;top:920px;"><p data-layout-allow-overlap>Zero keyframes.</p><em data-layout-allow-overlap>Not one by hand.</em></div>
+          <div class="s06-t s06-w" style="left:2159px;top:920px;background-image:url(assets/posters/f04-ask-x125.jpg)"><video id="s06-v10" class="clip" src="assets/footage/f04-ask-x125.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="11"></video><div class="s06-tag" data-layout-allow-overlap>JUST ASK</div></div>
+        </div>
+      </div>
+      <div id="s06-scrim"></div>
+      <div id="s06-hl"><span>Footage</span><span>in.</span><em>Motion out.</em></div>
+      <div class="s06-pill" id="s06-p1"><i></i>Pop-ups</div>
+      <div class="s06-pill" id="s06-p2"><i></i>Full motion</div>
+      <div class="s06-pill" id="s06-p3"><i></i>Hybrid</div>
+      <div class="s06-pill" id="s06-p4"><i></i>Captions</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // the wall lands from the reveal card's tilt, then the camera drifts across it
+      tl.fromTo("#s06-plane", { rotationX: 44, rotationZ: -14, z: -520, x: 320, y: 60 }, { rotationX: 30, rotationZ: -11, z: -160, x: 220, y: 30, duration: 0.7, ease: "expo.out" }, 0);
+      tl.to("#s06-plane", { rotationX: 26, rotationZ: -8, z: 0, x: -260, y: -40, duration: 2.1, ease: "sine.inOut" }, 0.7);
+      tl.fromTo(".s06-t", { opacity: 0.25 }, { opacity: 1, duration: 0.25, ease: "power2.out", stagger: { each: 0.015, from: "center" } }, 0);
+      tl.fromTo("#s06-scrim", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.2);
+      tl.fromTo("#s06-hl > *", { opacity: 0, y: 60, filter: "blur(12px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out", stagger: 0.09 }, 0.25);
+      // glossy pills pop on the beats and orbit gently
+      const pills = [["#s06-p1", 0.5, -1], ["#s06-p2", 1.0, 1], ["#s06-p3", 1.5, -1], ["#s06-p4", 2.0, 1]];
+      pills.forEach(([s, at, dir]) => {
+        tl.fromTo(s, { opacity: 0, scale: 0.3, rotation: dir * 12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.6)" }, at);
+        tl.to(s, { x: dir * 26, y: -dir * 14, duration: 2.75 - at, ease: "sine.inOut" }, at + 0.3);
+      });
+      // blur whip out
+      tl.to("#s06-all", { x: -900, skewX: 14, filter: "blur(26px)", opacity: 0.2, duration: 0.25, ease: "power3.in" }, 2.75);
+      window.__timelines["s06-wall"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>
