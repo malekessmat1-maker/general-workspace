@@ -124,20 +124,19 @@
     <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
       <div id="world">
         <!-- END CARD (layer -1): the whole film lives inside its orange "AI" -->
-        <div class="layer" id="Lend">
-          <div class="bg" id="e-bg"></div>
-          <svg id="e-svg" viewBox="0 0 1920 1080">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="Lend">
+          <div data-layout-allow-overflow class="bg" id="e-bg"></div>
+          <svg id="e-svg" data-layout-allow-overlap viewBox="0 0 1920 1080">
             <defs>
               <filter id="e-glowf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" /></filter>
-              <radialGradient id="e-voidfill" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#ff7a3d" /><stop offset="35%" stop-color="#5a1f08" /><stop offset="100%" stop-color="#0a0908" /></radialGradient>
             </defs>
             <g id="e-mark">
               <g id="e-fx">
-                <text id="e-era-glow" class="e-era" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="none" stroke="#ff5a1f" stroke-width="6" filter="url(#e-glowf)">era</text>
-                <text id="e-ai-glow" class="e-ai" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="none" stroke="#ff5a1f" stroke-width="5" filter="url(#e-glowf)">AI</text>
+                <text id="e-era-glow" class="e-era" style="color: #ff8a52" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="none" stroke="#ff5a1f" stroke-width="6" filter="url(#e-glowf)">era</text>
+                <text id="e-ai-glow" class="e-ai" style="color: #ff8a52" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="none" stroke="#ff5a1f" stroke-width="5" filter="url(#e-glowf)">AI</text>
               </g>
-              <text id="e-era" class="e-era" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="#151310" stroke="#ff8a52" stroke-width="3">era</text>
-              <text id="e-ai" class="e-ai" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="url(#e-voidfill)" stroke="#ff8a52" stroke-width="2.5">AI</text>
+              <text id="e-era" class="e-era" style="color: #ff8a52" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="currentColor" fill-opacity="0" stroke="#ff8a52" stroke-width="3">era</text>
+              <text id="e-ai" class="e-ai" style="color: #ff8a52" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="currentColor" fill-opacity="0" stroke="#ff8a52" stroke-width="2.5">AI</text>
             </g>
           </svg>
           <div class="abs" id="e-tag"><span id="e-l1">Your idea in.</span><span id="e-l2">A finished video out.</span></div>
@@ -146,9 +145,9 @@
         </div>
 
         <!-- L0 RAW: the void -->
-        <div class="layer" id="L0">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L0">
           <div class="content">
-            <div class="bg" style="background: var(--void)"></div>
+            <div data-layout-allow-overflow class="bg" style="background: var(--void)"></div>
             <div id="l0-grid"></div>
             <div class="abs mono" style="left: 560px; top: 252px">● RAW_TAKE_01.MOV</div>
             <div class="abs mono" style="left: 1060px; top: 252px; width: 300px; text-align: right">UNGRADED</div>
@@ -166,23 +165,23 @@
         </div>
 
         <!-- L1 CAPTIONS: inside the dot -->
-        <div class="layer" id="L1" style="clip-path: circle(1102px at 50% 50%)">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L1" style="clip-path: circle(1102px at 50% 50%)">
           <div class="content">
-            <div class="bg" style="background: #0a0908"></div>
-            <img class="abs" src="assets/posters/captions-ext.jpg" alt="" style="left: -142px; top: -562px; width: 2204px; height: 2204px" />
+            <div data-layout-allow-overflow class="bg" style="background: #0a0908"></div>
+            <img data-layout-allow-overflow class="abs" src="assets/posters/captions-ext.jpg" alt="" style="left: -142px; top: -562px; width: 2204px; height: 2204px" />
             <img class="media" src="assets/posters/captions.jpg" alt="" />
             <video id="v-cap" class="media clip" src="assets/footage/captions.mp4" muted playsinline data-start="2.4" data-duration="4.7" data-track-index="2"></video>
             <div id="l1-vig"></div>
             <div class="abs" id="l1-glow"></div>
             <div class="line depth" id="ln1" data-depth="0.22" style="left: 290px; top: 400px; width: 470px">captions that *land.*</div>
           </div>
-          <div class="cap orb"></div>
+          <div data-layout-allow-overflow class="cap orb"></div>
         </div>
 
         <!-- L2 MOTION: the counter of the D is the lens of a motion card -->
-        <div class="layer" id="L2" style="clip-path: ellipse(1010px 1894px at 50% 50%)">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L2" style="clip-path: ellipse(1010px 1894px at 50% 50%)">
           <div class="content">
-            <div class="bg" id="l2-bg"></div>
+            <div data-layout-allow-overflow class="bg" id="l2-bg"></div>
             <div id="l2-grid"></div>
             <div class="abs mono" id="l2-tag">MOTION · KINETIC TYPE · PUNCH ZOOM</div>
             <div class="abs" id="l2-card">
@@ -205,14 +204,14 @@
             <div class="abs wheel" id="l2-wheel"><div class="wheel-core"></div></div>
             <div class="line depth" id="ln2" data-depth="0.22" style="left: 400px; top: 84px; width: 930px; text-align: right">motion that *hits.*</div>
           </div>
-          <div class="abs" id="l2-rim" style="left: -50px; top: -1354px; width: 2020px; height: 3788px; border-radius: 50%; border: 26px solid rgba(255, 130, 70, 0.95);
+          <div data-layout-allow-overflow class="abs" id="l2-rim" style="left: -50px; top: -1354px; width: 2020px; height: 3788px; border-radius: 50%; border: 26px solid rgba(255, 130, 70, 0.95);
             box-shadow: 0 0 70px 20px rgba(255, 90, 31, 0.6), inset 0 0 90px 30px rgba(255, 90, 31, 0.5)"></div>
         </div>
 
         <!-- L3 COLOUR: the sticker is a palette ring -->
-        <div class="layer" id="L3" style="clip-path: circle(1102px at 50% 50%)">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L3" style="clip-path: circle(1102px at 50% 50%)">
           <div class="content">
-            <div class="bg" id="l3-bg" style="background: #101317"></div>
+            <div data-layout-allow-overflow class="bg" id="l3-bg" style="background: #101317"></div>
             <div id="l3-glow"></div>
             <div class="abs" id="l3-track"></div>
             <div class="abs" id="l3-frame">
@@ -227,14 +226,14 @@
             <div class="abs" id="l3-ring"></div>
             <div class="line depth" id="ln3" data-depth="0.22" style="left: 1360px; top: 96px; width: 470px; font-size: 64px">your colours, *every frame.*</div>
           </div>
-          <div class="cap wheel" style="border: 144px solid #fbfaf6"><div class="wheel-core" style="box-shadow: 0 0 0 70px #ff5a1f"></div></div>
-          <div class="rim"></div>
+          <div data-layout-allow-overflow class="cap wheel" style="border: 144px solid #fbfaf6"><div class="wheel-core" style="box-shadow: 0 0 0 70px #ff5a1f"></div></div>
+          <div data-layout-allow-overflow class="rim"></div>
         </div>
 
         <!-- L4 FORMATS: the swatch is a phone -->
-        <div class="layer" id="L4" style="clip-path: circle(1102px at 50% 50%)">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L4" style="clip-path: circle(1102px at 50% 50%)">
           <div class="content">
-            <div class="bg" id="l4-bg"></div>
+            <div data-layout-allow-overflow class="bg" id="l4-bg"></div>
             <div class="abs frm" id="l4-wide">
               <img class="media" src="assets/posters/wide.jpg" alt="" />
               <video id="v-wide" class="media clip" src="assets/footage/wide.mp4" muted playsinline data-start="13.1" data-duration="4.5" data-track-index="6"></video>
@@ -256,14 +255,14 @@
             <div class="abs pill mono" style="left: 1370px; top: 760px; width: 240px">1:1 · Feed</div>
             <div class="line depth" id="ln4" data-depth="0.22" style="left: 150px; top: 250px; width: 600px">every *format.*</div>
           </div>
-          <div class="cap" style="background: radial-gradient(circle, #ff8a52 0%, #ff5a1f 55%, #e2490f 100%)"></div>
-          <div class="rim"></div>
+          <div data-layout-allow-overflow class="cap" style="background: radial-gradient(circle, #ff8a52 0%, #ff5a1f 55%, #e2490f 100%)"></div>
+          <div data-layout-allow-overflow class="rim"></div>
         </div>
 
         <!-- L5 TIMELINE: the playhead is ERA's -->
-        <div class="layer" id="L5" style="clip-path: circle(1102px at 50% 50%)">
+        <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L5" style="clip-path: circle(1102px at 50% 50%)">
           <div class="content">
-            <div class="bg" id="l5-bg"></div>
+            <div data-layout-allow-overflow class="bg" id="l5-bg"></div>
             <div id="l5-strip"></div>
             <div class="abs" id="l5-gutter"></div>
             <div class="abs mono" style="left: 44px; top: 400px">V1</div>
@@ -277,8 +276,8 @@
             <div class="abs mono" id="l5-tc">00:00:00:00</div>
             <div class="line depth" id="ln5" data-depth="0.22" style="left: 360px; top: 820px; width: 1200px; text-align: center">zero timeline *grind.*</div>
           </div>
-          <div class="cap orb"></div>
-          <div class="rim"></div>
+          <div data-layout-allow-overflow class="cap orb"></div>
+          <div data-layout-allow-overflow class="rim"></div>
         </div>
       </div>
 
@@ -580,8 +579,8 @@
         tl.fromTo(".e-era", { strokeDasharray: eraLen, strokeDashoffset: eraLen }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.inOut" }, 20.85);
         tl.fromTo(".e-ai", { strokeDasharray: aiLen, strokeDashoffset: aiLen }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 20.95);
         tl.set("#e-bg", { backgroundColor: "#f3f0e8" }, FLIP);
-        tl.set("#e-era", { attr: { fill: "#12110f", "stroke-width": 0 } }, FLIP);
-        tl.set("#e-ai", { attr: { fill: "#ff5a1f", "stroke-width": 0 } }, FLIP);
+        tl.set("#e-era", { attr: { "fill-opacity": 1, "stroke-width": 0 }, color: "#12110f" }, FLIP);
+        tl.set("#e-ai", { attr: { "fill-opacity": 1, "stroke-width": 0 }, color: "#e04a10" }, FLIP);
         tl.set(["#hud", "#fx-vig", "#streaks"], { opacity: 0 }, FLIP);
         tl.fromTo("#flash", { opacity: 0.9 }, { opacity: 0, duration: 0.32, ease: "power2.out", immediateRender: false }, FLIP);
         tl.fromTo("#e-mark", { scale: 1.06, svgOrigin: "960 540" }, { scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, FLIP);

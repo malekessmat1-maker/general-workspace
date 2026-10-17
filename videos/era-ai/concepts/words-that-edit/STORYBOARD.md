@@ -30,12 +30,12 @@ At 4.5 the frame grows to its working size. Sound: kick and sub drop at 3.0; the
 ## Frame 3: "add captions" (5.0–8.5)
 status: built · src: compositions/stage.html
 The text types in the bar (5.0–6.4). At 6.5 each letter lifts out of the bar, arcs into the footage and lands as a bold white caption with the orange word "captions".
-At 7.0 there is a white flash, the clip cuts to **f03-looks** with ERA's real captions, and my caption dissolves into it. Sound: whoosh at 6.5, hit at 7.0.
+At 6.92 it pulses; on 7.0 there is a white flash, the clip cuts to **f04-askedit**, where ERA's real bold captions snap on word by word (FINDING CLIENTS / ISN'T ACTUALLY / THE HARDEST / PART OF SALES), and the typed caption bursts into it. Sound: whoosh at 6.5, hit at 7.0.
 
 ## Frame 4: "make it pop" (8.5–11.5)
 status: built · src: compositions/stage.html
 The text types (8.5–9.75). On 10.0 the nine letters **shatter**: each one spins and swells out of the bar and turns into a sticker shape (sparkle, POP! burst, bolt, smiley,
-arrow, heart, WOW bubble, asterisk, mini sparkle). At the same moment the clip cuts to f03's high-energy look with a punch-in zoom, a stepped camera shake and a white flash.
+arrow, heart, WOW bubble, asterisk, mini sparkle). At the same moment the clip cuts to f03's high-energy look (played at 0.6× so it holds on the look) with a punch-in zoom, a stepped camera shake and a white flash.
 Sound: whoosh, big hit, sticker pops.
 
 ## Frame 5: "cinematic" (11.5–14.5)

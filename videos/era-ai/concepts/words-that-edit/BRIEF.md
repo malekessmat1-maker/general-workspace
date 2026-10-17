@@ -42,3 +42,14 @@ flip, where the last typed sentence collapses into the "era" wordmark.
 7. **Footage stays inside a rim-lit, glowing frame.** It never plays full-bleed. "Raw" uses a dulling CSS filter (desaturated, low contrast) as a story device, so the graded footage reads as a change.
 8. **Length:** 32 s. The slow resolve needs about 7 s, and cutting it any shorter rushed the end card.
 9. **Render:** 1 worker, CRF 20. The output must stay under 25 MB.
+
+## Rebuild
+```bash
+python3 scripts/cues.py         # timings -> assets/cues.js
+python3 scripts/make_track.py   # music + SFX -> assets/audio/wte-track.wav (-14 LUFS)
+# footage: assets/footage/*.mp4 are ../_footage clips re-encoded with a 0.5 s GOP so seeking is exact:
+#   ffmpeg -i ../_footage/X.mp4 -c:v libx264 -crf 17 -pix_fmt yuv420p -r 30 -g 15 -keyint_min 15 -an -movflags +faststart assets/footage/X.mp4
+npx hyperframes check
+npx hyperframes render --workers 1 --crf 20 --output renders/wte-r2.mp4 && cp renders/wte-r2.mp4 era-words-that-edit.mp4
+bash scripts/verify.sh era-words-that-edit.mp4 renders/verify2
+```
