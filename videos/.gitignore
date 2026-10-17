@@ -10,3 +10,6 @@ era-ai/launch/.hyperframes/
 era-ai/launch-v2/renders/
 era-ai/launch-v2/out/
 era-ai/launch-v2/.hyperframes/
+era-ai/concepts/*/renders/
+era-ai/concepts/*/out/
+era-ai/concepts/*/.hyperframes/
