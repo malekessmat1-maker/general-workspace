@@ -1,0 +1,202 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s01 { position: absolute; inset: 0; overflow: hidden; background: #050404; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s01 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    /* --- 1888 --- */
+    #s01-hist { position: absolute; inset: 0; }
+    #s01-cam { position: absolute; inset: 0; transform-origin: 1200px 510px; }
+    #s01-gate { position: absolute; left: 720px; top: 150px; width: 960px; height: 720px; border-radius: 26px; overflow: hidden; background: #1a140c;
+      box-shadow: 0 0 0 2px rgba(255,214,170,0.18), 0 50px 120px rgba(0,0,0,0.7), 0 0 140px rgba(255,140,60,0.12); }
+    #s01-gate video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s01-gvig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(20,10,0,0.75) 100%); }
+    #s01-flick { position: absolute; inset: 0; background: #fff3dc; opacity: 0; }
+    #s01-scratch { position: absolute; top: 0; bottom: 0; width: 2px; left: 300px; background: rgba(255,245,225,0.55); opacity: 0; }
+    .s01-lab { position: absolute; font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.16em; color: rgba(247,240,228,0.72); white-space: nowrap; }
+    #s01-lab1 { left: 720px; top: 110px; }
+    #s01-lab2 { left: 720px; top: 890px; color: rgba(247,240,228,0.5); }
+    #s01-lab1 b { color: #FF6A33; font-weight: 500; }
+    .s01-hw { position: absolute; left: 110px; display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 124px; letter-spacing: -0.05em; line-height: 1; white-space: nowrap; }
+    #s01-h1 { top: 262px; } #s01-h2 { top: 392px; } #s01-h3 { top: 522px; }
+    #s01-h4 { top: 640px; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 150px; letter-spacing: -0.02em; color: #FF6A33; text-shadow: 0 0 40px rgba(255,90,31,0.5); }
+    #s01-rec { position: absolute; left: 468px; top: 706px; width: 30px; height: 30px; border-radius: 50%; background: #FF3B2F; box-shadow: 0 0 22px #FF3B2F; }
+    /* --- montage --- */
+    #s01-mont { position: absolute; inset: 0; }
+    #s01-mzoom { position: absolute; inset: 0; }
+    #s01-leak { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; opacity: 0.3; }
+    #s01-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #s01-shade { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 50% at 50% 52%, rgba(0,0,0,0.42), rgba(0,0,0,0) 75%); }
+    .s01-br { position: absolute; width: 70px; height: 70px; border-color: rgba(255,255,255,0.85); border-style: solid; border-width: 0; }
+    #s01-b1 { left: 60px; top: 56px; border-top-width: 4px; border-left-width: 4px; }
+    #s01-b2 { right: 60px; top: 56px; border-top-width: 4px; border-right-width: 4px; }
+    #s01-b3 { left: 60px; bottom: 56px; border-bottom-width: 4px; border-left-width: 4px; }
+    #s01-b4 { right: 60px; bottom: 56px; border-bottom-width: 4px; border-right-width: 4px; }
+    .s01-hud { position: absolute; font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 0.1em; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.6); white-space: nowrap; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,0.55); }
+    #s01-hrec { left: 92px; top: 86px; }
+    #s01-hrec i { display: block; width: 18px; height: 18px; border-radius: 50%; background: #FF3B2F; box-shadow: 0 0 12px #FF3B2F; }
+    #s01-htc { right: 92px; top: 86px; }
+    #s01-hfmt { left: 92px; bottom: 84px; color: #fff; }
+    #s01-hbat { right: 92px; bottom: 84px; color: #fff; }
+    .s01-mw { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+    .s01-mw span { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 250px; letter-spacing: -0.055em; line-height: 1; color: #fff; text-shadow: 0 10px 60px rgba(0,0,0,0.55); white-space: nowrap; }
+    #s01-mw4 span { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 290px; letter-spacing: -0.02em; color: #FF6A33; text-shadow: 0 0 50px rgba(255,90,31,0.55), 0 10px 60px rgba(0,0,0,0.5); }
+    /* --- camera roll --- */
+    #s01-roll { position: absolute; inset: 0; background: #0A0908; overflow: hidden; }
+    #s01-grid { position: absolute; left: -1172px; top: -588px; width: 4264px; height: 2256px; transform-origin: 2132px 1128px; }
+    #s01-grid img { position: absolute; left: 0; width: 4264px; height: 752px; display: block; }
+    #s01-g1 { top: 0; } #s01-g2 { top: 752px; } #s01-g3 { top: 1504px; }
+    #s01-rdim { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(10,9,8,0.55), rgba(10,9,8,0.92) 100%); }
+    #s01-rcount { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 0.24em; color: rgba(243,240,232,0.6); }
+    .s01-rt { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: baseline; gap: 28px; }
+    .s01-rt span { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 128px; letter-spacing: -0.05em; line-height: 1.05; white-space: nowrap; }
+    .s01-rt em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 150px; letter-spacing: -0.02em; color: #FF6A33; line-height: 1.05; text-shadow: 0 0 40px rgba(255,90,31,0.45); }
+    #s01-rt1 { top: 340px; } #s01-rt2 { top: 500px; }
+  </style>
+
+  <div id="s01" data-composition-id="s01-open" data-width="1920" data-height="1080">
+    <!-- 0-2: Roundhay Garden Scene, 1888 -->
+    <div id="s01-histl" style="position:absolute;inset:0;">
+      <div id="s01-hist">
+        <div id="s01-cam">
+          <div class="s01-lab" id="s01-lab1">LEEDS, ENGLAND · <b>14 OCT 1888</b></div>
+          <div id="s01-gate">
+            <video id="s01-v00" class="clip" src="assets/footage/c00-roundhay.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="0" data-track-index="1"></video>
+            <div id="s01-gvig"></div>
+            <div id="s01-scratch"></div>
+            <div id="s01-flick"></div>
+          </div>
+          <div class="s01-lab" id="s01-lab2">ROUNDHAY GARDEN SCENE · THE OLDEST SURVIVING FILM</div>
+          <div class="s01-hw" id="s01-h1">In 1888,</div>
+          <div class="s01-hw" id="s01-h2">someone</div>
+          <div class="s01-hw" id="s01-h3">pressed</div>
+          <div class="s01-hw" id="s01-h4">record.</div>
+          <div id="s01-rec"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-8: the world montage, one shot per beat -->
+    <div id="s01-mzoom">
+      <video id="s01-m01" class="clip full" src="assets/footage/m01-earth.mp4" muted playsinline data-start="2" data-duration="0.5" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-m02" class="clip full" src="assets/footage/m02-apollo.mp4" muted playsinline data-start="2.5" data-duration="0.5" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-m03" class="clip full" src="assets/footage/m03-phones.mp4" muted playsinline data-start="3" data-duration="0.5" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-m04" class="clip full" src="assets/footage/m04-skate.mp4" muted playsinline data-start="3.5" data-duration="0.5" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-m05" class="clip full" src="assets/footage/m05-flames.mp4" muted playsinline data-start="4" data-duration="0.5" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-m06" class="clip full" src="assets/footage/m06-dancer.mp4" muted playsinline data-start="4.5" data-duration="0.5" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-m07" class="clip full" src="assets/footage/m07-clapper.mp4" muted playsinline data-start="5" data-duration="0.5" data-media-start="0.2" data-track-index="2"></video>
+      <video id="s01-m08" class="clip full" src="assets/footage/m08-surf.mp4" muted playsinline data-start="5.5" data-duration="0.5" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-m09" class="clip full" src="assets/footage/m09-crossing.mp4" muted playsinline data-start="6" data-duration="0.5" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-m10" class="clip full" src="assets/footage/m10-dunk.mp4" muted playsinline data-start="6.5" data-duration="0.5" data-media-start="0.3" data-track-index="3"></video>
+      <video id="s01-q1" class="clip full" src="assets/footage/q1-crowd.mp4" muted playsinline data-start="7" data-duration="0.25" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-q2" class="clip full" src="assets/footage/q2-breaker.mp4" muted playsinline data-start="7.25" data-duration="0.25" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-q3" class="clip full" src="assets/footage/q3-kick.mp4" muted playsinline data-start="7.5" data-duration="0.125" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-q4" class="clip full" src="assets/footage/q4-photographer.mp4" muted playsinline data-start="7.625" data-duration="0.125" data-media-start="0" data-track-index="3"></video>
+      <video id="s01-m11" class="clip full" src="assets/footage/m11-filming.mp4" muted playsinline data-start="7.75" data-duration="0.125" data-media-start="0" data-track-index="2"></video>
+      <video id="s01-m12" class="clip full" src="assets/footage/m12-fireworks.mp4" muted playsinline data-start="7.875" data-duration="0.125" data-media-start="0" data-track-index="3"></video>
+    </div>
+    <video id="s01-leak" class="clip" src="assets/footage/fx-leak.mp4" muted playsinline data-start="2" data-duration="6" data-media-start="0.5" data-track-index="4"></video>
+    <div id="s01-montl" class="clip" data-start="2" data-duration="6" data-track-index="5" style="position:absolute;inset:0;">
+      <div id="s01-mont">
+        <div id="s01-shade"></div>
+        <div class="s01-br" id="s01-b1"></div><div class="s01-br" id="s01-b2"></div><div class="s01-br" id="s01-b3"></div><div class="s01-br" id="s01-b4"></div>
+        <div class="s01-hud" id="s01-hrec"><i></i>REC</div>
+        <div class="s01-hud" id="s01-htc">00:00:00:00</div>
+        <div class="s01-hud" id="s01-hfmt">4K · 30P · EVERYWHERE</div>
+        <div class="s01-hud" id="s01-hbat">◼◼◼◻ 87%</div>
+        <div class="s01-mw" id="s01-mw1"><span>Today,</span></div>
+        <div class="s01-mw" id="s01-mw2"><span>everyone</span></div>
+        <div class="s01-mw" id="s01-mw3"><span>is filming</span></div>
+        <div class="s01-mw" id="s01-mw4"><span>something.</span></div>
+        <div id="s01-flash"></div>
+      </div>
+    </div>
+
+    <!-- 8-10: the endless camera roll -->
+    <div id="s01-rolll" class="clip" data-start="8" data-duration="2" data-track-index="6" style="position:absolute;inset:0;">
+      <div id="s01-roll">
+        <div id="s01-grid">
+          <img id="s01-g1" src="assets/posters/mosaic.jpg" alt="" />
+          <img id="s01-g2" src="assets/posters/mosaic.jpg" alt="" style="left:-328px" />
+          <img id="s01-g3" src="assets/posters/mosaic.jpg" alt="" style="left:-656px" />
+        </div>
+        <div id="s01-rdim"></div>
+        <div id="s01-rcount">CAMERA ROLL · UNEDITED · <span id="s01-rnum">2,148</span> ITEMS</div>
+        <div class="s01-rt" id="s01-rt1"><span>Most</span><span>of</span><span>it…</span></div>
+        <div class="s01-rt" id="s01-rt2"><span>never</span><span>gets</span><em>edited.</em></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        const tl = gsap.timeline({ paused: true });
+        let s = 1888;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        // ---- 1888: film flicker, gate weave, a scratch, type-on ----
+        for (let i = 0; i < 48; i++) {
+          const t = i / 24;
+          tl.set("#s01-flick", { opacity: 0.02 + rnd() * 0.09 }, t);
+          tl.set("#s01-gate", { y: Math.round((rnd() - 0.5) * 6), x: Math.round((rnd() - 0.5) * 3) }, t);
+          tl.set("#s01-scratch", { opacity: rnd() > 0.7 ? 0.6 : 0, x: Math.round(rnd() * 600) }, t);
+        }
+        tl.fromTo("#s01-gate", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power2.out" }, 0);
+        tl.fromTo(".s01-lab", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", stagger: 0.15 }, 0.15);
+        tl.fromTo("#s01-h1", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0.2);
+        tl.fromTo("#s01-h2", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0.6);
+        tl.fromTo("#s01-h3", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0.85);
+        tl.fromTo("#s01-h4", { opacity: 0, scale: 0.6, transformOrigin: "0% 70%" }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 1.0);
+        tl.fromTo("#s01-rec", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(3)" }, 1.15);
+        tl.to("#s01-rec", { opacity: 0.25, duration: 0.12, yoyo: true, repeat: 1 }, 1.45);
+        // push into the film, then flash
+        tl.to("#s01-cam", { scale: 2.6, duration: 0.42, ease: "power3.in" }, 1.58);
+        tl.to("#s01-cam", { filter: "blur(8px)", opacity: 0.4, duration: 0.42, ease: "power3.in" }, 1.58);
+        tl.set("#s01-hist", { opacity: 0 }, 2.0);
+        // ---- montage ----
+        // viewfinder timecode (stepped)
+        const tc = document.getElementById("s01-htc");
+        for (let i = 0; i <= 60; i++) {
+          const t = 2 + i * 0.1;
+          const fr = Math.floor(i * 3) % 30, sec = Math.floor((i * 0.1) % 60);
+          const txt = "00:00:" + String(sec + 12).padStart(2, "0") + ":" + String(fr).padStart(2, "0");
+          tl.set(tc, { textContent: txt }, t);
+        }
+        for (let i = 0; i < 12; i++) tl.set("#s01-hrec i", { opacity: i % 2 ? 0.2 : 1 }, 2 + i * 0.5);
+        tl.fromTo("#s01-mzoom", { scale: 1.12 }, { scale: 1.0, duration: 6, ease: "none" }, 2);
+        tl.fromTo(".s01-br", { scale: 1.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "expo.out" }, 2);
+        // flashes on bars + every cut a tiny pop
+        [2, 4, 6].forEach((t, k) => tl.fromTo("#s01-flash", { opacity: 0.85 }, { opacity: 0, duration: 0.22, ease: "power2.out", immediateRender: k === 0 }, t));
+        [7, 7.25, 7.5, 7.625, 7.75, 7.875].forEach((t) => tl.fromTo("#s01-flash", { opacity: 0.35 }, { opacity: 0, duration: 0.08, immediateRender: false }, t));
+        // giant words, one per bar-ish
+        const words = [["#s01-mw1", 2.0, 3.0], ["#s01-mw2", 3.0, 4.0], ["#s01-mw3", 4.0, 5.5], ["#s01-mw4", 5.5, 7.0]];
+        words.forEach(([id, a, b]) => {
+          tl.fromTo(id + " span", { opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1, duration: 0.28, ease: "expo.out" }, a);
+          tl.to(id + " span", { scale: 0.94, duration: b - a - 0.1, ease: "none" }, a + 0.28);
+          tl.to(id + " span", { opacity: 0, duration: 0.06 }, b - 0.06);
+        });
+        // ---- camera roll ----
+        tl.fromTo("#s01-grid", { scale: 2.3, rotation: -4 }, { scale: 0.8, rotation: 0, duration: 2, ease: "power3.out" }, 8);
+        tl.fromTo("#s01-grid", { filter: "grayscale(0) brightness(1)" }, { filter: "grayscale(0.85) brightness(0.8)", duration: 1.6, ease: "power2.out" }, 8);
+        tl.fromTo("#s01-rdim", { opacity: 0.2 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 8);
+        tl.fromTo("#s01-rcount", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4 }, 8.15);
+        const rn = document.getElementById("s01-rnum");
+        for (let i = 0; i <= 18; i++) tl.set(rn, { textContent: (2148 + Math.round(i * i * 37.5)).toLocaleString("en-US") }, 8 + i * 0.1);
+        tl.fromTo("#s01-rt1 > *", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out", stagger: 0.12 }, 8.1);
+        tl.fromTo("#s01-rt2 > *", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out", stagger: 0.12 }, 9.0);
+        tl.to("#s01-roll", { opacity: 0, duration: 0.2, ease: "power2.in" }, 9.8);
+        window.__timelines["s01-open"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

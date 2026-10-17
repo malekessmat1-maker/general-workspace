@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s02 { position: absolute; inset: 0; overflow: hidden; background: #050404; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s02 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s02-zoom { position: absolute; inset: 0; }
+    #s02-tint { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,4,4,0.78) 0%, rgba(5,4,4,0.35) 45%, rgba(5,4,4,0) 70%); }
+    .s02-bar { position: absolute; left: 0; right: 0; height: 138px; background: #000; }
+    #s02-bt { top: 0; } #s02-bb { bottom: 0; }
+    .s02-w { position: absolute; left: 120px; display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 112px; letter-spacing: -0.05em; line-height: 1; white-space: nowrap; text-shadow: 0 8px 40px rgba(0,0,0,0.6); }
+    #s02-w1 { top: 250px; } #s02-w2 { top: 372px; }
+    #s02-w3 span { display: inline-block; }
+    #s02-w3 { top: 470px; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 270px; letter-spacing: -0.02em; color: #FF6A33; text-shadow: 0 0 60px rgba(255,90,31,0.45); }
+    #s02-tc { position: absolute; right: 120px; top: 176px; font-family: "JetBrains Mono", monospace; font-size: 30px; letter-spacing: 0.08em; color: #F3F0E8; text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
+    #s02-tcl { position: absolute; right: 120px; top: 216px; font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 0.22em; color: rgba(243,240,232,0.55); }
+    #s02-tl { position: absolute; left: 120px; right: 120px; top: 776px; height: 140px; border-radius: 14px; background: rgba(14,13,12,0.82); border: 1px solid rgba(255,255,255,0.1); overflow: hidden; }
+    .s02-track { position: absolute; left: 96px; right: 16px; height: 28px; }
+    .s02-tn { position: absolute; left: 14px; font-family: "JetBrains Mono", monospace; font-size: 14px; color: rgba(243,240,232,0.75); letter-spacing: 0.1em; }
+    .s02-blk { position: absolute; top: 0; height: 28px; border-radius: 5px; background: #3A3731; border: 1px solid rgba(255,255,255,0.08); }
+    #s02-ph { position: absolute; top: 8px; bottom: 8px; width: 2px; left: 400px; background: #FF3B2F; box-shadow: 0 0 10px #FF3B2F; }
+    #s02-render { position: absolute; right: 136px; top: 744px; height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(14,13,12,0.92); border: 1px solid rgba(255,59,47,0.5);
+      display: flex; align-items: center; gap: 14px; font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 0.1em; color: #F3F0E8; }
+    #s02-prog { position: relative; width: 160px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    #s02-progf { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #FF3B2F; }
+  </style>
+
+  <div id="s02" data-composition-id="s02-wall" data-width="1920" data-height="1080">
+    <div id="s02-zoom">
+      <video id="s02-v1" class="clip full" src="assets/footage/w1-glow.mp4" muted playsinline data-start="0" data-duration="1.5" data-media-start="0" data-track-index="0"></video>
+      <video id="s02-v2" class="clip full" src="assets/footage/w2-laptop.mp4" muted playsinline data-start="1.5" data-duration="1" data-media-start="0" data-track-index="1"></video>
+      <video id="s02-v3" class="clip full" src="assets/footage/w3-clock.mp4" muted playsinline data-start="2.5" data-duration="1" data-media-start="0" data-track-index="0"></video>
+      <video id="s02-v4" class="clip full" src="assets/footage/w4-headinhand.mp4" muted playsinline data-start="3.5" data-duration="0.75" data-media-start="0" data-track-index="1"></video>
+      <video id="s02-v5" class="clip full" src="assets/footage/w5-hourglass.mp4" muted playsinline data-start="4.25" data-duration="0.75" data-media-start="0" data-track-index="0"></video>
+    </div>
+    <div id="s02-ovl" class="clip" data-start="0" data-duration="5" data-track-index="2" style="position:absolute;inset:0;">
+      <div id="s02-tint"></div>
+      <div id="s02-tc">04:12:33:09</div>
+      <div id="s02-tcl">TIME ON THIS EDIT</div>
+      <div id="s02-tl">
+        <div class="s02-tn" style="top:16px">V2</div><div class="s02-tn" style="top:56px">V1</div><div class="s02-tn" style="top:96px">A1</div>
+        <div class="s02-track" id="s02-t1" style="top:12px"></div>
+        <div class="s02-track" id="s02-t2" style="top:52px"></div>
+        <div class="s02-track" id="s02-t3" style="top:92px"></div>
+        <div id="s02-ph"></div>
+      </div>
+      <div id="s02-render">RENDERING… <span id="s02-pct">3%</span><div id="s02-prog"><div id="s02-progf"></div></div></div>
+      <div class="s02-w" id="s02-w1">Because editing</div>
+      <div class="s02-w" id="s02-w2">takes</div>
+      <div class="s02-w" id="s02-w3"><span>f</span><span>o</span><span>r</span><span>e</span><span>v</span><span>e</span><span>r</span><span>.</span></div>
+      <div class="s02-bar" id="s02-bt"></div><div class="s02-bar" id="s02-bb"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        // a messy timeline: many small grey blocks (seeded)
+        let s = 4242;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        ["s02-t1", "s02-t2", "s02-t3"].forEach((id, k) => {
+          const tr = document.getElementById(id); let x = rnd() * 30;
+          while (x < 1560) { const w = 18 + rnd() * (k === 2 ? 180 : 70); const b = document.createElement("div"); b.className = "s02-blk";
+            b.style.left = x + "px"; b.style.width = w + "px"; if (k === 2) b.style.background = "#2B2925"; if (rnd() > 0.85) b.style.background = "#5E3A2C"; tr.appendChild(b); x += w + 2 + rnd() * 10; }
+        });
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s02-zoom", { scale: 1.0 }, { scale: 1.08, duration: 5, ease: "none" }, 0);
+        tl.fromTo(".s02-bar", { scaleY: 1.6 }, { scaleY: 1, duration: 0.8, ease: "power3.out" }, 0);
+        tl.fromTo("#s02-tl", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.3);
+        tl.fromTo("#s02-render", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.9);
+        tl.fromTo("#s02-ph", { x: 0 }, { x: 60, duration: 5, ease: "none" }, 0);
+        tl.fromTo(["#s02-tc", "#s02-tcl"], { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.2);
+        // the render bar barely moves; the clock races
+        tl.fromTo("#s02-progf", { width: 3 }, { width: 6, duration: 5, ease: "none" }, 0);
+        const tc = document.getElementById("s02-tc");
+        for (let i = 0; i <= 50; i++) {
+          const total = 4 * 3600 + 12 * 60 + 33 + Math.round(i * i * 2.2);
+          const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60, fr = (i * 7) % 30;
+          tl.set(tc, { textContent: [h, m, sec, fr].map((v) => String(v).padStart(2, "0")).join(":") }, i * 0.1);
+        }
+        for (let i = 0; i < 10; i++) tl.set("#s02-render", { borderColor: i % 2 ? "rgba(255,59,47,0.25)" : "rgba(255,59,47,0.7)" }, i * 0.5);
+        // type: slow, heavy
+        tl.fromTo("#s02-w1", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power3.out" }, 0.15);
+        tl.fromTo("#s02-w2", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power3.out" }, 1.5);
+        tl.fromTo("#s02-w3", { opacity: 0, scale: 0.85, transformOrigin: "0% 60%" }, { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" }, 2.5);
+        document.querySelectorAll("#s02-w3 span").forEach((g, i) => tl.fromTo(g, { x: 0 }, { x: i * 22, duration: 2.3, ease: "sine.inOut" }, 2.6));
+        tl.to(["#s02-w1", "#s02-w2"], { opacity: 0.45, duration: 0.6 }, 2.6);
+        // the suck into silence
+        tl.to("#s02", { scale: 0.96, opacity: 0, duration: 0.35, ease: "power2.in" }, 4.65);
+        window.__timelines["s02-wall"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

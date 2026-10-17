@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s03 { position: absolute; inset: 0; overflow: hidden; background: #000; color: #F7F4EE; }
+    #s03-bloom { position: absolute; left: 460px; top: 140px; width: 1000px; height: 700px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.28), rgba(255,90,31,0) 62%); opacity: 0; }
+    #s03-trail { position: absolute; left: 0; top: 468px; width: 980px; height: 6px; border-radius: 3px; transform-origin: 100% 50%;
+      background: linear-gradient(90deg, rgba(255,90,31,0), rgba(255,140,90,0.9) 85%, #fff); box-shadow: 0 0 18px #FF5A1F; opacity: 0; }
+    #s03-dot { position: absolute; left: 950px; top: 461px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px #FFB08F, 0 0 40px #FF5A1F, 0 0 90px #FF5A1F; opacity: 0; }
+    #s03-ring { position: absolute; left: 760px; top: 271px; width: 400px; height: 400px; border-radius: 50%; border: 3px solid #FFB08F; box-shadow: 0 0 30px #FF5A1F, inset 0 0 30px rgba(255,90,31,0.6); opacity: 0; }
+    .s03-p { position: absolute; left: 956px; top: 467px; width: 8px; height: 8px; border-radius: 50%; background: #FFC2A6; box-shadow: 0 0 10px #FF5A1F; opacity: 0; }
+    #s03-stage { position: absolute; inset: 0; transform-origin: 960px 470px; }
+    #s03-logo { position: absolute; left: 0; right: 0; top: 340px; height: 260px; display: flex; align-items: center; justify-content: center; gap: 44px; }
+    #s03-mark { position: relative; width: 240px; height: 200px; flex: none; overflow: visible; }
+    #s03-word { position: relative; display: flex; align-items: flex-start; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 230px; letter-spacing: -0.05em; line-height: 1; margin-top: -40px; }
+    #s03-word span { display: block; }
+    #s03-ai { display: block; font-family: "Inter", sans-serif; font-weight: 700; font-size: 58px; letter-spacing: 0; color: #FF6A33; margin: 34px 0 0 14px; text-shadow: 0 0 20px rgba(255,90,31,0.6); }
+    .s03-ln { fill: none; stroke: #FFC2A6; stroke-width: 4; filter: drop-shadow(0 0 6px #FF5A1F) drop-shadow(0 0 16px rgba(255,90,31,0.9)); }
+    #s03-until { position: absolute; left: 0; right: 0; top: 690px; display: flex; justify-content: center; align-items: baseline; gap: 26px; }
+    #s03-until span { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 104px; letter-spacing: -0.045em; line-height: 1.1; }
+    #s03-until em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 124px; color: #FF6A33; line-height: 1.1; text-shadow: 0 0 40px rgba(255,90,31,0.5); }
+    #s03-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  </style>
+
+  <div id="s03" data-composition-id="s03-spark" data-width="1920" data-height="1080">
+    <div id="s03-all" class="clip" data-start="0" data-duration="3" data-track-index="0" style="position:absolute;inset:0;">
+      <div id="s03-bloom"></div>
+      <div id="s03-stage">
+        <div id="s03-logo">
+          <svg id="s03-mark" viewBox="0 0 240 200">
+            <rect class="s03-ln s03-o" x="10" y="30" width="150" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+            <rect class="s03-ln s03-o" x="10" y="83" width="110" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+            <rect class="s03-ln s03-o" x="10" y="136" width="150" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+            <path class="s03-ln s03-o" d="M182 30 L182 190" pathLength="1" stroke-dasharray="1 1" style="stroke-width:12;stroke-linecap:round;stroke:#FF8A5C" />
+            <g id="s03-fill">
+              <rect x="10" y="30" width="150" height="34" rx="17" fill="#F7F4EE" />
+              <rect x="10" y="83" width="110" height="34" rx="17" fill="#F7F4EE" />
+              <rect x="10" y="136" width="150" height="34" rx="17" fill="#F7F4EE" />
+              <rect x="176" y="26" width="12" height="168" rx="6" fill="#FF5A1F" />
+              <polygon points="160,6 204,6 186,32 178,32" fill="#FF5A1F" />
+            </g>
+          </svg>
+          <div id="s03-word"><span>e</span><span>r</span><span>a</span><i id="s03-ai">AI</i></div>
+        </div>
+        <div id="s03-until"><span>Until</span><em>now.</em></div>
+      </div>
+      <div id="s03-trail"></div>
+      <div id="s03-dot"></div>
+      <div id="s03-ring"></div>
+      <div id="s03-parts"></div>
+      <div id="s03-flash"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        const parts = document.getElementById("s03-parts");
+        for (let i = 0; i < 14; i++) { const p = document.createElement("div"); p.className = "s03-p"; parts.appendChild(p); }
+        const tl = gsap.timeline({ paused: true });
+        // 0-1: nothing. true black.
+        gsap.set(["#s03-logo", "#s03-until", "#s03-fill"], { opacity: 0 });
+        // 1.0: the spark streaks in
+        tl.fromTo("#s03-trail", { opacity: 1, scaleX: 0.02, x: -900 }, { opacity: 1, scaleX: 1, x: 0, duration: 0.28, ease: "power3.in", immediateRender: false }, 1.0);
+        tl.to("#s03-trail", { opacity: 0, scaleX: 0.1, duration: 0.25, ease: "power2.out" }, 1.28);
+        tl.fromTo("#s03-dot", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1.6, duration: 0.12, ease: "power2.out" }, 1.26);
+        tl.to("#s03-dot", { scale: 0.6, opacity: 0, duration: 0.5, ease: "power2.in" }, 1.45);
+        tl.fromTo("#s03-ring", { opacity: 1, scale: 0.05 }, { opacity: 0, scale: 1.4, duration: 0.6, ease: "expo.out", immediateRender: false }, 1.28);
+        document.querySelectorAll(".s03-p").forEach((p, i) => {
+          const a = (i / 14) * Math.PI * 2 + 0.2, r = 140 + (i % 3) * 70;
+          tl.fromTo(p, { opacity: 1, x: 0, y: 0 }, { opacity: 0, x: Math.cos(a) * r, y: Math.sin(a) * r, duration: 0.55, ease: "expo.out", immediateRender: false }, 1.28);
+        });
+        tl.fromTo("#s03-bloom", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 1.3);
+        // light strokes draw the mark (Zoro), then it fills solid
+        tl.set("#s03-logo", { opacity: 1 }, 1.3);
+        tl.fromTo(".s03-o", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut", stagger: 0.07 }, 1.32);
+        tl.to("#s03-fill", { opacity: 1, duration: 0.25, ease: "power2.out" }, 1.9);
+        tl.to(".s03-o", { opacity: 0.25, duration: 0.3 }, 1.95);
+        tl.fromTo("#s03-word span", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "back.out(2)", stagger: 0.07 }, 1.62);
+        tl.fromTo("#s03-ai", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(3)" }, 1.86);
+        // "Until now."
+        tl.set("#s03-until", { opacity: 1 }, 2.0);
+        tl.fromTo("#s03-until > *", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out", stagger: 0.16 }, 2.0);
+        tl.fromTo("#s03-stage", { scale: 0.96 }, { scale: 1.02, duration: 1.4, ease: "none" }, 1.3);
+        // zoom through the mark into the drop
+        tl.to("#s03-stage", { scale: 7, opacity: 0, duration: 0.26, ease: "power3.in" }, 2.72);
+        tl.fromTo("#s03-flash", { opacity: 0 }, { opacity: 1, duration: 0.06 }, 2.92);
+        window.__timelines["s03-spark"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

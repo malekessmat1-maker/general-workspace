@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s10 { position: absolute; inset: 0; overflow: hidden; background: #0A0908; color: #F7F4EE; }
+    #s10-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 50%, #1d1a17, #0A0908 70%); }
+    #s10-persp { position: absolute; inset: 0; perspective: 1700px; perspective-origin: 50% 45%; }
+    #s10-wall { position: absolute; left: -100px; top: 170px; width: 2120px; height: 735px; transform-style: preserve-3d; }
+    .s10-card { position: absolute; width: 400px; height: 225px; border-radius: 18px; overflow: hidden; background: #1a1816; box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 30px 60px rgba(0,0,0,0.6); }
+    .s10-card.hot { box-shadow: 0 0 0 2px rgba(255,140,90,0.8), 0 0 40px rgba(255,90,31,0.5), 0 30px 60px rgba(0,0,0,0.6); }
+    .s10-card video, .s10-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    #s10-scrim { position: absolute; inset: 0; background: rgba(10,9,8,0.5); }
+    .s10-gw { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 40px; }
+    .s10-gw span { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 300px; letter-spacing: -0.06em; line-height: 1; color: #F7F4EE; white-space: nowrap; text-shadow: 0 20px 80px rgba(0,0,0,0.6); }
+    .s10-gw em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 300px; letter-spacing: -0.02em; line-height: 1; color: #FF6A33; white-space: nowrap; text-shadow: 0 0 60px rgba(255,90,31,0.5); }
+    #s10-g4 span { font-size: 240px; } #s10-g4 em { font-size: 250px; }
+  </style>
+
+  <div id="s10" data-composition-id="s10-wall" data-width="1920" data-height="1080">
+    <div id="s10-bgl" class="clip" data-start="0" data-duration="2" data-track-index="0" style="position:absolute;inset:0;"><div id="s10-bg"></div></div>
+    <div id="s10-persp">
+      <div id="s10-wall">
+        <div class="s10-card" style="left:0px;top:0px"><img src="assets/posters/m01-earth.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:430px;top:0px"><video id="s10-v1" class="clip" src="assets/footage/t1-skate-edit.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="0.3" data-track-index="1"></video></div>
+        <div class="s10-card" style="left:860px;top:0px"><img src="assets/posters/m09-crossing.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:1290px;top:0px"><video id="s10-v2" class="clip" src="assets/footage/t6-rocket.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="0.5" data-track-index="2"></video></div>
+        <div class="s10-card" style="left:1720px;top:0px"><img src="assets/posters/m06-dancer.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:0px;top:255px"><video id="s10-v3" class="clip" src="assets/footage/t2-travel-cine.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="1.0" data-track-index="3"></video></div>
+        <div class="s10-card" style="left:430px;top:255px"><img src="assets/posters/m05-flames.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:860px;top:255px"><video id="s10-v4" class="clip" src="assets/footage/t4-looks.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="3.0" data-track-index="4"></video></div>
+        <div class="s10-card" style="left:1290px;top:255px"><img src="assets/posters/m12-fireworks.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:1720px;top:255px"><video id="s10-v5" class="clip" src="assets/footage/t3-cook.mp4" muted playsinline data-start="0" data-duration="2" data-media-start="1.0" data-track-index="5"></video></div>
+        <div class="s10-card" style="left:0px;top:510px"><img src="assets/posters/m08-surf.jpg" alt="" /></div>
+        <div class="s10-card hot" style="left:430px;top:510px"><img src="assets/posters/t5-crowd-a.jpg" alt="" /></div>
+        <div class="s10-card" style="left:860px;top:510px"><img src="assets/posters/m10-dunk.jpg" alt="" /></div>
+        <div class="s10-card" style="left:1290px;top:510px"><img src="assets/posters/m03-phones.jpg" alt="" /></div>
+        <div class="s10-card" style="left:1720px;top:510px"><img src="assets/posters/m02-apollo.jpg" alt="" /></div>
+      </div>
+    </div>
+    <div id="s10-ui" class="clip" data-start="0" data-duration="2" data-track-index="6" style="position:absolute;inset:0;">
+      <div id="s10-scrim"></div>
+      <div class="s10-gw" id="s10-g1"><span>Captions.</span></div>
+      <div class="s10-gw" id="s10-g2"><span>Motion.</span></div>
+      <div class="s10-gw" id="s10-g3"><span>Colour.</span></div>
+      <div class="s10-gw" id="s10-g4"><span>Every</span><em>format.</em></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s10-wall", { rotationX: 18, rotationY: -26, rotationZ: 5, x: 380, z: -200 }, { rotationX: 14, rotationY: -14, rotationZ: 3, x: -320, z: 0, duration: 2, ease: "power1.inOut" }, 0);
+        tl.fromTo(".s10-card", { opacity: 0, z: -400 }, { opacity: 1, z: 0, duration: 0.35, ease: "expo.out", stagger: { each: 0.015, from: "center" } }, 0);
+        tl.fromTo("#s10-scrim", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0);
+        tl.set(".s10-gw", { opacity: 0 }, 0);
+        [["#s10-g1", 0], ["#s10-g2", 0.5], ["#s10-g3", 1.0], ["#s10-g4", 1.5]].forEach(([id, t], k) => {
+          tl.fromTo(id, { opacity: 1, scale: 1.45 }, { opacity: 1, scale: 1, duration: 0.2, ease: "expo.out" }, t);
+          tl.to(id, { scale: 0.95, duration: 0.28, ease: "none" }, t + 0.2);
+          if (k < 3) tl.set(id, { opacity: 0 }, t + 0.5);
+        });
+        tl.to("#s10-g4", { scale: 1.6, opacity: 0, duration: 0.14, ease: "power3.in" }, 1.86);
+        window.__timelines["s10-wall"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>
