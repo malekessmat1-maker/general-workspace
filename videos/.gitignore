@@ -13,3 +13,6 @@ era-ai/launch-v2/.hyperframes/
 era-ai/concepts/*/renders/
 era-ai/concepts/*/out/
 era-ai/concepts/*/.hyperframes/
+era-ai/remarkable/renders/
+era-ai/remarkable/out/
+era-ai/remarkable/.hyperframes/
