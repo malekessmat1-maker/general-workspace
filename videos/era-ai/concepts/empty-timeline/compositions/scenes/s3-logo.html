@@ -75,8 +75,8 @@
       // shimmer
       [0, 2, 3].forEach((i, k) => tl.fromTo("#s3-l" + i + " .sh", { x: 0 }, { x: 700, duration: 0.396, ease: "power2.inOut" }, (1.0 + k * 0.06) * 0.88));
       // ring swooshes + slow 3D turn
-      tl.fromTo("#s3-r1", { strokeDashoffset: 0, opacity: 0 }, { strokeDashoffset: -1.4, opacity: 1, duration: 1.32, ease: "power2.out" }, 0.088);
-      tl.fromTo("#s3-r2", { strokeDashoffset: 0.5, opacity: 0 }, { strokeDashoffset: 1.7, opacity: 0.8, duration: 1.32, ease: "power2.out" }, 0.176);
+      tl.fromTo("#s3-r1", { strokeDashoffset: 0, opacity: 0 }, { strokeDashoffset: -1.4, opacity: 1, duration: 1.0, ease: "power2.out" }, 0.088);
+      tl.fromTo("#s3-r2", { strokeDashoffset: 0.5, opacity: 0 }, { strokeDashoffset: 1.7, opacity: 0.8, duration: 1.0, ease: "power2.out" }, 0.176);
       tl.to(["#s3-r1", "#s3-r2"], { opacity: 0, duration: 0.3 }, 1.188);
       tl.fromTo("#s3-mk", { rotationY: -16, rotationX: 6, transformPerspective: 1600, transformOrigin: "50% 50%" }, { rotationY: 0, rotationX: 0, duration: 1.408, ease: "power2.out" }, 0);
       tl.fromTo("#s3-mk", { scale: 1.06 }, { scale: 1, duration: 1.408, ease: "power1.out" }, 0);
