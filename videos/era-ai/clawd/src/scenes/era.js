@@ -11,15 +11,24 @@
   const OUTL = C.black;
 
   // ---------- set pieces ----------
+  // The flat wall, its faint brand grid and the floor are cached once per floor height as one image (software GL makes
+  // dozens of brush strokes per frame too slow). The grid lines are hand-wobbled; the floor edge is still painted live.
+  const BGC = {};
+  function roomBg(G) {
+    if (BGC[G]) return BGC[G];
+    const s = .5, g = createGraphics((W + 3600) * s, (H + 1200) * s); g.pixelDensity(1);
+    const c = g.drawingContext, rnd = lcg(G), X = x => (x + 1800) * s, Y = y => (y + 600) * s;
+    c.fillStyle = '#171513'; c.fillRect(0, 0, g.width, g.height);
+    c.strokeStyle = 'rgba(70,64,56,.35)'; c.lineWidth = 1;
+    for (let i = -15; i < 31; i++) { c.beginPath(); c.moveTo(X(i * 120), Y(-600)); c.quadraticCurveTo(X(i * 120 + (rnd() - .5) * 8), Y(G / 2), X(i * 120 + (rnd() - .5) * 4), Y(G - 30)); c.stroke(); }
+    for (let y = -600 + 60; y < G - 40; y += 120) { c.beginPath(); c.moveTo(X(-1800), Y(y)); c.quadraticCurveTo(X(W / 2), Y(y + (rnd() - .5) * 8), X(W + 1800), Y(y + (rnd() - .5) * 4)); c.stroke(); }
+    c.fillStyle = '#211E1A'; c.fillRect(0, Y(G - 30), g.width, g.height);
+    return (BGC[G] = g);
+  }
   function room(t, G, glowRight = 0) {
-    boilSeed('wall');
-    paint(rectPts(-900, -600, W + 1800, H + 1200), { wash: C.char, ink: null });
-    boilSeed('grid');   // the brand's faint grid on the back wall
-    for (let i = -6; i < 22; i++) inkLine([[i * 120, -200], [i * 120 + jit(2), G - 30]], .45, C.char3, 'inkfine', 0);
-    for (let j = 0; j < 8; j++) { const y = 60 + j * 120; if (y < G - 40) inkLine([[-700, y], [W / 2, y + jit(2)], [W + 700, y]], .45, C.char3, 'inkfine', 0); }
+    image(roomBg(G), -1800, -600, W + 3600, H + 1200);
     boilSeed('floor');
-    paint(rectPts(-900, G - 30, W + 1800, 700, 2), { wash: C.char2, ink: null });
-    inkLine([[-900, G - 30], [W / 2, G - 34], [W + 900, G - 28]], 1, C.grey1, 'ink', .3);
+    inkLine([[-1700, G - 30], [W / 2, G - 34], [W + 1700, G - 28]], 1, C.grey1, 'ink', .3);
     if (glowRight > 0) glow(W + 120, G - 300, 700 + 120 * glowRight, C.orange, glowRight);
   }
 
@@ -107,7 +116,7 @@
     boilSeed('chip squiggle');
     const st = o.straight ?? 0, Q = [];
     for (let i = 0; i <= 16; i++) { const f = i / 16, x = cx - cw * .36 + cw * .72 * f; Q.push([x, cy + (1 - st) * (40 * Math.sin(f * 19 + t * 3) + 22 * Math.sin(f * 41 - t * 2)) * Math.sin(f * Math.PI)]); }
-    inkLine(Q, 2.2, C.cream, 'ink', .6);
+    if ((o.flare || 0) < .4) inkLine(Q, 2.2, C.cream, 'ink', .6);
     // corner notch, like a chip's pin-1 mark
     paint(ellPts(cx - w / 2 + 52, top + 52, 11, 11, 12), { wash: C.orange, ink: null });
     pop();
@@ -119,7 +128,7 @@
     for (let i = 0; i < 18; i++) {
       boilSeed(key + i);
       const y = hash(i * 3.3) * H, len = (300 + 700 * hash(i * 1.9)) * k, x = hash(i * 7.7 + Math.floor(T * 24)) * W;
-      inkLine([[x - len / 2, y], [x + len / 2, y + jit(3)]], 1.5 + 3 * k * hash(i), i % 4 === 0 ? C.orange : i % 2 ? C.grey2 : C.grey1, 'dry', 0);
+      inkLine([[x - len / 2, y], [x + len / 2, y + jit(3)]], .8 + 1.2 * k * hash(i), i % 4 === 0 ? C.orangeDk : i % 2 ? C.grey2 : C.grey1, 'inkfine', 0);
     }
   }
 
@@ -130,7 +139,7 @@
     const G = 870, u = 26, x0 = 760, TX = 1065, TY = 805, TS = 170;
     const tTug1 = 1.5, tTug2 = 2.45, tSad = 3.3, tGlow = 4.25, tLook = 4.55, tIdea = 5.25, tLift = 5.6, tHold = 6.0, tTurn = 6.15, tGo = 6.35;
     const whip = easeIn(seg(lt, 6.55, dur));
-    camBegin(lerp(960, 960 + 1500, whip), 600 - 10 * seg(lt, 0, 6), lerp(1, 1.08, ease(seg(lt, 0, 6))));
+    camBegin(lerp(910, 910 + 1500, whip), 640 - 20 * seg(lt, 0, 6), lerp(1.12, 1.2, ease(seg(lt, 0, 6))));
     const glowK = seg(lt, tGlow, tGlow + .4) * (.75 + .25 * Math.sin((lt - tGlow) * 5));
     room(t, G, glowK);
     // floor lamp at the left
@@ -170,7 +179,7 @@
         const sx = TX - 18 * tug, ss = TS * (1 + .03 * Math.sin(lt * 2));
         tangle(sx, TY, ss, t, pulling ? [hand[0], hand[1], .25 + .75 * clamp(tug * 1.3 + .3)] : null);
       } else {
-        const top = headTop(G, u, cl), over = [x, top - 55], k = easeOut(seg(lt, tLift, tHold));
+        const top = headTop(G, u, cl), over = [x, top - 80], k = easeOut(seg(lt, tLift, tHold));
         const p = arcPt([TX, TY], over, 120, k);
         tangle(p[0], p[1], lerp(TS, 125, k), t);
       }
@@ -187,13 +196,13 @@
 
   // ---------- B: the Era chip ----------
   function shotB(t, lt, dur) {
-    const G = 880, u = 24;
+    const G = 880, u = 27;
     const tStop = 1.6, tLookUp = 1.75, tDet = 2.35, tWind = 2.7, tThrow = 3.3, tSlot = 4.15, tGulp = 4.2, tWork = 5.2, tFlare = 7.4;
     const arrive = easeOut(seg(lt, 0, .5));
-    const push_ = easeIn(seg(lt, tFlare + .3, dur)), zoom = lerp(kf(lt, [[0, 1], [tThrow, 1.03], [tGulp, 1], [tFlare, 1.04]]), 9, push_);
+    const push_ = easeIn(seg(lt, tFlare + .3, dur)), zoom = lerp(kf(lt, [[0, 1.12], [tThrow, 1.15], [tGulp, 1.12], [tFlare, 1.16]]), 9, push_);
     const coreC = [CHIP.cx, CHIP.top + CHIP.h * .52];
     const sh = lt > tGulp ? shakeXY(t, 8 * Math.exp(-(lt - tGulp) * 6)) : [0, 0];
-    camBegin(lerp(lerp(960 - 1300, 960, arrive) + 12 * Math.sin(lt * .7), coreC[0], ease(push_)) + sh[0], lerp(560, coreC[1], ease(push_)) + sh[1], zoom);
+    camBegin(lerp(lerp(1050 - 1300, 1050, arrive) + 12 * Math.sin(lt * .7), coreC[0], ease(push_)) + sh[0], lerp(600, coreC[1], ease(push_)) + sh[1], zoom);
     room(t, G, 0);
     const working = seg(lt, tGulp, tWork), fast = lt > tGulp;
     // wires: inputs from the left (behind Clawd), outputs to the right
@@ -223,22 +232,22 @@
     if (lt > tWork) cl.rot = (cl.rot || 0) + .08 * ease(seg(lt, tWork, tWork + .5));
 
     // the tangle: carried overhead, thrown on an arc into the slot
-    const over = [x + (cl.dx || 0) * u, headTop(G, u, cl) - 52], slot = [cx, top - 10];
+    const over = [x + (cl.dx || 0) * u, headTop(G, u, cl) - 78], slot = [cx, top - 10];
     let tg = null;
     if (lt < tThrow) tg = { p: [over[0], over[1] + 10 * ease(seg(lt, tWind, tThrow))], s: 120 };
     else if (lt < tSlot + .15) {
-      const k = seg(lt, tThrow, tSlot), p = k < 1 ? arcPt([x, over[1]], slot, 300, easeOut(k * .9 + .1 * k * k)) : [slot[0], slot[1] + 80 * seg(lt, tSlot, tSlot + .15)];
+      const k = seg(lt, tThrow, tSlot), p = k < 1 ? arcPt([x, over[1]], slot, 170, easeOut(k * .9 + .1 * k * k)) : [slot[0], slot[1] + 80 * seg(lt, tSlot, tSlot + .15)];
       tg = { p, s: lerp(120, 95, k), behind: k >= .97 };
     }
     if (tg && tg.behind) tangle(tg.p[0], tg.p[1], tg.s, t);
     chip(t, G, chipO);
     clawd(x, G, u, cl);
     if (tg && !tg.behind) tangle(tg.p[0], tg.p[1], tg.s, t);
+    if (lt > tGulp && lt < tGulp + .8) glow(cx, top, 700, '#FFB37A', 1.2 * Math.exp(-(lt - tGulp) * 5));
     camEnd();
     boilSeed('fx');
     streaks(1 - seg(lt, 0, .45), 'sb');
-    if (lt > tGulp && lt < tGulp + .5) flash(.35 * Math.exp(-(lt - tGulp) * 8), '#FFB37A');
-    if (lt > dur - .5) flash(easeIn(seg(lt, dur - .5, dur)), C.orange);
+    if (lt > dur - .3) flash(easeIn(seg(lt, dur - .3, dur - .04)), '#FFB98A');
   }
 
   // ---------- C: the film ----------
@@ -316,7 +325,7 @@
     }
   }
   function shotC(t, lt, dur) {
-    const G = 900, u = 26;
+    const G = 900, u = 30;
     camBegin(960 + 14 * Math.sin(lt * .5), 540, lerp(1.06, 1, easeOut(seg(lt, 0, 1.2))) + .012 * lt);
     room(t, G, 0);
     // the wire from the chip (off-screen left) into the screen, still carrying light
@@ -335,28 +344,29 @@
     const hop = jump(lt, 7.95, 8.5, 3.2);
     const cl = { ...mood, view: 'q', lookX: mood.lookX != null ? Math.max(mood.lookX, follow * .9) : .9, sq: (mood.sq || 0) + hop.sq, dy: (mood.dy || 0) + hop.dy };
     clawd(400, G, u, cl);
+    const sc = toScreen(SCR.x + SCR.w / 2, SCR.y + SCR.h / 2);
     camEnd();
     boilSeed('fx');
-    if (lt < .9) flash(1 - easeOut(seg(lt, 0, .9)), C.orange);
+    if (lt < .8) iris(...sc, lerp(0, 1500, easeIn(seg(lt, 0, .8))), '#FFB98A');
     if (lt > dur - .3) brushWipe((lt - (dur - .3)) / .6, [C.char3, C.orange]);
   }
 
   // ---------- D: the payoff ----------
   function shotD(t, lt, dur) {
-    const G = 880, u = 26, cx = 1120;
+    const G = 880, u = 31, cx = 1140;
     camBegin(960, 540 - 6 * lt, 1 + .01 * lt);
     room(t, G, 0);
     glow(cx, 470, 620 + 40 * Math.sin(lt * 2), C.orange, .55 + .25 * seg(lt, .9, 1.6));
     // the neat strip sweeps in as an underline
     boilSeed('d strip');
     const sk = easeOut(seg(lt, .8, 1.8));
-    neatStrip(cx - 520, 640, 1040 * sk, 64, t, 8);
+    neatStrip(cx - 460, 640, 960 * sk, 64, t, 8);
     // the word
     const wk = seg(lt, 1.1, 1.5);
     if (wk > 0) {
       letter('era', cx - 40, 470, 300, C.cream, { pop: wk, font: '800 300px "Bricolage Grotesque", "Permanent Marker", sans-serif', ink: true });
       const dk = backOut(seg(lt, 1.5, 1.8));
-      if (dk > 0) { glow(cx + 255, 360, 90, C.orange, .9); paint(ellPts(cx + 255, 362, 22 * dk, 22 * dk, 16, 1), { wash: C.orange, ink: OUTL, sw: .7 }); }
+      if (dk > 0) { glow(cx + 200, 375, 90, C.orange, .9); paint(ellPts(cx + 200, 377, 22 * dk, 22 * dk, 16, 1), { wash: C.orange, ink: OUTL, sw: .7 }); }
     }
     // Clawd beside it: proud, then a wave
     const mood = emotions(lt, [[0, 'happy'], [1.9, 'proud'], [3.6, 'happy', { emote: 'spark' }]]);
@@ -376,8 +386,3 @@
 
   shots([[0, shotA], [7.0, shotB], [15.5, shotC], [24.5, shotD]]);
 })();
-LOOPS.gtest = t => { paint(rectPts(0,0,W,H), {wash:'#222222', ink:null}); const n = Math.floor(t); const big = t % 1 > .5;
-  for (let i = 0; i < n; i++) { glow(200 + i * 150, 500, big ? 800 : 100, '#FF5A1F', .8); paint(ellPts(200 + i*150, 500, 20, 20, 10), {wash:'#FFFFFF', ink:null}); } };
-LOOPS.gtest.len = 10;
-LOOPS.a48 = t => { window.GSKIP = 1; SHOTS[0][1](1.3, 1.3, 7); }; LOOPS.a48.len = 4;
-LOOPS.a49 = t => { window.GSKIP = 0; SHOTS[0][1](1.3, 1.3, 7); }; LOOPS.a49.len = 4;

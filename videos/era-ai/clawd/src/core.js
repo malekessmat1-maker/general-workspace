@@ -103,7 +103,7 @@ function flash(k, col = '#FFFDF6') { if (k > .01) paint(rectPts(-60, -60, W + 12
 // is the one non-paint mark in the kit. It lands on what's painted so far, under anything painted after it, follows
 // the camera, and boils a little. Keep a = 1 on dark grounds; on light grounds it barely shows (as light would).
 function glow(x, y, r, col = '#FFC766', a = 1) {
-  if (a <= 0 || r < 1 || (window.GSKIP && r > window.GSKIP)) return;
+  if (a <= 0 || r < 1) return;
   flushBrush();
   const c = color(col), rr = r * (1 + jit(.03));
   push(); blendMode(ADD); tint(red(c), green(c), blue(c), 150 * clamp(a)); image(glowTex, x - rr, y - rr, 2 * rr, 2 * rr); noTint(); blendMode(BLEND); pop();

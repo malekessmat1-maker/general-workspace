@@ -122,7 +122,7 @@ const tcOf = e => { const fr = Math.max(0, Math.floor(e * 30)); const s = Math.f
 const LS = 176, LSC = LS / 32;                                           // logo box size, svg units → px
 const BARS = [[3, 6, 23, 5], [3, 13.5, 15, 5], [3, 21, 23, 5]];
 let LOCK = null;
-const lockDY = t => 150 * (1 - ease.expoInOut(seg(t, T.line - 0.3, T.line + 0.5)));   // the lockup lands centred, then rises to make room for the line                                                         // measured in __ready
+const lockDY = t => 150 * (1 - ease.expoInOut(seg(t, T.line - 0.55, T.line + 0.15)));   // the lockup lands centred, then rises to make room for the line                                                         // measured in __ready
 const HEAD = [['Your', 0], ['idea', 0], ['in.', 0], ['A', 1], ['finished', 1], ['video', 1], ['out.', 1]];
 const HEAD_PX = 112;
 

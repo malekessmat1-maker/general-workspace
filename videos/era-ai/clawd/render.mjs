@@ -17,7 +17,7 @@
 //   --chrome=<path to Chrome/Chromium>.
 import puppeteer from 'puppeteer-core';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync, statSync, renameSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, statSync, renameSync, readdirSync, unlinkSync, rmdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -57,7 +57,7 @@ if (args.encode) {
 // no WebGL context there. Check which GPU Chrome actually lands on with gpu_probe.mjs.
 const ANGLE = { vulkan: ['--use-angle=vulkan', '--enable-features=Vulkan'], 'gl-egl': ['--use-angle=gl-egl'] };
 if (args['gpu-angle'] && !ANGLE[args['gpu-angle']]) { console.error(`--gpu-angle must be one of ${Object.keys(ANGLE)}`); process.exit(1); }
-const gpu = args['soft-gl'] ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+const gpu = args['gl-flags'] ? String(args['gl-flags']).split(' ') : args['soft-gl'] ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
   : args['gpu-angle'] ? ANGLE[args['gpu-angle']]
   : process.platform === 'win32' ? ['--use-angle=d3d11'] : process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-gl=angle'];
 // Ubuntu 23.10+ blocks Chrome's user-namespace sandbox; headless rendering of local files doesn't need it.
@@ -86,14 +86,26 @@ const frameOf = async (page, t, type, q) => {
 const lengthOf = page => page.evaluate(() => window.LOOP ? window.LOOP.len : DUR);
 
 if (args.sheet || args.strip) {
-  const page = await openPage(), out = args.out || 'out/sheet.jpg'; mkdirSync(dirname(out), { recursive: true });
+  // SwiftShader slows down badly after ~5 frames in one WebGL context, so cells are rendered in chunks on fresh pages
+  // (--recycle=N, default 4) and tiled with ffmpeg.
+  const out = args.out || 'out/sheet.jpg'; mkdirSync(dirname(out), { recursive: true });
   let ts;
   if (args.strip) { const [a, b] = span(args.strip); ts = []; for (let i = Math.round(a * fps); i <= Math.round(b * fps); i++) ts.push(i / fps); }
   else ts = times(args.sheet);
   const crop = args.crop ? times(args.crop) : null, at = args['crop-at'] ? fields(args['crop-at']) : null;
-  const { url, ms } = await page.evaluate((ts, c, w, crop, at) => window.renderSheet(ts, c, w, crop, at), ts, +(args.cols || (args.strip ? 6 : 3)), +(args.w || (args.strip ? 320 : 640)), crop, at);
-  writeFileSync(out, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
-  console.log(`${out}  (${ts.length} frames)  ms/frame: ${ms.join(' ')}`);
+  const cols = +(args.cols || (args.strip ? 6 : 3)), w = +(args.w || (args.strip ? 320 : 640)), rec = +(args.recycle || 1000);
+  const tmp = out + '.cells'; mkdirSync(tmp, { recursive: true });
+  const allMs = []; let page = null;
+  for (let i = 0; i < ts.length; i++) {
+    if (i % rec === 0) { if (page) await page.close(); page = await openPage(); }
+    const { url, ms } = await page.evaluate((ts, c, w, crop, at) => window.renderSheet(ts, c, w, crop, at), [ts[i]], 1, w, crop, at);
+    writeFileSync(`${tmp}/c${String(i).padStart(4, '0')}.jpg`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')); allMs.push(...ms);
+  }
+  if (page) await page.close();
+  const rows = Math.ceil(ts.length / cols);
+  await run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', `${tmp}/c%04d.jpg`, '-vf', `tile=${cols}x${rows}`, '-frames:v', '1', '-q:v', '3', out]);
+  for (const f of readdirSync(tmp)) unlinkSync(`${tmp}/${f}`); rmdirSync(tmp);
+  console.log(`${out}  (${ts.length} frames)  ms/frame: ${allMs.join(' ')}`);
 } else if (args.stills) {
   const page = await openPage(), out = args.out || 'out/stills'; mkdirSync(out, { recursive: true });
   console.log('GPU:', await page.evaluate(() => window.gpuInfo()));
@@ -123,8 +135,9 @@ if (args.sheet || args.strip) {
   console.log(`${todo.length} frames to render (${last - first + 1 - todo.length} already done), ${workers} workers`);
   let next = 0, done = 0; const start = Date.now();
   await Promise.all(Array.from({ length: workers }, async (_, w) => {
-    const page = await openPage('#' + w);
+    let page = await openPage('#' + w), used = 0; const rec = +(args.recycle || 1000);
     while (next < todo.length) {
+      if (used++ >= rec) { await page.close(); page = await openPage('#' + w); used = 1; }
       const i = todo[next++], f = `${FRAMES_DIR}/f${String(i).padStart(5, '0')}.jpg`;
       const buf = await frameOf(page, i / fps, 'image/jpeg', .94);
       writeFileSync(f + '.tmp', buf); renameSync(f + '.tmp', f);
