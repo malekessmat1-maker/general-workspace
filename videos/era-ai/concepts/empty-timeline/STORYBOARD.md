@@ -22,22 +22,22 @@ Times are global seconds. Scene files live in `compositions/scenes/`.
   A1 waveform draws itself behind the playhead from 7.0; 12–14 keyframe diamonds rain onto V1/V2, monitor plays f09-neon; 14.0–15.5 pause: floating card previews f10-mono;
   15–16.6 final dense fill; monitor shows f03's high-energy look.
 - **17.0–19.0 Crescendo.** Impact as the playhead hits the end; the camera pulls up to a near top-down view of the dense, colourful finished timeline. Type: "it filled *itself.*" (17.5).
-- **19.0–19.5** The timeline flattens into a single line of orange light at frame centre (handoff to Frame 2).
+- **19.2–19.5** The timeline flattens into a single line of orange light at frame centre (handoff to Frame 2).
 
 ## Frame 2
-- status: built · src: compositions/scenes/s2-preview.html · 19.0–23.3
+- status: built · src: compositions/scenes/s2-preview.html · 19.5–23.5
 - rules: center-outward-expansion, morph-aspect, spring-pop-entrance
-- The line opens into one preview window (orange rim, "FINAL CUT · 16:9") playing f02-rawwipe (raw → edited wipe lands ~19.9). At 20.9 the window folds 16:9 → 9:16 while f07-youtube crossfades to f07-tiktok; aspect chips flip.
-  Type right of the phone: "in minutes," / "*not hours.*" (21.4).
+- The line opens into one preview window (orange rim, "FINAL CUT · 16:9") playing f02-rawwipe (raw → edited wipe ~20.2–21.2). At 21.1 the window folds 16:9 → 9:16 and f07-tiktok crossfades in; aspect chips flip (21.5).
+  Type right of the phone: "in minutes," / "*not hours.*" (21.6 / 21.95). 23.0–23.5 everything pulls into one point of light.
 
 ## Frame 3
-- status: built · src: compositions/scenes/s3-logo.html · 23.0–25.0
+- status: built · src: compositions/scenes/s3-logo.html · 23.5–25.0
 - blueprint: logo-assemble-lockup · rules: svg-path-draw, ambient-glow-bloom
 - The phone squashes into four glowing track lanes (CC V2 V1 A1) with the orange playhead line across them. The lanes fold together into three bars of the era mark,
-  the playhead becomes the orange stake + flag, light strokes fill solid with a shimmer (24.1), slow 3D turn. Blackout 24.9.
+  the playhead becomes the orange stake + flag, light strokes fill solid with a shimmer (24.3), slow 3D turn; hard cut at 25.0.
 
 ## Frame 4
 - status: built · src: compositions/scenes/s4-end.html · 25.0–30.0
 - rules: hard-flip, type-on, pill-morph
-- HARD FLIP to cream (hit). The mark lands centre, slides left as "era" + orange superscript "AI" reveals. "Your idea in. *A finished video out.*" (26.2).
+- HARD FLIP to cream (hit). The mark lands centre, slides left as "era" + orange superscript "AI" reveals. "Your idea in. *A finished video out.*" (26.25 / 26.5).
   "Start creating →" pill (27.0) morphs into "eraaistudio.vercel.app" (28.2). Hold to 30.

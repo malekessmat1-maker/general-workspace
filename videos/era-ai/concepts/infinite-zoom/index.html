@@ -147,7 +147,7 @@
         <!-- L0 RAW: the void -->
         <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="L0">
           <div class="content">
-            <div data-layout-allow-overflow class="bg" style="background: var(--void)"></div>
+            <div data-layout-allow-overflow class="bg" id="l0-bg" style="background: var(--void)"></div>
             <div id="l0-grid"></div>
             <div class="abs mono" style="left: 560px; top: 252px">● RAW_TAKE_01.MOV</div>
             <div class="abs mono" style="left: 1060px; top: 252px; width: 300px; text-align: right">UNGRADED</div>
@@ -465,7 +465,7 @@
         // ---------- per-frame render (pure function of time) ----------
         const world = document.getElementById("world"), streaks = document.getElementById("streaks");
         const hZoom = document.getElementById("h-zoom"), hLayer = document.getElementById("h-layer"), hTc = document.getElementById("h-tc");
-        const l5tc = document.getElementById("l5-tc"), efx = document.getElementById("e-fx"), l1glow = document.getElementById("l1-glow");
+        const l0bg = document.getElementById("l0-bg"), l5tc = document.getElementById("l5-tc"), efx = document.getElementById("e-fx"), l1glow = document.getElementById("l1-glow");
         const NAMES = ["ERA", "01 / RAW", "02 / CAPTIONS", "03 / MOTION", "04 / COLOUR", "05 / FORMATS", "06 / TIMELINE"];
         const tc = (fr) => { const f = fr % 30, s = Math.floor(fr / 30) % 60, m = Math.floor(fr / 1800) % 60, h = Math.floor(fr / 108000); return [h, m, s, f].map((v) => String(v).padStart(2, "0")).join(":"); };
         const commas = (x) => { const s = String(Math.round(x)); let o = ""; for (let i = 0; i < s.length; i++) { o += s[i]; const r = s.length - 1 - i; if (r > 0 && r % 3 === 0) o += ","; } return o; };
@@ -485,7 +485,7 @@
             let vis = s > 0.0035 && u < j + 1.01 && (t >= SETTLE[i] || t > 19);
             if (j === -1) vis = u < -0.004;
             let op = 1;
-            if (j === 0) op = smooth(-0.85, -0.42, u);
+            if (j === 0) op = smooth(-0.97, -0.72, u);
             if (j === 2) op = smooth(1.2, 1.42, u);
             if (op <= 0.001) vis = false;
             EL[i].style.visibility = vis ? "visible" : "hidden";
@@ -504,6 +504,8 @@
             const tx = (fx.re + (e.cx - fx.re) * m) - e.cx, ty = (fx.im + (e.cy - fx.im) * m) - e.cy;
             e.el.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px) scale(" + m.toFixed(4) + ")";
           }
+          // L0's void lets the light-built wordmark show through as it sinks into the "AI"
+          l0bg.style.opacity = smooth(-0.4, -0.05, u).toFixed(3);
           // rim light around the D counter as the dive into it begins
           l1glow.style.opacity = (smooth(1.12, 1.3, u) * (1 - smooth(1.6, 1.8, u))).toFixed(3);
           // speed: e-folds of zoom per second, streaks + blur centred on the dive's fixed point
@@ -515,7 +517,7 @@
           const blur = clamp((ef - 2.6) * 0.32, 0, 7);
           world.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "none";
           // light-built AI glow appears as L0 fades into it
-          efx.style.opacity = (t < FLIP ? smooth(-0.3, -0.75, u) : 0).toFixed(3);
+          efx.style.opacity = (t < FLIP ? smooth(-0.45, -0.9, u) : 0).toFixed(3);
           // HUD
           const z = Math.hypot(T[1].a.re, T[1].a.im);
           hZoom.textContent = "ZOOM ×" + (z < 100 ? z.toFixed(1) : commas(z));

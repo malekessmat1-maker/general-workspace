@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$HERE/../_footage"
 OUT="$HERE/assets/footage"; POS="$HERE/assets/posters"
 mkdir -p "$OUT" "$POS"
-ENC=(-an -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart)
+ENC=(-an -c:v libx264 -preset slow -crf 20 -g 30 -keyint_min 30 -pix_fmt yuv420p -r 30 -movflags +faststart)
 
 # L0 + L3: raw clip (already 0.5x slow-mo), ping-pong so it never runs out -> 4.8 s
 ffmpeg -v error -y -i "$SRC/f00-raw-slow.mp4" -filter_complex \
