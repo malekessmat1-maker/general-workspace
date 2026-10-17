@@ -198,7 +198,7 @@ CSS = r"""
     .mg-lower .lt b { display: block; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(160deg, #FFB08F, #FF5A1F); }
     .mg-lower strong { display: block; font-size: 28px; font-weight: 700; }
     .mg-lower span { display: block; font-size: 17px; color: #A39E94; margin-top: 2px; }
-    #s4-scrim { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,5,5,0.88) 0%, rgba(5,5,5,0) 34%), linear-gradient(180deg, rgba(5,5,5,0.7) 0%, rgba(5,5,5,0) 26%); }
+    #s4-scrim { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,5,5,0.96) 0%, rgba(5,5,5,0.85) 16%, rgba(5,5,5,0) 42%), linear-gradient(180deg, rgba(5,5,5,0.7) 0%, rgba(5,5,5,0) 26%); }
     #s4-head { position: absolute; left: 110px; bottom: 96px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 104px; letter-spacing: -0.045em; line-height: 1; display: flex; gap: 28px; white-space: nowrap; }
     #s4-head span { display: block; }
     #s4-head .or { color: #FF5A1F; text-shadow: 0 0 40px rgba(255,90,31,0.45); }
@@ -218,11 +218,13 @@ JS = r"""
       const tl = gsap.timeline({ paused: true });
       // ---------- phase A: tilted wall (0 - 3) ----------
       tl.set("#s4-a", { opacity: 1 }, 0);
-      tl.fromTo("#s4-plane", { rotationX: 52, rotation: -24, x: 1100, y: 160, z: -200 }, { x: 260, y: 40, z: 0, duration: 0.5, ease: "expo.out" }, 0);
-      tl.fromTo("#s4-plane", { filter: "blur(26px)" }, { filter: "blur(0px)", duration: 0.32, ease: "power2.out" }, 0);
+      tl.fromTo("#s4-plane", { rotationX: 52, rotation: -24, x: 760, y: 120, z: -200 }, { x: 260, y: 40, z: 0, duration: 0.5, ease: "expo.out" }, 0);
+      tl.fromTo("#s4-persp-a", { filter: "blur(16px)" }, { filter: "blur(0px)", duration: 0.32, ease: "power2.out" }, 0);
+      tl.set("#s4-persp-a", { filter: "none" }, 0.33);
       tl.to("#s4-plane", { x: -140, y: -60, duration: 2.25, ease: "none" }, 0.5);
-      tl.to("#s4-plane", { x: -1300, filter: "blur(30px)", duration: 0.25, ease: "power3.in" }, 2.75);
-      tl.fromTo("#s4-plane .acard", { z: -420, opacity: 0 }, { z: 0, opacity: 1, duration: 0.6, ease: "back.out(1.6)", stagger: { each: 0.018, from: "center" } }, 0.05);
+      tl.to("#s4-plane", { x: -1300, duration: 0.25, ease: "power3.in" }, 2.75);
+      tl.fromTo("#s4-persp-a", { filter: "blur(0px)" }, { filter: "blur(30px)", duration: 0.25, ease: "power3.in", immediateRender: false }, 2.75);
+      tl.fromTo("#s4-plane .acard", { z: -420, opacity: 0.35 }, { z: 0, opacity: 1, duration: 0.6, ease: "back.out(1.6)", stagger: { each: 0.018, from: "center" } }, 0.05);
       tl.fromTo("#s4-head span", { opacity: 0, y: 60, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "back.out(1.8)", stagger: 0.5 }, 0.5);
       [["#s4-pa1", 0.5], ["#s4-pa2", 1.0], ["#s4-pa3", 1.5]].forEach(([s, at]) => {
         tl.fromTo(s, { opacity: 0, scale: 0.3, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(2.6)" }, at);
@@ -233,11 +235,13 @@ JS = r"""
       // ---------- phase B: fanned arc + orbiting pills (3 - 6) ----------
       gsap.set("#s4-b", { opacity: 0 });
       tl.set("#s4-b", { opacity: 1 }, 3.0);
-      tl.fromTo("#s4-ring", { rotationY: 70, z: -1150, x: 700 }, { rotationY: 14, x: 0, duration: 0.55, ease: "expo.out" }, 3.0);
-      tl.fromTo("#s4-ring", { filter: "blur(24px)" }, { filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, 3.0);
+      tl.fromTo("#s4-ring", { rotationY: 46, z: -1150, x: 420 }, { rotationY: 14, x: 0, duration: 0.55, ease: "expo.out" }, 3.0);
+      tl.fromTo("#s4-persp-b", { filter: "blur(12px)" }, { filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, 3.0);
+      tl.set("#s4-persp-b", { filter: "none" }, 3.31);
       tl.to("#s4-ring", { rotationY: -10, duration: 2.2, ease: "sine.inOut" }, 3.55);
-      tl.to("#s4-ring", { x: -1300, filter: "blur(30px)", duration: 0.25, ease: "power3.in" }, 5.75);
-      tl.fromTo("#s4-ring .bcard", { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "back.out(1.7)", stagger: { each: 0.04, from: "center" } }, 3.02);
+      tl.to("#s4-ring", { x: -1300, duration: 0.25, ease: "power3.in" }, 5.75);
+      tl.fromTo("#s4-persp-b", { filter: "blur(0px)" }, { filter: "blur(30px)", duration: 0.25, ease: "power3.in", immediateRender: false }, 5.75);
+      tl.fromTo("#s4-ring .bcard", { y: 120, opacity: 0.45 }, { y: 0, opacity: 1, duration: 0.55, ease: "back.out(1.7)", stagger: { each: 0.04, from: "center" } }, 3.02);
       // orbit: pills ride an ellipse; depth drives scale / opacity (seek-safe, pure function of time)
       const pills = Array.from(document.querySelectorAll("#s4-orbit .s4-pill"));
       const pops = [3.5, 4.0, 4.5, 5.0];

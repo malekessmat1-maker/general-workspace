@@ -105,9 +105,9 @@
         // words cycle under it, one per beat
         const cyc = [["#s6-cw1", 1.0], ["#s6-cw2", 1.5], ["#s6-cw3", 2.0]];
         cyc.forEach(([s, at], i) => {
-          tl.fromTo(s, { opacity: 0, y: 70, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, at);
+          tl.fromTo(s, { opacity: 0, y: 70, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, at);
           const out = i < 2 ? cyc[i + 1][1] : 2.45;
-          tl.to(s, { opacity: 0, y: -60, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, out - 0.05);
+          tl.to(s, { opacity: 0, y: -50, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, out - 0.1);
         });
         // circle lets go, the mark slides left and the wordmark types out
         tl.to("#s6-circle", { scale: 0.55, opacity: 0, duration: 0.35, ease: "power3.in" }, 2.45);

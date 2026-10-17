@@ -304,8 +304,8 @@ for k, at in enumerate([11.0, 11.5, 12.0, 12.5]):  # data pulses on node graph
 for w in (12.75, 15.75, 18.75):
     add(whoosh(0.55, up=True), w - 0.2, 0.55)
     add(crash(), w + 0.25, 0.22)
-for i, at in enumerate([13.5, 14.0, 14.5, 16.5, 17.0, 17.5]):  # pill pops
-    add(blip(784 + 98 * i, 0.08), at, 0.18, (-0.6 + 0.24 * i))
+for i, at in enumerate([13.5, 14.0, 14.5, 16.5, 17.0, 17.5, 18.0]):  # pill pops
+    add(blip(784 + 98 * i, 0.08), at, 0.18, (-0.6 + 0.2 * i))
 # giant-type section: every word lands on the bar
 for at in (19.0, 20.5, 21.5):
     add(kick(big=True), at, 0.4)
