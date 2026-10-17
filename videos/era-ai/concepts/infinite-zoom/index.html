@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+      @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+      @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+      :root { --void: #0a0908; --char: #12110f; --orange: #ff5a1f; --deep: #b8340a; --cream: #f3f0e8; --grey: #5e5a52; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--void); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--void); font-family: "Inter", sans-serif; }
+      #world { position: absolute; inset: 0; overflow: hidden; }
+      .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; visibility: hidden; }
+      .content { position: absolute; inset: 0; }
+      .bg { position: absolute; left: -1800px; top: -1800px; right: -1800px; bottom: -1800px; }
+      .abs { position: absolute; }
+      .cap { position: absolute; left: -142px; top: -562px; width: 2204px; height: 2204px; border-radius: 50%; }
+      .rim { position: absolute; left: -142px; top: -562px; width: 2204px; height: 2204px; border-radius: 50%; border: 22px solid rgba(255, 120, 60, 0.9);
+        box-shadow: 0 0 60px 18px rgba(255, 90, 31, 0.55), inset 0 0 80px 24px rgba(255, 90, 31, 0.45); }
+      .orb { background: radial-gradient(circle, #ffe6d6 0%, #ff9a63 20%, #ff5a1f 52%, #e2490f 82%, #b8340a 100%); }
+      .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+      .line { position: absolute; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 78px; line-height: 1.02; letter-spacing: -0.035em; color: var(--cream);
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
+      .line .w { display: inline-block; margin-right: 0.22em; }
+      .line .acc { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--orange); font-size: 1.12em;
+        text-shadow: 0 0 28px rgba(255, 90, 31, 0.55); }
+      .mono { font-family: "JetBrains Mono", monospace; font-size: 20px; letter-spacing: 0.08em; color: rgba(243, 240, 232, 0.62); text-transform: uppercase; white-space: nowrap; }
+      /* L0 */
+      #l0-grid { position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.4px); background-size: 48px 48px;
+        -webkit-mask-image: radial-gradient(ellipse 55% 55% at 50% 50%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 55% 55% at 50% 50%, #000 30%, transparent 100%); }
+      #l0-card { left: 560px; top: 295px; width: 800px; height: 450px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); background: #000; }
+      #l0-dot { left: 986px; top: 586px; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 14px 5px rgba(255, 90, 31, 0.75), 0 0 46px 14px rgba(255, 90, 31, 0.35); }
+      .pring { left: 986px; top: 586px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 110, 50, 0.9); opacity: 0; }
+      .pt { width: 5px; height: 5px; border-radius: 50%; background: #ff7a3d; box-shadow: 0 0 8px 2px rgba(255, 90, 31, 0.7); opacity: 0; }
+      /* L1 */
+      #l1-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 55%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.45) 100%); }
+      #l1-glow { left: 940px; top: 680px; width: 52px; height: 132px; border-radius: 50%; box-shadow: 0 0 30px 10px rgba(255, 90, 31, 0.8); border: 2px solid rgba(255, 140, 80, 0.95); opacity: 0; }
+      /* L2 */
+      #l2-bg { background: radial-gradient(circle at 50% 50%, #2a1408 0%, #12110f 35%, #0a0908 70%); }
+      #l2-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 96px 96px; -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 100%); mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 100%); }
+      #l2-card { left: 460px; top: 259px; width: 1000px; height: 562px; border-radius: 26px; overflow: hidden; background: #000;
+        box-shadow: 0 0 0 2px rgba(255, 120, 60, 0.85), 0 0 40px 6px rgba(255, 90, 31, 0.45), 0 40px 90px rgba(0, 0, 0, 0.8); }
+      #l2-punch { position: absolute; inset: 0; }
+      #l2-sheen { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 35%); pointer-events: none; }
+      .wheel { border-radius: 50%; background: conic-gradient(from 0deg, #ff5a1f 0 60deg, #e9ff4f 60deg 120deg, #ffb3cf 120deg 180deg, #5b4bff 180deg 240deg, #a8774c 240deg 300deg, #e8e6e1 300deg 360deg); }
+      #l2-wheel { left: 1384px; top: 234px; width: 92px; height: 92px; border: 6px solid #fbfaf6; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 22px 4px rgba(255, 90, 31, 0.35); }
+      .wheel-core { position: absolute; left: 34%; top: 34%; width: 32%; height: 32%; border-radius: 50%; background: #12110f; box-shadow: 0 0 0 3px #ff5a1f; }
+      #l2-burst { left: 400px; top: 700px; width: 190px; height: 190px; }
+      #l2-chip { left: 1190px; top: 790px; height: 56px; padding: 0 24px; border-radius: 28px; background: #1c1a17; border: 1px solid rgba(255, 255, 255, 0.16);
+        display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6); }
+      .dot8 { width: 12px; height: 12px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(255, 90, 31, 0.9); }
+      #l2-tag { left: 470px; top: 210px; }
+      /* L3 */
+      #l3-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 90, 31, 0.32) 0%, rgba(255, 90, 31, 0.08) 38%, rgba(0, 0, 0, 0) 62%); opacity: 0; }
+      #l3-frame { left: 660px; top: 371px; width: 600px; height: 338px; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 30px 70px rgba(0, 0, 0, 0.7); }
+      #l3-graded { position: absolute; inset: 0; -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep) * 1deg), transparent calc(var(--sweep) * 1deg));
+        mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep) * 1deg), transparent calc(var(--sweep) * 1deg)); }
+      #l3-ring { left: 960px; top: 540px; width: 0; height: 0; }
+      #l3-track { left: 620px; top: 200px; width: 680px; height: 680px; border-radius: 50%; border: 1px dashed rgba(243, 240, 232, 0.22); }
+      .sw { position: absolute; width: 0; height: 0; }
+      .sw-in { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; }
+      .sw-c { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 3px rgba(10, 9, 8, 0.9), 0 12px 28px rgba(0, 0, 0, 0.55); }
+      .sw-l { position: absolute; top: 116px; left: 52px; width: 260px; margin-left: -130px; text-align: center; font-size: 18px; }
+      #l3-label { left: 660px; top: 726px; width: 600px; text-align: center; }
+      /* L4 */
+      #l4-bg { background: radial-gradient(circle at 50% 55%, #241309 0%, #100e0c 40%, #0a0908 75%); }
+      .frm { overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 26px 60px rgba(0, 0, 0, 0.7); }
+      #l4-wide { left: 170px; top: 414px; width: 520px; height: 292px; border-radius: 14px; }
+      #l4-sq { left: 1325px; top: 395px; width: 330px; height: 330px; border-radius: 14px; }
+      #l4-phone { left: 758px; top: 195px; width: 404px; height: 700px; border-radius: 54px; background: #1b1a18; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12), 0 0 50px 8px rgba(255, 90, 31, 0.22), 0 40px 90px rgba(0, 0, 0, 0.8); }
+      #l4-screen { left: 770px; top: 207px; width: 380px; height: 676px; border-radius: 42px; overflow: hidden; background: #fff; }
+      #l4-bar { left: 800px; top: 844px; width: 320px; height: 4px; border-radius: 2px; background: rgba(18, 17, 15, 0.25); }
+      #l4-fill { left: 800px; top: 844px; width: 320px; height: 4px; border-radius: 2px; background: var(--orange); transform-origin: 0 50%; }
+      #l4-head { left: 789px; top: 835px; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 10px 3px rgba(255, 90, 31, 0.8); }
+      .pill { height: 44px; padding: 0 18px; border-radius: 22px; background: #1c1a17; border: 1px solid rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center; }
+      /* L5 */
+      #l5-bg { background: #0c0b0a; }
+      #l5-strip { position: absolute; left: 0; top: 0; height: 1080px; width: 8400px; }
+      .tk { position: absolute; border-radius: 10px; overflow: hidden; }
+      .chip { position: absolute; height: 52px; border-radius: 10px; display: flex; align-items: center; padding: 0 16px; font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; }
+      #l5-gutter { left: 0; top: 300px; width: 150px; height: 520px; background: linear-gradient(90deg, #0c0b0a 70%, rgba(12, 11, 10, 0)); }
+      #l5-play { left: 958px; top: 300px; width: 4px; height: 520px; background: var(--orange); box-shadow: 0 0 18px 4px rgba(255, 90, 31, 0.75); }
+      #l5-handle { left: 944px; top: 286px; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 16px 5px rgba(255, 90, 31, 0.7); }
+      #l5-tc { right: 120px; top: 150px; font-size: 34px; color: var(--cream); letter-spacing: 0.06em; }
+      #l5-lbl { left: 120px; top: 160px; }
+      /* END */
+      #e-bg { background: var(--void); }
+      #e-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+      #e-tag { left: 0; top: 0; width: 1920px; text-align: center; }
+      #e-l1 { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 86px; letter-spacing: -0.035em; color: var(--char); line-height: 1.05; }
+      #e-l2 { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-size: 96px; color: #c8430e; line-height: 1.05; }
+      #e-pill { left: 0; top: 0; height: 84px; border-radius: 42px; background: var(--orange); box-shadow: 0 14px 34px rgba(200, 67, 14, 0.28); }
+      .pt-a, .pt-b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+      .pt-a { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 36px; color: var(--char); letter-spacing: -0.01em; }
+      .pt-b { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 32px; color: var(--cream); letter-spacing: 0.02em; opacity: 0; }
+      #e-kick { left: 0; top: 1000px; width: 1920px; text-align: center; color: #5e5a52; font-size: 20px; }
+      /* screen-space */
+      #streaks { position: absolute; inset: -40px; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+        background: repeating-conic-gradient(from 0deg at var(--cx) var(--cy), rgba(255, 255, 255, 0) 0deg, rgba(255, 236, 220, 0.5) 0.35deg, rgba(255, 255, 255, 0) 0.9deg, rgba(255, 255, 255, 0) 2.3deg),
+          repeating-conic-gradient(from 1.1deg at var(--cx) var(--cy), rgba(255, 90, 31, 0) 0deg, rgba(255, 120, 60, 0.45) 0.5deg, rgba(255, 90, 31, 0) 1.2deg, rgba(255, 90, 31, 0) 3.7deg);
+        -webkit-mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent 9%, rgba(0, 0, 0, 0.4) 26%, #000 60%);
+        mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent 9%, rgba(0, 0, 0, 0.4) 26%, #000 60%); }
+      #hud { position: absolute; inset: 0; pointer-events: none; }
+      .brk { position: absolute; width: 44px; height: 44px; border-color: rgba(243, 240, 232, 0.4); border-style: solid; border-width: 0; }
+      #h-tl { left: 44px; top: 50px; display: flex; align-items: center; gap: 12px; }
+      #h-rec { width: 12px; height: 12px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(255, 90, 31, 0.9); }
+      #h-zoom { right: 98px; top: 50px; text-align: right; }
+      #h-layer { left: 98px; bottom: 50px; }
+      #h-tc { right: 98px; bottom: 50px; text-align: right; }
+      #fx-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.42) 100%); }
+      #fx-grain { position: absolute; left: -64px; top: -64px; width: 2048px; height: 1208px; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+      #flash { position: absolute; inset: 0; background: #fffaf2; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <!-- ERA AI — INFINITE ZOOM, ONE TAKE. 30 s, one camera. See STORYBOARD.md; camera knots are parsed by scripts/make_track.py. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
+      <div id="world">
+        <!-- END CARD (layer -1): the whole film lives inside its orange "AI" -->
+        <div class="layer" id="Lend">
+          <div class="bg" id="e-bg"></div>
+          <svg id="e-svg" viewBox="0 0 1920 1080">
+            <defs>
+              <filter id="e-glowf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" /></filter>
+              <radialGradient id="e-voidfill" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#ff7a3d" /><stop offset="35%" stop-color="#5a1f08" /><stop offset="100%" stop-color="#0a0908" /></radialGradient>
+            </defs>
+            <g id="e-mark">
+              <g id="e-fx">
+                <text id="e-era-glow" class="e-era" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="none" stroke="#ff5a1f" stroke-width="6" filter="url(#e-glowf)">era</text>
+                <text id="e-ai-glow" class="e-ai" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="none" stroke="#ff5a1f" stroke-width="5" filter="url(#e-glowf)">AI</text>
+              </g>
+              <text id="e-era" class="e-era" font-family="Bricolage Grotesque" font-weight="700" font-size="300" letter-spacing="-12" fill="#151310" stroke="#ff8a52" stroke-width="3">era</text>
+              <text id="e-ai" class="e-ai" font-family="Bricolage Grotesque" font-weight="700" font-size="96" fill="url(#e-voidfill)" stroke="#ff8a52" stroke-width="2.5">AI</text>
+            </g>
+          </svg>
+          <div class="abs" id="e-tag"><span id="e-l1">Your idea in.</span><span id="e-l2">A finished video out.</span></div>
+          <div class="abs" id="e-pill"><div class="pt-a">Start creating →</div><div class="pt-b">eraaistudio.vercel.app</div></div>
+          <div class="abs mono" id="e-kick">Motion &amp; AI video studio · captions · motion · colour · 16:9 · 9:16 · 1:1</div>
+        </div>
+
+        <!-- L0 RAW: the void -->
+        <div class="layer" id="L0">
+          <div class="content">
+            <div class="bg" style="background: var(--void)"></div>
+            <div id="l0-grid"></div>
+            <div class="abs mono" style="left: 560px; top: 252px">● RAW_TAKE_01.MOV</div>
+            <div class="abs mono" style="left: 1060px; top: 252px; width: 300px; text-align: right">UNGRADED</div>
+            <div class="abs mono" style="left: 560px; top: 762px">1280×720 · 30 FPS · NO EDIT</div>
+            <div class="abs" id="l0-card">
+              <img class="media" src="assets/posters/raw.jpg" alt="" />
+              <video id="v-raw0" class="media clip" src="assets/footage/raw.mp4" muted playsinline data-start="0" data-duration="3.6" data-track-index="1"></video>
+            </div>
+            <div class="abs pring" id="l0-r1"></div>
+            <div class="abs pring" id="l0-r2"></div>
+            <div class="abs orb" id="l0-dot"></div>
+            <div class="abs" id="l0-pts"></div>
+            <div class="line depth" id="ln0" data-depth="0.35" style="left: 360px; top: 830px; width: 1200px; text-align: center">it starts *raw.*</div>
+          </div>
+        </div>
+
+        <!-- L1 CAPTIONS: inside the dot -->
+        <div class="layer" id="L1" style="clip-path: circle(1102px at 50% 50%)">
+          <div class="content">
+            <div class="bg" style="background: #0a0908"></div>
+            <img class="media" src="assets/posters/captions.jpg" alt="" />
+            <video id="v-cap" class="media clip" src="assets/footage/captions.mp4" muted playsinline data-start="2.4" data-duration="4.7" data-track-index="2"></video>
+            <div id="l1-vig"></div>
+            <div class="abs" id="l1-glow"></div>
+            <div class="line depth" id="ln1" data-depth="0.35" style="left: 900px; top: 120px; width: 900px; text-align: right">captions that *land.*</div>
+          </div>
+          <div class="cap orb"></div>
+        </div>
+
+        <!-- L2 MOTION: the counter of the D is the lens of a motion card -->
+        <div class="layer" id="L2" style="clip-path: ellipse(1010px 1894px at 50% 50%)">
+          <div class="content">
+            <div class="bg" id="l2-bg"></div>
+            <div id="l2-grid"></div>
+            <div class="abs mono" id="l2-tag">MOTION · KINETIC TYPE · PUNCH ZOOM</div>
+            <div class="abs" id="l2-card">
+              <div id="l2-punch">
+                <img class="media" src="assets/posters/neon.jpg" alt="" />
+                <video id="v-neon" class="media clip" src="assets/footage/neon.mp4" muted playsinline data-start="6.2" data-duration="4.4" data-track-index="3"></video>
+              </div>
+              <div id="l2-sheen"></div>
+            </div>
+            <div class="abs depth" id="l2-burst-d" data-depth="0.25" style="left: 400px; top: 700px; width: 190px; height: 190px">
+              <svg id="l2-burst" class="abs" style="left: 0; top: 0" width="190" height="190" viewBox="-95 -95 190 190">
+                <polygon id="l2-burst-poly" fill="#ff5a1f" stroke="#fbfaf6" stroke-width="5" points="" />
+                <text x="0" y="-4" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="30" fill="#12110f">NEW</text>
+                <text x="0" y="26" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="30" fill="#12110f">LOOK</text>
+              </svg>
+            </div>
+            <div class="abs depth" id="l2-chip-d" data-depth="0.25" style="left: 1190px; top: 790px; width: 330px; height: 56px">
+              <div class="abs mono" id="l2-chip" style="left: 0; top: 0; color: #f3f0e8"><span class="dot8"></span>POP-UPS · STICKER</div>
+            </div>
+            <div class="abs wheel" id="l2-wheel"><div class="wheel-core"></div></div>
+            <div class="line depth" id="ln2" data-depth="0.35" style="left: 120px; top: 70px; width: 900px">motion that *hits.*</div>
+          </div>
+          <div class="abs" id="l2-rim" style="left: -50px; top: -1354px; width: 2020px; height: 3788px; border-radius: 50%; border: 26px solid rgba(255, 130, 70, 0.95);
+            box-shadow: 0 0 70px 20px rgba(255, 90, 31, 0.6), inset 0 0 90px 30px rgba(255, 90, 31, 0.5)"></div>
+        </div>
+
+        <!-- L3 COLOUR: the sticker is a palette ring -->
+        <div class="layer" id="L3" style="clip-path: circle(1102px at 50% 50%)">
+          <div class="content">
+            <div class="bg" id="l3-bg" style="background: #101317"></div>
+            <div id="l3-glow"></div>
+            <div class="abs" id="l3-track"></div>
+            <div class="abs" id="l3-frame">
+              <img class="media" src="assets/posters/raw-l3.jpg" alt="" />
+              <video id="v-raw3" class="media clip" src="assets/footage/raw.mp4" muted playsinline data-start="9.6" data-duration="4.5" data-track-index="4"></video>
+              <div id="l3-graded" style="--sweep: 0">
+                <img class="media" src="assets/posters/graded.jpg" alt="" />
+                <video id="v-grade" class="media clip" src="assets/footage/graded.mp4" muted playsinline data-start="9.6" data-duration="4.5" data-track-index="5"></video>
+              </div>
+            </div>
+            <div class="abs mono" id="l3-label">RAW → ERA GRADE · EMBER</div>
+            <div class="abs" id="l3-ring"></div>
+            <div class="line depth" id="ln3" data-depth="0.35" style="left: 90px; top: 420px; width: 470px; font-size: 66px">your colours, *every frame.*</div>
+          </div>
+          <div class="cap wheel" style="border: 144px solid #fbfaf6"><div class="wheel-core" style="box-shadow: 0 0 0 70px #ff5a1f"></div></div>
+          <div class="rim"></div>
+        </div>
+
+        <!-- L4 FORMATS: the swatch is a phone -->
+        <div class="layer" id="L4" style="clip-path: circle(1102px at 50% 50%)">
+          <div class="content">
+            <div class="bg" id="l4-bg"></div>
+            <div class="abs frm" id="l4-wide">
+              <img class="media" src="assets/posters/wide.jpg" alt="" />
+              <video id="v-wide" class="media clip" src="assets/footage/wide.mp4" muted playsinline data-start="13.1" data-duration="4.5" data-track-index="6"></video>
+            </div>
+            <div class="abs frm" id="l4-sq">
+              <img class="media" src="assets/posters/square.jpg" alt="" />
+              <video id="v-sq" class="media clip" src="assets/footage/square.mp4" muted playsinline data-start="13.1" data-duration="4.5" data-track-index="7"></video>
+            </div>
+            <div class="abs" id="l4-phone"></div>
+            <div class="abs" id="l4-screen">
+              <img class="media" src="assets/posters/vertical.jpg" alt="" />
+              <video id="v-vert" class="media clip" src="assets/footage/vertical.mp4" muted playsinline data-start="13.1" data-duration="4.5" data-track-index="8"></video>
+            </div>
+            <div class="abs" id="l4-bar"></div>
+            <div class="abs" id="l4-fill"></div>
+            <div class="abs orb" id="l4-head"></div>
+            <div class="abs pill mono" style="left: 300px; top: 742px; width: 260px">16:9 · YouTube</div>
+            <div class="abs pill mono" style="left: 820px; top: 918px; width: 280px">9:16 · Reels</div>
+            <div class="abs pill mono" style="left: 1370px; top: 760px; width: 240px">1:1 · Feed</div>
+            <div class="line depth" id="ln4" data-depth="0.35" style="left: 460px; top: 52px; width: 1000px; text-align: center">every *format.*</div>
+          </div>
+          <div class="cap" style="background: radial-gradient(circle, #ff8a52 0%, #ff5a1f 55%, #e2490f 100%)"></div>
+          <div class="rim"></div>
+        </div>
+
+        <!-- L5 TIMELINE: the playhead is ERA's -->
+        <div class="layer" id="L5" style="clip-path: circle(1102px at 50% 50%)">
+          <div class="content">
+            <div class="bg" id="l5-bg"></div>
+            <div id="l5-strip"></div>
+            <div class="abs" id="l5-gutter"></div>
+            <div class="abs mono" style="left: 44px; top: 400px">V1</div>
+            <div class="abs mono" style="left: 44px; top: 520px">CC</div>
+            <div class="abs mono" style="left: 44px; top: 590px">FX</div>
+            <div class="abs mono" style="left: 44px; top: 660px">HY</div>
+            <div class="abs mono" style="left: 44px; top: 742px">A1</div>
+            <div class="abs" id="l5-play"></div>
+            <div class="abs orb" id="l5-handle"></div>
+            <div class="abs mono" id="l5-lbl">ERA AUTO-EDIT · 0 KEYFRAMES BY HAND</div>
+            <div class="abs mono" id="l5-tc">00:00:00:00</div>
+            <div class="line depth" id="ln5" data-depth="0.35" style="left: 360px; top: 880px; width: 1200px; text-align: center">zero timeline *grind.*</div>
+          </div>
+          <div class="cap orb"></div>
+          <div class="rim"></div>
+        </div>
+      </div>
+
+      <div id="streaks" style="--cx: 50%; --cy: 50%"></div>
+      <div id="fx-vig"></div>
+      <div id="hud">
+        <div class="brk" style="left: 40px; top: 40px; border-left-width: 2px; border-top-width: 2px; opacity: 0"></div>
+        <div class="brk" style="right: 40px; top: 40px; border-right-width: 2px; border-top-width: 2px"></div>
+        <div class="brk" style="left: 40px; bottom: 40px; border-left-width: 2px; border-bottom-width: 2px"></div>
+        <div class="brk" style="right: 40px; bottom: 40px; border-right-width: 2px; border-bottom-width: 2px"></div>
+        <div class="abs mono" id="h-tl"><span id="h-rec"></span>ERA · ONE TAKE</div>
+        <div class="abs mono" id="h-zoom">ZOOM ×1.0</div>
+        <div class="abs mono" id="h-layer">01 / RAW</div>
+        <div class="abs mono" id="h-tc">00:00:00:00</div>
+      </div>
+      <div id="fx-grain"></div>
+      <div id="flash"></div>
+      <audio id="music" src="assets/audio/era-zoom-track.wav" data-start="0" data-duration="30" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script>
+      // CAMERA KNOTS (t, u) — parsed by scripts/make_track.py. u = k: layer k fills the frame.
+      const KNOTS = [[0, 0], [2.5, 0.14], [3.5, 1], [6, 1.13], [7, 2], [9.5, 2.13], [10.5, 3], [13, 3.13], [14, 4], [16.5, 4.13], [17.5, 5], [19.75, 5.12]];
+      const PULL = { t0: 19.75, t1: 21.9, u0: 5.12, u1: -1 };
+      // END PARAMS
+      document.fonts.ready.then(function () {
+        const FPS = 30, DUR = 30, FLIP = 22.0;
+        const DEG = Math.PI / 180;
+        // ---------- complex helpers ----------
+        const C = (re, im) => ({ re, im: im || 0 });
+        const add = (a, b) => C(a.re + b.re, a.im + b.im);
+        const sub = (a, b) => C(a.re - b.re, a.im - b.im);
+        const mul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+        const div = (a, b) => { const d = b.re * b.re + b.im * b.im; return C((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+        const clog = (a) => C(Math.log(Math.hypot(a.re, a.im)), Math.atan2(a.im, a.re));
+        const cexp = (a) => { const m = Math.exp(a.re); return C(m * Math.cos(a.im), m * Math.sin(a.im)); };
+        const polar = (r, th) => C(r * Math.cos(th), r * Math.sin(th));
+        const lerp = (a, b, w) => a + (b - a) * w;
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0), 0, 1); return k * k * (3 - 2 * k); };
+
+        // ---------- camera curve u(t): monotone cubic (PCHIP) through knots + expo pull-out ----------
+        const n = KNOTS.length, X = KNOTS.map((k) => k[0]), Y = KNOTS.map((k) => k[1]);
+        const H = [], D = [], M = new Array(n);
+        for (let i = 0; i < n - 1; i++) { H[i] = X[i + 1] - X[i]; D[i] = (Y[i + 1] - Y[i]) / H[i]; }
+        M[0] = D[0]; M[n - 1] = 0;
+        for (let i = 1; i < n - 1; i++) {
+          if (D[i - 1] * D[i] <= 0) M[i] = 0;
+          else { const w1 = 2 * H[i] + H[i - 1], w2 = H[i] + 2 * H[i - 1]; M[i] = (w1 + w2) / (w1 / D[i - 1] + w2 / D[i]); }
+        }
+        function pullEase(x) { return x < 0.4 ? 0.5 * Math.pow(x / 0.4, 3) : 1 - 0.5 * Math.pow((1 - x) / 0.6, 4.5); }
+        function U(t) {
+          if (t >= PULL.t0) { const x = clamp((t - PULL.t0) / (PULL.t1 - PULL.t0), 0, 1); return PULL.u0 + (PULL.u1 - PULL.u0) * pullEase(x); }
+          if (t <= X[0]) return Y[0];
+          let i = 0; while (i < n - 2 && t > X[i + 1]) i++;
+          const h = H[i], s = (t - X[i]) / h, s2 = s * s, s3 = s2 * s;
+          return (2 * s3 - 3 * s2 + 1) * Y[i] + (s3 - 2 * s2 + s) * h * M[i] + (-2 * s3 + 3 * s2) * Y[i + 1] + (s3 - s2) * h * M[i + 1];
+        }
+
+        // ---------- layers ----------
+        const IDS = ["Lend", "L0", "L1", "L2", "L3", "L4", "L5"]; // index = layer + 1
+        const EL = IDS.map((id) => document.getElementById(id));
+        const CONTENT = EL.map((e) => e.querySelector(":scope > .content"));
+        const CAP = EL.map((e) => e.querySelector(":scope > .cap"));
+        // measure the AI superscript (L0 lives inside it)
+        const eraT = document.getElementById("e-era"), aiT = document.getElementById("e-ai");
+        const eraW = eraT.getComputedTextLength(), aiW = aiT.getComputedTextLength();
+        const GAP = 10, total = eraW + GAP + aiW, x0 = 960 - total / 2, BASE = 640, AIBASE = 498;
+        document.querySelectorAll(".e-era").forEach((t) => { t.setAttribute("x", x0); t.setAttribute("y", BASE); });
+        document.querySelectorAll(".e-ai").forEach((t) => { t.setAttribute("x", x0 + eraW + GAP); t.setAttribute("y", AIBASE); });
+        const aiCx = x0 + eraW + GAP + aiW / 2, aiCy = AIBASE - 0.355 * 96;
+        // nesting maps: child (j+1) point q appears in layer j at A_j q + B_j (centred coords). index = j + 1
+        const A = [], B = [];
+        A[0] = polar((aiW * 0.92) / 1920, 0); B[0] = C(aiCx - 960, aiCy - 540);             // L0 in the "AI"
+        A[1] = polar(14 / 1102, -10 * DEG); B[1] = C(40, 60);                                  // L1 in the orange dot
+        A[2] = polar(16 / 1010, 12 * DEG); B[2] = C(6.6, 206.1);                               // L2 in the counter of the D
+        A[3] = polar(46 / 1102, -15 * DEG); B[3] = C(470, -260);                               // L3 in the colour-wheel sticker
+        const EMB = C(340 * Math.cos(-40 * DEG), 340 * Math.sin(-40 * DEG));
+        A[4] = polar(52 / 1102, 18 * DEG); B[4] = EMB;                                         // L4 in the Ember swatch
+        A[5] = polar(11 / 1102, 0); B[5] = C(80, 306);                                         // L5 in the playhead dot
+        A[6] = polar(0.25, 0); B[6] = C(0, 0);                                                 // (dummy: push toward the playhead)
+        const LOGA = A.map(clog), XS = A.map((a, i) => div(B[i], sub(C(1), a)));
+        const LNR = A.map((a) => -Math.log(Math.hypot(a.re, a.im)));
+        // stand-ins settle (a moving detail hands over to the child's identical cap only once it has stopped)
+        const SETTLE = [0, 0, 2.4, 0, 8.15, 12.45, 16.25];
+
+        function seg(j, u) { // transform of layer j while the camera is in segment j (j -> j+1)
+          const i = j + 1, f = u - j;
+          const a = cexp(C(-f * LOGA[i].re, -f * LOGA[i].im));
+          return { a, b: mul(XS[i], sub(C(1), a)) };
+        }
+        function toChild(T, j) { const i = j + 1; return { a: mul(T.a, A[i]), b: add(mul(T.a, B[i]), T.b) }; }
+        function toParent(T, j) { const i = j; const a = div(T.a, A[i]); return { a, b: sub(T.b, mul(a, B[i])) }; } // layer j -> j-1
+        const DELTA = 0.15;
+        function refTransform(k, u) {
+          if (k <= -1) return seg(-1, u);
+          const T1 = seg(k, u), T0 = toChild(seg(k - 1, u), k - 1);
+          if (u >= k + DELTA) return T1;
+          if (u <= k - DELTA) return T0;
+          const w = smooth(k - DELTA, k + DELTA, u), l0 = clog(T0.a), l1 = clog(T1.a);
+          return { a: cexp(C(lerp(l0.re, l1.re, w), lerp(l0.im, l1.im, w))), b: C(lerp(T0.b.re, T1.b.re, w), lerp(T0.b.im, T1.b.im, w)) };
+        }
+
+        // ---------- depth (parallax) elements ----------
+        const DEPTH = [];
+        document.querySelectorAll(".depth").forEach((el) => {
+          const lay = el.closest(".layer"), j = IDS.indexOf(lay.id) - 1;
+          const r = el.getBoundingClientRect(), lr = lay.getBoundingClientRect();
+          DEPTH.push({ el, j, cx: r.left - lr.left + r.width / 2 - 960, cy: r.top - lr.top + r.height / 2 - 540, d: parseFloat(el.dataset.depth) });
+          el.style.transformOrigin = "50% 50%";
+        });
+
+        // ---------- build procedural content ----------
+        // seeded PRNG
+        let seed = 20261017;
+        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+        // particles that gather into the dot
+        const ptsHost = document.getElementById("l0-pts"), PTS = [];
+        for (let i = 0; i < 46; i++) {
+          const p = document.createElement("div"); p.className = "abs pt";
+          p.style.left = "997.5px"; p.style.top = "597.5px"; ptsHost.appendChild(p);
+          const ang = rnd() * Math.PI * 2, dist = 260 + rnd() * 620;
+          PTS.push({ p, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist * 0.75, s: 0.6 + rnd() * 1.2, dl: rnd() });
+        }
+        // kinetic lines -> words
+        document.querySelectorAll(".line").forEach((ln) => {
+          const parts = ln.textContent.trim().split(/(\*[^*]+\*)/).filter((s) => s.trim().length);
+          ln.textContent = "";
+          parts.forEach((part) => {
+            const acc = part.startsWith("*");
+            part.replace(/\*/g, "").trim().split(/\s+/).forEach((w) => {
+              const s = document.createElement("span"); s.className = "w" + (acc ? " acc" : ""); s.textContent = w; ln.appendChild(s);
+            });
+          });
+        });
+        // starburst sticker
+        { const pts = []; for (let i = 0; i < 24; i++) { const r = i % 2 ? 68 : 90, a = (i / 24) * Math.PI * 2; pts.push((r * Math.cos(a)).toFixed(1) + "," + (r * Math.sin(a)).toFixed(1)); }
+          document.getElementById("l2-burst-poly").setAttribute("points", pts.join(" ")); }
+        // palette ring
+        const PAL = [["Ember", "#ff5a1f"], ["Signal", "#e9ff4f"], ["Pastel Pop", "#ffb3cf"], ["Night Drive", "#5b4bff"], ["Earth", "#a8774c"], ["Mono", "#e8e6e1"]];
+        const RING_TURN = 150, ring = document.getElementById("l3-ring"), SW = [];
+        PAL.forEach(([name, col], i) => {
+          const ang = (-40 + 60 * i - RING_TURN) * DEG;
+          const sw = document.createElement("div"); sw.className = "sw";
+          sw.style.left = (340 * Math.cos(ang)).toFixed(2) + "px"; sw.style.top = (340 * Math.sin(ang)).toFixed(2) + "px";
+          sw.innerHTML = '<div class="sw-in"><div class="sw-c" style="background: radial-gradient(circle, ' + col + ' 0%, ' + col + ' 62%, ' + shade(col) + ' 100%)"></div><div class="sw-l mono">' + name + "</div></div>";
+          ring.appendChild(sw); SW.push(sw.firstChild);
+        });
+        function shade(hex) { const v = parseInt(hex.slice(1), 16); const f = (c) => Math.round(c * 0.78); return "rgb(" + f(v >> 16) + "," + f((v >> 8) & 255) + "," + f(v & 255) + ")"; }
+        // endless timeline strip (3 copies of a 2800 px pattern)
+        const W = 2800, strip = document.getElementById("l5-strip");
+        const THUMBS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => "assets/posters/thumb" + i + ".jpg");
+        let html = "";
+        for (let c = 0; c < 3; c++) {
+          const o = c * W;
+          for (let x = 0; x < W; x += 100) {
+            html += '<div class="abs" style="left:' + (o + x) + 'px;top:' + (x % 400 ? 328 : 318) + "px;width:2px;height:" + (x % 400 ? 10 : 20) + 'px;background:rgba(243,240,232,0.3)"></div>';
+            if (x % 400 === 0) { const sec = (c * 7 + x / 400); html += '<div class="abs mono" style="left:' + (o + x + 8) + 'px;top:300px;font-size:16px">00:00:' + String(sec).padStart(2, "0") + ":00</div>"; }
+          }
+          // V1 clips with thumbnails
+          const v1 = [[20, 520], [560, 380], [960, 640], [1620, 420], [2060, 700]];
+          v1.forEach(([x, w], k) => {
+            let th = ""; for (let tx = 0; tx < w; tx += 196) th += '<img src="' + THUMBS[(k * 3 + tx / 196 + c) % 8] + '" style="position:absolute;left:' + tx + 'px;top:0;height:110px;width:196px;object-fit:cover" alt="">';
+            html += '<div class="tk" style="left:' + (o + x) + 'px;top:372px;width:' + (w - 12) + 'px;height:110px;box-shadow:0 0 0 2px rgba(243,240,232,0.18)">' + th + "</div>";
+          });
+          const chips = (row, y, col, txtCol, items) => items.forEach(([x, w, t]) => {
+            html += '<div class="chip" style="left:' + (o + x) + "px;top:" + y + "px;width:" + w + "px;background:" + col + ";color:" + txtCol + '">' + t + "</div>";
+          });
+          chips(0, 500, "#ff5a1f", "#12110f", [[40, 340, "CC · FINDING CLIENTS"], [420, 300, "CC · THE HARDEST"], [760, 330, "CC · PART OF SALES"], [1130, 360, "CC · FIND THOUSANDS"], [1530, 300, "CC · OF BUSINESSES"], [1870, 420, "CC · ISN'T ACTUALLY"], [2330, 420, "CC · THE HARDEST PART"]]);
+          chips(1, 570, "#d9433b", "#fbfaf6", [[120, 420, "FX · KINETIC TYPE"], [700, 300, "FX · PUNCH ZOOM"], [1120, 460, "FX · POP-UP · STICKER"], [1720, 340, "FX · WHIP PAN"], [2200, 420, "FX · SPEED RAMP"]]);
+          chips(2, 640, "#4f7bff", "#0a0908", [[300, 520, "HY · TEXT BEHIND SUBJECT"], [1000, 380, "HY · SPLIT SCREEN"], [1560, 460, "HY · SCREEN INSERT"], [2240, 400, "HY · LOWER THIRD"]]);
+          // waveform
+          for (let x = 10; x < W; x += 9) {
+            const h = 8 + Math.round(Math.abs(Math.sin(x * 0.013 + c) * Math.sin(x * 0.051)) * 52 + rnd() * 10);
+            html += '<div class="abs" style="left:' + (o + x) + "px;top:" + (750 - h / 2) + "px;width:5px;height:" + h + 'px;border-radius:2px;background:rgba(243,240,232,0.32)"></div>';
+          }
+        }
+        strip.innerHTML = html;
+
+        // pill morph geometry
+        const pill = document.getElementById("e-pill");
+        const meas = (cls, txt) => { const s = document.createElement("span"); s.className = cls; s.style.position = "absolute"; s.style.inset = "auto"; s.style.visibility = "hidden"; s.textContent = txt; pill.appendChild(s); const w = s.getBoundingClientRect().width; pill.removeChild(s); return w; };
+        const PW_A = Math.ceil(meas("pt-a", "Start creating →")) + 96, PW_B = Math.ceil(meas("pt-b", "eraaistudio.vercel.app")) + 96;
+
+        // ---------- per-frame render (pure function of time) ----------
+        const world = document.getElementById("world"), streaks = document.getElementById("streaks");
+        const hZoom = document.getElementById("h-zoom"), hLayer = document.getElementById("h-layer"), hTc = document.getElementById("h-tc");
+        const l5tc = document.getElementById("l5-tc"), efx = document.getElementById("e-fx"), l1glow = document.getElementById("l1-glow");
+        const NAMES = ["ERA", "01 / RAW", "02 / CAPTIONS", "03 / MOTION", "04 / COLOUR", "05 / FORMATS", "06 / TIMELINE"];
+        const tc = (fr) => { const f = fr % 30, s = Math.floor(fr / 30) % 60, m = Math.floor(fr / 1800) % 60, h = Math.floor(fr / 108000); return [h, m, s, f].map((v) => String(v).padStart(2, "0")).join(":"); };
+        const commas = (x) => { const s = String(Math.round(x)); let o = ""; for (let i = 0; i < s.length; i++) { o += s[i]; const r = s.length - 1 - i; if (r > 0 && r % 3 === 0) o += ","; } return o; };
+        const fmtM = (a) => "matrix(" + a.a.re.toFixed(6) + "," + a.a.im.toFixed(6) + "," + (-a.a.im).toFixed(6) + "," + a.a.re.toFixed(6) + "," + a.b.re.toFixed(3) + "," + a.b.im.toFixed(3) + ")";
+        function stripOffset(t) { const x = Math.max(0, t - 16.0); return 260 * x + 1100 * Math.pow(Math.max(0, t - 17.6), 2); }
+
+        function render(t) {
+          const u = U(t);
+          const du = (U(Math.min(DUR, t + 0.5 / FPS)) - U(Math.max(0, t - 0.5 / FPS))) * FPS;
+          const k = clamp(Math.round(u), -1, 5);
+          const T = new Array(7);
+          T[k + 1] = refTransform(k, u);
+          for (let L = k; L <= 4; L++) T[L + 2] = toChild(T[L + 1], L);
+          for (let j = k; j >= 0; j--) T[j] = toParent(T[j + 1], j); // T[i] holds layer i-1
+          for (let i = 0; i < 7; i++) {
+            const j = i - 1, s = Math.hypot(T[i].a.re, T[i].a.im);
+            let vis = s > 0.0035 && u < j + 1.01 && (t >= SETTLE[i] || t > 19);
+            if (j === -1) vis = u < -0.004;
+            let op = 1;
+            if (j === 0) op = smooth(-0.85, -0.42, u);
+            if (j === 2) op = smooth(1.2, 1.42, u);
+            if (op <= 0.001) vis = false;
+            EL[i].style.visibility = vis ? "visible" : "hidden";
+            if (!vis) continue;
+            EL[i].style.transform = fmtM(T[i]);
+            EL[i].style.opacity = op.toFixed(4);
+            if (CAP[i]) {
+              const capOp = 1 - smooth(j - 1 + 0.27, j - 1 + 0.5, u);
+              CAP[i].style.opacity = capOp.toFixed(4);
+              CONTENT[i].style.visibility = capOp > 0.999 ? "hidden" : "visible";
+            }
+          }
+          // depth parallax: elements zoom past faster than their layer, away from the layer's dive point
+          for (const e of DEPTH) {
+            const s = Math.hypot(T[e.j + 1].a.re, T[e.j + 1].a.im), m = Math.pow(Math.max(1, s), e.d), fx = XS[e.j + 1];
+            const tx = (fx.re + (e.cx - fx.re) * m) - e.cx, ty = (fx.im + (e.cy - fx.im) * m) - e.cy;
+            e.el.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px) scale(" + m.toFixed(4) + ")";
+          }
+          // rim light around the D counter as the dive into it begins
+          l1glow.style.opacity = (smooth(1.12, 1.3, u) * (1 - smooth(1.6, 1.8, u))).toFixed(3);
+          // speed: e-folds of zoom per second, streaks + blur centred on the dive's fixed point
+          const sj = clamp(Math.floor(u), -1, 5), ef = Math.abs(du) * LNR[sj + 1];
+          const fp = XS[sj + 1];
+          streaks.style.setProperty("--cx", (960 + 40 + fp.re).toFixed(1) + "px");
+          streaks.style.setProperty("--cy", (540 + 40 + fp.im).toFixed(1) + "px");
+          streaks.style.opacity = clamp((ef - 1.6) / 9, 0, 0.85).toFixed(3);
+          const blur = clamp((ef - 2.6) * 0.32, 0, 7);
+          world.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "none";
+          // light-built AI glow appears as L0 fades into it
+          efx.style.opacity = (t < FLIP ? smooth(-0.3, -0.75, u) : 0).toFixed(3);
+          // HUD
+          const z = Math.hypot(T[1].a.re, T[1].a.im);
+          hZoom.textContent = "ZOOM ×" + (z < 100 ? z.toFixed(1) : commas(z));
+          hLayer.textContent = NAMES[clamp(Math.round(u), -1, 5) + 1];
+          hTc.textContent = tc(Math.round(t * FPS));
+          // endless timeline
+          const off = stripOffset(t);
+          strip.style.transform = "translateX(" + (-((off % W) + W) % W).toFixed(1) + "px)";
+          l5tc.textContent = tc(Math.floor(off * 0.6) + 1200);
+        }
+
+        // ---------- timeline ----------
+        const tl = gsap.timeline({ paused: true });
+        const cam = { t: 0 };
+        tl.to(cam, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(cam.t) }, 0);
+        const words = (id) => document.querySelectorAll("#" + id + " .w");
+        const reveal = (id, at) => tl.fromTo(words(id), { opacity: 0, y: 46, rotation: 5 }, { opacity: 1, y: 0, rotation: 0, duration: 0.55, stagger: 0.075, ease: "power3.out" }, at);
+
+        // L0: particles gather into the dot, the dot pulses
+        PTS.forEach((o) => {
+          tl.fromTo(o.p, { x: o.dx, y: o.dy, opacity: 0, scale: o.s }, { x: 0, y: 0, opacity: 1, scale: 0.6, duration: 1.0, ease: "power2.in" }, 0.15 + o.dl * 0.35);
+          tl.to(o.p, { opacity: 0, duration: 0.12 }, 1.42);
+        });
+        tl.fromTo("#l0-dot", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(3)" }, 1.25);
+        [1.6, 2.1].forEach((at, i) => {
+          tl.to("#l0-dot", { scale: 1.45, duration: 0.12, ease: "power2.out" }, at);
+          tl.to("#l0-dot", { scale: 1, duration: 0.22, ease: "power2.in" }, at + 0.12);
+          tl.fromTo(i ? "#l0-r2" : "#l0-r1", { scale: 1, opacity: 0.95 }, { scale: 4.2, opacity: 0, duration: 0.7, ease: "power2.out" }, at);
+        });
+        reveal("ln0", 0.45);
+        // L1
+        reveal("ln1", 3.55);
+        // L2: card swings in 3D, stickers pop, punch zoom on the beat
+        tl.fromTo("#l2-card", { rotationY: -30, rotationX: 10, transformPerspective: 1400 }, { rotationY: -9, rotationX: 4, transformPerspective: 1400, duration: 2.2, ease: "power2.out" }, 6.3);
+        tl.to("#l2-card", { rotationY: -5, rotationX: 2, transformPerspective: 1400, duration: 2.0, ease: "sine.inOut" }, 8.5);
+        tl.fromTo("#l2-wheel", { scale: 0, rotation: -105 }, { scale: 1, rotation: -15, duration: 0.55, ease: "back.out(2.2)" }, 7.45);
+        tl.fromTo("#l2-burst", { scale: 0, rotation: -60 }, { scale: 1, rotation: -12, duration: 0.5, ease: "back.out(2.4)" }, 7.7);
+        tl.to("#l2-burst", { rotation: 8, duration: 2.2, ease: "sine.inOut" }, 8.2);
+        tl.fromTo("#l2-chip", { scale: 0.4, opacity: 0, y: 20 }, { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: "back.out(2)" }, 7.95);
+        tl.fromTo("#l2-punch", { scale: 1 }, { scale: 1.18, duration: 0.09, ease: "power3.out" }, 8.5);
+        tl.to("#l2-punch", { scale: 1.04, duration: 0.38, ease: "power2.inOut" }, 8.59);
+        tl.to("#l2-punch", { scale: 1.2, duration: 0.09, ease: "power3.out" }, 9.0);
+        tl.to("#l2-punch", { scale: 1.06, duration: 0.5, ease: "power2.inOut" }, 9.09);
+        reveal("ln2", 7.1);
+        // L3: the ring turns, a conic sweep regrades the frame, the world warms
+        tl.fromTo("#l3-ring", { rotation: 0 }, { rotation: RING_TURN, duration: 1.7, ease: "power2.inOut" }, 10.7);
+        tl.fromTo(SW, { rotation: 0 }, { rotation: -RING_TURN, duration: 1.7, ease: "power2.inOut" }, 10.7);
+        tl.fromTo("#l3-graded", { "--sweep": 0 }, { "--sweep": 360, duration: 1.6, ease: "power1.inOut" }, 10.8);
+        tl.fromTo("#l3-bg", { backgroundColor: "#101317" }, { backgroundColor: "#170d08", duration: 1.6, ease: "power1.inOut" }, 10.8);
+        tl.fromTo("#l3-glow", { opacity: 0 }, { opacity: 1, duration: 1.6, ease: "power1.inOut" }, 10.8);
+        reveal("ln3", 10.6);
+        // L4: playhead travels and parks
+        tl.fromTo("#l4-head", { x: 0 }, { x: 240, duration: 1.9, ease: "power2.inOut" }, 14.3);
+        tl.fromTo("#l4-fill", { scaleX: 0.03 }, { scaleX: 0.78, duration: 1.9, ease: "power2.inOut" }, 14.3);
+        reveal("ln4", 14.1);
+        // L5
+        reveal("ln5", 17.6);
+
+        // END: light-built mark, HARD FLIP to cream, tagline, pill -> url
+        const eraLen = 2600, aiLen = 900;
+        tl.fromTo(".e-era", { strokeDasharray: eraLen, strokeDashoffset: eraLen }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.inOut" }, 20.85);
+        tl.fromTo(".e-ai", { strokeDasharray: aiLen, strokeDashoffset: aiLen }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 20.95);
+        tl.set("#e-bg", { backgroundColor: "#f3f0e8" }, FLIP);
+        tl.set("#e-era", { attr: { fill: "#12110f", "stroke-width": 0 } }, FLIP);
+        tl.set("#e-ai", { attr: { fill: "#ff5a1f", "stroke-width": 0 } }, FLIP);
+        tl.set(["#hud", "#fx-vig", "#streaks"], { opacity: 0 }, FLIP);
+        tl.fromTo("#flash", { opacity: 0.9 }, { opacity: 0, duration: 0.32, ease: "power2.out", immediateRender: false }, FLIP);
+        tl.fromTo("#e-mark", { scale: 1.06, svgOrigin: "960 540" }, { scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, FLIP);
+        tl.to("#e-mark", { y: -150, duration: 0.9, ease: "power3.inOut" }, 22.55);
+        tl.set("#e-tag", { y: 560 }, 0);
+        tl.fromTo("#e-l1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 23.05);
+        tl.fromTo("#e-l2", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 23.45);
+        tl.set("#e-pill", { x: 960 - PW_A / 2, y: 830, width: PW_A }, 0);
+        tl.fromTo("#e-pill", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2.2)" }, 24.6);
+        tl.to("#e-pill", { width: PW_B, x: 960 - PW_B / 2, backgroundColor: "#12110f", boxShadow: "0 14px 34px rgba(18,17,15,0.25)", duration: 0.7, ease: "power3.inOut" }, 26.5);
+        tl.to("#e-pill .pt-a", { opacity: 0, duration: 0.25 }, 26.5);
+        tl.to("#e-pill .pt-b", { opacity: 1, duration: 0.35 }, 26.85);
+        tl.fromTo("#e-kick", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 27.3);
+        tl.to("#e-mark", { scale: 1.03, svgOrigin: "960 540", duration: 6.5, ease: "sine.inOut" }, 23.45);
+
+        // film grain: stepped jitter, 12 positions per second
+        const g = document.getElementById("fx-grain");
+        for (let i = 0; i < DUR * 12; i++) tl.set(g, { x: Math.round((rnd() - 0.5) * 120), y: Math.round((rnd() - 0.5) * 120) }, i / 12);
+
+        render(0);
+        window.__timelines["main"] = tl;
+        if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+      });
+    </script>
+  </body>
+</html>

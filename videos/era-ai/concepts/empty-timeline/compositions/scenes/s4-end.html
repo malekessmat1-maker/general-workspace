@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s4 { position: absolute; inset: 0; overflow: hidden; color: #12110F; font-family: "Inter", sans-serif; }
+    #s4-bg { position: absolute; inset: 0; background: #F3F0E8; }
+    #s4-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(18,17,15,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(18,17,15,0.05) 1px, transparent 1px); background-size: 80px 80px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 85%); mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 85%); }
+    #s4-warm { position: absolute; left: 1100px; top: -300px; width: 1200px; height: 1000px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.14), rgba(255,90,31,0) 60%); }
+    #s4-mark { position: absolute; left: 0; top: 0; width: 214px; height: 200px; }
+    .s4-bar { position: absolute; left: 10px; height: 34px; border-radius: 17px; background: #12110F; }
+    #s4-stk { position: absolute; left: 176px; top: 26px; width: 12px; height: 168px; border-radius: 6px; background: #FF5A1F; }
+    #s4-flag { position: absolute; left: 160px; top: 6px; width: 44px; height: 26px; background: #FF5A1F; clip-path: polygon(0 0, 100% 0, 59% 100%, 41% 100%); }
+    #s4-word { position: absolute; left: 880px; top: 236px; height: 300px; white-space: nowrap; }
+    .s4-ch { display: inline-block; font: 800 270px/300px "Bricolage Grotesque", sans-serif; letter-spacing: -0.05em; color: #12110F; }
+    #s4-ai { display: inline-block; vertical-align: top; margin-top: 46px; margin-left: 14px; font: 800 78px/80px "Bricolage Grotesque", sans-serif; color: #FF5A1F; letter-spacing: -0.02em; }
+    #s4-tag { position: absolute; left: 0; width: 1920px; top: 600px; text-align: center; white-space: nowrap; }
+    #s4-tag .a { display: inline-block; font: 600 76px/100px "Bricolage Grotesque", sans-serif; letter-spacing: -0.03em; color: #12110F; }
+    #s4-tag .b { display: inline-block; font: italic 400 92px/100px "Instrument Serif", serif; color: #C8430E; margin-left: 22px; }
+    #s4-pill { position: absolute; left: 960px; top: 770px; width: 480px; height: 96px; border-radius: 48px; background: #12110F; overflow: hidden; box-shadow: 0 18px 40px rgba(18,17,15,0.25); }
+    #s4-pa { position: absolute; left: 44px; top: 0; height: 96px; font: 600 38px/96px "Inter", sans-serif; color: #F3F0E8; white-space: nowrap; letter-spacing: -0.01em; }
+    #s4-arr { position: absolute; right: 14px; top: 14px; width: 68px; height: 68px; border-radius: 34px; background: #FF5A1F; color: #fff; font: 600 38px/66px "Inter", sans-serif; text-align: center; }
+    #s4-pb { position: absolute; left: 0; width: 100%; top: 0; height: 96px; text-align: center; font: 600 40px/96px "JetBrains Mono", monospace; color: #F3F0E8; white-space: nowrap; letter-spacing: -0.01em; opacity: 0; }
+    #s4-pb b { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #FF5A1F; margin-right: 18px; vertical-align: 4px; }
+    #s4-sweep { position: absolute; left: 0; top: 92px; width: 100%; height: 4px; background: #FF5A1F; transform-origin: 0 50%; }
+    #s4-foot { position: absolute; left: 0; width: 1920px; bottom: 54px; text-align: center; font: 600 18px/24px "JetBrains Mono", monospace; letter-spacing: 0.22em; color: #5E5A52; }
+  </style>
+  <div id="s4" data-composition-id="s4-end" data-width="1920" data-height="1080">
+    <div id="s4-bgc" class="clip" data-start="0" data-duration="5" data-track-index="0" style="position:absolute;inset:0;"><div id="s4-bg"><div id="s4-grid"></div><div id="s4-warm"></div></div></div>
+    <div id="s4-mark">
+      <div class="s4-bar" style="top:30px;width:150px"></div>
+      <div class="s4-bar" style="top:83px;width:110px"></div>
+      <div class="s4-bar" style="top:136px;width:150px"></div>
+      <div id="s4-stk"></div><div id="s4-flag"></div>
+    </div>
+    <div id="s4-word"><span class="s4-ch">e</span><span class="s4-ch">r</span><span class="s4-ch">a</span><span id="s4-ai">AI</span></div>
+    <div id="s4-tag"><span class="a">Your idea in.</span><span class="b">A finished video out.</span></div>
+    <div id="s4-pill"><span id="s4-pa">Start creating</span><span id="s4-arr">→</span><span id="s4-pb"><b></b>eraaistudio.vercel.app</span><div id="s4-sweep"></div></div>
+    <div id="s4-foot">ERA AI · POWERED BY VIVI 2.0</div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // the mark arrives exactly where the light-built mark ended (scale 2.6), punches, then slides into the lockup
+      tl.fromTo("#s4-mark", { x: 682, y: 280, scale: 2.75, transformOrigin: "0 0" }, { x: 682, y: 280, scale: 2.6, duration: 0.3, ease: "back.out(3)" }, 0);
+      tl.to("#s4-mark", { x: 556, y: 256, scale: 1.3, duration: 0.6, ease: "expo.inOut" }, 0.42);
+      tl.fromTo("#s4-word .s4-ch", { y: 120, opacity: 0, rotation: 6 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.7)", stagger: 0.08 }, 0.7);
+      tl.fromTo("#s4-ai", { scale: 0, opacity: 0, transformOrigin: "0% 100%" }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(3)" }, 1.0);
+      tl.fromTo("#s4-tag .a", { y: 40, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 1.25);
+      tl.fromTo("#s4-tag .b", { y: 40, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 1.5);
+      tl.set("#s4-pill", { xPercent: -50 }, 0);
+      tl.fromTo("#s4-pill", { scale: 0.4, opacity: 0, y: 30, xPercent: -50 }, { scale: 1, xPercent: -50, opacity: 1, y: 0, duration: 0.5, ease: "back.out(2.2)" }, 2.0);
+      tl.fromTo("#s4-arr", { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "back.out(2)" }, 2.25);
+      tl.fromTo("#s4-sweep", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, 2.9);
+      // morph: "Start creating ->" becomes the URL pill
+      tl.to("#s4-pill", { width: 640, duration: 0.5, ease: "expo.inOut" }, 3.2);
+      tl.to(["#s4-pa", "#s4-arr"], { opacity: 0, y: -30, duration: 0.22, ease: "power2.in" }, 3.2);
+      tl.fromTo("#s4-pb", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" }, 3.42);
+      tl.to("#s4-sweep", { opacity: 0, duration: 0.3 }, 3.4);
+      tl.fromTo("#s4-foot", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.4);
+      tl.to("#s4-warm", { x: -120, y: 60, duration: 5, ease: "none" }, 0);
+      window.__timelines["s4-end"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>
