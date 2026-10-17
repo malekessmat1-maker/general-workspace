@@ -12,9 +12,9 @@ ENC=(-an -c:v libx264 -preset slow -crf 20 -g 30 -keyint_min 30 -pix_fmt yuv420p
 ffmpeg -v error -y -i "$SRC/f00-raw-slow.mp4" -filter_complex \
   "[0:v]fps=30,split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1[v];[v]trim=0:4.8,setpts=PTS-STARTPTS" "${ENC[@]}" "$OUT/raw.mp4"
 
-# L1: caption clip, source 0 -> 3.95 s (FINDING CLIENTS / THE HARDEST / PART OF SALES / FINDING CLIENTS), then hold the last
+# L1: caption clip, source 0 -> 3.8 s (FINDING CLIENTS / THE HARDEST / PART OF SALES / FINDING CLIENTS), then hold the last
 # FINDING CLIENTS frame so the D we dive into never changes under the camera -> 5.0 s
-ffmpeg -v error -y -i "$SRC/f04-askedit.mp4" -vf "fps=30,trim=0:3.95,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1.05" \
+ffmpeg -v error -y -i "$SRC/f04-askedit.mp4" -vf "fps=30,trim=0:3.8,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1.25" \
   "${ENC[@]}" "$OUT/captions.mp4"
 
 # L2: neon caption look on the motion card, 0.77x -> 4.42 s

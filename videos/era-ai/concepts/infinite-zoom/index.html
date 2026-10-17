@@ -14,7 +14,7 @@
       html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--void); }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--void); font-family: "Inter", sans-serif; }
       #world { position: absolute; inset: 0; overflow: hidden; }
-      .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; visibility: hidden; }
+      .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; display: none; }
       .content { position: absolute; inset: 0; }
       .bg { position: absolute; left: -1800px; top: -1800px; right: -1800px; bottom: -1800px; }
       .abs { position: absolute; }
@@ -27,7 +27,7 @@
         text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
       .line .w { display: inline-block; margin-right: 0.22em; }
       .line .acc { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--orange); font-size: 1.12em;
-        text-shadow: 0 0 28px rgba(255, 90, 31, 0.55); }
+        text-shadow: 0 0 22px rgba(0, 0, 0, 0.85), 0 0 34px rgba(255, 90, 31, 0.35); }
       .mono { font-family: "JetBrains Mono", monospace; font-size: 20px; letter-spacing: 0.08em; color: rgba(243, 240, 232, 0.62); text-transform: uppercase; white-space: nowrap; }
       /* L0 */
       #l0-grid { position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.4px); background-size: 48px 48px;
@@ -126,6 +126,7 @@
         <!-- END CARD (layer -1): the whole film lives inside its orange "AI" -->
         <div data-layout-allow-overflow data-layout-allow-overlap class="layer" id="Lend">
           <div data-layout-allow-overflow class="bg" id="e-bg"></div>
+          <div class="abs" id="e-glow" style="left: 560px; top: 140px; width: 800px; height: 800px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255, 90, 31, 0.16) 0%, rgba(255, 90, 31, 0.05) 45%, rgba(255, 90, 31, 0) 70%)"></div>
           <svg id="e-svg" data-layout-allow-overlap viewBox="0 0 1920 1080">
             <defs>
               <filter id="e-glowf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" /></filter>
@@ -488,14 +489,14 @@
             if (j === 0) op = smooth(-0.97, -0.72, u);
             if (j === 2) op = smooth(1.2, 1.42, u);
             if (op <= 0.001) vis = false;
-            EL[i].style.visibility = vis ? "visible" : "hidden";
+            EL[i].style.display = vis ? "block" : "none"; // display, not visibility: active video clips force visibility:visible
             if (!vis) continue;
             EL[i].style.transform = fmtM(T[i]);
             EL[i].style.opacity = op.toFixed(4);
             if (CAP[i]) {
               const capOp = 1 - smooth(j - 1 + 0.27, j - 1 + 0.5, u);
               CAP[i].style.opacity = capOp.toFixed(4);
-              CONTENT[i].style.visibility = capOp > 0.999 ? "hidden" : "inherit";
+              CONTENT[i].style.opacity = capOp > 0.999 ? "0" : "1";
             }
           }
           // depth parallax: elements zoom past faster than their layer, away from the layer's dive point
@@ -596,7 +597,9 @@
         tl.to("#e-pill .pt-a", { opacity: 0, duration: 0.25 }, 26.5);
         tl.to("#e-pill .pt-b", { opacity: 1, duration: 0.35 }, 26.85);
         tl.fromTo("#e-kick", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 27.3);
-        tl.to("#e-mark", { scale: 1.03, svgOrigin: "960 540", duration: 6.5, ease: "sine.inOut" }, 23.45);
+        tl.to("#e-mark", { scale: 1.07, svgOrigin: "960 540", duration: 6.55, ease: "none" }, 23.45);
+        tl.fromTo("#e-glow", { opacity: 0, x: -260, y: -40 }, { opacity: 1, x: 260, y: 40, duration: 7.9, ease: "none" }, 22.1);
+        tl.fromTo("#e-tag", { scale: 1 }, { scale: 1.035, duration: 6.4, ease: "none" }, 23.6);
 
         // film grain: stepped jitter, 12 positions per second
         const g = document.getElementById("fx-grain");
