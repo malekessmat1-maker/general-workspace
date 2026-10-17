@@ -1,0 +1,5 @@
+# Dependencies and render scratch (check sheets, frame dumps); final MP4s live in each project folder.
+node_modules/
+era-ai/clawd/out/
+era-ai/lemo-opuscar/out/
+era-ai/onetake/frames/
