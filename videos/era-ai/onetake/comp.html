@@ -121,7 +121,8 @@ const tcOf = e => { const fr = Math.max(0, Math.floor(e * 30)); const s = Math.f
 // ─────────────────────────────── end card ───────────────────────────────
 const LS = 176, LSC = LS / 32;                                           // logo box size, svg units → px
 const BARS = [[3, 6, 23, 5], [3, 13.5, 15, 5], [3, 21, 23, 5]];
-let LOCK = null;                                                         // measured in __ready
+let LOCK = null;
+const lockDY = t => 150 * (1 - ease.expoInOut(seg(t, T.line - 0.3, T.line + 0.5)));   // the lockup lands centred, then rises to make room for the line                                                         // measured in __ready
 const HEAD = [['Your', 0], ['idea', 0], ['in.', 0], ['A', 1], ['finished', 1], ['video', 1], ['out.', 1]];
 const HEAD_PX = 112;
 
@@ -411,7 +412,7 @@ function drawThree(t, R) {
     let r;
     if (i === 1) r = R; else { const k = ease.expoOut(seg(t, T.sib + (i === 2 ? 0.05 : 0), T.sib + 0.55)); if (k <= 0) return; r = { ...cd, x: lerp(CARDS[1].x, cd.x, k), op: clamp(k * 3) }; }
     let fk = 0;
-    if (fold) { const B = BARS[i], tgt = { x: LOCK.lx + B[0] * LSC, y: LOCK.ly + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC, r: 1.25 * LSC };
+    if (fold) { const B = BARS[i], tgt = { x: LOCK.lx + B[0] * LSC, y: (LOCK.ly + lockDY(t)) + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC, r: 1.25 * LSC };
       const m = OM.morphRect(t, T.fold0 + i * 0.05, T.fold1 - 0.1 + i * 0.05, { ...cd }, tgt, { curve: ease.expoInOut }); fk = m.k; r = m;
       if (t >= T.fold1 + 0.1) { const im4 = OM.impact(t, T.fold1, { sqx: 0.06, sqy: 0.1 }); } }
     g.save(); g.globalAlpha = r.op ?? 1;
@@ -445,7 +446,7 @@ const sweepHit = i => { const x = CARDS[i].x + 20; const u = (x - 310) / 1300; /
 function playheadRect(t) {
   const A = { x: sweepX(t) - 2, y: 196, w: 4, h: 726, r: 2 };
   if (t < T.fold0) return A;
-  const B = { x: LOCK.lx + 22.25 * LSC, y: LOCK.ly + 4 * LSC, w: 1.5 * LSC, h: 26.5 * LSC, r: 0.75 * LSC };
+  const B = { x: LOCK.lx + 22.25 * LSC, y: (LOCK.ly + lockDY(t)) + 4 * LSC, w: 1.5 * LSC, h: 26.5 * LSC, r: 0.75 * LSC };
   return OM.morphRect(t, T.fold0 + 0.08, T.fold1, A, B, { curve: ease.expoInOut });
 }
 function drawPlayhead(t) {
@@ -462,8 +463,8 @@ function drawEnd(t) {
   if (t < T.mark - 0.05) return;
   // wordmark letters drop beside the logo
   const L = LOCK; [...'era'].forEach((ch, i) => { const d = OM.letterDrop(t, T.mark, i, { dist: 40 }); if (d.op <= 0) return;
-    g.save(); g.globalAlpha = d.op; g.translate(L.ex + L.ew[i], L.ey + d.y); g.scale(d.sx, d.sy); text(ch, 0, 0, font(F.e, L.efs, 700), C.cream, 'left', 'alphabetic', 0); g.restore(); });
-  const ai = OM.popIn(t, T.mark + 0.3, { zeta: 0.45, omega: 24 }); if (ai.op > 0) { g.save(); g.globalAlpha = clamp(ai.op); g.translate(L.ax, L.ay + ai.dy * 0.4); g.scale(ai.s, ai.s); text('AI', 0, 0, font(F.m, L.efs * 0.28, 500), C.orange, 'left', 'alphabetic', L.efs * 0.03); g.restore(); }
+    g.save(); g.globalAlpha = d.op; g.translate(L.ex + L.ew[i], (L.ey + lockDY(t)) + d.y); g.scale(d.sx, d.sy); text(ch, 0, 0, font(F.e, L.efs, 700), C.cream, 'left', 'alphabetic', 0); g.restore(); });
+  const ai = OM.popIn(t, T.mark + 0.3, { zeta: 0.45, omega: 24 }); if (ai.op > 0) { g.save(); g.globalAlpha = clamp(ai.op); g.translate(L.ax, (L.ay + lockDY(t)) + ai.dy * 0.4); g.scale(ai.s, ai.s); text('AI', 0, 0, font(F.m, L.efs * 0.28, 500), C.orange, 'left', 'alphabetic', L.efs * 0.03); g.restore(); }
   // headline
   HEAD.forEach(([w, l], i) => { const k = OM.wordRise(t, T.line + i * 0.09 + l * 0.12, { dist: 34, zeta: 0.62 }); if (k.op <= 0) return;
     g.save(); g.globalAlpha = k.op; g.translate(L.hx[i], L.hy[l] + k.y); const gr = g.createLinearGradient(0, -HEAD_PX * 0.8, 0, 0); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, '#BDB8AE');
@@ -521,7 +522,7 @@ function boxes(t) {
     if (t < T.fold0) out.preview = OM.projectBox(V, { x: pv.x, y: pv.y, w: pv.w, h: pv.h, op: 1 });
     if (t < T.look0 + 0.5) out.plan = OM.projectBox(V, { x: PL.x + ease.expoInOut(seg(t, T.look0 - 0.05, T.look0 + 0.45)) * 1300, y: PL.y, w: PL.w, h: PL.h, op: 1 });
     if (t >= T.sib) [0, 2].forEach(i => { const cd = CARDS[i], k = ease.expoOut(seg(t, T.sib, T.sib + 0.55)); if (t < T.fold0) out['card' + i] = OM.projectBox(V, { ...cd, x: lerp(CARDS[1].x, cd.x, k), op: 1 }); });
-    if (t >= T.fold0) { const parts = [0, 1, 2].map(i => { const B = BARS[i]; return OM.morphRect(t, T.fold0 + i * 0.05, T.fold1 - 0.1 + i * 0.05, CARDS[i], { x: LOCK.lx + B[0] * LSC, y: LOCK.ly + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC }, { curve: ease.expoInOut }); });
+    if (t >= T.fold0) { const parts = [0, 1, 2].map(i => { const B = BARS[i]; return OM.morphRect(t, T.fold0 + i * 0.05, T.fold1 - 0.1 + i * 0.05, CARDS[i], { x: LOCK.lx + B[0] * LSC, y: (LOCK.ly + lockDY(t)) + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC }, { curve: ease.expoInOut }); });
       const x0 = Math.min(...parts.map(p => p.x)), y0 = Math.min(...parts.map(p => p.y)), x1 = Math.max(...parts.map(p => p.x + p.w)), y1 = Math.max(...parts.map(p => p.y + p.h));
       out.logo = OM.projectBox(V, { x: x0, y: y0, w: x1 - x0, h: y1 - y0, op: 1 }); }
     if (t >= T.sweep0) { const R = playheadRect(t); out.playhead = OM.projectBox(V, { ...R, op: 1 }); }
