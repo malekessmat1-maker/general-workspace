@@ -249,7 +249,7 @@
       const X0 = 560;
       function xP(t) {
         if (t < 6.4) return 7400;
-        if (t < 7.0) { const u = (t - 6.4) / 0.6; return 7400 + (X0 - 7400) * (u * u); }
+        if (t < 7.0) { const u = (t - 6.4) / 0.6; return 7400 + (X0 - 7400) * Math.pow(u, 1.4); }
         return fill(t);
       }
 
