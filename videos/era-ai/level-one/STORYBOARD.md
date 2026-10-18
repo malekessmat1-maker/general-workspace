@@ -1,0 +1,43 @@
+# LEVEL ONE — storyboard / shot list
+
+All 3D is one Three.js canvas (`film/`), switched by time. "Hands" = rigged WebXR generic-hand models
+re-skinned as toon game hands. HUD / cards / spark text = HTML + GSAP overlay in `index.html`.
+Times in seconds. Canvas 1920x1080 @ 30 fps. Total 62.0 s.
+
+| # | Time | Shot (POV) | 3D scene | Hands | Overlay / post | Sound |
+|---|------|-----------|----------|-------|----------------|-------|
+| 1 | 0.0–1.0 | Black | — | — | — | fridge hum, clock tick, keystrokes start |
+| 2 | 1.0–3.0 | Looking down at keyboard, CTRL+Z x3 | DESK | both typing (per-finger key presses, keycaps go down + glow) | fade up, faint HUD: STAMINA (red blink), 02:47 AM, QUEST | heavy keystrokes |
+| 3 | 3.0–5.0 | Tilt up to monitor: nightmare NLE timeline, MEDIA OFFLINE, "Rendering… 3% · 6 hours" | DESK (monitor canvas texture) | hands stay on keys (world-anchored) | HUD | room tone |
+| 4 | 5.0–6.0 | Glance left: cold coffee, 3 cans, sticky note "DUE 9AM!!!" | DESK | — | focus pull to note | |
+| 5 | 6.0–7.0 | Back to screen; right hand drags mouse, clip snaps wrong, timeline shifts | DESK | right hand on mouse | | tired exhale |
+| 6 | 7.0–8.0 | Playhead turns orange, drifts off the timeline; mouse jiggle does nothing | DESK | mouse jiggle | | low swell |
+| 7 | 8.0–9.6 | Screen bulges toward camera (vertex displacement), orange line bends out | DESK | 9.0 both hands shoot up, brace, knuckle strips flare | CA + lens distortion ramp | air sucked out |
+| 8 | 9.6–11.0 | PULLED IN: push into pixels → RGB subpixel tunnel, clip streaks, speed streaks | TUNNEL | — | radial motion blur, VHS tearing, white rush | pixel crunch, whoosh → SILENCE |
+| 9 | 11.0–11.6 | Black, blink | — | — | eyelid mask | silence |
+| 10 | 11.6–13.0 | Eyes open on the timeline world: track-roads to horizon, monoliths (real ERA clips), waveform dunes, timecode moon | WORLD | — | eyelid open, focus pull | ambient pad |
+| 11 | 13.0–14.0 | Hands rise, palms up, turn over | WORLD | palms-up → turn | | |
+| 12 | 14.0–15.0 | Whip left / right / up to the moon; "…what?" hand | WORLD | right hand "…what?" | whip motion blur | whooshes |
+| 13 | 15.0–16.0 | HUD boots: ERA // LEVEL 1: THE EDIT, OBJECTIVE, RENDER 0% | WORLD | | HUD boot | power-on chime |
+| 14 | 16.0–18.5 | Spark rises from the track, writes "Long night?" — half-wave — "Tell me what you want." → glass prompt bar + holo keyboard | WORLD | half-wave | light-written text | spark pings |
+| 15 | 18.5–22.0 | ABILITY 1 Prompt → Full Motion: types "30-second launch for my coffee brand." ENTER; monoliths flip to kinetic type FRESH./BOLD./YOURS., bar chart erupts, logo blooms in the sky | WORLD | typing on holo keys | ABILITY UNLOCKED card | 120 BPM score starts, sting |
+| 16 | 22.0–26.0 | ABILITY 2 AI Director: raw clips rain like loot; hand sweeps; clips slam onto the tracks; pop-ups fly past; +1,000 XP | WORLD | sweep | card, XP counter | loot chimes, slams |
+| 17 | 26.0–29.0 | ABILITY 3 Captions: words fly as projectiles onto a talking-head monolith (real f03 caption looks); two-finger swipe → weapon wheel | WORLD | two-finger swipe | card, weapon wheel | zips |
+| 18 | 29.0–33.0 | ABILITY 4 16 Editing Looks: run through portals VHS / FILM BURN / GLITCH / SPEED RAMP / WHIP PAN; each re-skins the world | WORLD | (arms out of frame, head-bob run) | post: VHS, burn, glitch, ramp | portal whooshes |
+| 19 | 33.0–35.0 | ABILITY 5 Brand colours: orbs Ember/Signal/Night Drive/Pastel Pop; grab Ember → recolour shockwave | WORLD | reach + grab | card | shockwave |
+| 20 | 35.0–38.0 | ABILITY 6 Every format: pinch → world folds 16:9 → 9:16 phone canyon (real 9:16 ERA clip walls) → 1:1 → back | WORLD | pinch | aspect mask in post, card | folds |
+| 21 | 38.0–41.0 | ABILITY 7 Just ask: head tilt, types "make the intro punchier." → world re-cuts, zoom snap, "Done." (real f04 re-style clip) | WORLD | typing | card | bass hit |
+| 22 | 41.0–43.0 | BOSS rises: colossal cracked RENDER BAR "6 HOURS REMAINING"; ground shakes | WORLD | brace | shake | boss drop, rumble |
+| 23 | 43.0–44.0 | Types "export." | WORLD | typing | | keys |
+| 24 | 44.0–45.6 | Spark beam → bar fills 0→100% | WORLD | | RENDER bar HUD fills | beam charge |
+| 25 | 45.6–47.0 | Bar shatters into instanced voxels / pixel confetti; QUEST COMPLETE stats, Rank: S | WORLD | | stats card | shatter, fanfare |
+| 26 | 47.0–49.0 | Spark at eye level: "Your idea in." / "A finished video out." | WORLD | | spark text | warm chord |
+| 27 | 49.0–50.2 | Warm rectangle (live render of the bedroom) opens; hand reaches, touches | WORLD + DESK render target | reach/touch | | |
+| 28 | 50.2–51.0 | Pulled backwards through the pixels | TUNNEL (reverse) | | VHS tear | reverse whoosh, thud |
+| 29 | 51.0–53.0 | Desk 03:01 — monitor plays the finished ERA video | DESK | hands on keys | HUD clock 03:01 AM | room tone, warm chord |
+| 30 | 53.0–54.2 | Glance at note; hand peels and crumples it | DESK | crumple | | paper crumple |
+| 31 | 54.2–55.0 | Hands lace behind head (fingers at top edge), tilt up | DESK | behind head | | satisfied exhale |
+| 32 | 55.0–59.0 | END CARD: spark builds "era" + AI; "Your idea in. A finished video out."; "Start creating →" morphs to eraaistudio.vercel.app | — | — | HTML end card | logo shimmer |
+| 33 | 59.0–62.0 | Stinger: dark monitor, "ready for level 2?" types itself, playhead flickers orange, CUT | DESK | — | | typing, cut |
+
+Intentional blacks: 0.0–1.0 (open), 11.0–11.6 (blink), 2-frame blinks, 55.0–55.3 (hard cut to end card), 61.8–62.0 (final cut).
