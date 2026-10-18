@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #s1-bg { position: absolute; inset: 0; background: #0B0A09; overflow: hidden; }
+    .s1-blob { position: absolute; border-radius: 50%; filter: blur(90px); }
+    #s1-blob-a { width: 900px; height: 700px; left: -200px; top: 420px; background: radial-gradient(circle, rgba(255,90,31,0.55), rgba(184,52,10,0.0) 70%); }
+    #s1-blob-b { width: 800px; height: 800px; left: 1250px; top: -260px; background: radial-gradient(circle, rgba(255,90,31,0.42), rgba(184,52,10,0.0) 70%); }
+    .s1-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 45%, rgba(0,0,0,0.85) 100%); }
+    #s1-stage { position: absolute; inset: 0; }
+    .s1-line { position: absolute; display: flex; white-space: pre; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 150px; letter-spacing: -0.045em; line-height: 1; }
+    #s1-l1 { left: 230px; top: 330px; }
+    #s1-l2 { right: 230px; top: 530px; justify-content: flex-end; }
+    .s1-w { display: block; }
+    .s1-or { color: #FF5A1F; text-shadow: 0 0 40px rgba(255,90,31,0.45); }
+    .s1-chip { position: absolute; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 32px 0 22px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(40,36,32,0.95), rgba(22,20,18,0.95)); border: 1.5px solid rgba(255,90,31,0.55);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 18px 50px rgba(0,0,0,0.6), 0 0 34px rgba(255,90,31,0.28), inset 0 1px 0 rgba(255,255,255,0.14);
+      font-family: "Inter", sans-serif; font-weight: 600; font-size: 30px; color: #F3F0E8; white-space: nowrap; }
+    .s1-chip i { display: block; width: 34px; height: 34px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 16px rgba(255,90,31,0.8); position: relative; }
+    .s1-chip i::after { content: ""; position: absolute; left: 10px; top: 15px; width: 14px; height: 4px; border-radius: 2px; background: #12110F; }
+    #s1-c1 { left: 1230px; top: 200px; }
+    #s1-c2 { left: 250px; top: 760px; }
+    #s1-c3 { left: 1150px; top: 790px; }
+    #s1-tc { position: absolute; left: 80px; top: 64px; font-family: "JetBrains Mono", monospace; font-size: 22px; letter-spacing: 0.14em; color: rgba(243,240,232,0.55); }
+    #s1-tc b { color: #FF5A1F; font-weight: 500; }
+  </style>
+
+  <div id="root" data-composition-id="s1-hook" data-width="1920" data-height="1080">
+    <div id="s1-bg" class="clip" data-start="0" data-duration="5" data-track-index="0">
+      <div class="s1-blob" id="s1-blob-a"></div>
+      <div class="s1-blob" id="s1-blob-b"></div>
+      <div class="s1-vig"></div>
+    </div>
+    <div id="s1-stage" class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <div id="s1-tc"><b>●</b> REC 00:00:00:00</div>
+      <div class="s1-line" id="s1-l1"><span class="s1-w" id="s1-l1a">EVERY</span><span class="s1-w s1-or" id="s1-l1b">ONE</span></div>
+      <div class="s1-line" id="s1-l2"><span class="s1-w" id="s1-l2a">has an </span><span class="s1-w s1-or" id="s1-l2b">idea.</span></div>
+      <div class="s1-chip" id="s1-c1"><i></i>12 hrs of editing</div>
+      <div class="s1-chip" id="s1-c2"><i></i>no motion skills</div>
+      <div class="s1-chip" id="s1-c3"><i></i>captions by hand</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const $ = (s) => document.querySelector(s);
+      const GLYPHS = "ABCDEFGHJKLMNOPQRSTUVWXYZ#%&*+=<>/0123456789";
+      function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0); }
+      function scramble(from, to, p, seed) {
+        if (p <= 0) return from; if (p >= 1) return to;
+        const n = Math.round(from.length + (to.length - from.length) * p);
+        const step = Math.floor(p * 24);
+        let out = "";
+        for (let i = 0; i < n; i++) {
+          const settle = (i / Math.max(1, n)) < (p * 1.6 - 0.6);
+          if (settle) out += to[i] || " ";
+          else { const ch = (to[i] || from[i] || "x"); out += ch === " " ? " " : GLYPHS[hash(i + seed, step) % GLYPHS.length]; }
+        }
+        return out;
+      }
+      const W = [
+        { el: $("#s1-l1a"), a: "EVERY", b: "almost " , seed: 11 },
+        { el: $("#s1-l1b"), a: "ONE", b: "no one", seed: 23 },
+        { el: $("#s1-l2a"), a: "has an ", b: "ships", seed: 37 },
+        { el: $("#s1-l2b"), a: "idea.", b: " the video.", seed: 51 },
+      ];
+      const SW0 = 2.5, SW1 = 2.95; // scramble window (glitch lands on beat 2.5)
+      const tc = $("#s1-tc");
+      const state = { t: 0 };
+      function render() {
+        const t = state.t;
+        const p = Math.min(1, Math.max(0, (t - SW0) / (SW1 - SW0)));
+        W.forEach((w) => { w.el.textContent = scramble(w.a, w.b, p, w.seed); });
+        // accent swaps with the phrase: line 2 accent moves from "idea." to "ships"
+        const swapped = p >= 0.55;
+        W[2].el.classList.toggle("s1-or", swapped);
+        W[3].el.classList.toggle("s1-or", !swapped);
+        const fr = Math.floor(t * 30);
+        tc.innerHTML = "<b>●</b> REC 00:00:0" + Math.floor(t) + ":" + String(fr % 30).padStart(2, "0");
+      }
+      tl.to(state, { t: 5, duration: 5, ease: "none", onUpdate: render }, 0);
+      render();
+
+      // background drift
+      tl.fromTo("#s1-blob-a", { x: -80, y: 40, scale: 0.9 }, { x: 260, y: -120, scale: 1.15, duration: 5, ease: "sine.inOut" }, 0);
+      tl.fromTo("#s1-blob-b", { x: 60, y: 0, scale: 1 }, { x: -320, y: 160, scale: 1.2, duration: 5, ease: "sine.inOut" }, 0);
+      // phrase A: word-by-word on the beat
+      tl.fromTo("#s1-l1a", { opacity: 0, y: 70, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "back.out(1.8)" }, 0.02);
+      tl.fromTo("#s1-l1b", { opacity: 0, y: 70, scale: 0.6, filter: "blur(14px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.2)" }, 0.5);
+      tl.fromTo("#s1-l2a", { opacity: 0, x: 80, filter: "blur(14px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.45, ease: "back.out(1.8)" }, 1.0);
+      tl.fromTo("#s1-l2b", { opacity: 0, y: 70, scale: 0.6, filter: "blur(14px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.2)" }, 1.5);
+      // slow push on the stack
+      tl.fromTo(["#s1-l1", "#s1-l2"], { scale: 1 }, { scale: 1.05, duration: 4.4, ease: "sine.inOut" }, 0);
+      // glitch kick on the swap
+      tl.fromTo("#s1-l1", { x: 0 }, { x: 18, duration: 0.05, yoyo: true, repeat: 5, ease: "none" }, 2.5);
+      tl.fromTo("#s1-l2", { x: 0 }, { x: -22, duration: 0.05, yoyo: true, repeat: 5, ease: "none" }, 2.5);
+      // pain chips pop on beats
+      [["#s1-c1", 3.0, -4], ["#s1-c2", 3.5, 3], ["#s1-c3", 4.0, -2]].forEach(([s, at, r]) => {
+        tl.fromTo(s, { opacity: 0, scale: 0.3, rotation: r * 3, y: 30 }, { opacity: 1, scale: 1, rotation: r, y: 0, duration: 0.55, ease: "back.out(2.6)" }, at);
+        const fd = 4.5 - (at + 0.55);
+        if (fd > 0.2) tl.to(s, { y: -14, duration: fd, ease: "sine.inOut" }, at + 0.55);
+      });
+      // collapse into a point (hand-off to the particle spark)
+      tl.to(["#s1-l1", "#s1-l2"], { scale: 0.55, opacity: 0, filter: "blur(18px)", duration: 0.42, ease: "power3.in" }, 4.55);
+      tl.to(["#s1-c1", "#s1-c2", "#s1-c3"], { x: (i) => [-370, 560, -330][i], y: (i) => [300, -260, -300][i], scale: 0.1, opacity: 0, duration: 0.42, ease: "power3.in" }, 4.55);
+      tl.to("#s1-tc", { opacity: 0, duration: 0.3 }, 4.6);
+      tl.to(".s1-blob", { opacity: 0, duration: 0.4, ease: "power2.in" }, 4.55);
+      window.__timelines["s1-hook"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

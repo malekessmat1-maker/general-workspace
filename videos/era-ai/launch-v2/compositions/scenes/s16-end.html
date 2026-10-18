@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s16 { position: absolute; inset: 0; overflow: hidden; color: #12110F; font-family: "Inter", sans-serif; }
+    #s16-bg { position: absolute; inset: 0; background: #F3F0E8; overflow: hidden; }
+    .s16-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(18,17,15,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(18,17,15,0.045) 1px, transparent 1px); background-size: 80px 80px; }
+    #s16-warm { position: absolute; left: 360px; top: 40px; width: 1200px; height: 760px; background: radial-gradient(ellipse, rgba(255,90,31,0.16), rgba(255,90,31,0) 62%); }
+    .s16-edge { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 55%, rgba(222,215,200,0.9) 100%); }
+    #s16-flash { position: absolute; inset: 0; background: #FFFFFF; }
+    #s16-stage { position: absolute; inset: 0; }
+    #s16-logo { position: absolute; left: 0; right: 0; top: 236px; height: 240px; display: flex; align-items: center; justify-content: center; gap: 46px; }
+    #s16-markw { position: relative; width: 216px; height: 180px; flex: none; }
+    #s16-circle { position: absolute; left: -102px; top: -120px; width: 420px; height: 420px; overflow: visible; }
+    #s16-mark { position: absolute; inset: 0; width: 216px; height: 180px; overflow: visible; }
+    #s16-word { position: relative; display: flex; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 240px; letter-spacing: -0.05em; line-height: 1; margin-top: -46px; }
+    #s16-word span { display: block; }
+    #s16-ai { position: absolute; right: -96px; top: 42px; font-family: "Inter", sans-serif; font-weight: 700; font-size: 60px; letter-spacing: 0; color: #C8430E; }
+    #s16-spark { position: absolute; right: -160px; top: -10px; width: 90px; height: 90px; }
+    #s16-tag { position: absolute; left: 0; right: 0; top: 548px; display: flex; justify-content: center; align-items: baseline; gap: 24px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 84px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s16-tag span { display: block; }
+    #s16-tag em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 94px; letter-spacing: -0.01em; color: #C8430E; }
+    #s16-pillrow { position: absolute; left: 0; right: 0; top: 760px; height: 100px; display: flex; justify-content: center; align-items: center; }
+    #s16-pill { position: relative; height: 100px; border-radius: 999px; background: #FF5A1F; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(255,90,31,0.45), inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -4px 10px rgba(184,52,10,0.35); }
+    #s16-gloss { position: absolute; left: 6%; right: 6%; top: 4px; height: 42%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0)); }
+    .s16-pl { position: absolute; top: 0; height: 100px; display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+    #s16-pl1 { font-family: "Inter", sans-serif; font-weight: 700; font-size: 40px; color: #12110F; }
+    #s16-pl2 { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 38px; color: #F3F0E8; letter-spacing: 0.01em; }
+    #s16-pl2 i { display: block; width: 18px; height: 18px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 14px #FF5A1F; }
+    #s16-pow { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 20px; letter-spacing: 0.22em; color: #5E5A52; }
+    #s16-pow b { color: #C8430E; font-weight: 500; }
+  </style>
+
+  <div id="s16" data-composition-id="s16-end" data-width="1920" data-height="1080">
+    <div id="s16-bgl" class="clip" data-start="0" data-duration="5.5" data-track-index="0" style="position:absolute;inset:0;">
+      <div id="s16-bg"><div class="s16-grid"></div><div id="s16-warm"></div><div class="s16-edge"></div></div>
+    </div>
+    <div id="s16-stage" data-layout-allow-overflow>
+      <div id="s16-logo">
+        <div id="s16-markw">
+          <svg id="s16-circle" viewBox="0 0 420 420"><circle id="s16-ring" cx="210" cy="210" r="206" fill="none" stroke="#12110F" stroke-opacity="0.8" stroke-width="2.5" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 210 210)" /></svg>
+          <svg id="s16-mark" viewBox="0 0 240 200">
+            <rect class="s16-bar" x="10" y="30" width="150" height="34" rx="17" fill="#12110F" />
+            <rect class="s16-bar" x="10" y="83" width="110" height="34" rx="17" fill="#12110F" />
+            <rect class="s16-bar" x="10" y="136" width="150" height="34" rx="17" fill="#12110F" />
+            <g id="s16-stk"><rect x="176" y="26" width="12" height="168" rx="6" fill="#FF5A1F" /><polygon points="160,6 204,6 186,32 178,32" fill="#FF5A1F" /></g>
+          </svg>
+        </div>
+        <div id="s16-word"><span>e</span><span>r</span><span>a</span><div id="s16-ai">AI</div>
+          <svg id="s16-spark" viewBox="0 0 100 100"><path d="M50 4 C54 38 62 46 96 50 C62 54 54 62 50 96 C46 62 38 54 4 50 C38 46 46 38 50 4 Z" fill="#FF5A1F" /></svg>
+        </div>
+      </div>
+      <div id="s16-tag"><span>Your</span><span>idea</span><span>in.</span><em>A finished video out.</em></div>
+      <div id="s16-pillrow">
+        <div id="s16-pill">
+          <div id="s16-gloss"></div>
+          <div class="s16-pl" id="s16-pl1">Start creating<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#12110F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="s16-pl" id="s16-pl2"><i></i>eraaistudio.vercel.app</div>
+        </div>
+      </div>
+      <div id="s16-pow">POWERED BY <b>VIVI 2.0</b></div>
+    </div>
+    <div id="s16-flashl" class="clip" data-start="0" data-duration="0.5" data-track-index="2" style="position:absolute;inset:0;"><div id="s16-flash"></div></div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        const tl = gsap.timeline({ paused: true });
+        const mw = document.getElementById("s16-markw");
+        const markCx = mw.offsetLeft + mw.offsetWidth / 2;
+        const dx = 960 - markCx;
+        const PAD = 54;
+        const w1 = document.getElementById("s16-pl1").offsetWidth + PAD * 2;
+        const w2 = document.getElementById("s16-pl2").offsetWidth + PAD * 2;
+        gsap.set("#s16-pill", { width: w1 });
+        gsap.set(["#s16-pl1", "#s16-pl2"], { left: PAD });
+        // the hard flip: white flash settles into cream on the hit
+        tl.fromTo("#s16-flash", { opacity: 1 }, { opacity: 0, duration: 0.4, ease: "power2.out" }, 0);
+        tl.fromTo("#s16-stage", { scale: 1.06 }, { scale: 1, duration: 5.5, ease: "power2.out" }, 0);
+        tl.fromTo("#s16-warm", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.5, ease: "power2.out" }, 0.1);
+        // mark forms centred inside a drawn circle
+        tl.fromTo("#s16-markw", { x: dx, scale: 0.8 }, { x: dx, scale: 1, duration: 0.8, ease: "back.out(1.8)" }, 0.02);
+        tl.fromTo("#s16-ring", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut" }, 0.05);
+        tl.fromTo(".s16-bar", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.12);
+        tl.fromTo("#s16-stk", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.5, ease: "back.out(2)" }, 0.4);
+        // circle lets go, the mark slides left and the wordmark types out
+        tl.to("#s16-circle", { scale: 0.55, opacity: 0, duration: 0.35, ease: "power3.in" }, 0.95);
+        tl.to("#s16-markw", { x: 0, duration: 0.55, ease: "expo.inOut" }, 0.95);
+        tl.fromTo("#s16-word span", { opacity: 0, y: 50, scale: 0.6, filter: "blur(10px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.4, ease: "back.out(2.2)", stagger: 0.12 }, 1.1);
+        tl.fromTo("#s16-ai", { opacity: 0, scale: 0.2, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(3)" }, 1.5);
+        tl.fromTo("#s16-spark", { opacity: 0, scale: 0, rotation: -90 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.3, ease: "back.out(2.5)" }, 1.5);
+        tl.to("#s16-spark", { opacity: 0, scale: 0.2, rotation: 90, duration: 0.5, ease: "power2.in" }, 1.85);
+        // tagline, one beat apart
+        tl.fromTo("#s16-tag > *", { opacity: 0, y: 50, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.1 }, 2.0);
+        // CTA pill, then the morph into the URL pill
+        tl.fromTo("#s16-pill", { opacity: 0, scale: 0.4, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(2.2)" }, 3.0);
+        tl.fromTo("#s16-pl2", { opacity: 0, y: 30 }, { opacity: 0, y: 30, duration: 0.01 }, 0);
+        tl.to("#s16-pill", { scale: 0.94, duration: 0.12, ease: "power2.in" }, 3.88);
+        tl.to("#s16-pill", { width: w2, backgroundColor: "#12110F", boxShadow: "0 24px 60px rgba(18,17,15,0.35), inset 0 2px 0 rgba(255,255,255,0.18), inset 0 -4px 10px rgba(0,0,0,0.3)", duration: 0.55, ease: "expo.inOut" }, 4.0);
+        tl.to("#s16-pill", { scale: 1, duration: 0.6, ease: "back.out(2.5)" }, 4.0);
+        tl.to("#s16-pl1", { opacity: 0, y: -30, duration: 0.22, ease: "power2.in" }, 4.0);
+        tl.to("#s16-pl2", { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 4.22);
+        tl.fromTo("#s16-pow", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 4.5);
+        window.__timelines["s16-end"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s05 { position: absolute; inset: 0; overflow: hidden; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s05-bg { position: absolute; inset: 0; background: #090807; }
+    #s05-glow { position: absolute; left: 160px; top: 140px; width: 1600px; height: 900px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.20), rgba(255,90,31,0) 60%); }
+    #s05-hl { position: absolute; left: 0; right: 0; top: 60px; display: flex; justify-content: center; align-items: baseline; gap: 20px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 80px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s05-hl span { display: block; }
+    #s05-hl em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 88px; letter-spacing: -0.01em; color: #FF6A33; }
+    #s05-persp { position: absolute; inset: 0; perspective: 1800px; }
+    #s05-card { position: absolute; left: 310px; top: 196px; width: 1300px; height: 731px; border-radius: 26px; overflow: hidden; background: #111 url("assets/posters/f02-rawwipe.jpg") center/cover;
+      box-shadow: 0 0 0 1.5px rgba(255,140,90,0.7), 0 0 50px rgba(255,90,31,0.35), 0 50px 120px rgba(0,0,0,0.6); }
+    #s05-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s05-sheen { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 100%); }
+    #s05-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 60% 50%, rgba(255,170,120,0.45), rgba(255,90,31,0) 70%); }
+    .s05-lab { position: absolute; top: 950px; font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.14em; color: #A39E94; display: flex; align-items: center; gap: 10px; }
+    .s05-lab i { display: block; width: 9px; height: 9px; border-radius: 50%; }
+    #s05-l1 { left: 314px; } #s05-l1 i { background: #8D887E; }
+    #s05-l2 { right: 314px; color: #F3F0E8; } #s05-l2 i { background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+  </style>
+
+  <div id="s05" data-composition-id="s05-reveal" data-width="1920" data-height="1080">
+    <div id="s05-bgl" class="clip" data-start="0" data-duration="3" data-track-index="0" style="position:absolute;inset:0;"><div id="s05-bg"><div id="s05-glow"></div></div></div>
+    <div id="s05-all" style="position:absolute;inset:0;">
+      <div id="s05-hl"><span>A</span><span>finished</span><em>edit</em><span>out.</span></div>
+      <div id="s05-persp">
+        <div id="s05-card">
+          <video id="s05-v" class="clip" src="assets/footage/f02-rawwipe.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="2"></video>
+          <div id="s05-flash"></div>
+          <div id="s05-sheen"></div>
+        </div>
+      </div>
+      <div class="s05-lab" id="s05-l1"><i></i>RAW · 1 TAKE · NO EDIT</div>
+      <div class="s05-lab" id="s05-l2"><i></i>EDITED BY ERA · CAPTIONS · MOTION · GRADE</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // arrives from the whip: decelerating out of blur
+      tl.fromTo("#s05-card", { y: 380, rotationX: 24, scale: 0.82, filter: "blur(16px)" }, { y: 0, rotationX: 4, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 0);
+      tl.to("#s05-card", { rotationX: 0, rotationY: -4, duration: 2.0, ease: "sine.inOut" }, 0.55);
+      tl.fromTo("#s05-hl > *", { opacity: 0, y: 50, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.1);
+      tl.fromTo("#s05-l1", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.4);
+      tl.fromTo("#s05-l2", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 1.55);
+      tl.fromTo("#s05-glow", { opacity: 0.5 }, { opacity: 1, duration: 1.4, ease: "sine.inOut" }, 0.2);
+      // the ERA wipe in the footage lands ~1.5 s: glow pulse + light sheen
+      tl.fromTo("#s05-flash", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, 1.48);
+      tl.to("#s05-flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 1.6);
+      tl.fromTo("#s05-sheen", { x: 0 }, { x: 2400, duration: 0.7, ease: "power2.inOut" }, 1.5);
+      tl.fromTo("#s05-card", { boxShadow: "0 0 0 1.5px rgba(255,140,90,0.7), 0 0 50px rgba(255,90,31,0.35), 0 50px 120px rgba(0,0,0,0.6)" },
+        { boxShadow: "0 0 0 2px rgba(255,170,130,1), 0 0 110px rgba(255,90,31,0.75), 0 50px 120px rgba(0,0,0,0.6)", duration: 0.2, ease: "power2.out", immediateRender: false }, 1.5);
+      tl.to("#s05-card", { boxShadow: "0 0 0 1.5px rgba(255,140,90,0.7), 0 0 50px rgba(255,90,31,0.35), 0 50px 120px rgba(0,0,0,0.6)", duration: 0.6, ease: "power2.out" }, 1.7);
+      // exit: the card lays back into the wall
+      tl.to("#s05-card", { scale: 0.45, rotationX: 34, rotationZ: -10, y: 60, duration: 0.4, ease: "power3.in" }, 2.6);
+      tl.to(["#s05-hl", ".s05-lab"], { opacity: 0, y: -40, duration: 0.3, ease: "power3.in" }, 2.62);
+      tl.to("#s05-all", { filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 2.8);
+      window.__timelines["s05-reveal"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

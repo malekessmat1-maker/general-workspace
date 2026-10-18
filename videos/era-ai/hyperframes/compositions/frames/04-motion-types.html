@@ -1,0 +1,126 @@
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #m04-bg { position: absolute; inset: 0; background: #12110F; }
+    #m04-bg .m04-grid { position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 80px 80px; }
+    .m04-stage { position: absolute; inset: 0; }
+    .m04-head { position: absolute; left: 0; right: 0; top: 96px; display: flex; justify-content: center; column-gap: 24px;
+      font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 100px; letter-spacing: -0.045em; line-height: 1; }
+    .m04-head span { display: block; }
+    .m04-head .m04-o { color: #FF5A1F; }
+    .m04-cards { position: absolute; left: 140px; top: 268px; width: 1640px; display: flex; gap: 40px; }
+    .m04-card { position: relative; width: 520px; height: 620px; border: 1px solid #3A3731; border-radius: 26px; background: linear-gradient(180deg, #1A1917, #141311);
+      padding: 28px; overflow: hidden; }
+    .m04-card::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--c); }
+    .m04-type { font-family: "JetBrains Mono", monospace; font-size: 20px; letter-spacing: 0.16em; color: var(--c); display: flex; align-items: center; gap: 10px; }
+    .m04-type i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: block; box-shadow: 0 0 12px var(--c); }
+    .m04-title { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 60px; letter-spacing: -0.035em; margin-top: 10px; line-height: 1; }
+    .m04-sub { font-size: 22px; color: #A39E94; margin-top: 12px; height: 60px; }
+    .m04-mini { position: absolute; left: 28px; right: 28px; bottom: 28px; height: 340px; border-radius: 18px; overflow: hidden; }
+    /* pop-ups mini */
+    .m04-f1 { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 70% 100%, rgba(255,90,31,0.75), transparent 65%), linear-gradient(160deg, #3A2E7A 0%, #1C1A2E 55%, #12110F 100%); }
+    .m04-person { position: absolute; left: 50%; bottom: -10px; width: 230px; height: 260px; margin-left: -115px; }
+    .m04-person .m04-hd { position: absolute; left: 65px; top: 0; width: 100px; height: 120px; border-radius: 50px; background: #D9A27E; }
+    .m04-person .m04-bd { position: absolute; left: 0; top: 110px; width: 230px; height: 170px; border-radius: 115px 115px 0 0; background: #2B2D36; }
+    .m04-star { position: absolute; left: 290px; top: 50px; width: 70px; height: 70px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 38px; color: #12110F; }
+    .m04-stk { position: absolute; left: 40px; top: 80px; padding: 6px 14px; background: #FF5A1F; color: #fff; font-family: "Inter", sans-serif; font-weight: 900; font-size: 30px; border-radius: 6px; transform: rotate(-4deg); }
+    .m04-lt { position: absolute; left: 20px; bottom: 26px; display: flex; background: rgba(18,17,15,0.9); border-radius: 6px; overflow: hidden; }
+    .m04-lt i { width: 6px; background: #FF5A1F; display: block; }
+    .m04-lt div { padding: 8px 14px; font-size: 20px; font-weight: 700; }
+    .m04-lt small { display: block; font-family: "JetBrains Mono", monospace; font-size: 12px; color: #B8B2A7; letter-spacing: 0.1em; font-weight: 500; }
+    /* full motion mini */
+    .m04-f2 { position: absolute; inset: 0; background: #0E0D0C; }
+    .m04-big { position: absolute; left: 26px; top: 26px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 92px; line-height: 0.9; letter-spacing: -0.05em; }
+    .m04-big span { display: block; }
+    .m04-big .m04-r { color: #E5372B; }
+    .m04-bars { position: absolute; right: 26px; bottom: 26px; width: 200px; height: 240px; display: flex; align-items: flex-end; gap: 14px; }
+    .m04-bars i { display: block; flex: 1; height: 100%; background: #3A3731; border-radius: 6px 6px 0 0; transform-origin: 50% 100%; }
+    .m04-bars i.m04-hot { background: #E5372B; }
+    /* hybrid mini */
+    .m04-f3 { position: absolute; inset: 0; display: flex; }
+    .m04-half { position: relative; flex: 1; overflow: hidden; }
+    .m04-half.m04-a { background: linear-gradient(170deg, #4A4038, #1E1B18); }
+    .m04-half.m04-b { background: linear-gradient(170deg, #26355E, #12131C); border-left: 3px solid #12110F; }
+    .m04-half .m04-lab { position: absolute; left: 16px; top: 16px; font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 0.12em; padding: 4px 10px; background: rgba(0,0,0,0.5); border-radius: 4px; }
+    .m04-behind { position: absolute; left: 0; right: 0; top: 110px; text-align: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 74px; letter-spacing: -0.04em; color: rgba(255,255,255,0.92); line-height: 0.9; }
+    .m04-subj { position: absolute; left: 50%; bottom: -10px; width: 130px; height: 230px; margin-left: -65px; }
+    .m04-subj .m04-hd { position: absolute; left: 30px; top: 0; width: 70px; height: 84px; border-radius: 35px; background: #C48E6C; }
+    .m04-subj .m04-bd { position: absolute; left: 0; top: 76px; width: 130px; height: 170px; border-radius: 65px 65px 0 0; background: #4F7BFF; }
+  </style>
+
+  <div id="root" data-composition-id="04-motion-types" data-width="1920" data-height="1080" data-duration="4.85">
+    <div id="m04-bg" class="clip" data-start="0" data-duration="4.85" data-track-index="0"><div class="m04-grid"></div></div>
+    <div class="m04-stage clip" id="m04-stage" data-start="0" data-duration="4.85" data-track-index="1">
+      <div class="m04-head" id="m04-head"><span>Every</span><span>motion</span><span>type.</span><span class="m04-o">One</span><span class="m04-o">edit.</span></div>
+      <div class="m04-cards">
+        <div class="m04-card" id="m04-c1" style="--c:#FF5A1F;">
+          <div class="m04-type"><i></i>TYPE 1</div>
+          <div class="m04-title">Pop-ups</div>
+          <div class="m04-sub">Stickers, icons, lower thirds, callouts.</div>
+          <div class="m04-mini">
+            <div class="m04-f1"></div>
+            <div class="m04-person"><div class="m04-bd"></div><div class="m04-hd"></div></div>
+            <div class="m04-stk" id="m04-stk">ADD UP</div>
+            <div class="m04-star" id="m04-star">★</div>
+            <div class="m04-lt" id="m04-lt"><i></i><div>Your Name<small>CREATOR · @HANDLE</small></div></div>
+          </div>
+        </div>
+        <div class="m04-card" id="m04-c2" style="--c:#EB4B3F;">
+          <div class="m04-type"><i></i>TYPE 2</div>
+          <div class="m04-title">Full motion</div>
+          <div class="m04-sub">Kinetic type, charts, logo reveals.</div>
+          <div class="m04-mini">
+            <div class="m04-f2"></div>
+            <div class="m04-big" id="m04-big"><span>3 years</span><span class="m04-r">of falling</span></div>
+            <div class="m04-bars" id="m04-bars"><i></i><i></i><i></i><i class="m04-hot"></i></div>
+          </div>
+        </div>
+        <div class="m04-card" id="m04-c3" style="--c:#4F7BFF;">
+          <div class="m04-type"><i></i>TYPE 3</div>
+          <div class="m04-title">Hybrid</div>
+          <div class="m04-sub">Split screens, screen inserts, text behind subject.</div>
+          <div class="m04-mini">
+            <div class="m04-f3">
+              <div class="m04-half m04-a" id="m04-ha"><div class="m04-lab">DAY 1</div></div>
+              <div class="m04-half m04-b" id="m04-hb"><div class="m04-lab">DAY 1000</div>
+                <div class="m04-behind" id="m04-behind">NO<br>DAYS<br>OFF</div>
+                <div class="m04-subj"><div class="m04-bd"></div><div class="m04-hd"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#m04-head span", { opacity: 0, x: 60, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.05);
+      // cards on the beat
+      ["#m04-c1", "#m04-c2", "#m04-c3"].forEach((c, i) => {
+        tl.fromTo(c, { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 0.55 + i * 0.75);
+      });
+      // pop-ups mini
+      tl.fromTo("#m04-star", { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: 0.35, ease: "expo.out" }, 0.95);
+      tl.fromTo("#m04-stk", { scale: 2, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.3, ease: "expo.out" }, 1.25);
+      tl.fromTo("#m04-lt", { x: -260 }, { x: 0, duration: 0.45, ease: "power3.out" }, 1.5);
+      // full motion mini
+      tl.fromTo("#m04-big span", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.18 }, 1.65);
+      tl.fromTo("#m04-bars i", { scaleY: 0 }, { scaleY: (i) => [0.3, 0.5, 0.7, 1][i], duration: 0.6, ease: "power3.out", stagger: 0.1 }, 1.9);
+      // hybrid mini
+      tl.fromTo("#m04-ha", { xPercent: -100 }, { xPercent: 0, duration: 0.45, ease: "expo.out" }, 2.4);
+      tl.fromTo("#m04-hb", { xPercent: 100 }, { xPercent: 0, duration: 0.45, ease: "expo.out" }, 2.5);
+      tl.fromTo("#m04-behind", { opacity: 0, y: 40, scale: 1.2 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, 2.85);
+      // subtle settle accent on the "One edit." words
+      tl.fromTo("#m04-head .m04-o", { textShadow: "0 0 0 rgba(255,90,31,0)" }, { textShadow: "0 0 40px rgba(255,90,31,0.6)", duration: 0.4 }, 3.3);
+      window.__timelines["04-motion-types"] = tl;
+    })();
+  </script>
+</template>

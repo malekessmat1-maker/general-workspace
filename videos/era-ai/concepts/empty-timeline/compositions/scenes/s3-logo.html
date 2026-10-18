@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #s3 { position: absolute; inset: 0; overflow: hidden; }
+    #s3-bg { position: absolute; inset: 0; background: #040303; }
+    #s3-bloom { position: absolute; left: 360px; top: 90px; width: 1200px; height: 900px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.30), rgba(255,90,31,0) 62%); }
+    #s3-mk { position: absolute; inset: 0; }
+    .s3-ln { position: absolute; border: 3px solid #FFE3D4; background: rgba(255,90,31,0.07); overflow: hidden;
+      box-shadow: 0 0 14px 2px rgba(255,90,31,0.85), inset 0 0 14px rgba(255,90,31,0.5); }
+    .s3-ln .sh { position: absolute; left: -200px; top: -40px; width: 120px; height: 200px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.95), rgba(255,255,255,0)); transform: skewX(-20deg); }
+    .s3-lb { position: absolute; left: 300px; width: 80px; height: 40px; font: 700 30px/40px "JetBrains Mono", monospace; color: #8A857C; letter-spacing: 0.04em; }
+    #s3-stk { position: absolute; left: 1149px; top: 330px; border-radius: 4px; background: #FFE8DC; box-shadow: 0 0 16px 4px #FF5A1F, 0 0 50px 14px rgba(255,90,31,0.55); }
+    #s3-flag { position: absolute; left: 1127px; top: 282px; background: #FF5A1F; clip-path: polygon(0 0, 100% 0, 59% 100%, 41% 100%); }
+    #s3-rings { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #s3-fl { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,200,170,0.5), rgba(255,90,31,0) 70%); opacity: 0; }
+  </style>
+  <div id="s3" data-composition-id="s3-logo" data-width="1920" data-height="1080">
+    <div id="s3-bgc" class="clip" data-start="0" data-duration="1.5" data-track-index="0" style="position:absolute;inset:0;"><div id="s3-bg"><div id="s3-bloom"></div></div></div>
+    <svg id="s3-rings" viewBox="0 0 1920 1080">
+      <defs><linearGradient id="s3-rg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FF5A1F" stop-opacity="0" /><stop offset="0.5" stop-color="#FFC2A6" /><stop offset="1" stop-color="#FF5A1F" stop-opacity="0" /></linearGradient></defs>
+      <ellipse id="s3-r1" cx="960" cy="540" rx="520" ry="130" pathLength="1" fill="none" stroke="url(#s3-rg)" stroke-width="3" stroke-dasharray="0.28 0.72" transform="rotate(-10 960 540)" />
+      <ellipse id="s3-r2" cx="960" cy="540" rx="620" ry="170" pathLength="1" fill="none" stroke="url(#s3-rg)" stroke-width="2" stroke-dasharray="0.2 0.8" transform="rotate(12 960 540)" />
+    </svg>
+    <div id="s3-mk">
+      <div class="s3-lb" id="s3-lb0" style="top:388px">CC</div>
+      <div class="s3-lb" id="s3-lb1" style="top:476px">V2</div>
+      <div class="s3-lb" id="s3-lb2" style="top:564px">V1</div>
+      <div class="s3-lb" id="s3-lb3" style="top:652px">A1</div>
+      <div class="s3-ln" id="s3-l0"><div class="sh"></div></div>
+      <div class="s3-ln" id="s3-l1"><div class="sh"></div></div>
+      <div class="s3-ln" id="s3-l2"><div class="sh"></div></div>
+      <div class="s3-ln" id="s3-l3"><div class="sh"></div></div>
+      <div id="s3-stk"></div>
+      <div id="s3-flag"></div>
+    </div>
+    <div id="s3-fl"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const S = 2.6, OX = 682, OY = 280;
+      const bar = (x, y, w, h) => ({ left: OX + x * S, top: OY + y * S, width: w * S, height: h * S, borderRadius: (h * S) / 2 });
+      const B1 = bar(10, 30, 150, 34), B2 = bar(10, 83, 110, 34), B3 = bar(10, 136, 150, 34);
+      const LANES = [0, 1, 2, 3].map(i => ({ x: 0, y: 0, width: 1120, height: 64, borderRadius: 14 }));
+      const TOP0 = (i) => 376 + i * 88;
+      [0, 1, 2, 3].forEach(i => { const e = document.getElementById("s3-l" + i); e.style.left = "400px"; e.style.top = TOP0(i) + "px"; });
+      const TB = [B1, B1, B2, B3];
+      const TARGET = TB.map((b, i) => ({ x: b.left - 400, y: b.top - TOP0(i), width: b.width, height: b.height, borderRadius: b.borderRadius }));
+      // lanes burst out of the point of light
+      LANES.forEach((g, i) => {
+        tl.fromTo("#s3-l" + i, { ...g, scaleX: 0, opacity: 0 }, { ...g, scaleX: 1, opacity: 1, duration: 0.264, ease: "expo.out" }, (0.02 + i * 0.04) * 0.88);
+        tl.fromTo("#s3-lb" + i, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.22, ease: "power2.out" }, (0.08 + i * 0.04) * 0.88);
+        tl.to("#s3-lb" + i, { opacity: 0, x: -20, duration: 0.158, ease: "power2.in" }, 0.352);
+        // fold into the mark
+        tl.to("#s3-l" + i, { ...TARGET[i], duration: 0.44, ease: "expo.inOut" }, (0.42 + 0.02 * i) * 0.88);
+      });
+      tl.to("#s3-l1", { opacity: 0, duration: 0.264, ease: "power1.in" }, 0.528);
+      // playhead -> stake + flag
+      tl.fromTo("#s3-stk", { x: 0, y: 0, width: 8, height: 420, scaleY: 0, transformOrigin: "50% 0%" }, { x: 0, y: 0, width: 8, height: 420, scaleY: 1, duration: 0.264, ease: "expo.out" }, 0.088);
+      tl.to("#s3-stk", { x: OX + 176 * S - 1149, y: OY + 26 * S - 330, width: 12 * S, height: 168 * S, borderRadius: 6 * S, duration: 0.44, ease: "expo.inOut" }, 0.387);
+      tl.fromTo("#s3-flag", { x: 0, width: 52, height: 48, opacity: 0, y: -60 }, { x: 0, width: 52, height: 48, opacity: 1, y: 0, duration: 0.264, ease: "back.out(2)" }, 0.123);
+      tl.to("#s3-flag", { x: OX + 160 * S - 1127, y: OY + 6 * S - 282, width: 44 * S, height: 26 * S, duration: 0.44, ease: "expo.inOut" }, 0.387);
+      // light strokes fill solid
+      [0, 2, 3].forEach((i) => {
+        tl.to("#s3-l" + i, { backgroundColor: "#F3F0E8", borderColor: "rgba(255,227,212,0)", boxShadow: "0 0 26px 2px rgba(255,90,31,0.55), inset 0 0 0 rgba(255,90,31,0)", duration: 0.194, ease: "power2.out" }, 0.827);
+      });
+      tl.to("#s3-stk", { backgroundColor: "#FF5A1F", duration: 0.2 }, 0.827);
+      tl.fromTo("#s3-fl", { opacity: 0 }, { opacity: 1, duration: 0.053, immediateRender: false }, 0.862);
+      tl.to("#s3-fl", { opacity: 0, duration: 0.396, ease: "power2.out" }, 0.915);
+      // shimmer
+      [0, 2, 3].forEach((i, k) => tl.fromTo("#s3-l" + i + " .sh", { x: 0 }, { x: 700, duration: 0.396, ease: "power2.inOut" }, (1.0 + k * 0.06) * 0.88));
+      // ring swooshes + slow 3D turn
+      tl.fromTo("#s3-r1", { strokeDashoffset: 0, opacity: 0 }, { strokeDashoffset: -1.4, opacity: 1, duration: 1.0, ease: "power2.out" }, 0.088);
+      tl.fromTo("#s3-r2", { strokeDashoffset: 0.5, opacity: 0 }, { strokeDashoffset: 1.7, opacity: 0.8, duration: 1.0, ease: "power2.out" }, 0.176);
+      tl.to(["#s3-r1", "#s3-r2"], { opacity: 0, duration: 0.3 }, 1.188);
+      tl.fromTo("#s3-mk", { rotationY: -16, rotationX: 6, transformPerspective: 1600, transformOrigin: "50% 50%" }, { rotationY: 0, rotationX: 0, duration: 1.408, ease: "power2.out" }, 0);
+      tl.fromTo("#s3-mk", { scale: 1.06 }, { scale: 1, duration: 1.408, ease: "power1.out" }, 0);
+      window.__timelines["s3-logo"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

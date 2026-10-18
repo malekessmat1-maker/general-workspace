@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #s08 { position: absolute; inset: 0; overflow: hidden; background: #050404; color: #F7F4EE; }
+    #s08 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s08-cam { position: absolute; inset: 0; }
+    #s08-dim { position: absolute; inset: 0; background: rgba(5,4,4,0.5); opacity: 0; }
+    #s08-rows { position: absolute; left: 0; right: 0; top: 40px; height: 860px; opacity: 0; }
+    .s08-row { position: absolute; left: -400px; white-space: nowrap; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 210px; letter-spacing: -0.05em; line-height: 1; }
+    .s08-row.o { color: transparent; -webkit-text-stroke: 3px rgba(247,244,238,0.85); }
+    .s08-row.s { color: #F7F4EE; text-shadow: 0 10px 50px rgba(0,0,0,0.45); }
+    .s08-row.a { color: #FF5A1F; text-shadow: 0 0 40px rgba(255,90,31,0.5); }
+    .s08-sl { position: absolute; left: 0; width: 1920px; background-size: 1920px 1080px; opacity: 0; mix-blend-mode: screen; }
+    #s08-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #s08-chip { position: absolute; right: 70px; top: 120px; height: 46px; padding: 0 18px; border-radius: 999px; background: rgba(10,9,8,0.78); border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; gap: 10px; font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 0.1em; color: #F3F0E8; white-space: nowrap; }
+    #s08-chip i { display: block; width: 10px; height: 10px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+  </style>
+
+  <div id="s08" data-composition-id="s08-concert" data-width="1920" data-height="1080">
+    <div id="s08-cam">
+      <video id="s08-a" class="clip full" src="assets/footage/t5-crowd-a.mp4" muted playsinline data-start="0" data-duration="1.5" data-media-start="0" data-track-index="0"></video>
+      <video id="s08-b" class="clip full" src="assets/footage/t5-crowd-b.mp4" muted playsinline data-start="1.5" data-duration="1" data-media-start="0" data-track-index="1"></video>
+    </div>
+    <div id="s08-ui" class="clip" data-start="0" data-duration="2.5" data-track-index="2" style="position:absolute;inset:0;">
+      <div id="s08-dim"></div>
+      <div id="s08-rows">
+        <div class="s08-row o" style="top:0px">LOUDER LOUDER LOUDER LOUDER</div>
+        <div class="s08-row s" style="top:205px">LOUDER LOUDER LOUDER LOUDER</div>
+        <div class="s08-row a" style="top:410px">LOUDER LOUDER LOUDER LOUDER</div>
+        <div class="s08-row o" style="top:615px">LOUDER LOUDER LOUDER LOUDER</div>
+      </div>
+      <div id="s08-gl"></div>
+      <div id="s08-chip"><i></i>KINETIC TYPE · GLITCH CUT</div>
+      <div id="s08-flash"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        // glitch slices: horizontal bands of the frame, offset and tinted (seeded)
+        let s = 909;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        const gl = document.getElementById("s08-gl");
+        const slices = [];
+        for (let i = 0; i < 14; i++) {
+          const d = document.createElement("div"); d.className = "s08-sl";
+          const y = Math.round(rnd() * 1000), h = 20 + Math.round(rnd() * 90);
+          d.style.top = y + "px"; d.style.height = h + "px";
+          d.style.backgroundImage = "url(assets/posters/" + (i % 2 ? "t5-crowd-b" : "t5-crowd-a") + ".jpg)";
+          d.style.backgroundPosition = "0px " + -y + "px";
+          d.style.filter = i % 3 === 0 ? "sepia(1) saturate(6) hue-rotate(-40deg)" : (i % 3 === 1 ? "sepia(1) saturate(5) hue-rotate(150deg)" : "none");
+          gl.appendChild(d); slices.push(d);
+        }
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s08-cam", { scale: 1.0 }, { scale: 1.1, duration: 2.5, ease: "none" }, 0);
+        [0.72, 1.46, 2.0].forEach((t, k) => {
+          slices.forEach((d, i) => {
+            const dx = Math.round((rnd() - 0.5) * 260);
+            tl.fromTo(d, { opacity: 0.9, x: dx }, { opacity: 0, x: dx * 0.3, duration: 0.14 + rnd() * 0.08, ease: "steps(3)", immediateRender: false }, t + (i % 4) * 0.012);
+          });
+          tl.fromTo("#s08-cam", { x: (k % 2 ? 1 : -1) * 40, filter: "contrast(1.6) saturate(1.6)" }, { x: 0, filter: "contrast(1) saturate(1)", duration: 0.16, ease: "steps(4)" }, t);
+        });
+        tl.fromTo("#s08-flash", { opacity: 0.7 }, { opacity: 0, duration: 0.2, immediateRender: false }, 1.5);
+        tl.fromTo("#s08-dim", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.75);
+        tl.set("#s08-rows", { opacity: 1 }, 0.75);
+        document.querySelectorAll(".s08-row").forEach((r, i) => {
+          const dir = i % 2 ? 1 : -1;
+          tl.fromTo(r, { x: dir * -600 - 200, opacity: 0 }, { x: dir * 200 - 200, opacity: 1, duration: 1.75, ease: "power2.out" }, 0.75 + i * 0.04);
+        });
+        tl.fromTo("#s08-chip", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 0.9);
+        tl.to("#s08", { x: -260, filter: "blur(14px)", duration: 0.16, ease: "power3.in" }, 2.34);
+        window.__timelines["s08-concert"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

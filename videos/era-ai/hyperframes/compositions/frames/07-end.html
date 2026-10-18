@@ -1,0 +1,87 @@
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #n07-bg { position: absolute; inset: 0; background: #12110F; overflow: hidden; }
+    #n07-bg .n07-grid { position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 80px 80px; }
+    #n07-bg .n07-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 40%, rgba(10,10,10,0.9) 100%); }
+    .n07-streak { position: absolute; width: 260px; height: 1700px; right: -40px; top: -300px; border-radius: 200px;
+      background: linear-gradient(180deg, rgba(255,90,31,0) 0%, rgba(255,90,31,0.55) 45%, rgba(184,52,10,0.25) 70%, rgba(255,90,31,0) 100%); filter: blur(70px); }
+    .n07-bloom { position: absolute; left: 960px; top: 300px; width: 1000px; height: 600px; margin: -300px 0 0 -500px; background: radial-gradient(ellipse, rgba(255,90,31,0.28), transparent 65%); }
+    .n07-stack { position: absolute; left: 0; right: 0; top: 0; height: 900px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .n07-logo { display: flex; align-items: center; gap: 36px; height: 200px; }
+    .n07-mark { position: relative; width: 120px; height: 120px; }
+    .n07-mark i { position: absolute; left: 0; height: 20px; border-radius: 4px; background: #fff; display: block; }
+    .n07-mark b { position: absolute; left: 92px; top: -8px; width: 8px; height: 136px; border-radius: 4px; background: #FF5A1F; display: block; box-shadow: 0 0 20px rgba(255,90,31,0.7); }
+    .n07-word { position: relative; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 220px; letter-spacing: -0.05em; line-height: 1; margin-top: -40px; }
+    .n07-word sup { position: absolute; right: -86px; top: 34px; font-family: "Inter", sans-serif; font-weight: 700; font-size: 56px; letter-spacing: 0; color: #FF5A1F; }
+    .n07-lines { margin-top: 56px; text-align: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 82px; letter-spacing: -0.04em; line-height: 1.05; }
+    .n07-line { display: flex; justify-content: center; column-gap: 22px; }
+    .n07-line span { display: block; }
+    .n07-dim { color: #A39E94; }
+    .n07-cta { margin-top: 56px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+    .n07-btn { position: relative; display: flex; align-items: center; gap: 18px; padding: 26px 52px; border-radius: 999px; background: #FF5A1F; color: #12110F;
+      font-family: "Inter", sans-serif; font-weight: 700; font-size: 40px; box-shadow: 0 20px 70px rgba(255,90,31,0.55); }
+    .n07-btn span { color: #fff; }
+    .n07-url { font-family: "JetBrains Mono", monospace; font-size: 28px; letter-spacing: 0.1em; color: #A39E94; }
+    .n07-dot { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #FFB08F; box-shadow: 0 0 12px 4px #FF5A1F, 0 0 34px 10px rgba(255,90,31,0.55); }
+  </style>
+
+  <div id="root" data-composition-id="07-end" data-width="1920" data-height="1080">
+    <div id="n07-bg" class="clip" data-start="0" data-duration="4.5" data-track-index="0">
+      <div class="n07-grid"></div>
+      <div class="n07-streak" id="n07-streak" style="transform: rotate(18deg);"></div>
+      <div class="n07-bloom" id="n07-bloom"></div>
+      <div class="n07-vig"></div>
+    </div>
+    <div class="n07-stack clip" id="n07-stack" data-start="0" data-duration="4.5" data-track-index="1">
+      <div class="n07-logo" id="n07-logo">
+        <div class="n07-mark" id="n07-mark"><i style="top:10px;width:110px;"></i><i style="top:50px;width:80px;"></i><i style="top:90px;width:110px;"></i><b></b></div>
+        <div class="n07-word">era<sup id="n07-ai">AI</sup></div>
+      </div>
+      <div class="n07-lines">
+        <div class="n07-line" id="n07-l1"><span>Your</span><span>idea</span><span>in.</span></div>
+        <div class="n07-line n07-dim" id="n07-l2"><span>A</span><span>finished</span><span>video</span><span>out.</span></div>
+      </div>
+      <div class="n07-cta">
+        <div class="n07-btn" id="n07-btn">Start creating
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#12110F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </div>
+        <div class="n07-url" id="n07-url">eraaistudio.vercel.app</div>
+      </div>
+    </div>
+    <div class="clip" id="n07-dotlayer" data-start="0" data-duration="4.5" data-track-index="2" style="position:absolute;inset:0;pointer-events:none;">
+      <div class="n07-dot" id="n07-dot"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#n07-bloom", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 1.2, ease: "power3.out" }, 0);
+      tl.fromTo("#n07-streak", { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "power2.out" }, 0);
+      tl.fromTo("#n07-logo", { opacity: 0, scale: 0.8, filter: "blur(16px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.8, ease: "expo.out" }, 0.1);
+      tl.fromTo("#n07-mark i", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.5, ease: "power3.out", stagger: 0.08 }, 0.25);
+      // travelling dot lands as the superscript (measured at build time, logo laid out at final scale)
+      const tx = 1238, ty = 155; // superscript centre, verified on snapshot
+      tl.fromTo("#n07-dot", { x: 1960, y: 120, opacity: 1, scale: 1 }, { x: tx, y: ty, duration: 0.85, ease: "power3.inOut" }, 0.15);
+      tl.to("#n07-dot", { scale: 3.2, opacity: 0, duration: 0.3, ease: "power2.out" }, 1.0);
+      tl.fromTo("#n07-ai", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, 0.98);
+      // lines
+      tl.fromTo("#n07-l1 span", { opacity: 0, y: 50, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.1 }, 1.25);
+      tl.fromTo("#n07-l2 span", { opacity: 0, y: 50, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.1 }, 1.75);
+      tl.fromTo("#n07-l2", { color: "#A39E94" }, { color: "#FFFFFF", duration: 0.4 }, 2.4);
+      // CTA
+      tl.fromTo("#n07-btn", { opacity: 0, y: 50, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 2.6);
+      tl.fromTo("#n07-url", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.85);
+      tl.to("#n07-btn", { scale: 0.95, duration: 0.1, ease: "power2.in" }, 3.35);
+      tl.to("#n07-btn", { scale: 1, boxShadow: "0 20px 110px rgba(255,90,31,0.85)", duration: 0.45, ease: "power3.out" }, 3.45);
+      window.__timelines["07-end"] = tl;
+    })();
+  </script>
+</template>

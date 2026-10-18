@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s13 { position: absolute; inset: 0; overflow: hidden; color: #12110F; font-family: "Inter", sans-serif; }
+    #s13-bg { position: absolute; inset: 0; background: #F3F0E8; }
+    .s13-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(18,17,15,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(18,17,15,0.045) 1px, transparent 1px); background-size: 80px 80px; }
+    #s13-warm { position: absolute; left: 300px; top: 260px; width: 1400px; height: 760px; background: radial-gradient(ellipse, rgba(255,90,31,0.10), rgba(255,90,31,0) 62%); }
+    #s13-all { position: absolute; inset: 0; }
+    #s13-hl { position: absolute; left: 0; right: 0; top: 64px; display: flex; justify-content: center; align-items: baseline; gap: 20px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 84px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s13-hl span { display: block; }
+    #s13-hl em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 92px; letter-spacing: -0.01em; color: #C8430E; }
+    .s13-scr { position: absolute; overflow: hidden; background-color: #222; background-size: cover; background-position: center; }
+    .s13-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s13-yt { position: absolute; left: 120px; top: 300px; width: 820px; height: 461px; }
+    #s13-yt .s13-scr { inset: 0; border-radius: 22px; box-shadow: 0 30px 80px rgba(60,40,20,0.30), 0 0 0 1px rgba(18,17,15,0.08); }
+    .s13-phone { position: absolute; border-radius: 40px; background: #12110F; box-shadow: 0 30px 80px rgba(60,40,20,0.32), inset 0 0 0 2px #3A3731; }
+    .s13-phone .s13-scr { left: 12px; top: 12px; right: 12px; bottom: 12px; border-radius: 30px; }
+    #s13-tt { left: 1010px; top: 250px; width: 300px; height: 515px; }
+    #s13-ig { left: 1376px; top: 252px; width: 412px; height: 509px; }
+    .s13-lab { position: absolute; top: 796px; display: flex; align-items: center; gap: 12px; font-size: 27px; font-weight: 700; letter-spacing: -0.01em; }
+    .s13-lab small { font-family: "JetBrains Mono", monospace; font-size: 17px; font-weight: 500; color: #5E5A52; }
+    .s13-lab b { height: 30px; padding: 0 12px; border-radius: 999px; background: #12110F; color: #F3F0E8; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.1em; display: flex; align-items: center; }
+    #s13-l1 { left: 124px; } #s13-l2 { left: 1014px; } #s13-l3 { left: 1380px; }
+  </style>
+
+  <div id="s13" data-composition-id="s13-platform" data-width="1920" data-height="1080">
+    <div id="s13-bgl" class="clip" data-start="0" data-duration="2.5" data-track-index="0" style="position:absolute;inset:0;"><div id="s13-bg"><div class="s13-grid"></div><div id="s13-warm"></div></div></div>
+    <div id="s13-all">
+      <div id="s13-hl"><span>One</span><span>source.</span><em>Every platform.</em></div>
+      <div class="s13-phone" id="s13-tt"><div class="s13-scr" style="background-image:url(assets/posters/f07-tiktok.jpg)"><video id="s13-v2" class="clip" src="assets/footage/f07-tiktok.mp4" muted playsinline data-start="0" data-duration="2.38" data-media-start="0.2" data-track-index="3"></video></div></div>
+      <div class="s13-phone" id="s13-ig"><div class="s13-scr" style="background-image:url(assets/posters/f07-instagram.jpg)"><video id="s13-v3" class="clip" src="assets/footage/f07-instagram.mp4" muted playsinline data-start="0" data-duration="2.38" data-media-start="0.2" data-track-index="4"></video></div></div>
+      <div id="s13-yt"><div class="s13-scr" style="background-image:url(assets/posters/f07-youtube.jpg)"><video id="s13-v1" class="clip" src="assets/footage/f07-youtube.mp4" muted playsinline data-start="0" data-duration="2.38" data-media-start="0.2" data-track-index="2"></video></div></div>
+      <div class="s13-lab" id="s13-l1">YouTube<small>16:9</small><b>READY</b></div>
+      <div class="s13-lab" id="s13-l2">TikTok<small>9:16</small><b>READY</b></div>
+      <div class="s13-lab" id="s13-l3">Instagram<small>4:5</small><b>READY</b></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s13-all", { x: 700, skewX: -10, filter: "blur(22px)" }, { x: 0, skewX: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0);
+      tl.fromTo("#s13-hl > *", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out", stagger: 0.07 }, 0.06);
+      // one big 16:9 source ...
+      tl.fromTo("#s13-yt", { x: 430, y: 70, scale: 1.32 }, { x: 430, y: 70, scale: 1.32, duration: 0.45, ease: "none" }, 0);
+      // ... splits into every platform on the beat (31.0 global)
+      tl.to("#s13-yt", { x: 0, y: 0, scale: 1, duration: 0.6, ease: "expo.inOut" }, 0.45);
+      tl.fromTo("#s13-tt", { x: -260, y: 60, scale: 0.6, opacity: 0, rotation: -6 }, { x: 0, y: 0, scale: 1, opacity: 1, rotation: 0, duration: 0.65, ease: "back.out(1.6)" }, 0.6);
+      tl.fromTo("#s13-ig", { x: -600, y: 60, scale: 0.6, opacity: 0, rotation: 6 }, { x: 0, y: 0, scale: 1, opacity: 1, rotation: 0, duration: 0.65, ease: "back.out(1.6)" }, 0.72);
+      tl.fromTo(".s13-lab", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.1 }, 1.05);
+      tl.fromTo(".s13-lab b", { scale: 0.4 }, { scale: 1, duration: 0.3, ease: "back.out(3)", stagger: 0.1 }, 1.2);
+      tl.to("#s13-tt", { y: -10, duration: 0.85, ease: "sine.inOut" }, 1.4);
+      tl.to("#s13-ig", { y: 8, duration: 0.85, ease: "sine.inOut" }, 1.4);
+      tl.to("#s13-all", { x: -800, skewX: 12, filter: "blur(24px)", duration: 0.22, ease: "power3.in" }, 2.28);
+      window.__timelines["s13-platform"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

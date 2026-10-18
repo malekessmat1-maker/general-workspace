@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s02 { position: absolute; inset: 0; overflow: hidden; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s02-bg { position: absolute; inset: 0; background: #0B0A09; }
+    .s02-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 80px 80px; }
+    #s02-all { position: absolute; inset: 0; }
+    #s02-hl { position: absolute; left: 0; right: 0; top: 64px; display: flex; justify-content: center; gap: 22px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 84px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s02-hl span { display: block; }
+    #s02-hl em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 92px; letter-spacing: -0.01em; color: #FF6A33; }
+    #s02-thumb { position: absolute; left: 140px; top: 236px; width: 560px; height: 315px; border-radius: 18px; overflow: hidden; background: #111 url("assets/posters/f00-raw-slow.jpg") center/cover;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 30px 60px rgba(0,0,0,0.5); }
+    #s02-thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .s02-chipx { position: absolute; left: 12px; top: 10px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(10,9,8,0.85); display: flex; align-items: center; gap: 8px;
+      font-family: "JetBrains Mono", monospace; font-size: 13px; letter-spacing: 0.08em; color: #F3F0E8; }
+    .s02-chipx i { display: block; width: 8px; height: 8px; border-radius: 50%; background: #FF3B2F; }
+    #s02-lbl { position: absolute; left: 790px; top: 246px; font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: 0.18em; color: #A39E94; }
+    #s02-lbl b { color: #FF5A1F; font-weight: 500; }
+    #s02-tc { position: absolute; left: 782px; top: 276px; font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 150px; letter-spacing: -0.02em; line-height: 1; color: #F7F4EE; font-variant-numeric: tabular-nums; }
+    #s02-tags { position: absolute; left: 790px; top: 470px; display: flex; gap: 14px; }
+    .s02-tag { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-radius: 999px; background: #1A1816; border: 1px solid rgba(255,255,255,0.1); font-size: 22px; font-weight: 500; color: #E9E5DC; }
+    .s02-tag b { font-family: "JetBrains Mono", monospace; font-size: 14px; color: #FF5A1F; font-weight: 500; }
+    #s02-tlp { position: absolute; left: 140px; top: 600px; width: 1640px; height: 404px; border-radius: 20px; background: #12110F; border: 1px solid rgba(255,255,255,0.08); overflow: hidden; }
+    #s02-tlh { position: absolute; left: 24px; top: 16px; font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.16em; color: #8D887E; }
+    .s02-row { position: absolute; left: 90px; right: 20px; height: 44px; }
+    .s02-rl { position: absolute; left: 24px; font-family: "JetBrains Mono", monospace; font-size: 14px; color: #6E6A62; }
+    .s02-clip { position: absolute; top: 4px; height: 36px; border-radius: 7px; display: flex; align-items: center; gap: 10px; padding-left: 10px; overflow: hidden; }
+    .s02-clip i { display: block; width: 9px; height: 9px; background: #FFFFFF; transform: rotate(45deg); flex: none; }
+    #s02-ph { position: absolute; top: 48px; bottom: 10px; width: 3px; left: 0; background: #FF5A1F; box-shadow: 0 0 14px #FF5A1F; }
+    #s02-ph::before { content: ""; position: absolute; left: -9px; top: -6px; width: 21px; height: 14px; background: #FF5A1F; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    #s02-dot { position: absolute; left: 948px; top: 528px; width: 24px; height: 24px; border-radius: 50%; background: #FFD2BF; box-shadow: 0 0 14px 5px #FF5A1F, 0 0 46px 16px rgba(255,90,31,0.6); }
+  </style>
+
+  <div id="s02" data-composition-id="s02-pain" data-width="1920" data-height="1080">
+    <div id="s02-bgl" class="clip" data-start="0" data-duration="3.5" data-track-index="0" style="position:absolute;inset:0;"><div id="s02-bg"><div class="s02-grid"></div></div></div>
+    <div id="s02-all">
+      <div id="s02-hl"><span>Then</span><span>the</span><em>real work</em><span>starts.</span></div>
+      <div id="s02-thumb">
+        <video id="s02-v" class="clip" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="0" data-duration="3.4" data-media-start="0" data-track-index="2"></video>
+        <div class="s02-chipx"><i></i>RAW · A001_C014</div>
+      </div>
+      <div id="s02-lbl"><b>●</b> TIME SPENT EDITING</div>
+      <div id="s02-tc">00:00:00:00</div>
+      <div id="s02-tags">
+        <div class="s02-tag"><b>01</b>Cut</div><div class="s02-tag"><b>02</b>Captions</div><div class="s02-tag"><b>03</b>Keyframes</div><div class="s02-tag"><b>04</b>Transitions</div><div class="s02-tag"><b>05</b>Revisions</div>
+      </div>
+      <div id="s02-tlp">
+        <div id="s02-tlh">TIMELINE · SEQUENCE 01 · v14_final_FINAL</div>
+        <div id="s02-rows"></div>
+        <div id="s02-ph"></div>
+      </div>
+    </div>
+    <div id="s02-dot"></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      let seed = 4242;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      // build the cluttered timeline (6 tracks)
+      const rows = document.getElementById("s02-rows");
+      const tracks = [["V3", "#2F5BD8", true], ["V2", "#C9471B", true], ["V1", "#4A4741", false], ["T1", "#B8962E", false], ["A1", "#3E6B3A", false], ["A2", "#3E6B3A", false]];
+      const W = 1530, clips = [];
+      tracks.forEach(([name, col, kf], r) => {
+        const row = document.createElement("div");
+        row.className = "s02-row"; row.style.top = (54 + r * 56) + "px";
+        const lab = document.createElement("div"); lab.className = "s02-rl"; lab.textContent = name; lab.style.top = (66 + r * 56) + "px";
+        document.getElementById("s02-tlp").appendChild(lab);
+        let x = rnd() * 60;
+        while (x < W - 40) {
+          const w = 50 + rnd() * 150;
+          const c = document.createElement("div");
+          c.className = "s02-clip";
+          c.style.left = x.toFixed(0) + "px"; c.style.width = Math.min(w, W - x).toFixed(0) + "px"; c.style.background = col;
+          if (kf) { const n = 1 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) c.appendChild(document.createElement("i")); }
+          row.appendChild(c);
+          clips.push({ c, x });
+          x += w + 6 + rnd() * 40;
+        }
+        rows.appendChild(row);
+      });
+      // order clips randomly so the pile-up reads as chaos, accelerating
+      const order = clips.map((c, i) => ({ c, k: rnd() })).sort((a, b) => a.k - b.k);
+      order.forEach((o, i) => {
+        const p = i / order.length;
+        const at = 0.25 + 2.2 * Math.pow(p, 0.7);
+        tl.fromTo(o.c.c, { opacity: 0, scaleX: 0, transformOrigin: "0% 50%" }, { opacity: 1, scaleX: 1, duration: 0.18, ease: "power3.out" }, at);
+      });
+      // headline
+      tl.fromTo("#s02-hl > *", { opacity: 0, y: 60, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.07 }, 0.0);
+      tl.fromTo("#s02-thumb", { opacity: 0, x: -120, rotationY: 30, transformPerspective: 1200 }, { opacity: 1, x: 0, rotationY: 0, duration: 0.6, ease: "expo.out" }, 0.05);
+      tl.fromTo(["#s02-lbl", "#s02-tc"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.05 }, 0.1);
+      tl.fromTo("#s02-tlp", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 0.15);
+      // timecode races to 06:41:07:06
+      const target = ((6 * 60 + 41) * 60 + 7) * 30 + 6;
+      const tc = { f: 0 };
+      const tcEl = document.getElementById("s02-tc");
+      const pad = (n) => String(n).padStart(2, "0");
+      const draw = () => { const f = Math.floor(tc.f); tcEl.textContent = pad(Math.floor(f / 108000)) + ":" + pad(Math.floor(f / 1800) % 60) + ":" + pad(Math.floor(f / 30) % 60) + ":" + pad(f % 30); };
+      tl.fromTo(tc, { f: 0 }, { f: target, duration: 2.4, ease: "power2.in", onUpdate: draw }, 0.2);
+      tl.to(tc, { f: target + 700, duration: 0.8, ease: "none", onUpdate: draw }, 2.6);
+      draw();
+      tl.fromTo("#s02-tc", { scale: 1 }, { scale: 1.04, duration: 2.4, ease: "power2.in", transformOrigin: "0% 50%" }, 0.2);
+      // task tags slam on beats
+      tl.fromTo(".s02-tag", { opacity: 0, scale: 0.4, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2.6)", stagger: 0.5 }, 0.5);
+      // frantic playhead scrub
+      const ph = [[0.2, 120], [0.7, 900], [1.0, 380], [1.4, 1300], [1.7, 640], [2.0, 1480], [2.3, 220], [2.6, 1100], [2.8, 760]];
+      tl.fromTo("#s02-ph", { x: 90 }, { x: 120, duration: 0.2, ease: "none" }, 0);
+      for (let i = 1; i < ph.length; i++) tl.to("#s02-ph", { x: ph[i][1] + 90, duration: ph[i][0] - ph[i - 1][0], ease: "power2.inOut" }, ph[i - 1][0]);
+      // overwhelm: shake, then collapse to a single point
+      let sh = 0;
+      for (let t = 2.55; t < 2.95; t += 0.033) { sh++; tl.set("#s02-all", { x: Math.round((rnd() - 0.5) * 26), y: Math.round((rnd() - 0.5) * 18) }, t); }
+      tl.set("#s02-all", { x: 0, y: 0 }, 2.95);
+      tl.to("#s02-all", { scale: 0.015, rotation: 14, filter: "blur(6px)", duration: 0.42, ease: "power4.in", transformOrigin: "50% 50%" }, 2.95);
+      tl.to("#s02-all", { opacity: 0, duration: 0.08 }, 3.32);
+      tl.fromTo("#s02-dot", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.18, ease: "back.out(3)" }, 3.28);
+      window.__timelines["s02-pain"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

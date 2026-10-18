@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #s2-bg { position: absolute; inset: 0; background: #050505; }
+    #s2-bloom { position: absolute; left: 360px; top: 140px; width: 1200px; height: 800px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.30), rgba(255,90,31,0) 62%); }
+    #s2-fx { position: absolute; inset: 0; }
+    .s2-p { position: absolute; left: 0; top: 0; border-radius: 50%; }
+    #s2-dot { position: absolute; left: 948px; top: 528px; width: 24px; height: 24px; border-radius: 50%; background: #FFD2BF;
+      box-shadow: 0 0 14px 5px #FF5A1F, 0 0 46px 16px rgba(255,90,31,0.6); }
+    #s2-rings { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+    #s2-persp { position: absolute; inset: 0; perspective: 1400px; }
+    #s2-chip { position: absolute; left: 700px; top: 400px; width: 520px; height: 280px; transform-style: preserve-3d; }
+    #s2-chip svg { position: absolute; inset: 0; overflow: visible; }
+    .s2-stroke { fill: none; stroke: #FF5A1F; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px #FF5A1F) drop-shadow(0 0 18px rgba(255,90,31,0.8)); }
+    #s2-fill { position: absolute; left: 40px; top: 40px; width: 440px; height: 200px; border-radius: 44px;
+      background: linear-gradient(180deg, #221E1A 0%, #141210 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 40px rgba(255,90,31,0.18), 0 0 70px rgba(255,90,31,0.35);
+      display: flex; align-items: center; justify-content: center; }
+    #s2-word { position: relative; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 120px; letter-spacing: -0.05em; line-height: 1; margin-top: -18px; color: #fff; }
+    #s2-ai { position: absolute; right: -54px; top: 14px; font-family: "Inter", sans-serif; font-weight: 700; font-size: 34px; letter-spacing: 0; color: #FF5A1F; }
+  </style>
+
+  <div id="root" data-composition-id="s2-spark" data-width="1920" data-height="1080">
+    <div id="s2-bg" class="clip" data-start="0" data-duration="3" data-track-index="0"><div id="s2-bloom"></div></div>
+    <div id="s2-fx" class="clip" data-start="0" data-duration="3" data-track-index="1">
+      <div id="s2-particles"></div>
+      <svg id="s2-rings" viewBox="0 0 1920 1080">
+        <defs>
+          <linearGradient id="s2-rg" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#FF5A1F" stop-opacity="0" />
+            <stop offset="0.5" stop-color="#FFB08F" stop-opacity="1" />
+            <stop offset="1" stop-color="#FF5A1F" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <ellipse id="s2-ring1" cx="960" cy="540" rx="430" ry="120" pathLength="1" fill="none" stroke="url(#s2-rg)" stroke-width="3" stroke-dasharray="0.3 0.7" transform="rotate(-10 960 540)" style="filter: drop-shadow(0 0 10px #FF5A1F)" />
+        <ellipse id="s2-ring2" cx="960" cy="540" rx="520" ry="160" pathLength="1" fill="none" stroke="url(#s2-rg)" stroke-width="2" stroke-dasharray="0.22 0.78" transform="rotate(12 960 540)" style="filter: drop-shadow(0 0 10px #FF5A1F)" />
+      </svg>
+      <div id="s2-persp">
+        <div id="s2-chip">
+          <div id="s2-fill"><div id="s2-word">era<span id="s2-ai">AI</span></div></div>
+          <svg viewBox="0 0 520 280">
+            <path id="s2-pr" class="s2-stroke" pathLength="1" stroke-dasharray="1 1" d="M260,40 H436 A44,44 0 0 1 480,84 V196 A44,44 0 0 1 436,240 H260" />
+            <path id="s2-pl" class="s2-stroke" pathLength="1" stroke-dasharray="1 1" d="M260,40 H84 A44,44 0 0 0 40,84 V196 A44,44 0 0 0 84,240 H260" />
+            <circle id="s2-gr" r="7" fill="#FFF1EA" style="filter: drop-shadow(0 0 8px #FF5A1F) drop-shadow(0 0 20px #FF5A1F)" />
+            <circle id="s2-gl" r="7" fill="#FFF1EA" style="filter: drop-shadow(0 0 8px #FF5A1F) drop-shadow(0 0 20px #FF5A1F)" />
+          </svg>
+        </div>
+      </div>
+      <div id="s2-dot"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // seeded particles
+      let seed = 1234567;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      const host = document.getElementById("s2-particles");
+      const parts = [];
+      for (let i = 0; i < 90; i++) {
+        const a = rnd() * Math.PI * 2, r = 380 + rnd() * 900;
+        const x = 960 + Math.cos(a) * r * 1.2, y = 540 + Math.sin(a) * r * 0.7;
+        const s = 3 + rnd() * 9;
+        const d = document.createElement("div");
+        d.className = "s2-p";
+        d.style.width = d.style.height = s.toFixed(1) + "px";
+        const warm = rnd() > 0.35;
+        d.style.background = warm ? "#FF7A45" : "#F3F0E8";
+        d.style.boxShadow = "0 0 " + (s * 1.6).toFixed(0) + "px " + (warm ? "rgba(255,90,31,0.9)" : "rgba(255,200,170,0.7)");
+        host.appendChild(d);
+        parts.push({ d, x, y, s, delay: rnd() * 0.35, drift: (rnd() - 0.5) * 120 });
+      }
+      parts.forEach((p) => {
+        tl.fromTo(p.d, { x: p.x, y: p.y, opacity: 0, scale: 1 }, { opacity: 1, x: p.x + p.drift, y: p.y - 30, duration: 0.2, ease: "power1.out" }, 0);
+        tl.to(p.d, { x: 960 - p.s / 2, y: 540 - p.s / 2, scale: 0.3, duration: 0.7, ease: "power3.in" }, 0.2 + p.delay * 0.6);
+        tl.to(p.d, { opacity: 0, duration: 0.05 }, 0.9 + p.delay * 0.6 + 0.0);
+      });
+      // the dot
+      tl.fromTo("#s2-dot", { scale: 0, opacity: 1 }, { scale: 1, duration: 0.2, ease: "back.out(3)" }, 0.8);
+      tl.to("#s2-dot", { scale: 1.6, duration: 0.1, ease: "power2.out" }, 1.0);
+      tl.to("#s2-dot", { y: -100, scale: 0.7, duration: 0.18, ease: "power3.in" }, 1.1);
+      tl.to("#s2-dot", { opacity: 0, duration: 0.1 }, 1.28);
+      // chip drawn in light, with 3D rim-lit rotation
+      tl.fromTo("#s2-chip", { rotationY: -42, rotationX: 16, scale: 0.92 }, { rotationY: 0, rotationX: 0, scale: 1, duration: 1.3, ease: "expo.out" }, 1.1);
+      const draw = { p: 0 };
+      const pr = document.getElementById("s2-pr"), pl = document.getElementById("s2-pl");
+      const gr = document.getElementById("s2-gr"), gl = document.getElementById("s2-gl");
+      const LR = pr.getTotalLength(), LL = pl.getTotalLength();
+      function renderDraw() {
+        const p = draw.p;
+        pr.style.strokeDashoffset = String(1 - p);
+        pl.style.strokeDashoffset = String(1 - p);
+        const a = pr.getPointAtLength(LR * p), b = pl.getPointAtLength(LL * p);
+        gr.setAttribute("cx", a.x); gr.setAttribute("cy", a.y);
+        gl.setAttribute("cx", b.x); gl.setAttribute("cy", b.y);
+        const go = p <= 0 ? 0 : p >= 1 ? 0 : 1;
+        gr.style.opacity = go; gl.style.opacity = go;
+      }
+      tl.fromTo(draw, { p: 0 }, { p: 1, duration: 0.75, ease: "power2.inOut", onUpdate: renderDraw }, 1.25);
+      renderDraw();
+      // rings swoosh
+      tl.fromTo("#s2-ring1", { opacity: 0, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: -1.6, duration: 1.4, ease: "power2.out" }, 1.1);
+      tl.fromTo("#s2-ring2", { opacity: 0, strokeDashoffset: 0.5 }, { opacity: 0.8, strokeDashoffset: 2.2, duration: 1.4, ease: "power2.out" }, 1.2);
+      tl.to(["#s2-ring1", "#s2-ring2"], { opacity: 0, duration: 0.4, ease: "power2.in" }, 2.3);
+      tl.fromTo("#s2-bloom", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power3.out" }, 1.2);
+      // lands as the era chip
+      tl.fromTo("#s2-fill", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 1.95);
+      tl.fromTo("#s2-word", { opacity: 0, y: 30, filter: "blur(12px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 2.0);
+      tl.fromTo("#s2-ai", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(3)" }, 2.25);
+      // zoom-through into the prompt beat
+      tl.to("#s2-chip", { scale: 2.8, opacity: 0, filter: "blur(16px)", duration: 0.28, ease: "power3.in" }, 2.72);
+      tl.to("#s2-bloom", { scale: 1.8, opacity: 0, duration: 0.28, ease: "power3.in" }, 2.72);
+      window.__timelines["s2-spark"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

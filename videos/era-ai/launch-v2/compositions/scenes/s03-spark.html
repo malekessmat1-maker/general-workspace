@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    #s03 { position: absolute; inset: 0; overflow: hidden; }
+    #s03-bg { position: absolute; inset: 0; background: #040303; }
+    #s03-bloom { position: absolute; left: 460px; top: 140px; width: 1000px; height: 800px; background: radial-gradient(ellipse at center, rgba(255,90,31,0.34), rgba(255,90,31,0) 62%); }
+    #s03-fx { position: absolute; inset: 0; }
+    .s03-p { position: absolute; left: 0; top: 0; border-radius: 50%; }
+    #s03-dot { position: absolute; left: 948px; top: 528px; width: 24px; height: 24px; border-radius: 50%; background: #FFD2BF; box-shadow: 0 0 14px 5px #FF5A1F, 0 0 46px 16px rgba(255,90,31,0.6); }
+    #s03-rings { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+    #s03-persp { position: absolute; inset: 0; perspective: 1400px; }
+    #s03-mark { position: absolute; left: 720px; top: 340px; width: 480px; height: 400px; transform-style: preserve-3d; }
+    #s03-mark svg { position: absolute; inset: 0; width: 480px; height: 400px; overflow: visible; }
+    .s03-st { fill: none; stroke: #FFE1D3; stroke-width: 2.2; stroke-linejoin: round; filter: drop-shadow(0 0 4px #FF5A1F) drop-shadow(0 0 12px rgba(255,90,31,0.9)); }
+    .s03-so { fill: none; stroke: #FF7A45; stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 0 5px #FF5A1F) drop-shadow(0 0 16px #FF5A1F); }
+    #s03-fill .bar { fill: url(#s03-bargrad); }
+    #s03-fill .stk { fill: #FF5A1F; }
+  </style>
+
+  <div id="s03" data-composition-id="s03-spark" data-width="1920" data-height="1080">
+    <div id="s03-bgl" class="clip" data-start="0" data-duration="2" data-track-index="0" style="position:absolute;inset:0;"><div id="s03-bg"><div id="s03-bloom"></div></div></div>
+    <div id="s03-fx">
+      <div id="s03-particles"></div>
+      <svg id="s03-rings" viewBox="0 0 1920 1080">
+        <defs>
+          <linearGradient id="s03-rg" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#FF5A1F" stop-opacity="0" />
+            <stop offset="0.5" stop-color="#FFC2A6" stop-opacity="1" />
+            <stop offset="1" stop-color="#FF5A1F" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <ellipse id="s03-ring1" cx="960" cy="540" rx="420" ry="110" pathLength="1" fill="none" stroke="url(#s03-rg)" stroke-width="3" stroke-dasharray="0.3 0.7" transform="rotate(-12 960 540)" style="filter: drop-shadow(0 0 10px #FF5A1F)" />
+        <ellipse id="s03-ring2" cx="960" cy="540" rx="520" ry="150" pathLength="1" fill="none" stroke="url(#s03-rg)" stroke-width="2" stroke-dasharray="0.22 0.78" transform="rotate(14 960 540)" style="filter: drop-shadow(0 0 10px #FF5A1F)" />
+      </svg>
+      <div id="s03-persp">
+        <div id="s03-mark">
+          <svg viewBox="0 0 240 200">
+            <defs>
+              <linearGradient id="s03-bargrad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#FFFFFF" /><stop offset="1" stop-color="#E7E1D6" />
+              </linearGradient>
+            </defs>
+            <g id="s03-fill">
+              <rect class="bar" x="10" y="30" width="150" height="34" rx="17" />
+              <rect class="bar" x="10" y="83" width="110" height="34" rx="17" />
+              <rect class="bar" x="10" y="136" width="150" height="34" rx="17" />
+              <rect class="stk" x="176" y="26" width="12" height="168" rx="6" />
+              <polygon class="stk" points="160,6 204,6 186,32 178,32" />
+            </g>
+            <g id="s03-strokes">
+              <rect class="s03-st" x="10" y="30" width="150" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+              <rect class="s03-st" x="10" y="83" width="110" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+              <rect class="s03-st" x="10" y="136" width="150" height="34" rx="17" pathLength="1" stroke-dasharray="1 1" />
+              <path class="s03-so" d="M182,32 L182,194" pathLength="1" stroke-dasharray="1 1" />
+              <path class="s03-so" d="M160,6 L204,6 L186,32 L178,32 Z" pathLength="1" stroke-dasharray="1 1" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div id="s03-dot"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      let seed = 777;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      const host = document.getElementById("s03-particles");
+      for (let i = 0; i < 80; i++) {
+        const a = rnd() * Math.PI * 2, r = 420 + rnd() * 820;
+        const x = 960 + Math.cos(a) * r * 1.2, y = 540 + Math.sin(a) * r * 0.7, s = 3 + rnd() * 8;
+        const d = document.createElement("div");
+        d.className = "s03-p"; d.style.width = d.style.height = s.toFixed(1) + "px";
+        const warm = rnd() > 0.3;
+        d.style.background = warm ? "#FF7A45" : "#F3F0E8";
+        d.style.boxShadow = "0 0 " + (s * 1.8).toFixed(0) + "px " + (warm ? "rgba(255,90,31,0.9)" : "rgba(255,210,180,0.7)");
+        host.appendChild(d);
+        const dl = rnd() * 0.2;
+        tl.fromTo(d, { x: x, y: y, opacity: 0, scale: 1 }, { opacity: 1, duration: 0.12, ease: "none" }, 0);
+        tl.to(d, { x: 960 - s / 2, y: 540 - s / 2, scale: 0.3, duration: 0.42, ease: "power3.in" }, 0.02 + dl);
+        tl.to(d, { opacity: 0, duration: 0.04 }, 0.44 + dl);
+      }
+      // the dot swells on the beat, then shoots to the playhead tip and draws the mark in light
+      tl.fromTo("#s03-dot", { scale: 1 }, { scale: 1.9, duration: 0.12, ease: "power2.out" }, 0.48);
+      tl.to("#s03-dot", { scale: 0.8, x: 1084 - 960, y: 352 - 540, duration: 0.18, ease: "power3.in" }, 0.6);
+      tl.to("#s03-dot", { opacity: 0, duration: 0.08 }, 0.78);
+      tl.fromTo("#s03-mark", { rotationY: -48, rotationX: 18, scale: 0.86 }, { rotationY: 0, rotationX: 0, scale: 1, duration: 0.56, ease: "expo.out" }, 0.62);
+      tl.fromTo("#s03-strokes .s03-so", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45, ease: "power2.inOut", stagger: 0.05 }, 0.66);
+      tl.fromTo("#s03-strokes .s03-st", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut", stagger: 0.08 }, 0.72);
+      tl.fromTo("#s03-ring1", { opacity: 0, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: -1.5, duration: 1.0, ease: "power2.out" }, 0.62);
+      tl.fromTo("#s03-ring2", { opacity: 0, strokeDashoffset: 0.4 }, { opacity: 0.8, strokeDashoffset: 2.0, duration: 1.0, ease: "power2.out" }, 0.7);
+      tl.to(["#s03-ring1", "#s03-ring2"], { opacity: 0, duration: 0.3, ease: "power2.in" }, 1.4);
+      tl.fromTo("#s03-bloom", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" }, 0.6);
+      // fills solid on the beat (8.6 global)
+      tl.fromTo("#s03-fill", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 1.1);
+      tl.to("#s03-strokes", { opacity: 0.25, duration: 0.3, ease: "power2.out" }, 1.15);
+      tl.fromTo("#s03-mark", { filter: "drop-shadow(0 0 0px rgba(255,90,31,0))" }, { filter: "drop-shadow(0 0 40px rgba(255,90,31,0.75))", duration: 0.3, ease: "power2.out" }, 1.1);
+      tl.to("#s03-mark", { scale: 1.06, duration: 0.46, ease: "sine.inOut" }, 1.2);
+      // zoom through into the prompt
+      tl.to("#s03-mark", { scale: 4.2, opacity: 0, filter: "blur(18px)", duration: 0.3, ease: "power3.in" }, 1.68);
+      tl.to("#s03-bloom", { scale: 2, opacity: 0, duration: 0.3, ease: "power3.in" }, 1.68);
+      window.__timelines["s03-spark"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

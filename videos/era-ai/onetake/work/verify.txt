@@ -1,0 +1,41 @@
+
+draft.mp4 — energy map:
+  0.0s |                                    .           |
+  4.0s |                                                |
+  8.0s |    ..*%*..         ..... .     =--     :      :|
+ 12.0s |       .              -=-         -     ..:. .%-|
+ 16.0s | %:  @  #  + @: %:  %.====-..                   |
+ 20.0s |        . ....: . . . . ..::*#=          .      |
+ 24.0s |                                                |
+ 28.0s |                        |
+
+  PASS  cadence    shot lengths [1.0, 1.75, 0.7, 0.95, 2.05, 0.85, 0.6, 1.2, 4.77, 0.93, 0.8, 0.5, 0.3, 0.22, 0.26, 0.22, 0.26, 0.26, 1.28, 0.9, 2.15, 1.05, 1.5, 1.4, 4.1]  CV 0.92 (need >= 0.25)
+  PASS  rest       still 0.514  longest quiet 6.42 s
+  PASS  burst      bursts [(8.5, 8.67), (10.67, 11.33), (13.83, 14.83), (14.83, 16.17), (16.42, 17.83), (17.83, 18.17), (22.33, 22.5)]
+  PASS  not-flat   row-profile variation 0.97 (advisory, >= 0.35)
+  FAIL  audio      peak -3.8 dBFS  clipped 0  quiet 0.078
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: write EPIPE
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:572:12)
+    at _write (node:internal/streams/writable:501:10)
+    at Writable.write (node:internal/streams/writable:510:10)
+    at PipeTransport.send (/root/.local/lib/python3.13/site-packages/playwright/driver/package/lib/server/utils/pipeTransport.js:52:21)
+    at dispatcherConnection.onmessage (/root/.local/lib/python3.13/site-packages/playwright/driver/package/lib/cli/driver.js:60:59)
+    at DispatcherConnection.dispatch (/root/.local/lib/python3.13/site-packages/playwright/driver/package/lib/server/dispatchers/dispatcher.js:354:10)
+Emitted 'error' event on Socket instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -32,
+  code: 'EPIPE',
+  syscall: 'write'
+}
+
+Node.js v22.20.0

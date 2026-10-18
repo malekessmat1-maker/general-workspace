@@ -1,0 +1,104 @@
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #root { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: "Inter", sans-serif; }
+    #b06-bg { position: absolute; inset: 0; background: #12110F; }
+    #b06-bg .b06-grid { position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 80px 80px; }
+    .b06-stage { position: absolute; inset: 0; }
+    .b06-kicker { position: absolute; left: 140px; top: 150px; font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 0.16em; color: #FF5A1F; display: flex; gap: 18px; align-items: center; }
+    .b06-kicker i { display: block; width: 36px; height: 2px; background: #FF5A1F; }
+    .b06-head { position: absolute; left: 140px; top: 200px; width: 760px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 92px; letter-spacing: -0.045em; line-height: 1;
+      display: flex; flex-wrap: wrap; column-gap: 22px; }
+    .b06-head span { display: block; }
+    .b06-head .b06-o { color: #FF5A1F; }
+    .b06-chips { position: absolute; left: 140px; top: 560px; width: 780px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .b06-chip { height: 104px; border: 1px solid #3A3731; border-radius: 18px; background: #181715; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+    .b06-sw { display: flex; gap: 6px; }
+    .b06-sw i { display: block; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.12); }
+    .b06-name { font-size: 24px; font-weight: 600; color: #F3F0E8; }
+    .b06-ring { position: absolute; left: 0; top: 0; width: 249px; height: 104px; border-radius: 18px; border: 2px solid #FF5A1F; box-shadow: 0 0 24px rgba(255,90,31,0.4); pointer-events: none; }
+    .b06-right { position: absolute; left: 1000px; top: 120px; width: 780px; height: 760px; }
+    .b06-fmt { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 26px; letter-spacing: 0.16em; color: #8C877D; height: 40px; }
+    .b06-fmt span { position: absolute; left: 0; right: 0; opacity: 0; }
+    .b06-card { position: absolute; left: 390px; top: 410px; width: 720px; height: 405px; margin: 0; border-radius: 22px; overflow: hidden; background: #0E0D0C;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.6); border: 1px solid #3A3731; }
+    .b06-cbg { position: absolute; inset: 0; background: radial-gradient(ellipse 90% 70% at 80% 100%, var(--a), transparent 65%), linear-gradient(160deg, var(--b) 0%, #0E0D0C 75%); }
+    .b06-cword { position: absolute; left: 0; right: 0; top: 50%; margin-top: -60px; text-align: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 96px;
+      letter-spacing: -0.05em; line-height: 1; color: var(--c); white-space: nowrap; }
+    .b06-cbar { position: absolute; left: 24px; bottom: 24px; display: flex; background: rgba(0,0,0,0.6); border-radius: 6px; overflow: hidden; }
+    .b06-cbar i { width: 6px; background: var(--a); display: block; }
+    .b06-cbar div { padding: 8px 14px; font-size: 20px; font-weight: 700; color: #fff; white-space: nowrap; }
+  </style>
+
+  <div id="root" data-composition-id="06-brand" data-width="1920" data-height="1080" data-duration="4.5">
+    <div id="b06-bg" class="clip" data-start="0" data-duration="4.5" data-track-index="0"><div class="b06-grid"></div></div>
+    <div class="b06-stage clip" id="b06-stage" data-start="0" data-duration="4.5" data-track-index="1">
+      <div class="b06-kicker" id="b06-kicker"><i></i>BRAND PALETTES · 16:9 · 9:16 · 1:1</div>
+      <div class="b06-head" id="b06-head"><span>Your</span><span class="b06-o">colours,</span><span>carried</span><span>through</span><span>every</span><span>frame.</span></div>
+      <div class="b06-chips" id="b06-chips">
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#FF5A1F"></i><i style="background:#B8340A"></i><i style="background:#F3F0E8"></i></div><div class="b06-name">Ember</div></div>
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#D7FF3A"></i><i style="background:#1E1E1E"></i><i style="background:#FFFFFF"></i></div><div class="b06-name">Signal</div></div>
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#FFB5D8"></i><i style="background:#B5E3FF"></i><i style="background:#FFF1B5"></i></div><div class="b06-name">Pastel Pop</div></div>
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#8A63FF"></i><i style="background:#FF4FA3"></i><i style="background:#1A1440"></i></div><div class="b06-name">Night Drive</div></div>
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#B9773F"></i><i style="background:#6E7F4A"></i><i style="background:#E8DCC4"></i></div><div class="b06-name">Earth</div></div>
+        <div class="b06-chip"><div class="b06-sw"><i style="background:#FFFFFF"></i><i style="background:#8A8A8A"></i><i style="background:#2A2A2A"></i></div><div class="b06-name">Mono</div></div>
+        <div class="b06-ring" id="b06-ring"></div>
+      </div>
+      <div class="b06-right">
+        <div class="b06-fmt" id="b06-fmt"><span id="b06-f0">16:9</span><span id="b06-f1">9:16</span><span id="b06-f2">1:1</span></div>
+      </div>
+      <div class="b06-card" id="b06-card" style="--a:#FF5A1F;--b:#3A1A0C;--c:#FFFFFF;">
+        <div class="b06-cbg"></div>
+        <div class="b06-cword" id="b06-cword">Launch day</div>
+        <div class="b06-cbar"><i></i><div>Your brand · live</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const card = document.getElementById("b06-card");
+      // card centred on (1390, 500) — keep centre while width/height morph
+      const C = { x: 1390, y: 500 };
+      const size = (w, h) => ({ width: w, height: h, left: C.x - w / 2, top: C.y - h / 2 });
+      gsap.set(card, size(720, 405));
+
+      tl.fromTo("#b06-kicker", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.05);
+      tl.fromTo("#b06-head span", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out", stagger: 0.07 }, 0.1);
+      tl.fromTo("#b06-card", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, 0.2);
+      tl.fromTo(".b06-chip", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", stagger: 0.06 }, 0.45);
+      tl.fromTo("#b06-ring", { opacity: 0, x: 0, y: 0 }, { opacity: 1, duration: 0.25 }, 0.9);
+      // palette steps: Ember -> Signal -> Night Drive -> Ember
+      const pal = [
+        { x: 0, y: 0, a: "#FF5A1F", b: "#3A1A0C", c: "#FFFFFF" },
+        { x: 265, y: 0, a: "#D7FF3A", b: "#22261A", c: "#D7FF3A" },
+        { x: 0, y: 120, a: "#FF4FA3", b: "#1A1440", c: "#FFFFFF" },
+        { x: 530, y: 0, a: "#FFB5D8", b: "#3A2E40", c: "#FFF1B5" },
+        { x: 0, y: 0, a: "#FF5A1F", b: "#3A1A0C", c: "#FFFFFF" },
+      ];
+      pal.forEach((p, i) => {
+        if (i === 0) return;
+        const at = 0.9 + i * 0.55;
+        tl.to("#b06-ring", { x: p.x, y: p.y, duration: 0.28, ease: "power3.inOut" }, at);
+        tl.to(card, { "--a": p.a, "--b": p.b, "--c": p.c, duration: 0.28, ease: "power2.out" }, at + 0.08);
+      });
+      // format morph 16:9 -> 9:16 -> 1:1
+      tl.fromTo("#b06-f0", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.5);
+      tl.to("#b06-f0", { opacity: 0, duration: 0.12 }, 1.8);
+      tl.fromTo("#b06-f1", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 1.95);
+      tl.to(card, Object.assign(size(360, 640), { duration: 0.5, ease: "power3.inOut" }), 1.8);
+      tl.to("#b06-f1", { opacity: 0, duration: 0.12 }, 2.8);
+      tl.fromTo("#b06-f2", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 2.95);
+      tl.to(card, Object.assign(size(560, 560), { duration: 0.5, ease: "power3.inOut" }), 2.8);
+      tl.fromTo("#b06-cword", { scale: 1 }, { scale: 0.62, duration: 0.5, ease: "power3.inOut" }, 1.8);
+      tl.to("#b06-cword", { scale: 0.86, duration: 0.5, ease: "power3.inOut" }, 2.8);
+      window.__timelines["06-brand"] = tl;
+    })();
+  </script>
+</template>

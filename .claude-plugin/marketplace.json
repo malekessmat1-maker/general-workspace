@@ -1,0 +1,86 @@
+{
+  "name": "malek-video-skills",
+  "owner": {
+    "name": "malekessmat1-maker"
+  },
+  "metadata": {
+    "description": "Video and animation skills for Claude: HyperFrames, onetake, gbro collage B-roll, Claude Animation Base, Lemo-Opuscar."
+  },
+  "plugins": [
+    {
+      "name": "hyperframes",
+      "source": "./",
+      "strict": false,
+      "description": "HyperFrames: write HTML, render video. Router plus creation workflows and domain skills.",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/heygen-com/hyperframes",
+      "skills": [
+        "./.claude/skills/embedded-captions",
+        "./.claude/skills/faceless-explainer",
+        "./.claude/skills/figma",
+        "./.claude/skills/general-video",
+        "./.claude/skills/hyperframes",
+        "./.claude/skills/hyperframes-animation",
+        "./.claude/skills/hyperframes-audio",
+        "./.claude/skills/hyperframes-cli",
+        "./.claude/skills/hyperframes-core",
+        "./.claude/skills/hyperframes-creative",
+        "./.claude/skills/hyperframes-keyframes",
+        "./.claude/skills/hyperframes-registry",
+        "./.claude/skills/hyperframes-studio",
+        "./.claude/skills/media-use",
+        "./.claude/skills/motion-graphics",
+        "./.claude/skills/music-to-video",
+        "./.claude/skills/pr-to-video",
+        "./.claude/skills/product-launch-video",
+        "./.claude/skills/remotion-to-hyperframes",
+        "./.claude/skills/slideshow",
+        "./.claude/skills/talking-head-recut"
+      ]
+    },
+    {
+      "name": "onetake",
+      "source": "./",
+      "strict": false,
+      "description": "Short product / skill motion films built from real UI, with a measured move library and rhythm oracle. Noncommercial use only.",
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "homepage": "https://github.com/feitangyuan/onetake",
+      "skills": [
+        "./.claude/skills/onetake"
+      ]
+    },
+    {
+      "name": "gbro-collage-broll",
+      "source": "./",
+      "strict": false,
+      "description": "Turn a ~5s voice-over line into an editorial halftone paper-collage B-roll clip.",
+      "license": "MIT",
+      "homepage": "https://github.com/pyang5166/gbro-collage-broll",
+      "skills": [
+        "./.claude/skills/gbro-collage-broll"
+      ]
+    },
+    {
+      "name": "clawd-animation",
+      "source": "./",
+      "strict": false,
+      "description": "Hand-painted p5.brush cartoons starring Clawd or your own character.",
+      "license": "MIT",
+      "homepage": "https://github.com/JohnHeibel/ClaudeAnimationBase",
+      "skills": [
+        "./.claude/skills/clawd-animation"
+      ]
+    },
+    {
+      "name": "lemo-opuscar",
+      "source": "./",
+      "strict": false,
+      "description": "Films in the Lemo-Opuscar library's code-rendered styles (oil, watercolor, ukiyo-e, satellite briefing...).",
+      "license": "MIT",
+      "homepage": "https://github.com/lemomo-ai/lemo-opuscar",
+      "skills": [
+        "./.claude/skills/lemo-opuscar"
+      ]
+    }
+  ]
+}

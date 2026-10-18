@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #050404; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0A0908; }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #fx-grain { position: absolute; left: -64px; top: -64px; width: 2048px; height: 1208px; z-index: 50; pointer-events: none; opacity: 0.055; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+      #fx-vig { position: absolute; inset: 0; z-index: 49; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.28) 100%); }
+    </style>
+  </head>
+  <body>
+    <!-- ERA AI launch v2 — 45 s @ 120 BPM (beat 0.5 s). Scene boundaries are beats of scripts/make_track.py; see STORYBOARD.md. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-width="1920" data-height="1080">
+      <div id="el-s01" class="scene" data-composition-id="s01-cold" data-composition-src="compositions/scenes/s01-cold.html" data-start="0" data-duration="4" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s02" class="scene" data-composition-id="s02-pain" data-composition-src="compositions/scenes/s02-pain.html" data-start="4" data-duration="3.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s03" class="scene" data-composition-id="s03-spark" data-composition-src="compositions/scenes/s03-spark.html" data-start="7.5" data-duration="2" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s04" class="scene" data-composition-id="s04-prompt" data-composition-src="compositions/scenes/s04-prompt.html" data-start="9.5" data-duration="2.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s05" class="scene" data-composition-id="s05-reveal" data-composition-src="compositions/scenes/s05-reveal.html" data-start="12" data-duration="3" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s06" class="scene" data-composition-id="s06-wall" data-composition-src="compositions/scenes/s06-wall.html" data-start="15" data-duration="3" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s07" class="scene" data-composition-id="s07-keyframes" data-composition-src="compositions/scenes/s07-keyframes.html" data-start="18" data-duration="2.5" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s08" class="scene" data-composition-id="s08-giant1" data-composition-src="compositions/scenes/s08-giant1.html" data-start="20.5" data-duration="1" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s09" class="scene" data-composition-id="s09-captions" data-composition-src="compositions/scenes/s09-captions.html" data-start="21.5" data-duration="3" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s10" class="scene" data-composition-id="s10-ask" data-composition-src="compositions/scenes/s10-ask.html" data-start="24.5" data-duration="3" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s11" class="scene" data-composition-id="s11-giant2" data-composition-src="compositions/scenes/s11-giant2.html" data-start="27.5" data-duration="1" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s12" class="scene" data-composition-id="s12-dna" data-composition-src="compositions/scenes/s12-dna.html" data-start="28.5" data-duration="2" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s13" class="scene" data-composition-id="s13-platform" data-composition-src="compositions/scenes/s13-platform.html" data-start="30.5" data-duration="2.5" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s14" class="scene" data-composition-id="s14-proof" data-composition-src="compositions/scenes/s14-proof.html" data-start="33" data-duration="3.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="el-s15" class="scene" data-composition-id="s15-twist" data-composition-src="compositions/scenes/s15-twist.html" data-start="36.5" data-duration="3" data-track-index="0" data-width="1920" data-height="1080"></div>
+      <div id="el-s16" class="scene" data-composition-id="s16-end" data-composition-src="compositions/scenes/s16-end.html" data-start="39.5" data-duration="5.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <audio id="el-music" src="assets/audio/era-v2-track.wav" data-start="0" data-duration="45" data-track-index="5" data-volume="1"></audio>
+      <div id="fx-vig"></div>
+      <div id="fx-grain"></div>
+    </div>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        // film grain: stepped jitter, 12 positions per second (deterministic)
+        const g = document.getElementById("fx-grain");
+        const steps = 45 * 12;
+        let s = 99991;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        for (let i = 0; i < steps; i++) {
+          tl.set(g, { x: Math.round((rnd() - 0.5) * 120), y: Math.round((rnd() - 0.5) * 120) }, i / 12);
+        }
+        // vignette only on the dark beats; off on the cream beats (captions, platforms, end card)
+        tl.fromTo("#fx-vig", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+        [[21.5, 24.5], [30.5, 33.0], [39.5, 45.0]].forEach(([a, b]) => {
+          tl.set("#fx-vig", { opacity: 0 }, a);
+          if (b < 45) tl.set("#fx-vig", { opacity: 1 }, b);
+        });
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

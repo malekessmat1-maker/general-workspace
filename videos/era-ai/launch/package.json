@@ -1,0 +1,12 @@
+{
+  "name": "era-ai-launch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.8.167 preview",
+    "check": "npx --yes hyperframes@0.8.167 check",
+    "render": "npx --yes hyperframes@0.8.167 render --workers 2",
+    "audio": "python3 scripts/make_track.py",
+    "wall": "python3 scripts/build_s4_wall.py"
+  }
+}

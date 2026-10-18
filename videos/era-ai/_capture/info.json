@@ -1,0 +1,107 @@
+{
+ "title": "Era AI — Motion graphics & video editing",
+ "fonts": [
+  "Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "\"Bricolage Grotesque\", \"Bricolage Grotesque Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "\"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, monospace",
+  "\"Times New Roman\"",
+  "\"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, monospace",
+  "\"Bricolage Grotesque\", \"Bricolage Grotesque Fallback\", ui-sans-serif, system-ui",
+  "\"Instrument Serif\", \"Instrument Serif Fallback\", ui-serif, Georgia, serif"
+ ],
+ "colors": [
+  [
+   "rgb(255, 255, 255)",
+   1079
+  ],
+  [
+   "rgb(18, 17, 15)",
+   606
+  ],
+  [
+   "oklab(0.999994 0.0000455678 0.0000200868 / 0.85)",
+   274
+  ],
+  [
+   "rgb(243, 240, 232)",
+   212
+  ],
+  [
+   "rgb(94, 90, 82)",
+   146
+  ],
+  [
+   "rgb(0, 0, 0)",
+   93
+  ],
+  [
+   "rgb(184, 52, 10)",
+   59
+  ],
+  [
+   "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   56
+  ],
+  [
+   "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   54
+  ],
+  [
+   "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   50
+  ],
+  [
+   "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   50
+  ],
+  [
+   "rgb(58, 55, 49)",
+   46
+  ],
+  [
+   "rgb(255, 90, 31)",
+   41
+  ],
+  [
+   "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   40
+  ],
+  [
+   "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   32
+  ],
+  [
+   "rgb(251, 250, 246)",
+   24
+  ]
+ ],
+ "h": [
+  "Yourideain. Afinishedvideoout.",
+  "Start creating",
+  "",
+  "",
+  "The blueprint of an Era edit.",
+  "",
+  "Edited like the pros. Every look moves.",
+  "Three ways to move. Pick one, then pick the pieces.",
+  "Emoji & icon pops",
+  "Arrows & circle callouts",
+  "Keyword stickers",
+  "Lower thirds",
+  "Real samples · Pop-ups",
+  "Full motion for every field.",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "Your next upload moves.",
+  "PRODUCT",
+  "EXPLORE",
+  "ACCOUNT",
+  "LEGAL"
+ ]
+}

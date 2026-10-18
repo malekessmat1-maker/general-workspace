@@ -1,0 +1,458 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/cues.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+
+    #stage { position: absolute; inset: 0; overflow: hidden; background: #000; color: #F3F0E8; font-family: "Bricolage Grotesque", sans-serif; }
+    #st-black { position: absolute; inset: 0; background: #000; }
+    #st-bg { position: absolute; inset: 0; background: #0A0908; }
+    #st-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.032) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.032) 1px, transparent 1px); background-size: 80px 80px; }
+    #st-glow { position: absolute; left: 260px; top: 60px; width: 1400px; height: 900px; background: radial-gradient(ellipse at center, rgba(255,96,40,0.22), rgba(255,90,31,0) 62%); }
+    #st-streak { position: absolute; left: 1500px; top: -200px; width: 260px; height: 1500px; background: linear-gradient(90deg, rgba(255,90,31,0), rgba(255,120,60,0.10), rgba(255,90,31,0)); }
+
+    #st-persp { position: absolute; inset: 0; perspective: 1700px; }
+    #st-frame { position: absolute; left: 400px; top: 150px; width: 560px; height: 315px; border-radius: 22px; }
+    #st-rim { position: absolute; inset: -2px; border-radius: 24px; box-shadow: 0 0 0 1.5px rgba(255,150,100,0.55), 0 0 46px rgba(255,90,31,0.38), 0 34px 90px rgba(0,0,0,0.65); }
+    #st-box { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #050404; }
+    #st-shake, #st-zoom { position: absolute; inset: 0; }
+    #st-zoom video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    .dull { filter: saturate(0.25) contrast(0.8) brightness(0.74); }
+    .graded { filter: contrast(1.1) saturate(1.2) brightness(1.04); }
+    #st-wipe { position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: #FFD9C7; box-shadow: 0 0 22px #FF5A1F, 0 0 60px #FF5A1F; }
+    .st-lb { position: absolute; left: 0; right: 0; height: 100px; background: #000; }
+    #st-lbt { top: 0; } #st-lbb { bottom: 0; }
+    #st-flash { position: absolute; inset: 0; background: #FFF4EC; }
+    .st-tag { position: absolute; left: 6px; top: -50px; height: 34px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 8px;
+      background: rgba(10,9,8,0.72); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.08em; color: #F3F0E8; white-space: nowrap; }
+    .st-tag i { display: block; width: 8px; height: 8px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 8px #FF5A1F; }
+    #st-lbl { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 0.3em; color: #B9B2A6; }
+
+    .ch { display: inline-block; white-space: pre; }
+    .ln { position: absolute; white-space: nowrap; }
+
+    /* opening big line */
+    #st-l0wrap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: center; }
+    #st-l0 { position: relative; font-weight: 600; font-size: 132px; letter-spacing: -0.035em; line-height: 160px; height: 160px; color: #F3F0E8; white-space: nowrap; }
+    #st-l0cur { position: absolute; left: 0; top: 14px; width: 12px; height: 132px; border-radius: 3px; background: #FF5A1F; box-shadow: 0 0 18px #FF5A1F, 0 0 60px rgba(255,90,31,0.7); }
+
+    /* prompt bar */
+    #st-barwrap { position: absolute; left: 410px; top: 870px; width: 1100px; height: 120px; }
+    #st-bar { position: absolute; inset: 0; border-radius: 60px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.045));
+      border: 1px solid rgba(255,255,255,0.17);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 22px 60px rgba(0,0,0,0.55), 0 0 60px rgba(255,90,31,0.16); }
+    #st-spark { position: absolute; left: 42px; top: 51px; width: 18px; height: 18px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 14px #FF5A1F, 0 0 30px rgba(255,90,31,0.6); }
+    #st-send { position: absolute; right: 22px; top: 22px; width: 76px; height: 76px; border-radius: 50%; background: #FF5A1F; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 30px rgba(255,90,31,0.45), inset 0 2px 0 rgba(255,255,255,0.4); }
+    #st-lines { position: absolute; left: 96px; top: 0; width: 880px; height: 120px; }
+    #st-lines .ln { left: 0; top: 0; height: 120px; line-height: 120px; font-size: 54px; font-weight: 600; letter-spacing: -0.02em; color: #F3F0E8; }
+    #st-bcur { position: absolute; left: 96px; top: 32px; width: 5px; height: 56px; border-radius: 2px; background: #FF5A1F; box-shadow: 0 0 12px #FF5A1F; }
+
+    /* targets */
+    .tg { position: absolute; left: 0; width: 1920px; display: flex; justify-content: center; white-space: nowrap; }
+    #tg-b0 { left: 506px; top: 870px; width: auto; height: 120px; line-height: 120px; font-size: 54px; font-weight: 600; letter-spacing: -0.02em; display: block; }
+    #tg-cap { top: 636px; height: 96px; line-height: 96px; font-size: 66px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; text-shadow: 0 4px 22px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.9); }
+    #tg-cap .hl { color: #FF6A2E; }
+    #tg-cine { top: 750px; height: 72px; line-height: 72px; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 60px; letter-spacing: 0.32em; color: #F3F0E8; }
+    .tg-side { left: 1250px; width: 640px; top: 370px; height: 210px; line-height: 210px; }
+    #tg-neon { font-weight: 800; font-size: 196px; letter-spacing: -0.03em; color: #FFE6DA; text-shadow: 0 0 6px #FFB08A, 0 0 22px #FF5A1F, 0 0 56px #FF5A1F, 0 0 110px rgba(255,90,31,0.7); }
+    #tg-mono { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 150px; letter-spacing: 0.01em; color: #F3F0E8; text-transform: uppercase; }
+
+    /* stickers */
+    .stk { position: absolute; display: block; }
+    .stk svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+    /* tiktok chips */
+    #st-chips { position: absolute; left: 1290px; top: 330px; width: 420px; height: 300px; }
+    .chip { position: absolute; left: 0; height: 64px; padding: 0 26px; border-radius: 999px; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 14px 40px rgba(0,0,0,0.45); font-family: "Inter", sans-serif; font-weight: 600; font-size: 28px; color: #F3F0E8; }
+    .chip i { display: block; width: 12px; height: 12px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+
+    /* crescendo giant words */
+    .gw { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: center; }
+    .gw b { display: block; font-weight: 800; font-size: 250px; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
+    .gw.o b { color: #F3F0E8; text-shadow: 0 10px 50px rgba(0,0,0,0.6); }
+    .gw.r b { color: #FF5A1F; text-shadow: 0 0 40px rgba(255,90,31,0.6), 0 10px 50px rgba(0,0,0,0.5); }
+    .gw.s b { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; color: #FFB596; letter-spacing: -0.01em; }
+  </style>
+
+  <div id="stage" data-composition-id="stage" data-width="1920" data-height="1080">
+    <div id="st-black"></div>
+    <div id="st-bg"><div id="st-grid"></div><div id="st-glow"></div><div id="st-streak"></div></div>
+
+    <div id="st-persp">
+      <div id="st-frame">
+        <div id="st-rim"></div>
+        <div id="st-box">
+          <div id="st-shake"><div id="st-zoom">
+            <!-- footage: every window is in stage time (0-24.5) -->
+            <video id="v-raw1" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="3" data-duration="4" data-media-start="0" data-playback-rate="0.85" data-track-index="2"></video>
+            <video id="v-cap" class="clip" src="assets/footage/f04-askedit.mp4" muted playsinline data-start="7" data-duration="3" data-media-start="0" data-track-index="3"></video>
+            <video id="v-pop" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="10" data-duration="1.5" data-media-start="3.0" data-playback-rate="0.6" data-track-index="2"></video>
+            <video id="v-raw2" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="11.5" data-duration="2" data-media-start="0.8" data-track-index="3"></video>
+            <video id="v-grade" class="clip graded" src="assets/footage/f01-graded.mp4" muted playsinline data-start="13" data-duration="1.5" data-media-start="0" data-playback-rate="0.8" data-track-index="4"></video>
+            <video id="v-raw3" class="clip dull" src="assets/footage/f00-raw-slow.mp4" muted playsinline data-start="14.5" data-duration="0.5" data-media-start="2.6" data-track-index="2"></video>
+            <video id="v-neon1" class="clip" src="assets/footage/f09-neon.mp4" muted playsinline data-start="15" data-duration="1" data-media-start="0.3" data-track-index="3"></video>
+            <video id="v-mono1" class="clip" src="assets/footage/f10-mono.mp4" muted playsinline data-start="16" data-duration="0.5" data-media-start="0.4" data-track-index="2"></video>
+            <video id="v-neon2" class="clip" src="assets/footage/f09-neon.mp4" muted playsinline data-start="16.5" data-duration="0.25" data-media-start="1.6" data-track-index="3"></video>
+            <video id="v-mono2" class="clip" src="assets/footage/f10-mono.mp4" muted playsinline data-start="16.75" data-duration="0.25" data-media-start="1.6" data-track-index="2"></video>
+            <video id="v-yt" class="clip" src="assets/footage/f07-youtube.mp4" muted playsinline data-start="17" data-duration="1.65" data-media-start="0.4" data-track-index="3"></video>
+            <video id="v-tt" class="clip" src="assets/footage/f07-tiktok.mp4" muted playsinline data-start="18.65" data-duration="1.85" data-media-start="0.2" data-track-index="2"></video>
+            <video id="v-c0" class="clip" src="assets/footage/f04-askedit.mp4" muted playsinline data-start="20.5" data-duration="0.5" data-media-start="3.2" data-track-index="3"></video>
+            <video id="v-c1" class="clip" src="assets/footage/f09-neon.mp4" muted playsinline data-start="21" data-duration="0.5" data-media-start="2.2" data-track-index="2"></video>
+            <video id="v-c2" class="clip" src="assets/footage/f02-rawwipe.mp4" muted playsinline data-start="21.5" data-duration="0.5" data-media-start="2.3" data-track-index="3"></video>
+            <video id="v-c3" class="clip" src="assets/footage/f10-mono.mp4" muted playsinline data-start="22" data-duration="0.5" data-media-start="2.3" data-track-index="2"></video>
+            <video id="v-c4" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="22.5" data-duration="0.25" data-media-start="3.6" data-track-index="3"></video>
+            <video id="v-c5" class="clip" src="assets/footage/f07-youtube.mp4" muted playsinline data-start="22.75" data-duration="0.25" data-media-start="1.2" data-track-index="2"></video>
+            <video id="v-c6" class="clip" src="assets/footage/f04-askedit.mp4" muted playsinline data-start="23" data-duration="0.25" data-media-start="4.6" data-track-index="3"></video>
+            <video id="v-c7" class="clip" src="assets/footage/f09-neon.mp4" muted playsinline data-start="23.25" data-duration="0.25" data-media-start="0.8" data-track-index="2"></video>
+            <video id="v-c8" class="clip" src="assets/footage/f03-looks.mp4" muted playsinline data-start="23.5" data-duration="0.25" data-media-start="1.9" data-track-index="3"></video>
+            <video id="v-c9" class="clip graded" src="assets/footage/f01-graded.mp4" muted playsinline data-start="23.75" data-duration="0.25" data-media-start="0.3" data-track-index="2"></video>
+            <video id="v-c10" class="clip" src="assets/footage/f02-rawwipe.mp4" muted playsinline data-start="24" data-duration="0.25" data-media-start="2.7" data-track-index="3"></video>
+            <video id="v-c11" class="clip" src="assets/footage/f07-tiktok.mp4" muted playsinline data-start="24.25" data-duration="0.25" data-media-start="1.2" data-track-index="2"></video>
+          </div></div>
+          <div id="st-wipe"></div>
+          <div class="st-lb" id="st-lbt"><div id="st-lbl">2.39 : 1 &#183; GRADED</div></div>
+          <div class="st-lb" id="st-lbb"></div>
+          <div id="st-flash"></div>
+        </div>
+          <div class="st-tag" id="tag-raw"><i></i>RAW &#183; UNGRADED</div>
+          <div class="st-tag" id="tag-cap"><i></i>CAPTIONS</div>
+          <div class="st-tag" id="tag-pop"><i></i>MOTION &#183; POP-UPS</div>
+          <div class="st-tag" id="tag-raw2"><i></i>RAW</div>
+          <div class="st-tag" id="tag-neon"><i></i>LOOK &#183; NEON</div>
+          <div class="st-tag" id="tag-mono"><i></i>LOOK &#183; MONO</div>
+          <div class="st-tag" id="tag-169"><i></i>16:9</div>
+          <div class="st-tag" id="tag-916"><i></i>9:16</div>
+      </div>
+    </div>
+
+    <div id="st-stickers"></div>
+    <div id="st-targets" data-layout-allow-overlap data-layout-allow-occlusion>
+      <div class="tg ln" id="tg-b0"></div>
+      <div class="tg" id="tg-cap"></div>
+      <div class="tg" id="tg-cine"></div>
+      <div class="tg tg-side" id="tg-neon"></div>
+      <div class="tg tg-side" id="tg-mono"></div>
+    </div>
+    <div id="st-giants" data-layout-allow-overlap data-layout-allow-occlusion></div>
+    <div id="st-chips">
+      <div class="chip" id="chip1" style="top:0px"><i></i>9:16</div>
+      <div class="chip" id="chip2" style="top:100px"><i></i>captions kept</div>
+      <div class="chip" id="chip3" style="top:200px"><i></i>safe zones</div>
+    </div>
+
+    <div id="st-barwrap">
+      <div id="st-bar"></div>
+      <div id="st-spark"></div>
+      <div id="st-lines" data-layout-allow-overlap data-layout-allow-occlusion></div>
+      <div id="st-bcur" data-layout-allow-occlusion></div>
+      <div id="st-send"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+
+    <div id="st-l0wrap" data-layout-allow-overlap><div id="st-l0"><i id="st-l0cur"></i></div></div>
+  </div>
+
+  <script>
+    (function () {
+      const C = window.WTE;
+      const T = C.TYPED;
+      const $ = (id) => document.getElementById(id);
+      const ROOT = $("stage");
+      let seed = 4242;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+
+      // ---------- build text as per-glyph spans ----------
+      function fill(el, text, hl) {
+        const out = [];
+        [...text].forEach((c, i) => {
+          const s = document.createElement("span");
+          s.className = "ch" + (hl && hl(i) ? " hl" : "");
+          s.textContent = c === " " ? " " : c;
+          el.appendChild(s);
+          out.push(s);
+        });
+        return out;
+      }
+      function mkLine(id, text) { const d = document.createElement("div"); d.className = "ln"; d.id = id; $("st-lines").appendChild(d); return fill(d, text); }
+
+      const l0 = (() => { const el = $("st-l0"); const cur = $("st-l0cur"); const spans = []; [...T.t0.text].forEach((c) => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c === " " ? " " : c; el.insertBefore(s, cur); spans.push(s); }); return spans; })();
+      const b0 = fill($("tg-b0"), T.t0.text);
+      const bl = {};
+      ["t1", "t2", "t3", "t4", "t5", "t6"].forEach((k) => { bl[k] = mkLine("ln-" + k, T[k].text); });
+      const cr = C.CRESC.map((c, i) => mkLine("ln-c" + i, c.w));
+      const capSp = fill($("tg-cap"), T.t1.text, (i) => i >= 4);
+      const cineSp = fill($("tg-cine"), T.t3.text);
+      const neonSp = fill($("tg-neon"), T.t4.text);
+      const monoSp = fill($("tg-mono"), T.t5.text);
+
+      // stickers (9), one per letter of "make it pop"
+      const STK = [
+        { x: 400, y: 215, s: 150, svg: '<svg viewBox="0 0 100 100"><path d="M50 0 C55 35 65 45 100 50 C65 55 55 65 50 100 C45 65 35 55 0 50 C35 45 45 35 50 0Z" fill="#FF5A1F"/></svg>' },
+        { x: 1500, y: 225, s: 200, svg: '<svg viewBox="0 0 100 100"><path d="M50 2 L59 22 L80 12 L76 35 L98 40 L80 54 L94 72 L71 72 L70 95 L52 81 L36 97 L31 74 L8 78 L19 58 L2 44 L24 36 L18 14 L40 22Z" fill="#FFD9C7"/><text x="50" y="59" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="24" fill="#B8340A">POP!</text></svg>' },
+        { x: 1585, y: 570, s: 140, svg: '<svg viewBox="0 0 100 100"><path d="M58 2 L18 58 L46 58 L38 98 L82 38 L54 38Z" fill="#FF5A1F" stroke="#FFD9C7" stroke-width="3" stroke-linejoin="round"/></svg>' },
+        { x: 335, y: 610, s: 140, svg: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#F3F0E8"/><circle cx="36" cy="42" r="6" fill="#12110F"/><circle cx="64" cy="42" r="6" fill="#12110F"/><path d="M30 60 Q50 80 70 60" stroke="#12110F" stroke-width="6" fill="none" stroke-linecap="round"/></svg>' },
+        { x: 640, y: 300, s: 120, svg: '<svg viewBox="0 0 100 100"><path d="M10 20 Q60 10 72 62" stroke="#F3F0E8" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M56 56 L74 76 L88 50" stroke="#F3F0E8" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+        { x: 1290, y: 330, s: 110, svg: '<svg viewBox="0 0 100 100"><path d="M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C40 8 46 14 50 22 C54 14 60 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88Z" fill="#FF5A1F"/></svg>' },
+        { x: 1360, y: 745, s: 170, svg: '<svg viewBox="0 0 120 100"><path d="M10 10 H110 V70 H50 L28 92 L32 70 H10Z" fill="#F3F0E8" stroke="#FF5A1F" stroke-width="4" stroke-linejoin="round"/><text x="60" y="52" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="34" fill="#12110F">WOW</text></svg>' },
+        { x: 560, y: 745, s: 120, svg: '<svg viewBox="0 0 100 100"><g stroke="#FF5A1F" stroke-width="13" stroke-linecap="round"><path d="M50 8 V92"/><path d="M14 29 L86 71"/><path d="M14 71 L86 29"/></g></svg>' },
+        { x: 1150, y: 175, s: 84, svg: '<svg viewBox="0 0 100 100"><path d="M50 0 C55 35 65 45 100 50 C65 55 55 65 50 100 C45 65 35 55 0 50 C35 45 45 35 50 0Z" fill="#FFD9C7"/></svg>' },
+      ];
+      const stkEls = STK.map((s, i) => {
+        const d = document.createElement("div");
+        d.className = "stk"; d.id = "stk" + i;
+        d.style.left = (s.x - s.s / 2) + "px"; d.style.top = (s.y - s.s / 2) + "px"; d.style.width = s.s + "px"; d.style.height = s.s + "px";
+        d.innerHTML = s.svg; $("st-stickers").appendChild(d); return d;
+      });
+
+      // crescendo giant words
+      const GW = C.CRESC.map((c, i) => {
+        const d = document.createElement("div");
+        d.className = "gw " + ["o", "r", "o", "s"][i % 4]; d.id = "gw" + i;
+        const b = document.createElement("b"); b.textContent = c.w; d.appendChild(b);
+        $("st-giants").appendChild(d); return d;
+      });
+
+      // ---------- geometry helpers (layout coords, transforms ignored) ----------
+      function pos(el) {
+        let x = 0, y = 0, n = el;
+        while (n && n !== ROOT) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+        return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
+      }
+      const fs = (el) => parseFloat(getComputedStyle(el).fontSize);
+      const edge = (spans, i) => (i < 0 ? 0 : spans[i].offsetLeft + spans[i].offsetWidth);
+
+      function build() {
+        const tl = gsap.timeline({ paused: true });
+        const all = [l0, b0, capSp, cineSp, neonSp, monoSp, ...Object.values(bl), ...cr].flat();
+        gsap.set(all, { opacity: 0 });
+
+        // glyph travel: src glyph i flies to dst glyph i and cross-fades into it (restyle in flight)
+        function fly(src, dst, t, dur, o) {
+          o = o || {};
+          const st = o.stagger == null ? 0.02 : o.stagger;
+          src.forEach((s, i) => {
+            const d = dst[i]; const a = pos(s), b = pos(d);
+            const dx = b.x - a.x, dy = b.y - a.y, k = fs(d) / fs(s);
+            const at = t + i * st, ease = o.ease || "power3.inOut";
+            const lift = o.arc || 0;
+            if (lift) {
+              tl.to(s, { x: dx, duration: dur, ease }, at);
+              tl.to(s, { keyframes: [{ y: Math.min(0, dy) - lift, duration: dur * 0.45, ease: "power2.out" }, { y: dy, duration: dur * 0.55, ease: "power2.in" }] }, at);
+              tl.fromTo(d, { x: -dx }, { x: 0, duration: dur, ease, immediateRender: false }, at);
+              tl.fromTo(d, { y: -dy }, { keyframes: [{ y: Math.min(0, dy) - lift - dy, duration: dur * 0.45, ease: "power2.out" }, { y: 0, duration: dur * 0.55, ease: "power2.in" }], immediateRender: false }, at);
+            } else {
+              tl.to(s, { x: dx, y: dy, duration: dur, ease }, at);
+              tl.fromTo(d, { x: -dx, y: -dy }, { x: 0, y: 0, duration: dur, ease, immediateRender: false }, at);
+            }
+            const rot = o.spin ? (i % 2 ? 1 : -1) * o.spin : 0;
+            tl.to(s, { scale: k, rotation: rot, duration: dur, ease }, at);
+            tl.fromTo(d, { scale: 1 / k, rotation: -rot }, { scale: 1, rotation: 0, duration: dur, ease, immediateRender: false }, at);
+            tl.to(s, { opacity: 0, duration: dur * 0.3, ease: "none" }, at + dur * 0.45);
+            tl.fromTo(d, { opacity: 0 }, { opacity: 1, duration: dur * 0.3, ease: "none", immediateRender: false }, at + dur * 0.4);
+          });
+        }
+
+        // typing: reveal glyph i at t0 + i*dt; bar cursor follows
+        const bcur = $("st-bcur");
+        function type(spans, p, cur, curOffset) {
+          spans.forEach((s, i) => {
+            const t = p.t0 + i * p.dt;
+            tl.set(s, { opacity: 1 }, t);
+            if (cur) tl.set(cur, { x: edge(spans, i) + (curOffset == null ? 6 : curOffset), opacity: 1 }, t);
+          });
+        }
+        function blink(cur, a, b, x, period) {
+          period = period || 0.5;
+          if (x != null) tl.set(cur, { x: x }, a);
+          let on = true;
+          for (let t = a; t < b - 1e-6; t += period / 2) { tl.set(cur, { opacity: on ? 1 : 0.0 }, t); on = !on; }
+        }
+        const endX = (k) => edge(bl[k], bl[k].length - 1) + 6;
+
+        // ===== background / frame appear (0-5) =====
+        tl.fromTo("#st-bg", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 3.0);
+        tl.fromTo("#st-streak", { x: -160 }, { x: 160, duration: 21.5, ease: "none" }, 3.0);
+        tl.fromTo("#st-glow", { opacity: 0.55, scale: 0.92 }, { opacity: 1, scale: 1.06, duration: 4, ease: "sine.inOut" }, 3.0);
+        gsap.set("#st-frame", { x: 280, y: 150 });
+        tl.fromTo("#st-frame", { opacity: 0, scale: 0.86, rotationX: 16 }, { opacity: 1, scale: 1, rotationX: 0, duration: 0.7, ease: "expo.out" }, 3.25);
+        gsap.set(["#st-flash", "#st-wipe", "#st-lbl"], { opacity: 0 });
+        gsap.set(".st-lb", { scaleY: 0 });
+        gsap.set("#st-lbt", { transformOrigin: "50% 0%" }); gsap.set("#st-lbb", { transformOrigin: "50% 100%" });
+        gsap.set(".st-tag", { opacity: 0 });
+        gsap.set(stkEls, { scale: 0, opacity: 0 });
+        gsap.set(GW, { opacity: 0 });
+        gsap.set(".chip", { opacity: 0 });
+        gsap.set("#st-barwrap", { opacity: 0 });
+        gsap.set(bcur, { opacity: 0 });
+
+        // frame tags (state labels)
+        const tag = (id, a, b) => { tl.set("#" + id, { opacity: 1 }, a); tl.set("#" + id, { opacity: 0 }, b); };
+        tag("tag-raw", 3.3, 7.0); tag("tag-cap", 7.0, 10.0); tag("tag-pop", 10.0, 11.5); tag("tag-raw2", 11.5, 13.0);
+        tag("tag-neon", 15.0, 16.0); tag("tag-mono", 16.0, 16.5); tag("tag-neon", 16.5, 16.75); tag("tag-mono", 16.75, 17.0);
+        tag("tag-169", 17.0, 18.5); tag("tag-916", 18.65, 20.5);
+
+        // ===== 0-3 cursor + "i have a video." =====
+        const l0cur = $("st-l0cur");
+        blink(l0cur, 0, 1.0, 0, 0.5);
+        type(l0, T.t0, l0cur, 6);
+        const W0 = edge(l0, l0.length - 1);
+        tl.set("#st-l0", { x: W0 / 2 }, 0);
+        l0.forEach((sp, i) => tl.set("#st-l0", { x: (W0 - edge(l0, i)) / 2 }, T.t0.t0 + i * T.t0.dt));
+        blink(l0cur, 2.875, 3.0, null, 0.25);
+        tl.set(l0cur, { opacity: 0 }, 3.0);
+        // the big line travels down into the glass prompt bar
+        tl.fromTo("#st-barwrap", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.85);
+        fly(l0, b0, 3.0, 0.55, { stagger: 0.012, ease: "expo.inOut" });
+        blink(bcur, 3.6, 4.0, edge(b0, b0.length - 1), 0.5);
+        // send: the sentence lifts out of the bar into the clip
+        tl.to(b0, { y: -140, opacity: 0, filter: "blur(6px)", duration: 0.32, ease: "power2.in", stagger: 0.012 }, 4.0);
+        tl.to("#st-send", { scale: 0.84, duration: 0.07, ease: "power2.in" }, 3.93);
+        tl.to("#st-send", { scale: 1, duration: 0.3, ease: "back.out(3)" }, 4.0);
+        blink(bcur, 4.3, 5.0, 0, 0.5);
+        // frame grows to working size
+        tl.to("#st-frame", { x: 0, y: 0, width: 1120, height: 630, duration: 0.55, ease: "expo.inOut" }, 4.45);
+
+        // ===== 5-8.5 "add captions" =====
+        type(bl.t1, T.t1, bcur);
+        fly(bl.t1, capSp, 6.4, 0.32, { stagger: 0.016, arc: 130, ease: "power2.inOut" });
+        tl.set(bcur, { opacity: 0 }, 6.4);
+        blink(bcur, 7.0, 8.5, 0, 0.5);
+        tl.fromTo("#st-flash", { opacity: 0.75 }, { opacity: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, 7.0);
+        tl.fromTo("#st-zoom", { scale: 1.12 }, { scale: 1, duration: 0.45, ease: "expo.out", immediateRender: false }, 7.0);
+        // my caption snaps word by word into ERA's real one, then dissolves
+        tl.to(capSp, { scale: 1.12, duration: 0.08, ease: "power2.out" }, 6.92);
+        tl.to(capSp, { scale: 1.35, opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.out" }, 7.0);
+
+        // ===== 8.5-11.5 "make it pop" =====
+        type(bl.t2, T.t2, bcur);
+        blink(bcur, 9.75, 10.0, endX("t2"), 0.25);
+        const letters = bl.t2.filter((s) => s.textContent.trim() !== "" && s.textContent !== " ");
+        letters.forEach((s, i) => {
+          const a = pos(s), st = STK[i];
+          const at = 10.0 + i * 0.014;
+          tl.to(s, { x: st.x - a.x, y: st.y - a.y, rotation: (i % 2 ? 1 : -1) * (200 + 40 * i), scale: 2.6, duration: 0.34, ease: "power3.out" }, at);
+          tl.to(s, { opacity: 0, duration: 0.1, ease: "none" }, at + 0.2);
+          tl.fromTo(stkEls[i], { scale: 0, rotation: -60, opacity: 0 }, { scale: 1, rotation: (i % 3 - 1) * 8, opacity: 1, duration: 0.45, ease: "back.out(2.6)", immediateRender: false }, at + 0.2);
+          tl.to(stkEls[i], { rotation: (i % 3 - 1) * 8 + (i % 2 ? 6 : -6), y: -8, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, at + 0.65);
+          tl.to(stkEls[i], { scale: 0, rotation: 30, opacity: 0, duration: 0.2, ease: "back.in(2)" }, 11.42 + i * 0.012);
+        });
+        tl.set(bcur, { opacity: 0 }, 10.0);
+        blink(bcur, 10.5, 11.5, 0, 0.5);
+        tl.fromTo("#st-flash", { opacity: 0.85 }, { opacity: 0, duration: 0.28, ease: "power2.out", immediateRender: false }, 10.0);
+        tl.fromTo("#st-zoom", { scale: 1 }, { scale: 1.26, duration: 0.3, ease: "expo.out", immediateRender: false }, 10.0);
+        tl.to("#st-zoom", { scale: 1.1, duration: 1.1, ease: "sine.inOut" }, 10.35);
+        for (let k = 0; k < 14; k++) {
+          const amp = 26 * Math.pow(0.8, k);
+          tl.set("#st-shake", { x: (rnd() - 0.5) * 2 * amp, y: (rnd() - 0.5) * 2 * amp, rotation: (rnd() - 0.5) * amp * 0.12 }, 10.0 + k / 30);
+        }
+        tl.set("#st-shake", { x: 0, y: 0, rotation: 0 }, 10.0 + 14 / 30);
+        tl.set("#st-zoom", { scale: 1 }, 11.5);
+
+        // ===== 11.5-14.5 "cinematic" =====
+        type(bl.t3, T.t3, bcur);
+        blink(bcur, 12.5, 13.0, endX("t3"), 0.25);
+        tl.to("#st-frame", { x: -110, y: -80, width: 1340, height: 754, duration: 0.5, ease: "expo.inOut" }, 12.55);
+        tl.fromTo(".st-lb", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "expo.out", immediateRender: false }, 13.0);
+        tl.fromTo("#v-grade", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power2.inOut", immediateRender: false }, 13.0);
+        tl.fromTo("#st-wipe", { opacity: 1, x: 0 }, { opacity: 1, x: 1334, duration: 0.5, ease: "power2.inOut", immediateRender: false }, 13.0);
+        tl.set("#st-wipe", { opacity: 0 }, 13.52);
+        tl.fromTo("#st-lbl", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, 13.3);
+        fly(bl.t3, cineSp, 13.0, 0.5, { stagger: 0.025, ease: "expo.inOut" });
+        tl.fromTo("#st-zoom", { scale: 1.0 }, { scale: 1.06, duration: 1.5, ease: "sine.out", immediateRender: false }, 13.0);
+        tl.set(bcur, { opacity: 0 }, 13.0);
+        blink(bcur, 13.5, 14.5, 0, 0.5);
+        // exit cinematic
+        tl.to(cineSp, { opacity: 0, y: 20, duration: 0.2, ease: "power2.in", stagger: 0.01 }, 14.3);
+        tl.to(".st-lb", { scaleY: 0, duration: 0.25, ease: "power3.in" }, 14.3);
+        tl.set("#st-zoom", { scale: 1 }, 14.5);
+        tl.to("#st-frame", { x: -290, y: 0, width: 1120, height: 630, duration: 0.45, ease: "expo.inOut" }, 14.3);
+
+        // ===== 14.5-17 "neon" / "mono" =====
+        type(bl.t4, T.t4, bcur);
+        blink(bcur, 14.875, 15.0, endX("t4"), 0.25);
+        fly(bl.t4, neonSp, 15.0, 0.3, { stagger: 0.025, ease: "power3.out" });
+        tl.fromTo("#st-flash", { opacity: 0.6 }, { opacity: 0, duration: 0.2, ease: "power2.out", immediateRender: false }, 15.0);
+        tl.set(bcur, { opacity: 0 }, 15.0);
+        blink(bcur, 15.25, 15.5, 0, 0.25);
+        type(bl.t5, T.t5, bcur);
+        blink(bcur, 15.875, 16.0, endX("t5"), 0.25);
+        tl.to(neonSp, { scale: 1.6, opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power2.out", stagger: 0.01 }, 16.0);
+        fly(bl.t5, monoSp, 16.0, 0.28, { stagger: 0.025, ease: "power3.out" });
+        tl.fromTo("#st-flash", { opacity: 0.6 }, { opacity: 0, duration: 0.2, ease: "power2.out", immediateRender: false }, 16.0);
+        // hard flips on 16.5 / 16.75
+        tl.set(monoSp, { opacity: 0 }, 16.5);
+        tl.set(neonSp, { opacity: 1, scale: 1, filter: "blur(0px)", x: 0, y: 0 }, 16.5);
+        tl.set(neonSp, { opacity: 0 }, 16.75);
+        tl.set(monoSp, { opacity: 1 }, 16.75);
+        tl.fromTo("#st-flash", { opacity: 0.45 }, { opacity: 0, duration: 0.15, ease: "power2.out", immediateRender: false }, 16.5);
+        tl.fromTo("#st-flash", { opacity: 0.45 }, { opacity: 0, duration: 0.15, ease: "power2.out", immediateRender: false }, 16.75);
+        tl.to(monoSp, { y: -120, opacity: 0, duration: 0.22, ease: "power2.in", stagger: 0.02 }, 16.9);
+        blink(bcur, 16.0, 17.0, 0, 0.5);
+
+        // ===== 17-20.5 "for tiktok" =====
+        tl.to("#st-frame", { x: 0, y: 0, width: 1120, height: 630, duration: 0.35, ease: "expo.out" }, 16.95);
+        type(bl.t6, T.t6, bcur);
+        blink(bcur, 18.125, 20.5, endX("t6"), 0.5);
+        // the fold: edge-on, swap aspect, unfold as 9:16
+        tl.to("#st-frame", { rotationY: 88, duration: 0.15, ease: "power2.in" }, 18.5);
+        tl.set("#st-frame", { x: 335, y: -90, width: 450, height: 800, rotationY: -88 }, 18.65);
+        tl.to("#st-frame", { rotationY: 0, duration: 0.4, ease: "back.out(1.6)" }, 18.65);
+        // the prompt rotates with it and docks vertically on the left
+        tl.to("#st-barwrap", { x: -480, y: -470, scale: 0.72, duration: 0.42, ease: "expo.out" }, 18.45);
+        tl.to("#st-barwrap", { rotation: -90, duration: 0.5, ease: "power3.inOut" }, 18.45);
+        tl.fromTo(".chip", { opacity: 0, x: 60, scale: 0.8 }, { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: "back.out(2)", stagger: 0.12, immediateRender: false }, 19.0);
+        tl.to(".chip", { opacity: 0, x: 60, duration: 0.2, ease: "power2.in", stagger: 0.04 }, 20.2);
+        // back for the crescendo
+        tl.to("#st-barwrap", { x: 0, y: 0, rotation: 0, scale: 1, duration: 0.28, ease: "power3.inOut" }, 20.22);
+        tl.set(bl.t6, { opacity: 0 }, 20.45);
+        tl.set("#st-frame", { x: 0, y: 0, width: 1120, height: 630 }, 20.5);
+
+        // ===== 20.5-24.5 crescendo =====
+        C.CRESC.forEach((c, i) => {
+          const t = c.t, nx = i + 1 < C.CRESC.length ? C.CRESC[i + 1].t : 24.5;
+          tl.set(cr[i], { opacity: 1 }, t);
+          tl.set(bcur, { x: edge(cr[i], cr[i].length - 1), opacity: 1 }, t);
+          tl.set(bcur, { opacity: 0 }, t + (nx - t) / 2);
+          if (nx < 24.5) tl.set(cr[i], { opacity: 0 }, nx);
+          const g = GW[i];
+          const gx = (rnd() - 0.5) * 520, gy = (rnd() - 0.5) * 360 - 60, gr = (rnd() - 0.5) * 14;
+          tl.set(g, { opacity: 1, x: gx, y: gy, rotation: gr }, t);
+          tl.fromTo(g, { scale: 1.35 }, { scale: 1, duration: Math.max(0.1, nx - t), ease: "expo.out", immediateRender: false }, t);
+          tl.set(g, { opacity: 0 }, nx);
+        });
+        // the edit mutates on every beat
+        const cuts = [20.5, 21.0, 21.5, 22.0, 22.5, 22.75, 23.0, 23.25, 23.5, 23.75, 24.0, 24.25];
+        cuts.forEach((t, i) => {
+          const z = 1 + (i % 3) * 0.09, r = (i % 2 ? 1 : -1) * (1 + (i % 3));
+          tl.set("#st-zoom", { scale: z + 0.08, rotation: r }, t);
+          tl.to("#st-zoom", { scale: z, duration: 0.2, ease: "expo.out" }, t);
+          tl.fromTo("#st-flash", { opacity: 0.35 }, { opacity: 0, duration: 0.12, ease: "power2.out", immediateRender: false }, t);
+        });
+        tl.fromTo("#st-frame", { scale: 1 }, { scale: 1.14, duration: 2.0, ease: "power2.in", immediateRender: false }, 22.5);
+        tl.fromTo("#st-glow", { opacity: 1 }, { opacity: 1.0, scale: 1.3, duration: 2.0, ease: "power2.in", immediateRender: false }, 22.5);
+
+        window.__timelines["stage"] = tl;
+      }
+
+      Promise.all([
+        document.fonts.load('600 54px "Bricolage Grotesque"'),
+        document.fonts.load('800 66px "Bricolage Grotesque"'),
+        document.fonts.load('italic 400 60px "Instrument Serif"'),
+        document.fonts.load('700 150px "JetBrains Mono"'),
+        document.fonts.load('600 28px "Inter"'),
+      ]).then(build, build);
+    })();
+  </script>
+</template>
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<!-- Era AI · onetake launch film · 30 s · built on onetake's motion.js (window.OM). Every value is a function of t. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Era AI · the playhead</title>
+<link rel="stylesheet" href="faces.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#12110F}
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#hud{position:absolute;right:14px;bottom:10px;font:13px monospace;color:#f60;display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<script src="motion.js"></script>
+<script>
+'use strict';
+const {clamp, lerp, seg, sstep, ssstep, ease, spline} = OM;
+const W = 1920, H = 1080, DUR = 30, FPS = 30;
+const DPR = window.devicePixelRatio || 1;
+const cv = document.getElementById('cv'); cv.width = W * DPR; cv.height = H * DPR;
+const g = cv.getContext('2d');
+
+// ─────────────────────────────── brand ───────────────────────────────
+const C = { ground: '#12110F', deep: '#0A0A0A', chip: '#141416', node: '#151517', orange: '#FF5A1F', deepO: '#B8340A',
+  cream: '#F3F0E8', grey: '#5E5A52', grey2: '#3A3731', white: '#FFFFFF', amber: '#F5A524', red: '#FF4D2E', blue: '#4F7BFF' };
+const F = { d: 'Bricolage', t: 'Inter', m: 'JBMono', s: 'ISerif', e: 'EraMark' };
+const font = (fam, px, w = 400, it = false) => `${it ? 'italic ' : ''}${w} ${px}px ${fam}`;
+
+// ─────────────────────────────── timeline (seconds) ───────────────────────────────
+const T = {
+  type0: 1.0, cps: 30, handIn: 2.75, send: 3.35,
+  morph0: 3.45, morph1: 4.35,
+  dotsIn: [[0, 4.40, 5.15], [1, 4.55, 5.25], [2, 4.70, 5.40]],         // [trace, depart, arrive]
+  dotsOut: [[3, 5.55, 6.15], [4, 5.65, 6.25], [5, 5.75, 6.35]],
+  hold0: 6.45, hand2: 7.35, chipClick: 7.8, dive0: 7.9, rebase: 9.1,
+  edit0: 9.5,                                                           // edit clock e = t - edit0
+  look0: 15.6, looks: [[16.10, 'velocity', 'VELOCITY'], [16.40, 'film-burn', 'FILM BURN'], [16.62, 'glitch', 'GLITCH'],
+    [16.88, 'vhs', 'VHS'], [17.10, 'text-behind', 'TEXT BEHIND'], [17.36, 'whip-pan', 'WHIP PAN']],
+  three0: 17.62, sib: 17.95, head: 18.15, tags: 18.5, sweep0: 19.8, sweep1: 21.8,
+  fold0: 21.95, fold1: 22.9, mark: 23.0, line: 23.6, cta: 24.5, url: 24.75, hand3: 25.05, ctaClick: 25.7,
+};
+const E = { pov: 0.05, cap: [0.25, 0.42, 0.62, 0.80], capOut: 1.7, lower: 1.8, lowerOut: 3.55, track: 2.37, trackOut: 3.4,
+  ramp: 3.1, rampOut: 4.25, clean: 4.37, freeze0: 4.45, wipe: 5.3, kin: [[5.42, '3 YEARS'], [5.62, 'OF'], [5.80, 'FALLING']], end: 6.1 };
+window.__meta = { dur: DUR, fps: FPS, w: W, h: H,
+  cuts: [16.10, 16.40, 16.62, 16.88, 17.10, 17.36, 17.62],
+  inFrame: { prompt: [0.2, 3.4, 'whole'], chip: [4.5, 7.85, 'whole'], preview: [9.4, 15.5, 'whole'], logo: [23.0, 30, 'whole'], headline: [24.3, 30, 'whole'], cta: [24.9, 30, 'whole'] } };
+
+// ─────────────────────────────── the hero node graph (site SVG, viewBox 1000×380) ───────────────────────────────
+const GK = 1.5, GX = 210, GY = 255;
+const G = (x, y) => [GX + GK * x, GY + GK * y];
+const TRACES = ['M152 90 H288 Q300 90 300 102 V168 Q300 180 312 180 H430', 'M102 210 H430', 'M292 320 H458 Q470 320 470 308 V240',
+  'M570 180 H688 Q700 180 700 168 V102 Q700 90 712 90 H848', 'M570 210 H898', 'M530 240 V308 Q530 320 542 320 H708'];
+function samplePath(d) {                         // M/H/V/Q absolute → world polyline with arc length
+  const tok = d.match(/[MHVQ]|-?[\d.]+/g); let i = 0, cx = 0, cy = 0; const P = [];
+  while (i < tok.length) { const c = tok[i++];
+    if (c === 'M') { cx = +tok[i++]; cy = +tok[i++]; P.push([cx, cy]); }
+    else if (c === 'H') { cx = +tok[i++]; P.push([cx, cy]); }
+    else if (c === 'V') { cy = +tok[i++]; P.push([cx, cy]); }
+    else if (c === 'Q') { const qx = +tok[i++], qy = +tok[i++], x = +tok[i++], y = +tok[i++];
+      for (let k = 1; k <= 8; k++) { const u = k / 8; P.push([(1 - u) * (1 - u) * cx + 2 * (1 - u) * u * qx + u * u * x, (1 - u) * (1 - u) * cy + 2 * (1 - u) * u * qy + u * u * y]); } cx = x; cy = y; } }
+  const pts = P.map(p => G(p[0], p[1])), L = [0];
+  for (let k = 1; k < pts.length; k++) L.push(L[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return { pts, L, len: L[L.length - 1] };
+}
+const TR = TRACES.map(samplePath);
+function along(tr, u) { const d = clamp(u) * tr.len; let k = 1; while (k < tr.L.length - 1 && tr.L[k] < d) k++;
+  const a = tr.pts[k - 1], b = tr.pts[k], f = (d - tr.L[k - 1]) / Math.max(1e-6, tr.L[k] - tr.L[k - 1]); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; }
+const ICON = {
+  prompt: ['M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z', 'M7 11h10', 'M7 15h6', 'M7 7h8'],
+  footage: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M7 3v18', 'M3 7.5h4', 'M3 12h18', 'M3 16.5h4', 'M17 3v18', 'M17 7.5h4', 'M17 16.5h4'],
+  brand: ['M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z', 'M13.5 6.5h.01', 'M17.5 10.5h.01', 'M6.5 12.5h.01', 'M8.5 7.5h.01'],
+  captions: ['M12 4v16', 'M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2', 'M9 20h6'],
+  motion: ['M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z', 'M20 2v4', 'M22 4h-4', 'M6 20a2 2 0 1 1-4 0a2 2 0 1 1 4 0'],
+  video: ['M12.296 3.464 3.02 3.956', 'M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z', 'M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'm6.18 5.276 3.1 3.899'],
+};
+for (const k in ICON) ICON[k] = ICON[k].map(p => new Path2D(p));
+const NODES = [ // id, label, site x,y, pop-in time, traces that light it
+  { id: 'prompt', label: 'Prompt', sx: 88, sy: 58, t: 0 }, { id: 'footage', label: 'Footage', sx: 38, sy: 178, t: 3.72 },
+  { id: 'brand', label: 'Brand', sx: 228, sy: 288, t: 3.82 }, { id: 'captions', label: 'Captions', sx: 848, sy: 58, t: 3.95, hit: 6.15 },
+  { id: 'motion', label: 'Motion', sx: 898, sy: 178, t: 4.05, hit: 6.25 }, { id: 'video', label: 'Your video', sx: 708, sy: 288, t: 4.15, hit: 6.35 }];
+NODES.forEach(n => { const [x, y] = G(n.sx, n.sy); Object.assign(n, { x, y, w: 64 * GK, h: 64 * GK }); });
+const CHIP = (() => { const [x, y] = G(430, 160); return { x, y, w: 140 * GK, h: 80 * GK, r: 18 * GK, cx: x + 70 * GK, cy: y + 40 * GK }; })();
+const NEST_S = (64 * GK) / H;                                          // panel space (1920×1080) inside the chip's inner rect
+const NEST = [NEST_S, 0, 0, NEST_S, CHIP.cx - 960 * NEST_S, CHIP.cy - 540 * NEST_S];
+const ZDIVE = 1 / NEST_S;
+
+// ─────────────────────────────── prompt card (site "Start creating" box) ───────────────────────────────
+const PCARD = { x: 440, y: 430, w: 1040, h: 190, r: 22 };
+const PNODE = { x: NODES[0].x, y: NODES[0].y, w: NODES[0].w, h: NODES[0].h, r: 16 * GK };
+const PROMPT = 'A 15-second skate edit. Punchy captions, our orange.';
+const PLACEHOLDER = 'Describe the video you want — topic, tone, length, anything...';
+const SEND = { x: PCARD.x + PCARD.w - 24 - 52, y: PCARD.y + PCARD.h - 22 - 52, w: 52, h: 52 };
+
+// ─────────────────────────────── edit assembly (site "Street-skate short") ───────────────────────────────
+const PV = { x: 280, y: 150, w: 380, h: 676, r: 22 };
+const PL = { x: 700, y: 110, w: 960, h: 860, r: 28 };
+const LK = { x: 320, y: 150, w: 1280, h: 720, r: 20 };
+const CARDS = [{ x: 350, y: 222, w: 380, h: 676, r: 22, clip: 'pod', tag: 'FULL MOTION · DATA VIZ', col: C.red },
+  { x: 770, y: 222, w: 380, h: 676, r: 22, clip: 'pop', tag: 'POP-UPS · STICKERS', col: C.amber },
+  { x: 1190, y: 222, w: 380, h: 676, r: 22, clip: 'vlog', tag: 'HYBRID · CAPTIONS', col: C.blue }];
+const ROWS = [['00:00:00:00', 'ST', 'Hook — “POV” sticker + “you finally landed it”', 'POP-UPS · STICKER', C.amber],
+  ['00:00:01:05', 'IC', 'Fire icon pops on the drop-in', 'POP-UPS · ICON POP', C.amber],
+  ['00:00:01:24', 'LT', 'Lower third slides in — Sunday session', 'POP-UPS · LOWER THIRD', C.amber],
+  ['00:00:02:11', 'TL', '“THAT’S YOU” label tracks the skater', 'HYBRID · TRACKED LABEL', C.blue],
+  ['00:00:03:03', 'CO', 'Ramp to 40% · callout arrow follows the board', 'POP-UPS · CALLOUT', C.amber],
+  ['00:00:04:11', 'IM', 'Landing — “CLEAN.” slam with camera shake', 'EMPHASIS', null],
+  ['00:00:05:09', 'KT', 'Circle wipe into kinetic type: 3 years of falling', 'FULL MOTION · KINETIC TYPE', C.red],
+  ['00:00:06:24', 'SS', 'Split screen — Day 1 vs Day 1000', 'HYBRID · SPLIT SCREEN', C.blue],
+  ['00:00:08:18', 'DV', 'Wipe into an animated chart · 1,000 tries', 'FULL MOTION · DATA VIZ', C.red],
+  ['00:00:10:00', 'SI', 'The clip on a phone, likes climbing', 'HYBRID · SCREEN INSERT', C.blue],
+  ['00:00:11:18', 'TB', '“NO DAYS OFF.” passes behind the rider', 'HYBRID · TEXT BEHIND', C.blue],
+  ['00:00:13:12', 'ST', '“UNREAL” sticker slaps on the smoke shot', 'POP-UPS · STICKER', C.amber],
+  ['00:00:14:20', 'LR', 'Logo reveal + follow button', 'FULL MOTION · LOGO REVEAL', C.red]];
+const tc2s = s => { const [h, m, ss, f] = s.split(':').map(Number); return h * 3600 + m * 60 + ss + f / 30; };
+ROWS.forEach(r => r.t = tc2s(r[0]));
+const tcOf = e => { const fr = Math.max(0, Math.floor(e * 30)); const s = Math.floor(fr / 30), f = fr % 30; return `00:00:${String(s).padStart(2, '0')}:${String(f).padStart(2, '0')}`; };
+
+// ─────────────────────────────── end card ───────────────────────────────
+const LS = 176, LSC = LS / 32;                                           // logo box size, svg units → px
+const BARS = [[3, 6, 23, 5], [3, 13.5, 15, 5], [3, 21, 23, 5]];
+let LOCK = null;
+const lockDY = t => 150 * (1 - ease.expoInOut(seg(t, T.line - 0.55, T.line + 0.15)));   // the lockup lands centred, then rises to make room for the line                                                         // measured in __ready
+const HEAD = [['Your', 0], ['idea', 0], ['in.', 0], ['A', 1], ['finished', 1], ['video', 1], ['out.', 1]];
+const HEAD_PX = 112;
+
+// ─────────────────────────────── images ───────────────────────────────
+const IMG = new Map(); let MISSING = [];
+function im(src) { let i = IMG.get(src); if (!i) { i = new Image(); i.src = src; IMG.set(src, i); }
+  if (i.complete && i.naturalWidth) return i; MISSING.push(i); return null; }
+const frame = (clip, n) => `frames/${clip}/${String(n + 1).padStart(4, '0')}.jpg`;
+const NFR = { skate: 141, pod: 150, pop: 150, vlog: 150 };
+function cover(img, x, y, w, h, zoom = 1, ox = 0.5, oy = 0.5) {     // draw img to cover box
+  if (!img) { g.fillStyle = '#1b1a18'; g.fillRect(x, y, w, h); return; }
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * zoom, iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+  g.drawImage(img, x + (w - iw) * ox, y + (h - ih) * oy, iw, ih);
+}
+
+// ─────────────────────────────── camera ───────────────────────────────
+const KA = [ // world A: prompt → graph → dive into the chip
+  { t: 0, x: 960, y: 470, zoom: 1.3 }, { t: 2.75, x: 960, y: 470, zoom: 1.3 },
+  { t: 3.25, x: 990, y: 482, zoom: 1.38, curve: ease.cubicInOut },
+  { t: T.morph0, x: 990, y: 482, zoom: 1.38 },
+  { t: T.morph1 + 0.05, x: 960, y: 560, zoom: 1.0, curve: ease.expoInOut },
+  { t: T.dive0, x: 960, y: 560, zoom: 1.0 },
+  { t: T.rebase, x: CHIP.cx, y: CHIP.cy, zoom: ZDIVE, curve: ease.expoInOut }];
+const EC = T.edit0 + E.clean;
+const KB = [ // panel space: edit assembly → looks → three edits → end card
+  { t: T.rebase, x: 960, y: 540, zoom: 1 }, { t: EC - 0.02, x: 960, y: 540, zoom: 1 },
+  { t: EC + 0.22, x: 860, y: 520, zoom: 1.1, curve: ease.expoOut },
+  { t: T.edit0 + E.wipe, x: 860, y: 520, zoom: 1.1 },
+  { t: T.look0 + 0.55, x: 960, y: 520, zoom: 1, curve: ease.expoInOut },
+  { t: T.three0, x: 960, y: 520, zoom: 1 },
+  { t: T.three0 + 0.5, x: 960, y: 540, zoom: 1, curve: ease.expoInOut },
+  { t: T.sweep0, x: 960, y: 540, zoom: 1 },
+  { t: T.sweep1, x: 990, y: 545, zoom: 1.04, curve: ease.sineInOut },
+  { t: T.fold1, x: 960, y: 540, zoom: 1, curve: ease.expoInOut }];
+const HITS = [[5.40, 7, 9], [EC, 12, 9], [T.fold1, 8, 8]];
+function camAt(t) {
+  const A = t < T.rebase; const c = OM.camera(t, A ? KA : KB);
+  let x = c.x, y = c.y, rot = c.rot;
+  for (const [th, amp, decay] of HITS) { const s = OM.shake(t, th, { amp, decay, seed: Math.round(th * 100) }); x += s.x / c.zoom; y += s.y / c.zoom; rot += s.rot; }
+  return { A, x, y, zoom: c.zoom, rot };
+}
+const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+const setM = M => g.setTransform(M[0] * DPR, M[1] * DPR, M[2] * DPR, M[3] * DPR, M[4] * DPR, M[5] * DPR);
+
+// ─────────────────────────────── the hand ───────────────────────────────
+let HAND = [], CLICKS = [T.send, T.chipClick, T.ctaClick];
+const HAND_ON = [[2.72, 4.05], [7.3, 8.25], [25.0, 30.1]];
+function buildHand() {
+  const sendS = OM.project(OM.view(camAt(T.send)), SEND.x + 26, SEND.y + 26);
+  const chipS = OM.project(OM.view(camAt(T.chipClick)), CHIP.cx + 40, CHIP.cy + 14);
+  const cta = LOCK.cta, ctaS = [cta.x + cta.w * 0.62, cta.y + cta.h * 0.6];
+  HAND = [{ t: 2.70, x: 1720, y: 1140 }, { t: 3.22, x: sendS[0] + 2, y: sendS[1] + 3 }, { t: 3.55, x: sendS[0] + 2, y: sendS[1] + 3 },
+    { t: 4.05, x: 1500, y: 1180 }, { t: 7.28, x: 1560, y: 1160 }, { t: 7.70, x: chipS[0], y: chipS[1] }, { t: 7.95, x: chipS[0], y: chipS[1] },
+    { t: 8.3, x: chipS[0] + 220, y: 1200 }, { t: 25.0, x: 1640, y: 1160 }, { t: 25.6, x: ctaS[0], y: ctaS[1] }, { t: 25.9, x: ctaS[0], y: ctaS[1] }, { t: 30.2, x: ctaS[0], y: ctaS[1] }];
+}
+function drawCursor(t) {
+  if (!HAND_ON.some(([a, b]) => t >= a && t < b)) return;
+  const cu = OM.cursor(t, HAND, CLICKS);
+  g.setTransform(DPR * cu.s, 0, 0, DPR * cu.s, cu.x * DPR, cu.y * DPR);
+  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8 * DPR; g.shadowOffsetY = 3 * DPR;
+  const p = new Path2D('M0 0 L24 17.5 L13.6 19.2 L20 32 L15 34.5 L8.8 21.6 L0 29 Z');
+  g.fillStyle = '#fff'; g.fill(p); g.shadowColor = 'transparent'; g.lineWidth = 1.8; g.strokeStyle = '#111'; g.lineJoin = 'round'; g.stroke(p);
+}
+
+// ─────────────────────────────── drawing helpers ───────────────────────────────
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); }
+function text(s, x, y, f, col, align = 'left', base = 'alphabetic', track = 0) { g.font = f; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.letterSpacing = track + 'px'; g.fillText(s, x, y); g.letterSpacing = '0px'; }
+function icon(name, cx, cy, size, col, lw = 1.75) { g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 24, size / 24);
+  g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; ICON[name].forEach(p => g.stroke(p)); g.restore(); }
+function grid(M, x0, y0, x1, y1, step, a) { setM(M); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 1 / Math.hypot(M[0], M[1]);
+  g.beginPath(); for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) { g.moveTo(x, y0); g.lineTo(x, y1); }
+  for (let y = Math.floor(y0 / step) * step; y <= y1; y += step) { g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke(); }
+function pill(x, y, h, label, f, opts = {}) { g.font = f; const w = g.measureText(label).width + (opts.dot ? 26 : 0) + 30;
+  rr(x, y, w, h, h / 2); g.fillStyle = opts.bg || 'rgba(255,255,255,0.03)'; g.fill(); g.strokeStyle = opts.line || 'rgba(255,255,255,0.12)'; g.lineWidth = 1.2; g.stroke();
+  if (opts.dot) { g.beginPath(); g.arc(x + 19, y + h / 2, 4, 0, 7); g.fillStyle = opts.dot; g.fill(); }
+  text(label, x + 15 + (opts.dot ? 22 : 0), y + h / 2 + 1, f, opts.col || 'rgba(255,255,255,0.85)', 'left', 'middle'); return w; }
+
+// ─────────────────────────────── scene A: prompt card ───────────────────────────────
+function drawPrompt(t) {
+  const m = OM.morphRect(t, T.morph0, T.morph1, PCARD, PNODE, { curve: ease.expoInOut });
+  const inner = 1 - sstep(T.morph0, T.morph0 + 0.2, t);
+  // heading above the card (site: "Start creating")
+  const hd = 1 - sstep(T.morph0 - 0.05, T.morph0 + 0.15, t);
+  if (hd > 0) { g.globalAlpha = hd; text('Start creating', PCARD.x, PCARD.y - 70, font(F.d, 46, 600), C.white, 'left', 'alphabetic', -1.2);
+    text('Type what you want to see, or choose what to make below. Add footage any time.', PCARD.x, PCARD.y - 30, font(F.t, 21, 400), 'rgba(255,255,255,0.6)'); g.globalAlpha = 1; }
+  rr(m.x, m.y, m.w, m.h, m.r); g.fillStyle = m.k > 0.5 ? C.node : '#161616'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = `rgba(255,255,255,${lerp(0.14, 0.12, m.k)})`; g.stroke();
+  if (inner > 0) { g.save(); rr(m.x, m.y, m.w, m.h, m.r); g.clip(); g.globalAlpha = inner;
+    const ty = OM.typeOn(t, T.type0, PROMPT, { cps: T.cps, blink: 2.2 });
+    const tx = m.x + 30, tyy = m.y + 56, f = font(F.t, 27, 450);
+    if (ty.n === 0) text(PLACEHOLDER, tx, tyy, f, 'rgba(255,255,255,0.38)'); else text(ty.str, tx, tyy, f, C.white);
+    g.font = f; const cw = ty.n ? g.measureText(ty.str).width : 0;
+    if (ty.caret && t < T.send + 0.1) { g.fillStyle = C.orange; g.fillRect(tx + cw + 2, tyy - 25, 2.5, 32); }
+    // pill row
+    let px = m.x + 22; const py = m.y + m.h - 22 - 46, pf = font(F.t, 19, 500);
+    px += pill(px, py, 46, 'VIVI 2.0', pf, { dot: '#22c55e' }) + 10;
+    px += pill(px, py, 46, 'Footage', pf) + 10; px += pill(px, py, 46, 'Any look', pf) + 10; px += pill(px, py, 46, '9:16 Vertical', pf) + 10; pill(px, py, 46, '15s', pf);
+    text('≈ 45 cr', SEND.x - 20, py + 24, font(F.m, 16, 400), 'rgba(255,255,255,0.5)', 'right', 'middle');
+    const p = OM.press(t, T.send, { depth: 0.18 });
+    g.save(); g.translate(SEND.x + 26, SEND.y + 26); g.scale(p.s, p.s); g.beginPath(); g.arc(0, 0, 26, 0, 7); g.fillStyle = p.active ? C.deepO : C.orange; g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, 10); g.lineTo(0, -10); g.moveTo(-8, -2); g.lineTo(0, -10); g.lineTo(8, -2); g.stroke(); g.restore();
+    g.restore(); g.globalAlpha = 1; }
+  return m;
+}
+
+// ─────────────────────────────── scene A: node graph ───────────────────────────────
+function dotState(t) {                       // every dot's position, and how lit each trace is
+  const lit = [0, 0, 0, 0, 0, 0], dots = [];
+  for (const [i, t0, t1] of [...T.dotsIn, ...T.dotsOut]) { const u = ease.cubicInOut(seg(t, t0, t1));
+    if (t >= t0 && t < t1 + 0.12) { const tail = []; for (let k = 0; k < 7; k++) tail.push(along(TR[i], ease.cubicInOut(seg(t - k * 0.018, t0, t1)))); dots.push({ p: along(TR[i], u), tail, fade: 1 - seg(t, t1, t1 + 0.12) }); }
+    lit[i] = u; }
+  return { lit, dots };
+}
+function chipLevel(t) { let L = 0.28; for (const [, , t1] of T.dotsIn) L += 0.2 * sstep(t1, t1 + 0.15, t); return L; }
+function drawGraph(t, cam) {
+  const appear = sstep(3.85, 4.5, t); if (appear <= 0) return;
+  const { lit, dots } = dotState(t);
+  // wires: grey hairline drawn on, then an orange run where a dot has passed
+  TR.forEach((tr, i) => { const drawn = ease.cubicOut(seg(t, 3.9 + i * 0.04, 4.45 + i * 0.04)); if (drawn <= 0) return;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const path = (u0, u1) => { g.beginPath(); const n = 40; for (let k = 0; k <= n; k++) { const p = along(tr, lerp(u0, u1, k / n)); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } };
+    path(0, drawn); g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5 * GK; g.stroke();
+    if (lit[i] > 0) { path(0, lit[i]); g.strokeStyle = 'rgba(255,110,50,0.55)'; g.lineWidth = 1.5 * GK; g.stroke(); } });
+  // chip glow + pins + body
+  const lev = chipLevel(t), pc = OM.press(t, T.chipClick, { depth: 0.06 });
+  let imp = 0; for (const [, , t1] of T.dotsIn) imp += OM.impact(t, t1, { sqx: 0.05, sqy: 0.05 }).r;
+  const gr = g.createRadialGradient(CHIP.cx, CHIP.cy, 0, CHIP.cx, CHIP.cy, 150 * GK);
+  gr.addColorStop(0, `rgba(255,90,31,${0.55 * lev * appear})`); gr.addColorStop(1, 'rgba(255,90,31,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(CHIP.cx, CHIP.cy, 150 * GK, 0, 7); g.fill();
+  const ck = OM.popIn(t, 3.9, { zeta: 0.55 }); const cs = (0.9 + 0.1 * ck.k) * (1 + imp * 0.05) * pc.s;
+  g.save(); g.translate(CHIP.cx, CHIP.cy); g.scale(cs, cs); g.translate(-CHIP.cx, -CHIP.cy); g.globalAlpha = clamp(ck.op);
+  g.strokeStyle = 'rgba(255,140,80,0.5)'; g.lineWidth = 2 * GK; g.lineCap = 'round';
+  for (const sx of [448, 474, 500, 526, 552]) { const [x, y0] = G(sx, 152), [, y1] = G(sx, 160), [, y2] = G(sx, 240), [, y3] = G(sx, 248); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.moveTo(x, y2); g.lineTo(x, y3); g.stroke(); }
+  rr(CHIP.x, CHIP.y, CHIP.w, CHIP.h, CHIP.r); g.fillStyle = C.chip; g.fill();
+  const eg = g.createLinearGradient(CHIP.x, CHIP.y, CHIP.x + CHIP.w, CHIP.y + CHIP.h); eg.addColorStop(0, '#ffb27a'); eg.addColorStop(0.5, '#ff5a1f'); eg.addColorStop(1, '#7a2a10');
+  g.strokeStyle = eg; g.lineWidth = 1.5 * GK; g.stroke();
+  const [ix, iy] = G(438, 168); rr(ix, iy, 124 * GK, 64 * GK, 12 * GK); g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1 * GK; g.stroke();
+  // the panel space lives inside the chip; it shows as the camera dives
+  const z = cam.zoom, inside = sstep(2.2, 4.5, z);
+  if (inside > 0) { g.save(); rr(ix, iy, 124 * GK, 64 * GK, 12 * GK); g.clip(); g.fillStyle = C.ground; g.fillRect(ix, iy, 124 * GK, 64 * GK);
+    const Mt = g.getTransform(), Mv = mul([Mt.a / DPR, Mt.b / DPR, Mt.c / DPR, Mt.d / DPR, Mt.e / DPR, Mt.f / DPR], NEST); g.globalAlpha = inside; drawPanelSpace(t, Mv, true); g.restore(); }
+  const eraA = 1 - sstep(1.4, 2.4, z);
+  if (eraA > 0) { g.globalAlpha = clamp(ck.op) * eraA; const [ex, ey] = G(500, 209); text('era', ex, ey, font(F.e, 30 * GK, 700), C.white, 'center', 'alphabetic', -1.5 * GK);
+    const [ax, ay] = G(535, 190); text('AI', ax, ay, font(F.t, 9 * GK, 600), C.orange); }
+  g.restore(); g.globalAlpha = 1;
+  // nodes
+  for (const n of NODES) { if (n.id === 'prompt') continue;
+    const k = OM.popIn(t, n.t, { zeta: 0.55, omega: 20 }); if (k.op <= 0) continue;
+    const hit = n.hit ? OM.impact(t, n.hit, { sqx: 0.14, sqy: 0.14 }) : { sx: 1, sy: 1 };
+    const on = n.hit ? sstep(n.hit - 0.05, n.hit + 0.1, t) : (n.id === 'footage' || n.id === 'brand') ? 1 : 0;
+    g.save(); g.globalAlpha = clamp(k.op); g.translate(n.x + n.w / 2, n.y + n.h / 2 + k.dy * 0.5); g.scale(k.s * hit.sx, k.s * hit.sy);
+    drawNodeBox(-n.w / 2, -n.h / 2, n.w, n.h, n.id, on); g.restore();
+    g.globalAlpha = clamp(k.op); text(n.label, n.x + n.w / 2, n.y + n.h + 36, font(F.t, 13 * GK, 400), 'rgba(255,255,255,0.65)', 'center'); g.globalAlpha = 1; }
+  // dots with a short trail and the site's blur glow
+  for (const d of dots) { for (let k = d.tail.length - 1; k >= 0; k--) { const p = d.tail[k]; g.beginPath(); g.arc(p[0], p[1], (4.2 - k * 0.45) * GK * 0.75, 0, 7); g.fillStyle = `rgba(255,${120 + k * 6},70,${(0.9 - k * 0.12) * d.fade})`; g.fill(); }
+    const gg = g.createRadialGradient(d.p[0], d.p[1], 0, d.p[0], d.p[1], 16 * GK); gg.addColorStop(0, `rgba(255,90,31,${0.6 * d.fade})`); gg.addColorStop(1, 'rgba(255,90,31,0)'); g.fillStyle = gg; g.beginPath(); g.arc(d.p[0], d.p[1], 16 * GK, 0, 7); g.fill();
+    g.beginPath(); g.arc(d.p[0], d.p[1], 3.2 * GK, 0, 7); g.fillStyle = `rgba(255,236,220,${d.fade})`; g.fill(); }
+  return dots;
+}
+function drawNodeBox(x, y, w, h, id, on) {
+  rr(x, y, w, h, 16 * GK); g.fillStyle = C.node; g.fill(); g.lineWidth = 1 * GK; g.strokeStyle = on > 0 ? `rgba(255,120,60,${0.12 + 0.5 * on})` : 'rgba(255,255,255,0.12)'; g.stroke();
+  rr(x + 1.5, y + 1.5, w - 3, 30 * GK, 15 * GK); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fill();
+  icon(id, x + w / 2, y + h / 2, 24 * GK, `rgba(255,255,255,0.85)`, 1.75);
+}
+
+// ─────────────────────────────── panel space (scene B) ───────────────────────────────
+// Everything after the dive is drawn in 1920×1080 panel units under matrix M (the chip nest during the dive, the camera after).
+function drawPanelSpace(t, M, nested) {
+  setM(M);
+  g.fillStyle = C.ground; g.fillRect(-400, -400, W + 800, H + 800);
+  grid(M, -400, -300, W + 400, H + 300, 64, 0.022);
+  setM(M);
+  const e = t - T.edit0;
+  // plan card slides out to the right as the looks open
+  const planOut = ease.expoInOut(seg(t, T.look0 - 0.05, T.look0 + 0.45));
+  if (planOut < 1) drawPlan(t, e, PL.x + planOut * 1300, 1 - planOut * 0.6);
+  // the preview: 9:16 → 16:9 (looks) → 9:16 centre card (three edits) → logo bar
+  const pv = previewRect(t);
+  if (t < T.three0) drawPreview(t, e, pv);
+  else drawThree(t, pv);
+  if (!nested && t >= T.three0) drawEnd(t);
+  // label over the preview
+  const lab = (1 - sstep(T.look0 - 0.1, T.look0 + 0.1, t)) * sstep(T.rebase - 0.6, T.rebase, t);
+  if (lab > 0) { g.globalAlpha = lab; text('AI DIRECTOR · EDIT PLAN', PV.x, PV.y - 24, font(F.m, 15, 500), 'rgba(255,255,255,0.55)', 'left', 'alphabetic', 2.4); g.globalAlpha = 1; }
+  return pv;
+}
+function previewRect(t) {
+  if (t < T.look0) return { ...PV };
+  if (t < T.three0) return OM.morphRect(t, T.look0, T.look0 + 0.5, PV, LK, { curve: ease.expoInOut });
+  return OM.morphRect(t, T.three0, T.three0 + 0.5, LK, CARDS[1], { curve: ease.expoInOut });
+}
+function drawPlan(t, e, x, a) {
+  g.save(); g.globalAlpha = a; const y = PL.y, w = PL.w;
+  rr(x, y, w, PL.h, PL.r); g.fillStyle = '#121212'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1.5; g.stroke();
+  const rev = k => sstep(T.rebase - 0.5 + k * 0.035, T.rebase - 0.1 + k * 0.035, t);
+  text('Street-skate short · all 3 motion types · 17 s', x + 32, y + 58, font(F.t, 26, 600), C.white, 'left', 'alphabetic', -0.4);
+  const playing = e >= 0;
+  g.beginPath(); g.arc(x + w - 290, y + 50, 4.5, 0, 7); g.fillStyle = C.orange; g.fill();
+  text(`${playing ? 'PLAYING' : 'READY'} · ${tcOf(Math.min(e, E.end))}`, x + w - 32, y + 56, font(F.m, 16, 500), 'rgba(255,255,255,0.75)', 'right', 'alphabetic', 1.6);
+  rr(x + 32, y + 86, w - 64, 4, 2); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill();
+  rr(x + 32, y + 86, Math.max(4, (w - 64) * clamp(e / 17, 0, 1)), 4, 2); g.fillStyle = C.orange; g.fill();
+  let px = x + 32; const pf = font(F.t, 16, 500);
+  px += pill(px, y + 108, 36, 'Type 1 · Pop-ups · 5 moments', pf, { dot: C.amber }) + 10;
+  px += pill(px, y + 108, 36, 'Type 2 · Full motion · 3 moments', pf, { dot: C.red }) + 10;
+  pill(px, y + 108, 36, 'Type 3 · Hybrid · 4 moments', pf, { dot: C.blue });
+  let act = -1; ROWS.forEach((r, i) => { if (e >= r.t) act = i; });
+  ROWS.forEach((r, i) => { const ry = y + 166 + i * 52, k = rev(i); if (k <= 0) return; g.globalAlpha = a * k;
+    const on = i === act, past = i < act;
+    if (on) { const ak = OM.popIn(t, T.edit0 + r.t, { zeta: 0.7, omega: 26 }); rr(x + 24, ry, w - 48, 46, 10); g.fillStyle = `rgba(255,90,31,${0.10 * ak.k})`; g.fill(); g.strokeStyle = `rgba(255,90,31,${0.85 * clamp(ak.op)})`; g.lineWidth = 1.5; g.stroke(); }
+    const dim = on ? 1 : past ? 0.78 : 0.5, cy = ry + 23 + (1 - k) * 10;
+    text(r[0], x + 40, cy + 1, font(F.m, 15, 400), `rgba(255,255,255,${0.75 * dim})`, 'left', 'middle');
+    g.beginPath(); g.arc(x + 172, cy, 13, 0, 7); g.fillStyle = on ? C.orange : 'rgba(255,255,255,0.08)'; g.fill();
+    text(r[1], x + 172, cy + 1, font(F.m, 10, 600), on ? '#fff' : 'rgba(255,255,255,0.7)', 'center', 'middle');
+    text(r[2], x + 198, cy + 1, font(F.t, 18, 400), `rgba(255,255,255,${0.92 * dim})`, 'left', 'middle');
+    g.font = font(F.m, 12, 500); g.letterSpacing = '1.6px'; const tw = g.measureText(r[3]).width; g.letterSpacing = '0px';
+    text(r[3], x + w - 40, cy + 1, font(F.m, 12, 500), `rgba(255,255,255,${0.7 * dim})`, 'right', 'middle', 1.6);
+    if (r[4]) { g.beginPath(); g.arc(x + w - 40 - tw - 12, cy, 3.5, 0, 7); g.fillStyle = r[4]; g.fill(); } });
+  g.restore();
+}
+function drawPreview(t, e, R) {
+  g.save(); rr(R.x, R.y, R.w, R.h, R.r); g.fillStyle = '#000'; g.fill(); g.clip();
+  const inLooks = t >= T.looks[0][0];
+  if (!inLooks) {
+    const fr = clamp(Math.round((e >= E.freeze0 ? E.freeze0 : Math.max(0, e)) * 30), 0, NFR.skate - 1);
+    const sk = OM.shake(t, T.edit0 + E.clean, { amp: 14, decay: 8, seed: 7 });
+    g.save(); g.translate(sk.x * 0.6, sk.y * 0.6); cover(im(frame('skate', fr)), R.x - 6, R.y - 6, R.w + 12, R.h + 12, 1, 0.5, 0.5); g.restore();
+    if (t >= T.edit0 + E.wipe + 0.3) { g.fillStyle = C.orange; g.fillRect(R.x, R.y, R.w, R.h); }
+    const sx = Math.min(R.w / PV.w, R.h / PV.h); g.save(); g.translate(R.x + R.w / 2, R.y + R.h / 2); g.scale(sx, sx); g.translate(-PV.w / 2, -PV.h / 2); drawOverlays(t, e); g.restore();
+  } else {
+    let li = 0; T.looks.forEach((l, i) => { if (t >= l[0]) li = i; }); const L = T.looks[li];
+    const punch = 1 + 0.06 * (1 - ease.expoOut(seg(t, L[0], L[0] + 0.25)));
+    cover(im(`frames/looks/${L[1]}.jpg`), R.x, R.y, R.w, R.h, punch);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(R.x, R.y + R.h - 64, R.w, 64);
+    text(`LOOK ${String(li + 1).padStart(2, '0')} / 16`, R.x + 28, R.y + R.h - 26, font(F.m, 18, 500), 'rgba(255,255,255,0.7)', 'left', 'alphabetic', 2);
+    text(L[2], R.x + 200, R.y + R.h - 26, font(F.m, 18, 600), C.orange, 'left', 'alphabetic', 2);
+    text('16 EDITING LOOKS', R.x + R.w - 28, R.y + R.h - 26, font(F.m, 18, 500), 'rgba(255,255,255,0.7)', 'right', 'alphabetic', 2);
+  }
+  g.restore();
+  rr(R.x, R.y, R.w, R.h, R.r); g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1.5; g.stroke();
+}
+function drawOverlays(t, e) {                 // Era's edit, drawn on the skate clip in preview units (380×676)
+  if (e < 0) return;
+  // hook: POV sticker + caption words
+  const out = OM.liftOut(t, T.edit0 + E.capOut, { dur: 0.2, dist: 30, blur: 0 });
+  if (e < E.capOut + 0.25) { g.save(); g.globalAlpha = out.op; g.translate(0, out.dy);
+    const st = OM.popIn(t, T.edit0 + E.pov, { zeta: 0.45, omega: 22 }); const im1 = OM.impact(t, T.edit0 + E.pov + 0.08, { sqx: 0.2, sqy: 0.2 });
+    g.save(); g.translate(190, 128); g.rotate(-0.07); g.scale(st.s * im1.sx * clamp(st.k * 1.3, 0, 1.2), st.s * im1.sy * clamp(st.k * 1.3, 0, 1.2));
+    rr(-56, -27, 112, 54, 9); g.fillStyle = '#FFE14A'; g.fill(); text('POV:', 0, 2, font(F.t, 32, 900), '#141210', 'center', 'middle', -0.5); g.restore();
+    const words = [['YOU', 0], ['FINALLY', 0], ['LANDED', 1], ['IT', 1]];
+    g.font = font(F.t, 46, 900); const lineW = [0, 0]; words.forEach(([w, l]) => lineW[l] += g.measureText(w + ' ').width);
+    const xs = [0, 0]; words.forEach(([w, l], i) => { const k = OM.wordRise(t, T.edit0 + E.cap[i], { zeta: 0.45, omega: 26, dist: 18 });
+      const ww = g.measureText(w + ' ').width; const x = 190 - lineW[l] / 2 + xs[l] + ww / 2; xs[l] += ww;
+      if (k.op <= 0) return; g.save(); g.globalAlpha = out.op * k.op; g.translate(x - 7, 196 + l * 50 + k.y); g.scale(k.s, k.s);
+      g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 12; g.shadowOffsetY = 3; text(w, 0, 0, font(F.t, 46, 900), '#fff', 'center', 'middle', -1); g.restore(); });
+    g.restore(); }
+  // fire icon pop
+  { const k = OM.popIn(t, T.edit0 + ROWS[1].t, { zeta: 0.4, omega: 24 }), o = 1 - sstep(T.edit0 + 2.5, T.edit0 + 2.7, t);
+    if (k.op > 0 && o > 0) { g.save(); g.globalAlpha = k.op * o; g.translate(318, 330); g.scale(k.s * k.k, k.s * k.k); g.rotate(0.12);
+      g.beginPath(); g.arc(0, 0, 30, 0, 7); g.fillStyle = C.orange; g.fill();
+      g.fillStyle = '#FFE14A'; g.beginPath(); g.moveTo(0, -18); g.bezierCurveTo(14, -4, 14, 16, 0, 18); g.bezierCurveTo(-14, 16, -14, 0, -4, -6); g.bezierCurveTo(-3, 2, 2, 2, 0, -18); g.fill(); g.restore(); } }
+  // lower third — Sunday session
+  { const k = OM.popIn(t, T.edit0 + E.lower, { zeta: 0.7, omega: 18 }), o = OM.liftOut(t, T.edit0 + E.lowerOut, { dur: 0.22, dist: 0, blur: 0 });
+    if (k.op > 0 && o.op > 0) { const x = 22 - (1 - k.k) * 260; g.save(); g.globalAlpha = o.op;
+      rr(x, 548, 240, 70, 10); g.fillStyle = 'rgba(255,255,255,0.96)'; g.fill(); g.fillStyle = C.orange; g.fillRect(x, 548, 6, 70);
+      text('Sunday session', x + 22, 578, font(F.t, 22, 700), '#141210', 'left', 'alphabetic', -0.3);
+      text('SKATE · VENICE, LA', x + 22, 602, font(F.m, 12, 500), '#5E5A52', 'left', 'alphabetic', 1.4); g.restore(); } }
+  // tracked label
+  { const k = OM.popIn(t, T.edit0 + E.track, { zeta: 0.5, omega: 22 }), o = 1 - sstep(T.edit0 + E.trackOut, T.edit0 + E.trackOut + 0.15, t);
+    if (k.op > 0 && o > 0) { const u = e - E.track, x = 150 + u * 40, y = 250 - u * 30; g.save(); g.globalAlpha = k.op * o;
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + 10, y + 62); g.stroke(); g.beginPath(); g.arc(x + 10, y + 66, 5, 0, 7); g.fillStyle = '#fff'; g.fill();
+      g.translate(x, y); g.scale(k.s, k.s); rr(-72, -18, 144, 36, 18); g.fillStyle = C.blue; g.fill(); text('THAT’S YOU', 0, 1, font(F.t, 17, 800), '#fff', 'center', 'middle', 0.4); g.restore(); } }
+  // ramp callout
+  { const k = OM.popIn(t, T.edit0 + E.ramp, { zeta: 0.6, omega: 22 }), o = 1 - sstep(T.edit0 + E.rampOut, T.edit0 + E.rampOut + 0.12, t);
+    if (k.op > 0 && o > 0) { g.save(); g.globalAlpha = k.op * o; rr(20, 620, 138, 34, 8); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fill();
+      g.beginPath(); g.arc(36, 637, 4.5, 0, 7); g.fillStyle = C.orange; g.fill(); text('SPEED 0.4×', 48, 638, font(F.m, 14, 600), '#fff', 'left', 'middle', 1.2); g.restore(); } }
+  // CLEAN. slam
+  { const tc = T.edit0 + E.clean; if (t >= tc && e < E.wipe + 0.3) { const k = ease.expoOut(seg(t, tc, tc + 0.14)), im2 = OM.impact(t, tc + 0.12, { sqx: 0.12, sqy: 0.16 });
+      g.save(); g.translate(190, 330); g.scale(lerp(2.4, 1, k) * im2.sx, lerp(2.4, 1, k) * im2.sy); g.globalAlpha = clamp(k * 2);
+      g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; text('CLEAN.', 0, 0, font(F.d, 88, 800), '#fff', 'center', 'middle', -3); g.restore(); } }
+  // circle wipe into kinetic type
+  { const tw = T.edit0 + E.wipe; if (t >= tw) { const ir = OM.iris(t, tw, tw + 0.3, 190, 338, { W: 380, H: 676 }); g.beginPath(); g.arc(190, 338, ir.r, 0, 7); g.fillStyle = C.orange; g.fill();
+      const w = OM.staccato(t, E.kin.map(([a, s]) => [T.edit0 + a, s])); if (w.i >= 0) { const im3 = OM.impact(t, T.edit0 + E.kin[w.i][0], { sqx: 0.1, sqy: 0.14 });
+        g.save(); g.translate(190, 340); g.scale(im3.sx, im3.sy); text(w.word, 0, 0, font(F.d, w.word.length > 4 ? 76 : 110, 800), '#141210', 'center', 'middle', -2.5); g.restore(); } } }
+}
+function drawThree(t, R) {
+  const fold = t >= T.fold0;
+  CARDS.forEach((cd, i) => {
+    let r;
+    if (i === 1) r = R; else { const k = ease.expoOut(seg(t, T.sib + (i === 2 ? 0.05 : 0), T.sib + 0.55)); if (k <= 0) return; r = { ...cd, x: lerp(CARDS[1].x, cd.x, k), op: clamp(k * 3) }; }
+    let fk = 0;
+    if (fold) { const B = BARS[i], tgt = { x: LOCK.lx + B[0] * LSC, y: (LOCK.ly + lockDY(t)) + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC, r: 1.25 * LSC };
+      const m = OM.morphRect(t, T.fold0 + i * 0.05, T.fold1 - 0.1 + i * 0.05, { ...cd }, tgt, { curve: ease.expoInOut }); fk = m.k; r = m;
+      if (t >= T.fold1 + 0.1) { const im4 = OM.impact(t, T.fold1, { sqx: 0.06, sqy: 0.1 }); } }
+    g.save(); g.globalAlpha = r.op ?? 1;
+    rr(r.x, r.y, r.w, r.h, r.r); g.fillStyle = '#000'; g.fill(); g.save(); g.clip();
+    const started = t >= sweepHit(i); const pt = started ? t - sweepHit(i) : 0;
+    const n = clamp(Math.round(pt * 30), 0, NFR[cd.clip] - 1);
+    if (fk < 0.75) cover(im(frame(cd.clip, n)), r.x, r.y, r.w, r.h);
+    if (fk > 0) { g.globalAlpha = (r.op ?? 1) * sstep(0.15, 0.6, fk); g.fillStyle = C.cream; g.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); }
+    g.restore(); g.globalAlpha = (r.op ?? 1) * (1 - fk);
+    rr(r.x, r.y, r.w, r.h, r.r); g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.5; g.stroke();
+    g.restore();
+    // tag under each card
+    const tk = OM.wordRise(t, T.tags + i * 0.06, { dist: 14 }), to = 1 - sstep(T.fold0, T.fold0 + 0.18, t);
+    if (tk.op > 0 && to > 0) { g.globalAlpha = tk.op * to; g.font = font(F.m, 15, 500); g.letterSpacing = '2px'; const tw = g.measureText(cd.tag).width; g.letterSpacing = '0px';
+      const cx = cd.x + cd.w / 2; g.beginPath(); g.arc(cx - tw / 2 - 12, cd.y + cd.h + 34 + tk.y, 4, 0, 7); g.fillStyle = cd.col; g.fill();
+      text(cd.tag, cx + 6, cd.y + cd.h + 39 + tk.y, font(F.m, 15, 500), 'rgba(255,255,255,0.75)', 'center', 'alphabetic', 2); g.globalAlpha = 1; }
+  });
+  // heading
+  const ho = OM.liftOut(t, T.fold0, { dur: 0.25, dist: 40, blur: 0 });
+  if (ho.op > 0) { const parts = [['Every', F.d], ['motion', F.d], ['type.', F.d], ['One', F.s], ['edit.', F.s]];
+    const fs = i => parts[i][1] === F.s ? font(F.s, 74, 400, true) : font(F.d, 66, 700);
+    let tot = 0; const ws = parts.map((p, i) => { g.font = fs(i); g.letterSpacing = p[1] === F.d ? '-2px' : '0px'; const w = g.measureText(p[0]).width + 18; tot += w; return w; }); g.letterSpacing = '0px';
+    let x = 960 - tot / 2; parts.forEach((p, i) => { const k = OM.wordRise(t, T.head + i * 0.1, { dist: 30 }); if (k.op > 0) { g.save(); g.globalAlpha = k.op * ho.op; g.translate(x, 160 + k.y + ho.dy);
+        text(p[0], 0, 0, fs(i), p[1] === F.s ? C.orange : C.white, 'left', 'alphabetic', p[1] === F.d ? -2 : 0); g.restore(); } x += ws[i]; }); g.globalAlpha = 1; }
+  // the playhead: sweeps the three edits, then parks as the logo's orange line
+  drawPlayhead(t);
+}
+const sweepX = t => lerp(310, 1610, ease.sineInOut(seg(t, T.sweep0, T.sweep1)));
+const sweepHit = i => { const x = CARDS[i].x + 20; const u = (x - 310) / 1300; // invert sineInOut
+  return T.sweep0 + (Math.acos(1 - 2 * u) / Math.PI) * (T.sweep1 - T.sweep0); };
+function playheadRect(t) {
+  const A = { x: sweepX(t) - 2, y: 196, w: 4, h: 726, r: 2 };
+  if (t < T.fold0) return A;
+  const B = { x: LOCK.lx + 22.25 * LSC, y: (LOCK.ly + lockDY(t)) + 4 * LSC, w: 1.5 * LSC, h: 26.5 * LSC, r: 0.75 * LSC };
+  return OM.morphRect(t, T.fold0 + 0.08, T.fold1, A, B, { curve: ease.expoInOut });
+}
+function drawPlayhead(t) {
+  const a = sstep(T.sweep0 - 0.12, T.sweep0 + 0.05, t); if (a <= 0) return;
+  const R = playheadRect(t); g.globalAlpha = a;
+  if (t < T.fold1) { g.shadowColor = 'rgba(255,90,31,0.7)'; g.shadowBlur = 18; }
+  rr(R.x, R.y, R.w, R.h, R.r); g.fillStyle = C.orange; g.fill(); g.shadowColor = 'transparent';
+  // the cap: a downward triangle, 5.5 × 3.25 svg units at the end, 26 × 16 px while sweeping
+  const k = t < T.fold0 ? 0 : ease.expoInOut(seg(t, T.fold0 + 0.08, T.fold1)), cw = lerp(26, 5.5 * LSC, k), ch = lerp(16, 3.25 * LSC, k);
+  const cx = R.x + R.w / 2, top = R.y - lerp(14, 2.5 * LSC, k);
+  g.beginPath(); g.moveTo(cx - cw / 2, top); g.lineTo(cx + cw / 2, top); g.lineTo(cx, top + ch); g.closePath(); g.fill(); g.globalAlpha = 1;
+}
+function drawEnd(t) {
+  if (t < T.mark - 0.05) return;
+  // wordmark letters drop beside the logo
+  const L = LOCK; [...'era'].forEach((ch, i) => { const d = OM.letterDrop(t, T.mark, i, { dist: 40 }); if (d.op <= 0) return;
+    g.save(); g.globalAlpha = d.op; g.translate(L.ex + L.ew[i], (L.ey + lockDY(t)) + d.y); g.scale(d.sx, d.sy); text(ch, 0, 0, font(F.e, L.efs, 700), C.cream, 'left', 'alphabetic', 0); g.restore(); });
+  const ai = OM.popIn(t, T.mark + 0.3, { zeta: 0.45, omega: 24 }); if (ai.op > 0) { g.save(); g.globalAlpha = clamp(ai.op); g.translate(L.ax, (L.ay + lockDY(t)) + ai.dy * 0.4); g.scale(ai.s, ai.s); text('AI', 0, 0, font(F.m, L.efs * 0.28, 500), C.orange, 'left', 'alphabetic', L.efs * 0.03); g.restore(); }
+  // headline
+  HEAD.forEach(([w, l], i) => { const k = OM.wordRise(t, T.line + i * 0.09 + l * 0.12, { dist: 34, zeta: 0.62 }); if (k.op <= 0) return;
+    g.save(); g.globalAlpha = k.op; g.translate(L.hx[i], L.hy[l] + k.y); const gr = g.createLinearGradient(0, -HEAD_PX * 0.8, 0, 0); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, '#BDB8AE');
+    text(w, 0, 0, font(F.d, HEAD_PX, 700), gr, 'left', 'alphabetic', -HEAD_PX * 0.04); g.restore(); });
+  // CTA
+  const c = OM.popIn(t, T.cta, { zeta: 0.55, omega: 18, rise: 24 }), p = OM.press(t, T.ctaClick, { depth: 0.08, flash: 0.3 });
+  if (c.op > 0) { const R = L.cta; g.save(); g.globalAlpha = clamp(c.op); g.translate(R.x + R.w / 2, R.y + R.h / 2 + c.dy); g.scale(c.s * p.s, c.s * p.s);
+    g.shadowColor = 'rgba(255,90,31,0.55)'; g.shadowBlur = 40; g.shadowOffsetY = 10; rr(-R.w / 2, -R.h / 2, R.w, R.h, R.h / 2); g.fillStyle = p.active ? C.deepO : C.orange; g.fill(); g.shadowColor = 'transparent';
+    text('Start creating', -R.w / 2 + 40, 2, font(F.t, 28, 600), '#fff', 'left', 'middle', -0.3);
+    const ax = R.w / 2 - 44; g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(ax, -10); g.lineTo(ax, 10); g.moveTo(ax - 7, 3); g.lineTo(ax, 10); g.lineTo(ax + 7, 3); g.stroke(); g.restore(); }
+  const u = OM.wordRise(t, T.url, { dist: 12 }); if (u.op > 0) { g.globalAlpha = u.op; text('eraaistudio.vercel.app', 960, L.cta.y + L.cta.h + 58 + u.y, font(F.m, 20, 500), 'rgba(243,240,232,0.55)', 'center', 'alphabetic', 1.5); g.globalAlpha = 1; }
+}
+function measureLock() {
+  const efs = LS * 0.96; g.font = font(F.e, efs, 700); g.letterSpacing = `${-efs * 0.05}px`;
+  const ew = [0]; ['e', 'er'].forEach(s => ew.push(g.measureText(s).width)); const eraW = g.measureText('era').width; g.letterSpacing = '0px';
+  g.font = font(F.m, efs * 0.28, 500); const aiW = g.measureText('AI').width + 8;
+  const gap = LS * 0.22, total = LS + gap + eraW + aiW, lx = 960 - total / 2, ly = 212;
+  const ex = lx + LS + gap, ey = ly + LS * 0.80;
+  g.font = font(F.d, HEAD_PX, 700); g.letterSpacing = `${-HEAD_PX * 0.04}px`; const sp = HEAD_PX * 0.22;
+  const lines = [[], []]; HEAD.forEach(([w, l], i) => lines[l].push([w, i])); const hx = [];
+  lines.forEach(ln => { const ws = ln.map(([w]) => g.measureText(w).width); const tot = ws.reduce((a, b) => a + b, 0) + sp * (ln.length - 1); let x = 960 - tot / 2;
+    ln.forEach(([, i], j) => { hx[i] = x; x += ws[j] + sp; }); }); g.letterSpacing = '0px';
+  g.font = font(F.t, 28, 600); const cw = g.measureText('Start creating').width + 40 + 80;
+  LOCK = { lx, ly, ex, ey, ew, efs, ax: ex + eraW + 6, ay: ey - efs * 0.48, hx, hy: [560, 684], cta: { x: 960 - cw / 2, y: 768, w: cw, h: 72 } };
+}
+
+// ─────────────────────────────── ground ───────────────────────────────
+let NOISE = null;
+function makeNoise() { const n = document.createElement('canvas'); n.width = n.height = 256; const c = n.getContext('2d'), d = c.createImageData(256, 256), r = OM.rng(11);
+  for (let i = 0; i < d.data.length; i += 4) { const v = r() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.floor(r() * 7); } c.putImageData(d, 0, 0); NOISE = g.createPattern(n, 'repeat'); }
+function ground(t) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = C.ground; g.fillRect(0, 0, W, H);
+}
+function overlayScreen(t) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // the hero's orange light streak, right edge (brand look); strongest on the graph and the end card
+  const s = 0.55 + 0.45 * Math.max(sstep(3.9, 4.6, t) * (1 - sstep(7.9, 8.6, t)), sstep(T.mark, T.line + 0.5, t));
+  const gr = g.createLinearGradient(1500, 0, 1920, 1080); gr.addColorStop(0, 'rgba(255,90,31,0)'); gr.addColorStop(0.55, `rgba(255,90,31,${0.10 * s})`); gr.addColorStop(0.8, `rgba(184,52,10,${0.16 * s})`); gr.addColorStop(1, 'rgba(255,90,31,0)');
+  g.save(); g.globalCompositeOperation = 'screen'; g.translate(1700, 540); g.rotate(0.38); g.fillStyle = gr; g.fillRect(-90, -900, 180, 1800); g.restore();
+  const v = g.createRadialGradient(960, 540, 420, 960, 540, 1150); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  if (NOISE) { g.fillStyle = NOISE; g.fillRect(0, 0, W, H); }
+}
+
+// ─────────────────────────────── tracking (screen boxes) for probe / verify / shutter ───────────────────────────────
+function boxes(t) {
+  const cam = camAt(t), V = OM.view(cam), out = {};
+  if (cam.A) {
+    if (t < T.morph1 + 0.02) { const m = OM.morphRect(t, T.morph0, T.morph1, PCARD, PNODE, { curve: ease.expoInOut }); out.prompt = OM.projectBox(V, { x: m.x, y: m.y, w: m.w, h: m.h, op: 1 }); }
+    else out.prompt = OM.projectBox(V, { ...PNODE, op: 1 });
+    if (t >= 3.9) out.chip = OM.projectBox(V, { x: CHIP.x, y: CHIP.y, w: CHIP.w, h: CHIP.h, op: 1 });
+    const { dots } = dotState(t); dots.forEach((d, i) => { const p = OM.project(V, d.p[0], d.p[1]); out['dot' + i] = { x: p[0] - 6, y: p[1] - 6, w: 12, h: 12, op: d.fade }; });
+    if (t > 6.0) { const pv = OM.projectBox(mul(V, NEST), { ...PV, op: 1 }); if (pv.w > 30) out.preview = pv; }
+  } else {
+    const pv = previewRect(t);
+    if (t < T.fold0) out.preview = OM.projectBox(V, { x: pv.x, y: pv.y, w: pv.w, h: pv.h, op: 1 });
+    if (t < T.look0 + 0.5) out.plan = OM.projectBox(V, { x: PL.x + ease.expoInOut(seg(t, T.look0 - 0.05, T.look0 + 0.45)) * 1300, y: PL.y, w: PL.w, h: PL.h, op: 1 });
+    if (t >= T.sib) [0, 2].forEach(i => { const cd = CARDS[i], k = ease.expoOut(seg(t, T.sib, T.sib + 0.55)); if (t < T.fold0) out['card' + i] = OM.projectBox(V, { ...cd, x: lerp(CARDS[1].x, cd.x, k), op: 1 }); });
+    if (t >= T.fold0) { const parts = [0, 1, 2].map(i => { const B = BARS[i]; return OM.morphRect(t, T.fold0 + i * 0.05, T.fold1 - 0.1 + i * 0.05, CARDS[i], { x: LOCK.lx + B[0] * LSC, y: (LOCK.ly + lockDY(t)) + B[1] * LSC, w: B[2] * LSC, h: B[3] * LSC }, { curve: ease.expoInOut }); });
+      const x0 = Math.min(...parts.map(p => p.x)), y0 = Math.min(...parts.map(p => p.y)), x1 = Math.max(...parts.map(p => p.x + p.w)), y1 = Math.max(...parts.map(p => p.y + p.h));
+      out.logo = OM.projectBox(V, { x: x0, y: y0, w: x1 - x0, h: y1 - y0, op: 1 }); }
+    if (t >= T.sweep0) { const R = playheadRect(t); out.playhead = OM.projectBox(V, { ...R, op: 1 }); }
+    if (t >= T.line) out.headline = OM.projectBox(V, { x: LOCK.hx[3] - 10, y: LOCK.hy[0] - HEAD_PX, w: 1920 - 2 * (LOCK.hx[3] - 10), h: LOCK.hy[1] - LOCK.hy[0] + HEAD_PX + 20, op: sstep(T.line, T.line + 0.4, t) });
+    if (t >= T.cta) out.cta = OM.projectBox(V, { ...LOCK.cta, op: clamp(OM.popIn(t, T.cta).op) });
+  }
+  if (HAND_ON.some(([a, b]) => t >= a && t < b)) { const cu = OM.cursor(t, HAND, CLICKS); out.hand = [cu.x, cu.y]; }
+  return { out, cam };
+}
+window.__track = t => boxes(t).out;
+window.__motion = (t0, t1) => {
+  const a = boxes(t0), b = boxes(t1), m = boxes((t0 + t1) / 2);
+  const cv = a.cam.A === b.cam.A ? OM.screenTravel(a.cam, b.cam, m.cam) : 0; let d = cv;
+  for (const k in a.out) { const p = a.out[k], q = b.out[k]; if (!q) continue;
+    if (Array.isArray(p)) d = Math.max(d, Math.hypot(p[0] - q[0], p[1] - q[1]));
+    else d = Math.max(d, Math.abs(p.x - q.x), Math.abs(p.y - q.y), Math.abs(p.x + p.w - q.x - q.w), Math.abs(p.y + p.h - q.y - q.h)); }
+  return d;
+};
+
+// ─────────────────────────────── events (for the score) ───────────────────────────────
+window.__events = () => {
+  const ev = [], add = (t, kind, x = 960, v = 1) => ev.push({ t: +t.toFixed(3), kind, pan: +((x - 960) / 960).toFixed(3), v });
+  [...PROMPT].forEach((ch, i) => { if (ch !== ' ') add(T.type0 + i / T.cps, 'key', 700 + i * 8, 0.6 + 0.4 * ((i * 37) % 7) / 7); });
+  add(T.send, 'click', 1350, 1); add(T.morph0, 'whoosh_out', 900, 1);
+  NODES.slice(1).forEach(n => add(n.t, 'node_pop', n.x, 0.5));
+  T.dotsIn.forEach(([i, a, b], j) => { add(a, 'dot_go', TR[i].pts[0][0], 0.6); add(b, 'chip_hit', 960, 0.7 + 0.15 * j); });
+  T.dotsOut.forEach(([i, a, b]) => { add(a, 'dot_go', 1000, 0.5); add(b, 'node_hit', TR[i].pts[TR[i].pts.length - 1][0], 0.8); });
+  add(T.chipClick, 'click', 1000, 1); add(T.dive0, 'dive', 960, 1); add(T.rebase + 0.25, 'reveal', 960, 0.6);
+  add(T.edit0 + E.pov, 'pop', 470, 1); E.cap.forEach((c, i) => add(T.edit0 + c, 'word', 470, 0.7));
+  add(T.edit0 + ROWS[1].t, 'pop', 600, 0.7); add(T.edit0 + E.lower, 'slide', 380, 0.8); add(T.edit0 + E.track, 'pop', 460, 0.6); add(T.edit0 + E.ramp, 'tick', 380, 0.6);
+  ROWS.slice(0, 7).forEach(r => add(T.edit0 + r.t, 'row', 1200, 0.5));
+  add(T.edit0 + E.clean, 'slam', 470, 1); add(T.edit0 + E.wipe, 'wipe', 470, 0.9); E.kin.forEach(([a]) => add(T.edit0 + a, 'kin', 470, 0.9));
+  add(T.look0, 'whoosh_out', 900, 0.8); T.looks.forEach(([a]) => add(a, 'cut', 960, 1));
+  add(T.three0, 'whoosh_in', 960, 0.8); add(T.sib, 'spread', 960, 0.7); add(T.head, 'word', 960, 0.5);
+  add(T.sweep0, 'sweep', 310, 1); CARDS.forEach((c, i) => add(sweepHit(i), 'play', c.x + 190, 0.7));
+  add(T.fold0, 'fold', 960, 1); add(T.fold1, 'land', 800, 1); add(T.mark, 'letters', 1000, 0.7); add(T.line, 'headline', 960, 0.7);
+  add(T.cta, 'pop', 960, 0.8); add(T.ctaClick, 'click', 1050, 1);
+  return { T: DUR, events: ev.sort((a, b) => a.t - b.t) };
+};
+
+// ─────────────────────────────── seek ───────────────────────────────
+function draw(t) {
+  const cam = camAt(t);
+  ground(t);
+  if (cam.A) {
+    const V = OM.view(cam);
+    grid(V, -1200, -800, W + 1200, H + 800, 64, 0.022);
+    setM(V);
+    if (t < T.morph1 + 0.3) drawPrompt(t);
+    else { const n = NODES[0]; const on = sstep(4.3, 4.45, t); drawNodeBox(n.x, n.y, n.w, n.h, 'prompt', 0.4 * on); text('Prompt', n.x + n.w / 2, n.y + n.h + 36, font(F.t, 13 * GK, 400), 'rgba(255,255,255,0.65)', 'center'); }
+    if (t >= T.morph1 && t < T.morph1 + 0.3) { const n = NODES[0], a = sstep(T.morph1 - 0.25, T.morph1 + 0.05, t); g.globalAlpha = a; icon('prompt', n.x + n.w / 2, n.y + n.h / 2, 24 * GK, 'rgba(255,255,255,0.85)'); text('Prompt', n.x + n.w / 2, n.y + n.h + 36, font(F.t, 13 * GK, 400), 'rgba(255,255,255,0.65)', 'center'); g.globalAlpha = 1; }
+    drawGraph(t, cam);
+  } else {
+    drawPanelSpace(t, OM.view(cam), false);
+  }
+  overlayScreen(t);
+  drawCursor(t);
+}
+async function seek(t) {
+  for (let pass = 0; pass < 4; pass++) { MISSING = []; draw(t); if (!MISSING.length) break;
+    await Promise.all(MISSING.map(i => i.decode().catch(() => {}))); }
+  return true;
+}
+window.__seek = async t => { await seek(t); return true; };
+window.__ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([font(F.d, 40, 700), font(F.d, 40, 600), font(F.d, 40, 800), font(F.t, 20, 400), font(F.t, 20, 500), font(F.t, 20, 600), font(F.t, 20, 700), font(F.t, 20, 900), font(F.m, 20, 400), font(F.m, 20, 500), font(F.m, 20, 600), font(F.s, 40, 400, true), font(F.e, 40, 700)].map(f => document.fonts.load(f)));
+  makeNoise(); measureLock(); buildHand();
+  await seek(0); return true;
+})();
+const q = new URLSearchParams(location.search);
+if (q.has('hud')) document.getElementById('hud').style.display = 'block';
+if (q.has('t')) __ready.then(() => { const t = parseFloat(q.get('t')); seek(t); document.getElementById('hud').textContent = 't=' + t; });
+if (q.has('play')) __ready.then(() => { const t0 = performance.now(); (function loop() { seek(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); });
+</script>
+</body>
+</html>

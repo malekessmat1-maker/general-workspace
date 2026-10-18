@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    #s09 { position: absolute; inset: 0; overflow: hidden; color: #12110F; font-family: "Inter", sans-serif; }
+    #s09-bg { position: absolute; inset: 0; background: #F3F0E8; }
+    .s09-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(18,17,15,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(18,17,15,0.045) 1px, transparent 1px); background-size: 80px 80px; }
+    #s09-warm { position: absolute; left: 200px; top: 300px; width: 1500px; height: 800px; background: radial-gradient(ellipse, rgba(255,90,31,0.10), rgba(255,90,31,0) 62%); }
+    #s09-all { position: absolute; inset: 0; }
+    #s09-hl { position: absolute; left: 120px; top: 64px; display: flex; align-items: baseline; gap: 20px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 84px; letter-spacing: -0.04em; line-height: 1.1; }
+    #s09-hl span { display: block; }
+    #s09-hl em { display: block; font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 92px; letter-spacing: -0.01em; color: #C8430E; }
+    #s09-persp { position: absolute; inset: 0; perspective: 1800px; }
+    #s09-card { position: absolute; left: 120px; top: 214px; width: 1100px; height: 607px; border-radius: 24px; overflow: hidden; background: #222 url("assets/posters/f03-looks-x15.jpg") center/cover;
+      box-shadow: 0 30px 80px rgba(60,40,20,0.30), 0 0 0 1px rgba(18,17,15,0.08); }
+    #s09-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s09-panel { position: absolute; left: 1262px; top: 214px; width: 540px; height: 607px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 30px 80px rgba(60,40,20,0.18), 0 0 0 1px rgba(18,17,15,0.06); }
+    .s09-lab { position: absolute; left: 36px; font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.16em; color: #6B665D; }
+    .s09-dot { position: absolute; top: 116px; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(18,17,15,0.15); }
+    #s09-ring { position: absolute; top: 108px; left: 28px; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #12110F; }
+    .s09-pill { position: absolute; height: 54px; border-radius: 999px; border: 1.5px solid rgba(18,17,15,0.16); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; color: #3A3731; overflow: hidden; }
+    .s09-pill .on { position: absolute; inset: 0; opacity: 0; border-radius: 999px; background: #12110F; }
+    .s09-pill span { position: relative; }
+    .s09-look { position: absolute; width: 226px; height: 72px; border-radius: 16px; border: 1.5px solid rgba(18,17,15,0.14); display: flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 700; color: #3A3731; overflow: hidden; background: #FAF8F3; }
+    .s09-look .on { position: absolute; inset: 0; opacity: 0; background: #FF5A1F; box-shadow: inset 0 2px 0 rgba(255,255,255,0.35); }
+    .s09-look span { position: relative; }
+    #s09-note { position: absolute; left: 36px; top: 540px; font-size: 18px; color: #6B665D; }
+    #s09-cur { position: absolute; left: 0; top: 0; width: 40px; height: 40px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); }
+    #s09-chip { position: absolute; left: 14px; top: 12px; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(10,9,8,0.85); display: flex; align-items: center; gap: 8px; font-family: "JetBrains Mono", monospace; font-size: 14px; letter-spacing: 0.1em; color: #F3F0E8; }
+    #s09-chip i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #FF5A1F; }
+  </style>
+
+  <div id="s09" data-composition-id="s09-captions" data-width="1920" data-height="1080">
+    <div id="s09-bgl" class="clip" data-start="0" data-duration="3" data-track-index="0" style="position:absolute;inset:0;"><div id="s09-bg"><div class="s09-grid"></div><div id="s09-warm"></div></div></div>
+    <div id="s09-all">
+      <div id="s09-hl"><span>Your</span><span>captions.</span><em>Your rules.</em></div>
+      <div id="s09-persp">
+        <div id="s09-card">
+          <video id="s09-v" class="clip" src="assets/footage/f03-looks-x15.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="2"></video>
+        </div>
+        <div id="s09-panel">
+          <div class="s09-lab" style="top:34px;color:#12110F">CAPTION STYLE · LIVE</div>
+          <div class="s09-lab" style="top:86px;">COLOUR</div>
+          <div class="s09-dot" style="left:36px;background:#FFFFFF;"></div>
+          <div class="s09-dot" style="left:102px;background:#FF5A1F;"></div>
+          <div class="s09-dot" style="left:168px;background:#FFD43B;"></div>
+          <div class="s09-dot" style="left:234px;background:#4F7BFF;"></div>
+          <div id="s09-ring"></div>
+          <div class="s09-lab" style="top:198px;">FONT</div>
+          <div class="s09-pill" id="s09-f0" style="left:36px;top:228px;width:146px;"><div class="on"></div><span>Grotesk</span></div>
+          <div class="s09-pill" id="s09-f1" style="left:194px;top:228px;width:146px;font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:25px;"><div class="on"></div><span>Serif</span></div>
+          <div class="s09-pill" id="s09-f2" style="left:352px;top:228px;width:146px;font-family:'JetBrains Mono',monospace;"><div class="on"></div><span>Mono</span></div>
+          <div class="s09-lab" style="top:318px;">LOOK</div>
+          <div class="s09-look" id="s09-l0" style="left:36px;top:348px;"><div class="on"></div><span>Minimal</span></div>
+          <div class="s09-look" id="s09-l1" style="left:276px;top:348px;"><div class="on"></div><span>Cinematic</span></div>
+          <div class="s09-look" id="s09-l2" style="left:36px;top:432px;"><div class="on"></div><span>High-energy</span></div>
+          <div class="s09-look" id="s09-l3" style="left:276px;top:432px;"><div class="on"></div><span>Premium</span></div>
+          <div id="s09-note">Applies to every caption in the edit.</div>
+        </div>
+      </div>
+      <svg id="s09-cur" viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.6 L11 13.4 L18 13.4 Z" fill="#12110F" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s09-all", { x: 700, skewX: -10, filter: "blur(22px)" }, { x: 0, skewX: 0, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, 0);
+      tl.fromTo("#s09-hl > *", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.08);
+      tl.fromTo("#s09-card", { rotationY: 14, rotationX: 4 }, { rotationY: 4, rotationX: 1, duration: 3, ease: "sine.inOut" }, 0);
+      tl.fromTo("#s09-panel", { rotationY: -10, y: 30 }, { rotationY: -3, y: 0, duration: 3, ease: "sine.inOut" }, 0);
+      // state per look, synced to the footage's real look changes (0.49 / 1.40 / 2.36 s)
+      const looks = [0, 0.49, 1.40, 2.36];
+      const font = [0, 1, 0, 0];
+      const colX = [28, 28, 160, 226];
+      const pos = [[1409, 597], [1649, 597], [1409, 681], [1649, 681]];
+      tl.fromTo("#s09-l0 .on", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 0.0);
+      tl.fromTo("#s09-f0 .on", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 0.0);
+      tl.fromTo("#s09-ring", { x: 0 }, { x: 0, duration: 0.01 }, 0);
+      tl.fromTo("#s09-cur", { x: 1500, y: 900, opacity: 0 }, { x: pos[0][0], y: pos[0][1] + 40, opacity: 1, duration: 0.12, ease: "power3.out" }, 0.0);
+      const txtCol = (i, c) => document.querySelector("#s09-l" + i + " span").style.color = c;
+      for (let i = 1; i < 4; i++) {
+        const at = looks[i];
+        tl.to("#s09-cur", { x: pos[i][0], y: pos[i][1], duration: 0.28, ease: "power3.inOut" }, at - 0.32);
+        tl.to("#s09-cur", { scale: 0.82, duration: 0.06, ease: "power2.in" }, at - 0.06);
+        tl.to("#s09-cur", { scale: 1, duration: 0.14, ease: "back.out(3)" }, at);
+        tl.set("#s09-l" + (i - 1) + " .on", { opacity: 0 }, at);
+        tl.fromTo("#s09-l" + i + " .on", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(2.5)", immediateRender: false }, at);
+        if (font[i] !== font[i - 1]) { tl.set("#s09-f" + font[i - 1] + " .on", { opacity: 0 }, at); tl.set("#s09-f" + font[i] + " .on", { opacity: 1 }, at); }
+        tl.to("#s09-ring", { x: colX[i] - 28, duration: 0.25, ease: "back.out(2)" }, at);
+      }
+      // label colours follow the active pill (seek-safe via onUpdate on a proxy)
+      const st = { t: 0 };
+      const paint = () => {
+        const t = st.t; let a = 0; for (let i = 0; i < 4; i++) if (t >= looks[i]) a = i;
+        for (let i = 0; i < 4; i++) txtCol(i, i === a ? "#12110F" : "#3A3731");
+        let f = font[a]; for (let i = 0; i < 3; i++) document.querySelector("#s09-f" + i + " span").style.color = i === f ? "#FFFFFF" : "#3A3731";
+      };
+      tl.fromTo(st, { t: 0 }, { t: 3, duration: 3, ease: "none", onUpdate: paint }, 0);
+      paint();
+      tl.to("#s09-all", { x: -800, skewX: 12, filter: "blur(24px)", duration: 0.24, ease: "power3.in" }, 2.76);
+      window.__timelines["s09-captions"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>

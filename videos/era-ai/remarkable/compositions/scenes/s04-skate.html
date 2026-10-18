@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    #s04 { position: absolute; inset: 0; overflow: hidden; background: #050404; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #s04 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s04-edit { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); }
+    #s04-punch { position: absolute; inset: 0; transform-origin: 960px 560px; }
+    #s04-title { position: absolute; left: 0; right: 0; top: 250px; display: flex; justify-content: center; }
+    #s04-title span { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 236px; letter-spacing: -0.055em; line-height: 1; color: #F7F4EE; white-space: nowrap; text-shadow: 0 10px 50px rgba(0,0,0,0.25); }
+    #s04-title span b { color: #FF5A1F; font-weight: 800; }
+    #s04-line { position: absolute; top: 0; bottom: 0; left: 0; width: 6px; margin-left: -3px; background: #FFC2A6; box-shadow: 0 0 20px #FF5A1F, 0 0 60px #FF5A1F; opacity: 0; }
+    .s04-chip { position: absolute; height: 46px; padding: 0 18px; border-radius: 999px; background: rgba(10,9,8,0.78); border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; gap: 10px; font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 0.1em; color: #F3F0E8; white-space: nowrap; }
+    .s04-chip i { display: block; width: 10px; height: 10px; border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 10px #FF5A1F; }
+    #s04-c1 { right: 70px; top: 120px; }
+    #s04-c2 { right: 70px; top: 178px; }
+    .s04-cap { position: absolute; left: 0; right: 0; top: 760px; display: flex; justify-content: center; gap: 22px; }
+    .s04-cw { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 82px; letter-spacing: -0.03em; line-height: 1; color: #fff; text-transform: uppercase;
+      -webkit-text-stroke: 2px rgba(0,0,0,0.25); text-shadow: 0 6px 0 rgba(0,0,0,0.35), 0 10px 30px rgba(0,0,0,0.5); }
+    .s04-hl { color: #12110F; background: #FF5A1F; padding: 4px 18px 8px; border-radius: 14px; text-shadow: none; -webkit-text-stroke: 0; }
+  </style>
+
+  <div id="s04" data-composition-id="s04-skate" data-width="1920" data-height="1080">
+    <video id="s04-raw" class="clip full" src="assets/footage/t1-skate-raw.mp4" muted playsinline data-start="0" data-duration="1.1" data-media-start="0" data-track-index="0"></video>
+    <div id="s04-edit">
+      <div id="s04-punch">
+        <video id="s04-plate" class="clip full" src="assets/footage/t1-skate-edit.mp4" muted playsinline data-start="0.75" data-duration="2.25" data-media-start="0" data-track-index="1"></video>
+        <div id="s04-title"><span>NO DAYS <b>OFF</b></span></div>
+        <video id="s04-matte" class="clip full" src="assets/footage/t1-skate-matte.webm" muted playsinline data-start="0.75" data-duration="2.25" data-media-start="0" data-track-index="2"></video>
+      </div>
+    </div>
+    <div id="s04-ui" class="clip" data-start="0" data-duration="3" data-track-index="3" style="position:absolute;inset:0;">
+      <div id="s04-line"></div>
+      <div class="s04-chip" id="s04-c1"><i></i>TEXT BEHIND SUBJECT</div>
+      <div class="s04-chip" id="s04-c2"><i></i>SPEED RAMP · 0.36×</div>
+      <div class="s04-cap"><div class="s04-cw" id="s04-k1">first</div><div class="s04-cw" id="s04-k2">try.</div></div>
+      <div class="s04-cap">
+        <div class="s04-cw" id="s04-k3">no</div><div class="s04-cw" id="s04-k4">days</div><div class="s04-cw s04-hl" id="s04-k5">off.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function build() {
+        const tl = gsap.timeline({ paused: true });
+        // raw -> edit wipe on "enter" (0.75)
+        tl.fromTo("#s04-edit", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.inOut" }, 0.75);
+        tl.fromTo("#s04-line", { opacity: 1, x: 0 }, { opacity: 1, x: 1920, duration: 0.35, ease: "power3.inOut", immediateRender: false }, 0.75);
+        tl.to("#s04-line", { opacity: 0, duration: 0.1 }, 1.1);
+        // punch-in on the skater, slow during the ramp
+        tl.fromTo("#s04-punch", { scale: 1.0 }, { scale: 1.32, duration: 2.25, ease: "power2.out" }, 0.75);
+        tl.fromTo("#s04-title span", { opacity: 0, y: 80, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "expo.out" }, 0.95);
+        tl.fromTo("#s04-c1", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 1.0);
+        tl.fromTo("#s04-c2", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 1.12);
+        // captions, word pops
+        tl.set(".s04-cw", { opacity: 0 }, 0);
+        [["#s04-k1", 1.45], ["#s04-k2", 1.6]].forEach(([id, t]) => tl.fromTo(id, { opacity: 0, scale: 0.5, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(3)" }, t));
+        tl.to(["#s04-k1", "#s04-k2"], { opacity: 0, duration: 0.05 }, 2.1);
+        [["#s04-k3", 2.15], ["#s04-k4", 2.3], ["#s04-k5", 2.45]].forEach(([id, t]) => tl.fromTo(id, { opacity: 0, scale: 0.5, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(3)" }, t));
+        // whip out
+        tl.to("#s04", { x: -260, filter: "blur(14px)", duration: 0.16, ease: "power3.in" }, 2.84);
+        window.__timelines["s04-skate"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>
