@@ -146,7 +146,7 @@ export function buildWorld(atlases, deskRT) {
   const sh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(128, "rgba(255,220,180,1)", "rgba(255,90,31,0.55)"), blending: THREE.AdditiveBlending, depthWrite: false, color: hdr(0xffffff, 2.5) }));
   sh.scale.set(0.5, 0.5, 1); spark.add(core); spark.add(sh); scene.add(spark); S.spark = spark; S.sparkHalo = sh;
   // light-trail behind the spark
-  S.trail = []; for (let k = 0; k < 14; k++) { const tsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(64), blending: THREE.AdditiveBlending, depthWrite: false, color: hdr(0xff7a3a, 2.0 * (1 - k / 14)) })); tsp.scale.setScalar(0.18 * (1 - k / 16)); scene.add(tsp); S.trail.push(tsp); }
+  S.trail = []; for (let k = 0; k < 28; k++) { const tsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(64), blending: THREE.AdditiveBlending, depthWrite: false, color: hdr(0xff7a3a, 1.2 * (1 - k / 28)) })); tsp.scale.setScalar(0.16 * (1 - k / 32)); scene.add(tsp); S.trail.push(tsp); }
 
   // ---------- prompt console + holographic keyboard (camera-space props, parented later) ----------
   const promptTex = canvasTex(1400, 200, null); S.promptTex = promptTex;
@@ -177,7 +177,7 @@ export function buildWorld(atlases, deskRT) {
     scene.add(g); scene.add(pillar);
     const ang = (i / lootKeys.length) * 2.2 - 1.1;
     const start = new THREE.Vector3(Math.sin(ang) * (5 + (i % 3) * 2), 14 + R() * 10, -6 - Math.cos(ang) * (6 + (i % 4) * 2.5));
-    const hover = new THREE.Vector3(start.x * 0.8, 1.4 + (i % 3) * 0.6, start.z * 0.85);
+    const hover = new THREE.Vector3(start.x * 0.5, 1.5 + (i % 3) * 0.55, start.z * 0.55 - 1.0); g.scale.setScalar(1.35);
     const tr = S.TRACKS[[2, 4, 1, 5, 3, 2, 4, 1, 5, 3][i]];
     const slot = new THREE.Vector3(tr, 0.14, -7 - i * 2.4);
     S.loot.push({ g, t, pillar, start, hover, slot, delay: i * 0.12, spin: R() * 6 });
@@ -244,7 +244,7 @@ export function buildWorld(atlases, deskRT) {
     g.fillStyle = "rgba(255,255,255,0.08)"; g.font = `800 150px ${FONT.display}`; g.textAlign = "center"; g.fillText("6 HOURS REMAINING", w / 2 + 4, h / 2 + 58);
     g.fillStyle = "rgba(20,18,16,0.9)"; g.fillText("6 HOURS REMAINING", w / 2, h / 2 + 54);
   });
-  const bw = 96, bh = 18, bd = 7;
+  const bw = 100, bh = 24, bd = 8;
   // emissive cracks + carved letters glow faintly orange from within
   const crackTex = canvasTex(2048, 512, (g, w, h) => {
     g.drawImage(stoneTex.userData.canvas, 0, 0); const id = g.getImageData(0, 0, w, h); const d = id.data;
@@ -253,11 +253,11 @@ export function buildWorld(atlases, deskRT) {
   });
   const bossShell = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x55524e, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x302e2b, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, emissive: 0xffffff, emissiveMap: crackTex, emissiveIntensity: 1.0 }), new THREE.MeshStandardMaterial({ color: 0x302e2b })]);
   boss.add(bossShell); S.bossShell = bossShell;
-  const fill = new THREE.Mesh(new THREE.BoxGeometry(bw - 2, bh - 3, 0.4), new THREE.MeshBasicMaterial({ color: hdr(0xff5a1f, 5) }));
+  const fill = new THREE.Mesh(new THREE.BoxGeometry(bw - 2, bh - 3, 0.4), new THREE.MeshBasicMaterial({ color: hdr(0xff5a1f, 2.2) }));
   fill.position.z = bd / 2 + 0.25; boss.add(fill); S.bossFill = fill; S.bossDims = { bw, bh, bd };
   const bl = new THREE.PointLight(0xff5a1f, 0, 220, 1.2); bl.position.set(0, 0, 20); boss.add(bl); S.bossLight = bl;
   // voxels for the shatter
-  const VX = 40, VY = 7, VZ = 3, vs = bw / VX;
+  const VX = 40, VY = 9, VZ = 3, vs = bw / VX;
   const vox = new THREE.InstancedMesh(new THREE.BoxGeometry(vs * 0.92, vs * 0.92, vs * 0.92), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.0 }), VX * VY * VZ);
   S.voxData = []; let vi = 0;
   for (let x = 0; x < VX; x++) for (let y = 0; y < VY; y++) for (let z = 0; z < VZ; z++) {

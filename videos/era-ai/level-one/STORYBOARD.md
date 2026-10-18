@@ -41,3 +41,11 @@ Times in seconds. Canvas 1920x1080 @ 30 fps. Total 62.0 s.
 | 33 | 59.0–62.0 | Stinger: dark monitor, "ready for level 2?" types itself, playhead flickers orange, CUT | DESK | — | | typing, cut |
 
 Intentional blacks: 0.0–1.0 (open), 11.0–11.6 (blink), 2-frame blinks, 55.0–55.3 (hard cut to end card), 61.8–62.0 (final cut).
+
+## Verification log (final: `era-level-one.mp4`, from `renders/master-r2.mp4` via `scripts/finalize.sh`)
+- blackdetect (pix<0.06, >=0.1s): 0.0–1.17 cold-open black (by design) · 11.0–11.7 the blink + silence after the pull (by design) ·
+  55.0–55.97 end card, the spark alone on black before the logo writes (by design) · 59.0–60.8 stinger, dark room / dark monitor while
+  "ready for level 2?" types (low luma by design; text is visible) · 61.8–62.0 final cut to black (by design).
+- freezedetect (>=0.8s): 0–1.1 (open black) · 55.03–55.83 (spark on black) · 57.3–58.37 (end-card hold before the URL morph). All intentional.
+- silencedetect: 11.0–11.6 only (the scripted total silence after the pull).
+- Contact sheets: `renders/v3/sheet-*.jpg` (overview 41 frames + pull, where-am-I, ability 2, ability 4, boss, exit, end).

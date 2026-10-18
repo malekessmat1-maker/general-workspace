@@ -176,7 +176,7 @@ export function buildDesk(hooks) {
   S.line = new THREE.Mesh(new THREE.BufferGeometry(), S.lineMat); S.line.visible = false; scene.add(S.line);
 
   // sticky note on the bezel (left-bottom), paper ball for the crumple
-  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.074), new THREE.MeshStandardMaterial({ map: noteTex(), roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: noteTex(), emissiveIntensity: 0.35 }));
+  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.074), new THREE.MeshStandardMaterial({ map: noteTex(), roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: noteTex(), emissiveIntensity: 0.15 }));
   note.position.set(-0.262, 0.2, -0.402); note.rotation.z = 0.12; scene.add(note); S.note = note; S.noteHome = note.position.clone();
   const ballGeo = new THREE.IcosahedronGeometry(0.026, 2); const bp = ballGeo.attributes.position; const r = rng(21);
   for (let i = 0; i < bp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(bp, i); v.multiplyScalar(0.75 + r() * 0.45); bp.setXYZ(i, v.x, v.y, v.z); }

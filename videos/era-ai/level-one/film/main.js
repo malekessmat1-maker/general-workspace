@@ -344,7 +344,7 @@ function updateWorld(t, cam, rig) {
   S.walls.forEach((w, k) => { w.visible = t > 35.4 && t < 38.0; w.position.set((k ? 1 : -1) * wallX, 9, -60); }); atlasSeek(S.vertT, t, true);
   // boss
   const rise = easeOut(inv(41.0, 42.8, t));
-  S.boss.visible = t > 40.9 && t < 45.6; S.boss.position.set(0, lerp(-30, 11.5, rise) + (t < 42.8 ? noise1(t * 30) * 0.3 : 0), -130);
+  S.boss.visible = t > 40.9 && t < 45.6; S.boss.position.set(0, lerp(-34, 15, rise) + (t < 42.8 ? noise1(t * 30) * 0.3 : 0), -130);
   const fillK = easeInOut(inv(44.05, 45.4, t)); const { bw } = S.bossDims;
   S.bossFill.scale.x = Math.max(0.001, fillK); S.bossFill.position.x = -(bw - 2) / 2 * (1 - fillK); S.bossLight.intensity = 400 * fillK;
   S.vox.visible = t >= 45.55 && t < 48.6;
@@ -358,7 +358,7 @@ function updateWorld(t, cam, rig) {
   // spark
   const sp = sparkPos(t, cam); S.spark.visible = !!sp; S.sparkL.intensity = sp ? 3 + 6 * smooth(43.8, 45.5, t) * (t < 45.6 ? 1 : 0) : 0;
   if (sp) { S.spark.position.copy(sp); const pul = 1 + 0.15 * Math.sin(t * 7); const dist = sp.distanceTo(cam.position); S.spark.scale.setScalar(Math.min(1, dist / 1.6)); S.sparkHalo.scale.setScalar(Math.min(0.5, 0.25 * Math.min(1, dist / 1.6)) * pul * (t > 43.85 && t < 45.6 ? 2.2 : 1)); S.sparkL.position.copy(sp);
-    S.trail.forEach((tr, k) => { const pp = sparkPos(t - (k + 1) * 0.03, cam) || sp; tr.position.copy(pp); tr.visible = true; }); }
+    S.trail.forEach((tr, k) => { const pp = sparkPos(t - (k + 1) * 0.012, cam) || sp; tr.position.copy(pp); tr.visible = true; }); }
   else S.trail.forEach((tr) => (tr.visible = false));
   if (S.beam.visible && sp) { const a = sp.clone(), b = V3(0, S.boss.position.y, -126); const mid = a.clone().add(b).multiplyScalar(0.5); const len = a.distanceTo(b) * smooth(43.85, 44.1, t);
     S.beam.position.copy(a.clone().lerp(b, 0.5 * smooth(43.85, 44.1, t))); S.beam.scale.set(0.12 + 0.05 * Math.sin(t * 40), len, 0.12 + 0.05 * Math.sin(t * 40)); S.beam.lookAt(b); S.beam.rotateX(Math.PI / 2); }
