@@ -16,3 +16,38 @@ HTML/CSS overlays, and real ERA output footage. The audio is synthesised in nump
 
 Kenney / Quaternius / ambientCG packs were considered but not needed: every prop was cheaper to build
 procedurally at the poly budget SwiftShader allows.
+
+---
+
+# v2 additions (`era-level-one-v2.mp4`)
+
+## Mixkit stock footage — Mixkit Stock Video Free License (https://mixkit.co/license/#videoFree)
+Free for commercial use, no attribution required. Each clip's own page was fetched and checked for the "Stock Video Free License"
+label (not "Restricted"); results in `_src/mixkit_index/verified.json`. Downloaded at 1080p into `_src/mixkit1080/`, cut and graded by
+`scripts/cut_stock.sh` (one look: lifted blacks, teal shadows, warm highlights, vignette), all muted.
+
+| Mixkit id | Title | Page | Used as |
+|---|---|---|---|
+| 51609 | Fingers pressing the backlit gaming keyboard | https://mixkit.co/free-stock-video/fingers-pressing-the-backlit-gaming-keyboard-51609/ | 1.0–3.0 s: POV typing at 2:47 AM (`r1-typing`) |
+| 51602 | A young gamer in front of a pc monitor with a green screen and an RGB … | https://mixkit.co/free-stock-video/a-young-gamer-in-front-of-a-pc-monitor-with-51602/ | the real monitor: 3.0–5.0, 6.6–9.8 (the pull), 52.6–53.65 (finished video), 59–61.85 (stinger). Cropped so the person is never in frame; green screen replaced by a tracked, corner-pinned UI (`scripts/track_screen.py`) |
+| 818 | Coffee in green mug | https://mixkit.co/free-stock-video/coffee-in-green-mug-818/ | 5.0–6.0 s: the cold coffee (`r3-mug`) |
+| 43539 | Woman's hand using computer mouse | https://mixkit.co/free-stock-video/womans-hand-using-computer-mouse-43539/ | 6.0–6.6 s: hand on the mouse (`r4-mouse`) |
+| 3829 | Mouse cursor, seen very closely on a screen | https://mixkit.co/free-stock-video/mouse-cursor-seen-very-closely-on-a-screen-3829/ | 9.62–10.15 s dive into the real pixels; reversed at 50.85 s on the way out (`r6`/`r7`) |
+| 51615 | Camera hovers over a hand on a backlit keyboard | https://mixkit.co/free-stock-video/camera-hovers-over-a-hand-on-a-backlit-keyboard-51615/ | 51.05–52.6 s: back at the desk, with the composited orange knuckle glow (`r8-hand`); still frame used as the exit window |
+| 39846 | Trash basket of an office with paper balls | https://mixkit.co/free-stock-video/trash-basket-of-an-office-with-paper-balls-39846/ | 53.65–54.4 s: the crumpled note lands (`r10-bin`) |
+| 808 | Steaming mug | https://mixkit.co/free-stock-video/steaming-mug-808/ | 54.4–55.0 s: the satisfied exhale (`r11-steam`) |
+
+Candidates rejected: a 17669 index entry pointed at a different clip page (not used); 46038 likewise; several clips (101549, 101546,
+101550, 101553, 99906, 100321, 100074) refused download (403) and were not used.
+
+## Textures
+| Asset | Used for | Source | Licence |
+|---|---|---|---|
+| ambientCG **Fabric026** (1K, NormalGL + Color) | glove fabric normal map on the game hands (`assets/tex/fabric_normal.jpg`) | https://ambientcg.com/view?id=Fabric026 | CC0 1.0 |
+
+## Code
+| Asset | Source | Licence |
+|---|---|---|
+| three.js `Reflector` (planar reflection for the wet floor) | three@0.170.0 `examples/jsm/objects/Reflector.js` | MIT |
+
+Sound v2: `scripts/make_track_v2.py` — synthesised room tone, mechanical-keyboard / mouse / paper Foley, cleaner score (same instrument library).

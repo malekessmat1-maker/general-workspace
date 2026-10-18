@@ -49,3 +49,41 @@ Intentional blacks: 0.0–1.0 (open), 11.0–11.6 (blink), 2-frame blinks, 55.0�
 - freezedetect (>=0.8s): 0–1.1 (open black) · 55.03–55.83 (spark on black) · 57.3–58.37 (end-card hold before the URL morph). All intentional.
 - silencedetect: 11.0–11.6 only (the scripted total silence after the pull).
 - Contact sheets: `renders/v3/sheet-*.jpg` (overview 41 frames + pull, where-am-I, ability 2, ability 4, boss, exit, end).
+
+---
+
+# v2 — "more real and professional" (`era-level-one-v2.mp4`)
+
+Real world = graded Mixkit stock (see CREDITS.md) with composited screen UI; inside the screen = Three.js, letterboxed 2.39:1.
+
+| Time | Shot | Source | Notes |
+|------|------|--------|-------|
+| 0.0–1.0 | Black, room tone fades in | — | |
+| 1.0–3.0 | POV typing on a backlit keyboard, CTRL+Z | Mixkit 51609 | keyboard Foley; thin desk HUD (STAMINA / 02:47 / QUEST) |
+| 3.0–5.0 | The real monitor: messy NLE, MEDIA OFFLINE, "Rendering… 3% · 6 hours", DUE 9AM!!! note on the bezel | Mixkit 51602 + tracked corner-pin UI | screen keyed (tracked matte), UI softened to sit in the plate |
+| 5.0–6.0 | Cold coffee | Mixkit 818 | |
+| 6.0–6.6 | Hand on the mouse | Mixkit 43539 | clicks |
+| 6.6–8.0 | Monitor: clip snaps wrong, timeline shifts; playhead turns orange and drifts | 51602 + UI | exhale, ping |
+| 8.0–9.75 | The pull: digital bulge (SVG displacement) + push-in on the real frame; orange line escapes toward the lens; 9.0 the GAME hands shoot up, silhouetted, knuckles flare (Three.js with alpha over the footage) | 51602 + UI + CG hands | air sucked out, screen whine |
+| 9.62–10.15 | Dive into the real subpixels (macro of a cursor) | Mixkit 3829 | |
+| 10.1–11.0 | CG pixel tunnel | Three.js | warm exposure bloom, never pure white |
+| 11.0–11.6 | Black / silence / blink | — | |
+| 11.6–50.3 | Inside the edit (all beats as v1): dark wet reflective floor (planar reflection), dark-glass monoliths with screens, moon shadows, fog; orange only for ERA (spark, his track, playhead, beam, knuckles) | Three.js | 2.39:1; HUD in the bars; compact ability tiles |
+| 50.3–50.85 | Reverse tunnel | Three.js | |
+| 50.85–51.05 | Out of the real pixels | Mixkit 3829 reversed | |
+| 51.05–52.6 | Real hand on the keyboard — a faint orange glow across the real knuckles | Mixkit 51615 + composite | thud, room tone, 03:01 |
+| 52.6–53.65 | The real monitor plays the finished ERA video | 51602 + real ERA clip (f03) corner-pinned | |
+| 53.65–54.4 | The crumpled note lands in the bin | Mixkit 39846 | paper crinkle Foley |
+| 54.4–55.0 | Steam off the mug — satisfied exhale | Mixkit 808 | |
+| 55.0–59.0 | End card (era + AI, tagline, pill → URL) | HTML | |
+| 59.0–61.85 | Stinger on the real dark monitor: "ready for level 2?" types itself; playhead flickers | 51602 + UI | cut to black 61.85 |
+
+Deviation from the script (by necessity of real stock): the "hands behind the head / tilt to the ceiling" beat is played as the
+note landing in the bin and the steaming mug with a satisfied exhale.
+
+## v2 verification log (final `era-level-one-v2.mp4` from `renders/master-v2-r3.mp4`)
+- blackdetect: 0–1.0 cold-open black · 11.0–11.7 blink + silence · 55.0–57.27 end card (spark writing on black, low mean luma) · 58.87–59.0 end-card fade · 61.87–62.0 final cut. All intentional.
+- freezedetect: 0–1.0 (open) · 55.07–56.0, 56.17–57.3, 57.3–58.77 end-card holds (only small type/pill moves). Intentional.
+- silence: 0–0.37 (room tone fade-in) · 11.0–11.6 (scripted silence).
+- `hyperframes check`: lint 0 errors (9 Studio-structure advisories); runtime/layout/contrast pass in every range (0–15 @3 samples; 15–20, 20–26, 26–33, 33–39, 39–47, 47–62 @1 sample — the full-film single run exceeds the CLI's fixed 120 s browser deadline on SwiftShader).
+- Sheets: `renders/v2-final/sheet-*.jpg` (overview + pull/real→CG, where-am-I, abilities 2 and 4, boss, exit/return, end).

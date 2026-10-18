@@ -16,11 +16,15 @@ const GLOVE = lin(0x2b2930), HEM = lin(0x5e5a52), SKIN = lin(0xe0a27c);
 export const handUniforms = {
   uKnuckle: { value: new THREE.Color(0xff5a1f).multiplyScalar(2.2) },
   uRim: { value: new THREE.Color(0x000000) },
+  uKnuckleMax: { value: 3.0 },
   uInflate: { value: 0.0016 },
 };
 
+// fabric glove normal map (ambientCG Fabric026, CC0), applied only where the vertex colour is glove-dark
+const FABRIC = new THREE.TextureLoader().load("assets/tex/fabric_normal.jpg");
+FABRIC.wrapS = FABRIC.wrapT = THREE.RepeatWrapping; FABRIC.repeat.set(5, 5);
 function toonMaterial() {
-  const m = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonGradient() });
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonGradient(), normalMap: FABRIC, normalScale: new THREE.Vector2(0.9, 0.9) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, handUniforms);
     s.vertexShader = s.vertexShader
@@ -28,6 +32,7 @@ function toonMaterial() {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n vEmit = aEmit; transformed += normal * uInflate;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vEmit; uniform vec3 uKnuckle; uniform vec3 uRim;")
+      .replace("#include <normal_fragment_maps>", "vec3 nBase = normal;\n#include <normal_fragment_maps>\n normal = normalize(mix(nBase, normal, 1.0 - smoothstep(0.08, 0.25, vColor.r)));")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += uKnuckle * vEmit;")
       .replace("#include <opaque_fragment>", "outgoingLight += uRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\n#include <opaque_fragment>");
   };
@@ -144,7 +149,7 @@ class Hand {
     };
     limb(0.031, 0.027, 0.075, 0.025, toonSolid(0x2b2930), 1.28, 0.9);
     limb(0.052, 0.033, 0.5, 0.31, toonSolid(0x0d0c10), 1.2, 0.95);
-    this.group.scale.setScalar(1.22);
+    this.group.scale.setScalar(1.3);
     this.mesh = mesh;
   }
   // pose: { curl:[t,i,m,r,p] 0..1, spread 0..1, thumbOpp 0..1, press:[...] per finger extra curl on proximal only, splay:[..] }

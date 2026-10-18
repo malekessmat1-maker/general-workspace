@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { W, H, makeRenderer, Post, clamp, lerp, inv, smooth, easeInOut, easeOut, easeIn, easeOutBack, keys, noise1, pulse, atlasTexture, atlasSeek, rng, FONT } from "./core.js";
 import { loadHands, POSES, mixPose, handUniforms } from "./hands.js";
-import { buildDesk, drawScreen, rebuildLine, pressKeys } from "./desk.js";
+import { bootReal, updateReal } from "./real.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildTunnel, updateTunnel } from "./tunnel.js";
 import { buildWorld, drawMoon, drawPrompt, drawHolo, holoKeyPos, ACCENT } from "./world.js";
 
@@ -12,7 +14,8 @@ const ORANGE = new THREE.Color(0xff5a1f), COLD = new THREE.Color(0x3a4656), BRIG
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------------- section cuts (single source of truth) ----------------
-const C = { DESK: 0, TUN: 9.75, BLINK: 11.0, WORLD: 11.6, EXIT_TUN: 50.3, DESK2: 51.0, END: 55.0, STING: 59.0, BLACK: 61.8, DUR: 62.0 };
+const C = { BRACE: 8.98, TUN: 10.1, BLINK: 11.0, WORLD: 11.6, EXIT_TUN: 50.3, REAL2: 50.85, END: 55.0, STING: 59.0, DUR: 62.0 };
+const BARS = 0.1285; // 2.39:1 inside the screen
 
 let R = null; // runtime state
 export async function boot(canvas) {
@@ -27,18 +30,44 @@ export async function boot(canvas) {
     tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / cols, 1 / rows); tex.userData = { cols, rows, frames, fps: 10 }; atl[k] = tex;
   }));
   const renderer = makeRenderer(canvas);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const post = new Post(renderer);
   const hands = await loadHands("assets/models/");
-  const desk = buildDesk();
-  const deskRT = new THREE.WebGLRenderTarget(512, 288, { type: THREE.HalfFloatType });
+  const exitTex = await new THREE.TextureLoader().loadAsync("assets/stock/exit-still.jpg"); exitTex.colorSpace = THREE.SRGBColorSpace;
   const tunnel = buildTunnel({ f03: atl.f03, f00: atl.f00, f09: atl.f09, f02: atl.f02 });
-  const world = buildWorld(atl, deskRT);
+  const world = buildWorld(atl, exitTex);
+  // glossy env for the dark-glass monoliths
+  const pm = new THREE.PMREMGenerator(renderer); const envRT = pm.fromScene(new RoomEnvironment(), 0.04); world.scene.environment = envRT.texture; world.scene.environmentIntensity = 0.22;
+  // planar reflection for the wet floor: Reflector renders the mirrored view; the ground's PBR material samples it
+  const refl = new Reflector(new THREE.PlaneGeometry(900, 900), { textureWidth: 960, textureHeight: 540, clipBias: 0.003, multisample: 0 });
+  refl.rotation.x = -Math.PI / 2; refl.position.y = 0.001;
+  const rtTex = refl.getRenderTarget().texture, texMat = refl.material.uniforms.textureMatrix.value;
+  const gm = world.groundMat;
+  gm.onBeforeCompile = (sh) => {
+    sh.uniforms.tRefl = { value: rtTex }; sh.uniforms.uTexMat = { value: texMat };
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform mat4 uTexMat; varying vec4 vReflUv;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n vReflUv = uTexMat * vec4(position, 1.0);");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D tRefl; varying vec4 vReflUv;")
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        { vec2 ruv = vReflUv.xy / vReflUv.w; vec3 rc = vec3(0.0); float wsum = 0.0;
+          for (int i = -2; i <= 2; i++) { float w = 1.0 - abs(float(i)) * 0.3; rc += texture2D(tRefl, ruv + vec2(0.0, float(i) * 0.0045)).rgb * w; wsum += w; }
+          rc /= wsum; float fres = 0.25 + 0.6 * pow(1.0 - clamp(abs(normalize(vViewPosition).z), 0.0, 1.0), 3.0);
+          totalEmissiveRadiance += rc * fres * 0.36; }`);
+  };
+  // the Reflector mesh itself only renders the reflection texture; the visible floor is world.ground
+  refl.material.colorWrite = false; refl.material.depthWrite = false; refl.renderOrder = -10;
+  { const ob = refl.onBeforeRender; refl.onBeforeRender = (...args) => { world.ground.visible = false; ob(...args); world.ground.visible = true; }; }
+  world.scene.add(refl);
+  world.ground.material.needsUpdate = true;
+  // brace scene: the game hands alone, silhouetted against the real monitor (rendered with alpha over the footage)
+  const braceScene = new THREE.Scene();
+  braceScene.add(new THREE.HemisphereLight(0x405060, 0x080604, 0.25));
+  const backL = new THREE.DirectionalLight(0xcfe8ff, 1.2); backL.position.set(0, 0.6, -2); braceScene.add(backL);
   const cam = new THREE.PerspectiveCamera(55, W / H, 0.02, 600);
-  const deskCam = new THREE.PerspectiveCamera(50, 16 / 9, 0.02, 20);
   const rig = new THREE.Group();
-  R = { renderer, post, hands, desk, tunnel, world, cam, deskCam, deskRT, rig, atl };
-  // warm-up: compile every scene once so the first captured frame is not a shader-compile stall
-  for (const s of [desk.scene, tunnel.scene, world.scene]) { s.add(rig); renderer.compile(s, cam); }
+  await bootReal();
+  R = { renderer, post, hands, tunnel, world, cam, rig, atl, braceScene, refl };
+  for (const s of [tunnel.scene, world.scene, braceScene]) { s.add(rig); renderer.compile(s, cam); }
   drawMoon(world, "00:00:00:00");
   return R;
 }
@@ -107,7 +136,7 @@ function camAt(t) {
   let pitch = 0, yaw = 0, roll = 0, fov = 60;
   if (t < 16.0) {
     pitch = keys([[11.6, -0.06], [12.9, -0.04], [13.2, -0.3], [13.95, -0.28], [14.0, -0.05], [14.62, 0.0], [14.95, 0.31], [15.3, 0.3], [15.8, 0.02]], t);
-    yaw = keys([[11.6, 0], [13.95, 0], [14.25, 1.05], [14.33, 1.05], [14.6, -0.95], [14.66, -0.95], [14.95, 0.1], [15.3, 0.1], [15.8, 0]], t, (u) => 1 - Math.pow(1 - u, 4));
+    yaw = keys([[11.6, 0], [13.95, 0], [14.28, 0.95], [14.36, 0.98], [14.66, -0.88], [14.72, -0.9], [15.0, 0.1], [15.35, 0.1], [15.9, 0]], t, (u) => (u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2));
   } else if (t < 18.6) {
     pitch = keys([[16.0, -0.45], [16.7, -0.02], [18.2, -0.04], [18.6, -0.42]], t);
   } else if (t < 22.0) {
@@ -118,8 +147,8 @@ function camAt(t) {
     pitch = keys([[26, 0.02], [26.4, 0.1], [28.6, 0.08], [29.2, 0]], t); yaw = keys([[26, 0], [26.6, 0.1], [27.4, -0.02], [29.2, 0]], t);
   } else if (t < 33.0) {
     // running: head-bob + sway; whip pan at the last portal
-    const f = 2.7; const bob = Math.abs(Math.sin(Math.PI * f * t));
-    base.y += bob * 0.07 - 0.03; roll = Math.sin(Math.PI * f * t) * 0.025; pitch = -0.03 + bob * 0.02;
+    // weighted glide forward: no bounce, a slow sway and footfall micro-shake
+    const f = 1.6; base.y += Math.sin(Math.PI * f * t) * 0.012; roll = Math.sin(Math.PI * f * 0.5 * t) * 0.012; pitch = -0.02 + noise1(t * 9) * 0.004;
     if (t > 32.16 && t < 32.72) { fov = 60 + 14 * Math.sin(inv(32.16, 32.72, t) * Math.PI); }
     yaw = t > 32.72 ? easeInOut(inv(32.74, 33.0, t)) * Math.PI * 2 : 0;
   } else if (t < 35.0) {
@@ -140,7 +169,9 @@ function camAt(t) {
     if (t > 49.95) { base.z -= easeIn(inv(49.95, 50.3, t)) * 2.0; fov = 60 + 20 * inv(49.95, 50.3, t); }
   }
   // standing breath + idle sway
-  if (!(t >= 29.2 && t < 33.0)) { base.y += Math.sin(t * 1.4) * 0.008; pitch += Math.sin(t * 1.4 + 1) * 0.004; yaw += noise1(t * 0.35 + 9) * 0.012; roll += noise1(t * 0.3 + 2) * 0.006; }
+  if (!(t >= 29.2 && t < 33.0)) { base.y += Math.sin(t * 1.2) * 0.006; pitch += Math.sin(t * 1.2 + 1) * 0.003; yaw += noise1(t * 0.3 + 9) * 0.01; roll += noise1(t * 0.25 + 2) * 0.005; }
+  // handheld micro-shake
+  pitch += noise1(t * 6.3 + 11) * 0.0018; yaw += noise1(t * 5.7 + 23) * 0.0018;
   o.pos.copy(base); o.pitch = pitch; o.yaw = yaw; o.roll = roll; o.fov = fov;
   return o;
 }
@@ -161,58 +192,6 @@ function setHand(h, parent, pos, rot, pose, visible = true) {
   h.group.position.copy(pos); h.group.rotation.set(rot[0], rot[1], rot[2]); h.setPose(pose);
 }
 const P = POSES;
-function handsDesk(t, scene, rig) {
-  const { right: Rh, left: Lh } = R.hands; const D = R.desk;
-  const strokes = t < 4 ? DESK_STROKES : [];
-  const L = fingerPresses(strokes, t, "left"), Rr = fingerPresses(strokes, t, "right");
-  const keysDown = { ...L.keysDown, ...Rr.keysDown };
-  if (t > 1.2 && t < 2.6) keysDown.CTRL = 1;
-  if (t < C.TUN) {
-    // left: on keyboard until the brace
-    const lPose = { ...mixPose(P.typing, P.typing, 0), press: L.pr };
-    if (t > 1.2 && t < 2.6) lPose.press[4] = Math.max(lPose.press[4], 0.7);
-    const braceK = easeOutBack(inv(9.0, 9.18, t), 2.2);
-    if (t < 9.0) {
-      setHand(Lh, scene, V3(-0.085, 0.052 - L.dip * 0.004, 0.245), [-0.22, -0.18, 0.06], lPose);
-      // right: typing -> mouse
-      const toMouse = smooth(5.85, 6.1, t);
-      const drag = smooth(6.15, 6.7, t), jig = t > 7.2 && t < 7.95 ? Math.sin(t * 46) * 0.01 * Math.sin(inv(7.2, 7.95, t) * Math.PI) : 0;
-      const mx = 0.27 - drag * 0.035 + jig, mz = 0.16 - drag * 0.02;
-      R.desk.mouse.position.set(mx, 0.006, mz);
-      const kbPos = V3(0.085, 0.052 - Rr.dip * 0.004, 0.245), msPos = V3(mx + 0.004, 0.045, mz + 0.085);
-      setHand(Rh, scene, kbPos.lerp(msPos, toMouse), [lerp(-0.22, -0.12, toMouse), lerp(0.18, 0.05, toMouse), lerp(-0.06, -0.1, toMouse)],
-        { ...mixPose(P.typing, P.mouse, toMouse), press: toMouse > 0.5 ? [0, (t > 6.12 && t < 6.72 ? 0.5 : 0) + (t > 7.25 && t < 7.9 ? 0.3 * Math.abs(Math.sin(t * 30)) : 0), 0, 0, 0] : Rr.pr });
-    } else {
-      // brace: both hands shoot up in front of the lens
-      for (const [h, s] of [[Lh, -1], [Rh, 1]]) {
-        const y = lerp(-0.42, -0.12, braceK), shake = noise1(t * 30 + s) * 0.006;
-        setHand(h, rig, V3(s * lerp(0.2, 0.15, braceK), y + shake, -0.34), [1.25, s * -0.15, s * -0.28], mixPose(P.typing, P.brace, clamp(braceK)));
-      }
-    }
-  } else {
-    // 03:01 — resting, then the note crumple, then hands behind the head
-    const restL = V3(-0.085, 0.05, 0.25), restR = V3(0.085, 0.05, 0.25);
-    const behind = easeInOut(inv(54.25, 54.85, t));
-    if (t < 54.25) {
-      setHand(Rh, scene, restR, [-0.2, 0.18, -0.06], P.relaxed);
-      // left hand: reach the note (world), peel, bring to centre (cam space), crumple, toss
-      if (t < 53.12) setHand(Lh, scene, restL, [-0.2, -0.18, 0.06], P.relaxed);
-      else if (t < 53.55) {
-        const k = easeInOut(inv(53.12, 53.42, t));
-        const target = V3(-0.24, 0.11, -0.2);
-        setHand(Lh, scene, restL.clone().lerp(target, k), [lerp(-0.2, 0.45, k), lerp(-0.18, 0.15, k), lerp(0.06, 0.3, k)], mixPose(P.relaxed, P.pinch, smooth(53.3, 53.48, t)));
-      } else {
-        const k = easeInOut(inv(53.55, 53.78, t)); const toss = easeIn(inv(54.0, 54.22, t));
-        setHand(Lh, rig, V3(lerp(-0.25, -0.05, k) - toss * 0.25, lerp(-0.05, -0.12, k) + toss * 0.08, -0.36), [lerp(0.45, 0.4, k), 0.2, lerp(0.3, -0.4, k)],
-          mixPose(P.pinch, P.fist, smooth(53.76, 53.98, t)));
-      }
-    } else {
-      for (const [h, s] of [[Lh, -1], [Rh, 1]]) setHand(h, rig, V3(s * lerp(0.2, 0.075, behind), lerp(-0.35, 0.25, behind), -0.28), [lerp(0.3, -Math.PI / 2, behind), s * -0.25 * behind, 0], mixPose(P.relaxed, P.laced, behind), behind > 0.02 && behind < 0.98 ? true : behind >= 0.98);
-    }
-  }
-  pressKeys(D, keysDown);
-}
-
 function handsWorld(t, rig) {
   const { right: Rh, left: Lh } = R.hands;
   let lv = false, rv = false;
@@ -222,24 +201,24 @@ function handsWorld(t, rig) {
   if (t >= 13.0 && t < 14.0) {
     // palms toward us, then turn over
     const up = easeOutBack(inv(13.0, 13.35, t), 1.2), turn = easeInOut(inv(13.45, 13.95, t));
-    for (const [h, s] of [[Lh, -1], [Rh, 1]]) setHand(h, rig, V3(s * 0.12, lerp(-0.5, -0.17, up), -0.38), [lerp(1.35, 1.2, turn), s * 0.1, s * (lerp(Math.PI, 0.05, turn)) * (s > 0 ? 1 : -1) + s * 0.15], mixPose(P.relaxed, P.open, 0.6));
+    for (const [h, s] of [[Lh, -1], [Rh, 1]]) setHand(h, rig, V3(s * 0.115, lerp(-0.5, -0.16, up), -0.33), [lerp(1.35, 1.2, turn), s * 0.1, s * (lerp(Math.PI, 0.05, turn)) * (s > 0 ? 1 : -1) + s * 0.15], mixPose(P.relaxed, P.open, 0.6));
     lv = rv = true;
   } else if (t >= 14.0 && t < 14.15) {
     const k = inv(14.0, 14.15, t);
-    for (const [h, s] of [[Lh, -1], [Rh, 1]]) setHand(h, rig, V3(s * 0.12, lerp(-0.17, -0.5, k), -0.38), [1.2, s * 0.1, s * 0.2], P.open);
+    for (const [h, s] of [[Lh, -1], [Rh, 1]]) setHand(h, rig, V3(s * 0.115, lerp(-0.16, -0.5, k), -0.33), [1.2, s * 0.1, s * 0.2], P.open);
     lv = rv = true;
   } else if (t >= 14.8 && t < 15.75) {
     // "...what?" — right hand, palm up
     const k = easeOutBack(inv(14.8, 15.05, t), 1.6), out = easeIn(inv(15.45, 15.75, t));
-    setHand(Rh, rig, V3(0.13, lerp(-0.45, -0.15, k) - out * 0.3, -0.36), [0.35 + 0.1 * Math.sin(t * 6), -0.45, Math.PI - 0.15], P.what); rv = true;
+    setHand(Rh, rig, V3(0.13, lerp(-0.45, -0.14, k) - out * 0.3, -0.32), [0.35 + 0.1 * Math.sin(t * 6), -0.45, Math.PI - 0.15], P.what); rv = true;
   } else if (t >= 17.15 && t < 17.75) {
     // tired half-wave
     const k = easeOut(inv(17.15, 17.35, t)) * (1 - easeIn(inv(17.55, 17.75, t)));
-    setHand(Rh, rig, V3(0.15, lerp(-0.45, -0.18, k), -0.38), [1.15, -0.1, -0.15 + Math.sin((t - 17.15) * 18) * 0.22], P.wave); rv = true;
+    setHand(Rh, rig, V3(0.15, lerp(-0.45, -0.17, k), -0.33), [1.15, -0.1, -0.15 + Math.sin((t - 17.15) * 18) * 0.22], P.wave); rv = true;
   } else if (pr) {
     const appear = smooth(pr.t0 - 0.5, pr.t0 - 0.2, t) * (1 - smooth(pr.enter + 0.2, pr.enter + 0.45, t));
     const L = fingerPresses(pr.strokes, t, "left"), Rr = fingerPresses(pr.strokes, t, "right");
-    const y = lerp(-0.42, -0.175, appear);
+    const y = lerp(-0.42, -0.14, appear);
     setHand(Lh, rig, V3(-0.1, y - L.dip * 0.008, -0.42), [0.12, -0.2, 0.08], { ...P.typing, press: L.pr });
     setHand(Rh, rig, V3(0.1, y - Rr.dip * 0.008, -0.42), [0.12, 0.2, -0.08], { ...P.typing, press: Rr.pr });
     lv = rv = true;
@@ -341,7 +320,7 @@ function updateWorld(t, cam, rig) {
   S.shell.position.set(0.1, 1.5, -50.6); S.shell.scale.setScalar(0.2 + easeOut(sw) * 45); S.shell.material.opacity = 0.8 * (1 - sw);
   // A6 canyon walls
   const wallX = t < 35.4 || t > 38.0 ? 12 : keys([[35.45, 12], [35.9, 2.0], [36.6, 2.0], [37.0, 3.4], [37.5, 3.4], [37.9, 12]], t);
-  S.walls.forEach((w, k) => { w.visible = t > 35.4 && t < 38.0; w.position.set((k ? 1 : -1) * wallX, 9, -60); }); atlasSeek(S.vertT, t, true);
+  S.walls.forEach((w, k) => { w.visible = t > 35.4 && t < 38.0; w.position.set((k ? 1 : -1) * wallX, 0, -60); }); if (t > 35.4 && t < 38.0) S.wallScreens.forEach((ws) => atlasSeek(ws.t, t + ws.k * 0.6, true));
   // boss
   const rise = easeOut(inv(41.0, 42.8, t));
   S.boss.visible = t > 40.9 && t < 45.6; S.boss.position.set(0, lerp(-34, 15, rise) + (t < 42.8 ? noise1(t * 30) * 0.3 : 0), -130);
@@ -376,7 +355,7 @@ function updateWorld(t, cam, rig) {
   // dust drift
   S.dust.position.z = cam.position.z * 0.0; S.dust.position.x = Math.sin(t * 0.1) * 0.5; S.dust.position.y = -((t * 0.15) % 1);
   // hand rim light picks up the world's orange
-  handUniforms.uRim.value.copy(ACCENT).multiplyScalar(0.38);
+  handUniforms.uRim.value.setRGB(0.13, 0.14, 0.17).add(ACCENT.clone().multiplyScalar(0.07));
   S.handL.intensity = 0.6; S.handL.position.copy(cam.position).add(V3(0, -0.2, -0.6));
 }
 function consoleDot(cam) { return V3(-0.43, 0.07, -0.8).applyMatrix4(cam.matrixWorld); }
@@ -391,7 +370,8 @@ function sparkPos(t, cam) {
     const z = cam.position.z; const k = t < 21.4 ? easeInOut(inv(20.9, 21.4, t)) : 1;
     if (t > 38.1 && t < 40.05) return consoleDot(cam); // in the console again for ability 7
     if (t > 42.55) return consoleDot(cam);
-    return V3(lerp(-0.43, 0.9, k) + Math.sin(t * 1.3) * 0.08, 1.9 + Math.sin(t * 1.7) * 0.06, z - lerp(0.79, 2.4, k));
+    const far = smooth(35.0, 35.5, t) * (1 - smooth(37.8, 38.2, t)) * 5.0;
+    return V3(lerp(-0.43, 0.9, k) + Math.sin(t * 1.3) * 0.08, 1.9 + Math.sin(t * 1.7) * 0.06 - far * 0.15, z - lerp(0.79, 2.4, k) - far);
   }
   if (t < 45.6) { return consoleDot(cam); }
   if (t < 47.0) { const k = easeInOut(inv(45.6, 47.0, t)); const a = consoleDot(cam); return V3(lerp(a.x, 0, k), lerp(a.y, 1.62, k), lerp(a.z, -51.6, k)); }
@@ -401,91 +381,51 @@ function sparkPos(t, cam) {
 
 // ---------------- post params per time ----------------
 function postFor(t) {
-  const p = { time: t, grain: 0.055, vignette: 0.55, ca: 0.0035, distort: 0.06, exposure: 1.0, fade: 0, flash: 0, lid: 0, tear: 0, vhs: 0, burn: 0, glitch: 0, bloom: 1.0, bloomThresh: 1.0, sat: 1, tint: [1, 1, 1], maskOn: 0, maskX: 0.5, maskY: 0.5, aperture: 0, focus: 2, dofMax: 0.85, taps: 1, smearX: 0, smearY: 0, radial: 0, lift: 0 };
-  return p;
+  return { time: t, grain: 0.0, vignette: 0.45, ca: 0.002, distort: 0.04, exposure: 1.0, fade: 0, flash: 0, lid: 0, tear: 0, vhs: 0, burn: 0, glitch: 0, bloom: 0.6, bloomThresh: 1.3,
+    sat: 0.92, tint: [1, 1, 1], maskOn: 0, maskX: 0.5, maskY: 0.5, aperture: 0, focus: 2, dofMax: 0.85, taps: 1, smearX: 0, smearY: 0, radial: 0, lift: 0, alpha: 0, bars: 0, halation: 0.12, split: 1 };
 }
 
-let lastSection = null;
+const grainEl = () => document.getElementById("grain");
+function clearTransparent() { const r = R.renderer; r.setRenderTarget(null); r.setClearColor(0x000000, 0); r.clear(); r.setClearColor(0x000000, 1); }
 export function renderAt(t) {
   if (!R) return;
   t = Math.max(0, Math.min(C.DUR - 1e-4, t));
-  const { renderer, post, cam, rig, desk: D, world: Wd, tunnel: Tn } = R;
+  // film grain: deterministic per-frame offset
+  const fi = Math.floor(t * 30); const ge = grainEl(); if (ge) ge.style.transform = `translate(${((fi * 37) % 64) - 32}px, ${((fi * 91) % 64) - 32}px)`;
+  updateReal(t);
+  const { renderer, post, cam, rig, world: Wd, tunnel: Tn } = R;
   const p = postFor(t);
-  handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(1.1);
+  handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(1.6);
   handUniforms.uRim.value.setRGB(0.05, 0.06, 0.09);
 
-  // END CARD: 3D off (the HTML end card covers it)
-  if (t >= C.END && t < C.STING) { renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); return; }
+  const realA = t < C.TUN, realB = t >= C.REAL2 && t < C.END, sting = t >= C.STING;
+  if (t >= C.END && t < C.STING) { clearTransparent(); return; }
+  if ((realA && !(t >= C.BRACE && t < 9.95)) || realB || sting) { clearTransparent(); return; }
 
   let scene;
-  if (t < C.TUN || (t >= C.DESK2 && t < C.END) || t >= C.STING) {
-    scene = D.scene; const o = camAt(t); applyCam(cam, o);
-    rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); if (rig.parent !== scene) scene.add(rig);
-    R.world.prompt.visible = R.world.holo.visible = false;
-    const sm = smearFor(t); p.smearX = sm.x; p.smearY = sm.y;
-    // monitor content
-    const st = { mode: "nle", playhead: { x: 540, y: 0, color: "#ffffff", glow: 0 }, dialog: t > 3.0 && t < 5.9, cursor: [720, 300] };
-    if (t < C.TUN) {
-      if (t > 5.9 && t < 6.75) { const k = easeInOut(inv(6.1, 6.7, t)); st.cursor = [lerp(80, 760, k), lerp(70, 520, k)]; if (t > 6.1) st.drag = { x: st.cursor[0] - 30, y: st.cursor[1] - 10 }; }
-      else if (t >= 6.75) st.cursor = [760, 520];
-      st.shift = 0.045 * easeOutBack(inv(6.72, 6.95, t), 2);
-      const orange = smooth(7.0, 7.45, t), drift = easeIn(inv(7.5, 8.6, t));
-      const c = new THREE.Color(0xffffff).lerp(ORANGE, orange);
-      st.playhead = { x: 540 + drift * 120, y: -drift * 330, rot: drift * 0.5, color: "#" + c.getHexString(), glow: orange };
-      D.screenMat.uniforms.uBulge.value = keys([[7.95, 0], [8.8, 0.07], [9.4, 0.17], [9.75, 0.34]], t, easeIn);
-      D.screenMat.uniforms.uHeat.value = smooth(7.9, 9.5, t); D.screenMat.uniforms.uTime.value = t; D.screenMat.uniforms.uGain.value = 1.35 + 0.7 * smooth(8.6, 9.75, t);
-      // escaped playhead line bending toward the lens
-      const lk = smooth(7.95, 9.2, t); D.line.visible = lk > 0.01;
-      if (D.line.visible) { const a = V3(0.04, 0.33 + 0.02, -0.395); const b = V3(0.03, 0.36, lerp(-0.39, -0.15, lk)); const c2 = V3(0.0, 0.40, lerp(-0.38, 0.1, lk)); const d = V3(-0.02, 0.43, lerp(-0.37, 0.3, lk * lk));
-        rebuildLine(D, [a, b.add(V3(noise1(t * 9) * 0.01, 0, 0)), c2.add(V3(0, noise1(t * 7) * 0.01, 0)), d]); }
-      D.monLight.color.set(0xbfd2ff).lerp(ORANGE, smooth(7.9, 9.4, t)); D.monLight.intensity = 1.4 + 0.5 * smooth(8.2, 9.75, t);
-      D.fill.intensity = 0;
-      handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(1.1 + 3 * smooth(8.95, 9.1, t) * (1 + 0.3 * Math.sin(t * 40)));
-      p.fade = 1 - smooth(1.0, 1.7, t);
-      p.aperture = 0.55; p.focus = keys([[0, 0.55], [3.0, 0.55], [3.7, 0.78], [5.0, 0.78], [5.4, 0.7], [5.95, 0.7], [6.35, 0.76], [7.6, 0.74], [9.1, 0.53]], t);
-      p.ca = 0.0035 + 0.02 * smooth(8.2, 9.75, t); p.distort = 0.06 + 0.35 * smooth(8.4, 9.75, t); p.exposure = 1 + 0.25 * smooth(9.4, 9.75, t);
-      p.vignette = 0.6 + 0.25 * smooth(8.0, 9.4, t); p.flash = 0.7 * smooth(9.62, 9.75, t);
-      D.lamp.intensity = 0.9; D.hemi.intensity = 0.35;
-    } else if (t < C.END) {
-      st.mode = "finished"; st.atlas = R.atl.f03; st.local = t - 51.0;
-      D.screenMat.uniforms.uBulge.value = 0; D.screenMat.uniforms.uHeat.value = 0; D.screenMat.uniforms.uGain.value = 0.95; D.line.visible = false;
-      D.monLight.color.set(0xffd7b0); D.monLight.intensity = 1.8; D.fill.intensity = 0; D.lamp.intensity = 1.1; D.hemi.intensity = 0.4;
-      p.aperture = 0.5; p.focus = keys([[51, 1.02], [53.0, 1.02], [53.3, 0.8], [53.6, 0.4], [54.2, 0.4], [54.6, 1.2]], t);
-      p.tint = [1.04, 1.0, 0.95];
-      // thud blink
-      p.lid = t < 51.3 ? Math.sin(inv(51.05, 51.3, t) * Math.PI) : 0;
-    } else {
-      st.mode = "stinger"; const msg = "ready for level 2?"; const n = Math.floor(clamp((t - 59.45) / 1.35) * msg.length); st.text = msg.slice(0, n);
-      st.caret = Math.floor(t * 2.5) % 2 === 0; st.flick = t > 60.95 && t < 61.75 ? (Math.sin(t * 61) > 0.1 ? 1 : 0.15) : 0;
-      D.screenMat.uniforms.uGain.value = 1.2; D.screenMat.uniforms.uBulge.value = 0; D.screenMat.uniforms.uHeat.value = 0; D.line.visible = false;
-      D.monLight.color.set(0x8090c0); D.monLight.intensity = 0.9 + 1.2 * st.flick; D.lamp.intensity = 0.0; D.hemi.intensity = 0.2; D.bulb.visible = false; D.fill.intensity = 0;
-      p.fade = Math.max(1 - smooth(59.0, 59.5, t), t >= C.BLACK ? 1 : 0); p.aperture = 0.4; p.focus = 1.05; p.vignette = 0.8;
-      R.hands.left.group.visible = R.hands.right.group.visible = false;
+  if (realA) {
+    // the brace: game hands shoot up, silhouetted against the bulging real monitor (alpha over the footage)
+    scene = R.braceScene; const k = easeOutBack(inv(9.0, 9.18, t), 2.0);
+    cam.position.set(0, 0, 0); cam.rotation.set(0, 0, 0); cam.fov = 55; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    rig.position.set(0, 0, 0); rig.quaternion.identity(); if (rig.parent !== scene) scene.add(rig);
+    Wd.prompt.visible = Wd.holo.visible = false;
+    const push = 1 + 0.25 * smooth(9.2, 9.9, t);
+    for (const [h, sgn] of [[R.hands.left, -1], [R.hands.right, 1]]) {
+      const shake = noise1(t * 28 + sgn) * 0.006;
+      setHand(h, rig, V3(sgn * lerp(0.22, 0.15, k), lerp(-0.45, -0.13, k) + shake, -0.33 / push), [1.25, sgn * -0.15, sgn * -0.28], mixPose(P.typing, P.brace, clamp(k)));
     }
-    if (t < C.STING) { D.bulb.visible = true; }
-    drawScreen(D, st);
-    if (t < C.STING) handsDesk(t, scene, rig); else { if (R.hands.left.group.parent) R.hands.left.group.visible = false; if (R.hands.right.group.parent) R.hands.right.group.visible = false; pressKeys(D, {}); }
-    if (t >= C.DESK2 && t < C.END) {
-      // the note: peeled + crumpled
-      const peel = t > 53.42;
-      if (!peel) { D.note.position.copy(D.noteHome); D.note.rotation.set(0, 0, 0.12); D.note.scale.setScalar(1); D.note.visible = true; D.ball.visible = false; }
-      else {
-        rig.updateMatrixWorld(true); const L = R.hands.left.group; L.updateMatrixWorld(true);
-        const tip = V3(0.0, 0.02, -0.11).applyMatrix4(L.matrixWorld); tip.lerp(cam.position, 0.12);
-        const crumple = smooth(53.76, 53.98, t);
-        D.note.visible = crumple < 0.6; D.note.position.copy(tip); D.note.lookAt(cam.position); D.note.scale.setScalar(Math.max(0.001, 1.3 * (1 - crumple)));
-        D.ball.visible = crumple > 0.3; D.ball.position.copy(tip); D.ball.scale.setScalar(Math.max(0.001, crumple * 1.1));
-        if (t > 54.0) { const k = t - 54.0; D.ball.position.add(V3(-1.2 * k, 0.6 * k - 4 * k * k, 0.2 * k)); D.ball.rotation.set(k * 9, k * 7, 0); }
-      }
-    }
-    if (t >= C.DESK2 && t < C.END && t < 51.0) { }
-  } else if ((t >= C.TUN && t < C.BLINK) || (t >= C.EXIT_TUN && t < C.DESK2)) {
+    handUniforms.uRim.value.setRGB(0.4, 0.55, 0.7).multiplyScalar(0.6 + 0.3 * smooth(9.3, 9.9, t));
+    handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(Math.min(handUniforms.uKnuckleMax.value, 1.6 + 1.6 * smooth(8.98, 9.12, t)));
+    p.alpha = 1; p.bloom = 0.25; p.bloomThresh = 2.0; p.vignette = 0; p.halation = 0; p.split = 0.6; p.exposure = 0.9; p.ca = 0.004 + 0.012 * smooth(9.3, 9.9, t);
+    p.fade = 0;
+  } else if ((t >= C.TUN && t < C.BLINK) || (t >= C.EXIT_TUN && t < C.REAL2)) {
     scene = Tn.scene;
-    const u = t < C.BLINK ? inv(C.TUN, C.BLINK, t) : 1 - inv(C.EXIT_TUN, C.DESK2, t) * 0.92;
+    const u = t < C.BLINK ? inv(C.TUN, C.BLINK, t) : 1 - inv(C.EXIT_TUN, C.REAL2, t) * 0.92;
     updateTunnel(Tn, u, cam, atlasSeek); cam.updateMatrixWorld(true);
-    if (rig.parent !== scene) scene.add(rig); R.hands.left.group.visible = R.hands.right.group.visible = false; R.world.prompt.visible = R.world.holo.visible = false;
-    p.radial = 0.04 + 0.1 * (t < C.BLINK ? u : 1 - u); p.taps = 10; p.tear = 0.45; p.ca = 0.018; p.distort = 0.22; p.vhs = 0.4; p.bloom = 0.9; p.bloomThresh = 1.4;
-    p.flash = t < C.BLINK ? Math.max(0.7 * (1 - smooth(9.75, 9.88, t)), smooth(10.8, 11.0, t)) : Math.max(0.7 * (1 - smooth(50.3, 50.42, t)), smooth(50.85, 51.0, t));
+    if (rig.parent !== scene) scene.add(rig); R.hands.left.group.visible = R.hands.right.group.visible = false; Wd.prompt.visible = Wd.holo.visible = false;
+    p.radial = 0.04 + 0.08 * (t < C.BLINK ? u : 1 - u); p.taps = 10; p.tear = 0.3; p.ca = 0.012; p.distort = 0.18; p.vhs = 0.25; p.bloom = 0.4; p.bloomThresh = 1.8; p.sat = 0.8; p.exposure = 0.85;
+    p.flash = t < C.BLINK ? Math.max(0.35 * (1 - smooth(10.1, 10.3, t)), 0.3 * smooth(10.75, 11.0, t)) : Math.max(0.4 * (1 - smooth(50.3, 50.45, t)), 0.5 * smooth(50.7, 50.85, t));
+    p.fade = t < C.BLINK ? smooth(10.9, 11.0, t) : 0;
   } else if (t >= C.BLINK && t < C.WORLD) {
     renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); return;
   } else {
@@ -493,36 +433,27 @@ export function renderAt(t) {
     rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); if (rig.parent !== scene) scene.add(rig);
     updateWorld(t, cam, rig);
     handsWorld(t, rig);
-    const sm = smearFor(t); p.smearX = sm.x; p.smearY = sm.y;
-    // eyes open (with a heavy half-blink), focus pull near -> far
-    p.lid = t < 12.4 ? keys([[11.6, 1], [11.85, 0.15], [11.97, 0.55], [12.2, 0.0]], t) : 0;
-    p.aperture = 0.6 * (1 - smooth(11.7, 12.6, t)) + 0.25; p.focus = keys([[11.6, 0.3], [12.6, 12], [13.0, 0.5], [13.95, 0.5], [14.1, 20], [16.6, 1.6], [18.6, 0.8], [20.6, 0.8], [20.9, 25]], t);
+    // shadows follow the walk
+    Wd.moonL.position.set(cam.position.x - 18, 40, cam.position.z - 95); Wd.moonL.target.position.set(cam.position.x, 0, cam.position.z - 30); Wd.moonL.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate = true;
+    const sm = smearFor(t); p.smearX = sm.x * 0.8; p.smearY = sm.y * 0.8;
+    p.bars = t < 49.95 ? BARS : BARS * (1 - smooth(49.95, 50.25, t));
+    p.lid = t < 12.4 ? keys([[11.6, 1], [11.85, 0.15], [11.97, 0.5], [12.2, 0.0]], t) : 0;
+    p.aperture = 0.55 * (1 - smooth(11.7, 12.6, t)) + 0.3; p.focus = keys([[11.6, 0.3], [12.6, 12], [13.0, 0.45], [13.95, 0.45], [14.1, 20], [16.6, 1.6], [18.6, 0.8], [20.6, 0.8], [20.9, 25]], t);
     if (t > 21 && t < 49) p.focus = keys([[21, 25], [22, 14], [26, 12], [29, 20], [33, 1.0], [35, 1.0], [35.5, 20], [38.2, 0.8], [39.8, 12], [41, 80], [43, 0.8], [43.8, 80], [47.0, 1.7]], t);
-    p.dofMax = 0.6;
-    p.bloom = 1.1; p.grain = 0.05; p.vignette = 0.5;
-    // blink transitions + looks
+    p.dofMax = 0.7;
     p.lid = Math.max(p.lid, Math.sin(clamp(inv(22.0, 22.12, t)) * Math.PI) * (t < 22.12 ? 1 : 0));
-    if (t > 30.48 && t < 31.04) { p.vhs = 1; p.tear = 0.18; p.sat = 0.8; p.tint = [1.05, 0.95, 1.1]; }
-    if (t > 31.04 && t < 31.6) { p.burn = Math.sin(inv(31.04, 31.6, t) * Math.PI) * 1.2; p.tint = [1.08, 0.98, 0.88]; }
-    if (t > 31.6 && t < 32.16) { p.glitch = 1; p.ca = 0.02; p.tear = 0.3; }
-    if (t > 32.16 && t < 32.72) { p.sat = 1.35; p.exposure = 1.1; }
-    const flashAt = [30.48, 31.04, 31.6, 32.16, 32.72].reduce((a, x) => Math.max(a, 0.6 * Math.exp(-Math.abs(t - x) * 14)), 0);
-    p.flash = Math.max(flashAt, 0.7 * pulse(t, 34.02, 0.05), 0.4 * pulse(t, 39.7, 0.04), 0.9 * Math.exp(-Math.max(0, t - 45.55) * 5) * (t > 45.55 ? 1 : 0), 0.6 * pulse(t, 20.38, 0.05));
-    if (t > 49.95) p.flash = Math.max(p.flash, smooth(50.05, 50.3, t)), p.radial = 0.2 * inv(49.95, 50.3, t), p.taps = 8;
-    // world goes desaturated before the brand shockwave
-    const cold = smooth(33.0, 33.35, t) * (1 - smooth(34.05, 34.65, t)); p.sat = lerp(p.sat, 0.45, cold);
-    // format folding mask (ability 6)
-    if (t > 35.45 && t < 37.95) { p.maskOn = 1; p.maskX = keys([[35.45, 0.5], [35.9, 0.158], [36.6, 0.158], [37.05, 0.281], [37.5, 0.281], [37.95, 0.5]], t, (u) => easeOutBack(u, 1.1)); p.maskY = 0.5; }
-    if (t > 29.2 && t < 33.0 || t > 41 && t < 47) { if (Math.abs(p.smearX) + Math.abs(p.smearY) > 0.004) p.taps = 9; }
+    if (t > 30.48 && t < 31.04) { p.vhs = 0.7; p.tear = 0.1; p.sat = 0.75; p.tint = [1.03, 0.97, 1.06]; }
+    if (t > 31.04 && t < 31.6) { p.burn = Math.sin(inv(31.04, 31.6, t) * Math.PI) * 0.55; p.tint = [1.05, 0.98, 0.9]; }
+    if (t > 31.6 && t < 32.16) { p.glitch = 0.8; p.ca = 0.012; p.tear = 0.2; }
+    if (t > 32.16 && t < 32.72) { p.sat = 1.05; p.exposure = 1.05; }
+    const flashAt = [30.48, 31.04, 31.6, 32.16, 32.72].reduce((a, x) => Math.max(a, 0.25 * Math.exp(-Math.abs(t - x) * 14)), 0);
+    p.flash = Math.max(flashAt, 0.35 * pulse(t, 34.02, 0.06), 0.2 * pulse(t, 39.7, 0.04), 0.45 * Math.exp(-Math.max(0, t - 45.55) * 4) * (t > 45.55 ? 1 : 0), 0.25 * pulse(t, 20.38, 0.06));
+    if (t > 49.95) { p.flash = Math.max(p.flash, 0.6 * smooth(50.0, 50.3, t)); p.radial = 0.15 * inv(49.95, 50.3, t); p.taps = 8; }
+    const cold = smooth(33.0, 33.35, t) * (1 - smooth(34.05, 34.65, t)); p.sat = lerp(p.sat, 0.4, cold);
+    if (t > 35.45 && t < 37.95) { p.maskOn = 1; p.maskX = keys([[35.45, 0.5], [35.9, 0.158], [36.6, 0.158], [37.05, 0.281], [37.5, 0.281], [37.95, 0.5]], t, (u) => easeOutBack(u, 1.05)); p.maskY = 0.5 - BARS; }
+    if ((t > 29.2 && t < 33.0) || (t > 41 && t < 47)) { if (Math.abs(p.smearX) + Math.abs(p.smearY) > 0.004) p.taps = 9; }
     if (t > 32.72 && t < 33.0) p.taps = 12;
-    // render the bedroom into the exit window
-    if (t > 49.0 && t < 50.35) {
-      const dc = R.deskCam; dc.position.set(0, 0.44, 0.45); dc.rotation.set(-0.16, 0, 0); dc.updateMatrixWorld(true);
-      D.monLight.color.set(0xffd7b0); D.monLight.intensity = 1.8; D.lamp.intensity = 2.2; drawScreen(D, { mode: "finished", atlas: R.atl.f03, local: 0.5 });
-      R.hands.left.group.visible = R.hands.right.group.visible; // unaffected
-      const lv = R.hands.left.group.visible, rv = R.hands.right.group.visible; const lp = R.hands.left.group.parent, rp = R.hands.right.group.parent;
-      D.scene.remove(rig); renderer.setRenderTarget(R.deskRT); renderer.render(D.scene, dc); renderer.setRenderTarget(null); Wd.scene.add(rig);
-    }
   }
   if (Math.abs(p.smearX) + Math.abs(p.smearY) > 0.003 && p.taps < 6) p.taps = 7;
   post.render(scene, cam, p);

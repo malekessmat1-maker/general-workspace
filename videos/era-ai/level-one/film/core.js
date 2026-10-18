@@ -80,7 +80,7 @@ uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tDof; unif
 uniform float uNear, uFar, uFocus, uAperture, uDofMax;
 uniform vec2 uSmear; uniform float uRadial; uniform vec2 uRadialC; uniform int uTaps;
 uniform float uCA, uDistort, uGrain, uTime, uVignette, uExposure, uFade, uFlash, uLid, uTear, uVHS, uBurn, uGlitch, uBloom, uSat;
-uniform vec3 uTint; uniform vec2 uMask; uniform float uMaskOn; uniform vec2 uRes; uniform float uLift;
+uniform vec3 uTint; uniform vec2 uMask; uniform float uMaskOn; uniform vec2 uRes; uniform float uLift; uniform float uAlpha, uBars, uHalation, uSplit;
 varying vec2 vUv;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float linDepth(float d){ return uNear * uFar / (uFar - d * (uFar - uNear)); }
@@ -118,11 +118,16 @@ void main(){
   if (uGlitch > 0.0) { col.r = mix(col.r, texture2D(tColor, uv + vec2(0.012 * uGlitch, 0.0)).r, 0.8); }
   if (uBurn > 0.0) { float b = smoothstep(0.25, 1.0, length((uv - vec2(0.85, 0.2)) * vec2(1.6, 1.0)) * -1.0 + 1.1 + 0.25 * sin(uTime * 3.0 + uv.y * 6.0));
     col += vec3(1.8, 0.7, 0.15) * b * uBurn * 0.75; col = mix(col, col * vec3(1.15, 0.9, 0.7), uBurn); }
-  col *= uExposure;
+  col += texture2D(tB1, uv).rgb * vec3(1.0, 0.36, 0.16) * uHalation;
+  col *= uExposure * (1.0 + uFlash * 2.2);
+  col += vec3(1.0, 0.62, 0.34) * uFlash * 0.12;
   col = aces(col);
   // saturation / tint
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = mix(vec3(l), col, uSat) * uTint;
   col += uLift;
+  { float sl = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col += vec3(-0.010, 0.006, 0.016) * pow(1.0 - sl, 3.0) * uSplit;
+    col *= mix(vec3(1.0), vec3(1.035, 1.0, 0.955), smoothstep(0.45, 1.0, sl) * uSplit); }
   if (uVHS > 0.0) { col *= 1.0 - uVHS * 0.22 * (0.5 + 0.5 * sin(vUv.y * uRes.y * 1.5)); col = mix(col, col * vec3(1.05, 0.95, 1.1), uVHS);
     col += uVHS * 0.06 * step(0.985, hash(vec2(floor(vUv.y * 140.0), floor(uTime * 30.0)))); }
   // vignette
@@ -138,9 +143,11 @@ void main(){
   // eyelids (blink): curved lids from top and bottom
   if (uLid > 0.0) { float x = (vUv.x - 0.5) * 1.6; float open = (1.0 - uLid) * (0.62 - 0.22 * x * x);
     float m = smoothstep(open, open - 0.06 - 0.06 * uLid, abs(vUv.y - 0.5)); col *= m; }
-  col = mix(col, vec3(1.0, 0.96, 0.9), uFlash);
+  col = min(col, vec3(0.965));
   col *= 1.0 - uFade;
-  gl_FragColor = vec4(col, 1.0);
+  if (uBars > 0.0 && abs(vUv.y - 0.5) > 0.5 - uBars) col = vec3(0.0);
+  if (uAlpha > 0.5) { float a = clamp(texture2D(tColor, uv).a, 0.0, 1.0); gl_FragColor = vec4(col * a, a); }
+  else gl_FragColor = vec4(col, 1.0);
 }`;
 
 export class Post {
@@ -166,6 +173,7 @@ export class Post {
       uExposure: { value: 1 }, uFade: { value: 0 }, uFlash: { value: 0 }, uLid: { value: 0 }, uTear: { value: 0 }, uVHS: { value: 0 },
       uBurn: { value: 0 }, uGlitch: { value: 0 }, uBloom: { value: 1 }, uSat: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
       uMask: { value: new THREE.Vector2(0.5, 0.5) }, uMaskOn: { value: 0 }, uRes: { value: new THREE.Vector2(W, H) }, uLift: { value: 0 },
+      uAlpha: { value: 0 }, uBars: { value: 0 }, uHalation: { value: 0.12 }, uSplit: { value: 1 },
     };
     this.mComp = mk(COMPOSITE, this.u);
     this.bloomThresh = 1.0;
@@ -181,7 +189,7 @@ export class Post {
   }
   render(scene, camera, p) {
     const r = this.r;
-    r.setRenderTarget(this.scene); r.clear(); r.render(scene, camera);
+    r.setClearColor(0x000000, p.alpha ? 0 : 1); r.setRenderTarget(this.scene); r.clear(); r.render(scene, camera); r.setClearColor(0x000000, 1);
     // bloom chain (bright pass at 1/4, then 1/8, 1/16)
     this.down(this.scene, this.q1, W, H, p.bloomThresh ?? 1.0); this.blur(this.q1, this.q2, W / 4, H / 4);
     this.down(this.q1, this.e1, W / 4, H / 4, 0); this.blur(this.e1, this.e2, W / 8, H / 8);
@@ -190,7 +198,7 @@ export class Post {
     if ((p.aperture ?? 0) > 0) { this.down(this.scene, this.d1, W, H, 0); this.blur(this.d1, this.d2, W / 4, H / 4, 1.4); }
     const u = this.u;
     u.uNear.value = camera.near; u.uFar.value = camera.far;
-    for (const k of ["focus", "aperture", "dofMax", "radial", "taps", "ca", "distort", "grain", "time", "vignette", "exposure", "fade", "flash", "lid", "tear", "vhs", "burn", "glitch", "bloom", "sat", "maskOn", "lift"]) {
+    for (const k of ["focus", "aperture", "dofMax", "radial", "taps", "ca", "distort", "grain", "time", "vignette", "exposure", "fade", "flash", "lid", "tear", "vhs", "burn", "glitch", "bloom", "sat", "maskOn", "lift", "alpha", "bars", "halation", "split"]) {
       const key = "u" + (k === "ca" || k === "vhs" ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
       if (p[k] !== undefined && u[key]) u[key].value = p[k];
     }
@@ -203,7 +211,7 @@ export class Post {
 }
 
 export function makeRenderer(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // composite does tonemap + sRGB itself

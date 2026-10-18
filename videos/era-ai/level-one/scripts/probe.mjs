@@ -23,6 +23,7 @@ try {
   const t0 = Date.now();
   await pg.evaluate(async () => { await Promise.all(Object.values(window.__hf.buildReady)); await document.fonts.ready; });
   console.log("build ms", Date.now() - t0);
+  if (process.env.PROBE_JS) await pg.evaluate(process.env.PROBE_JS);
   for (const t of times.split(",").map(Number)) {
     const a = Date.now();
     await pg.evaluate((t) => { const tl = window.__timelines.main; if (tl && tl.seek) tl.seek(t, false); window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent("hf-seek", { detail: { time: t } })); }, t);
