@@ -55,15 +55,15 @@ export function buildWorld(atlases, deskRT) {
   S.TRACKS = [-9.6, -6.4, -3.2, 0, 3.2, 6.4, 9.6];
   for (const x of S.TRACKS) { const rd = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 520), roadMat); rd.rotation.x = -Math.PI / 2; rd.position.set(x, 0.01, -250); scene.add(rd); }
   // clips laid on the tracks (instanced)
-  const CLIPC = [0xff5a1f, 0xe8590c, 0xc92a2a, 0x4f7bff, 0xf3f0e8];
+  const CLIPC = [0xff5a1f, 0xe8590c, 0xc92a2a, 0x4f7bff, 0x8a6a50];
   const clipGeo = new THREE.BoxGeometry(1, 1, 1);
-  const clipMat = new THREE.MeshStandardMaterial({ color: 0x222, roughness: 0.4, metalness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  const clipMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const clipsN = 150; const clips = new THREE.InstancedMesh(clipGeo, clipMat, clipsN); const m4 = new THREE.Matrix4(), col = new THREE.Color();
   for (let i = 0; i < clipsN; i++) {
     const tr = S.TRACKS[i % 7]; if (tr === 0 && R() < 0.85) { m4.makeScale(0, 0, 0); clips.setMatrixAt(i, m4); continue; }
     const len = 1.5 + R() * 6, z = -6 - R() * 260;
     m4.compose(new THREE.Vector3(tr, 0.06, z), new THREE.Quaternion(), new THREE.Vector3(1.9, 0.1, len)); clips.setMatrixAt(i, m4);
-    col.set(CLIPC[Math.floor(R() * CLIPC.length)]).multiplyScalar(0.8); clips.setColorAt(i, col);
+    col.set(CLIPC[Math.floor(R() * CLIPC.length)]).multiplyScalar(0.55); clips.setColorAt(i, col);
   }
   clips.instanceColor.needsUpdate = true; scene.add(clips);
 
@@ -97,7 +97,7 @@ export function buildWorld(atlases, deskRT) {
     mo.back.material.map = textPanel(512, 1024, (g, w, h) => { g.fillStyle = k === 1 ? "#ff5a1f" : "#f3f0e8"; g.fillRect(0, 0, w, h); g.fillStyle = k === 1 ? "#12110f" : "#12110f";
       g.font = `800 150px ${FONT.display}`; g.textAlign = "center"; g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); g.fillText(kin[k], 0, 52); g.restore();
       g.font = `600 26px ${FONT.mono}`; g.fillText("EMBER ROAST · 00:0" + (k * 3 + 1), w / 2, h - 50); });
-    mo.back.material.color = new THREE.Color(1.6, 1.6, 1.6); mo.back.material.needsUpdate = true; mo.kinetic = true;
+    mo.back.material.color = new THREE.Color(0.85, 0.85, 0.85); mo.back.material.needsUpdate = true; mo.kinetic = true;
   });
 
   // waveform dunes (both sides): displaced planes with glowing contour lines
@@ -158,7 +158,7 @@ export function buildWorld(atlases, deskRT) {
 
   // ---------- ability props ----------
   // A1: bar chart erupting + logo bloom in the sky
-  S.bars = []; for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.8), new THREE.MeshStandardMaterial({ color: 0x1a1512, emissive: k === 6 ? hdr(0xff5a1f, 1.6) : hdr(0xf3f0e8, 0.25), roughness: 0.4 })); b.position.set(3.2 + k * 1.05, 0, -11 - k * 0.25); scene.add(b); S.bars.push(b); }
+  S.bars = []; for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.8), new THREE.MeshStandardMaterial({ color: 0x1a1512, emissive: k === 6 ? hdr(0xff5a1f, 1.6) : hdr(0xff8a50, 0.12 + k * 0.03), roughness: 0.4 })); b.position.set(3.2 + k * 1.05, 0, -11 - k * 0.25); scene.add(b); S.bars.push(b); }
   const logoTex = textPanel(1024, 512, (g, w, h) => { g.textAlign = "center"; g.strokeStyle = "#ff5a1f"; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, 170, 120, 0, Math.PI * 2); g.stroke();
     g.fillStyle = "#f3f0e8"; g.font = `800 110px ${FONT.display}`; g.fillText("☕", w / 2, 210); g.font = `800 92px ${FONT.display}`; g.fillText("EMBER ROAST", w / 2, 410); g.font = `500 30px ${FONT.mono}`; g.fillStyle = "#ff5a1f"; g.fillText("FRESH · BOLD · YOURS", w / 2, 470); });
   const logo = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, fog: false, depthWrite: false, color: new THREE.Color(2.2, 2.2, 2.2) }));
@@ -221,8 +221,8 @@ export function buildWorld(atlases, deskRT) {
   const ORBS = [["EMBER", 0xff5a1f], ["SIGNAL", 0x4f7bff], ["NIGHT DRIVE", 0xb04dff], ["PASTEL POP", 0xff9ed8]];
   S.orbs = ORBS.map(([n, c], i) => {
     const g = new THREE.Group();
-    const o = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshBasicMaterial({ color: hdr(c, 2.6) }));
-    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(128, "rgba(255,255,255,1)", "rgba(255,255,255,0.25)"), color: hdr(c, 1.2), blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(0.6, 0.6, 1);
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), new THREE.MeshBasicMaterial({ color: hdr(c, 1.1) }));
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(128, "rgba(255,255,255,1)", "rgba(255,255,255,0.25)"), color: hdr(c, 0.45), blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(0.26, 0.26, 1);
     const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.07), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: new THREE.Color(1.4, 1.4, 1.4), map: textPanel(512, 84, (gg, w) => { gg.textAlign = "center"; gg.font = `600 46px ${FONT.mono}`; gg.fillStyle = "#f3f0e8"; gg.fillText(n, w / 2, 58); }) }));
     lbl.position.y = -0.2; g.add(o); g.add(h); g.add(lbl); scene.add(g); return { g, c: new THREE.Color(c), i };
   });
@@ -233,7 +233,7 @@ export function buildWorld(atlases, deskRT) {
 
   // A6: phone-canyon walls of 9:16 video
   const vt = atlases.f07t.clone(); vt.needsUpdate = true; vt.wrapS = THREE.RepeatWrapping; S.vertT = vt;
-  S.walls = [-1, 1].map((sx) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshBasicMaterial({ map: vt, color: new THREE.Color(1.2, 1.2, 1.2), side: THREE.DoubleSide })); w.rotation.y = sx * -Math.PI / 2; w.position.set(sx * 12, 9, -16); scene.add(w); return w; });
+  S.walls = [-1, 1].map((sx) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshBasicMaterial({ map: vt, color: new THREE.Color(0.32, 0.3, 0.3), side: THREE.DoubleSide })); w.rotation.y = sx * -Math.PI / 2; w.position.set(sx * 12, 9, -16); scene.add(w); return w; });
 
   // BOSS: the render bar
   const boss = new THREE.Group(); boss.position.set(0, -30, -130); scene.add(boss); S.boss = boss;
@@ -244,8 +244,14 @@ export function buildWorld(atlases, deskRT) {
     g.fillStyle = "rgba(255,255,255,0.08)"; g.font = `800 150px ${FONT.display}`; g.textAlign = "center"; g.fillText("6 HOURS REMAINING", w / 2 + 4, h / 2 + 58);
     g.fillStyle = "rgba(20,18,16,0.9)"; g.fillText("6 HOURS REMAINING", w / 2, h / 2 + 54);
   });
-  const bw = 80, bh = 14, bd = 6;
-  const bossShell = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x55524e, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x302e2b, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, emissive: 0xffffff, emissiveMap: stoneTex, emissiveIntensity: 0.12 }), new THREE.MeshStandardMaterial({ color: 0x302e2b })]);
+  const bw = 96, bh = 18, bd = 7;
+  // emissive cracks + carved letters glow faintly orange from within
+  const crackTex = canvasTex(2048, 512, (g, w, h) => {
+    g.drawImage(stoneTex.userData.canvas, 0, 0); const id = g.getImageData(0, 0, w, h); const d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; const k = l < 40 ? 1 : 0.06; d[i] = 255 * k * 0.9; d[i + 1] = 90 * k * 0.7; d[i + 2] = 31 * k * 0.4; }
+    g.putImageData(id, 0, 0);
+  });
+  const bossShell = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x55524e, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x302e2b, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, emissive: 0xffffff, emissiveMap: crackTex, emissiveIntensity: 1.0 }), new THREE.MeshStandardMaterial({ color: 0x302e2b })]);
   boss.add(bossShell); S.bossShell = bossShell;
   const fill = new THREE.Mesh(new THREE.BoxGeometry(bw - 2, bh - 3, 0.4), new THREE.MeshBasicMaterial({ color: hdr(0xff5a1f, 5) }));
   fill.position.z = bd / 2 + 0.25; boss.add(fill); S.bossFill = fill; S.bossDims = { bw, bh, bd };
@@ -272,9 +278,9 @@ export function buildWorld(atlases, deskRT) {
   S.conf = new THREE.Points(cgeo, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, depthWrite: false })); S.conf.visible = false; scene.add(S.conf);
 
   // EXIT: window of warm light into the bedroom (live render of the desk scene)
-  const exitMat = new THREE.MeshBasicMaterial({ map: deskRT.texture, color: new THREE.Color(1.6, 1.45, 1.25), transparent: true, depthWrite: false });
+  const exitMat = new THREE.MeshBasicMaterial({ map: deskRT.texture, color: new THREE.Color(2.4, 2.1, 1.8), fog: false });
   const exitWin = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), exitMat); exitWin.visible = false; scene.add(exitWin); S.exitWin = exitWin;
-  const exitGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(256, "rgba(255,200,150,0.9)", "rgba(255,140,60,0.3)"), blending: THREE.AdditiveBlending, depthWrite: false, color: hdr(0xffffff, 1.5) }));
+  const exitGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(256, "rgba(255,200,150,0.9)", "rgba(255,140,60,0.3)"), blending: THREE.AdditiveBlending, depthWrite: false, color: hdr(0xffb080, 0.5) }));
   exitGlow.visible = false; scene.add(exitGlow); S.exitGlow = exitGlow;
   return S;
 }

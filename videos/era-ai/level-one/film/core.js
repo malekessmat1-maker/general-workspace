@@ -1,7 +1,7 @@
 // LEVEL ONE — engine core: renderer, post pipeline, time + math helpers. Deterministic (no clocks, seeded noise).
 import * as THREE from "three";
 
-export const W = 1280, H = 720; // internal 3D resolution (CSS-scaled to 1920x1080; HUD is HTML at 1080p)
+export const W = 1920, H = 1080; // internal 3D resolution (CSS-scaled to 1920x1080; HUD is HTML at 1080p)
 export const ORANGE = new THREE.Color(0xff5a1f);
 export const CREAM = new THREE.Color(0xf3f0e8);
 
@@ -117,7 +117,7 @@ void main(){
   // looks
   if (uGlitch > 0.0) { col.r = mix(col.r, texture2D(tColor, uv + vec2(0.012 * uGlitch, 0.0)).r, 0.8); }
   if (uBurn > 0.0) { float b = smoothstep(0.25, 1.0, length((uv - vec2(0.85, 0.2)) * vec2(1.6, 1.0)) * -1.0 + 1.1 + 0.25 * sin(uTime * 3.0 + uv.y * 6.0));
-    col += vec3(1.8, 0.7, 0.15) * b * uBurn * 1.5; col = mix(col, col * vec3(1.15, 0.9, 0.7), uBurn); }
+    col += vec3(1.8, 0.7, 0.15) * b * uBurn * 0.75; col = mix(col, col * vec3(1.15, 0.9, 0.7), uBurn); }
   col *= uExposure;
   col = aces(col);
   // saturation / tint

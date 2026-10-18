@@ -3,53 +3,273 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }
+    </script>
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        margin: 0;
-        width: 1920px;
-        height: 1080px;
-        overflow: hidden;
-        background: #0a0a0a;
-      }
-      #root {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-      }
-      #title {
-        color: #f4f4f5;
-        font-size: 72px;
-        font-weight: 600;
-        letter-spacing: -0.03em;
-      }
+      @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+      @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+      @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .mono { font-family: "JetBrains Mono", monospace; }
+      .disp { font-family: "Bricolage Grotesque", sans-serif; }
+      .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; }
+      /* ---------- desk HUD (faint) ---------- */
+      #dh { opacity: 0.8; }
+      .hud-box { position: absolute; color: #f3f0e8; text-shadow: 0 0 12px rgba(0,0,0,0.8); }
+      #dh-st { left: 64px; top: 52px; width: 330px; }
+      .lbl { display: block; font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.22em; color: rgba(243,240,232,0.72); }
+      .bar { position: relative; display: block; height: 12px; margin-top: 9px; border: 1.5px solid rgba(243,240,232,0.5); border-radius: 3px; background: rgba(0,0,0,0.35); overflow: hidden; }
+      .bar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
+      #dh-st-fill { width: 6%; background: #ff3b30; box-shadow: 0 0 14px #ff3b30; }
+      #dh-st-fill2 { width: 0%; background: #f3f0e8; }
+      #dh-clock { right: 64px; top: 44px; text-align: right; }
+      #dh-clock b { display: block; font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 40px; letter-spacing: 0.04em; }
+      #dh-quest { left: 64px; bottom: 56px; display: flex; align-items: center; gap: 14px; font-family: "JetBrains Mono", monospace; font-size: 20px; letter-spacing: 0.04em; }
+      #dh-quest em { font-style: normal; color: #ff5a1f; font-weight: 700; }
+      .dia { display: block; width: 14px; height: 14px; border: 2px solid #ff5a1f; transform: rotate(45deg); }
+      /* ---------- world HUD ---------- */
+      #wh-scrim { position: absolute; left: 0; right: 0; top: 0; height: 300px; background: linear-gradient(180deg, rgba(0,0,0,0.62), rgba(0,0,0,0)); }
+      #wh-title { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 21px; letter-spacing: 0.32em; color: #f3f0e8; text-shadow: 0 0 18px rgba(255,90,31,0.55); }
+      #wh-title b { color: #ff5a1f; font-weight: 700; }
+      #wh-render { position: absolute; left: 48px; top: 34px; width: 392px; padding: 12px 16px 14px; color: #f3f0e8; background: rgba(12,11,10,0.82); border-radius: 6px; }
+      #wh-render .lbl { color: #f3f0e8; }
+      #wh-render .bar { height: 14px; border-color: rgba(255,90,31,0.7); }
+      #wh-rfill { width: 0%; background: linear-gradient(90deg, #b8340a, #ff5a1f 70%, #ffd2b8); box-shadow: 0 0 18px #ff5a1f; }
+      #wh-rpct { position: absolute; right: 16px; top: 12px; font-family: "JetBrains Mono", monospace; font-size: 15px; color: #ff5a1f; letter-spacing: 0.1em; }
+      #wh-quest { position: absolute; right: 64px; top: 120px; width: 380px; padding: 18px 20px; border-left: 3px solid #ff5a1f; background: linear-gradient(90deg, rgba(18,17,15,0.9), rgba(18,17,15,0.6)); color: #f3f0e8; }
+      #wh-quest .lbl { color: #ff5a1f; }
+      #wh-quest p { margin-top: 8px; font-family: "Inter", sans-serif; font-size: 21px; line-height: 1.3; font-weight: 500; display: flex; gap: 12px; }
+      #wh-check { display: inline-block; flex: none; width: 22px; height: 22px; margin-top: 3px; border: 2px solid #f3f0e8; border-radius: 4px; position: relative; }
+      #wh-tick { position: absolute; left: 3px; top: -6px; font-size: 26px; color: #ff5a1f; font-weight: 800; opacity: 0; }
+      #wh-xp { position: absolute; right: 64px; top: 252px; padding: 6px 12px; background: rgba(18,17,15,0.85); border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 18px; color: #f3f0e8; letter-spacing: 0.12em; opacity: 0; }
+      #wh-xp b { color: #ff8a5c; }
+      #xp-pop { position: absolute; left: 1220px; top: 420px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 76px; color: #ffd2b8; text-shadow: 0 0 30px #ff5a1f, 0 0 6px #ff5a1f; opacity: 0; }
+      .boot-line { position: absolute; left: 0; right: 0; top: 78px; height: 2px; background: linear-gradient(90deg, transparent, #ff5a1f, transparent); transform-origin: 50% 50%; }
+      /* ---------- ability cards ---------- */
+      .card { position: absolute; left: 48px; top: 150px; width: 700px; height: 140px; display: flex; align-items: center; gap: 22px; padding: 0 26px 0 22px; opacity: 0;
+        background: linear-gradient(100deg, rgba(18,17,15,0.92), rgba(18,17,15,0.7)); border: 1px solid rgba(255,90,31,0.45); border-left: 5px solid #ff5a1f; border-radius: 10px;
+        box-shadow: 0 0 40px rgba(255,90,31,0.25), 0 20px 50px rgba(0,0,0,0.5); overflow: hidden; }
+      .card .ic { display: block; flex: none; width: 92px; height: 92px; border-radius: 16px; background: #ff5a1f; box-shadow: 0 0 26px rgba(255,90,31,0.7); position: relative; }
+      .card .ic svg { position: absolute; left: 18px; top: 18px; width: 56px; height: 56px; }
+      .card .tx { display: block; flex: 1; }
+      .card .k { display: block; font-family: "JetBrains Mono", monospace; font-size: 15px; letter-spacing: 0.3em; color: #ff5a1f; font-weight: 700; }
+      .card .n { display: block; margin-top: 6px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 38px; line-height: 1; color: #f3f0e8; letter-spacing: -0.01em; white-space: nowrap; }
+      .card .d { display: block; margin-top: 8px; font-family: "Instrument Serif", serif; font-style: italic; font-size: 25px; color: rgba(243,240,232,0.82); white-space: nowrap; }
+      .card .shine { position: absolute; top: -20px; bottom: -20px; left: -200px; width: 120px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); transform: skewX(-20deg); }
+      .card .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+      /* ---------- spark speech (light-written) ---------- */
+      .say { position: absolute; left: 0; right: 0; top: 330px; text-align: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 64px; color: #fff3e8; letter-spacing: -0.01em;
+        text-shadow: 0 0 22px rgba(255,90,31,0.95), 0 0 4px rgba(255,170,120,0.9); opacity: 0; }
+      .say span { display: inline-block; clip-path: inset(0 100% 0 0); }
+      .say.serif span { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 76px; }
+      /* ---------- weapon wheel ---------- */
+      #wheel { position: absolute; left: 1160px; top: 330px; width: 380px; height: 380px; opacity: 0; }
+      #wheel-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,90,31,0.6); background: radial-gradient(circle, rgba(18,17,15,0.85) 30%, rgba(18,17,15,0.55) 70%); box-shadow: 0 0 40px rgba(255,90,31,0.35); }
+      #wheel-sel { position: absolute; left: 140px; top: 4px; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle, rgba(255,90,31,0.55), rgba(255,90,31,0)); transform-origin: 50px 186px; }
+      .wl { position: absolute; width: 150px; margin-left: -75px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; color: #f3f0e8; }
+      #wheel-c { position: absolute; left: 115px; top: 160px; width: 150px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 13px; letter-spacing: 0.25em; color: #ff5a1f; }
+      #wheel-pick { position: absolute; left: 90px; top: 182px; width: 200px; text-align: center; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 24px; color: #12110f; background: #ffd43b; padding: 2px 0; opacity: 0; }
+      /* ---------- formats ---------- */
+      .fmt { position: absolute; top: 470px; font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 64px; color: #ff5a1f; letter-spacing: 0.04em; text-shadow: 0 0 24px rgba(255,90,31,0.6); opacity: 0; }
+      .fmt small { display: block; font-size: 16px; letter-spacing: 0.3em; color: rgba(243,240,232,0.7); font-weight: 500; }
+      /* ---------- boss ---------- */
+      #boss-plate { position: absolute; left: 560px; top: 100px; width: 800px; text-align: center; opacity: 0; }
+      #boss-plate .lbl { color: #ff5a1f; letter-spacing: 0.4em; }
+      #boss-plate h3 { margin-top: 4px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 34px; color: #f3f0e8; letter-spacing: 0.04em; }
+      #boss-hp { position: relative; display: block; margin: 10px auto 0; width: 800px; height: 16px; border: 2px solid rgba(243,240,232,0.6); background: rgba(0,0,0,0.5); }
+      #boss-hp i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: block; background: linear-gradient(90deg, #7a756e, #b8b2a8); }
+      #boss-hp-t { display: block; margin-top: 8px; font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 0.2em; color: rgba(243,240,232,0.8); }
+      #qc { position: absolute; left: 610px; top: 250px; width: 700px; padding: 40px 50px 44px; opacity: 0; background: linear-gradient(180deg, rgba(18,17,15,0.92), rgba(18,17,15,0.82)); border: 1px solid rgba(255,90,31,0.6); border-top: 5px solid #ff5a1f; border-radius: 12px; box-shadow: 0 0 80px rgba(255,90,31,0.35); color: #f3f0e8; }
+      #qc h2 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 60px; letter-spacing: -0.01em; line-height: 1; }
+      #qc h2 b { color: #ff5a1f; }
+      .qrow { display: flex; justify-content: space-between; margin-top: 22px; padding-bottom: 12px; border-bottom: 1px solid rgba(243,240,232,0.15); font-family: "JetBrains Mono", monospace; font-size: 24px; opacity: 0; }
+      .qrow b { color: #ff5a1f; font-weight: 700; }
+      #rank { position: absolute; right: 40px; top: 18px; width: 120px; height: 120px; border-radius: 50%; border: 5px solid #ff5a1f; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #ff5a1f; opacity: 0; box-shadow: 0 0 40px rgba(255,90,31,0.6), inset 0 0 20px rgba(255,90,31,0.4); }
+      #rank b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 76px; line-height: 0.9; }
+      #rank small { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.3em; }
+      /* ---------- end card ---------- */
+      #end { background: radial-gradient(ellipse 55% 45% at 50% 46%, rgba(255,90,31,0.13), rgba(0,0,0,0) 70%), #000; opacity: 0; }
+      #e-spark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #ffd2b8 30%, #ff5a1f 60%, rgba(255,90,31,0) 72%); box-shadow: 0 0 40px 12px rgba(255,90,31,0.7); }
+      #e-logo { position: absolute; left: 0; right: 0; top: 250px; text-align: center; color: #f3f0e8; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 300px; letter-spacing: -0.04em; line-height: 1; }
+      #e-word { display: inline-block; clip-path: inset(0 100% 0 0); text-shadow: 0 0 60px rgba(255,90,31,0.35); }
+      #e-ai { display: inline-block; vertical-align: top; margin-left: 6px; margin-top: 56px; font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 56px; letter-spacing: 0; color: #ff5a1f; text-shadow: 0 0 24px rgba(255,90,31,0.7); opacity: 0; }
+      #e-tag { position: absolute; left: 0; right: 0; top: 590px; text-align: center; color: #f3f0e8; font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 52px; letter-spacing: -0.01em; opacity: 0; }
+      #e-tag i { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 60px; color: #ffd2b8; }
+      #e-pill { position: absolute; left: 760px; top: 720px; width: 400px; height: 84px; border-radius: 999px; background: #ff5a1f; box-shadow: 0 0 40px rgba(255,90,31,0.55); opacity: 0; overflow: hidden; }
+      .e-pt { position: absolute; left: 0; right: 0; top: 0; height: 84px; line-height: 84px; text-align: center; color: #12110f; white-space: nowrap; }
+      #e-pt1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 34px; }
+      #e-pt2 { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 30px; opacity: 0; }
+      #e-shim { position: absolute; top: 300px; left: -300px; width: 160px; height: 300px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); transform: skewX(-20deg); }
     </style>
   </head>
   <body>
-    <div
-      id="root"
-      data-composition-id="main"
-      data-start="0"
-      data-duration="10"
-      data-width="1920"
-      data-height="1080"
-    >
-      <h1 id="title" class="clip" data-start="0" data-duration="10" data-track-index="0">Title</h1>
+    <!-- ERA AI — "LEVEL ONE". 62 s POV film. 3D layer: film/*.js (Three.js, seeks on hf-seek). HUD/cards/end card: GSAP below. Cuts = STORYBOARD.md. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="62" data-width="1920" data-height="1080">
+      <div id="stage" class="clip" data-start="0" data-duration="62" data-track-index="0"><canvas id="gl" width="1920" height="1080"></canvas></div>
+
+      <!-- desk HUD: 1.0-11.0 and 51.0-55.0 -->
+      <div id="dh" class="layer clip" data-start="1" data-duration="10" data-track-index="1">
+        <div id="dh-st" class="hud-box"><span class="lbl">STAMINA</span><span class="bar"><i id="dh-st-fill"></i></span></div>
+        <div id="dh-clock" class="hud-box"><span class="lbl">LOCAL TIME</span><b>02:47 AM</b></div>
+        <div id="dh-quest" class="hud-box"><i class="dia"></i><span><em>QUEST</em> — Finish the edit. Due 9:00 AM</span></div>
+      </div>
+      <div id="dh2" class="layer clip" data-start="51" data-duration="4" data-track-index="1">
+        <div class="hud-box" style="left:64px;top:52px;width:330px"><span class="lbl">STAMINA</span><span class="bar"><i id="dh2-fill" style="width:100%;background:#f3f0e8;box-shadow:0 0 14px rgba(255,90,31,0.6)"></i></span></div>
+        <div class="hud-box" style="right:64px;top:44px;text-align:right"><span class="lbl">LOCAL TIME</span><b id="dh2-clock" class="mono" style="display:block;font-weight:600;font-size:40px;letter-spacing:0.04em">03:01 AM</b></div>
+        <div class="hud-box" style="left:64px;bottom:56px;display:flex;align-items:center;gap:14px;font-family:'JetBrains Mono',monospace;font-size:20px"><i class="dia" style="background:#ff5a1f"></i><span><em style="font-style:normal;color:#ff5a1f;font-weight:700">QUEST</em> — Finish the edit. <b style="color:#ff5a1f">✓ DONE</b></span></div>
+      </div>
+
+      <!-- world HUD: 15.0-49.6 -->
+      <div id="wh" class="layer clip" data-start="15" data-duration="34.6" data-track-index="2">
+        <div id="wh-scrim"></div><div class="boot-line" id="wh-boot"></div>
+        <div id="wh-title"><b>ERA</b> // LEVEL 1: THE EDIT</div>
+        <div id="wh-render"><span class="lbl">RENDER</span><span id="wh-rpct">0%</span><span class="bar"><i id="wh-rfill"></i></span></div>
+        <div id="wh-quest"><span class="lbl">OBJECTIVE</span><p><span id="wh-check"><b id="wh-tick">✓</b></span><span>Turn raw footage into a finished video.</span></p></div>
+        <div id="wh-xp">XP <b id="wh-xpv">0</b></div>
+        <div id="xp-pop">+1,000 XP</div>
+      </div>
+
+      <!-- ability cards -->
+      <div id="cards" class="layer clip" data-start="20" data-duration="21.2" data-track-index="3">
+        <div class="card" id="c1"><i class="ic"><svg viewBox="0 0 56 56"><path d="M8 14h40M8 28h26M8 42h18" stroke="#12110F" stroke-width="6" stroke-linecap="round"/><path d="M40 34l10 8-10 8z" fill="#12110F"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">PROMPT → FULL MOTION</span><span class="d">Describe it. ERA builds it.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c2"><i class="ic"><svg viewBox="0 0 56 56"><rect x="6" y="10" width="18" height="14" rx="3" fill="#12110F"/><rect x="30" y="10" width="20" height="14" rx="3" fill="#12110F"/><rect x="6" y="32" width="44" height="14" rx="3" fill="none" stroke="#12110F" stroke-width="5"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">AI DIRECTOR</span><span class="d">Raw clips in. A real edit out.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c3"><i class="ic"><svg viewBox="0 0 56 56"><rect x="5" y="12" width="46" height="32" rx="5" fill="none" stroke="#12110F" stroke-width="5"/><path d="M13 36h12M29 36h14M13 27h20" stroke="#12110F" stroke-width="5" stroke-linecap="round"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">CAPTIONS</span><span class="d">13 templates. Every word in sync.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c4"><i class="ic"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="20" fill="none" stroke="#12110F" stroke-width="5"/><path d="M28 8a20 20 0 0 1 0 40z" fill="#12110F"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">16 EDITING LOOKS</span><span class="d">VHS. Film burn. Glitch. Speed ramp.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c5"><i class="ic"><svg viewBox="0 0 56 56"><circle cx="20" cy="22" r="11" fill="#12110F"/><circle cx="36" cy="22" r="11" fill="none" stroke="#12110F" stroke-width="5"/><circle cx="28" cy="36" r="11" fill="none" stroke="#12110F" stroke-width="5"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">BRAND COLOURS</span><span class="d">Your colours, carried through every frame.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c6"><i class="ic"><svg viewBox="0 0 56 56"><rect x="4" y="16" width="26" height="16" rx="2" fill="none" stroke="#12110F" stroke-width="4"/><rect x="34" y="8" width="12" height="22" rx="2" fill="#12110F"/><rect x="18" y="36" width="16" height="16" rx="2" fill="none" stroke="#12110F" stroke-width="4"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">16:9 · 9:16 · 1:1</span><span class="d">Every format, from one edit.</span></span><i class="shine"></i><i class="flash"></i></div>
+        <div class="card" id="c7"><i class="ic"><svg viewBox="0 0 56 56"><path d="M8 12h40v26H26l-12 10V38H8z" fill="none" stroke="#12110F" stroke-width="5" stroke-linejoin="round"/><path d="M18 25h20" stroke="#12110F" stroke-width="5" stroke-linecap="round"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n" style="font-size:31px">CHANGE ANYTHING. JUST ASK.</span><span class="d">Plain words. Instant re-cut.</span></span><i class="shine"></i><i class="flash"></i></div>
+      </div>
+
+      <!-- weapon wheel (captions) -->
+      <div id="wheelL" class="layer clip" data-start="27.4" data-duration="1.6" data-track-index="4">
+        <div id="wheel"><div id="wheel-ring"></div><div id="wheel-sel"></div>
+          <div class="wl" style="left:190px;top:40px">BOLD POP</div><div class="wl" style="left:330px;top:150px">NEON</div><div class="wl" style="left:280px;top:300px">EDITORIAL</div><div class="wl" style="left:100px;top:300px">HIGHLIGHT</div><div class="wl" style="left:50px;top:150px">MONO</div>
+          <div id="wheel-c">CAPTION STYLE</div><div id="wheel-pick">HIGHLIGHT</div></div>
+      </div>
+      <!-- format labels -->
+      <div id="fmtL" class="layer clip" data-start="35.5" data-duration="2.9" data-track-index="4">
+        <div class="fmt" id="fm1" style="left:180px"><small>FORMAT</small>9:16</div>
+        <div class="fmt" id="fm2" style="left:200px"><small>FORMAT</small>1:1</div>
+        <div class="fmt" id="fm3" style="left:860px;top:150px"><small>FORMAT</small>16:9</div>
+      </div>
+      <!-- boss -->
+      <div id="bossL" class="layer clip" data-start="41.4" data-duration="6.2" data-track-index="5">
+        <div id="boss-plate"><span class="lbl">BOSS</span><h3>THE RENDER BAR</h3><span id="boss-hp"><i id="boss-hpf"></i></span><span id="boss-hp-t">6:00:00 REMAINING</span></div>
+        <div id="qc"><i id="rank"><small>RANK</small><b>S</b></i><h2>QUEST <b>COMPLETE</b> ✓</h2>
+          <div class="qrow" id="q1"><span>Time</span><b>6 hours → 6 minutes</b></div>
+          <div class="qrow" id="q2"><span>Keyframes set by hand</span><b>0</b></div>
+          <div class="qrow" id="q3"><span>Rank</span><b>S</b></div></div>
+      </div>
+      <!-- the spark speaks -->
+      <div id="sayL" class="layer clip" data-start="16" data-duration="33.2" data-track-index="6">
+        <div class="say" id="s1"><span>Long night?</span></div>
+        <div class="say" id="s2"><span>Tell me what you want.</span></div>
+        <div class="say" id="s3" style="left:330px;right:auto;top:420px;font-size:56px"><span>Done.</span></div>
+        <div class="say" id="s4"><span>Your idea in.</span></div>
+        <div class="say serif" id="s5" style="top:420px"><span>A finished video out.</span></div>
+      </div>
+      <!-- end card -->
+      <div id="end" class="layer clip" data-start="55" data-duration="4" data-track-index="7">
+        <div id="e-logo"><span id="e-word">era</span><span id="e-ai">AI</span></div>
+        <div id="e-shim"></div>
+        <div id="e-tag">Your idea in. <i>A finished video out.</i></div>
+        <div id="e-pill"><div class="e-pt" id="e-pt1">Start creating →</div><div class="e-pt" id="e-pt2">eraaistudio.vercel.app</div></div>
+        <div id="e-spark"></div>
+      </div>
+      <audio id="score" data-start="0" data-duration="62" data-track-index="9" src="assets/audio/era-level-one.wav"></audio>
     </div>
+
     <script>
       const tl = gsap.timeline({ paused: true });
-      // Example: tl.fromTo("#title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6 }, 0);
+      const E = "power3.out";
+      // desk HUD
+      tl.fromTo("#dh", { opacity: 0 }, { opacity: 0.8, duration: 0.8, ease: "power1.out" }, 1.3);
+      tl.fromTo("#dh-st-fill", { opacity: 1 }, { opacity: 0.25, duration: 0.42, yoyo: true, repeat: 17, ease: "none" }, 1.4);
+      tl.to("#dh", { opacity: 0, duration: 0.35 }, 8.6);
+      tl.fromTo("#dh2", { opacity: 0 }, { opacity: 0.85, duration: 0.5 }, 51.35);
+      tl.fromTo("#dh2-fill", { width: "8%" }, { width: "100%", duration: 0.9, ease: E }, 51.5);
+      // world HUD boot (15.0)
+      tl.fromTo("#wh-boot", { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.35, ease: "power2.out" }, 15.0);
+      tl.to("#wh-boot", { opacity: 0, duration: 0.4 }, 15.4);
+      tl.fromTo("#wh-title", { opacity: 0, y: -14, scaleX: 1.25 }, { opacity: 1, y: 0, scaleX: 1, duration: 0.5, ease: E }, 15.1);
+      tl.fromTo("#wh-render", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, ease: E }, 15.3);
+      tl.fromTo("#wh-quest", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.45, ease: E }, 15.45);
+      tl.fromTo("#wh-title", { opacity: 0.4 }, { opacity: 1, duration: 0.08, repeat: 3, yoyo: true, immediateRender: false }, 15.6);
+      // XP (ability 2)
+      tl.fromTo("#wh-xp", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 24.5);
+      const xp = { v: 0 }; tl.to(xp, { v: 1000, duration: 1.0, ease: "power2.out", onUpdate: () => { document.getElementById("wh-xpv").textContent = Math.round(xp.v).toLocaleString("en-US"); } }, 24.6);
+      tl.fromTo("#xp-pop", { opacity: 0, scale: 0.6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(2.5)" }, 24.6);
+      tl.to("#xp-pop", { opacity: 0, y: -60, duration: 0.5, ease: "power2.in" }, 25.5);
+      // render bar fill + quest tick (boss)
+      const rp = { v: 0 }; tl.to(rp, { v: 100, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("wh-rfill").style.width = rp.v + "%"; document.getElementById("wh-rpct").textContent = Math.round(rp.v) + "%"; } }, 44.05);
+      tl.fromTo("#wh-tick", { opacity: 0, scale: 2 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(3)" }, 45.7);
+      tl.to("#wh", { opacity: 0, duration: 0.4 }, 49.1);
+      // ability cards
+      const CARD = [["#c1", 20.42, 22.0], ["#c2", 22.4, 24.3], ["#c3", 26.4, 27.55], ["#c4", 29.25, 30.45], ["#c5", 34.1, 35.1], ["#c6", 35.95, 37.4], ["#c7", 39.75, 41.0]];
+      for (const [id, a, b] of CARD) {
+        tl.fromTo(id, { opacity: 0, scale: 1.5, x: 30, filter: "blur(8px)" }, { opacity: 1, scale: 1, x: 0, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, a);
+        tl.fromTo(id + " .flash", { opacity: 0.85 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, a + 0.12);
+        tl.fromTo(id, { y: 0 }, { y: 6, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, a + 0.16);
+        tl.fromTo(id + " .shine", { x: 0 }, { x: 900, duration: 0.55, ease: "power2.inOut" }, a + 0.25);
+        tl.to(id, { opacity: 0, x: -60, duration: 0.25, ease: "power2.in" }, b - 0.25);
+      }
+      // weapon wheel
+      tl.fromTo("#wheel", { opacity: 0, scale: 0.6, rotation: -30 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.22, ease: "back.out(2)" }, 27.45);
+      tl.fromTo("#wheel-sel", { rotation: 0 }, { rotation: 72, duration: 0.18, ease: "power3.out" }, 27.75);
+      tl.to("#wheel-sel", { rotation: 144, duration: 0.11, ease: "power3.out" }, 28.0);
+      tl.to("#wheel-sel", { rotation: 216, duration: 0.2, ease: "back.out(2)" }, 28.12);
+      tl.fromTo("#wheel-pick", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.15, ease: "power4.out" }, 28.35);
+      tl.to("#wheel", { opacity: 0, scale: 0.85, duration: 0.2 }, 28.75);
+      // formats
+      tl.fromTo("#fm1", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.2 }, 35.85); tl.to("#fm1", { opacity: 0, duration: 0.15 }, 36.65);
+      tl.fromTo("#fm2", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.2 }, 37.05); tl.to("#fm2", { opacity: 0, duration: 0.15 }, 37.6);
+      tl.fromTo("#fm3", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.2 }, 37.95); tl.to("#fm3", { opacity: 0, duration: 0.2 }, 38.25);
+      // boss plate + HP drain + quest complete
+      tl.fromTo("#boss-plate", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.4, ease: E }, 41.6);
+      const hp = { v: 100 }; tl.to(hp, { v: 0, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("boss-hpf").style.width = hp.v + "%"; const s = Math.round(hp.v * 216) ; document.getElementById("boss-hp-t").textContent = (hp.v > 0.5 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} REMAINING` : "RENDERED"); } }, 44.05);
+      tl.to("#boss-plate", { opacity: 0, duration: 0.2 }, 45.5);
+      tl.fromTo("#qc", { opacity: 0, scale: 0.8, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(1.8)" }, 45.85);
+      ["#q1", "#q2", "#q3"].forEach((q, i) => tl.fromTo(q, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.25, ease: E }, 46.15 + i * 0.2));
+      tl.fromTo("#rank", { opacity: 0, scale: 2.4, rotation: -25 }, { opacity: 1, scale: 1, rotation: -8, duration: 0.22, ease: "power4.in" }, 46.8);
+      tl.to("#qc", { opacity: 0, y: -20, duration: 0.3 }, 47.35);
+      // light-written speech (wipe + glow), from the spark
+      const SAY = [["#s1", 16.75, 17.25], ["#s2", 17.45, 18.25], ["#s3", 40.0, 40.85], ["#s4", 47.2, 48.95], ["#s5", 47.95, 48.95]];
+      for (const [id, a, b] of SAY) {
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.05 }, a);
+        tl.fromTo(id + " span", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: Math.min(0.55, (b - a) * 0.5), ease: "power1.inOut" }, a);
+        tl.to(id, { opacity: 0, filter: "blur(6px)", duration: 0.2 }, b);
+      }
+      // end card
+      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 55.0);
+      tl.fromTo("#e-spark", { x: -40, y: 560, scale: 0.6 }, { x: 760, y: 420, scale: 1, duration: 0.5, ease: "power2.out" }, 55.15);
+      tl.to("#e-spark", { x: 1180, y: 420, duration: 0.65, ease: "power1.inOut" }, 55.65);
+      tl.fromTo("#e-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.65, ease: "power1.inOut" }, 55.65);
+      tl.to("#e-spark", { x: 1215, y: 365, scale: 0.4, opacity: 0, duration: 0.25, ease: "power2.in" }, 56.3);
+      tl.fromTo("#e-ai", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(3)" }, 56.45);
+      tl.fromTo("#e-shim", { x: 0 }, { x: 2400, duration: 0.9, ease: "power2.inOut" }, 56.5);
+      tl.fromTo("#e-tag", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, 56.75);
+      tl.fromTo("#e-pill", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 57.2);
+      tl.to("#e-pill", { width: 520, x: -60, duration: 0.4, ease: "power3.inOut" }, 58.0);
+      tl.to("#e-pt1", { opacity: 0, y: -30, duration: 0.2 }, 58.0);
+      tl.fromTo("#e-pt2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: E }, 58.15);
+      tl.to("#end", { opacity: 0, duration: 0.3 }, 58.75);
       window.__timelines["main"] = tl;
-      tl.seek(0);
+    </script>
+    <script type="module">
+      import { boot, renderAt } from "./film/main.js";
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      let ready = false;
+      window.__hf.buildReady["level-one-3d"] = boot(document.getElementById("gl")).then(() => { ready = true; renderAt(window.__hfThreeTime || 0); });
+      window.addEventListener("hf-seek", (e) => { if (ready) renderAt(e.detail.time); });
     </script>
   </body>
 </html>

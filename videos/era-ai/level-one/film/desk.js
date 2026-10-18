@@ -32,7 +32,7 @@ function wallTex() {
     // a film poster + a pinned print
     g.fillStyle = "#0c0b0b"; g.fillRect(640, 90, 190, 270); g.strokeStyle = "#3a332c"; g.lineWidth = 6; g.strokeRect(640, 90, 190, 270);
     const pg = g.createLinearGradient(640, 90, 830, 360); pg.addColorStop(0, "#5a2a14"); pg.addColorStop(1, "#14100e"); g.fillStyle = pg; g.fillRect(652, 102, 166, 200);
-    g.fillStyle = "#e8d8c0"; g.font = `700 22px ${FONT.display}`; g.fillText("FINAL_CUT", 664, 330); g.font = `500 12px ${FONT.mono}`; g.fillText("v37_REAL_FINAL", 664, 348);
+    g.fillStyle = "#6a5a48"; g.font = `700 22px ${FONT.display}`; g.fillText("FINAL_CUT", 664, 330); g.font = `500 12px ${FONT.mono}`; g.fillText("v37_REAL_FINAL", 664, 348);
     g.fillStyle = "#1a1714"; g.fillRect(150, 160, 150, 105); g.fillStyle = "#2e3640"; g.fillRect(158, 168, 134, 89);
   });
 }
@@ -74,7 +74,7 @@ export function buildDesk(hooks) {
   // lights
   const hemi = new THREE.HemisphereLight(0x3a4a66, 0x1a120c, 0.35); scene.add(hemi);
   const monLight = new THREE.PointLight(0xbfd2ff, 1.4, 3, 2); monLight.position.set(0, 0.32, -0.28); scene.add(monLight);
-  const lamp = new THREE.PointLight(0xff9a50, 1.3, 4, 2); lamp.position.set(0.72, 0.5, -0.32); scene.add(lamp);
+  const lamp = new THREE.PointLight(0xff9a50, 1.0, 4, 2); lamp.position.set(0.72, 0.42, -0.2); scene.add(lamp);
   const moon = new THREE.DirectionalLight(0x8aa4ff, 0.35); moon.position.set(-2, 1.5, 0.5); scene.add(moon);
   const fill = new THREE.PointLight(0xff6a2a, 0.0, 2, 2); fill.position.set(0, 0.25, 0.25); scene.add(fill); // orange flare during the pull
   S.monLight = monLight; S.lamp = lamp; S.hemi = hemi; S.fill = fill; S.moon = moon;
@@ -85,8 +85,8 @@ export function buildDesk(hooks) {
   desk.position.set(0, -0.02, -0.12); scene.add(desk);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshStandardMaterial({ map: wallTex(), roughness: 0.95 }));
   wall.position.set(0, 0.55, -0.62); scene.add(wall);
-  const side = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.6), new THREE.MeshStandardMaterial({ color: 0x15141a, roughness: 0.95, emissive: 0xffffff, emissiveMap: blindsTex(), emissiveIntensity: 0.22 }));
-  side.position.set(-0.98, 0.55, -0.1); side.rotation.y = Math.PI / 2; scene.add(side);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.6), new THREE.MeshStandardMaterial({ color: 0x15141a, roughness: 0.95, emissive: 0xffffff, emissiveMap: blindsTex(), emissiveIntensity: 0.07 }));
+  side.position.set(-1.25, 0.55, -0.1); side.rotation.y = Math.PI / 2; scene.add(side);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshStandardMaterial({ color: 0x141214, roughness: 1 }));
   ceil.position.set(0, 1.25, 0); ceil.rotation.x = Math.PI / 2; scene.add(ceil);
   const ceilLine = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.03), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3a2a20) }));
@@ -176,7 +176,7 @@ export function buildDesk(hooks) {
   S.line = new THREE.Mesh(new THREE.BufferGeometry(), S.lineMat); S.line.visible = false; scene.add(S.line);
 
   // sticky note on the bezel (left-bottom), paper ball for the crumple
-  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.074), new THREE.MeshStandardMaterial({ map: noteTex(), roughness: 0.85, side: THREE.DoubleSide }));
+  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.074), new THREE.MeshStandardMaterial({ map: noteTex(), roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: noteTex(), emissiveIntensity: 0.35 }));
   note.position.set(-0.262, 0.2, -0.402); note.rotation.z = 0.12; scene.add(note); S.note = note; S.noteHome = note.position.clone();
   const ballGeo = new THREE.IcosahedronGeometry(0.026, 2); const bp = ballGeo.attributes.position; const r = rng(21);
   for (let i = 0; i < bp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(bp, i); v.multiplyScalar(0.75 + r() * 0.45); bp.setXYZ(i, v.x, v.y, v.z); }
@@ -282,9 +282,9 @@ function drawFinished(S, st) {
 function drawStinger(S, st) {
   const g = S.sg, w = 1280, h = 720;
   g.fillStyle = "#08080a"; g.fillRect(0, 0, w, h);
-  g.fillStyle = "#e9e4d8"; g.font = `500 44px ${FONT.mono}`; g.textAlign = "left";
-  const s = st.text || ""; g.fillText(s, 300, 380);
-  const tw = g.measureText(s).width; if (st.caret) { g.fillStyle = "#ff5a1f"; g.fillRect(304 + tw, 344, 22, 46); }
+  g.fillStyle = "#e9e4d8"; g.font = `500 72px ${FONT.mono}`; g.textAlign = "left";
+  const s = st.text || ""; const full = g.measureText("ready for level 2?").width; const x0 = (w - full) / 2; g.fillText(s, x0, 390);
+  const tw = g.measureText(s).width; if (st.caret) { g.fillStyle = "#ff5a1f"; g.fillRect(x0 + tw + 6, 332, 34, 72); }
   if (st.flick > 0) { g.shadowColor = "#ff5a1f"; g.shadowBlur = 24; g.fillStyle = `rgba(255,90,31,${st.flick})`; g.fillRect(200, 0, 4, h); g.shadowBlur = 0; }
   S.screenTex.needsUpdate = true;
 }

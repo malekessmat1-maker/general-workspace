@@ -31,7 +31,7 @@ export function buildTunnel(atlases) {
         // face inward: bars stand on the wall plane
         const qq = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)));
         m.compose(p, qq, s); inst.setMatrixAt(i, m);
-        c.copy(RGB[ch]).multiplyScalar(lv[ch] * 2.2); inst.setColorAt(i, c); i++;
+        c.copy(RGB[ch]).multiplyScalar(lv[ch] * 0.9); inst.setColorAt(i, c); i++;
       }
     }
   }

@@ -11,7 +11,7 @@ const CHAIN = (f) => f === "thumb"
   : [`${f}-metacarpal`, `${f}-phalanx-proximal`, `${f}-phalanx-intermediate`, `${f}-phalanx-distal`, `${f}-tip`];
 
 const lin = (hex) => new THREE.Color(hex); // Color() converts sRGB hex -> linear working space
-const GLOVE = lin(0x17161a), HEM = lin(0x3a3731), SKIN = lin(0xe0a27c);
+const GLOVE = lin(0x2b2930), HEM = lin(0x5e5a52), SKIN = lin(0xe0a27c);
 
 export const handUniforms = {
   uKnuckle: { value: new THREE.Color(0xff5a1f).multiplyScalar(2.2) },
@@ -33,6 +33,14 @@ function toonMaterial() {
   };
   return m;
 }
+function toonSolid(hex) {
+  const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGradient() });
+  m.onBeforeCompile = (s) => { s.uniforms.uRim = handUniforms.uRim;
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uRim;")
+      .replace("#include <opaque_fragment>", "outgoingLight += 0.6 * uRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\n#include <opaque_fragment>"); };
+  return m;
+}
+const INK = new THREE.MeshBasicMaterial({ color: 0x050405, side: THREE.BackSide });
 function outlineMaterial() {
   const m = new THREE.MeshBasicMaterial({ color: 0x050405, side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
@@ -128,6 +136,14 @@ class Hand {
     const orient = new THREE.Group(); orient.quaternion.copy(q);
     const offset = new THREE.Group(); offset.position.copy(Wp).negate();
     offset.add(root); orient.add(offset); this.group.add(orient);
+    // glove cuff + dark hoodie sleeve (so the wrist never reads as an open end); group space: wrist at origin, fingers -Z, palm -Y
+    const limb = (rTop, rBot, len, z, mat, sx, sy) => {
+      const g = new THREE.CylinderGeometry(rTop, rBot, len, 24, 1, true);
+      const m = new THREE.Mesh(g, mat); m.rotation.x = Math.PI / 2; m.position.z = z; m.scale.set(sx, 1, sy);
+      const o = new THREE.Mesh(g, INK); o.scale.set(1.08, 1.0, 1.08); m.add(o); this.group.add(m); return m;
+    };
+    limb(0.031, 0.027, 0.075, 0.025, toonSolid(0x2b2930), 1.28, 0.9);
+    limb(0.052, 0.033, 0.5, 0.31, toonSolid(0x0d0c10), 1.2, 0.95);
     this.group.scale.setScalar(1.22);
     this.mesh = mesh;
   }
