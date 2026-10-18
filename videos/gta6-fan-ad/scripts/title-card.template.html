@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Anton"; src: url("assets/fonts/anton.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+      
+      #tc { position: absolute; inset: 0; overflow: hidden;
+        background: radial-gradient(ellipse 60% 48% at 50% 58%, rgba(255,60,140,0.20), rgba(70,20,120,0.10) 55%, rgba(0,0,0,0) 80%), #050208; }
+      #t-lock { position: absolute; inset: 0; transform-origin: 50% 52%; }
+    #t-sun { position: absolute; left: 610px; top: 250px; width: 700px; height: 700px; border-radius: 50%; opacity: 0;
+        background: radial-gradient(closest-side, rgba(255,140,60,0.32), rgba(255,40,140,0.16) 55%, rgba(255,40,140,0)); }
+      #t-horizon { position: absolute; left: 260px; top: 716px; width: 1400px; height: 2px; opacity: 0;
+        background: linear-gradient(90deg, rgba(255,60,160,0), rgba(255,120,190,0.9) 50%, rgba(255,60,160,0)); }
+      #t-stars { position: absolute; left: 0; top: 146px; width: 100%; height: 44px; display: flex; justify-content: center; gap: 16px; }
+      .tstar { width: 44px; height: 44px; overflow: visible; opacity: 0; }
+      .tstar path { fill: #fff; stroke: #0b0b10; stroke-width: 6; paint-order: stroke; stroke-linejoin: round; }
+      #t-gta { position: absolute; left: 0; top: 216px; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 700;
+        font-size: 34px; letter-spacing: 0.9em; text-indent: 0.9em; color: #f3eef8; opacity: 0; }
+      #t-vi-wrap { position: absolute; left: 0; top: 296px; width: 100%; height: 432px; display: flex; justify-content: center;
+        filter: drop-shadow(0 0 26px rgba(255,46,147,0.55)) drop-shadow(0 0 2px rgba(255,200,120,0.6)); opacity: 0; }
+      #t-vi { font-family: "Anton", sans-serif; font-size: 480px; line-height: 432px; height: 432px; letter-spacing: 0.02em; color: transparent;
+        background: linear-gradient(180deg, #fff0b8 0%, #ffc04d 22%, #ff7a45 42%, #ff3d7f 62%, #c23cff 82%, #5b2bff 100%);
+        background-size: 100% 100%; -webkit-background-clip: text; background-clip: text;
+        -webkit-mask-image: linear-gradient(180deg, #000 0 56%, transparent 56% 59%, #000 59% 67%, transparent 67% 71.5%, #000 71.5% 78.5%, transparent 78.5% 84.5%, #000 84.5% 90%, transparent 90% 97%, #000 97%);
+        mask-image: linear-gradient(180deg, #000 0 56%, transparent 56% 59%, #000 59% 67%, transparent 67% 71.5%, #000 71.5% 78.5%, transparent 78.5% 84.5%, #000 84.5% 90%, transparent 90% 97%, #000 97%); }
+      #t-vice { position: absolute; left: 0; top: 744px; width: 100%; text-align: center; font-family: "Anton", sans-serif; font-size: 104px;
+        line-height: 120px; letter-spacing: 0.34em; text-indent: 0.34em; color: #ffe9f6; opacity: 0;
+        text-shadow: 0 0 6px #ff4fb4, 0 0 22px rgba(255,46,170,0.85), 0 0 48px rgba(255,46,170,0.5); }
+      #t-date { position: absolute; left: 0; top: 890px; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 600;
+        font-size: 42px; letter-spacing: 0.42em; text-indent: 0.42em; color: #9ff4ff; opacity: 0;
+        text-shadow: 0 0 14px rgba(40,220,255,0.6); }
+      #t-legal { position: absolute; left: 0; bottom: 44px; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 500;
+        font-size: 24px; letter-spacing: 0.04em; color: #d9d3e0; opacity: 0; }
+      #t-flare { position: absolute; left: 160px; top: 440px; width: 1600px; height: 120px; mix-blend-mode: screen; opacity: 0; }
+      #t-flare i { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
+        background: linear-gradient(90deg, rgba(255,80,180,0), rgba(255,140,220,0.95) 40%, #fff 50%, rgba(255,140,220,0.95) 60%, rgba(255,80,180,0)); }
+  </style>
+  <!-- Title card (12.0-15.0 in the film; local time 0-3). Original typography: Anton numerals with a sunset gradient
+       and retro-sun slits, neon "VICE CITY". Not the official logo or font. -->
+      <div id="tc" data-composition-id="title-card" data-width="1920" data-height="1080">
+        <div id="t-sun"></div>
+        <div id="t-horizon"></div>
+        <div id="t-lock" data-layout-allow-overflow>
+        <div id="t-stars">{{TSTARS}}</div>
+        <div id="t-gta">GTA</div>
+        <div id="t-vi-wrap"><div id="t-vi">VI</div></div>
+        <div id="t-vice">VICE CITY</div>
+        <div id="t-date">11.19.26</div>
+      </div>
+        <div id="t-legal">Unofficial fan concept. Not affiliated with Rockstar Games.</div>
+        <div id="t-flare"><i></i></div>
+      </div>
+
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+        // ---- TITLE (0 - 3)
+        tl.fromTo("#t-vi-wrap", { opacity: 0.45, scale: 1.28, filter: "blur(24px) drop-shadow(0 0 26px rgba(255,46,147,0.55))" },
+          { opacity: 1, scale: 1, filter: "blur(0px) drop-shadow(0 0 26px rgba(255,46,147,0.55))", duration: 0.32, ease: "power4.out" }, 0);
+        tl.fromTo("#t-vi", { backgroundPosition: "0% 0%", backgroundSize: "100% 180%" }, { backgroundPosition: "0% 100%", backgroundSize: "100% 100%", duration: 1.2, ease: "power2.out" }, 0);
+        tl.fromTo("#t-sun", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 0);
+        tl.fromTo("#t-horizon", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.7, ease: "power3.out" }, 0.1);
+        tl.fromTo("#t-flare", { opacity: 0, x: -500 }, { opacity: 1, x: 0, duration: 0.18, ease: "power2.out" }, 0);
+        tl.to("#t-flare", { opacity: 0, x: 420, duration: 0.6, ease: "power1.in" }, 0.18);
+        for (let i = 1; i <= 5; i++) tl.fromTo("#ts" + i, { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(2.2)" }, 0.12 + i * 0.06);
+        tl.fromTo("#t-gta", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0.3);
+        // VICE CITY: neon flicker-on, then settles
+        [[0.75, 1], [0.79, 0.15], [0.83, 1], [0.88, 0.35], [0.92, 1]].forEach(([t, o]) => tl.set("#t-vice", { opacity: o }, t));
+        tl.fromTo("#t-vice", { scaleX: 1.12 }, { scaleX: 1, duration: 0.6, ease: "power3.out" }, 0.75);
+        tl.fromTo("#t-date", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.5);
+        tl.fromTo("#t-legal", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 1.55);
+        // slow push on the whole lockup to the end
+        tl.fromTo("#t-vi-wrap", { y: 0 }, { y: -6, duration: 2.6, ease: "none", immediateRender: false }, 0.4);
+        tl.to("#t-sun", { scale: 1.08, duration: 2.0, ease: "none" }, 1);
+
+        // continuous slow push on the lockup + breathing sun so the end card never freezes
+        tl.fromTo("#t-lock", { scale: 1.0 }, { scale: 1.055, duration: 3.0, ease: "none" }, 0);
+        tl.fromTo("#t-horizon", { scaleX: 1 }, { scaleX: 1.25, duration: 2.2, ease: "none", immediateRender: false }, 0.8);
+        tl.fromTo("#t-vi", { backgroundPosition: "0% 100%" }, { backgroundPosition: "0% 70%", backgroundSize: "100% 125%", duration: 1.8, ease: "sine.inOut", immediateRender: false }, 1.2);
+      window.__timelines["title-card"] = tl;
+    })();
+  </script>
+</template>
+</body>
+</html>
