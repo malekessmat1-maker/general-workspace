@@ -110,13 +110,57 @@
       .e-pt { position: absolute; left: 0; right: 0; top: 0; height: 63px; line-height: 63px; text-align: center; color: #f1ebe0; white-space: nowrap; }
       #e-pt1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 26px; }
       #e-pt2 { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 22px; opacity: 0; color: #ff8a5c; }
+      /* v3: bigger, clearer ability tiles */
+      .card { top: 820px; width: 620px; height: 84px; gap: 20px; padding-left: 20px; border-left-width: 3px; background: linear-gradient(90deg, rgba(8,8,10,0.86), rgba(8,8,10,0.2)); }
+      .card .ic, .card .ic svg { width: 40px; height: 40px; }
+      .card .k { font-size: 13px; } .card .n { font-size: 34px; margin-top: 6px; }
+      #city-wrap { position: absolute; inset: 0; overflow: hidden; }
+      #brace-shadow { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 360px 300px at 560px 900px, rgba(0,0,0,0.55), rgba(0,0,0,0) 70%), radial-gradient(ellipse 360px 300px at 1360px 900px, rgba(0,0,0,0.55), rgba(0,0,0,0) 70%); }
+      /* phone notification */
+      #toast { position: absolute; left: 640px; top: 120px; width: 640px; height: 112px; border-radius: 26px; background: rgba(30,30,34,0.86); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; gap: 18px; padding: 0 24px; opacity: 0; box-shadow: 0 18px 50px rgba(0,0,0,0.55); }
+      #t-ic { display: block; flex: none; width: 54px; height: 54px; border-radius: 14px; background: #1e8a3c; color: #fff; font: 700 30px/54px "Inter", sans-serif; text-align: center; font-style: normal; }
+      #t-tx { flex: 1; color: #f2f2f4; font-family: "Inter", sans-serif; }
+      #t-hd { display: flex; justify-content: space-between; font-size: 20px; } #t-hd b { font-weight: 700; } #t-hd span { color: rgba(242,242,244,0.55); font-size: 17px; }
+      #t-bd { margin-top: 6px; font-size: 25px; font-weight: 500; }
+      /* the twist: ERA's editor */
+      #twist { z-index: 7; background: #0b0b0d; }
+      #tw-ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 385.5px; background: #0b0b0d; color: #ece6da; font-family: "Inter", sans-serif; }
+      #tw-top { position: absolute; left: 0; right: 0; top: 0; height: 60px; border-bottom: 1px solid rgba(236,230,218,0.08); display: flex; align-items: center; padding: 0 32px; gap: 40px; font-size: 15px; color: rgba(236,230,218,0.7); }
+      .tw-logo { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 28px; color: #f1ebe0; letter-spacing: -0.03em; }
+      .tw-logo sup { font-family: "JetBrains Mono", monospace; font-size: 12px; color: #ff6a2a; margin-left: 2px; }
+      .tw-st { margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 13px; letter-spacing: 0.1em; } .tw-st i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; margin-right: 10px; }
+      #tw-left { position: absolute; left: 32px; top: 84px; width: 360px; } #tw-right { position: absolute; left: 1528px; top: 84px; width: 360px; }
+      .tw-lbl { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.3em; color: rgba(236,230,218,0.5); }
+      #tw-prompt { margin-top: 14px; padding: 18px 20px; border: 1px solid rgba(255,106,42,0.55); border-radius: 12px; background: rgba(255,106,42,0.06); font-family: "Bricolage Grotesque", sans-serif; font-weight: 500; font-size: 24px; line-height: 1.32; color: #f6efe4; }
+      #tw-status { margin-top: 16px; font-family: "JetBrains Mono", monospace; font-size: 14px; line-height: 1.5; color: #3ddc84; opacity: 0; }
+      .tw-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; } .tw-chips span { padding: 8px 12px; border: 1px solid rgba(236,230,218,0.18); border-radius: 999px; font-size: 14px; color: rgba(236,230,218,0.8); }
+      .tw-stat { margin-top: 18px; font-size: 18px; color: rgba(236,230,218,0.7); } .tw-stat b { font-family: "Bricolage Grotesque", sans-serif; font-size: 36px; color: #f1ebe0; margin-right: 10px; }
+      #tw-prev { position: absolute; left: 424px; top: 84px; width: 1072px; height: 603px; background: #000; overflow: hidden; outline: 1px solid rgba(236,230,218,0.12); }
+      #tw-freeze { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #tw-rew { position: absolute; z-index: 7; left: 424px; top: 84px; width: 1072px; height: 603px; object-fit: cover; }
+      #tw-trans { position: absolute; left: 424px; top: 700px; width: 1072px; display: flex; justify-content: space-between; font-family: "JetBrains Mono", monospace; font-size: 16px; color: rgba(236,230,218,0.75); }
+      #tw-tl { position: absolute; left: 32px; top: 748px; width: 1856px; height: 300px; border-top: 1px solid rgba(236,230,218,0.08); }
+      #tw-ruler { position: absolute; left: 64px; right: 0; top: 8px; height: 22px; background: repeating-linear-gradient(90deg, rgba(236,230,218,0.35) 0 1px, transparent 1px 89.6px); }
+      .tw-row { position: absolute; left: 0; right: 0; height: 74px; } #tw-v2 { top: 40px; height: 40px; } #tw-v1 { top: 88px; } #tw-a1 { top: 172px; }
+      .tw-tk { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-family: "JetBrains Mono", monospace; font-size: 13px; color: rgba(236,230,218,0.5); }
+      #tw-thumbs { position: absolute; left: 64px; right: 0; top: 0; bottom: 0; display: flex; gap: 2px; } #tw-thumbs img { flex: 1; min-width: 0; height: 74px; object-fit: cover; border-radius: 3px; }
+      #tw-wave { position: absolute; left: 64px; top: 4px; width: 1792px; height: 66px; opacity: 0.9; }
+      .tw-tag { box-sizing: border-box; position: absolute; top: 6px; height: 28px; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 28px; padding: 0 10px; color: #12110f; white-space: nowrap; overflow: hidden; }
+      #tw-ph { position: absolute; top: 0; bottom: 30px; left: 1856px; width: 2px; background: #ff6a2a; box-shadow: 0 0 12px rgba(255,106,42,0.8); } #tw-ph i { position: absolute; left: -7px; top: 0; width: 16px; height: 12px; background: #ff6a2a; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+      /* the line */
+      #tw-type { z-index: 7; background: #000; }
+      #ty1, #ty2, #ty3 { position: absolute; left: 0; right: 0; text-align: center; color: #f1ebe0; }
+      #ty1 { top: 330px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 92px; letter-spacing: -0.02em; } #ty1 span { display: inline-block; opacity: 0; }
+      #ty2 { top: 470px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 128px; line-height: 1.15; letter-spacing: -0.03em; opacity: 0; } #ty2 > span { display: inline-block; vertical-align: top; line-height: 1.15; }
+      #ty-era { position: relative; display: inline-block; vertical-align: top; line-height: 1.15; color: #ff6a2a; overflow: hidden; } #ty-sweep { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,240,220,0.75), transparent); transform: skewX(-18deg); }
+      #ty3 span { display: inline-block; opacity: 0; } #ty3 .ty3o { color: #ff6a2a; } #ty3 { top: 690px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 54px; letter-spacing: 0.01em; color: rgba(241,235,224,0.92); opacity: 0; }
       /* film grain over everything (seek-driven offset) */
       #grain { z-index: 8; left: -64px; top: -64px; width: 2048px; height: 1208px; opacity: 0.075; mix-blend-mode: overlay;
         background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
     </style>
   </head>
   <body>
-    <!-- ERA AI — "LEVEL ONE" v2. Real world = graded Mixkit stock + composited screen UI (film/real.js). Inside the screen = Three.js (film/main.js, letterboxed 2.39:1).
+    <!-- ERA AI — "LEVEL ONE" v3 (24 fps, 76.45 s; adds desk stakes, an awe beat, and the ERA-editor twist). v2 notes: Real world = graded Mixkit stock + composited screen UI (film/real.js). Inside the screen = Three.js (film/main.js, letterboxed 2.39:1).
          HUD / tiles / end card = GSAP below. Cuts = STORYBOARD.md (v2 section). -->
     <svg width="0" height="0" style="position:absolute">
       <filter id="bulge" x="0" y="0" width="1920" height="1080" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
@@ -126,47 +170,51 @@
         <feDisplacementMap id="bulge-disp" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </svg>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="62" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="76.45" data-fps="24" data-width="1920" data-height="1080">
       <div id="real" class="layer">
-        <video id="r1" class="plate clip" data-start="1.0" data-duration="2.0" data-track-index="10" src="assets/stock/r1-typing.mp4" muted playsinline></video>
-        <video id="r3" class="plate clip" data-start="5.0" data-duration="1.0" data-track-index="10" src="assets/stock/r3-mug.mp4" muted playsinline></video>
-        <video id="r4" class="plate clip" data-start="6.0" data-duration="0.6" data-track-index="10" data-media-start="0.3" src="assets/stock/r4-mouse.mp4" muted playsinline></video>
+        <video id="r1" class="plate clip" data-start="1.0" data-duration="2.2" data-track-index="10" src="assets/stock3/r1-typing.mp4" muted playsinline></video>
+        <video id="r3" class="plate clip" data-start="5.6" data-duration="1.0" data-track-index="10" src="assets/stock3/r3-mug.mp4" muted playsinline></video>
+        <video id="r5" class="plate clip" data-start="6.6" data-duration="2.2" data-track-index="10" data-media-start="0.1" src="assets/stock3/r5-phone.mp4" muted playsinline></video>
+        <video id="r4" class="plate clip" data-start="10.4" data-duration="0.6" data-track-index="10" data-media-start="0.3" src="assets/stock3/r4-mouse.mp4" muted playsinline></video>
         <div id="mon-rig">
           <canvas id="ui-nle" width="1280" height="720"></canvas>
           <div id="ui-era">
-            <video id="v-era" class="clip" data-start="52.6" data-duration="1.05" data-track-index="11" data-media-start="1.2" src="assets/stock/era-f03.mp4" muted playsinline></video>
+            <video id="v-era" class="clip" data-start="59.0" data-duration="1.05" data-track-index="11" data-media-start="1.2" src="assets/stock/era-f03.mp4" muted playsinline></video>
             <div id="era-bar"><i id="era-fill"></i></div><div id="era-cap">coffee_launch_FINAL.mp4 · exported by era</div>
           </div>
-          <video id="monA" class="plate clip" data-start="3.0" data-duration="2.0" data-track-index="12" src="assets/stock/monA.webm" muted playsinline></video>
-          <video id="monB" class="plate clip" data-start="6.6" data-duration="3.2" data-track-index="12" src="assets/stock/monB.webm" muted playsinline></video>
-          <video id="monC" class="plate clip" data-start="52.6" data-duration="1.05" data-track-index="12" src="assets/stock/monC.webm" muted playsinline></video>
-          <video id="monD" class="plate clip" data-start="59.0" data-duration="2.85" data-track-index="12" src="assets/stock/monD.webm" muted playsinline></video>
+          <video id="monA" class="plate clip" data-start="3.2" data-duration="2.4" data-track-index="12" src="assets/stock3/monA.webm" muted playsinline></video>
+          <video id="monE" class="plate clip" data-start="8.8" data-duration="1.6" data-track-index="12" src="assets/stock3/monE.webm" muted playsinline></video>
+          <video id="monB" class="plate clip" data-start="11.0" data-duration="3.2" data-track-index="12" src="assets/stock3/monB.webm" muted playsinline></video>
+          <video id="monC" class="plate clip" data-start="59.0" data-duration="1.05" data-track-index="12" src="assets/stock3/monC.webm" muted playsinline></video>
+          <video id="monD" class="plate clip" data-start="74.2" data-duration="2.25" data-track-index="12" src="assets/stock3/monD.webm" muted playsinline></video>
           <canvas id="ui-note" width="300" height="300"></canvas>
         </div>
-        <div id="r6-wrap"><video id="r6" class="plate clip" data-start="9.62" data-duration="0.53" data-track-index="13" src="assets/stock/r6-pixels.mp4" muted playsinline></video></div>
-        <div id="r7-wrap"><video id="r7" class="plate clip" data-start="50.85" data-duration="0.2" data-track-index="13" data-media-start="0.7" src="assets/stock/r7-pixels-rev.mp4" muted playsinline></video></div>
-        <video id="r8" class="plate clip" data-start="51.05" data-duration="1.55" data-track-index="10" src="assets/stock/r8-hand.mp4" muted playsinline></video>
-        <video id="r10" class="plate clip" data-start="53.65" data-duration="0.75" data-track-index="10" src="assets/stock/r10-bin.mp4" muted playsinline></video>
-        <video id="r11" class="plate clip" data-start="54.4" data-duration="0.6" data-track-index="10" src="assets/stock/r11-steam.mp4" muted playsinline></video>
+        <div id="r6-wrap"><video id="r6" class="plate clip" data-start="14.02" data-duration="0.53" data-track-index="13" src="assets/stock3/r6-pixels.mp4" muted playsinline></video></div>
+        <div id="r7-wrap"><video id="r7" class="plate clip" data-start="57.25" data-duration="0.2" data-track-index="13" data-media-start="0.7" src="assets/stock3/r7-pixels-rev.mp4" muted playsinline></video></div>
+        <video id="r8" class="plate clip" data-start="57.45" data-duration="1.55" data-track-index="10" src="assets/stock3/r8-hand-glow.mp4" muted playsinline></video>
+        <video id="r10" class="plate clip" data-start="60.05" data-duration="0.75" data-track-index="10" src="assets/stock3/r10-bin.mp4" muted playsinline></video>
+        <video id="r11" class="plate clip" data-start="60.8" data-duration="0.6" data-track-index="10" src="assets/stock3/r11-steam.mp4" muted playsinline></video>
+        <div id="city-wrap"><video id="r12" class="plate clip" data-start="61.4" data-duration="1.1" data-track-index="10" src="assets/stock3/r12-city.mp4" muted playsinline></video></div>
+        <div id="brace-shadow"></div>
         <canvas id="fx-real" width="1920" height="1080"></canvas>
       </div>
 
       <div id="stage" class="layer clip" data-start="0" data-duration="62" data-track-index="0"><canvas id="gl" width="1920" height="1080"></canvas></div>
 
       <!-- desk HUD (real world) -->
-      <div id="dh" class="layer hud clip" data-start="1" data-duration="8.6" data-track-index="1">
+      <div id="dh" class="layer hud clip" data-start="1" data-duration="12.9" data-track-index="1">
         <div id="dh-st"><span class="t-lbl">STAMINA</span><span class="line"><i id="dh-st-fill"></i></span></div>
         <div id="dh-clock">02:47<small>AM</small></div>
         <div id="dh-quest"><b>QUEST</b>Finish the edit — due 09:00</div>
       </div>
-      <div id="dh2" class="layer hud clip" data-start="51.2" data-duration="3.8" data-track-index="1">
+      <div id="dh2" class="layer hud clip" data-start="57.6" data-duration="3.8" data-track-index="1">
         <div id="dh2-st"><span class="t-lbl">STAMINA</span><span class="line"><i id="dh2-fill" style="width:100%;background:#ece6da"></i></span></div>
         <div id="dh2-clock">03:01<small class="t-lbl" style="margin-left:6px">AM</small></div>
         <div id="dh2-quest"><b>QUEST</b>Finish the edit — <span style="color:#ff9466">complete</span></div>
       </div>
 
       <!-- world HUD (in the 2.39:1 bars) -->
-      <div id="wh" class="layer hud clip" data-start="15" data-duration="34.8" data-track-index="2">
+      <div id="wh" class="layer hud clip" data-start="21.9" data-duration="34.4" data-track-index="2">
         <div id="wh-tl"><b>ERA</b> // LEVEL 1 — THE EDIT</div>
         <div id="wh-render">RENDER<span id="wh-rpct">0%</span><span class="line"><i id="wh-rfill"></i></span></div>
         <div id="wh-obj"><b>OBJECTIVE</b><span id="wh-box"><i id="wh-tick">✓</i></span><span>Turn raw footage into a finished video.</span></div>
@@ -176,7 +224,7 @@
       </div>
 
       <!-- ability tiles -->
-      <div id="cards" class="layer hud clip" data-start="20" data-duration="21.2" data-track-index="3">
+      <div id="cards" class="layer hud clip" data-start="26.4" data-duration="21.2" data-track-index="3">
         <div class="card" id="c1"><i class="ic"><svg viewBox="0 0 30 30"><path d="M5 9h20M5 15h13M5 21h9" stroke="#ff7a45" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">Prompt → Full Motion</span></span></div>
         <div class="card" id="c2"><i class="ic"><svg viewBox="0 0 30 30"><rect x="4" y="7" width="9" height="7" rx="1" stroke="#ff7a45" stroke-width="1.6" fill="none"/><rect x="16" y="7" width="10" height="7" rx="1" stroke="#ff7a45" stroke-width="1.6" fill="none"/><rect x="4" y="17" width="22" height="6" rx="1" stroke="#ff7a45" stroke-width="1.6" fill="none"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">AI Director</span></span></div>
         <div class="card" id="c3"><i class="ic"><svg viewBox="0 0 30 30"><rect x="3" y="7" width="24" height="16" rx="2" stroke="#ff7a45" stroke-width="1.6" fill="none"/><path d="M8 18h6M16 18h6" stroke="#ff7a45" stroke-width="1.6" stroke-linecap="round"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">Captions — 13 templates</span></span></div>
@@ -185,98 +233,148 @@
         <div class="card" id="c6"><i class="ic"><svg viewBox="0 0 30 30"><rect x="3" y="10" width="13" height="8" stroke="#ff7a45" stroke-width="1.6" fill="none"/><rect x="19" y="5" width="7" height="12" stroke="#ff7a45" stroke-width="1.6" fill="none"/><rect x="10" y="20" width="7" height="7" stroke="#ff7a45" stroke-width="1.6" fill="none"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">16:9 · 9:16 · 1:1</span></span></div>
         <div class="card" id="c7"><i class="ic"><svg viewBox="0 0 30 30"><path d="M4 6h22v14H14l-6 5v-5H4z" stroke="#ff7a45" stroke-width="1.6" stroke-linejoin="round" fill="none"/></svg></i><span class="tx"><span class="k">ABILITY UNLOCKED</span><span class="n">Change anything. Just ask.</span></span></div>
       </div>
-      <div id="wheelL" class="layer hud clip" data-start="27.4" data-duration="1.6" data-track-index="4">
+      <div id="wheelL" class="layer hud clip" data-start="33.8" data-duration="1.6" data-track-index="4">
         <div id="wheel"><div id="wheel-ring"></div><div id="wheel-in"></div><div id="wheel-sel"></div>
           <div class="wl" style="left:150px;top:30px">BOLD POP</div><div class="wl" style="left:256px;top:112px">NEON</div><div class="wl" style="left:218px;top:236px">EDITORIAL</div><div class="wl" style="left:82px;top:236px">HIGHLIGHT</div><div class="wl" style="left:44px;top:112px">MONO</div>
           <div id="wheel-c">CAPTIONS</div><div id="wheel-pick">Highlight</div></div>
       </div>
-      <div id="bossL" class="layer hud clip" data-start="45.7" data-duration="1.9" data-track-index="5">
+      <div id="bossL" class="layer hud clip" data-start="52.1" data-duration="1.9" data-track-index="5">
         <div id="qc"><span class="t-lbl">LEVEL 1</span><h2>Quest complete</h2>
           <div class="qrow" id="q1"><span>Time</span><b>6 hours → 6 minutes</b></div>
           <div class="qrow" id="q2"><span>Keyframes set by hand</span><b>0</b></div>
           <div class="qrow" id="q3"><span>Rank</span><b id="rank"><b>S</b></b></div></div>
       </div>
-      <div id="sayL" class="layer hud clip" data-start="16" data-duration="33.2" data-track-index="6">
+      <div id="sayL" class="layer hud clip" data-start="22.4" data-duration="33.2" data-track-index="6">
         <div class="say" id="s1"><span>Long night?</span></div>
         <div class="say" id="s2"><span>Tell me what you want.</span></div>
         <div class="say" id="s3" style="top:300px;font-size:40px"><span>Done.</span></div>
         <div class="say" id="s4" style="top:330px"><span>Your idea in.</span></div>
         <div class="say serif" id="s5" style="top:405px"><span>A finished video out.</span></div>
       </div>
-      <div id="end" class="layer clip" data-start="55" data-duration="4" data-track-index="7">
+      <!-- the client's message (desk stakes) -->
+      <div id="toastL" class="layer hud clip" data-start="6.6" data-duration="2.3" data-track-index="5">
+        <div id="toast"><i id="t-ic">M</i><div id="t-tx"><div id="t-hd"><b>Dana · Client</b><span>now</span></div><div id="t-bd">where's the edit?? need it by 9am</div></div></div>
+      </div>
+      <!-- THE TWIST: the whole film was a clip on ERA's own timeline -->
+      <div id="twist" class="layer clip" data-start="62.5" data-duration="5.05" data-track-index="8">
+        <div id="tw-ui">
+          <div id="tw-top"><span class="tw-logo">era<sup>AI</sup></span><span class="tw-proj">level-one · launch film</span><span class="tw-st"><i></i>Rendered · 1080p · 24 fps</span></div>
+          <div id="tw-left"><div class="tw-lbl">PROMPT</div>
+            <div id="tw-prompt">Make a launch film: an editor gets pulled into his screen. First person. Make it thrilling.</div>
+            <div id="tw-status">✓ Edited by ERA · 62s · 214 cuts · 0 keyframes by hand</div>
+            <div class="tw-lbl" style="margin-top:34px">STYLE</div>
+            <div class="tw-chips"><span>Look · Cinematic</span><span>Captions · Highlight</span><span>Brand · Ember</span><span>Format · 16:9</span></div></div>
+          <div id="tw-prev"><img id="tw-freeze" src="assets/twist/freeze.jpg" alt="" /></div>
+          <div id="tw-trans"><span id="tw-tc">00:01:02:12</span><span class="tw-ctl">◀◀ &nbsp; ❚❚ &nbsp; ▶▶</span></div>
+          <div id="tw-right"><div class="tw-lbl">EDIT</div><div class="tw-stat"><b>214</b> cuts</div><div class="tw-stat"><b>16</b> looks</div><div class="tw-stat"><b>13</b> caption styles</div><div class="tw-stat"><b>0</b> keyframes by hand</div></div>
+          <div id="tw-tl">
+            <div id="tw-ruler"></div>
+            <div class="tw-row" id="tw-v2"><span class="tw-tk">V2</span><span class="tw-tag" style="left:64px;width:438px;background:#8f8a80">Desk · the stakes</span><span class="tw-tag" style="left:523px;width:172px;background:#6f86a6">Where am I?</span><span class="tw-tag" style="left:701px;width:850px;background:#ff6a2a">Abilities 1–7</span><span class="tw-tag" style="left:1558px;width:142px;background:#c9a35a">Boss · render bar</span><span class="tw-tag" style="left:1705px;width:147px;background:#8f8a80">Return</span></div>
+            <div class="tw-row" id="tw-v1"><span class="tw-tk">V1</span><div id="tw-thumbs"><img src="assets/twist/th0.jpg" alt=""/><img src="assets/twist/th1.jpg" alt=""/><img src="assets/twist/th2.jpg" alt=""/><img src="assets/twist/th3.jpg" alt=""/><img src="assets/twist/th4.jpg" alt=""/><img src="assets/twist/th5.jpg" alt=""/><img src="assets/twist/th6.jpg" alt=""/><img src="assets/twist/th7.jpg" alt=""/><img src="assets/twist/th8.jpg" alt=""/><img src="assets/twist/th9.jpg" alt=""/></div></div>
+            <div class="tw-row" id="tw-a1"><span class="tw-tk">A1</span><img id="tw-wave" src="assets/twist/wave.png" alt=""/></div>
+            <div id="tw-ph"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <video id="tw-rew" class="clip" data-start="66.0" data-duration="1.45" data-track-index="14" src="assets/twist/rewind.mp4" muted playsinline></video>
+      <div id="tw-type" class="layer clip" data-start="67.45" data-duration="3.15" data-track-index="8">
+        <div id="ty1"><span>Everything</span> <span>you</span> <span>just</span> <span>watched…</span></div>
+        <div id="ty2"><span>…was edited by</span> <b id="ty-era">ERA.<i id="ty-sweep"></i></b></div>
+        <div id="ty3"><span>Every cut.</span> <span>Every frame.</span> <span class="ty3o">One prompt.</span></div>
+      </div>
+      <div id="end" class="layer clip" data-start="70.6" data-duration="3.6" data-track-index="7">
         <div id="e-logo"><span id="e-word">era</span><span id="e-ai">AI</span></div>
         <div id="e-tag">Your idea in. <i>A finished video out.</i></div>
         <div id="e-pill"><div class="e-pt" id="e-pt1">Start creating →</div><div class="e-pt" id="e-pt2">eraaistudio.vercel.app</div></div>
         <div id="e-spark"></div>
       </div>
       <div id="grain" class="layer"></div>
-      <audio id="score" data-start="0" data-duration="62" data-track-index="9" src="assets/audio/era-level-one-v2.wav"></audio>
+      <audio id="score" data-start="0" data-duration="76.45" data-track-index="9" src="assets/audio/era-level-one-v3.wav"></audio>
     </div>
 
     <script>
       const tl = gsap.timeline({ paused: true });
       const E = "power2.out";
+      const M = (x) => (x < 15.75 ? x + 4.4 : x + 6.4); // v2 world times -> v3
+      const N = (x) => x + 15.6; // v2 end card -> v3
       // desk HUD (real)
       tl.fromTo("#dh", { opacity: 0 }, { opacity: 0.9, duration: 0.8, ease: "power1.out" }, 1.5);
-      tl.fromTo("#dh-st-fill", { opacity: 1 }, { opacity: 0.3, duration: 0.5, yoyo: true, repeat: 13, ease: "sine.inOut" }, 1.6);
-      tl.to("#dh", { opacity: 0, duration: 0.5 }, 8.4);
-      tl.fromTo("#dh2", { opacity: 0 }, { opacity: 0.9, duration: 0.6 }, 51.4);
-      tl.fromTo("#dh2-fill", { width: "7%" }, { width: "100%", duration: 1.0, ease: E }, 51.5);
-      tl.to("#dh2", { opacity: 0, duration: 0.3 }, 54.7);
+      tl.fromTo("#dh-st-fill", { opacity: 1 }, { opacity: 0.3, duration: 0.5, yoyo: true, repeat: 21, ease: "sine.inOut" }, 1.6);
+      tl.to("#dh", { opacity: 0, duration: 0.5 }, 12.8);
+      tl.fromTo("#dh2", { opacity: 0 }, { opacity: 0.9, duration: 0.6 }, 57.8);
+      tl.fromTo("#dh2-fill", { width: "7%" }, { width: "100%", duration: 1.0, ease: E }, 57.9);
+      tl.to("#dh2", { opacity: 0, duration: 0.3 }, 61.0);
       // world HUD (boots at 15.0)
-      tl.fromTo("#wh-tl", { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, 15.05);
-      tl.fromTo("#wh-render", { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, 15.2);
-      tl.fromTo("#wh-obj", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, 15.35);
-      tl.fromTo("#wh-xp", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 15.5);
-      const xp = { v: 0 }; tl.to(xp, { v: 1000, duration: 0.9, ease: "power2.out", onUpdate: () => { document.getElementById("wh-xpv").textContent = Math.round(xp.v).toLocaleString("en-US"); } }, 24.6);
-      const rp = { v: 0 }; tl.to(rp, { v: 100, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("wh-rfill").style.width = rp.v + "%"; document.getElementById("wh-rpct").textContent = Math.round(rp.v) + "%"; } }, 44.05);
-      tl.fromTo("#wh-tick", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 45.75);
-      tl.to("#wh", { opacity: 0, duration: 0.4 }, 49.2);
+      tl.fromTo("#wh-tl", { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, 22.2);
+      tl.fromTo("#wh-render", { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.5, ease: E }, 22.35);
+      tl.fromTo("#wh-obj", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: E }, 22.5);
+      tl.fromTo("#wh-xp", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 22.65);
+      const xp = { v: 0 }; tl.to(xp, { v: 1000, duration: 0.9, ease: "power2.out", onUpdate: () => { document.getElementById("wh-xpv").textContent = Math.round(xp.v).toLocaleString("en-US"); } }, M(24.6));
+      const rp = { v: 0 }; tl.to(rp, { v: 100, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("wh-rfill").style.width = rp.v + "%"; document.getElementById("wh-rpct").textContent = Math.round(rp.v) + "%"; } }, M(44.05));
+      tl.fromTo("#wh-tick", { opacity: 0 }, { opacity: 1, duration: 0.2 }, M(45.75));
+      tl.to("#wh", { opacity: 0, duration: 0.4 }, M(49.2));
       // tiles: in 0.25 s, hold ~1.3 s, out
-      const CARD = [["#c1", 20.45, 21.95], ["#c2", 22.4, 23.9], ["#c3", 26.4, 27.4], ["#c4", 29.25, 30.4], ["#c5", 34.1, 35.2], ["#c6", 35.95, 37.3], ["#c7", 39.8, 41.0]];
+      const CARD = [["#c1", 20.45, 22.2], ["#c2", 22.4, 24.3], ["#c3", 26.4, 27.6], ["#c4", 29.25, 30.6], ["#c5", 34.1, 35.3], ["#c6", 35.95, 37.6], ["#c7", 39.8, 41.1]].map(([i, a, b]) => [i, M(a), M(b)]);
       for (const [id, a, b] of CARD) {
         tl.fromTo(id, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, a);
         tl.to(id, { opacity: 0, y: -6, duration: 0.3, ease: "power2.in" }, b - 0.3);
       }
       // wheel
-      tl.fromTo("#wheel", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.22, ease: E }, 27.45);
-      tl.fromTo("#wheel-sel", { rotation: 0 }, { rotation: 72, duration: 0.18, ease: "power3.out" }, 27.75);
-      tl.to("#wheel-sel", { rotation: 144, duration: 0.11, ease: "power3.out" }, 28.0);
-      tl.to("#wheel-sel", { rotation: 216, duration: 0.2, ease: "power3.out" }, 28.12);
-      tl.fromTo("#wheel-pick", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 28.35);
-      tl.to("#wheel", { opacity: 0, duration: 0.2 }, 28.75);
+      tl.fromTo("#wheel", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.22, ease: E }, M(27.45));
+      tl.fromTo("#wheel-sel", { rotation: 0 }, { rotation: 72, duration: 0.18, ease: "power3.out" }, M(27.75));
+      tl.to("#wheel-sel", { rotation: 144, duration: 0.11, ease: "power3.out" }, M(28.0));
+      tl.to("#wheel-sel", { rotation: 216, duration: 0.2, ease: "power3.out" }, M(28.12));
+      tl.fromTo("#wheel-pick", { opacity: 0 }, { opacity: 1, duration: 0.15 }, M(28.35));
+      tl.to("#wheel", { opacity: 0, duration: 0.2 }, M(28.75));
       // formats
-      tl.fromTo("#fm1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 35.85); tl.to("#fm1", { opacity: 0, duration: 0.15 }, 36.6);
-      tl.fromTo("#fm2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 37.05); tl.to("#fm2", { opacity: 0, duration: 0.15 }, 37.55);
-      tl.fromTo("#fm3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 37.95); tl.to("#fm3", { opacity: 0, duration: 0.2 }, 38.35);
+      tl.fromTo("#fm1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, M(35.85)); tl.to("#fm1", { opacity: 0, duration: 0.15 }, M(36.6));
+      tl.fromTo("#fm2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, M(37.05)); tl.to("#fm2", { opacity: 0, duration: 0.15 }, M(37.55));
+      tl.fromTo("#fm3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, M(37.95)); tl.to("#fm3", { opacity: 0, duration: 0.2 }, M(38.35));
       // boss plate + HP drain
-      tl.fromTo("#boss-plate", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: E }, 41.7);
-      const hp = { v: 100 }; tl.to(hp, { v: 0, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("boss-hpf").style.width = hp.v + "%"; } }, 44.05);
-      tl.to("#boss-plate", { opacity: 0, duration: 0.25 }, 45.45);
+      tl.fromTo("#boss-plate", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: E }, M(41.7));
+      const hp = { v: 100 }; tl.to(hp, { v: 0, duration: 1.35, ease: "power2.inOut", onUpdate: () => { document.getElementById("boss-hpf").style.width = hp.v + "%"; } }, M(44.05));
+      tl.to("#boss-plate", { opacity: 0, duration: 0.25 }, M(45.45));
       // quest complete
-      tl.fromTo("#qc", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: E }, 45.85);
-      ["#q1", "#q2", "#q3"].forEach((q, i) => tl.fromTo(q, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: E }, 46.15 + i * 0.18));
-      tl.to("#qc", { opacity: 0, duration: 0.3 }, 47.3);
+      tl.fromTo("#qc", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: E }, M(45.85));
+      ["#q1", "#q2", "#q3"].forEach((q, i) => tl.fromTo(q, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: E }, M(46.15) + i * 0.18));
+      tl.to("#qc", { opacity: 0, duration: 0.3 }, M(47.3));
       // light-written speech
-      const SAY = [["#s1", 16.75, 17.3], ["#s2", 17.45, 18.25], ["#s3", 40.0, 40.85], ["#s4", 47.2, 48.95], ["#s5", 47.95, 48.95]];
+      const SAY = [["#s1", 16.75, 17.35], ["#s2", 17.45, 18.3], ["#s3", 40.0, 40.95], ["#s4", 47.2, 48.95], ["#s5", 47.95, 48.95]].map(([i, a, b]) => [i, M(a), M(b)]);
       for (const [id, a, b] of SAY) {
         tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.05 }, a);
         tl.fromTo(id + " span", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: Math.min(0.6, (b - a) * 0.55), ease: "power1.inOut" }, a);
         tl.to(id, { opacity: 0, duration: 0.25 }, b);
       }
       // end card
-      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 55.0);
-      tl.fromTo("#e-spark", { x: -40, y: 560, scale: 0.6 }, { x: 790, y: 420, scale: 1, duration: 0.55, ease: "power2.out" }, 55.15);
-      tl.to("#e-spark", { x: 1150, y: 420, duration: 0.65, ease: "power1.inOut" }, 55.7);
-      tl.fromTo("#e-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.65, ease: "power1.inOut" }, 55.7);
-      tl.to("#e-spark", { x: 1190, y: 350, scale: 0.4, opacity: 0, duration: 0.25, ease: "power2.in" }, 56.35);
-      tl.fromTo("#e-ai", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: E }, 56.5);
-      tl.fromTo("#e-tag", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, 56.8);
-      tl.fromTo("#e-pill", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: E }, 57.25);
-      tl.to("#e-pill", { width: 420, x: -40, duration: 0.45, ease: "power3.inOut" }, 58.0);
-      tl.to("#e-pt1", { opacity: 0, y: -20, duration: 0.2 }, 58.0);
-      tl.fromTo("#e-pt2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: E }, 58.15);
-      tl.to("#end", { opacity: 0, duration: 0.35 }, 58.7);
+      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.05 }, N(55.0));
+      tl.fromTo("#e-spark", { x: -40, y: 560, scale: 0.6 }, { x: 790, y: 420, scale: 1, duration: 0.55, ease: "power2.out" }, N(55.15));
+      tl.to("#e-spark", { x: 1150, y: 420, duration: 0.65, ease: "power1.inOut" }, N(55.7));
+      tl.fromTo("#e-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.65, ease: "power1.inOut" }, N(55.7));
+      tl.to("#e-spark", { x: 1190, y: 350, scale: 0.4, opacity: 0, duration: 0.25, ease: "power2.in" }, N(56.35));
+      tl.fromTo("#e-ai", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: E }, N(56.5));
+      tl.fromTo("#e-tag", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: E }, N(56.8));
+      tl.fromTo("#e-pill", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: E }, N(57.25));
+      tl.to("#e-pill", { width: 420, x: -40, duration: 0.45, ease: "power3.inOut" }, N(58.0));
+      tl.to("#e-pt1", { opacity: 0, y: -20, duration: 0.2 }, N(58.0));
+      tl.fromTo("#e-pt2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: E }, N(58.15));
+      tl.to("#end", { opacity: 0, duration: 0.35 }, N(58.7));
+      // phone notification (desk stakes)
+      tl.fromTo("#toast", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 6.95);
+      tl.fromTo("#toast", { x: 0 }, { x: 6, duration: 0.04, yoyo: true, repeat: 5, ease: "none", immediateRender: false }, 7.05);
+      tl.fromTo("#toast", { x: 0 }, { x: 6, duration: 0.04, yoyo: true, repeat: 5, ease: "none", immediateRender: false }, 7.75);
+      tl.to("#toast", { opacity: 0, y: -20, duration: 0.3 }, 8.5);
+      // the twist: freeze -> pull back into ERA's editor -> rewind -> the line
+      tl.fromTo("#tw-ui", { x: 0, y: 154.5, scale: 1.791 }, { x: 0, y: 0, scale: 1.0, duration: 1.15, ease: "power3.inOut" }, 63.55);
+      tl.fromTo("#tw-freeze", { scale: 1.0 }, { scale: 1.012, duration: 3.4, ease: "none" }, 62.5);
+      tl.fromTo("#tw-status", { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35, ease: E }, 64.85);
+      tl.fromTo("#tw-ph", { x: 0 }, { x: -1792, duration: 1.4, ease: "power2.in" }, 66.0);
+      const tc = { v: 62.5 }; tl.fromTo(tc, { v: 62.5 }, { v: 0, duration: 1.4, ease: "power2.in", onUpdate: () => { const s = Math.max(0, tc.v); const f = Math.floor((s % 1) * 24); document.getElementById("tw-tc").textContent = `00:${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}:${String(f).padStart(2, "0")}`; } }, 66.0);
+      tl.fromTo("#tw-ui", { x: 0 }, { x: 8, duration: 0.04, yoyo: true, repeat: 3, ease: "none", immediateRender: false }, 67.38);
+      ["#ty1 span:nth-child(1)", "#ty1 span:nth-child(2)", "#ty1 span:nth-child(3)", "#ty1 span:nth-child(4)"].forEach((q, i) => tl.fromTo(q, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.22, ease: "power3.out" }, 67.62 + i * 0.2));
+      tl.fromTo("#ty2", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power4.out" }, 68.75);
+      tl.fromTo("#ty-sweep", { x: 0 }, { x: 700, duration: 0.7, ease: "power2.inOut" }, 68.85);
+      tl.set("#ty3", { opacity: 1 }, 69.3);
+      document.querySelectorAll("#ty3 span").forEach((el, i) => tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.18, ease: "power3.out" }, 69.35 + i * 0.25));
       window.__timelines["main"] = tl;
     </script>
     <script type="module">

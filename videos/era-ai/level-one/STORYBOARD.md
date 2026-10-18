@@ -87,3 +87,56 @@ note landing in the bin and the steaming mug with a satisfied exhale.
 - silence: 0–0.37 (room tone fade-in) · 11.0–11.6 (scripted silence).
 - `hyperframes check`: lint 0 errors (9 Studio-structure advisories); runtime/layout/contrast pass in every range (0–15 @3 samples; 15–20, 20–26, 26–33, 33–39, 39–47, 47–62 @1 sample — the full-film single run exceeds the CLI's fixed 120 s browser deadline on SwiftShader).
 - Sheets: `renders/v2-final/sheet-*.jpg` (overview + pull/real→CG, where-am-I, abilities 2 and 4, boss, exit/return, end).
+
+---
+
+# v3 — "more realistic, deep and clear" + the twist (`era-level-one-v3.mp4`, 76.45 s, 24 fps)
+
+Clock: v3 time. World shots reuse the v2 scene logic through `toV2(t)` in `film/main.js` (t−4.4 before 20.15; held 20.15–22.15 for the awe beat; t−6.4 after).
+
+| v3 time | Shot | Idea (sound off) | Sound |
+|---|---|---|---|
+| 0–1.0 | black → room | 2:47 AM | room tone |
+| 1.0–3.2 | POV typing, backlit keys (51609) | he's grinding | mech keys, CTRL+Z ×3 |
+| 3.2–5.6 | tracked monitor: NLE, "MEDIA OFFLINE", render 3 %, DUE 9AM!!! note | it's broken and late | clock ticks, error blip |
+| 5.6–6.6 | cold mug (818) | been here for hours | ceramic clink |
+| 6.6–8.8 | phone in hands (41638) + toast "Dana · Client — where's the edit?? need it by 9am", shakes 7.05/7.75 | the stakes | notification, buzz ×2 |
+| 8.8–10.4 | monitor: Render Sequence modal, "Estimated: 6 h 02 min", cursor hovers on Render | impossible | stare, exhale 9.15, mouse drift |
+| 10.4–11.0 | hand on mouse (43539) | click | click 10.68 |
+| 11.0–14.2 | monitor: the playhead escapes, the screen bulges, the game hands shoot up and brace (motion blur, screen-coloured rim/fill, contact shadow, shake) | pulled in | swell, whine, cloth 13.38, glitch 14.0 |
+| 14.02–15.4 | real pixels dive → tunnel | through the screen | boom + whoosh 14.45 |
+| 15.4–16.0 | black | — | silence |
+| 16.0–20.15 | timeline world arrival, 2.39:1 | where am I? | wind, pad |
+| 20.15–22.15 | **awe**: camera tilts up to the timecode moon and holds | quiet wonder | wind, low chord, far shimmer |
+| 22.15–52 | HUD boot, abilities 1–7 (bigger cards, one idea per shot) | what ERA does | v2 score from the drop |
+| 52–57.25 | render-bar boss → exit window | finish | boss, shatter, fanfare, reverse whoosh |
+| 57.25–59.0 | reversed pixels → real hand with the baked knuckle light wrap | back, changed | thud, keys, glow hum |
+| 59.0–60.05 | monitor: finished video "the hardest part" | it's done | soft sting |
+| 60.05–60.8 | the DUE note in the bin (39846) | deadline beaten | paper |
+| 60.8–61.4 | steaming mug (808) | relief | exhale |
+| 61.4–62.5 | night city through the window (40654) | leans back | warm chord |
+| **62.5** | **FREEZE** on that frame (micro-scale 1→1.012) | — | hard silence → heartbeat 62.8, 63.38 |
+| 63.55–64.7 | pull back: the frame was the preview of ERA's own editor (prompt, stats, V2 tags, V1 thumbnails, A1 waveform, playhead parked at the end) | it was a clip all along | braam, tension ticks |
+| 64.85 | status "✓ Edited by ERA · 62s · 214 cuts · 0 keyframes by hand" | ERA made it | ✓ ping |
+| 66.0–67.4 | playhead rips back to 00:00 with a reversed supercut of the film in the preview (glitch frames) | rewind | tape scrub of the film's own mix + glitch hits |
+| 67.4 | slam to black | — | slam |
+| 67.62–68.4 | "Everything you just watched…" (word by word) | — | 4 hits |
+| 68.75 | "…was edited by **ERA.**" (orange, light sweep) | — | big hit + braam + sting |
+| 69.6–70.2 | "Every cut. Every frame. One prompt." | — | 3 hits |
+| 70.6–74.2 | end card: era + AI, "Your idea in. *A finished video out.*", Start creating → eraaistudio.vercel.app | — | pad, shimmer |
+| 74.2–76.45 | stinger: "ready for level 2?" on the monitor, flicker, cut | — | ticks, buzz |
+
+Deviations from the spec: the "hands behind head" lean-back is shown as the steaming mug + the window view (no stock clip with a clean
+POV lean-back passed the licence/quality check); the client notification is a screen-space toast over the phone clip rather than
+composited onto the phone's own screen.
+
+## v3 verification log (final `era-level-one-v3.mp4` from `renders/master-v3.mp4`, `DUR=76.45 bash scripts/finalize.sh … 4300`)
+- `npx hyperframes lint`: 0 errors; 12 warnings, all `nested_structure_needs_subcomposition` (same as v1/v2; intentional single-file build).
+- `npx hyperframes check --samples 3 --timeout 60000` in ranges 0–15.5 / 15.5–40 / 40–62.5 / 62.5–70.6 / 70.6–76.45: all passed. One contrast warning (toast icon, 2.22:1) fixed afterwards by darkening its green (#34c759 → #1e8a3c). Info only: canvas at frame edge (intentional full-bleed WebGL), `#ty-sweep` outside its parent (intentional light sweep), SwiftShader ReadPixels console messages.
+- ffprobe: H.264 High, 1920×1080, 24 fps, yuv420p; AAC LC 48 kHz stereo; 76.458 s; 43,298,781 bytes (41.3 MiB).
+- Loudness: −14.1 LUFS integrated, true peak −1.4 dBTP.
+- Twist assets built from the v3 draft render (`renders/draft-v3.mp4`, deleted after use); freeze hand-off checked on the final file: 62.467 (city plate) and 62.633 (freeze.jpg) are visually identical.
+- Contact sheets of the final MP4: `renders/verify-v3/` (overview, desk 0.5–15.5 every 0.375 s, brace 12.8–14.6 every frame, awe, abilities, return 56.5–62.6 every 4 frames, twist 62.3–71 every 4 frames, end/stinger). Scan output: `renders/verify-v3.txt`.
+- Black (all intentional): 0–1.0 opening black; 15.42–16.08 the silent beat after the tunnel; 67.46–68.79 small white type on black (words make up under 2 % of pixels); 70.63–72.88 the end-card logo build on black (as in v2).
+- Freeze ≥ 0.8 s (all intentional, none over 1.71 s): 0–1.0 black; 62.5–63.42 THE FREEZE (0.92 s, 1→1.012 micro-scale is below the detector threshold); 64.67–66.0 the editor holding before the rewind (1.33 s; the timecode is static here); 68.92–70.63 the type hold (line 3 arrives inside it; small changes fall below the detector threshold); 70.63–71.54 logo build; 72.5–74.21 end-card hold (as in v2).
+- Silence: 0–0.44 head; 15.40–16.00 the designed silence; 62.50–62.80 the hard cut to silence before the heartbeat.

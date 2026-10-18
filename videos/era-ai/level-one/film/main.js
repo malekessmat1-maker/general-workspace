@@ -51,7 +51,7 @@ export async function boot(canvas) {
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         { vec2 ruv = vReflUv.xy / vReflUv.w; vec3 rc = vec3(0.0); float wsum = 0.0;
           for (int i = -2; i <= 2; i++) { float w = 1.0 - abs(float(i)) * 0.3; rc += texture2D(tRefl, ruv + vec2(0.0, float(i) * 0.0045)).rgb * w; wsum += w; }
-          rc /= wsum; float fres = 0.25 + 0.6 * pow(1.0 - clamp(abs(normalize(vViewPosition).z), 0.0, 1.0), 3.0);
+          rc /= wsum; float fres = 0.1 + 0.55 * pow(1.0 - clamp(abs(normalize(vViewPosition).z), 0.0, 1.0), 3.0);
           totalEmissiveRadiance += rc * fres * 0.36; }`);
   };
   // the Reflector mesh itself only renders the reflection texture; the visible floor is world.ground
@@ -63,10 +63,11 @@ export async function boot(canvas) {
   const braceScene = new THREE.Scene();
   braceScene.add(new THREE.HemisphereLight(0x405060, 0x080604, 0.25));
   const backL = new THREE.DirectionalLight(0xcfe8ff, 1.2); backL.position.set(0, 0.6, -2); braceScene.add(backL);
+  const screenFill = new THREE.PointLight(0x8fa0ff, 0.6, 3, 1.5); screenFill.position.set(0, 0.05, -0.75); braceScene.add(screenFill);
   const cam = new THREE.PerspectiveCamera(55, W / H, 0.02, 600);
   const rig = new THREE.Group();
   await bootReal();
-  R = { renderer, post, hands, tunnel, world, cam, rig, atl, braceScene, refl };
+  R = { renderer, post, hands, tunnel, world, cam, rig, atl, braceScene, refl, screenFill };
   for (const s of [tunnel.scene, world.scene, braceScene]) { s.add(rig); renderer.compile(s, cam); }
   drawMoon(world, "00:00:00:00");
   return R;
@@ -382,17 +383,27 @@ function sparkPos(t, cam) {
 // ---------------- post params per time ----------------
 function postFor(t) {
   return { time: t, grain: 0.0, vignette: 0.45, ca: 0.002, distort: 0.04, exposure: 1.0, fade: 0, flash: 0, lid: 0, tear: 0, vhs: 0, burn: 0, glitch: 0, bloom: 0.6, bloomThresh: 1.3,
-    sat: 0.92, tint: [1, 1, 1], maskOn: 0, maskX: 0.5, maskY: 0.5, aperture: 0, focus: 2, dofMax: 0.85, taps: 1, smearX: 0, smearY: 0, radial: 0, lift: 0, alpha: 0, bars: 0, halation: 0.12, split: 1 };
+    sat: 0.92, tint: [1, 1, 1], maskOn: 0, maskX: 0.5, maskY: 0.5, aperture: 0, focus: 2, dofMax: 0.85, taps: 1, smearX: 0, smearY: 0, radial: 0, lift: 0, alpha: 0, bars: 0, halation: 0.12, split: 1, clarity: 0, contrast: 0, black: 0 };
 }
 
 const grainEl = () => document.getElementById("grain");
 function clearTransparent() { const r = R.renderer; r.setRenderTarget(null); r.setClearColor(0x000000, 0); r.clear(); r.setClearColor(0x000000, 1); }
-export function renderAt(t) {
+// ---------------- v3 timeline (24 fps, 76.45 s) mapped onto the v2 scene logic ----------------
+// desk stakes added before the pull (+4.4 s); a 2 s beat of quiet awe after "where am I?" (+2.0 s); return ends 61.4; twist/end card are DOM.
+export const DUR3 = 76.45;
+const AWE0 = 20.15, AWE1 = 22.15;
+export function toV2(t) { if (t < AWE0) return t - 4.4; if (t < AWE1) return 15.75; return t - 6.4; }
+let tReal = 0;
+export function renderAt(t3) {
   if (!R) return;
-  t = Math.max(0, Math.min(C.DUR - 1e-4, t));
-  // film grain: deterministic per-frame offset
-  const fi = Math.floor(t * 30); const ge = grainEl(); if (ge) ge.style.transform = `translate(${((fi * 37) % 64) - 32}px, ${((fi * 91) % 64) - 32}px)`;
-  updateReal(t);
+  t3 = Math.max(0, Math.min(DUR3 - 1e-4, t3)); tReal = t3;
+  const fi = Math.floor(t3 * 24); const ge = grainEl(); if (ge) ge.style.transform = `translate(${((fi * 37) % 64) - 32}px, ${((fi * 91) % 64) - 32}px)`;
+  updateReal(t3);
+  const gl = R.renderer.domElement; const braceOn = t3 >= 13.38 && t3 < 14.35; gl.style.filter = braceOn ? "blur(0.7px) contrast(0.94)" : "none";
+  if (t3 < 11.0 || t3 >= 57.25) { clearTransparent(); return; }
+  renderV2(toV2(t3));
+}
+function renderV2(t) {
   const { renderer, post, cam, rig, world: Wd, tunnel: Tn } = R;
   const p = postFor(t);
   handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(1.6);
@@ -416,7 +427,13 @@ export function renderAt(t) {
     }
     handUniforms.uRim.value.setRGB(0.4, 0.55, 0.7).multiplyScalar(0.6 + 0.3 * smooth(9.3, 9.9, t));
     handUniforms.uKnuckle.value.copy(ORANGE).multiplyScalar(Math.min(handUniforms.uKnuckleMax.value, 1.6 + 1.6 * smooth(8.98, 9.12, t)));
-    p.alpha = 1; p.bloom = 0.25; p.bloomThresh = 2.0; p.vignette = 0; p.halation = 0; p.split = 0.6; p.exposure = 0.9; p.ca = 0.004 + 0.012 * smooth(9.3, 9.9, t);
+    p.alpha = 1; p.bloom = 0.25; p.bloomThresh = 2.0; p.vignette = 0; p.halation = 0; p.split = 0.6; p.exposure = 0.82; p.ca = 0.004 + 0.012 * smooth(9.3, 9.9, t);
+    p.lift = 0.012; // match the plate's lifted blacks
+    // motion blur on the shoot-up (the hands are the only thing in this alpha pass)
+    const vy = (easeOutBack(inv(9.0, 9.18, t + 1 / 48), 2.0) - easeOutBack(inv(9.0, 9.18, t - 1 / 48), 2.0)); p.smearY = -vy * 0.32; p.taps = Math.abs(vy) > 0.01 ? 11 : 1;
+    // light from the bulging screen: cool UI fill + orange heat building
+    R.screenFill.intensity = 0.6 + 1.4 * smooth(9.2, 9.9, t); R.screenFill.color.setRGB(0.55, 0.62, 1.0).lerp(new THREE.Color(1.0, 0.45, 0.2), smooth(9.3, 9.9, t));
+    cam.rotation.set(noise1(t * 23) * 0.006, noise1(t * 19 + 3) * 0.006, 0); cam.updateMatrixWorld(true);
     p.fade = 0;
   } else if ((t >= C.TUN && t < C.BLINK) || (t >= C.EXIT_TUN && t < C.REAL2)) {
     scene = Tn.scene;
@@ -429,7 +446,12 @@ export function renderAt(t) {
   } else if (t >= C.BLINK && t < C.WORLD) {
     renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); return;
   } else {
-    scene = Wd.scene; const o = camAt(t); applyCam(cam, o);
+    scene = Wd.scene; const o = camAt(t);
+    if (tReal >= AWE0 && tReal < AWE1) { // quiet awe: a slow, deliberate look up at the timecode moon and back
+      const a = inv(AWE0, AWE1, tReal); const b = Math.sin(a * Math.PI);
+      o.pitch = 0.02 + 0.3 * easeInOut(Math.min(1, a * 1.7)) * (1 - easeInOut(Math.max(0, (a - 0.62) / 0.38))); o.yaw = 0.06 * b; o.roll = -0.01 * b; o.pos.z -= 0.25 * a; o.fov = 60 - 4 * b;
+    }
+    applyCam(cam, o);
     rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); if (rig.parent !== scene) scene.add(rig);
     updateWorld(t, cam, rig);
     handsWorld(t, rig);
@@ -441,7 +463,8 @@ export function renderAt(t) {
     p.lid = t < 12.4 ? keys([[11.6, 1], [11.85, 0.15], [11.97, 0.5], [12.2, 0.0]], t) : 0;
     p.aperture = 0.55 * (1 - smooth(11.7, 12.6, t)) + 0.3; p.focus = keys([[11.6, 0.3], [12.6, 12], [13.0, 0.45], [13.95, 0.45], [14.1, 20], [16.6, 1.6], [18.6, 0.8], [20.6, 0.8], [20.9, 25]], t);
     if (t > 21 && t < 49) p.focus = keys([[21, 25], [22, 14], [26, 12], [29, 20], [33, 1.0], [35, 1.0], [35.5, 20], [38.2, 0.8], [39.8, 12], [41, 80], [43, 0.8], [43.8, 80], [47.0, 1.7]], t);
-    p.dofMax = 0.7;
+    p.dofMax = 0.7; p.clarity = 0.55; p.contrast = 0.32; p.black = 0.012; p.sat = 1.0; p.bloom = 0.5;
+    if (t > 21 && t < 49) p.aperture = 0.14; // only rack focus where it is motivated (eyes opening, hands, typing)
     p.lid = Math.max(p.lid, Math.sin(clamp(inv(22.0, 22.12, t)) * Math.PI) * (t < 22.12 ? 1 : 0));
     if (t > 30.48 && t < 31.04) { p.vhs = 0.7; p.tear = 0.1; p.sat = 0.75; p.tint = [1.03, 0.97, 1.06]; }
     if (t > 31.04 && t < 31.6) { p.burn = Math.sin(inv(31.04, 31.6, t) * Math.PI) * 0.55; p.tint = [1.05, 0.98, 0.9]; }

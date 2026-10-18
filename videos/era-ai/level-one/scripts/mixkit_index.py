@@ -9,8 +9,11 @@ for c in cats:
         url=f"https://mixkit.co/free-stock-video/{c}/" + (f"?page={pg}" if pg>1 else "")
         s=subprocess.run(["curl","-sS","-A",UA,url],capture_output=True,text=True).stdout
         n=0
-        for m in re.finditer(r'data-item-grid--video-player-item-id-value="(\d+)".*?overlay-video-title">\s*(.*?)\s*</span>.*?overlay-video-description">\s*(.*?)\s*</span>.*?href="(/free-stock-video/[^"]+)"',s,re.S):
-            i,t,d,p=m.groups(); n+=1
+        for chunk in s.split('data-item-grid--video-player-item-id-value="')[1:]:
+            i=chunk.split('"',1)[0]
+            mt=re.search(r'overlay-video-title">\s*(.*?)\s*</',chunk,re.S); md=re.search(r'overlay-video-description">\s*(.*?)\s*</',chunk,re.S); mp=re.search(r'href="(/free-stock-video/[^"]+-'+i+r'/)"',chunk)
+            if not (mt and mp): continue
+            t,d,p=mt.group(1),(md.group(1) if md else ''),mp.group(1); n+=1
             e=idx.setdefault(i,{"id":i,"title":html.unescape(t),"desc":html.unescape(d),"page":"https://mixkit.co"+p,"cats":[]})
             if c not in e["cats"]: e["cats"].append(c)
         if n==0: break

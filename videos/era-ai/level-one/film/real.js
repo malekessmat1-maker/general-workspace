@@ -7,18 +7,21 @@
 //  - on the return: a faint composited orange glow across the real knuckles.
 import { clamp, lerp, inv, smooth, easeInOut, easeIn, easeOut, keys, rng, noise1, FONT, roundRect } from "./core.js";
 
+// v3 (24 fps) cut points
 const MON = [
-  { id: "monA", start: 3.0, end: 5.0, mode: "nle" },
-  { id: "monB", start: 6.6, end: 9.8, mode: "nle" },
-  { id: "monC", start: 52.6, end: 53.65, mode: "era" },
-  { id: "monD", start: 59.0, end: 61.85, mode: "sting" },
+  { id: "monA", start: 3.2, end: 5.6, mode: "nle" },
+  { id: "monE", start: 8.8, end: 10.4, mode: "nle" },
+  { id: "monB", start: 11.0, end: 14.2, mode: "nle" },
+  { id: "monC", start: 59.0, end: 60.05, mode: "era" },
+  { id: "monD", start: 74.2, end: 76.45, mode: "sting" },
 ];
+const SD = "assets/stock3";
 const NW = 1280, NH = 720;
 let R = null;
 
 export async function bootReal() {
   const corners = {};
-  await Promise.all(MON.map(async (m) => { corners[m.id] = (await (await fetch(`assets/stock/${m.id}-corners.json`)).json()).corners; }));
+  await Promise.all(MON.map(async (m) => { corners[m.id] = (await (await fetch(`${SD}/${m.id}-corners.json`)).json()).corners; }));
   const el = (id) => document.getElementById(id);
   const nle = el("ui-nle"), note = el("ui-note"), fx = el("fx-real"), era = el("ui-era");
   nle.width = NW; nle.height = NH; note.width = 300; note.height = 300; fx.width = 1920; fx.height = 1080;
@@ -52,7 +55,7 @@ function cssMatrix(q, w, h) { // element of size w x h (origin 0 0) -> quad
   return `matrix3d(${a},${d},0,${g},${b},${e},0,${k},0,0,1,0,${c},${f},0,${l})`;
 }
 function quadAt(id, t, start) {
-  const C = R.corners[id]; const f = clamp(Math.floor((t - start) * 30 + 1e-4), 0, C.length - 1); return C[f];
+  const C = R.corners[id]; const f = clamp(Math.floor((t - start) * 24 + 1e-4), 0, C.length - 1); return C[f];
 }
 
 // ---------- drawing ----------
@@ -103,16 +106,27 @@ function drawNLE(t, st) {
     g.fillStyle = "#9a9aa2"; g.font = `500 15px ${FONT.sans}`; g.fillText("Time remaining: 6 hours", 420, 356); g.fillText("Frame 1,204 of 41,880", 420, 382);
     g.fillStyle = "#38383f"; roundRect(g, 770, 368, 90, 30, 5); g.fill(); g.fillStyle = "#ccc"; g.fillText("Cancel", 792, 389);
   }
+  if (st.renderModal) {
+    g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#202025"; roundRect(g, 360, 220, 560, 230, 10); g.fill(); g.strokeStyle = "#3a3a42"; g.lineWidth = 1; g.stroke();
+    g.fillStyle = "#ececef"; g.font = `600 22px ${FONT.sans}`; g.fillText("Render Sequence", 392, 264);
+    g.fillStyle = "#9a9aa2"; g.font = `500 16px ${FONT.sans}`; g.fillText("41,880 frames  ·  214 clips  ·  12 effects", 392, 296);
+    g.fillStyle = "#e5484d"; g.font = `600 30px ${FONT.mono}`; g.fillText("Estimated: 6 h 02 min", 392, 346);
+    const hov = st.renderHover || 0;
+    g.fillStyle = hov > 0.5 ? "#4a8cff" : "#3a6fd8"; roundRect(g, 760, 386, 130, 40, 6); g.fill();
+    g.fillStyle = "#fff"; g.font = `600 17px ${FONT.sans}`; g.fillText("Render", 795, 412);
+    g.fillStyle = "#34343b"; roundRect(g, 640, 386, 105, 40, 6); g.fill(); g.fillStyle = "#c8c8cc"; g.fillText("Cancel", 664, 412);
+  }
   if (st.cursor) { const [cx, cy] = st.cursor; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy + 22); g.lineTo(cx + 6, cy + 17); g.lineTo(cx + 11, cy + 27); g.lineTo(cx + 14, cy + 25); g.lineTo(cx + 9, cy + 16); g.lineTo(cx + 16, cy + 16); g.closePath(); g.fill(); g.stroke(); }
 }
 function drawSting(t) {
   const g = R.ng, w = NW, h = NH;
   g.fillStyle = "#07070a"; g.fillRect(0, 0, w, h);
-  const msg = "ready for level 2?"; const n = Math.floor(clamp((t - 59.45) / 1.35) * msg.length); const s = msg.slice(0, n);
+  const msg = "ready for level 2?"; const n = Math.floor(clamp((t - 74.45) / 1.15) * msg.length); const s = msg.slice(0, n);
   g.font = `500 64px ${FONT.mono}`; g.textAlign = "left"; const full = g.measureText(msg).width; const x0 = (w - full) / 2;
   g.fillStyle = "#e6e0d4"; g.fillText(s, x0, 384);
   const tw = g.measureText(s).width; if (Math.floor(t * 2.5) % 2 === 0) { g.fillStyle = "#ff5a1f"; g.fillRect(x0 + tw + 6, 332, 30, 64); }
-  const flick = t > 60.95 && t < 61.75 ? (Math.sin(t * 61) > 0.1 ? 1 : 0.15) : 0;
+  const flick = t > 75.7 && t < 76.3 ? (Math.sin(t * 61) > 0.1 ? 1 : 0.15) : 0;
   if (flick > 0) { g.shadowColor = "#ff5a1f"; g.shadowBlur = 22; g.fillStyle = `rgba(255,90,31,${flick})`; g.fillRect(200, 0, 4, h); g.shadowBlur = 0; }
 }
 
@@ -128,14 +142,18 @@ export function updateReal(t) {
     else {
       R.nle.style.transform = cssMatrix(q, NW, NH);
       if (active.mode === "nle") {
-        const st = { playhead: { x: 540, y: 0, color: "#ffffff", glow: 0 }, dialog: t > 3.05 && t < 4.95, cursor: [720, 300] };
-        if (t >= 6.6) {
-          const k = easeInOut(inv(6.62, 6.95, t)); st.cursor = [lerp(330, 760, k), lerp(150, 520, k)]; if (t < 6.98) st.drag = { x: st.cursor[0] - 30, y: st.cursor[1] - 10 };
-          st.shift = 0.045 * clamp(easeOut(inv(6.98, 7.15, t)) * 1.15);
-          const orange = smooth(7.25, 7.7, t), drift = easeIn(inv(7.8, 8.7, t));
+        const st = { playhead: { x: 540, y: 0, color: "#ffffff", glow: 0 }, dialog: active.id === "monA" && t > 3.25 && t < 5.55, cursor: [720, 300] };
+        if (active.id === "monE") { // he hovers over Render (6 hours)… and doesn't click
+          st.renderModal = true; const k = easeInOut(inv(8.9, 9.6, t)); st.cursor = [lerp(560, 818, k), lerp(560, 408, k)]; st.renderHover = t > 9.55 ? 1 : 0;
+          st.cursor[0] += Math.sin(t * 2.3) * 2 * smooth(9.6, 10.0, t);
+        }
+        if (active.id === "monB") {
+          const k = easeInOut(inv(11.02, 11.35, t)); st.cursor = [lerp(330, 760, k), lerp(150, 520, k)]; if (t < 11.38) st.drag = { x: st.cursor[0] - 30, y: st.cursor[1] - 10 };
+          st.shift = 0.045 * clamp(easeOut(inv(11.38, 11.55, t)) * 1.15);
+          const orange = smooth(11.65, 12.1, t), drift = easeIn(inv(12.2, 13.1, t));
           const c = [255, Math.round(255 - 165 * orange), Math.round(255 - 224 * orange)];
           st.playhead = { x: 540 + drift * 110, y: -drift * 340, rot: drift * 0.45, color: `rgb(${c})`, glow: orange, vis: drift < 0.98 };
-          if (t > 7.3) st.cursor = [760 + (t > 7.4 && t < 8.0 ? 0 : 0), 520];
+          if (t > 11.7) st.cursor = [760, 520];
         }
         drawNLE(t, st);
         // the note lives on the bezel, below-left of the screen's bottom-left corner
@@ -144,9 +162,15 @@ export function updateReal(t) {
       } else drawSting(t);
     }
   }
+  // brace integration: soft occlusion shadow behind the game hands + a little camera shake on the plate
+  const bk = t >= 13.38 && t < 14.35 ? clamp(inv(13.4, 13.58, t)) : 0;
+  if (!R.shadowEl) R.shadowEl = document.getElementById("brace-shadow");
+  R.shadowEl.style.opacity = (bk * (1 - smooth(14.15, 14.35, t))).toFixed(3);
+  const shk = t >= 12.3 && t < 14.6 ? smooth(12.3, 13.4, t) * 7 + 9 * Math.exp(-Math.max(0, t - 13.4) * 6) * (t > 13.4 ? 1 : 0) : 0;
+  document.getElementById("real").style.transform = shk > 0.05 ? `translate(${(noise1(t * 31) * shk).toFixed(2)}px, ${(noise1(t * 27 + 5) * shk).toFixed(2)}px)` : "none";
   // the pull: push-in + bulge on the real monitor rig
-  const push = t >= 6.6 && t < 10.2 ? keys([[8.3, 1], [9.2, 1.18], [9.75, 3.6]], t, easeIn) : 1;
-  const bul = t >= 7.9 && t < 10.2 ? keys([[7.9, 0], [8.8, 110], [9.4, 300], [9.75, 650]], t, easeIn) : 0;
+  const push = t >= 11.0 && t < 14.6 ? keys([[12.7, 1], [13.6, 1.18], [14.15, 3.6]], t, easeIn) : 1;
+  const bul = t >= 12.3 && t < 14.6 ? keys([[12.3, 0], [13.2, 110], [13.8, 300], [14.15, 650]], t, easeIn) : 0;
   R.disp.setAttribute("scale", bul.toFixed(1));
   R.rig.style.filter = bul > 0.5 ? "url(#bulge)" : "none";
   // aim the push at the screen centre
@@ -157,9 +181,9 @@ export function updateReal(t) {
   R.rig.style.transform = `scale(${push.toFixed(4)})`;
   // fx overlay: escaping playhead line toward the lens, knuckle glow on the return
   const g = R.fg; g.clearRect(0, 0, 1920, 1080);
-  if (t > 8.05 && t < 9.8 && active && active.id === "monB") {
+  if (t > 12.45 && t < 14.2 && active && active.id === "monB") {
     const q = quadAt("monB", t, active.start); const H = squareToQuad(q);
-    const k = smooth(8.05, 9.4, t); const [ax, ay] = apply(H, 0.5 + 0.1 * smooth(7.8, 8.7, t), 0.35);
+    const k = smooth(12.45, 13.8, t); const [ax, ay] = apply(H, 0.5 + 0.1 * smooth(12.2, 13.1, t), 0.35);
     const sc = push; const P = (x, y) => [cx + (x - cx) * sc, cy + (y - cy) * sc];
     const p0 = P(ax, ay), p3 = [lerp(p0[0], 980, k), lerp(p0[1], 1150, k)];
     const c1 = [lerp(p0[0], p0[0] + 60, k) + noise1(t * 7) * 12, lerp(p0[1], p0[1] + 120, k)], c2 = [lerp(p0[0], 1020, k), lerp(p0[1], 820, k) + noise1(t * 5 + 3) * 14];
@@ -168,15 +192,5 @@ export function updateReal(t) {
       g.strokeStyle = `rgba(255,120,60,${al})`; g.lineWidth = wd; g.beginPath(); g.moveTo(...p0); g.bezierCurveTo(...c1, ...c2, ...p3); g.stroke(); }
     g.restore();
   }
-  if (t > 51.05 && t < 52.6) {
-    const lt = t - 51.05; // 4 knuckles tracked by eye on r8-hand at 0.3 / 0.9 / 1.5 s (full-frame px)
-    const K = (arr) => keys([[0.3, arr[0]], [0.9, arr[1]], [1.5, arr[2]]], lt, (u) => u);
-    const pts = [K([[1334, 497], [1180, 497], [1156, 540]]), K([[1377, 619], [1237, 648], [1218, 691]]), K([[1420, 763], [1276, 792], [1262, 821]]), K([[1449, 922], [1319, 936], [1305, 965]])];
-    const on = smooth(51.35, 51.95, t) * (0.88 + 0.12 * Math.sin(t * 9));
-    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round"; g.filter = "blur(5px)";
-    const path = () => { g.beginPath(); g.moveTo(pts[0][0] + 14, pts[0][1] - 20); for (let i = 1; i < 4; i++) g.lineTo(pts[i][0] + 14, pts[i][1]); g.lineTo(pts[3][0] + 18, pts[3][1] + 30); };
-    for (const [wd, al] of [[56, 0.07], [22, 0.11], [6, 0.17]]) { g.strokeStyle = `rgba(255,96,40,${al * on})`; g.lineWidth = wd; path(); g.stroke(); }
-    for (const [x, y] of pts) { const gr = g.createRadialGradient(x + 14, y, 0, x + 14, y, 34); gr.addColorStop(0, `rgba(255,120,60,${0.3 * on})`); gr.addColorStop(1, "rgba(255,90,31,0)"); g.fillStyle = gr; g.fillRect(x - 30, y - 44, 88, 88); }
-    g.restore();
-  }
+
 }

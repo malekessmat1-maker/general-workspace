@@ -80,7 +80,7 @@ uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tDof; unif
 uniform float uNear, uFar, uFocus, uAperture, uDofMax;
 uniform vec2 uSmear; uniform float uRadial; uniform vec2 uRadialC; uniform int uTaps;
 uniform float uCA, uDistort, uGrain, uTime, uVignette, uExposure, uFade, uFlash, uLid, uTear, uVHS, uBurn, uGlitch, uBloom, uSat;
-uniform vec3 uTint; uniform vec2 uMask; uniform float uMaskOn; uniform vec2 uRes; uniform float uLift; uniform float uAlpha, uBars, uHalation, uSplit;
+uniform vec3 uTint; uniform vec2 uMask; uniform float uMaskOn; uniform vec2 uRes; uniform float uLift; uniform float uAlpha, uBars, uHalation, uSplit, uClarity, uContrast, uBlack;
 varying vec2 vUv;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float linDepth(float d){ return uNear * uFar / (uFar - d * (uFar - uNear)); }
@@ -111,7 +111,9 @@ void main(){
   // depth of field: blend toward pre-blurred buffer by circle of confusion
   float z = linDepth(texture2D(tDepth, uv).r);
   float coc = clamp(abs(z - uFocus) / max(z, 0.001) * uAperture, 0.0, uDofMax);
-  col = mix(col, texture2D(tDof, uv).rgb, coc);
+  vec3 blurC = texture2D(tDof, uv).rgb;
+  col += (col - blurC) * uClarity * (1.0 - coc) * smoothstep(0.0, 0.08, dot(col, vec3(0.33)));
+  col = mix(col, blurC, coc);
   // bloom
   col += (texture2D(tB1, uv).rgb * 0.9 + texture2D(tB2, uv).rgb * 1.3) * uBloom;
   // looks
@@ -124,6 +126,8 @@ void main(){
   col = aces(col);
   // saturation / tint
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = mix(vec3(l), col, uSat) * uTint;
+  col = max(col - uBlack, 0.0) / (1.0 - uBlack);
+  col = mix(col, col * col * (3.0 - 2.0 * col), uContrast);
   col += uLift;
   { float sl = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col += vec3(-0.010, 0.006, 0.016) * pow(1.0 - sl, 3.0) * uSplit;
@@ -173,7 +177,7 @@ export class Post {
       uExposure: { value: 1 }, uFade: { value: 0 }, uFlash: { value: 0 }, uLid: { value: 0 }, uTear: { value: 0 }, uVHS: { value: 0 },
       uBurn: { value: 0 }, uGlitch: { value: 0 }, uBloom: { value: 1 }, uSat: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
       uMask: { value: new THREE.Vector2(0.5, 0.5) }, uMaskOn: { value: 0 }, uRes: { value: new THREE.Vector2(W, H) }, uLift: { value: 0 },
-      uAlpha: { value: 0 }, uBars: { value: 0 }, uHalation: { value: 0.12 }, uSplit: { value: 1 },
+      uAlpha: { value: 0 }, uBars: { value: 0 }, uHalation: { value: 0.12 }, uSplit: { value: 1 }, uClarity: { value: 0 }, uContrast: { value: 0 }, uBlack: { value: 0 },
     };
     this.mComp = mk(COMPOSITE, this.u);
     this.bloomThresh = 1.0;
@@ -195,10 +199,10 @@ export class Post {
     this.down(this.q1, this.e1, W / 4, H / 4, 0); this.blur(this.e1, this.e2, W / 8, H / 8);
     this.down(this.e1, this.s1, W / 8, H / 8, 0); this.blur(this.s1, this.s2, W / 16, H / 16, 1.5);
     // dof buffer
-    if ((p.aperture ?? 0) > 0) { this.down(this.scene, this.d1, W, H, 0); this.blur(this.d1, this.d2, W / 4, H / 4, 1.4); }
+    this.down(this.scene, this.d1, W, H, 0); this.blur(this.d1, this.d2, W / 4, H / 4, 1.4);
     const u = this.u;
     u.uNear.value = camera.near; u.uFar.value = camera.far;
-    for (const k of ["focus", "aperture", "dofMax", "radial", "taps", "ca", "distort", "grain", "time", "vignette", "exposure", "fade", "flash", "lid", "tear", "vhs", "burn", "glitch", "bloom", "sat", "maskOn", "lift", "alpha", "bars", "halation", "split"]) {
+    for (const k of ["focus", "aperture", "dofMax", "radial", "taps", "ca", "distort", "grain", "time", "vignette", "exposure", "fade", "flash", "lid", "tear", "vhs", "burn", "glitch", "bloom", "sat", "maskOn", "lift", "alpha", "bars", "halation", "split", "clarity", "contrast", "black"]) {
       const key = "u" + (k === "ca" || k === "vhs" ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
       if (p[k] !== undefined && u[key]) u[key].value = p[k];
     }

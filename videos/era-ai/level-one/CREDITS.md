@@ -51,3 +51,27 @@ Candidates rejected: a 17669 index entry pointed at a different clip page (not u
 | three.js `Reflector` (planar reflection for the wet floor) | three@0.170.0 `examples/jsm/objects/Reflector.js` | MIT |
 
 Sound v2: `scripts/make_track_v2.py` — synthesised room tone, mechanical-keyboard / mouse / paper Foley, cleaner score (same instrument library).
+
+---
+
+# v3 additions (`era-level-one-v3.mp4`)
+
+## New Mixkit stock (Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree)
+Both pages were fetched and show the "Stock Video Free License" label (not "Restricted"); see `_src/mixkit_index/verified.json`.
+All v3 stock is re-cut at 24 fps by `scripts/cut_stock_v3.sh` into `assets/stock3/`.
+
+| Mixkit id | Title | Page | Used as |
+|---|---|---|---|
+| 41638 | Programmer using his cell phone while working at his desk | https://mixkit.co/free-stock-video/programmer-using-his-cell-phone-while-working-at-his-desk-41638/ | 6.6–8.8 s: the client's message lands on his phone (`r5-phone`, cropped to the hands and phone) |
+| 40654 | Night panorama of the skyscrapers of a big city | https://mixkit.co/free-stock-video/night-panorama-of-the-skyscrapers-of-a-big-city-40654/ | 61.4–62.5 s: he leans back and looks out the window, the release before the twist (`r12-city`) |
+
+v2 clips reused, re-timed: 51609, 51602 (five tracked monitor shots), 818, 43539, 3829, 51615, 39846, 808.
+
+## Derived / original in v3
+| Asset | How it was made |
+|---|---|
+| `assets/stock3/r8-hand-glow.mp4` | Mixkit 51615 with an orange knuckle light wrap baked in: OpenCV (Apache-2.0) feature tracking (goodFeaturesToTrack + Lucas-Kanade + similarity fit) → additive orange falloff on the skin, a spill on the nearby keys, and grain (`scripts/bake_knuckle_glow.py`) |
+| `assets/twist/*` (freeze frame, V1 thumbnails, A1 waveform, rewind supercut) | taken from this film's own v3 draft render and audio (`scripts/make_twist_assets.py`) |
+| `assets/audio/era-level-one-v3.wav` | `scripts/make_track_v3.py`: numpy synthesis (v2 instrument library and world score spliced onto the v3 clock, plus new desk Foley, phone buzz, heartbeat, braams, a tape scrub built from the film's own mix, type hits), ffmpeg loudnorm |
+
+No paid or AI generation services were used for any version.

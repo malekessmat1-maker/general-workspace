@@ -17,6 +17,17 @@ sheet() { # name start end step cols  -> frames at exact times start, start+step
   local rows=$(( (n + cols - 1) / cols ))
   ffmpeg -v error -y -i "$O/_f/%03d.jpg" -vf "tile=${cols}x${rows}" -frames:v 1 "$O/sheet-$name.jpg"
 }
+if [ "${V3:-}" = 1 ]; then   # v3 (76.45 s)
+sheet overview 0.5 76.0 1.5 8
+sheet desk 0.5 15.5 0.375 8
+sheet brace 12.8 14.6 0.0834 6
+sheet awe 15.4 23.0 0.25 6
+sheet abilities 26.0 52.0 0.75 6
+sheet return 56.5 62.62 0.1667 6
+sheet twist 62.3 71.0 0.1667 8
+sheet end 70.5 76.4 0.25 6
+rm -rf "$O/_f"; echo "sheets in $O"; exit 0
+fi
 sheet overview 0.5 61.5 1.5 7
 sheet pull 6.5 11.75 0.25 6
 sheet whereami 11.5 16.25 0.25 5

@@ -8,7 +8,8 @@ import json, subprocess, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 W, H = 1920, 1080
-GRADE = open(os.path.join(os.path.dirname(__file__), "cut_stock.sh")).read().split('GRADE="', 1)[1].split('"\n', 1)[0]
+STOCKA = os.environ.get("STOCKA", "assets/stock"); STOCKR = os.environ.get("STOCKR", "renders/stock")
+GRADE = open(os.path.join(os.path.dirname(__file__), os.environ.get("CUTSCRIPT", "cut_stock.sh"))).read().split('GRADE="', 1)[1].split('"\n', 1)[0]
 
 def frames(path):
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
@@ -33,7 +34,7 @@ def inter(h, v):
     y = (a * d + b) / (1 - a * c); return [float(c * y + d), float(y)]
 
 def track(name):
-    src = f"renders/stock/{name}-track.mp4"
+    src = f"{STOCKR}/{name}-track.mp4"
     corners, mattes = [], []
     for f in frames(src):
         g = f[:, :, 1] - np.maximum(f[:, :, 0], f[:, :, 2])
@@ -52,14 +53,14 @@ def track(name):
         soft = np.clip((g - 14) / 22.0, 0, 1)
         a = (1 - soft * quad)  # 1 = keep plate, 0 = show UI behind
         mattes.append((a * 255).astype(np.uint8))
-    json.dump({"fps": 30, "corners": corners}, open(f"assets/stock/{name}-corners.json", "w"))
-    mp = f"renders/stock/{name}-matte.mp4"
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", mp], stdin=subprocess.PIPE)
+    json.dump({"fps": 24, "corners": corners}, open(f"{STOCKA}/{name}-corners.json", "w"))
+    mp = f"{STOCKR}/{name}-matte.mp4"
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", mp], stdin=subprocess.PIPE)
     for a in mattes: p.stdin.write(a.tobytes())
     p.stdin.close(); p.wait()
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-i", mp, "-filter_complex",
         f"[0:v]{GRADE},format=gbrp[c];[1:v]format=gray[a];[c][a]alphamerge,format=yuva420p",
-        "-c:v", "libvpx-vp9", "-b:v", "7M", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-an", f"assets/stock/{name}.webm"], check=True)
+        "-c:v", "libvpx-vp9", "-b:v", "7M", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-an", f"{STOCKA}/{name}.webm"], check=True)
     print(name, len(corners), "frames; first", corners[0], "last", corners[-1])
 
 for n in sys.argv[1:] or ["monA", "monB", "monC", "monD"]:
