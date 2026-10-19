@@ -217,10 +217,8 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
 
   function addFiles(list: FileList | File[]) {
     if (variant === "hero") {
-      const editOutput: Output = mode === "edit" ? output : "director";
-      saveDraft({ mode: "edit", output: editOutput, prompt, lookId, aspect, duration });
-      router.push(`/create?output=${editOutput}`);
-      return;
+      // Footage dropped on the homepage: continue in the chat, where it's attached.
+      return toChat();
     }
     if (!requireAccount()) return;
     setNotice(null);
@@ -262,14 +260,10 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   }
 
   async function send() {
-    if (variant === "hero" && studio && mode === "generate") {
+    // The homepage prompt always continues in the chat — every mode, every user.
+    if (variant === "hero") {
       if (prompt.trim().length < 3) return;
       return toChat();
-    }
-    if (variant === "hero") {
-      saveDraft({ mode, output, prompt, lookId, aspect, duration });
-      router.push(`/create?output=${output}`);
-      return;
     }
     if (!canSend || !requireAccount()) return;
     if (instant) return toChat();
