@@ -1,3 +1,5 @@
+import { DAILY_EXPORT_LIMITS } from "../lib/claude/credits.ts";
+
 /**
  * The five tiers (monthly plans, see content/plans.ts) with what each includes, and the Priority add-on. Prices and credit amounts are
  * owner-approved (2026-10-19) and must match content/plans.ts; credits are the only cap. Pack names and the "recommended" flag are agency suggestions.
@@ -20,6 +22,8 @@ const BYOK = "Bring your own API keys and those generations cost no credits";
 const STYLES = "Captions, pop-up, full motion, hybrid styles";
 const HD = "1080p exports";
 const HD_4K = "1080p + 4K exports";
+/** "Up to 10 exports a day": the plan's daily limit (exports on your own API key don't count). */
+const perDay = (id: CreditPack["id"]) => `Up to ${DAILY_EXPORT_LIMITS[id]} exports a day`;
 const tierFeatures = {
   one: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
   two: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
@@ -28,11 +32,11 @@ const tierFeatures = {
 } as const;
 
 export const creditPacks: readonly CreditPack[] = [
-  { id: "take", name: "Take", priceCents: 2000, credits: 12, blurb: "Try a style on one or two short clips.", features: tierFeatures.one },
-  { id: "scene", name: "Scene", priceCents: 4000, credits: 26, blurb: "A week of short-form posts with captions and pop-ups.", features: tierFeatures.two },
-  { id: "sequence", name: "Sequence", priceCents: 10000, credits: 70, blurb: "A steady posting schedule, or one longer piece with full motion.", features: tierFeatures.three, recommended: true },
-  { id: "feature", name: "Feature", priceCents: 30000, credits: 220, blurb: "Ongoing channels and campaigns that need motion every week.", features: tierFeatures.four },
-  { id: "studio", name: "Studio", priceCents: 80000, credits: 600, blurb: "Teams and agencies running several brands through one account.", features: tierFeatures.four },
+  { id: "take", name: "Take", priceCents: 2000, credits: 12, blurb: "Try a style on one or two short clips.", features: [perDay("take"), ...tierFeatures.one] },
+  { id: "scene", name: "Scene", priceCents: 4000, credits: 26, blurb: "A week of short-form posts with captions and pop-ups.", features: [perDay("scene"), ...tierFeatures.two] },
+  { id: "sequence", name: "Sequence", priceCents: 10000, credits: 70, blurb: "A steady posting schedule, or one longer piece with full motion.", features: [perDay("sequence"), ...tierFeatures.three], recommended: true },
+  { id: "feature", name: "Feature", priceCents: 30000, credits: 220, blurb: "Ongoing channels and campaigns that need motion every week.", features: [perDay("feature"), ...tierFeatures.four] },
+  { id: "studio", name: "Studio", priceCents: 80000, credits: 600, blurb: "Teams and agencies running several brands through one account.", features: [perDay("studio"), ...tierFeatures.four] },
 ] as const;
 
 export const priority = {

@@ -1,6 +1,6 @@
 -- Bring-your-own key, per-plan daily export limits, and the studio on the same credits.
 --
--- NOT APPLIED. Apply only with the owner's approval.
+-- Applied to production 2026-10-19 with the owner's approval, in parts (SQL editor for server_claude_byok_delete).
 --
 -- 1. BYOK (Sequence, Feature, Studio): a customer saves their own Anthropic API key. The app encrypts it
 --    (AES-256-GCM, key in BYOK_ENCRYPTION_KEY) before it reaches the database; only ciphertext and the

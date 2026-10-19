@@ -30,6 +30,7 @@ test("pricing copy has no export allowance; BYOK only from Sequence up", () => {
     assert.ok(p.features.includes(big ? "1080p + 4K exports" : "1080p exports"), p.id);
     assert.ok(p.features.includes("Captions, pop-up, full motion, hybrid styles"), p.id);
     for (const f of p.features) assert.doesNotMatch(f, /infographic|premium video models|up to 4k/i, `${p.id}: ${f}`);
+    assert.equal(p.features[0], `Up to ${{ take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 }[p.id]} exports a day`);
   }
 });
 
