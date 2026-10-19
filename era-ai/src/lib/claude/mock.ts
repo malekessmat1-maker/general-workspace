@@ -74,3 +74,15 @@ export function createMockClaude(opts: { latencyMs?: number } = {}) {
     },
   };
 }
+
+/** A stand-in transcript (MOCK_CLAUDE): what the sandbox would return for a short English clip. */
+export function mockTranscript(): import("./transcript.ts").Transcript {
+  const words = "This is a simulated transcript of your footage made without a sandbox".split(" ");
+  return {
+    version: 1, engine: "faster-whisper", model: "small", language: "en", language_probability: 0.99, duration: words.length * 0.4,
+    segments: [{
+      id: 0, start: 0, end: words.length * 0.4, text: words.join(" "),
+      words: words.map((word, i) => ({ start: Math.round(i * 40) / 100, end: Math.round((i + 1) * 40) / 100, word, probability: 0.99 })),
+    }],
+  };
+}

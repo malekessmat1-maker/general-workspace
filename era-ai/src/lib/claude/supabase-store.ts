@@ -36,6 +36,20 @@ export function createSupabaseClaudeStore(rpc: Rpc): ClaudeStore {
     async claimQueued(limit) {
       return (await rpc<JobRow[]>("server_claude_claim_queued", { p_limit: limit })).map(num);
     },
+    async beginTranscript(jobId, tokenHash) {
+      return (await rpc<{ ok: boolean }>("server_claude_transcript_begin", { p_job_id: jobId, p_token_hash: tokenHash })).ok;
+    },
+    async setTranscriptSandbox(jobId, sandbox) {
+      await rpc("server_claude_transcript_sandbox", { p_job_id: jobId, p_sandbox: sandbox });
+    },
+    async finishTranscript(jobId, tokenHash, result) {
+      const r = await rpc<{ ok: boolean; job?: JobRow; sandbox?: string | null }>("server_claude_transcript_finish", {
+        p_job_id: jobId, p_token_hash: tokenHash,
+        p_transcript: "transcript" in result ? result.transcript : null, p_text: "text" in result ? result.text : null,
+        p_error: "error" in result ? result.error : null,
+      });
+      return r.ok && r.job ? { job: num(r.job), sandbox: r.sandbox ?? null } : null;
+    },
   };
 }
 

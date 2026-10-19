@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { claudeRpc, getClaudeService } from "@/lib/claude/server";
+import { prepareTranscriberSnapshot } from "@/lib/claude/sandbox";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -19,6 +20,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("cancel_job"), jobId: z.uuid(), reason }),
   z.object({ action: z.literal("fail_stuck"), jobId: z.uuid(), reason }),
   z.object({ action: z.literal("run_queue") }),
+  z.object({ action: z.literal("prepare_transcriber") }),
 ]);
 
 /** A customer by account id or email (admins can read every profile). */
@@ -66,6 +68,11 @@ export async function POST(req: Request) {
         if (job.status !== "running") return jsonError(409, "Only a running job can be closed this way.");
         if (!service) return jsonError(503, "Claude is off, so the job can't be closed from here.");
         return NextResponse.json({ ok: true, job: await service.failStuck(job, `Closed by ${actor}: ${b.reason}`) });
+      }
+      case "prepare_transcriber": {
+        // A sandbox with the transcriber and both models installed, saved as a snapshot that never expires.
+        const snapshot = await prepareTranscriberSnapshot();
+        return NextResponse.json(await claudeRpc("server_claude_admin_set_transcriber_snapshot", { p_snapshot: snapshot, p_actor: actor }));
       }
       case "run_queue": {
         const service = getClaudeService();

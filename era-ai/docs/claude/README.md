@@ -53,6 +53,10 @@ Stored in tenths, so 0.3 and 1.5 are exact.
 - If the plan drops below Sequence, the saved key is kept but not used: jobs go back to credits. A saved key that can't be decrypted is refused, so the customer is never silently charged credits instead.
 - `BYOK_ENCRYPTION_KEY`: 32 random bytes, base64 (`openssl rand -base64 32`). Set it in Vercel as Sensitive. Without it, saving a key is off. Rotating it makes saved keys unreadable, so customers must save them again.
 
+## Transcripts
+
+An export can carry an uploaded video instead of a pasted transcript. It is transcribed in its own Vercel Sandbox with faster-whisper (small, word timestamps, automatic language detection; medium for Arabic). The JSON is stored on the job and passed into the edit prompt. No transcription API is used. See [transcription.md](transcription.md).
+
 ## Spend governor
 
 All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.

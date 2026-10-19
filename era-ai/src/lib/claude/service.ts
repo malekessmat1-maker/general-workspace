@@ -1,8 +1,10 @@
+import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
 import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
 import { usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
 import { buildRequest, responseText, type JobInput } from "./prompt.ts";
+import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Transcript } from "./transcript.ts";
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -13,6 +15,10 @@ import { buildRequest, responseText, type JobInput } from "./prompt.ts";
  *
  * Nothing is sent on Era's key unless the database admitted the job and reserved its worst-case cost first.
  * A customer with their own key (BYOK, Sequence and up) runs on it instead: 0 credits, outside the governor.
+ *
+ * An export with footage is transcribed first, in its own sandbox (faster-whisper): the job is admitted as
+ * usual, waits with transcript_status "pending", and the Claude call runs when completeTranscript() gets the
+ * result. The reservation covers the longest transcript allowed (TRANSCRIPT_TOKEN_BUDGET).
  */
 
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
@@ -38,6 +44,7 @@ export type JobRow = {
   started_at: string | null;
   finished_at: string | null;
   byok?: boolean;
+  transcript_status?: "pending" | "done" | "failed" | null;
 };
 
 export type Refusal =
@@ -80,7 +87,20 @@ export type ClaudeStore = {
   /** An export and its revisions, oldest first; null when it isn't the customer's export. */
   getThread(exportId: string, userId: string): Promise<JobRow[] | null>;
   claimQueued(limit: number): Promise<JobRow[]>;
+  /** Marks a running export as waiting for its transcript (false when it already started). */
+  beginTranscript(jobId: string, tokenHash: string): Promise<boolean>;
+  setTranscriptSandbox(jobId: string, sandbox: string): Promise<void>;
+  /** The sandbox's result; null when the token doesn't match or the job isn't waiting any more. */
+  finishTranscript(jobId: string, tokenHash: string, result: { transcript: Transcript; text: string } | { error: string }): Promise<{ job: JobRow; sandbox: string | null } | null>;
 };
+
+/** What the sandbox posts back (validated by callbackSchema). */
+export type TranscriptResult = { ok: true; transcript: Transcript } | { ok: false; error: string };
+/**
+ * Starts transcribing a job's footage. `result` is set when it finished on the spot (the mock);
+ * otherwise the sandbox reports to completeTranscript() later.
+ */
+export type Transcriber = (job: JobRow, token: string) => Promise<{ sandbox: string; result?: TranscriptResult }>;
 
 export type SubmitRequest = {
   userId: string;
@@ -94,6 +114,8 @@ export type SubmitRequest = {
   allowDowngrade?: boolean;
   /** An API caller's Idempotency-Key: repeating it returns the same job. */
   clientRequestId?: string;
+  /** Uploaded footage (exports only): transcribed in the sandbox unless a transcript is given. */
+  media?: { key: string; name?: string };
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -108,7 +130,12 @@ export function roughTokens(input: JobInput): number {
 /** The customer's own Claude client, null when they have none, or a refusal when a saved key can't be used. */
 export type ByokLookup = (userId: string) => Promise<ClaudeClient | null | { refuse: string }>;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup }) {
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+const needsTranscript = (job: JobRow) =>
+  job.job_type === "export" && Boolean(job.input.media?.key) && !job.input.transcript && !job.transcript_status;
+
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber }) {
   const { store } = deps;
 
   async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
@@ -119,7 +146,46 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
   }
 
+  /** Fails a job before Claude was called: nothing was spent, the credits are refunded. */
+  const failUnsent = (job: JobRow, error: string) =>
+    store.finishJob({ jobId: job.id, ok: false, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: null, error });
+
+  async function startTranscript(job: JobRow, client: ClaudeClient): Promise<JobRow> {
+    if (!deps.transcriber) return failUnsent(job, "Transcribing footage isn't available right now.");
+    const token = randomBytes(32).toString("base64url");
+    if (!(await store.beginTranscript(job.id, hashToken(token)))) return job;
+    let started;
+    try {
+      started = await deps.transcriber(job, token);
+    } catch {
+      await store.finishTranscript(job.id, hashToken(token), { error: "The transcription sandbox couldn't start." });
+      return failUnsent(job, "The transcription sandbox couldn't start. Your credits were refunded.");
+    }
+    await store.setTranscriptSandbox(job.id, started.sandbox).catch(() => undefined);
+    if (started.result) return (await complete(job.id, token, started.result, client))?.job ?? job;
+    return { ...job, transcript_status: "pending" };
+  }
+
+  async function clientForJob(job: JobRow): Promise<ClaudeClient | string> {
+    if (!job.byok) return deps.client;
+    const own = deps.byok ? await deps.byok(job.user_id) : null;
+    if (!own) return "Your own API key is no longer available, so the job was stopped.";
+    return "refuse" in own ? `Your own API key can't be used: ${own.refuse}.` : own;
+  }
+
+  async function complete(jobId: string, token: string, result: TranscriptResult, client?: ClaudeClient) {
+    const finished = await store.finishTranscript(jobId, hashToken(token), result.ok ? { transcript: result.transcript, text: transcriptText(result.transcript) } : { error: result.error });
+    if (!finished) return null;
+    const { job, sandbox } = finished;
+    if (job.status !== "running") return { job, sandbox };
+    if (!result.ok) return { job: await failUnsent(job, `${result.error} Your credits were refunded.`), sandbox };
+    const c = client ?? (await clientForJob(job));
+    if (typeof c === "string") return { job: await failUnsent(job, c), sandbox };
+    return { job: await execute(job, c), sandbox };
+  }
+
   async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
+    if (needsTranscript(job)) return startTranscript(job, client);
     const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
     let message;
@@ -155,6 +221,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
+      if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
         const parent = thread?.[0];
@@ -170,7 +237,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const model = routeModel(kind, req.type);
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
       const est: Partial<Record<ClaudeModel, number>> = {};
-      for (const m of candidates) est[m] = worstCaseCost(m, await inputTokens(client, m, input), maxTokensFor(m, req.type));
+      const pending = input.media ? TRANSCRIPT_TOKEN_BUDGET : 0; // the transcript isn't known yet: reserve for the longest
+      for (const m of candidates) est[m] = worstCaseCost(m, (await inputTokens(client, m, input)) + pending, maxTokensFor(m, req.type));
 
       const started = await store.startJob({
         userId: req.userId, kind, type: req.type, parentJobId: req.type === "revision" ? req.parentJobId ?? null : null,
@@ -190,8 +258,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       return done;
     },
 
+    /**
+     * The sandbox's result for a job. Stores the transcript, then runs the Claude call (or fails and
+     * refunds the job). Returns null when the token doesn't match a job waiting for its transcript.
+     */
+    completeTranscript(jobId: string, token: string, result: TranscriptResult) {
+      return complete(jobId, token, result);
+    },
+
     /** Closes a job that was admitted but never recorded (a crash mid-call), booked at its worst case. */
     async failStuck(job: JobRow, reason: string): Promise<JobRow> {
+      // Still transcribing: Claude was never called, so nothing is booked.
+      if (job.transcript_status === "pending") return failUnsent(job, reason);
       return store.finishJob({ jobId: job.id, ok: false, model: job.model, usage: NO_USAGE, costUsd: Number(job.est_cost_usd), costEstimated: true, output: null, error: reason });
     },
   };

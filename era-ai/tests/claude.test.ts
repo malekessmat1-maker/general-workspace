@@ -152,6 +152,9 @@ function fakeStore(decide: (a: StartArgs) => Refusal | { status: "running" | "qu
       if (!root || root.user_id !== userId || root.job_type !== "export") return null;
       return [...jobs.values()].filter((j) => j.id === exportId || j.parent_job_id === exportId);
     },
+    async beginTranscript() { return false; },
+    async setTranscriptSandbox() {},
+    async finishTranscript() { return null; },
     async claimQueued() {
       const out: JobRow[] = [];
       for (const j of jobs.values()) if (j.status === "queued") {

@@ -2,8 +2,10 @@ import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { createMockClaude } from "../src/lib/claude/mock.ts";
-import { usageCost } from "../src/lib/claude/pricing.ts";
+import { createHash } from "node:crypto";
+import { createMockClaude, mockTranscript } from "../src/lib/claude/mock.ts";
+import { TRANSCRIPT_TOKEN_BUDGET } from "../src/lib/claude/transcript.ts";
+import { usageCost, worstCaseCost } from "../src/lib/claude/pricing.ts";
 import { createClaudeService } from "../src/lib/claude/service.ts";
 import { createSupabaseClaudeStore } from "../src/lib/claude/supabase-store.ts";
 
@@ -467,6 +469,67 @@ test("end to end: the service, the mock Claude and the real database functions a
   const failed = await service.submit({ userId: uid, kind: "other", type: "export", prompt: "[mock:refusal]" });
   assert.ok(failed.ok && failed.job.status === "failed" && failed.job.refunded);
   assert.equal(await balance(uid), 40);
+});
+
+test("footage: transcribed in the sandbox first, stored on the job, then the Claude call uses it; failures refund", { skip }, async () => {
+  const store = createSupabaseClaudeStore(<T,>(fn: string, args: Record<string, unknown>) => call(fn, args) as Promise<T>);
+  const started: { jobId: string; token: string }[] = [];
+  const service = createClaudeService({
+    store, client: createMockClaude(),
+    transcriber: async (job, token) => (started.push({ jobId: job.id, token }), { sandbox: `transcribe-${job.id}` }),
+  });
+  const uid = await newUser(5);
+  const media = { key: `uploads/${uid}/2026-10-19/abcd-talk.mp4`, name: "talk.mp4" };
+  const exp = await service.submit({ userId: uid, kind: "caption_only", type: "export", prompt: "Vu Blue captions", media });
+  assert.ok(exp.ok, JSON.stringify(exp));
+  assert.deepEqual([exp.job.status, exp.job.transcript_status, exp.job.credits_tenths], ["running", "pending", 10]);
+  assert.ok(Number(exp.job.est_cost_usd) >= worstCaseCost(HAIKU, TRANSCRIPT_TOKEN_BUDGET, 0), "the reservation covers the longest transcript allowed");
+  assert.equal(await balance(uid), 40);
+  const { token } = started[0];
+  const hash = createHash("sha256").update(token).digest("hex");
+  // The sandbox may fetch this job's footage with its token, and nothing else.
+  assert.deepEqual(await call("server_claude_transcript_media", { p_job_id: exp.job.id, p_token_hash: hash }), { user_id: uid, key: media.key });
+  assert.equal(await call("server_claude_transcript_media", { p_job_id: exp.job.id, p_token_hash: "0".repeat(64) }), null);
+  assert.equal((await pool.query("select transcript_sandbox from public.claude_jobs where id = $1", [exp.job.id])).rows[0].transcript_sandbox, `transcribe-${exp.job.id}`);
+  // A wrong token is ignored; the right one completes the job.
+  const transcript = mockTranscript();
+  assert.equal(await service.completeTranscript(exp.job.id, "x".repeat(43), { ok: true, transcript }), null);
+  const done = await service.completeTranscript(exp.job.id, token, { ok: true, transcript });
+  assert.equal(done?.job.status, "succeeded");
+  assert.equal(done?.sandbox, `transcribe-${exp.job.id}`);
+  const row = (await pool.query("select transcript, transcript_status, transcript_token_hash, input->>'transcript' t from public.claude_jobs where id = $1", [exp.job.id])).rows[0];
+  assert.deepEqual([row.transcript_status, row.transcript_token_hash, row.transcript.language, row.transcript.segments[0].words.length], ["done", null, "en", 12]);
+  assert.match(row.t, /^Language: en .*\n\[0\.00–4\.80\] This@0\.00 is@0\.40/);
+  assert.deepEqual(await call("server_claude_job_transcript", { p_job_id: exp.job.id, p_user_id: uid }), row.transcript);
+  assert.equal(await call("server_claude_job_transcript", { p_job_id: exp.job.id, p_user_id: (await newUser()) }), null);
+  // The token works once, and the media link is closed.
+  assert.equal(await service.completeTranscript(exp.job.id, token, { ok: true, transcript }), null);
+  assert.equal(await call("server_claude_transcript_media", { p_job_id: exp.job.id, p_token_hash: hash }), null);
+  // Revisions reuse the transcript without transcribing again.
+  const rev = await service.submit({ userId: uid, kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "bigger captions" });
+  assert.ok(rev.ok && rev.job.status === "succeeded");
+  assert.equal(started.length, 1);
+
+  // A failed transcription fails the job and refunds it; Claude is never called.
+  const bad = await service.submit({ userId: uid, kind: "hybrid", type: "export", prompt: "pop-ups", media });
+  assert.ok(bad.ok && bad.job.transcript_status === "pending");
+  assert.equal(await balance(uid), 25);
+  const failed = await service.completeTranscript(bad.job.id, started[1].token, { ok: false, error: "The footage has no audio track to transcribe." });
+  assert.deepEqual([failed?.job.status, failed?.job.refunded, failed?.job.transcript_status], ["failed", true, "failed"]);
+  assert.match(failed?.job.error ?? "", /no audio track.*refunded/);
+  assert.equal(await balance(uid), 40);
+  const usage = await pool.query("select count(*)::int n from public.claude_usage where job_id = $1", [bad.job.id]);
+  assert.equal(usage.rows[0].n, 1);
+  assert.equal(Number((await pool.query("select cost_usd from public.claude_usage where job_id = $1", [bad.job.id])).rows[0].cost_usd), 0);
+
+  // A sandbox that can't start fails the job straight away, refunded.
+  const broken = createClaudeService({ store, client: createMockClaude(), transcriber: async () => { throw new Error("no sandbox"); } });
+  const r = await broken.submit({ userId: uid, kind: "caption_only", type: "export", prompt: "captions", media });
+  assert.ok(r.ok && r.job.status === "failed" && r.job.refunded);
+  assert.equal(await balance(uid), 40);
+  assert.equal((await spend()).monthReserved, 0);
+  // Only an export with footage can wait for a transcript.
+  await assert.rejects(call("server_claude_transcript_begin", { p_job_id: rev.job.id, p_token_hash: "a".repeat(64) }), /only a running export with footage/);
 });
 
 test("chat: the thread is the export and its revisions (owner only); the chat list shows exports newest first", { skip }, async () => {

@@ -14,6 +14,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // The transcriber's Python files are copied into each job's sandbox at runtime (lib/claude/sandbox.ts).
+  outputFileTracingIncludes: { "/api/**/*": ["./sandbox/transcribe/*"] },
   turbopack: {
     rules: {
       "*.css": {

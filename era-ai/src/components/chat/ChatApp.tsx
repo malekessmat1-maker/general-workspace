@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, ChevronDown, Clapperboard, Clock, FileText, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clapperboard, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
+import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
+import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
@@ -53,6 +55,9 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
+  /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
+  const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [wallet, setWallet] = useState(initialWallet);
@@ -181,7 +186,10 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     if (!exportId) {
       if (wallet && wallet.balance < EXPORT_COST[style]) return setOutOfCredits({ need: EXPORT_COST[style], have: wallet.balance, prompt: value });
       setText("");
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...(transcript.trim() ? { transcript: transcript.trim() } : {}) }, value, true);
+      if (footage && !footage.key) return; // still uploading
+      const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
+      setFootage(null);
+      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...extra }, value, true);
     }
     if (!canRevise) return;
     setText("");
@@ -307,7 +315,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
         <div className="border-t border-line bg-bg/80 px-4 pb-4 pt-3 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
             {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
-            {!exportId && showTranscript && (
+            {!exportId && showTranscript && !footage && (
               <div className="mb-2">
                 <label htmlFor="chat-transcript" className="text-xs text-muted">Transcript with times (optional) — e.g. “0.00 Today I want to show you…”</label>
                 <textarea id="chat-transcript" value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={200_000} rows={3} disabled={inputLocked}
@@ -333,9 +341,39 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                   <>
                     <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
-                    <button type="button" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
-                      <FileText className="size-3.5" aria-hidden /> Transcript
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept={ACCEPT_ATTRIBUTE}
+                      className="sr-only"
+                      tabIndex={-1}
+                      aria-hidden
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setFootage({ name: file.name, progress: 0 });
+                        uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
+                          .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
+                          .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
+                      }}
+                    />
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={inputLocked} className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
+                      <Film className="size-3.5 shrink-0" aria-hidden />
+                      <span className="truncate">
+                        {!footage ? "Attach footage" : footage.error ? `Upload failed — ${footage.error}` : footage.key ? footage.name : `Uploading ${Math.round(footage.progress * 100)}%`}
+                      </span>
                     </button>
+                    {footage && (
+                      <button type="button" onClick={() => setFootage(null)} aria-label="Remove footage" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface">
+                        <X className="size-3.5" aria-hidden />
+                      </button>
+                    )}
+                    {!footage && (
+                      <button type="button" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
+                        <FileText className="size-3.5" aria-hidden /> Transcript
+                      </button>
+                    )}
                   </>
                 )}
                 {exportId && canRevise && (
@@ -345,7 +383,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 )}
                 {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
                 {wallet && <span className="ml-auto px-2 text-xs text-muted">{wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today</span>}
-                <button type="button" onClick={send} disabled={inputLocked || text.trim().length < 3} aria-label="Send" className={cn("flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35", !wallet && "ml-auto")}>
+                <button type="button" onClick={send} disabled={inputLocked || text.trim().length < 3 || Boolean(footage && !footage.key)} aria-label="Send" className={cn("flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35", !wallet && "ml-auto")}>
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
               </div>
@@ -380,6 +418,18 @@ type Plan = {
 };
 
 function JobMessage({ job }: { job: PublicClaudeJob }) {
+  if (job.transcribing) {
+    return (
+      <Assistant>
+        <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+          <p className="flex items-center gap-2 font-medium"><AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing your footage…</p>
+          <p className="mt-1 text-sm text-muted">
+            {job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word in a private sandbox, then VIVI plans the edit. Longer videos take a few minutes; you can leave this page.
+          </p>
+        </div>
+      </Assistant>
+    );
+  }
   if (job.status === "queued" || job.status === "running") {
     return (
       <Assistant>

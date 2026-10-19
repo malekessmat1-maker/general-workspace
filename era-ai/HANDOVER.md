@@ -251,6 +251,7 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
 - Limits: exports per day by plan (Take 3, Scene 5, Sequence 10, Feature 25, Studio 60). Jobs are refused when credits are short.
 - BYOK (Sequence and up): own Anthropic key, encrypted with `BYOK_ENCRYPTION_KEY`; those jobs cost 0 credits and skip the governor.
 - The studio (/create, manual queue) uses the same credits: 1 a video, 1.5 for hybrid/full motion/motion graphics.
+- Footage in a VIVI export is transcribed in a Vercel Sandbox with faster-whisper (small; medium for Arabic), stored on the job and passed to Claude. See docs/claude/transcription.md.
 - Spend governor:
   - every call reserves its worst-case cost first
   - ≥100% of `SPEND_CEILING_USD` (set in /admin/claude) → "high demand"

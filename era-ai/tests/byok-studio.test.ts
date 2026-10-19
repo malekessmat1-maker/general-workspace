@@ -74,6 +74,9 @@ function store(): ClaudeStore & { starts: StartArgs[] } {
     async getJob() { return null; },
     async getThread() { return null; },
     async claimQueued() { return []; },
+    async beginTranscript() { return false; },
+    async setTranscriptSandbox() {},
+    async finishTranscript() { return null; },
   };
 }
 

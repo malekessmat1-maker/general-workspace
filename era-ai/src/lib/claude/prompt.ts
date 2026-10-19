@@ -18,6 +18,7 @@ You plan edits; you do not render them. Era's renderer turns your plan into the 
 Rules:
 - Answer with a single JSON object and nothing else. No markdown fences, no commentary.
 - Times are seconds from the start of the source, with up to two decimals. Never cut in the middle of a word in the transcript.
+- Transcript lines read "[segment start–end] word@start word@start …". Time captions to those word starts, and keep the transcript's language for on-screen text unless the request asks otherwise.
 - On-screen text is short: at most 6 words per caption line, and at most 2 lines on screen at once.
 - Use only the styles, caption templates and techniques listed in the style skills. If the request asks for something they don't cover, pick the closest one and say so in "notes".
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
@@ -69,6 +70,8 @@ export type JobInput = {
   prompt: string;
   transcript?: string;
   frames?: string[];
+  /** Uploaded footage to transcribe in the job's sandbox before Claude is called. */
+  media?: { key: string; name?: string };
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
 };

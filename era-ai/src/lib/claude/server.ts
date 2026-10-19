@@ -1,10 +1,12 @@
 import "server-only";
+import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
 import { byokSecret, decryptKey } from "./byok";
 import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
 import { claudeConfig } from "./config";
-import { createMockClaude } from "./mock";
-import { createClaudeService, type ByokLookup, type ClaudeService } from "./service";
+import { createMockClaude, mockTranscript } from "./mock";
+import { startSandboxTranscription } from "./sandbox";
+import { createClaudeService, type ByokLookup, type ClaudeService, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 
 /**
@@ -28,6 +30,19 @@ const byokLookup: ByokLookup = async (userId) => {
   return client;
 };
 
+/** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own jobs). */
+function callbackBase(): string {
+  if (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return siteUrl();
+}
+
+/** Footage is transcribed in a Vercel Sandbox; under MOCK_CLAUDE a fixed transcript stands in, with no sandbox. */
+const transcriber: Transcriber = async (job, token) => {
+  if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, transcript: mockTranscript() } };
+  const started = await startSandboxTranscription({ id: job.id, token, baseUrl: callbackBase() });
+  return { sandbox: started.sandbox };
+};
+
 let cached: { key: string; service: ClaudeService } | null = null;
 
 /** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
@@ -37,7 +52,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup }) };
+  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber }) };
   return cached.service;
 }
 

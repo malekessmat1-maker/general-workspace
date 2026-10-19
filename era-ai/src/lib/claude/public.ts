@@ -23,6 +23,9 @@ export function publicJob(job: JobRow) {
     refunded: job.refunded,
     ownKey: Boolean(job.byok),
     queued: job.status === "queued" ? "Era is busy right now. This job is in the queue and will start automatically." : null,
+    /** Footage is being transcribed in the job's sandbox; the plan follows when it's done. */
+    transcribing: job.status === "running" && job.transcript_status === "pending",
+    footage: job.input.media?.name ?? (job.input.media ? "Uploaded video" : null),
     plan,
     text: plan === null ? job.output : null,
     error: job.error,

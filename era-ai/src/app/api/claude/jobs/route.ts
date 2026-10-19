@@ -6,6 +6,8 @@ import { publicJob, refusalResponse } from "@/lib/claude/public";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
+import { getStorage } from "@/lib/storage";
+import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
 
 export const maxDuration = 300;
 
@@ -18,12 +20,16 @@ const bodySchema = z
     transcript: z.string().max(200_000).optional(),
     frames: z.array(z.url({ protocol: /^https$/ })).max(24).optional(),
     allowDowngrade: z.boolean().optional(),
+    /** An uploaded video (from /api/uploads): transcribed in the job's sandbox, then edited. Exports only. */
+    media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
   })
   .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
-  .refine((b) => !b.frames?.length || b.type === "analysis", { message: "Frames are only used for reference-video analysis." });
+  .refine((b) => !b.frames?.length || b.type === "analysis", { message: "Frames are only used for reference-video analysis." })
+  .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." });
 
 /**
- * Starts a Claude job for the signed-in customer. Credits, the five-exports-a-day limit and the
+ * Starts a Claude job for the signed-in customer. An export with `media` is transcribed first in its
+ * own sandbox (faster-whisper); it answers 200 with the job running and `transcribing: true`. Credits, the five-exports-a-day limit and the
  * spend governor are all checked in the database before anything is sent to Claude.
  *   200 finished (or failed and refunded) · 202 queued (low-balance mode) · 402 not enough credits
  *   429 today's export limit · 503 high demand, or Claude is off
@@ -44,6 +50,14 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, parsed.error.issues.map((i) => i.message).join("; "));
   const b = parsed.data;
+  if (b.media) {
+    if (!b.media.key.startsWith(`uploads/${account.id}/`) || b.media.key.startsWith(referencePrefix(account.id))) {
+      return jsonError(403, "That footage doesn't belong to your account.");
+    }
+    if (!resolveVideoType(b.media.key, "")) return jsonError(415, "Attach a video: MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(b.media.key)) === null) return jsonError(409, "We couldn't find that upload. Please upload it again.");
+  }
   try {
     const result = await service.submit({ userId: account.id, ...b });
     if (!result.ok) {

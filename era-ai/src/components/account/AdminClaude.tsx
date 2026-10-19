@@ -13,7 +13,7 @@ type UsageRow = {
   created_at: string; job_id: string; email: string | null; kind: string; job_type: string; model: string; input_tokens: number; output_tokens: number;
   cache_creation_input_tokens: number; cache_read_input_tokens: number; cost_usd: number; cost_estimated: boolean; outcome: string;
 };
-type OpenJob = { id: string; status: "queued" | "running"; kind: string; job_type: string; model: string; est_cost_usd: number; credits_tenths: number; created_at: string; started_at: string | null; email: string | null; stuck: boolean };
+type OpenJob = { id: string; status: "queued" | "running"; kind: string; job_type: string; model: string; est_cost_usd: number; credits_tenths: number; created_at: string; started_at: string | null; email: string | null; stuck: boolean; transcript_status?: string | null };
 export type ClaudeOverview = { governor: ClaudeGovernor; ceiling_updated: { at: string; by: string } | null; by_model: ModelRow[]; recent: UsageRow[]; open: OpenJob[] };
 
 const usd = (n: number | null | undefined, digits = 2) => (n === null || n === undefined ? "—" : `$${Number(n).toFixed(digits)}`);
@@ -107,6 +107,15 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
         </form>
       </section>
 
+      <section aria-labelledby="claude-transcriber" className="frame bg-surface p-5">
+        <h2 id="claude-transcriber" className="font-medium">Transcription sandbox</h2>
+        <p className="mt-1 text-sm text-muted">
+          Footage is transcribed in a Vercel Sandbox with faster-whisper (small; medium for Arabic). Preparing saves a sandbox with both models
+          installed, so jobs start at once instead of installing first (about 20 s). Takes under a minute; run it again after changing the transcriber.
+        </p>
+        <button type="button" disabled={busy} onClick={() => void post({ action: "prepare_transcriber" })} className={`${btn} mt-3`}>Prepare transcriber</button>
+      </section>
+
       <section aria-labelledby="claude-open" className="frame bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="claude-open" className="font-medium">Queued and running · {overview.open.length}</h2>
@@ -118,7 +127,7 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
               const stuck = j.stuck;
               return (
                 <li key={j.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-2.5">
-                  <span className="font-mono text-xs text-muted">{j.status}{stuck ? " · stuck?" : ""}</span>
+                  <span className="font-mono text-xs text-muted">{j.status}{j.transcript_status === "pending" ? " · transcribing" : ""}{stuck ? " · stuck?" : ""}</span>
                   <span>{j.email ?? "—"}</span>
                   <span className="text-ink-2">{j.kind} · {j.job_type} · {j.model}</span>
                   <span className="text-muted">worst case {usd(j.est_cost_usd, 4)} · {j.credits_tenths / 10} cr</span>
