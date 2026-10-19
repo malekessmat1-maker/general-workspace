@@ -1,8 +1,8 @@
 # Claude integration
 
 VIVI plans edits with Claude: captions, cut lists, motion plans, revisions and reference-video analysis.
-Claude returns a JSON plan; it does not render video. Every call goes through a spend governor in the
-database, and customers pay with Claude studio credits.
+Claude returns a JSON plan; Era's renderer turns it into an MP4 (see [Rendering](#rendering)). Every Claude
+call goes through a spend governor in the database, and customers pay with Claude studio credits.
 
 ## Switch it on
 
@@ -96,11 +96,80 @@ The system prompt, the style skills and the transcript each carry a cache breakp
 
 ## The chat
 
-`/chat` runs only on these jobs. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, with a **Rendering coming soon** panel and a disabled Render button. Out of credits locks the input until credits are added. Older chat links (`/chat/ERA-XXXXXX`) redirect to their project page.
+`/chat` runs only on these jobs. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, and a **Render video** button (`RenderPanel`): queued → rendering (with a progress bar) → an inline player and **Download MP4**, or the error and **Try again**. Every plan (the export and each revision) renders on its own, so a revised plan can be rendered again. Out of credits locks the input until credits are added. Older chat links (`/chat/ERA-XXXXXX`) redirect to their project page.
+
+## Rendering
+
+A plan becomes a video in its own Vercel Sandbox, the same way footage is transcribed. **No credits:** rendering is part of the export credit already charged, and a failed render can be retried for free.
+
+### How a render runs
+
+1. The customer clicks **Render video** under a plan: `POST /api/claude/renders {jobId}`.
+2. Era checks the plan is the customer's, finished, and renderable, and builds the **render spec** (`src/lib/render/spec.ts`, pure and deterministic):
+   - the shape comes from the export prompt's `Format:` line (9:16 1080×1920, 16:9 1920×1080, 1:1 1080×1080, 4:5 1080×1350); 30 fps;
+   - the cut is the plan's `clips` in the plan's order, snapped to whole frames, split wherever a `zoom` overlay starts or ends (each piece carries its punch-in scale, 1.05–1.5, read from "120%" in the description, 1.15 without one);
+   - captions, scenes and zooms are mapped from **source** time to the **output** timeline through the cut: over a removed pause they close up, inside a removed stretch they disappear, over repeated footage (a hook) they repeat. Captions never overlap; each word gets its transcript timing when the caption's words line up with the transcript's, else they are spread by length;
+   - caption templates map to six styles (Vu Blue, Vu Yellow, Vu Glow, Clean Pop, Karaoke, Minimal); safe areas follow the style skills (9:16: nothing in the top 12% or bottom 18%);
+   - overlays: `graphic`/`broll` are full-frame animated scenes in `full_motion` (the footage's audio keeps playing) and cards over the footage in `hybrid`/`other`; `text` overlays are text pops. Only text the plan **quotes** is drawn ('Apple', '70%'); a quote used as a timing cue ("on 'cinematic' at 15.34") and the descriptions themselves never are. Icons (phone, megaphone, heart, tag, burst, arrow, star, box), colours and section-change transitions are picked from the description. Caption-only edits keep only the text pops.
+3. `server_claude_render_begin` (one lock on the plan's job row) applies the rules below and creates or restarts the render with the SHA-256 of a one-time token.
+4. Era starts a sandbox (`render-<id>-<attempt>`, `RENDER_VCPUS` vCPUs, 44-minute timeout) and runs `sandbox/render/render.mjs` in it, detached:
+   1. downloads the footage from `GET /api/claude/renders/<id>/media` (the token, only while the render runs);
+   2. **ffmpeg** cuts every piece at the output size (scale to cover, centre crop; the punch-in by scaling past the frame), with exact frame counts and exact-length audio with 12 ms fades, then joins them (one AAC encode, so dozens of cuts don't drift);
+   3. **Remotion** (Chrome Headless Shell) draws the scenes, text pops and captions over the cut and encodes H.264/AAC;
+   4. uploads the MP4 straight to the private Blob store at `results/<user>/renders/<id>-<attempt>.mp4` with a client token that can write only that path (video/mp4, 4 GB, 50 minutes). The sandbox never gets `BLOB_READ_WRITE_TOKEN`;
+   5. reports progress to `POST …/progress` and the result to `POST …/callback`. Era checks the file is really at that path, marks the render done and stops the sandbox.
+5. The chat polls `GET /api/claude/renders/<id>` and plays `GET /api/claude/renders/<id>/file` (owner only, streamed from Blob with Range support; `?download=1` saves it).
+
+### Rules (database)
+
+- **One render per plan** (`claude_renders.plan_job_id` is unique). While it is queued, rendering or done, starting again returns it (repeat clicks never double-run).
+- A **failed** render, or one whose file **expired**, starts again on the same row (`attempt` + 1, a new token), free, up to **5 attempts** per plan.
+- **2** renders in progress per customer; **`RENDER_MAX_ACTIVE`** (`claude_settings`, default 8) across Era, under Hobby's 10 concurrent sandboxes (transcription shares them); **20** render starts per customer per UTC day.
+- The output is capped at **8 minutes** (`MAX_RENDER_SECONDS`): a render must finish inside one 44-minute session. The footage itself can be up to 30 minutes.
+
+### Retention (24 hours)
+
+A finished video is kept **24 hours** (`expires_at`). After that the file route answers 410 and the chat offers **Render again** (free). The daily sweep (`/api/cron/sweep`) marks expired renders, deletes their files from Blob, and fails renders that never reported back (rendering for 50 minutes, or queued for 10) and stops their sandboxes. Because the cron runs daily, a file can stay in Blob up to a day after it stopped being served.
+
+### Retry
+
+- **Customer:** a failed render shows its reason and **Try again** (free, up to 5 attempts per plan). After 5, asking VIVI for a change makes a new plan, which renders on its own.
+- **Stuck render:** the daily sweep fails it (then the customer can retry). To unstick one sooner, run the sweep from /admin (it is admin-callable) or set its row to `failed` in SQL.
+
+### Set-up
+
+1. Apply `supabase/migrations/20261022120000_claude_renders.sql` (**not applied yet**). Until then the Render button answers "Rendering isn't set up yet".
+2. Vercel Blob must be connected (`BLOB_READ_WRITE_TOKEN`); without it rendering is off (503). Sandbox auth is the deployment's OIDC token, as for transcription.
+3. Recommended: /admin/claude → **Prepare renderer**. It builds a sandbox with Chrome's libraries, Remotion, ffmpeg, Chrome Headless Shell and the composition bundle and saves it as a snapshot that never expires (`claude_settings.RENDER_SNAPSHOT_ID`). Without it each render installs everything first (a few minutes). Run it again after changing `sandbox/render/` (a changed composition is rebundled automatically, but slower). If the admin request times out (it can take several minutes), run it again.
+4. Optional env: `RENDER_VCPUS` (default 4, max 8; 2 GB of memory per vCPU; Hobby allows 4). Optional setting: `RENDER_MAX_ACTIVE`.
+5. `MOCK_CLAUDE=true`: no sandbox; a render finishes at once as a simulated render with no file (the chat says so).
+
+Fonts (Inter, Anton, Montserrat, Noto Sans Arabic) load from Google Fonts at render time; an Arabic transcript switches captions to Noto Sans Arabic, right to left. Remotion is used under its free license (individuals and companies of up to 3 people); revisit it if Era grows past that.
+
+### Cost (estimate)
+
+Vercel bills Sandbox by active CPU ($0.128 per vCPU-hour), provisioned memory ($0.0212 per GB-hour) and creations; downloads into the sandbox are free. Measured locally (2 vCPUs, the real 16:9 full-motion plan, 42 s of 1080p output): **about 7.6 CPU-minutes per minute of output**, all stages included. On 4 vCPUs that is roughly 4–6 minutes of sandbox time per output minute, so:
+
+| | per minute of output |
+|---|---|
+| Active CPU (~7.6 vCPU-min) | ~$0.016 |
+| Memory (8 GB × ~5 min) | ~$0.014 |
+| **Total, with the snapshot** | **~$0.03 (≈ $0.03–0.05)** |
+| First renders without the snapshot | + ~$0.02 per render (installing) |
+
+Blob storage is negligible (files live 24 hours). Hobby includes 5 CPU-hours and 420 GB-hours a month (about 40 output minutes of rendering); past that, sandbox creation pauses until the next cycle. Not yet measured on Vercel itself.
+
+### Code
+
+- `src/lib/render/`: `spec.ts` (plan → spec), `status.ts` (statuses, idempotency, what the customer sees), `service.ts` (start / progress / complete), `supabase-store.ts`, `sandbox.ts`, `server.ts`
+- `sandbox/render/`: `render.mjs` (the pipeline; `node render.mjs --local SPEC IN OUT` renders a file anywhere), `setup.sh`, `package.json` (pinned Remotion 4.0.533, ffmpeg-static 5.3.0), `src/` (the Remotion composition: `Main`, `Captions`, `Scenes`, `Icons`, `fonts`, `types`)
+- Routes: `POST/GET /api/claude/renders`, `GET /api/claude/renders/{id}`, `GET …/{id}/file`, and for the sandbox `GET …/{id}/media`, `POST …/{id}/progress`, `POST …/{id}/callback`
+- `src/components/chat/RenderPanel.tsx`
+- Tests: `tests/render.test.ts` (spec and cut-list math on the real plan, statuses, the service with a fake store) and `tests/render-db.test.ts` (the SQL functions on PostgreSQL, via `scripts/billing-test-db.sh`)
 
 ## Not built yet
 
 - A payment provider for the five plans (grants are recorded by hand for now).
 - Bring-your-own API keys: the pricing page promises it for Sequence and up, but jobs always run on Era's key and cost credits.
-- The renderer that turns a plan into a video.
+- Rendering from the REST API and MCP (they still return `rendering: "coming_soon"`; renders start from the chat).
 - Frames for analysis must be https links the caller provides.

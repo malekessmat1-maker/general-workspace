@@ -3,7 +3,7 @@
 # local PostgreSQL: creates a fresh database, loads stand-ins for the Supabase
 # tables the migration uses (profiles, projects, private.server_secret), applies
 # supabase/migrations/20261015120000_billing_ledger.sql, 20261019120000_claude_studio.sql, 20261019150000_claude_plans.sql and
-# 20261019170000_claude_byok_caps_studio.sql and 20261019190000_claude_transcripts.sql,
+# 20261019170000_claude_byok_caps_studio.sql, 20261019190000_claude_transcripts.sql and 20261022120000_claude_renders.sql,
 # then runs the tests.
 #
 # Usage: scripts/billing-test-db.sh
@@ -50,10 +50,11 @@ cp supabase/migrations/20261019120000_claude_studio.sql "$PG_DIR/claude.sql"
 cp supabase/migrations/20261019150000_claude_plans.sql "$PG_DIR/claude_plans.sql"
 cp supabase/migrations/20261019170000_claude_byok_caps_studio.sql "$PG_DIR/claude_byok.sql"
 cp supabase/migrations/20261019190000_claude_transcripts.sql "$PG_DIR/claude_transcripts.sql"
+cp supabase/migrations/20261022120000_claude_renders.sql "$PG_DIR/claude_renders.sql"
 chmod 644 "$PG_DIR"/*.sql
 PSQL="$PG_BIN/psql -h $PG_DIR -p $PG_PORT -U postgres -v ON_ERROR_STOP=1 -q"
 run "$PSQL -c 'drop database if exists billing_test' -c 'drop role if exists anon' -c 'drop role if exists authenticated' -c 'create database billing_test'"
-run "$PSQL -d billing_test -f $PG_DIR/stub.sql -f $PG_DIR/billing.sql -f $PG_DIR/claude.sql -f $PG_DIR/claude_plans.sql -f $PG_DIR/claude_byok.sql -f $PG_DIR/claude_transcripts.sql"
+run "$PSQL -d billing_test -f $PG_DIR/stub.sql -f $PG_DIR/billing.sql -f $PG_DIR/claude.sql -f $PG_DIR/claude_plans.sql -f $PG_DIR/claude_byok.sql -f $PG_DIR/claude_transcripts.sql -f $PG_DIR/claude_renders.sql"
 
 BILLING_TEST_DATABASE_URL="postgresql://postgres@/billing_test?host=$PG_DIR&port=$PG_PORT" \
-  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-payments.test.ts tests/claude-db.test.ts
+  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-payments.test.ts tests/claude-db.test.ts tests/render-db.test.ts

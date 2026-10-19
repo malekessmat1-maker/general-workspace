@@ -116,6 +116,15 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
         <button type="button" disabled={busy} onClick={() => void post({ action: "prepare_transcriber" })} className={`${btn} mt-3`}>Prepare transcriber</button>
       </section>
 
+      <section aria-labelledby="claude-renderer" className="frame bg-surface p-5">
+        <h2 id="claude-renderer" className="font-medium">Render sandbox</h2>
+        <p className="mt-1 text-sm text-muted">
+          Plans are rendered in a Vercel Sandbox (ffmpeg cuts, Remotion draws). Preparing saves a sandbox with Chrome, Remotion, ffmpeg and the
+          composition bundle installed, so renders start at once instead of installing first (a few minutes). Run it again after changing the renderer.
+        </p>
+        <button type="button" disabled={busy} onClick={() => void post({ action: "prepare_renderer" })} className={`${btn} mt-3`}>Prepare renderer</button>
+      </section>
+
       <section aria-labelledby="claude-open" className="frame bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="claude-open" className="font-medium">Queued and running · {overview.open.length}</h2>

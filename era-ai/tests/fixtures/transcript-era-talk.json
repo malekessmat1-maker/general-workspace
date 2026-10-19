@@ -1,0 +1,897 @@
+{
+"version": 1,
+"engine": "faster-whisper",
+"model": "small",
+"language": "en",
+"language_probability": 0.799,
+"duration": 57.86,
+"segments": [
+{
+"id": 0,
+"start": 4.02,
+"end": 10.82,
+"text": "Have you ever noticed how some of the most expensive bands in the world barely try to convince you to buy anything?",
+"words": [
+{
+"word": "Have",
+"start": 4.02,
+"end": 4.5,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 4.5,
+"end": 4.64,
+"probability": 0.95
+},
+{
+"word": "ever",
+"start": 4.64,
+"end": 4.8,
+"probability": 0.95
+},
+{
+"word": "noticed",
+"start": 4.8,
+"end": 5.3,
+"probability": 0.95
+},
+{
+"word": "how",
+"start": 5.3,
+"end": 5.6,
+"probability": 0.95
+},
+{
+"word": "some",
+"start": 5.6,
+"end": 5.92,
+"probability": 0.95
+},
+{
+"word": "of",
+"start": 5.92,
+"end": 6.22,
+"probability": 0.95
+},
+{
+"word": "the",
+"start": 6.22,
+"end": 6.38,
+"probability": 0.95
+},
+{
+"word": "most",
+"start": 6.38,
+"end": 6.58,
+"probability": 0.95
+},
+{
+"word": "expensive",
+"start": 6.58,
+"end": 7.14,
+"probability": 0.95
+},
+{
+"word": "bands",
+"start": 7.14,
+"end": 7.76,
+"probability": 0.95
+},
+{
+"word": "in",
+"start": 7.76,
+"end": 7.92,
+"probability": 0.95
+},
+{
+"word": "the",
+"start": 7.92,
+"end": 8.04,
+"probability": 0.95
+},
+{
+"word": "world",
+"start": 8.04,
+"end": 8.26,
+"probability": 0.95
+},
+{
+"word": "barely",
+"start": 8.26,
+"end": 8.66,
+"probability": 0.95
+},
+{
+"word": "try",
+"start": 8.66,
+"end": 9.14,
+"probability": 0.95
+},
+{
+"word": "to",
+"start": 9.14,
+"end": 9.76,
+"probability": 0.95
+},
+{
+"word": "convince",
+"start": 9.76,
+"end": 10.04,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 10.04,
+"end": 10.26,
+"probability": 0.95
+},
+{
+"word": "to",
+"start": 10.26,
+"end": 10.32,
+"probability": 0.95
+},
+{
+"word": "buy",
+"start": 10.32,
+"end": 10.48,
+"probability": 0.95
+},
+{
+"word": "anything?",
+"start": 10.48,
+"end": 10.82,
+"probability": 0.95
+}
+]
+},
+{
+"id": 1,
+"start": 11.84,
+"end": 20.18,
+"text": "Like, look at Apple, they'll show you a phone, play some cinematic music, put a couple forwards on the screen and call it a day.",
+"words": [
+{
+"word": "Like,",
+"start": 11.84,
+"end": 12.12,
+"probability": 0.95
+},
+{
+"word": "look",
+"start": 12.34,
+"end": 12.64,
+"probability": 0.95
+},
+{
+"word": "at",
+"start": 12.64,
+"end": 12.8,
+"probability": 0.95
+},
+{
+"word": "Apple,",
+"start": 12.8,
+"end": 13.12,
+"probability": 0.95
+},
+{
+"word": "they'll",
+"start": 13.7,
+"end": 13.98,
+"probability": 0.95
+},
+{
+"word": "show",
+"start": 13.98,
+"end": 14.12,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 14.12,
+"end": 14.24,
+"probability": 0.95
+},
+{
+"word": "a",
+"start": 14.24,
+"end": 14.4,
+"probability": 0.95
+},
+{
+"word": "phone,",
+"start": 14.4,
+"end": 14.68,
+"probability": 0.95
+},
+{
+"word": "play",
+"start": 15.0,
+"end": 15.14,
+"probability": 0.95
+},
+{
+"word": "some",
+"start": 15.14,
+"end": 15.34,
+"probability": 0.95
+},
+{
+"word": "cinematic",
+"start": 15.34,
+"end": 15.78,
+"probability": 0.95
+},
+{
+"word": "music,",
+"start": 15.78,
+"end": 16.22,
+"probability": 0.95
+},
+{
+"word": "put",
+"start": 16.96,
+"end": 17.16,
+"probability": 0.95
+},
+{
+"word": "a",
+"start": 17.16,
+"end": 17.32,
+"probability": 0.95
+},
+{
+"word": "couple",
+"start": 17.32,
+"end": 17.5,
+"probability": 0.95
+},
+{
+"word": "forwards",
+"start": 17.5,
+"end": 18.0,
+"probability": 0.95
+},
+{
+"word": "on",
+"start": 18.0,
+"end": 18.56,
+"probability": 0.95
+},
+{
+"word": "the",
+"start": 18.56,
+"end": 18.68,
+"probability": 0.95
+},
+{
+"word": "screen",
+"start": 18.68,
+"end": 18.96,
+"probability": 0.95
+},
+{
+"word": "and",
+"start": 18.96,
+"end": 19.56,
+"probability": 0.95
+},
+{
+"word": "call",
+"start": 19.56,
+"end": 19.74,
+"probability": 0.95
+},
+{
+"word": "it",
+"start": 19.74,
+"end": 19.88,
+"probability": 0.95
+},
+{
+"word": "a",
+"start": 19.88,
+"end": 19.98,
+"probability": 0.95
+},
+{
+"word": "day.",
+"start": 19.98,
+"end": 20.18,
+"probability": 0.95
+}
+]
+},
+{
+"id": 2,
+"start": 20.98,
+"end": 25.74,
+"text": "Now compare that to some random company screaming about 70 % discount.",
+"words": [
+{
+"word": "Now",
+"start": 20.98,
+"end": 21.2,
+"probability": 0.95
+},
+{
+"word": "compare",
+"start": 21.2,
+"end": 21.56,
+"probability": 0.95
+},
+{
+"word": "that",
+"start": 21.56,
+"end": 21.88,
+"probability": 0.95
+},
+{
+"word": "to",
+"start": 21.88,
+"end": 22.08,
+"probability": 0.95
+},
+{
+"word": "some",
+"start": 22.08,
+"end": 22.32,
+"probability": 0.95
+},
+{
+"word": "random",
+"start": 22.32,
+"end": 22.66,
+"probability": 0.95
+},
+{
+"word": "company",
+"start": 22.66,
+"end": 23.24,
+"probability": 0.95
+},
+{
+"word": "screaming",
+"start": 23.24,
+"end": 24.08,
+"probability": 0.95
+},
+{
+"word": "about",
+"start": 24.08,
+"end": 24.42,
+"probability": 0.95
+},
+{
+"word": "70",
+"start": 24.42,
+"end": 25.0,
+"probability": 0.95
+},
+{
+"word": "%",
+"start": 25.0,
+"end": 25.32,
+"probability": 0.95
+},
+{
+"word": "discount.",
+"start": 25.32,
+"end": 25.74,
+"probability": 0.95
+}
+]
+},
+{
+"id": 3,
+"start": 26.38,
+"end": 27.68,
+"text": "Here's what's interesting.",
+"words": [
+{
+"word": "Here's",
+"start": 26.38,
+"end": 26.68,
+"probability": 0.95
+},
+{
+"word": "what's",
+"start": 26.68,
+"end": 27.24,
+"probability": 0.95
+},
+{
+"word": "interesting.",
+"start": 27.24,
+"end": 27.68,
+"probability": 0.95
+}
+]
+},
+{
+"id": 4,
+"start": 28.44,
+"end": 32.76,
+"text": "One is trying to convince you that their product is with your money.",
+"words": [
+{
+"word": "One",
+"start": 28.44,
+"end": 28.8,
+"probability": 0.95
+},
+{
+"word": "is",
+"start": 28.8,
+"end": 29.0,
+"probability": 0.95
+},
+{
+"word": "trying",
+"start": 29.0,
+"end": 29.22,
+"probability": 0.95
+},
+{
+"word": "to",
+"start": 29.22,
+"end": 29.44,
+"probability": 0.95
+},
+{
+"word": "convince",
+"start": 29.44,
+"end": 30.32,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 30.32,
+"end": 30.7,
+"probability": 0.95
+},
+{
+"word": "that",
+"start": 30.7,
+"end": 31.24,
+"probability": 0.95
+},
+{
+"word": "their",
+"start": 31.24,
+"end": 31.38,
+"probability": 0.95
+},
+{
+"word": "product",
+"start": 31.38,
+"end": 31.76,
+"probability": 0.95
+},
+{
+"word": "is",
+"start": 31.76,
+"end": 32.08,
+"probability": 0.95
+},
+{
+"word": "with",
+"start": 32.08,
+"end": 32.28,
+"probability": 0.95
+},
+{
+"word": "your",
+"start": 32.28,
+"end": 32.44,
+"probability": 0.95
+},
+{
+"word": "money.",
+"start": 32.44,
+"end": 32.76,
+"probability": 0.95
+}
+]
+},
+{
+"id": 5,
+"start": 32.76,
+"end": 36.84,
+"text": "The other is just trying to make you feel like their product is with having.",
+"words": [
+{
+"word": "The",
+"start": 32.76,
+"end": 33.64,
+"probability": 0.95
+},
+{
+"word": "other",
+"start": 33.64,
+"end": 33.8,
+"probability": 0.95
+},
+{
+"word": "is",
+"start": 33.8,
+"end": 34.04,
+"probability": 0.95
+},
+{
+"word": "just",
+"start": 34.04,
+"end": 34.26,
+"probability": 0.95
+},
+{
+"word": "trying",
+"start": 34.26,
+"end": 34.58,
+"probability": 0.95
+},
+{
+"word": "to",
+"start": 34.58,
+"end": 34.78,
+"probability": 0.95
+},
+{
+"word": "make",
+"start": 34.78,
+"end": 34.96,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 34.96,
+"end": 35.12,
+"probability": 0.95
+},
+{
+"word": "feel",
+"start": 35.12,
+"end": 35.4,
+"probability": 0.95
+},
+{
+"word": "like",
+"start": 35.4,
+"end": 35.68,
+"probability": 0.95
+},
+{
+"word": "their",
+"start": 35.68,
+"end": 35.84,
+"probability": 0.95
+},
+{
+"word": "product",
+"start": 35.84,
+"end": 36.22,
+"probability": 0.95
+},
+{
+"word": "is",
+"start": 36.22,
+"end": 36.4,
+"probability": 0.95
+},
+{
+"word": "with",
+"start": 36.4,
+"end": 36.6,
+"probability": 0.95
+},
+{
+"word": "having.",
+"start": 36.6,
+"end": 36.84,
+"probability": 0.95
+}
+]
+},
+{
+"id": 6,
+"start": 37.62,
+"end": 43.36,
+"text": "The other, and that difference, is literally what makes banding so powerful.",
+"words": [
+{
+"word": "The",
+"start": 37.62,
+"end": 38.1,
+"probability": 0.95
+},
+{
+"word": "other,",
+"start": 38.1,
+"end": 38.36,
+"probability": 0.95
+},
+{
+"word": "and",
+"start": 38.94,
+"end": 39.2,
+"probability": 0.95
+},
+{
+"word": "that",
+"start": 39.2,
+"end": 39.38,
+"probability": 0.95
+},
+{
+"word": "difference,",
+"start": 39.38,
+"end": 39.84,
+"probability": 0.95
+},
+{
+"word": "is",
+"start": 40.56,
+"end": 40.8,
+"probability": 0.95
+},
+{
+"word": "literally",
+"start": 40.8,
+"end": 41.22,
+"probability": 0.95
+},
+{
+"word": "what",
+"start": 41.22,
+"end": 41.8,
+"probability": 0.95
+},
+{
+"word": "makes",
+"start": 41.8,
+"end": 42.18,
+"probability": 0.95
+},
+{
+"word": "banding",
+"start": 42.18,
+"end": 42.78,
+"probability": 0.95
+},
+{
+"word": "so",
+"start": 42.78,
+"end": 43.0,
+"probability": 0.95
+},
+{
+"word": "powerful.",
+"start": 43.0,
+"end": 43.36,
+"probability": 0.95
+}
+]
+},
+{
+"id": 7,
+"start": 44.32,
+"end": 46.32,
+"text": "People don't always buy the best product.",
+"words": [
+{
+"word": "People",
+"start": 44.32,
+"end": 44.66,
+"probability": 0.95
+},
+{
+"word": "don't",
+"start": 44.66,
+"end": 45.0,
+"probability": 0.95
+},
+{
+"word": "always",
+"start": 45.0,
+"end": 45.36,
+"probability": 0.95
+},
+{
+"word": "buy",
+"start": 45.36,
+"end": 45.6,
+"probability": 0.95
+},
+{
+"word": "the",
+"start": 45.6,
+"end": 45.74,
+"probability": 0.95
+},
+{
+"word": "best",
+"start": 45.74,
+"end": 45.92,
+"probability": 0.95
+},
+{
+"word": "product.",
+"start": 45.92,
+"end": 46.32,
+"probability": 0.95
+}
+]
+},
+{
+"id": 8,
+"start": 46.76,
+"end": 50.74,
+"text": "Sometimes they buy the feeling that comes with owning it.",
+"words": [
+{
+"word": "Sometimes",
+"start": 46.76,
+"end": 47.14,
+"probability": 0.95
+},
+{
+"word": "they",
+"start": 47.14,
+"end": 47.7,
+"probability": 0.95
+},
+{
+"word": "buy",
+"start": 47.7,
+"end": 47.88,
+"probability": 0.95
+},
+{
+"word": "the",
+"start": 47.88,
+"end": 48.04,
+"probability": 0.95
+},
+{
+"word": "feeling",
+"start": 48.04,
+"end": 48.46,
+"probability": 0.95
+},
+{
+"word": "that",
+"start": 48.46,
+"end": 49.62,
+"probability": 0.95
+},
+{
+"word": "comes",
+"start": 49.62,
+"end": 49.9,
+"probability": 0.95
+},
+{
+"word": "with",
+"start": 49.9,
+"end": 50.14,
+"probability": 0.95
+},
+{
+"word": "owning",
+"start": 50.14,
+"end": 50.4,
+"probability": 0.95
+},
+{
+"word": "it.",
+"start": 50.4,
+"end": 50.74,
+"probability": 0.95
+}
+]
+},
+{
+"id": 9,
+"start": 51.38,
+"end": 52.64,
+"text": "Oh, and one more thing.",
+"words": [
+{
+"word": "Oh,",
+"start": 51.38,
+"end": 51.62,
+"probability": 0.95
+},
+{
+"word": "and",
+"start": 51.98,
+"end": 52.08,
+"probability": 0.95
+},
+{
+"word": "one",
+"start": 52.08,
+"end": 52.22,
+"probability": 0.95
+},
+{
+"word": "more",
+"start": 52.22,
+"end": 52.38,
+"probability": 0.95
+},
+{
+"word": "thing.",
+"start": 52.38,
+"end": 52.64,
+"probability": 0.95
+}
+]
+},
+{
+"id": 10,
+"start": 53.16,
+"end": 55.86,
+"text": "Everything you just watched was edited by Ara AI.",
+"words": [
+{
+"word": "Everything",
+"start": 53.16,
+"end": 53.48,
+"probability": 0.95
+},
+{
+"word": "you",
+"start": 53.48,
+"end": 53.78,
+"probability": 0.95
+},
+{
+"word": "just",
+"start": 53.78,
+"end": 54.26,
+"probability": 0.95
+},
+{
+"word": "watched",
+"start": 54.26,
+"end": 54.62,
+"probability": 0.95
+},
+{
+"word": "was",
+"start": 54.62,
+"end": 54.96,
+"probability": 0.95
+},
+{
+"word": "edited",
+"start": 54.96,
+"end": 55.26,
+"probability": 0.95
+},
+{
+"word": "by",
+"start": 55.26,
+"end": 55.5,
+"probability": 0.95
+},
+{
+"word": "Ara",
+"start": 55.5,
+"end": 55.72,
+"probability": 0.95
+},
+{
+"word": "AI.",
+"start": 55.72,
+"end": 55.86,
+"probability": 0.95
+}
+]
+}
+],
+"elapsed_seconds": 15.3
+}
