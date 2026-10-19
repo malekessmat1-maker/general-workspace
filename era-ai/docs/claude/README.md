@@ -30,6 +30,32 @@ model's credits (1 or 1.5), so it can't be used to get Opus for less.
 Effort: Haiku low, Sonnet medium for exports and low otherwise, Opus high. Output budgets: 4K tokens
 (16K for an Opus export, 8K for a Sonnet export). Thinking is left at each model's default (adaptive).
 
+## Storyboard approval and rendering
+
+Every finished export or revision includes a **storyboard**: six key moments (time, on-screen text,
+what's on screen). Footage exports also get 12 preview stills from the transcription sandbox (saved to
+storage, served to the owner by `/api/claude/jobs/<export>/frames/<n>`), and each storyboard frame
+shows the nearest one.
+
+- A finished plan is `approval: "awaiting"`. Nothing renders until the customer approves it (chat,
+  `POST /api/v1/videos/{id}/approve`, or the MCP tool `approve_video`).
+- Only the latest plan of an edit can be approved; approving again changes nothing. An approved plan is
+  queued for rendering **once** (the database refuses a render of an unapproved plan). A new render
+  needs a revision and a new approval.
+- The renderer isn't built yet. It must go through `src/lib/claude/render.ts`: `claimRenders` (approved
+  plans only), `finishRender` (stores the export, deletes the source footage), and the sweep's
+  `purgeExpiredExports`. See [../storage.md](../storage.md) for retention.
+
+## Cost tracking
+
+- Every Claude call logs one JSON line (`evt: "claude_call"`) with input, cache read and write, output,
+  the cache hit ratio and the cost; the same numbers are stored in `claude_usage`.
+- The system prompt, the style skills and the transcript carry cache breakpoints; the static prefix is
+  well above the 512-token minimum on Haiku, Sonnet and Opus 5.5 (a test checks it). Caches are per
+  model, so a revision on Haiku doesn't reuse an export's Opus cache.
+- /admin/claude shows the cache hit ratio per model and per call, and **cost per export** this month
+  (each export with its revisions, Era's key only), by model and style.
+
 ## Credits and plans
 
 Stored in tenths, so 0.5 and 1.5 are exact.

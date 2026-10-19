@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
 import { billingSweep } from "@/lib/billing/server";
+import { purgeExpiredExports } from "@/lib/claude/render";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { cronAuthorized } from "@/lib/cron-auth";
@@ -20,6 +21,15 @@ export async function GET(req: Request) {
   } catch (err) {
     console.error("[cron/sweep] billing failed:", (err as Error).message);
     failed = true;
+  }
+  try {
+    out.exports = await purgeExpiredExports();
+  } catch (err) {
+    if (notInstalled(err)) out.exports = { skipped: "export retention not installed" };
+    else {
+      console.error("[cron/sweep] export purge failed:", (err as Error).message);
+      failed = true;
+    }
   }
   try {
     const claude = getClaudeService();

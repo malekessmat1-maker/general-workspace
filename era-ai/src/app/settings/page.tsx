@@ -38,10 +38,10 @@ type HistoryRow = { id: number; entry: string; delta_tenths: number; plan: strin
 /** The customer's VIVI credits; null (shown as "can't be read") rather than a made-up 0. */
 async function readWallet(userId: string): Promise<PanelWallet | null> {
   try {
-    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; exports_today: number; export_limit: number; byok?: PanelWallet["ownKey"] }>("server_claude_wallet", { p_user_id: userId });
+    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; plan?: string | null; exports_today: number; export_limit: number; byok?: PanelWallet["ownKey"] }>("server_claude_wallet", { p_user_id: userId });
     return {
       balance: formatCredits(w.balance_tenths), plan: formatCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit,
-      ownKey: w.byok ?? { allowed: false, saved: false, hint: null },
+      ownKey: { ...(w.byok ?? { allowed: false, saved: false, hint: null }), plan: w.plan ?? null },
     };
   } catch {
     return null;

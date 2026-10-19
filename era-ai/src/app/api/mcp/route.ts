@@ -6,7 +6,7 @@ import { mcpEnabled } from "@/lib/api-keys";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
 import { JOB_KINDS } from "@/lib/claude/models";
 import { limit } from "@/lib/http";
-import { apiAccount, apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/claude/public-api";
+import { apiAccount, apiApproveVideo, apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/claude/public-api";
 
 /**
  * Era AI MCP server — stateless Streamable HTTP (JSON-RPC 2.0 over POST).
@@ -69,12 +69,21 @@ const tools = [
         look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
         motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
         colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
+        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: "Length of the video in seconds. hybrid and full_motion longer than 30 seconds run on Opus (1.5 credits)." },
+        focus: { type: "string", enum: ["captions", "cuts", "reframe"], description: "Optional: only captions, cuts or a reframe (fastest model)." },
         request_id: { type: "string", description: "Optional idempotency key (8–80 letters, digits, - or _): repeating it returns the same job instead of a second one." },
       },
       required: ["prompt"],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: "approve_video",
+    title: "Approve an edit's storyboard",
+    description: "Approve a finished plan (its `plan.storyboard` shows six key moments) so it is rendered. Nothing renders before approval, and an approved plan renders once; to change it, request changes and approve the new plan. Only the latest plan of an edit can be approved.",
+    inputSchema: { type: "object", properties: { video_id: { type: "string", description: "The id of the finished export or revision." } }, required: ["video_id"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "get_video",
@@ -133,6 +142,10 @@ async function callTool(userId: string, name: string, args: Record<string, unkno
     }
     case "get_video": {
       const r = await apiGetVideo(userId, String(args.video_id ?? ""));
+      return r.ok ? text(r.data) : text(r.message, true);
+    }
+    case "approve_video": {
+      const r = await apiApproveVideo(userId, String(args.video_id ?? ""));
       return r.ok ? text(r.data) : text(r.message, true);
     }
     case "request_changes": {

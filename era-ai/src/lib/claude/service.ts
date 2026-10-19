@@ -4,7 +4,7 @@ import { ClaudeCallError } from "./errors.ts";
 import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
 import { buildRequest, responseText, type JobInput } from "./prompt.ts";
-import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Transcript } from "./transcript.ts";
+import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -45,6 +45,15 @@ export type JobRow = {
   finished_at: string | null;
   byok?: boolean;
   transcript_status?: "pending" | "done" | "failed" | null;
+  /** Times (seconds) of the preview stills saved from the footage (exports with footage). */
+  preview_times?: number[] | null;
+  /** A finished plan waits for the customer's approval; only an approved plan is rendered, once. */
+  approval_status?: "awaiting" | "approved" | null;
+  approved_at?: string | null;
+  render_status?: "queued" | "rendering" | "rendered" | "failed" | null;
+  rendered_at?: string | null;
+  has_render?: boolean;
+  export_expires_at?: string | null;
 };
 
 export type Refusal =
@@ -93,10 +102,15 @@ export type ClaudeStore = {
   setTranscriptSandbox(jobId: string, sandbox: string): Promise<void>;
   /** The sandbox's result; null when the token doesn't match or the job isn't waiting any more. */
   finishTranscript(jobId: string, tokenHash: string, result: { transcript: Transcript; text: string } | { error: string }): Promise<{ job: JobRow; sandbox: string | null } | null>;
+  /** Records where the preview stills were saved. */
+  setPreviews?(jobId: string, previews: { t: number; key: string }[]): Promise<void>;
 };
 
+/** Saves one preview still; returns its storage key. */
+export type PreviewSaver = (job: JobRow, index: number, jpeg: Uint8Array) => Promise<string>;
+
 /** What the sandbox posts back (validated by callbackSchema). */
-export type TranscriptResult = { ok: true; transcript: Transcript } | { ok: false; error: string };
+export type TranscriptResult = { ok: true; transcript: Transcript; thumbnails?: Thumbnail[] } | { ok: false; error: string };
 /**
  * Starts transcribing a job's footage. `result` is set when it finished on the spot (the mock);
  * otherwise the sandbox reports to completeTranscript() later.
@@ -140,7 +154,7 @@ export const hashToken = (token: string) => createHash("sha256").update(token).d
 const needsTranscript = (job: JobRow) =>
   job.job_type === "export" && Boolean(job.input.media?.key) && !job.input.transcript && !job.transcript_status;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber }) {
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver }) {
   const { store } = deps;
 
   async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
@@ -184,9 +198,22 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     const { job, sandbox } = finished;
     if (job.status !== "running") return { job, sandbox };
     if (!result.ok) return { job: await failUnsent(job, `${result.error} Your credits were refunded.`), sandbox };
+    if (result.thumbnails?.length) await savePreviews(job, result.thumbnails);
     const c = client ?? (await clientForJob(job));
     if (typeof c === "string") return { job: await failUnsent(job, c), sandbox };
     return { job: await execute(job, c), sandbox };
+  }
+
+  /** Stores the sandbox's stills for the storyboard. Best effort: a plan without stills is still a plan. */
+  async function savePreviews(job: JobRow, stills: Thumbnail[]) {
+    if (!deps.savePreview || !store.setPreviews) return;
+    try {
+      const saved: { t: number; key: string }[] = [];
+      for (const [i, s] of stills.entries()) saved.push({ t: s.t, key: await deps.savePreview(job, i, Buffer.from(s.jpeg, "base64")) });
+      await store.setPreviews(job.id, saved);
+    } catch (err) {
+      console.error("[claude] preview stills not saved:", (err as Error).message);
+    }
   }
 
   async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {

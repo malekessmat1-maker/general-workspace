@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CalendarCheck, Check, Zap } from "lucide-react";
 import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, videosPerPack, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
-import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
+import { BYOK_BANNER, BYOK_BANNER_PLANS, CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { CheckoutButton } from "./CheckoutButton";
@@ -133,6 +133,12 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
                   </li>
                 ))}
               </ul>
+              {BYOK_BANNER_PLANS.includes(p.id) && (
+                <p className="mt-5 rounded-xl border border-[#9cc4ff]/40 bg-[#9cc4ff]/10 px-3 py-2 text-center text-xs font-medium text-[#cfe2ff]">
+                  {BYOK_BANNER}
+                  <span className="mt-0.5 block font-normal text-white/60">Jobs on your own Anthropic key use no credits.</span>
+                </p>
+              )}
               <div className="mt-auto flex justify-center pt-8">
                 {sellable.includes(p.id) ? (
                   <PlanButton plan={p.id} label={`Subscribe to ${p.name}`} className="w-full max-w-[12rem]" buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!" />

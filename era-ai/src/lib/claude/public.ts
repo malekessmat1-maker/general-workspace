@@ -28,6 +28,15 @@ export function publicJob(job: JobRow) {
     footage: job.input.media?.name ?? (job.input.media ? "Uploaded video" : null),
     plan,
     text: plan === null ? job.output : null,
+    /** The export this plan belongs to (its preview stills are the export's). */
+    rootId: job.parent_job_id ?? job.id,
+    /** Times of the preview stills (exports with footage); each is at /api/claude/jobs/<rootId>/frames/<index>. */
+    previewTimes: job.preview_times ?? [],
+    /** "awaiting": approve the storyboard to render. "approved": queued for rendering (once). */
+    approval: job.approval_status ?? null,
+    render: job.render_status ?? null,
+    download: job.has_render ? `/api/claude/jobs/${job.id}/download` : null,
+    downloadExpiresAt: job.has_render ? job.export_expires_at ?? null : null,
     error: job.error,
     createdAt: job.created_at,
     finishedAt: job.finished_at,

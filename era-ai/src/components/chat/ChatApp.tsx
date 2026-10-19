@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clapperboard, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { AlertCircle, ArrowUp, AudioLines, CheckCircle2, ChevronDown, Clapperboard, Clock, Download, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
@@ -314,7 +314,14 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                       <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-bg">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} />}
+                  {t.kind === "job" && (
+                    <JobMessage
+                      job={t.job}
+                      exportJob={turns.find((x): x is Extract<Turn, { kind: "job" }> => x.kind === "job" && x.job.id === t.job.rootId)?.job ?? null}
+                      latest={t.job.id === [...turns].reverse().find((x) => x.kind === "job" && x.job.status === "succeeded")?.id.replace(/^j-/, "")}
+                      onChange={(job) => setTurns((list) => list.map((x) => (x.kind === "job" && x.job.id === job.id ? { ...x, job } : x)))}
+                    />
+                  )}
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
@@ -411,7 +418,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               </div>
             </div>
             <p className="mt-2 text-center text-[11px] text-muted">
-              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion); credits for a plan that fails are returned. Rendering is coming soon.
+              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion over 30 seconds); credits for a plan that fails are returned. Nothing is rendered until you approve its storyboard.
             </p>
           </div>
         </div>
@@ -436,10 +443,113 @@ type Plan = {
   clips?: unknown[];
   captions?: { start: number; end: number; text: string; template?: string }[];
   overlays?: unknown[];
+  storyboard?: { time: number; caption?: string; visual?: string }[];
   notes?: string;
 };
 
-function JobMessage({ job }: { job: PublicClaudeJob }) {
+/** The preview still closest to a moment of the plan (stills are evenly spaced through the footage). */
+function nearestStill(times: number[], t: number): number | null {
+  if (!times.length) return null;
+  let best = 0;
+  for (let i = 1; i < times.length; i++) if (Math.abs(times[i] - t) < Math.abs(times[best] - t)) best = i;
+  return best;
+}
+
+/**
+ * Six key moments of the finished video, to check before anything is rendered: a still from the footage
+ * (when there is footage) with the plan's on-screen text, or the plan's description of the frame.
+ */
+function Storyboard({ job, exportJob }: { job: PublicClaudeJob; exportJob: PublicClaudeJob | null }) {
+  const plan = job.plan as Plan | null;
+  const frames = (plan?.storyboard ?? []).filter((f) => typeof f?.time === "number").slice(0, 6);
+  if (!frames.length) return null;
+  const times = exportJob?.previewTimes ?? job.previewTimes ?? [];
+  return (
+    <figure className="mt-3">
+      <figcaption className="text-sm font-medium">Storyboard</figcaption>
+      <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {frames.map((f, i) => {
+          const still = nearestStill(times, f.time);
+          return (
+            <li key={i} className="overflow-hidden rounded-xl border border-line bg-bg">
+              <div className="relative aspect-video bg-surface">
+                {still !== null ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- private, per-user image served by our own route
+                  <img src={`/api/claude/jobs/${job.rootId}/frames/${still}`} alt={f.visual ?? `Frame at ${f.time.toFixed(1)} seconds`} className="size-full object-cover" loading="lazy" />
+                ) : (
+                  <p className="absolute inset-0 flex items-center p-3 text-xs text-muted">{f.visual ?? "—"}</p>
+                )}
+                {f.caption && <p className="absolute inset-x-2 bottom-2 rounded bg-black/70 px-1.5 py-0.5 text-center text-[11px] font-semibold text-white">{f.caption}</p>}
+              </div>
+              <p className="px-2 py-1.5 font-mono text-[11px] text-muted">{f.time.toFixed(1)}s</p>
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
+  );
+}
+
+/** Approve the storyboard: the plan is queued for rendering, once. */
+function RenderPanel({ job, latest, onChange }: { job: PublicClaudeJob; latest: boolean; onChange: (job: PublicClaudeJob) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function approve() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/claude/jobs/${job.id}/approve`, { method: "POST" });
+      const data = (await res.json()) as { job?: PublicClaudeJob; error?: string };
+      if (res.ok && data.job) onChange(data.job);
+      else setError(data.error ?? "That didn't work. Please try again.");
+    } catch {
+      setError("We couldn't reach the server. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const approved = job.approval === "approved";
+  return (
+    <div role="note" className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-line-strong px-4 py-3.5">
+      {approved ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden /> : <Clapperboard className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />}
+      <div className="min-w-0 flex-1">
+        {job.download ? (
+          <>
+            <p className="font-medium">Your video is ready</p>
+            <p className="mt-0.5 text-sm text-muted">Download it within 7 days; it’s deleted 24 hours after your first download.</p>
+          </>
+        ) : approved ? (
+          <>
+            <p className="font-medium">{job.render === "rendering" ? "Rendering…" : job.render === "failed" ? "The render didn’t finish" : "Approved for rendering"}</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {job.render === "failed" ? "Our team has been told and will run it again." : "It renders once, exactly as approved. To change it, ask for a revision and approve the new plan."}
+            </p>
+          </>
+        ) : latest ? (
+          <>
+            <p className="font-medium">Check the storyboard, then approve</p>
+            <p className="mt-0.5 text-sm text-muted">Nothing is rendered until you approve. Want something different? Ask for a change first.</p>
+          </>
+        ) : (
+          <>
+            <p className="font-medium">Replaced by a newer plan</p>
+            <p className="mt-0.5 text-sm text-muted">Approve the latest plan below to render it.</p>
+          </>
+        )}
+        {error && <p role="alert" className="mt-1 text-sm text-danger">{error}</p>}
+      </div>
+      {job.download ? (
+        <a href={job.download} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent"><Download className="size-3.5" aria-hidden /> Download</a>
+      ) : !approved && latest ? (
+        <button type="button" onClick={() => void approve()} disabled={busy} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-60">
+          {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null} Approve
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function JobMessage({ job, exportJob, latest, onChange }: { job: PublicClaudeJob; exportJob: PublicClaudeJob | null; latest: boolean; onChange: (job: PublicClaudeJob) => void }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -501,6 +611,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
               </ul>
             )}
             {plan.notes && <p className="mt-3 text-sm text-ink-2">{plan.notes}</p>}
+            <Storyboard job={job} exportJob={exportJob} />
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer text-muted">Show the full plan</summary>
               <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-bg p-3 font-mono text-xs">{JSON.stringify(plan, null, 2)}</pre>
@@ -510,14 +621,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <p className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
-      <div role="note" className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-line-strong px-4 py-3.5">
-        <Clapperboard className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">Rendering coming soon</p>
-          <p className="mt-0.5 text-sm text-muted">Your plan is saved in this chat. When rendering launches you’ll be able to turn it into a video here.</p>
-        </div>
-        <button type="button" disabled className="h-9 shrink-0 rounded-full border border-line px-4 text-sm text-muted opacity-60">Render video</button>
-      </div>
+      {job.approval ? <RenderPanel job={job} latest={latest} onChange={onChange} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );

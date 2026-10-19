@@ -31,8 +31,13 @@ export const transcriptSchema = z.object({
 export type Transcript = z.infer<typeof transcriptSchema>;
 
 /** What the sandbox posts back. */
+/** A preview still from the sandbox: its time in seconds and a small JPEG (base64). */
+export const thumbnailSchema = z.object({ t: time, jpeg: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/).max(200_000) });
+export type Thumbnail = z.infer<typeof thumbnailSchema>;
+export const MAX_THUMBNAILS = 12;
+
 export const callbackSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), transcript: transcriptSchema }),
+  z.object({ ok: z.literal(true), transcript: transcriptSchema, thumbnails: z.array(thumbnailSchema).max(MAX_THUMBNAILS).optional() }),
   z.object({ ok: z.literal(false), error: z.string().trim().min(1).max(500) }),
 ]);
 

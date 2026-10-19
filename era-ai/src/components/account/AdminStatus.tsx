@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
 
 const statuses = [
   ["queued", "Queued"],
@@ -18,9 +17,12 @@ export function AdminStatus({ projectRef, status, deliveryUrl }: { projectRef: s
   async function save(next: string, url?: string) {
     setBusy(true);
     setError(null);
-    const { error } = await supabaseBrowser().rpc("admin_set_project_status", { p_ref: projectRef, p_status: next, p_delivery_url: url ?? null });
+    // Through the server, so delivering a project also deletes its source footage.
+    const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectRef)}/status`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next, deliveryUrl: url ?? null }),
+    }).catch(() => null);
     setBusy(false);
-    if (error) setError(error.message);
+    if (!res?.ok) setError(((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't save the status.");
     else router.refresh();
   }
   return (

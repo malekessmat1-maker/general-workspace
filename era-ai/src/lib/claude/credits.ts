@@ -13,6 +13,9 @@ export const DAILY_EXPORT_LIMITS: Readonly<Record<PlanId, number>> = { take: 3, 
 export const NO_PLAN_EXPORT_LIMIT = 3;
 /** Plans that may run jobs on the customer's own Anthropic key. */
 export const BYOK_PLANS: readonly PlanId[] = ["sequence", "feature", "studio"];
+/** Plans whose pricing card and settings carry the own-key banner (owner's copy, 2026-10-20). */
+export const BYOK_BANNER_PLANS: readonly PlanId[] = ["feature", "studio"];
+export const BYOK_BANNER = "Use your own Claude key — save 30%";
 
 export function creditsFor(type: JobType, model: ClaudeModel, revisionsSoFar = 0): number {
   if (type === "revision") return revisionsSoFar < FREE_REVISIONS_PER_EXPORT ? 0 : CREDIT_TENTHS.revision;

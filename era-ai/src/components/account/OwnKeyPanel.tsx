@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { PlanId } from "@/content/plans";
+import { BYOK_BANNER, BYOK_BANNER_PLANS } from "@/lib/claude/credits";
 
-export type OwnKeyState = { allowed: boolean; saved: boolean; hint: string | null };
+export type OwnKeyState = { allowed: boolean; saved: boolean; hint: string | null; plan?: string | null };
 
 /** Save or remove the customer's own Anthropic API key (Sequence and up). The key is never shown again. */
 export function OwnKeyPanel({ state }: { state: OwnKeyState | null }) {
@@ -45,6 +47,9 @@ export function OwnKeyPanel({ state }: { state: OwnKeyState | null }) {
           <>Paste an Anthropic API key and your jobs run on it instead of your credits. Anthropic bills your account for them. We check the key, then store it encrypted; it’s never shown again.</>
         )}
       </p>
+      {state.allowed && !state.saved && BYOK_BANNER_PLANS.includes(state.plan as PlanId) && (
+        <p className="rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm font-medium">{BYOK_BANNER}<span className="block font-normal text-muted">Your plan includes it: jobs on your own Anthropic key use no credits.</span></p>
+      )}
       {!state.allowed && state.saved && <p className="text-sm font-medium text-danger">Your plan no longer includes your own key, so jobs use your credits. Upgrade to Sequence or above to use it again.</p>}
       {state.allowed && (
         <form

@@ -14,13 +14,23 @@ type UsageRow = {
   cache_creation_input_tokens: number; cache_read_input_tokens: number; cost_usd: number; cost_estimated: boolean; outcome: string;
 };
 type OpenJob = { id: string; status: "queued" | "running"; kind: string; job_type: string; model: string; est_cost_usd: number; credits_tenths: number; created_at: string; started_at: string | null; email: string | null; stuck: boolean; transcript_status?: string | null };
+export type CostPerExport = {
+  exports: number; avg_cost_usd: number | null; total_cost_usd: number; avg_revisions: number | null;
+  by_model: { model: string; exports: number; avg_cost_usd: number }[]; by_kind: { kind: string; exports: number; avg_cost_usd: number }[];
+};
 export type ClaudeOverview = { governor: ClaudeGovernor; ceiling_updated: { at: string; by: string } | null; by_model: ModelRow[]; recent: UsageRow[]; open: OpenJob[] };
 
 const usd = (n: number | null | undefined, digits = 2) => (n === null || n === undefined ? "—" : `$${Number(n).toFixed(digits)}`);
 const MODE = { normal: "Normal", low_balance: "LOW_BALANCE_MODE: Opus jobs are queued", stopped: "Stopped: every call is refused (“high demand”)" } as const;
 
 /** Spend ceiling, governor state, usage log and the operator actions for Claude. */
-export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
+/** Share of input served from the cache: reads over all input (uncached, cache writes and reads). */
+const hitRatio = (input: number, read: number, write: number) => {
+  const total = Number(input) + Number(read) + Number(write);
+  return total > 0 ? `${Math.round((Number(read) / total) * 100)}%` : "—";
+};
+
+export function AdminClaude({ overview, costs }: { overview: ClaudeOverview; costs?: CostPerExport | null }) {
   const router = useRouter();
   const g = overview.governor;
   const [busy, setBusy] = useState(false);
@@ -71,6 +81,26 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
           <button type="submit" disabled={busy || !(Number(ceiling) > 0)} className={btn}>Save ceiling</button>
           {message && <span className="text-xs text-muted" role="status">{message}</span>}
         </form>
+      </section>
+
+      <section aria-labelledby="claude-cost-export" className="frame bg-surface p-5">
+        <h2 id="claude-cost-export" className="font-medium">Cost per export · this month</h2>
+        {!costs ? (
+          <p className="mt-2 text-sm text-muted">Not available until supabase/migrations/20261022120000_claude_cost.sql is applied.</p>
+        ) : (
+          <>
+            <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
+              <div><dt className="text-muted">Average per export</dt><dd>{usd(costs.avg_cost_usd, 4)} <span className="text-muted">incl. its revisions</span></dd></div>
+              <div><dt className="text-muted">Exports</dt><dd>{costs.exports} · {costs.avg_revisions ?? 0} revisions each on average</dd></div>
+              <div><dt className="text-muted">Total</dt><dd>{usd(costs.total_cost_usd, 4)}</dd></div>
+            </dl>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
+              {costs.by_model.map((m) => <li key={m.model}><span className="font-mono">{m.model}</span> · {m.exports} × {usd(m.avg_cost_usd, 4)}</li>)}
+              {costs.by_kind.map((k) => <li key={k.kind}>{k.kind} · {k.exports} × {usd(k.avg_cost_usd, 4)}</li>)}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Era’s key only: jobs on a customer’s own key are left out.</p>
+          </>
+        )}
       </section>
 
       <section aria-labelledby="claude-credits" className="frame bg-surface p-5">
@@ -145,10 +175,10 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
         {overview.by_model.length === 0 ? <p className="mt-2 text-sm text-muted">No calls yet this month.</p> : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted"><tr><th className="py-1.5 pr-4 font-normal">Model</th><th className="pr-4 font-normal">Jobs</th><th className="pr-4 font-normal">Cost</th><th className="pr-4 font-normal">Input</th><th className="pr-4 font-normal">Cache read</th><th className="pr-4 font-normal">Cache write</th><th className="font-normal">Output</th></tr></thead>
+              <thead className="text-xs text-muted"><tr><th className="py-1.5 pr-4 font-normal">Model</th><th className="pr-4 font-normal">Jobs</th><th className="pr-4 font-normal">Cost</th><th className="pr-4 font-normal">Input</th><th className="pr-4 font-normal">Cache read</th><th className="pr-4 font-normal">Cache write</th><th className="pr-4 font-normal">Cache hit</th><th className="font-normal">Output</th></tr></thead>
               <tbody>
                 {overview.by_model.map((m) => (
-                  <tr key={m.model} className="border-t border-line"><td className="py-1.5 pr-4 font-mono text-xs">{m.model}</td><td className="pr-4">{m.jobs}</td><td className="pr-4">{usd(m.cost_usd, 4)}</td><td className="pr-4">{m.input_tokens}</td><td className="pr-4">{m.cache_read_input_tokens}</td><td className="pr-4">{m.cache_creation_input_tokens}</td><td>{m.output_tokens}</td></tr>
+                  <tr key={m.model} className="border-t border-line"><td className="py-1.5 pr-4 font-mono text-xs">{m.model}</td><td className="pr-4">{m.jobs}</td><td className="pr-4">{usd(m.cost_usd, 4)}</td><td className="pr-4">{m.input_tokens}</td><td className="pr-4">{m.cache_read_input_tokens}</td><td className="pr-4">{m.cache_creation_input_tokens}</td><td className="pr-4">{hitRatio(m.input_tokens, m.cache_read_input_tokens, m.cache_creation_input_tokens)}</td><td>{m.output_tokens}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -163,7 +193,7 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
                 <span>{u.email ?? "—"}</span>
                 <span className="text-ink-2">{u.kind} · {u.job_type} · {u.model}</span>
                 <span>{u.outcome}</span>
-                <span className="text-muted">in {u.input_tokens} · cache r/w {u.cache_read_input_tokens}/{u.cache_creation_input_tokens} · out {u.output_tokens}</span>
+                <span className="text-muted">in {u.input_tokens} · cache r/w {u.cache_read_input_tokens}/{u.cache_creation_input_tokens} ({hitRatio(u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens)} hit) · out {u.output_tokens}</span>
                 <span>{usd(u.cost_usd, 4)}{u.cost_estimated ? " (worst case booked)" : ""}</span>
               </li>
             ))}

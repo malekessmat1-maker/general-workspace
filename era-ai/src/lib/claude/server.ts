@@ -6,7 +6,8 @@ import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./clien
 import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
 import { startSandboxTranscription } from "./sandbox";
-import { createClaudeService, type ByokLookup, type ClaudeService, type Transcriber } from "./service";
+import { getStorage } from "@/lib/storage";
+import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 
 /**
@@ -43,6 +44,16 @@ const transcriber: Transcriber = async (job, token) => {
   return { sandbox: started.sandbox };
 };
 
+/** Preview stills live next to the customer's results: results/<user>/claude/<job>/still-<n>.jpg. */
+export const previewKey = (userId: string, jobId: string, index: number) => `results/${userId}/claude/${jobId}/still-${index}.jpg`;
+const savePreview: PreviewSaver = async (job, index, jpeg) => {
+  const storage = getStorage();
+  if (!storage) throw new Error("storage isn't configured");
+  const key = previewKey(job.user_id, job.id, index);
+  await storage.put(key, jpeg, "image/jpeg");
+  return key;
+};
+
 let cached: { key: string; service: ClaudeService } | null = null;
 
 /** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
@@ -52,7 +63,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber }) };
+  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber, savePreview }) };
   return cached.service;
 }
 

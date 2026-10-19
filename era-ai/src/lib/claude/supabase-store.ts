@@ -50,6 +50,9 @@ export function createSupabaseClaudeStore(rpc: Rpc): ClaudeStore {
       });
       return r.ok && r.job ? { job: num(r.job), sandbox: r.sandbox ?? null } : null;
     },
+    async setPreviews(jobId, previews) {
+      await rpc("server_claude_set_previews", { p_job_id: jobId, p_previews: previews });
+    },
   };
 }
 
