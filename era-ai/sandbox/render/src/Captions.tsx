@@ -19,7 +19,7 @@ function look(style: CaptionStyle, base: number, arabic: boolean): Look {
     case "vu_yellow": return { font: arabic ? fonts.arabic : fonts.anton, weight: arabic ? 800 : 400, size: base * 1.2, upper: !arabic, color: "#FFFFFF", active: "#FFD60A" };
     case "vu_glow": return { font: sans, weight: 600, size: base * 0.92, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
     case "karaoke": return { font: sans, weight: 800, size: base * 0.92, upper: false, color: "#FFE066", active: "#FFE066", dim: "rgba(255,255,255,0.55)" };
-    case "minimal": return { font: sans, weight: 500, size: base * 0.62, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
+    case "minimal": return { font: sans, weight: 600, size: base * 0.75, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
     case "clean_pop":
     default: return { font: sans, weight: 800, size: base, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
   }
@@ -31,7 +31,8 @@ export function CaptionView({ caption, spec }: { caption: RenderCaption; spec: R
   const t = caption.start + frame / fps; // output time now
   const arabic = isArabic(caption.text, spec.language);
   const vertical = height > width;
-  const base = Math.min(width, height) * (vertical ? 0.072 : 0.06);
+  // Sized to read on a phone: about 78 px on a 1080-wide vertical frame, 76 px on 16:9.
+  const base = Math.min(width, height) * (vertical ? 0.072 : 0.07);
   const l = look(caption.style, base, arabic);
   const words = caption.words.length ? caption.words : [{ text: caption.text, start: caption.start, end: caption.end }];
   const appear = caption.style === "minimal" ? 1 : interpolate(frame, [0, 3], [0, 1], { extrapolateRight: "clamp" });

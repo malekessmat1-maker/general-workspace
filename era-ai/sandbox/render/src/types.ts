@@ -37,6 +37,15 @@ export type RenderCaption = {
 
 export type SceneIcon = "phone" | "megaphone" | "heart" | "tag" | "burst" | "arrow" | "star" | "box";
 
+/** What VIVI asked to show: real footage, a photo, or a brand's logo, found by search terms (English). */
+export type SceneMediaRequest = { kind: "video" | "photo" | "logo"; query: string };
+
+/**
+ * The media Era found for a request (src/lib/render/media.ts), downloaded by the sandbox before drawing.
+ * `color` is the brand colour behind a logo; `credit` names the source and licence.
+ */
+export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; color?: string; credit: string; file?: string };
+
 export type RenderScene = {
   start: number;
   end: number;
@@ -48,8 +57,12 @@ export type RenderScene = {
   palette: { bg: string; fg: string; accent: string };
   /** A section change: the scene enters with a big transition. */
   transition: boolean;
-  /** Full frame (covers the footage, the audio keeps playing) or a card over the footage. */
+  /** Full frame (covers the footage, the audio keeps playing) or a card over the footage. A scene with `media` is always full frame. */
   fullFrame: boolean;
+  /** The plan's request for real media, if any. */
+  want?: SceneMediaRequest;
+  /** The media found for `want`. Without it the scene falls back to icons and kinetic type. */
+  media?: SceneMedia;
   /** The plan's description, for logs and debugging only. Never drawn. */
   detail: string;
 };

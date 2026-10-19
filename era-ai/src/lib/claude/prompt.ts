@@ -24,8 +24,15 @@ Rules:
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
 - If the request can't be done from what you were given, return {"error": "<one sentence saying what is missing>"}.
 
+Real media:
+- A "broll" or "graphic" overlay may carry "media": {"kind": "video" | "photo" | "logo", "query": string}. Era searches stock libraries for it and shows it full frame while the speaker's audio keeps playing.
+- "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
+- Use "video" for anything that moves, "photo" for a still subject, and "logo" with only the brand name ("Apple", "Nike") when the transcript or request names that brand.
+- Whenever the speaker mentions something that can be filmed or photographed, cover it with real media instead of an abstract graphic. In hybrid and full_motion edits, cover about a third of the runtime with cutaways of 1.5–4 s, spaced out, never in the first 2 s unless it is the payoff, and never two back to back.
+- Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple'); they are drawn over the media.
+
 Plan shapes by job type:
-- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string}], "notes": string}
+- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "notes": string}
 - revision: the full updated export plan in the same shape, changing only what the request asks for.
 - analysis: {"summary": string, "pace": "steady" | "fast" | "aggressive", "styles": [string], "shots": [{"start": number, "end": number, "description": string}], "suggestions": [string]}`;
 
@@ -44,7 +51,7 @@ export const STYLE_SKILLS = `# Era style skills
 - Cut dead air: remove silences, breaths, "um"s, false starts and repeated takes.
 - Jump cuts: tighten every sentence so no pause runs longer than a beat.
 - Punch-in zooms: alternate framing between cuts and push in on key lines.
-- B-roll and cutaways: cover what is said with matching shots, screen recordings or images.
+- B-roll and cutaways: cover what is said with real footage, photos or logos (see "Real media"), matched to the exact words.
 - Text and emoji pops: numbers, names and punchlines pop on screen as they are said.
 - Open loops: tease what's coming ("the third one surprised me") to hold attention.
 - Loop ending: end on a frame that flows back into the opening.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  CaptionStyle, RenderAspect, RenderCaption, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon,
+  CaptionStyle, RenderAspect, RenderCaption, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest,
 } from "../../../sandbox/render/src/types.ts";
 
 /**
@@ -55,7 +55,13 @@ export const planSchema = z.object({
   duration: z.number().finite().optional(),
   clips: z.array(z.object({ in: time, out: time })).max(5_000).default([]),
   captions: z.array(z.object({ ...span, text: z.string().max(1_000), template: z.string().max(80).optional() })).max(10_000).default([]),
-  overlays: z.array(z.object({ ...span, type: z.string().max(40).default("graphic"), detail: z.string().max(4_000).default("") })).max(5_000).default([]),
+  overlays: z.array(z.object({
+    ...span,
+    type: z.string().max(40).default("graphic"),
+    detail: z.string().max(4_000).default(""),
+    // Real media for a cutaway or graphic. A malformed request is dropped rather than failing the plan.
+    media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
+  })).max(5_000).default([]),
   notes: z.string().optional(),
 });
 export type RenderPlan = z.infer<typeof planSchema>;
@@ -350,11 +356,14 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     if (kind === "caption_only" && type !== "text") continue;
     const keywords = quotedKeywords(o.detail, type === "text" ? 6 : 3);
     if (type === "text" && !keywords.length) continue; // a description, not on-screen text
+    const want: SceneMediaRequest | undefined = type !== "text" && o.media ? o.media : undefined;
+    // A scene whose media is found is drawn full frame by the renderer whatever this says (a cutaway); without it, this decides.
     const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
         start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
         transition: /section change|transition|whip|glitch|wipe/i.test(o.detail), fullFrame, detail: o.detail.slice(0, 500),
+        ...(want ? { want } : {}),
       });
     }
   }

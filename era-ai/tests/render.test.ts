@@ -358,3 +358,32 @@ test("service: a sandbox that can't start fails the render (free retry); the moc
   assert.ok(m.ok && m.render.status === "done" && m.render.mock);
   assert.equal(publicRender(m.render).videoUrl, null);
 });
+
+test("service: real media is found once, before the render is recorded, and a failing finder doesn't stop the render", async () => {
+  const withMedia = JSON.stringify({ ...realPlan, overlays: [...realPlan.overlays, { start: 12, end: 14, type: "broll", detail: "'Apple'", media: { kind: "logo", query: "Apple" } }] });
+  const { store } = fakeStore([job({ output: withMedia })]);
+  let searched = 0;
+  const seen: number[] = [];
+  const service = createRenderService({
+    store,
+    media: async (spec) => {
+      searched++;
+      return { ...spec, scenes: spec.scenes.map((s) => (s.want ? { ...s, media: { kind: "logo" as const, url: "https://cdn/apple.svg", color: "#000000", credit: "c" } } : s)) };
+    },
+    runner: async (_r, _t, spec) => {
+      seen.push(spec.scenes.filter((s) => s.media).length);
+      return { sandbox: "s" };
+    },
+  });
+  assert.ok((await service.start("u1", "exp")).ok);
+  assert.ok((await service.start("u1", "exp")).ok); // a repeat click reuses the render: no second search
+  assert.equal(searched, 1);
+  assert.deepEqual(seen, [1]);
+
+  const { store: s2 } = fakeStore([job({ output: withMedia })]);
+  const failing = createRenderService({ store: s2, media: async () => { throw new Error("search down"); }, runner: async (_r, _t, spec) => {
+    assert.equal(spec.scenes.filter((s) => s.media).length, 0);
+    return { sandbox: "s" };
+  } });
+  assert.ok((await failing.start("u1", "exp")).ok);
+});

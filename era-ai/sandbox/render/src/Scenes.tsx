@@ -1,4 +1,4 @@
-import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { fonts, isArabic } from "./fonts";
 import { Icon } from "./Icons";
 import type { RenderScene, RenderSpec } from "./types";
@@ -10,6 +10,7 @@ import type { RenderScene, RenderSpec } from "./types";
  *   FullScene  full_motion (or no footage): an animated stage covering the frame; the audio keeps playing
  *   CardScene  hybrid / other: a card over the footage, inside the safe area
  *   TextPop    a quoted word or number slamming in (all styles)
+ *   MediaScene real footage, a photo or a brand logo found for the scene, full frame (any style)
  */
 
 const lengthOf = (s: RenderScene, fps: number) => Math.max(1, Math.round((s.end - s.start) * fps));
@@ -145,15 +146,74 @@ export function TextPop({ scene, spec }: { scene: RenderScene; spec: RenderSpec 
   const s = spring({ frame, fps, config: { damping: 9, stiffness: 240, mass: 0.7 } });
   const shake = /shake|slam/i.test(scene.detail) ? Math.sin(frame * 2.3) * min * 0.012 * interpolate(frame, [0, 10], [1, 0], { extrapolateRight: "clamp" }) : 0;
   const out = interpolate(frame, [len - 4, len], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const size = min * (text.length <= 6 ? 0.22 : text.length <= 14 ? 0.13 : 0.085);
+  const size = min * (text.length <= 6 ? 0.16 : text.length <= 14 ? 0.11 : 0.075);
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", paddingBottom: height * 0.12, opacity: out }}>
+    // Just above the captions, not mid-frame where the speaker's face usually is.
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: height * (spec.safe.bottom + 0.16), opacity: out }}>
       <div style={{
         transform: `translate(${shake}px, ${-shake * 0.6}px) scale(${0.4 + 0.6 * s})`, maxWidth: width * (1 - spec.safe.left - spec.safe.right),
         fontFamily: arabic ? fonts.arabic : fonts.anton, fontWeight: arabic ? 800 : 400, fontSize: size, lineHeight: 1, textAlign: "center",
         color: scene.palette.fg === "#111114" ? "#FFFFFF" : scene.palette.fg, textTransform: arabic ? "none" : "uppercase", direction: arabic ? "rtl" : "ltr",
         textShadow: `0 0 0 ${scene.palette.accent}, ${min * 0.008}px ${min * 0.008}px 0 ${scene.palette.accent}, 0 10px 40px rgba(0,0,0,0.5)`,
       }}>{text}</div>
+    </AbsoluteFill>
+  );
+}
+
+/** Real media full frame: footage or a photo with a slow push-in, or a logo on the brand's colour. Quoted words sit on top. */
+export function MediaScene({ scene, spec }: { scene: RenderScene; spec: RenderSpec }) {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const media = scene.media!;
+  const len = lengthOf(scene, fps);
+  const min = Math.min(width, height);
+  const src = media.file ? staticFile(media.file) : media.url;
+
+  const whip = scene.transition ? interpolate(frame, [0, 8], [1, 0], { extrapolateRight: "clamp", easing: Easing.out(Easing.exp) }) : 0;
+  const fadeIn = scene.transition ? 1 : interpolate(frame, [0, 4], [0, 1], { extrapolateRight: "clamp" });
+  const fadeOut = interpolate(frame, [len - 4, len], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const push = interpolate(frame, [0, len], [1.02, 1.1], { easing: Easing.inOut(Easing.sin) });
+  // The brand name is shown by the logo itself, so it isn't repeated as text.
+  const words = media.kind === "logo" ? scene.keywords.filter((k) => !scene.want || k.toLowerCase() !== scene.want.query.toLowerCase()) : scene.keywords;
+  const textScene: RenderScene = { ...scene, keywords: words, palette: { ...scene.palette, fg: "#FFFFFF" } };
+
+  let body;
+  if (media.kind === "logo") {
+    const bg = media.color ?? "#111111";
+    const mark = isLight(bg) ? "#111111" : "#FFFFFF";
+    const s = spring({ frame: frame - 2, fps, config: { damping: 13, stiffness: 170 } });
+    const size = min * (words.length ? 0.26 : 0.34);
+    body = (
+      <AbsoluteFill style={{ backgroundColor: bg, alignItems: "center", justifyContent: "center", flexDirection: "column", gap: min * 0.05 }}>
+        <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 45%, ${mark}18 0%, ${mark}00 60%)` }} />
+        <div style={{
+          width: size, height: size, backgroundColor: mark, opacity: s, transform: `scale(${(0.7 + 0.3 * s) * push})`,
+          WebkitMaskImage: `url("${src}")`, maskImage: `url("${src}")`, WebkitMaskSize: "contain", maskSize: "contain",
+          WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center",
+        }} />
+        {words.length > 0 && <Keywords scene={{ ...textScene, palette: { ...scene.palette, fg: mark, accent: mark } }} size={min * 0.07} language={spec.language} frame={frame} delay={8} />}
+      </AbsoluteFill>
+    );
+  } else {
+    const fill = { width: "100%", height: "100%", objectFit: "cover" as const, transform: `scale(${push})` };
+    body = (
+      <AbsoluteFill style={{ backgroundColor: "#000000" }}>
+        {media.kind === "video" ? <OffthreadVideo src={src} muted style={fill} /> : <Img src={src} style={fill} />}
+        {/* A soft grade and vignette so stock footage sits with the customer's shots, and words and captions stay readable. */}
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.45) 100%), linear-gradient(to bottom, rgba(0,0,0,0) 55%, rgba(0,0,0,0.5) 100%)" }} />
+        {words.length > 0 && (
+          <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", paddingBottom: height * 0.1 }}>
+            <div style={{ filter: "drop-shadow(0 6px 24px rgba(0,0,0,0.6))" }}>
+              <Keywords scene={textScene} size={min * (words.some((k) => k.length > 14) ? 0.075 : 0.11)} language={spec.language} frame={frame} delay={3} />
+            </div>
+          </AbsoluteFill>
+        )}
+      </AbsoluteFill>
+    );
+  }
+  return (
+    <AbsoluteFill style={{ opacity: fadeIn * fadeOut, transform: `translateX(${whip * width}px)`, filter: whip > 0.02 ? `blur(${whip * 16}px)` : undefined }}>
+      {body}
     </AbsoluteFill>
   );
 }

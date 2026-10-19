@@ -2,8 +2,9 @@ import "server-only";
 import { claudeConfig } from "@/lib/claude/config";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
+import { attachMedia } from "./media";
 import { startSandboxRender } from "./sandbox";
-import { createRenderService, type RenderRunner, type RenderService } from "./service";
+import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
 import { createSupabaseRenderStore } from "./supabase-store";
 
 /** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own renders). */
@@ -18,6 +19,10 @@ const runner: RenderRunner = async (render, token, spec, mediaKey) => {
   return startSandboxRender({ id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
 };
 
+/** Stock footage and photos need free Pexels / Pixabay keys; logos and Openverse photos work without them. Skipped under MOCK_CLAUDE. */
+const media: MediaFinder = (spec) =>
+  claudeConfig().mode === "mock" ? Promise.resolve(spec) : attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY } });
+
 /** Why rendering can't run here, or null when it can. */
 export function renderUnavailable(): string | null {
   if (claudeConfig().mode === "mock") return null;
@@ -27,7 +32,7 @@ export function renderUnavailable(): string | null {
 
 let cached: RenderService | null = null;
 export function getRenderService(): RenderService {
-  cached ??= createRenderService({ store: createSupabaseRenderStore(serverRpc), runner });
+  cached ??= createRenderService({ store: createSupabaseRenderStore(serverRpc), runner, media });
   return cached;
 }
 
