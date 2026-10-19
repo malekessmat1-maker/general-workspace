@@ -232,7 +232,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         kind = parent.kind;
         input.kind = kind;
         input.transcript = req.transcript ?? parent.input.transcript;
-        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && j.output)?.output ?? parent.output;
+        // Only a real plan counts: a reply that asks for clarification ({"error": …}) must not replace it.
+        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && isPlan(j.output))?.output ?? parent.output;
       }
       const model = routeModel(kind, req.type);
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
@@ -276,3 +277,14 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 }
 
 export type ClaudeService = ReturnType<typeof createClaudeService>;
+
+/** True when a job's output is an edit plan (a JSON object), not a clarification or error reply. */
+export function isPlan(output: string | null | undefined): boolean {
+  if (!output) return false;
+  try {
+    const v = JSON.parse(output) as unknown;
+    return typeof v === "object" && v !== null && !Array.isArray(v) && !("error" in v);
+  } catch {
+    return false;
+  }
+}

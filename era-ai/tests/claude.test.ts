@@ -8,7 +8,7 @@ import { HAIKU, JOB_KINDS, OPUS, SONNET, maxTokensFor, routeModel } from "../src
 import { usageCost, worstCaseCost } from "../src/lib/claude/pricing.ts";
 import { STYLE_SKILLS, SYSTEM_PROMPT, buildRequest, type JobInput } from "../src/lib/claude/prompt.ts";
 import { publicJob, refusalResponse } from "../src/lib/claude/public.ts";
-import { createClaudeService, type ClaudeStore, type FinishArgs, type JobRow, type Refusal, type StartArgs } from "../src/lib/claude/service.ts";
+import { createClaudeService, isPlan, type ClaudeStore, type FinishArgs, type JobRow, type Refusal, type StartArgs } from "../src/lib/claude/service.ts";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -329,4 +329,11 @@ test("models: a revision gets the same output room as an export (it rewrites the
   assert.equal(maxTokensFor(HAIKU, "revision"), 8_000);
   assert.equal(maxTokensFor(OPUS, "export"), 16_000);
   assert.equal(maxTokensFor(SONNET, "analysis"), 4_000);
+});
+
+test("revisions: a clarification reply is not a plan, so it never replaces the current one", () => {
+  assert.equal(isPlan('{"title":"x","clips":[]}'), true);
+  assert.equal(isPlan('{"error":"say what to change"}'), false);
+  assert.equal(isPlan("not json"), false);
+  assert.equal(isPlan(null), false);
 });
