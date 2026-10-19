@@ -1,6 +1,6 @@
 -- Claude studio plans: the five monthly tiers replace Starter and Pro (no grants had been made).
 --
--- NOT APPLIED. Apply only with the owner's approval.
+-- Applied to production 2026-10-19 with the owner's approval.
 --
 -- Credits per paid month (stored in tenths): Take 12 (120) · Scene 26 (260) · Sequence 70 (700) ·
 -- Feature 220 (2200) · Studio 600 (6000). Credits are the only cap: there is no export allowance.
@@ -53,7 +53,9 @@ begin
   return v_after;
 end $$;
 
-drop function public.server_claude_grant_plan(text, uuid, text, text, text);
+-- The Starter/Pro grant is retired, not dropped: renamed into the private schema with no grants.
+alter function public.server_claude_grant_plan(text, uuid, text, text, text) rename to retired_grant_plan_starter_pro;
+alter function public.retired_grant_plan_starter_pro(text, uuid, text, text, text) set schema claude;
 
 -- A paid month's credits, once per payment reference.
 --   p_kind 'initial'  the first month: the plan's credits
