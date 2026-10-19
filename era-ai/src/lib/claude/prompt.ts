@@ -30,9 +30,10 @@ Real media:
 - Use "video" for anything that moves, "photo" for a still subject, and "logo" with only the brand name ("Apple", "Nike") when the transcript or request names that brand.
 - Whenever the speaker mentions something that can be filmed or photographed, cover it with real media instead of an abstract graphic. In hybrid and full_motion edits, cover about a third of the runtime with cutaways of 1.5–4 s, spaced out, never in the first 2 s unless it is the payoff, and never two back to back.
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple'); they are drawn over the media.
+- "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Era finds a Creative Commons track and keeps it quietly under the voice. Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
-- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "notes": string}
+- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "notes": string}
 - revision: the full updated export plan in the same shape, changing only what the request asks for.
 - analysis: {"summary": string, "pace": "steady" | "fast" | "aggressive", "styles": [string], "shots": [{"start": number, "end": number, "description": string}], "suggestions": [string]}`;
 
