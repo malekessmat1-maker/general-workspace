@@ -36,6 +36,9 @@ export function publicJob(job: JobRow) {
 
 export type PublicClaudeJob = ReturnType<typeof publicJob>;
 
+export const PAYMENT_PAST_DUE_MESSAGE =
+  "Your last plan payment didn't go through, so new jobs are paused. Update your card under Settings → Billing → Manage billing, and you can carry on as soon as it's paid.";
+
 /** HTTP status and customer wording for a refused job. */
 export function refusalResponse(r: Refusal): { status: number; message: string } {
   switch (r.code) {
@@ -49,5 +52,7 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
       return { status: 409, message: `Can't revise: ${r.reason}.` };
     case "byok_unavailable":
       return { status: 409, message: `Your own API key can't be used: ${r.reason}.` };
+    case "payment_past_due":
+      return { status: 402, message: PAYMENT_PAST_DUE_MESSAGE };
   }
 }

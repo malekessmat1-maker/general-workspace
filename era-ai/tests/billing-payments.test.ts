@@ -42,7 +42,7 @@ const TEST_PLANS: PlanConfig[] = [
   { id: "feature", name: "Feature", priceCents: null, interval: "month", credits: 500, blurb: "f" },
   { id: "studio", name: "Studio", priceCents: 5000, interval: "month", credits: 0, blurb: "u" },
 ];
-const ENV = { BILLING_PRICE_TAKE: "price_take", BILLING_PRICE_SCENE: "price_scene", BILLING_PRICE_SEQUENCE: "price_sequence", BILLING_PRICE_FEATURE: "price_feature", BILLING_PRICE_STUDIO: "price_studio" };
+const ENV = { STRIPE_PRICE_TAKE: "price_take", STRIPE_PRICE_SCENE: "price_scene", STRIPE_PRICE_SEQUENCE: "price_sequence", STRIPE_PRICE_FEATURE: "price_feature", STRIPE_PRICE_STUDIO: "price_studio" };
 const PLANS = resolvePlans(ENV, TEST_PLANS);
 const SECRET = "test-only-webhook-secret-0123456789";
 const BILLING_URL = "https://era.test/settings?tab=billing";
@@ -81,9 +81,9 @@ test("a plan is enabled only when every value and its own provider price are con
   assert.equal(sequence.ready, true);
   assert.deepEqual([feature.ready, feature.missing], [false, ["price"]]);
   assert.deepEqual([studio.ready, studio.missing], [false, ["credits per period"]]); // a plan needs at least one credit
-  const shared = resolvePlans({ ...ENV, BILLING_PRICE_SCENE: "price_take" }, TEST_PLANS);
+  const shared = resolvePlans({ ...ENV, STRIPE_PRICE_SCENE: "price_take" }, TEST_PLANS);
   assert.equal(shared[0].ready || shared[1].ready, false); // two plans on one price: neither can be sold
-  assert.equal(resolvePlans({ ...ENV, BILLING_PRICE_TAKE: "price take; drop" }, TEST_PLANS)[0].ready, false); // not a price id
+  assert.equal(resolvePlans({ ...ENV, STRIPE_PRICE_TAKE: "price take; drop" }, TEST_PLANS)[0].ready, false); // not a price id
   assert.equal(planForPrice(PLANS, "price_scene")?.id, "scene");
   assert.equal(planForPrice(PLANS, "price_feature"), null); // price of a disabled plan
   assert.equal(planForPrice(PLANS, null), null);

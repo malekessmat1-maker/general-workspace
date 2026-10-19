@@ -4,7 +4,8 @@ import { receiveEvents } from "@/lib/billing/subscription-events";
 
 /**
  * Signed payment webhooks: /api/billing/webhook/<provider>, for the selected
- * provider only (none is selected yet, so every request gets 404).
+ * provider only (the simulator in development). Stripe delivers to
+ * /api/stripe/webhook instead, so this answers 404 for it.
  *  - 401 when the signature or its timestamp doesn't check out;
  *  - every verified event is stored before it is processed, once per event id;
  *  - 503 asks the provider to redeliver when an event can't be processed yet
@@ -14,7 +15,7 @@ import { receiveEvents } from "@/lib/billing/subscription-events";
 export async function POST(req: Request, ctx: RouteContext<"/api/billing/webhook/[provider]">) {
   const { provider: name } = await ctx.params;
   const { provider } = paymentSelection();
-  if (!provider || provider.name !== name) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!provider || provider.name !== name || name === "stripe") return NextResponse.json({ error: "Not found" }, { status: 404 });
   const raw = await req.text();
   if (raw.length > 256_000) return NextResponse.json({ error: "Too large" }, { status: 413 });
   const verified = provider.verifyWebhook(raw, req.headers);

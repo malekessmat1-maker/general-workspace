@@ -174,9 +174,9 @@ export function PlanPanel({
         <div className="frame flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="grid gap-1 text-sm">
             {sub.status === "past_due" && (
-              <p className="font-medium text-danger">Your last payment didn’t go through. We’ll try again automatically; update your payment method to keep your plan.</p>
+              <p className="font-medium text-danger">Your last payment didn’t go through, so new jobs are paused. We’ll try again automatically; update your card in Manage billing to carry on straight away.</p>
             )}
-            {sub.status === "unpaid" && <p className="font-medium text-danger">We couldn’t take your renewal payment and won’t try again automatically. Update your payment method to continue your plan.</p>}
+            {sub.status === "unpaid" && <p className="font-medium text-danger">We couldn’t take your renewal payment and won’t try again automatically, so new jobs are paused. Update your card in Manage billing to continue your plan.</p>}
             {sub.status === "paused" && <p className="font-medium">Your plan is paused, so it isn’t charged and doesn’t renew.</p>}
             {sub.status === "incomplete" && <p className="font-medium">Your first payment isn’t complete yet. Your credits are added once it goes through.</p>}
             {sub.status === "canceled" && <p className="font-medium">Your plan has ended. {readyPlans.length > 0 && "Choose a plan below to start again."}</p>}
@@ -195,7 +195,7 @@ export function PlanPanel({
             <div className="flex flex-col gap-2 sm:w-56">
               {actions.manage && (
                 <Button variant="outline" onClick={() => void portal()} disabled={busy === "portal"}>
-                  {busy === "portal" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Payment method & invoices"}
+                  {busy === "portal" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Manage billing"}
                 </Button>
               )}
               {actions.cancel && (

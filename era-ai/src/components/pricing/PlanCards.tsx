@@ -5,7 +5,7 @@ import { CalendarCheck, Check, Zap } from "lucide-react";
 import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, videosPerPack, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
 import { cn } from "@/lib/cn";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { CheckoutButton } from "./CheckoutButton";
 import { PlanButton } from "./PlanButton";
 
@@ -57,10 +57,12 @@ function CountUp({ to }: { to: number }) {
 
 /**
  * Cinematic plan pricing (dark stage in both themes): the five monthly plans, a
- * per-video calculator and the Priority add-on. Plans can be bought once a payment
- * provider is configured (`purchasable`); until then each card leads to Support.
+ * per-video calculator and the Priority add-on. A plan can be bought once Stripe is
+ * configured and the plan has its price (`sellable`); until then its button is
+ * disabled and says payments are coming soon.
  */
-export function PlanCards({ headingId, heading, lead, purchasable }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; purchasable: boolean }) {
+export function PlanCards({ headingId, heading, lead, sellable }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; sellable: readonly string[] }) {
+  const purchasable = sellable.length > 0;
   const [kindId, setKindId] = useState("other");
   const kind = kinds.find((k) => k.id === kindId)!;
   const [changes, setChanges] = useState(2);
@@ -132,12 +134,12 @@ export function PlanCards({ headingId, heading, lead, purchasable }: { headingId
                 ))}
               </ul>
               <div className="mt-auto flex justify-center pt-8">
-                {purchasable ? (
-                  <PlanButton plan={p.id} label={`Choose ${p.name}`} className="w-full max-w-[12rem]" buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!" />
+                {sellable.includes(p.id) ? (
+                  <PlanButton plan={p.id} label={`Subscribe to ${p.name}`} className="w-full max-w-[12rem]" buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!" />
                 ) : (
-                  <ButtonLink href={`/support?plan=${p.id}`} variant="outline" className="h-10! w-full max-w-[12rem] border-0! bg-white! text-sm! text-black! hover:bg-white/85!">
-                    Choose {p.name}
-                  </ButtonLink>
+                  <Button variant="outline" disabled aria-disabled className="h-10! w-full max-w-[12rem] border-white/25! bg-transparent! text-sm! text-white!">
+                    Payments coming soon
+                  </Button>
                 )}
               </div>
             </li>
@@ -154,7 +156,7 @@ export function PlanCards({ headingId, heading, lead, purchasable }: { headingId
           <span className="font-medium text-white">Billed monthly. Cancel anytime.</span> Each paid month adds your plan’s credits; credits are the only limit. Unused plan
           credits don’t roll over to the next month. A video is charged when it starts, and refunded in full if it fails. Upgrade whenever you need more (you get
           the difference in credits straight away), or cancel from Settings — your plan stays active until the end of the month you’ve paid for.
-          {!purchasable && " Online checkout opens soon; to start a plan now, contact us."}
+          {!purchasable && " Online payments are coming soon."}
         </span>
       </p>
 

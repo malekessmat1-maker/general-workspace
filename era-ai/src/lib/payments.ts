@@ -1,15 +1,18 @@
 import "server-only";
-import { paypalConfigured } from "@/lib/paypal";
 import { stripeConfigured } from "@/lib/stripe";
 
 /**
- * Which checkout the site uses for ONE-TIME products (Priority, API access): PayPal when its keys
- * are set, otherwise Stripe, otherwise none. Plans (subscriptions) go through the payment provider
- * selected in lib/billing/payments/registry.ts instead; none is selected yet.
+ * Which checkout the site uses for ONE-TIME products (Priority, API access): Stripe when its key
+ * is set, otherwise none. Plans (subscriptions) go through Stripe Billing (lib/billing/payments).
+ *
+ * PayPal is kept (lib/paypal.ts, /api/paypal/*) so orders already started with it still complete,
+ * but it is hidden: nothing in the UI offers it. Flip PAYPAL_CHECKOUT_VISIBLE to bring it back.
  */
+const PAYPAL_CHECKOUT_VISIBLE = false;
+
 export function paymentProvider(): "paypal" | "stripe" | null {
-  if (paypalConfigured()) return "paypal";
   if (stripeConfigured()) return "stripe";
+  if (PAYPAL_CHECKOUT_VISIBLE) return "paypal";
   return null;
 }
 

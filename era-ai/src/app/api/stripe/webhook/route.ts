@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { findProduct } from "@/content/pricing";
+import { billingEventDeps, billingReady, paymentSelection } from "@/lib/billing/server";
+import type { StripeProvider } from "@/lib/billing/payments/stripe";
+import { receiveEvents } from "@/lib/billing/subscription-events";
 import { notifyOps } from "@/lib/notify";
 import { savedCardForSession, verifyStripeSignature } from "@/lib/stripe";
 import { serverRpc } from "@/lib/supabase/server";
 
 type CheckoutSession = {
   id: string;
+  mode?: string;
   amount_total: number | null;
   currency: string | null;
   payment_status: string;
@@ -15,23 +19,61 @@ type CheckoutSession = {
 };
 
 /**
- * Records completed purchases. Configure the endpoint in Stripe Dashboard →
- * Developers → Webhooks for `checkout.session.completed`.
+ * Stripe's webhook endpoint (Dashboard → Developers → Webhooks → https://<site>/api/stripe/webhook).
+ * Every delivery's signature is checked first (400 when it doesn't verify).
+ *
+ *  - Plans (Stripe Billing): checkout.session.completed in subscription mode,
+ *    customer.subscription.created / updated / deleted, invoice.paid,
+ *    invoice.payment_failed, invoice.upcoming, charge.refunded,
+ *    charge.dispute.created / closed. They become Era's billing events
+ *    (lib/billing/payments/stripe.ts) and are stored once per event before the
+ *    ledger applies them. 503 asks Stripe to deliver again (an event that
+ *    arrived before its subscription, a lookup that failed, billing not installed).
+ *  - One-time products (Priority, API access): checkout.session.completed in payment mode.
  */
 export async function POST(req: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
 
   const payload = await req.text();
+  if (payload.length > 512_000) return NextResponse.json({ error: "Too large" }, { status: 413 });
   if (!verifyStripeSignature(payload, req.headers.get("stripe-signature"), secret)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
   if (event.type === "payment_intent.succeeded") return autoRefillSucceeded(event.data.object as unknown as PaymentIntent);
-  if (event.type !== "checkout.session.completed") return NextResponse.json({ received: true });
+  if (event.type === "checkout.session.completed" && event.data.object.mode !== "subscription") return oneTimePurchase(event.data.object);
+  return planEvent(payload, req.headers);
+}
 
-  const session = event.data.object;
+/** A Stripe Billing event: normalized, stored and applied to the ledger. */
+async function planEvent(payload: string, headers: Headers) {
+  const { provider } = paymentSelection();
+  // Plans aren't sold through Stripe right now (keys incomplete or payments switched off): acknowledge and ignore.
+  if (provider?.name !== "stripe") return NextResponse.json({ received: true, ignored: "plans are not sold through Stripe" });
+  if (!(await billingReady())) return NextResponse.json({ error: "Try again" }, { status: 503 });
+  let events;
+  try {
+    events = (await (provider as StripeProvider).receiveWebhook(payload, headers))?.events;
+  } catch (err) {
+    console.error("[stripe webhook] lookup failed:", (err as Error).message);
+    return NextResponse.json({ error: "Try again" }, { status: 503 });
+  }
+  if (!events) return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  if (events.length === 0) return NextResponse.json({ received: true });
+  try {
+    const results = await receiveEvents(billingEventDeps(), provider.name, events);
+    if (results.some((r) => r.status === "pending_retry")) return NextResponse.json({ error: "Try again" }, { status: 503 });
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    console.error("[stripe webhook] failed:", (err as Error).message);
+    return NextResponse.json({ error: "Try again" }, { status: 500 });
+  }
+}
+
+/** A one-time product bought with Stripe Checkout in payment mode. */
+async function oneTimePurchase(session: CheckoutSession) {
   const productId = session.metadata?.product_id ?? "";
   const product = findProduct(productId);
   const order = {

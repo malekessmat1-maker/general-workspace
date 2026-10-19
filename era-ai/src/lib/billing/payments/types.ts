@@ -5,8 +5,8 @@
  * cancellation, payment-method management). Card details are always entered on
  * the provider's own page or fields and never reach Era.
  *
- * No provider is selected. A real adapter is written only after the owner
- * chooses one (see docs/billing/payment-provider-requirements.md).
+ * Stripe (stripe.ts) is the provider Era sells plans through, once its keys are
+ * set; the simulator (mock.ts) runs in tests and local development.
  */
 
 /**
@@ -162,7 +162,7 @@ export interface PaymentProvider {
   /** Verifies the signature and timestamp; null when the delivery isn't authentic. */
   verifyWebhook(rawBody: string, headers: { get(name: string): string | null }, nowSeconds?: number): VerifiedWebhook | null;
   /** A provider-hosted page where the customer authorizes the first payment and a stored payment method. */
-  startSubscription(input: { userId: string; email: string | null; planId: string; priceRef: string; successUrl: string; cancelUrl: string; idempotencyKey: string }): Promise<{ url: string }>;
+  startSubscription(input: { userId: string; email: string | null; customerRef?: string | null; planId: string; priceRef: string; successUrl: string; cancelUrl: string; idempotencyKey: string }): Promise<{ url: string }>;
   /** Moves the subscription to another price and charges the prorated difference now (when supported). */
   changePlan(input: { subscriptionRef: string; priceRef: string; idempotencyKey: string }): Promise<void>;
   /** Cancels at the end of the paid period; nothing is refunded automatically. */

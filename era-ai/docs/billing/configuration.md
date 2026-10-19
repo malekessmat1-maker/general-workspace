@@ -1,6 +1,6 @@
 # Configuration requirements
 
-Nothing below has been switched on. Each step is yours to decide. Steps marked **approval** change the live database or take real money.
+Each step is yours to decide. Steps marked **approval** change the live database or take real money.
 
 ## 1. Apply the ledger migration (approval)
 
@@ -37,39 +37,56 @@ The database has its own copy of the credits (`claude.plan_tenths` in `202610191
 - **Upgrade:** the difference between the two plans' credits, once the upgrade is paid.
 - **Refund or chargeback:** the credits that payment granted are taken back, as far as the balance allows. The part already spent is reported to the operator.
 
-## 3. Payment provider (not selected)
+## 3. Stripe Billing
 
-No provider is selected, so plans can't be bought. Choose one first ([payment-provider-requirements.md](payment-provider-requirements.md)). A reviewed adapter for it is then added to the code. After that:
+Plans are sold through Stripe Billing as soon as these are set in Vercel (Production). Until then the pricing page shows every plan with a disabled **Payments coming soon** button, and `/api/stripe/webhook` acknowledges plan events without acting on them. Environment changes take effect on the next deploy.
 
-1. In the provider, create **one product with one recurring monthly USD price per plan**, priced exactly as in `plans.ts`. Don't put a discount on them: discounted payments aren't granted.
+| Variable | Value | Type |
+|---|---|---|
+| `STRIPE_SECRET_KEY` | `sk_live_…` (or a restricted `rk_live_…` key) | secret |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…`, from the webhook endpoint below | secret |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_live_…`, same mode as the secret key | plain |
+| `STRIPE_PRICE_TAKE` … `STRIPE_PRICE_STUDIO` | each plan's `price_…` id | plain |
+
+All three keys must be present and from the same mode (live or test), or nothing is sold. A plan without its own price id stays disabled; the others sell. `BILLING_PAYMENT_PROVIDER=none` switches payments off even with the keys set.
+
+1. **Products and prices.** Create one product with one recurring **monthly USD** price per plan, priced exactly as in `plans.ts`. Don't add a trial, setup fee or discount, and don't allow promotion codes: a payment that doesn't match the plan price exactly raises an incident and grants nothing.
 
    | Product | Recurring price | Description | Env var for its price id |
    |---|---|---|---|
-   | Era Take | $20.00 / month | 12 credits a month | `BILLING_PRICE_TAKE` |
-   | Era Scene | $40.00 / month | 26 credits a month | `BILLING_PRICE_SCENE` |
-   | Era Sequence | $100.00 / month | 70 credits a month | `BILLING_PRICE_SEQUENCE` |
-   | Era Feature | $300.00 / month | 220 credits a month | `BILLING_PRICE_FEATURE` |
-   | Era Studio | $800.00 / month | 600 credits a month | `BILLING_PRICE_STUDIO` |
+   | Era Take | $20.00 / month | 12 credits a month | `STRIPE_PRICE_TAKE` |
+   | Era Scene | $40.00 / month | 26 credits a month | `STRIPE_PRICE_SCENE` |
+   | Era Sequence | $100.00 / month | 70 credits a month | `STRIPE_PRICE_SEQUENCE` |
+   | Era Feature | $300.00 / month | 220 credits a month | `STRIPE_PRICE_FEATURE` |
+   | Era Studio | $800.00 / month | 600 credits a month | `STRIPE_PRICE_STUDIO` |
 
-   No trial, no setup fee, no quantity. Five separate prices; no two plans may share one.
-2. In Vercel, set:
-   - `BILLING_PAYMENT_PROVIDER` to the adapter's name;
-   - the provider's API key and webhook secret, as **secrets** (the adapter's documentation names them);
-   - each plan's price id, as a plain value:
-     - `BILLING_PRICE_TAKE`
-     - `BILLING_PRICE_SCENE`
-     - `BILLING_PRICE_SEQUENCE`
-     - `BILLING_PRICE_FEATURE`
-     - `BILLING_PRICE_STUDIO`
+2. **Webhook.** Developers → Webhooks → Add endpoint: `https://eraaistudio.vercel.app/api/stripe/webhook`, with these events:
+   - `checkout.session.completed`
+   - `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - `invoice.paid`, `invoice.payment_failed`, `invoice.upcoming`
+   - `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
 
-   Each plan needs its own price id. A plan without one stays disabled.
-3. In the provider, point its webhook at `https://eraaistudio.vercel.app/api/billing/webhook/<provider name>`. Send it subscription, payment succeeded, payment failed, refund, dispute and payment-method events (and upcoming-renewal events if it offers them).
-4. If the provider's customer pages let customers switch plans, consider turning that off. Era grants upgrades only when Era requested them; a change made elsewhere raises an incident and grants nothing.
-5. Update the legal pages (terms, privacy, cookies) and the pricing page to name the provider. Whether it is a merchant of record changes what they must say.
+   Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. Any API version works; Era reads payloads from before and after 2025-03-31 ("basil") and pins `2025-03-31.basil` for its own requests.
+3. **Customer Portal** (Settings → Billing → Customer portal). Turn on: update payment method, invoice history, cancel subscription **at the end of the billing period**. Turn **off** switching plans: Era grants upgrades only when the upgrade is made from Era's Settings (prorated and charged at once); a plan switched in the portal raises an incident and grants nothing.
+4. **Retries.** Settings → Billing → Subscriptions and emails: keep Smart Retries on. While a renewal is unpaid the subscription is `past_due` and new jobs are paused; when retries end, choose either "cancel the subscription" (the plan ends) or "mark as unpaid" (new jobs stay paused until a payment goes through).
+5. **Database.** Apply `supabase/migrations/20261020120000_stripe_billing.sql` (approval): the Stripe ids on profiles, the past-due job block, and the plan ending with its subscription.
+
+What each event does:
+
+| Stripe event | Era |
+|---|---|
+| `checkout.session.completed` (subscription) | Records the subscription (fetched from Stripe) and, if the first invoice is paid, grants the plan's credits |
+| `customer.subscription.created` / `updated` | Records plan, status, renewal date and cancellation; the first paid invoice grants credits |
+| `invoice.paid` | First month: the plan's credits. Renewal: unused plan credits expire, then the new month's credits. Upgrade from Era: the difference |
+| `invoice.payment_failed` | Recorded with the retry date; the customer is emailed; new jobs are paused until a payment succeeds |
+| `customer.subscription.deleted` | The plan ends (normally at the end of the paid period after a cancellation); unused plan credits expire |
+| `charge.refunded` / disputes | The payment's credits are taken back as far as the balance allows; an open dispute freezes new paid work for review |
+
+Credits are granted once per paid invoice, whichever event reports it first. `profiles.stripe_customer_id` and `stripe_subscription_id` follow the customer's subscription, and re-subscribing reuses the Stripe customer.
+
+**Test mode.** With `sk_test_…` / `pk_test_…` keys, checkout works with Stripe's test cards, but test payments grant nothing unless `BILLING_ACCEPT_TEST_PAYMENTS=true` (use that only on a preview deployment, never in production with live keys). Each test payment otherwise raises a "test payment" incident in /admin → Billing.
 
 Never paste keys into chat.
-
-**Lemon Squeezy was removed** (see [provider-migration.md](provider-migration.md)). Era no longer reads the `LEMONSQUEEZY_*` variables, so you can delete them from Vercel.
 
 **Local development only.** `BILLING_PAYMENT_PROVIDER=mock` with `BILLING_MOCK_WEBHOOK_SECRET` (16+ characters) selects the simulator. It is refused on every Vercel deployment.
 

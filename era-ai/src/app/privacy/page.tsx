@@ -56,7 +56,7 @@ export default function PrivacyPage() {
             ["Vercel Inc.", "Hosting, private file storage, and the isolated environments that transcribe footage", "United States"],
             ["Supabase Inc.", "Database and sign-in", "United States (us-east-1)"],
             ["Anthropic, PBC, through Amazon Web Services", "AI models that plan your edits (Claude)", "United States"],
-            ["PayPal (Europe) S.à r.l. et Cie, S.C.A.", "Payment processing, as an independent controller", "Luxembourg / worldwide"],
+            ["Stripe Payments Europe, Ltd.", "Payments, subscriptions, invoices and the billing portal; an independent controller for fraud prevention and its legal duties", "Ireland / United States"],
             ["Google (Gmail)", "Sending account and service emails", "EU / United States"],
             ["Web3Forms", "Delivering support messages and sign-up forms to our inbox", "United States"],
           ]}

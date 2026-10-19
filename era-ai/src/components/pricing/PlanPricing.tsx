@@ -3,10 +3,10 @@ import { PlanCards } from "./PlanCards";
 
 /**
  * The plan price list (monthly plans from content/plans.ts with what each tier includes).
- * Plans can be bought once a payment provider is configured and every plan has its price
- * at that provider; until then the list is shown and each plan leads to Support.
+ * A plan's Subscribe button works once Stripe is configured and that plan's price is set
+ * (STRIPE_PRICE_<PLAN>); until then it is disabled with "Payments coming soon".
  */
 export function PlanPricing({ headingId, heading, lead }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode }) {
-  const purchasable = Boolean(paymentSelection().provider) && billingPlans().every((p) => p.ready);
-  return <PlanCards headingId={headingId} heading={heading} lead={lead} purchasable={purchasable} />;
+  const sellable = paymentSelection().provider ? billingPlans().filter((p) => p.ready).map((p) => p.id) : [];
+  return <PlanCards headingId={headingId} heading={heading} lead={lead} sellable={sellable} />;
 }

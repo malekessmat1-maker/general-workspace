@@ -4,7 +4,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // No "payment" entry: the Lemon Squeezy checkout overlay (an iframe) needs it for Apple Pay / Google Pay.
+  // No "payment" entry: Stripe Checkout and the Customer Portal are full-page redirects, not embedded.
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   // "allow-popups" so Google Pay and PayPal pop-ups can report back to the page.

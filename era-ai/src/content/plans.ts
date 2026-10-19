@@ -6,7 +6,7 @@
  *
  * A plan is sold only when ALL of its values are filled in here AND its recurring
  * price at the payment provider is set in the server environment
- * (BILLING_PRICE_<ID>, e.g. BILLING_PRICE_TAKE) AND the payment provider is
+ * (STRIPE_PRICE_<ID>, e.g. STRIPE_PRICE_TAKE) AND the payment provider is
  * configured. See docs/billing/configuration.md.
  *
  * Rules that apply to every plan:

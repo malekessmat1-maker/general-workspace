@@ -52,7 +52,8 @@ export type Refusal =
   | { ok: false; code: "insufficient_credits"; reason: string; needed_tenths: number; balance_tenths: number }
   | { ok: false; code: "daily_export_limit"; reason: string; limit: number }
   | { ok: false; code: "invalid_parent"; reason: string }
-  | { ok: false; code: "byok_unavailable"; reason: string };
+  | { ok: false; code: "byok_unavailable"; reason: string }
+  | { ok: false; code: "payment_past_due"; reason: string };
 
 export type StartArgs = {
   userId: string;

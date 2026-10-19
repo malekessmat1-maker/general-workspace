@@ -7,7 +7,6 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { apiAccess, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { billingPlans } from "@/lib/billing/server";
-import { paymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = {
   title: "Pricing — monthly plans from $20",
@@ -52,7 +51,7 @@ export default function PricingPage() {
           lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
         />
         <p className="mt-6 text-sm text-muted">
-          Prices in US dollars. Payments are processed securely by {({ paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.
+          Prices in US dollars. Payments are processed securely by Stripe; we never see your card details.
         </p>
       </div>
       <Faq />

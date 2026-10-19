@@ -12,7 +12,7 @@ import { parseNoticeDays, retryPendingEvents, sendRenewalReminders, type EventDe
 /**
  * Server wiring for billing: plans from trusted configuration, the ledger's
  * token-gated database functions and the selected payment provider's adapter
- * (none is selected yet). Nothing here is reachable from the
+ * (Stripe, once its keys are set). Nothing here is reachable from the
  * browser except through the API routes, which check the signed-in user first.
  */
 
@@ -163,6 +163,8 @@ export async function startPlanCheckout(user: { id: string; email: string | null
     const { url } = await provider.startSubscription({
       userId: user.id,
       email: user.email,
+      // Re-subscribing reuses the customer Stripe already has, instead of creating a second one.
+      customerRef: sub?.provider === provider.name ? sub.customer_ref : null,
       planId: plan.id,
       priceRef: plan.priceRef,
       successUrl: `${origin}/settings?tab=billing&checkout=plan`,

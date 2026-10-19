@@ -69,3 +69,27 @@ This is a code change, reviewed and tested with mocks before any live use. Nothi
 - Whether a payment method is on file (`present`, `missing` or `unknown`).
 
 Era never receives, stores or logs card numbers, security codes or bank details.
+
+## Rules for any future provider change
+
+1. **Inspect before removing anything.** Count subscriptions by provider and status, plan payments, recent payment failures and unprocessed events. The billing views in /admin show them once the ledger is installed. Write the counts down.
+2. **Existing subscriptions stay where they were bought.** The ledger records every subscription and payment as (provider, the provider's own id), so two providers can run side by side.
+   - Era offers its own actions (upgrade, cancel, payment method) only for subscriptions at the selected provider.
+   - Customers on an older provider are told to email you.
+3. **Keep the old provider's webhook working until its last subscription has ended.** Renewals, refunds and disputes must keep arriving. Stored events are always processed under the provider they came from, even after a switch.
+4. **Never cancel, refund or move a subscription as part of a provider change** without a written migration plan you have approved.
+5. **Payment methods can't move through Era.** Era never stores card details, so it has nothing to move. There are two ways to move customers:
+   - The two providers arrange a secure, PCI-compliant data transfer between themselves.
+   - Customers subscribe again at the new provider.
+
+   Either way needs its own plan (below).
+6. **History is never deleted.** The ledger is append-only. Payments, periods, events and incidents from the old provider stay and stay auditable.
+
+### What a migration plan must answer
+
+- **Who:** which customers move, and when (a list from the ledger, by subscription).
+- **Dates and allowances:** how renewal dates line up, so no period is paid twice or skipped, and how each customer's current allowance and rollover carry over (normally they stay as they are; the next grant comes from the new provider's first confirmed payment).
+- **No double charges:** stop renewal at the old provider *before* the first charge at the new one, then cancel the old subscription only after the new one's first payment is confirmed. Era raises a "duplicate subscription" incident if one account ever has two live subscriptions.
+- **Customers:** what they're told, and when, and how they confirm (re-entering a card is the customer's action, on the provider's page).
+- **Undo:** what happens if the new provider's first charge fails.
+- **Checks:** the live tests to run, with your approval, before and after.

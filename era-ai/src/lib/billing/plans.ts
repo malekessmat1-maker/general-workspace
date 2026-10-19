@@ -3,9 +3,9 @@ import { plans as catalogue, type PlanConfig, type PlanId } from "../../content/
 /**
  * Which plans can be sold, from trusted server-side configuration only: the
  * catalogue in content/plans.ts plus each plan's price reference at the payment
- * provider (BILLING_PRICE_<ID>) from the environment. A plan with any value
+ * provider (STRIPE_PRICE_<ID>, e.g. STRIPE_PRICE_TAKE) from the environment. A plan with any value
  * missing stays disabled and is never sold. No provider is assumed: the price
- * reference is whatever id the selected provider gives the recurring price.
+ * reference is the id of the plan's monthly USD price at Stripe (price_…).
  */
 
 /** What the ledger stores for a plan. Credits are the only cap, so the export allowance is always 0. */
@@ -20,7 +20,7 @@ export type ResolvedPlan = PlanConfig & {
   terms: PlanTerms | null;
 };
 
-export const priceEnvName = (id: PlanId) => `BILLING_PRICE_${id.toUpperCase()}`;
+export const priceEnvName = (id: PlanId) => `STRIPE_PRICE_${id.toUpperCase()}`;
 
 /** Provider price ids are short opaque tokens (e.g. `price_…`, `pri_…`, digits). */
 const PRICE_REF = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;

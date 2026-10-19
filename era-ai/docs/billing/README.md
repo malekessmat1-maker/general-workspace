@@ -5,8 +5,7 @@
 | [lifecycle.md](lifecycle.md) | How the ledger, payments, grants and refunds work |
 | [operator-guide.md](operator-guide.md) | What to do in /admin → Billing for every incident |
 | [configuration.md](configuration.md) | What you must set (migration, plan values, the payment provider once chosen) and the policies still to decide |
-| [payment-provider-requirements.md](payment-provider-requirements.md) | What any payment provider must support, questions to ask candidates, and how one is added (none is selected) |
-| [provider-migration.md](provider-migration.md) | What was inspected before Lemon Squeezy was removed, and the rules for any future provider change |
+| [payment-provider-requirements.md](payment-provider-requirements.md) | What a payment provider must support (Stripe does), and the rules for any future provider change |
 | [live-validation-plan.md](live-validation-plan.md) | Bounded live tests, each needing your approval |
 
 The Claude studio (VIVI edit plans, the credits the five plans grant, the spend governor) has its own ledger: see [../claude/README.md](../claude/README.md).

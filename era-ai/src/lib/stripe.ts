@@ -1,10 +1,11 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { verifyStripeSignature as verifySignature } from "./billing/payments/stripe";
 import { encodeForm, offSessionChargeParams, savedCardFromSession } from "./stripe-params";
 
 /**
- * Minimal Stripe client over the REST API (no SDK needed for the two calls we
- * make). Docs: https://docs.stripe.com/api/checkout/sessions/create
+ * One-time products (Priority, API access) through Stripe Checkout in payment
+ * mode. Plans (subscriptions) go through lib/billing/payments/stripe.ts.
+ * Docs: https://docs.stripe.com/api/checkout/sessions/create
  */
 export function stripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY);
@@ -62,22 +63,9 @@ export async function createCheckoutSession(params: {
   return { url: json.url, id: json.id };
 }
 
-/**
- * Verifies a Stripe webhook signature (scheme documented at
- * https://docs.stripe.com/webhooks#verify-manually) with a 5-minute tolerance.
- */
+/** Verifies a Stripe webhook signature (5-minute tolerance); shared with the Billing adapter. */
 export function verifyStripeSignature(payload: string, header: string | null, secret: string): boolean {
-  if (!header) return false;
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
-  const timestamp = Number(parts.t);
-  const signatures = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
-  if (!timestamp || signatures.length === 0) return false;
-  if (Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
-  const expected = Buffer.from(createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex"));
-  return signatures.some((sig) => {
-    const given = Buffer.from(sig);
-    return given.length === expected.length && timingSafeEqual(given, expected);
-  });
+  return verifySignature(payload, header, secret);
 }
 
 /** Fetches a Checkout Session to confirm payment on the success page. */

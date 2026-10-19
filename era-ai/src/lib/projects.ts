@@ -10,6 +10,7 @@ import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
 import { MAX_FILES_PER_PROJECT, referencePrefix } from "@/lib/storage/config";
 import { serverRpc } from "@/lib/supabase/server";
+import { PAYMENT_PAST_DUE_MESSAGE } from "@/lib/claude/public";
 
 const lookIds = looks.map((l) => l.id) as [string, ...string[]];
 
@@ -103,6 +104,9 @@ export async function createProject(user: { id: string; email?: string | null },
   } catch (err) {
     console.error("[projects] create failed:", (err as Error).message);
     return { ok: false, status: 500, error: "We couldn't save your project. Please try again." };
+  }
+  if (!result.ok && result.error === "payment_past_due") {
+    return { ok: false, status: 402, error: PAYMENT_PAST_DUE_MESSAGE, code: "payment_past_due" };
   }
   if (!result.ok) {
     const need = result.required_tenths ?? tenths;

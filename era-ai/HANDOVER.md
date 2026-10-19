@@ -213,16 +213,13 @@ Buy buttons go straight to PayPal checkout. The things below were built and then
 
 They remain in git history (commits "Add Apple Pay and Google Pay checkout via PayPal" and "Add Paymob card checkout and payment links") if needed. The client wants an on-site card form with no redirect and no login. That needs a card processor that accepts an Egyptian business; this is still open.
 
-### Lemon Squeezy checkout — 2026-10-12 (removed 2026-10-15)
-Lemon Squeezy was added as an overlay checkout, then **removed on 2026-10-15** at the client's request. Its settings were never completed in production (the webhook answered 503), and an inspection found no orders, subscriptions or saved payment methods linked to it ([provider-migration.md](docs/billing/provider-migration.md)). The code is in git history (commit "Billing: plans instead of packs, recovery UI, operator tools and docs" and earlier). Era no longer reads the `LEMONSQUEEZY_*` variables; the client can delete them in Vercel after checking the Lemon Squeezy dashboard.
-
 ## 11. Credit accounting and spending control — added 2026-10-15
 
 Full details are in [docs/billing/](docs/billing/README.md). In short:
 
 - **Credit packs are no longer sold.** `/api/checkout` answers 410 for pack ids. Auto-refill can't charge anyone (it can only be turned off). Pricing, the homepage, FAQ, settings and the legal pages no longer promise packs or refills. Credits customers already hold ("studio credits") keep working in the manual queue. Priority and API access are still one-time purchases.
-- **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set each plan's price id at the chosen provider in `BILLING_PRICE_<PLAN>` ([configuration](docs/billing/configuration.md)).
-- **No payment provider is selected** for plans. The ledger is provider-independent. A provider adapter turns signed webhooks into neutral events ([requirements](docs/billing/payment-provider-requirements.md)). The only adapter is a simulator, used in tests and refused on Vercel. Renewal credits are granted only for a confirmed renewal payment. Failed payments, refunds, disputes, cancellations and payment-method changes are handled, and customer notices are sent once.
+- **Plans:** `src/content/plans.ts` holds the five owner-approved plans. Each plan's Stripe price id goes in `STRIPE_PRICE_<PLAN>` ([configuration](docs/billing/configuration.md)).
+- **Plans are sold through Stripe Billing** once `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` are set. The ledger is provider-independent: the Stripe adapter (`src/lib/billing/payments/stripe.ts`) turns signed webhooks at `/api/stripe/webhook` into neutral events. A simulator is used in tests and refused on Vercel. PayPal code is kept but hidden from the UI. Renewal credits are granted only for a confirmed renewal payment. Failed payments, refunds, disputes, cancellations and payment-method changes are handled, and customer notices are sent once.
 - **The ledger:**
   - Migration `20261015120000_billing_ledger.sql` is **applied** (2026-10-15). No video provider is connected to its job tables any more.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
