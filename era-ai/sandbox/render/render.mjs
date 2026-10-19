@@ -6,8 +6,9 @@
  *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token)
  *   2. cut it with ffmpeg: every piece of the cut list at the output size and its punch-in zoom, lightly graded,
  *      whole frames, exact-length audio with 12 ms fades (no clicks), then joined into one file
- *   3. download the stock footage, photos and logos Era found for the cutaways (public URLs in the spec);
- *      one that fails to download falls back to the scene's icons and text
+ *   3. download the stock footage, photos and logos Era found for the cutaways (public URLs in the spec;
+ *      AI images Era generated arrive with the spec as files); one that fails falls back to the scene's
+ *      icons and text
  *   4. draw captions, motion scenes, cutaways and text pops over it with Remotion (Chrome Headless Shell),
  *      then mix in the sound design (whooshes, hits, pops; synthesised) and level the audio to -14 LUFS
  *      (the loudness YouTube, TikTok and Instagram play at)
@@ -99,8 +100,8 @@ function run(cmd, args) {
 
 const even = (n) => Math.ceil(n / 2) * 2;
 
-/** A light grade for the creator's footage: a touch more contrast and colour, the look of a finished edit. */
-const GRADE = "eq=contrast=1.05:saturation=1.1:gamma=0.98";
+/** A light grade for the creator's footage: a touch more contrast and colour and a little crispness, the look of a finished edit. */
+const GRADE = "eq=contrast=1.05:saturation=1.1:gamma=0.98,unsharp=5:5:0.35:5:5:0";
 
 /** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
 function segmentArgs(src, seg, i, spec, hasAudio, threads) {
@@ -180,6 +181,11 @@ async function fetchMedia(spec, publicDir) {
       const file = `media-${process.pid}-${n++}.${ext}`;
       byUrl.set(m.url, (async () => {
         try {
+          // An AI image Era generated comes in with the spec, as a local file.
+          if (m.url.startsWith("file://")) {
+            await copyFile(fileURLToPath(m.url), path.join(publicDir, file));
+            return file;
+          }
           const res = await fetch(m.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
           if (!res.ok || !res.body) return null;
           await pipeline(Readable.fromWeb(res.body), createWriteStream(path.join(publicDir, file)));
@@ -214,11 +220,20 @@ const SOUNDS = {
 };
 
 /**
- * The filter graph that mixes the cues under `base` (an input label) and levels the result to -14 LUFS
- * (true peak -1.5 dB). The cue sounds are extra inputs, numbered from `first`.
+ * Voice clean-up for the creator's own audio: rumble off, gentle broadband noise reduction that tracks
+ * the room, less mud, more presence, softer "s" sounds and an even level, before the effects go in.
  */
-function audioGraph(cues, base, first) {
+const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1:g=2.5,deesser=i=0.4,acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2";
+
+/**
+ * The filter graph that cleans up the voice (when `voice`), mixes the cues under `base` (an input
+ * label) and levels the result to -14 LUFS (true peak -1.5 dB). The cue sounds are extra inputs,
+ * numbered from `first`.
+ */
+function audioGraph(cues, base, first, voice) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
+  const pre = voice ? [`[${base}]${VOICE}[voice]`] : [];
+  if (voice) base = "voice";
   const kinds = Object.keys(SOUNDS).filter((k) => cues.some((c) => c.sound === k));
   const inputs = kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]);
   const parts = [];
@@ -232,13 +247,14 @@ function audioGraph(cues, base, first) {
     });
   });
   parts.push(labels.length ? `[${base}]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,${LEVEL}[out]` : `[${base}]${LEVEL}[out]`);
-  return { inputs, graph: parts.join(";") };
+  return { inputs, graph: [...pre, ...parts].join(";") };
 }
 
 /**
- * Finishes the soundtrack: mixes the spec's sound effects under the video's own audio and levels it all
- * to -14 LUFS (the loudness YouTube, TikTok and Instagram play at). The picture is copied as is. If the
- * mix fails, it only levels; if that fails too, the video keeps its audio as it was.
+ * Finishes the soundtrack: cleans up the creator's voice, mixes the spec's sound effects under it and
+ * levels it all to -14 LUFS (the loudness YouTube, TikTok and Instagram play at). The picture is copied
+ * as is. Each step that fails is dropped in turn (clean-up, then effects); if even levelling fails, the
+ * video keeps its audio as it was.
  */
 async function finishAudio(file, spec) {
   const ffmpeg = await ffmpegPath();
@@ -248,9 +264,12 @@ async function finishAudio(file, spec) {
   const silence = hasAudio ? [] : ["-f", "lavfi", "-t", String(spec.duration), "-i", "anullsrc=r=48000:cl=stereo"];
   const base = hasAudio ? "0:a" : "1:a";
   const tmp = `${file}.audio.mp4`;
-  for (const withCues of cues.length ? [true, false] : [false]) {
+  const voice = hasAudio && spec.hasFootage;
+  // Most to least: clean-up and effects, effects only, levelling only.
+  const tries = [...(voice ? [[true, cues.length > 0]] : []), ...(cues.length ? [[false, true]] : []), [false, false]];
+  for (const [withVoice, withCues] of tries) {
     if (!hasAudio && !withCues) return; // silence needs no levelling
-    const { inputs, graph } = audioGraph(withCues ? cues : [], base, hasAudio ? 1 : 2);
+    const { inputs, graph } = audioGraph(withCues ? cues : [], base, hasAudio ? 1 : 2, withVoice);
     const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...inputs,
       "-filter_complex", graph, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp]);
     if (r.code === 0) {

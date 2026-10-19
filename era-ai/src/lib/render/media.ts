@@ -1,4 +1,5 @@
 import type { RenderAspect, RenderSpec, SceneMedia, SceneMediaRequest } from "../../../sandbox/render/src/types.ts";
+import { MAX_GENERATED, type ImageGenerator } from "./generate.ts";
 
 /**
  * Finds real media for the scenes VIVI asked to cover: stock footage, photos and brand logos.
@@ -6,6 +7,9 @@ import type { RenderAspect, RenderSpec, SceneMedia, SceneMediaRequest } from "..
  *   video  Pexels videos → Pixabay videos → falls back to a photo
  *   photo  Pexels photos → Pixabay photos → Openverse (commercial-use licences only, no key needed)
  *   logo   Simple Icons (3,000+ brand marks as SVG, no key needed), on the brand's own colour
+ *
+ * A photo or video request that stock search leaves empty gets an AI image when a generator is given
+ * (src/lib/render/generate.ts; at most MAX_GENERATED per render, in the order the scenes ask).
  *
  * Pexels and Pixabay are free for commercial use with no attribution required; they need free API keys
  * (PEXELS_API_KEY, PIXABAY_API_KEY). Without keys, logos and Openverse photos still work. Brand logos
@@ -18,7 +22,7 @@ import type { RenderAspect, RenderSpec, SceneMedia, SceneMediaRequest } from "..
 
 export type MediaKeys = { pexels?: string; pixabay?: string };
 /** `timeoutMs` bounds one request; `budgetMs` bounds the whole search (it runs while the customer waits for the render to start). */
-export type MediaDeps = { keys: MediaKeys; fetch?: typeof fetch; timeoutMs?: number; budgetMs?: number };
+export type MediaDeps = { keys: MediaKeys; fetch?: typeof fetch; timeoutMs?: number; budgetMs?: number; generate?: ImageGenerator };
 
 export const SIMPLE_ICONS = "https://cdn.jsdelivr.net/npm/simple-icons@16.35.0";
 /** Distinct requests searched per render; anything past this keeps its icon fallback. */
@@ -204,5 +208,13 @@ export async function attachMedia(spec: RenderSpec, deps: MediaDeps): Promise<Re
       }
     }),
   );
+  if (deps.generate) {
+    const generate = deps.generate;
+    const missing = [...wanted.entries()].filter(([k, w]) => !found.has(k) && w.kind !== "logo").slice(0, MAX_GENERATED);
+    await Promise.all(missing.map(async ([k, w]) => {
+      const media = await generate(w, spec.aspect).catch(() => undefined);
+      if (media) found.set(k, media);
+    }));
+  }
   return { ...spec, scenes: spec.scenes.map((s) => (s.want && found.has(requestKey(s.want)) ? { ...s, media: found.get(requestKey(s.want)) } : s)) };
 }

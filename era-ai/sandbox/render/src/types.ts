@@ -42,9 +42,11 @@ export type SceneMediaRequest = { kind: "video" | "photo" | "logo"; query: strin
 
 /**
  * The media Era found for a request (src/lib/render/media.ts), downloaded by the sandbox before drawing.
- * `color` is the brand colour behind a logo; `credit` names the source and licence.
+ * `color` is the brand colour behind a logo; `credit` names the source and licence. An image Era generated
+ * (src/lib/render/generate.ts) has no public URL: `key` is its private Blob key, and Era hands the file to
+ * the sandbox with the spec (as a file:// URL).
  */
-export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; color?: string; credit: string; file?: string };
+export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; key?: string; color?: string; credit: string; file?: string };
 
 export type RenderScene = {
   start: number;

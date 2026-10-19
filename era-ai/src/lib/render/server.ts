@@ -2,6 +2,8 @@ import "server-only";
 import { claudeConfig } from "@/lib/claude/config";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
+import { head, put } from "@vercel/blob";
+import { createImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
 import { startSandboxRender } from "./sandbox";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
@@ -19,9 +21,26 @@ const runner: RenderRunner = async (render, token, spec, mediaKey) => {
   return startSandboxRender({ id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
 };
 
-/** Stock footage and photos need free Pexels / Pixabay keys; logos and Openverse photos work without them. Skipped under MOCK_CLAUDE. */
-const media: MediaFinder = (spec) =>
-  claudeConfig().mode === "mock" ? Promise.resolve(spec) : attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY } });
+/** Generated images go to the private Blob store, next to the customer's renders. */
+const imageStore: ImageStore = {
+  exists: (key) => head(key).then(() => true, () => false),
+  save: async (key, bytes, contentType) => {
+    await put(key, bytes, { access: "private", contentType, addRandomSuffix: false, allowOverwrite: true });
+  },
+};
+
+/**
+ * Stock footage and photos need free Pexels / Pixabay keys; logos and Openverse photos work without them.
+ * With GEMINI_API_KEY (paid past Gemini's free tier), requests stock can't fill get AI images. Skipped under MOCK_CLAUDE.
+ */
+const media: MediaFinder = (spec, userId) => {
+  if (claudeConfig().mode === "mock") return Promise.resolve(spec);
+  const apiKey = process.env.GEMINI_API_KEY;
+  const generate = apiKey && process.env.BLOB_READ_WRITE_TOKEN
+    ? createImageGenerator({ apiKey, model: process.env.GEMINI_IMAGE_MODEL, store: imageStore, userId })
+    : undefined;
+  return attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate });
+};
 
 /** Why rendering can't run here, or null when it can. */
 export function renderUnavailable(): string | null {

@@ -121,6 +121,50 @@ export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDurati
   return out;
 }
 
+/** A pause longer than this inside talking is dead air; trimming keeps PAUSE_PAD of it on each side. */
+export const DEAD_AIR = 0.8;
+export const PAUSE_PAD = 0.15;
+/** Only clips that are mostly speech are tightened: a quiet demo or a visual moment keeps its pauses. */
+export const TALKING = 0.5;
+
+/**
+ * Trims dead air from clips that are mostly talking: each pause between words (and before the first or
+ * after the last) longer than DEAD_AIR shrinks to PAUSE_PAD either side, splitting the clip. A clip whose
+ * words cover less than TALKING of it is left exactly as the plan cut it.
+ */
+export function tightenClips(clips: { inF: number; outF: number }[], words: { start: number; end: number }[], fps: number): { inF: number; outF: number }[] {
+  const out: { inF: number; outF: number }[] = [];
+  const pad = toFrame(PAUSE_PAD, fps);
+  const gap = toFrame(DEAD_AIR, fps);
+  for (const c of clips) {
+    const inside = words
+      .map((w) => ({ a: Math.max(c.inF, toFrame(w.start, fps)), b: Math.min(c.outF, toFrame(w.end, fps)) }))
+      .filter((w) => w.b > w.a)
+      .sort((x, y) => x.a - y.a);
+    const spoken = inside.reduce((n, w) => n + (w.b - w.a), 0);
+    if (!inside.length || spoken < TALKING * (c.outF - c.inF)) {
+      out.push(c);
+      continue;
+    }
+    // Spans of speech, with pauses under DEAD_AIR kept inside them.
+    const spans: { a: number; b: number }[] = [];
+    for (const w of inside) {
+      const last = spans[spans.length - 1];
+      if (last && w.a - last.b <= gap) last.b = Math.max(last.b, w.b);
+      else spans.push({ ...w });
+    }
+    spans[0].a = spans[0].a - c.inF <= gap ? c.inF : spans[0].a;
+    const tail = spans[spans.length - 1];
+    tail.b = c.outF - tail.b <= gap ? c.outF : tail.b;
+    for (const sp of spans) {
+      const inF = Math.max(c.inF, sp.a === c.inF ? sp.a : sp.a - pad);
+      const outF = Math.min(c.outF, sp.b === c.outF ? sp.b : sp.b + pad);
+      if (outF - inF >= MIN_FRAMES) out.push({ inF, outF });
+    }
+  }
+  return out;
+}
+
 /**
  * The cut list: each clip, split where a punch-in starts or ends, each piece at its zoom. Adjacent
  * pieces at the same zoom are joined; slivers under MIN_FRAMES are folded into the previous piece.
@@ -339,6 +383,10 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     clips = clipFrames([{ in: 0, out: len }], fps, null);
     if (!clips.length) throw new RenderSpecError("The plan has no cuts to render.");
   }
+
+  // Dead air goes from talking clips (needs the transcript's word timings).
+  const spokenWords = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);
+  if (input.hasFootage && spokenWords.length) clips = tightenClips(clips, spokenWords, fps);
 
   const zoomOverlays = plan.overlays.filter((o) => o.type.toLowerCase() === "zoom");
   const zoomsSrc = zoomOverlays
