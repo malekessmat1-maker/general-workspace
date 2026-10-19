@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as React
 import { ArrowUp, Check, Crosshair, Loader2, Lock, Maximize2, Minimize2, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { clampScope, pointScope, precisionInstruction, scopeFromMessage, stamp, type Scope } from "@/lib/precision";
-import type { PublicJob } from "@/lib/video/status";
 import { submitForm } from "@/lib/web3forms";
 
 const EXAMPLE = "Keep everything the same, but replace the animation at 00:34 with a cleaner graph.";
@@ -18,11 +17,8 @@ type Msg =
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type NewMsg = DistributiveOmit<Msg, "id">;
 
-export type PrecisionTarget =
-  /** A generated version: send as a new version through VIVI. */
-  | { kind: "revise"; jobId: string; credits: number; nextVersion: number; disabled?: boolean; onCreated: (job: PublicJob) => void }
-  /** A team-made edit: send the locked-range request to the Era team. */
-  | { kind: "team"; projectRef: string; email?: string | null };
+/** A team-made edit: the locked-range request goes to the Era team. */
+export type PrecisionTarget = { kind: "team"; projectRef: string; email?: string | null };
 
 /**
  * Precision editing: a chat docked to the right of the screen while the timeline is open. The
@@ -120,30 +116,14 @@ export function PrecisionPanel({
       source: { start: toSource(plan.scope.start), end: toSource(plan.scope.end) },
     });
     patchPlan(plan.id, { state: "sending", note: undefined });
-    if (target.kind === "team") {
-      const r = await submitForm("support", {
-        topic: "Precision edit",
-        project: target.projectRef,
-        email: target.email ?? "",
-        message: instruction,
-      });
-      if (!r.ok) return patchPlan(plan.id, { state: "error", note: r.message });
-      patchPlan(plan.id, { state: "sent", note: "Sent to the Era team with the locked range. We’ll reply by email." });
-      return;
-    }
-    try {
-      const res = await fetch(`/api/video-jobs/${target.jobId}/revise`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientRequestId: plan.rid, prompt: instruction }),
-      });
-      const data = (await res.json()) as { job?: PublicJob; error?: string };
-      if (!res.ok || !data.job) return patchPlan(plan.id, { state: "error", note: data.error ?? "Something went wrong." });
-      patchPlan(plan.id, { state: "sent", note: `Started v${target.nextVersion}. Only ${stamp(plan.scope.start)}–${stamp(plan.scope.end)} changes.` });
-      target.onCreated(data.job);
-    } catch {
-      patchPlan(plan.id, { state: "error", note: "We couldn’t reach the server. Try again." });
-    }
+    const r = await submitForm("support", {
+      topic: "Precision edit",
+      project: target.projectRef,
+      email: target.email ?? "",
+      message: instruction,
+    });
+    if (!r.ok) return patchPlan(plan.id, { state: "error", note: r.message });
+    patchPlan(plan.id, { state: "sent", note: "Sent to the Era team with the locked range. We’ll reply by email." });
   }
 
   // Resize from the left edge.
@@ -289,7 +269,7 @@ function PlanCard({
   };
   const busy = plan.state === "sending";
   const sent = plan.state === "sent";
-  const disabled = !target || busy || sent || (target.kind === "revise" && target.disabled);
+  const disabled = !target || busy || sent;
 
   return (
     <div className="max-w-full rounded-2xl border border-[#3B6CFF]/40 bg-[#3B6CFF]/[0.08] p-3.5 text-sm">
@@ -331,13 +311,8 @@ function PlanCard({
             className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black disabled:opacity-40"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {!target
-              ? "Precision edits aren’t available for this video"
-              : target.kind === "revise"
-                ? `Make v${target.nextVersion} · ${target.credits} credits`
-                : "Send to the Era team"}
+            {!target ? "Precision edits aren’t available for this video" : "Send to the Era team"}
           </button>
-          {target?.kind === "revise" && target.disabled && <p className="mt-2 text-xs text-white/50">Wait for the current version to finish first.</p>}
           {plan.state === "error" && <p role="alert" className="mt-2 text-xs text-danger">{plan.note}</p>}
         </>
       )}

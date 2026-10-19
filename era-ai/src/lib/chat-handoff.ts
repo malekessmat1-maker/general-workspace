@@ -2,18 +2,7 @@
  * Hands a prompt from the homepage / Create page to the chat, surviving a
  * sign-up or log-in detour. Kept in localStorage for up to an hour.
  */
-export type PendingChat = {
-  prompt: string;
-  output: "motion" | "graphic";
-  aspect: "9:16" | "16:9" | "1:1" | "4:5";
-  durationSeconds: number;
-  lookId?: string | null;
-  visuals?: "graphics" | "mixed";
-  narration?: boolean;
-  music?: boolean;
-  /** Reference images already uploaded on the Create page. */
-  references?: { key: string; name: string; size: number }[];
-};
+export type PendingChat = { prompt: string };
 
 const KEY = "era.chat.pending.v1";
 const TTL_MS = 60 * 60 * 1000;

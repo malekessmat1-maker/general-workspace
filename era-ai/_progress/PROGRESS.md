@@ -55,10 +55,5 @@ the first unchecked item.
 - [x] 9 brand/ad samples (skin, doc, roof, parcel, food, tokyo, viral, fur, walk) and 9 creator/AI samples (podc, vlog, teach, compound, silk, intro, essay, study, react), approved by the client
 - [x] Motion section now has 10 samples per type with an All / For brands & ads / For creators & YouTube filter; generated ones are badged “Generated · no footage”
 
-## 2026-10-12 — White-label video provider (Motionvid), mock-tested, off by default
-- [x] Provider adapter (documented endpoints only), job service, branded statuses, webhook verification, signed reference links
-- [x] Routes: create / status / file / revise / webhook / sweep / admin; reference-image uploads
-- [x] Project page with live status, preview, download, versions and "Request changes"; admin attention panel
-- [x] Migration file written and verified on a local Postgres — NOT applied to Supabase
-- [x] 18 new mock-only tests (26 total) pass; typecheck, lint, build pass
-- [ ] Client: apply migration, set MOTIONVID_API_KEY / MOTIONVID_WEBHOOK_SECRET / CRON_SECRET / VIDEO_PROVIDER, run first live test
+## 2026-10-12 — White-label video provider (removed 2026-10-19)
+- [x] Built with mocks, later removed: VIVI now plans edits with Claude (docs/claude/README.md)

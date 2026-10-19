@@ -679,7 +679,7 @@ test("the ledger is append-only and every function needs the server token", { sk
   // Without an enforceable maximum nothing can be reserved at all.
   const user = await newUser();
   await assert.rejects(
-    call("server_billing_open_operation", { p_user_id: user, p_client_request_id: id("req"), p_project_ref: null, p_parent_operation_id: null, p_kind: "generate", p_provider: "motionvid", p_cost_control: "none", p_max_generation: 30, p_max_export: 0, p_request: {}, p_actor: "t" }),
+    call("server_billing_open_operation", { p_user_id: user, p_client_request_id: id("req"), p_project_ref: null, p_parent_operation_id: null, p_kind: "generate", p_provider: "testprovider", p_cost_control: "none", p_max_generation: 30, p_max_export: 0, p_request: {}, p_actor: "t" }),
     /no enforceable maximum cost/,
   );
 });

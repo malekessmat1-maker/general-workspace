@@ -110,26 +110,26 @@ export default async function DevelopersPage() {
         <h2 id="rest" className="t-h3">REST API</h2>
         <p className="mt-2 max-w-2xl text-ink-2">Base URL <code className="font-mono">{site.url}/api/v1</code>. Send your key as <code className="font-mono">Authorization: Bearer era_sk_…</code>. Errors look like <code className="font-mono">{`{"error":{"code","message"}}`}</code>.</p>
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
-          <Guide title="Create a video">
+          <Guide title="Plan an edit">
             <CopyField
               block
-              value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", type: "motion", aspect_ratio: "9:16", duration_seconds: 30, colors: { primary: "#FF5A1F" } })}'`}
+              value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", style: "full_motion", aspect_ratio: "9:16", colors: { primary: "#FF5A1F" } })}'`}
             />
             <p className="mt-3 text-sm text-muted">
-              Optional: <code className="font-mono">look_id</code>, <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"},{" "}
-              <code className="font-mono">visuals</code> (graphics | mixed), <code className="font-mono">voiceover</code>, <code className="font-mono">music</code>. Returns the video with its <code className="font-mono">id</code>.
+              <code className="font-mono">style</code> is caption_only, hybrid, full_motion or other (1 credit; 1.5 for hybrid and full_motion). Optional: <code className="font-mono">transcript</code>, <code className="font-mono">look_id</code>,{" "}
+              <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"}. Returns the job with its <code className="font-mono">id</code>.
             </p>
           </Guide>
-          <Guide title="Check status and download">
+          <Guide title="Check status">
             <CopyField block value={`curl ${site.url}/api/v1/videos/VIDEO_ID \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
             <p className="mt-3 text-sm text-muted">
-              <code className="font-mono">status</code> is queued, working, ready, failed or canceled. Poll every ~30 seconds; most videos are ready in 3–8 minutes. When ready, <code className="font-mono">download_url</code> is valid for one hour — fetch the video again for a fresh link.
+              <code className="font-mono">status</code> is queued, running, succeeded, failed or cancelled. Once it has succeeded, the edit plan is in <code className="font-mono">plan</code>. Rendering plans into video files is coming soon (<code className="font-mono">rendering: &quot;coming_soon&quot;</code>).
             </p>
           </Guide>
-          <Guide title="Request changes (new version)">
+          <Guide title="Request changes">
             <CopyField block value={`curl -X POST ${site.url}/api/v1/videos/VIDEO_ID/revisions \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"prompt":"Make the palette warmer"}'`} />
           </Guide>
-          <Guide title="List projects">
+          <Guide title="List edits">
             <CopyField block value={`curl "${site.url}/api/v1/videos?limit=20" \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
           </Guide>
         </div>

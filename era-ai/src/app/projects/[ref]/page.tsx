@@ -4,17 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { DeliveredEdit } from "@/components/projects/DeliveredEdit";
-import { VideoVersions } from "@/components/projects/VideoVersions";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
-import { REVISION_CREDITS } from "@/lib/credits";
 import { formatDate, formatDuration } from "@/lib/format";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
-import { getVideoService } from "@/lib/video/config";
-import { motionvidCapabilities } from "@/lib/video/motionvid";
-import { publicJob } from "@/lib/video/status";
-import { supabaseJobStore } from "@/lib/video/supabase-store";
+import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Project", robots: { index: false } };
 
@@ -36,19 +30,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
     .maybeSingle();
   const project = data as Row | null;
   if (!project) notFound();
-  // A chat made on plan credits lives in the chat.
-  if (project.user_id === account.id) {
-    const chat = await serverRpc<{ ref: string }[]>("server_billing_project_refs", { p_refs: [ref] }).catch(() => []);
-    if (chat?.length) redirect(`/chat/${ref}`);
-  }
-
-  const service = getVideoService();
-  let jobs = service ? await supabaseJobStore.forProject(ref).catch(() => []) : [];
-  // Nudge anything that is due while the page renders (bounded: a few versions at most).
-  if (service) jobs = await Promise.all(jobs.map((j) => service.touch(j).catch(() => j)));
-  const versions = jobs.map(publicJob);
   const owner = project.user_id === account.id;
-  const revisable = Boolean(service?.accepting("revise")) && owner && jobs.length > 0 && motionvidCapabilities.revise(jobs[0].options);
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -68,18 +50,19 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
       </header>
 
       <div className="mt-10">
-        {versions.length > 0 ? (
-          <VideoVersions initial={versions} revisable={revisable} revisionCredits={REVISION_CREDITS} title={project.title} projectRef={project.ref} owner={owner} />
-        ) : (
-          <div className="frame bg-surface px-6 py-10">
-            <p className="text-ink-2">{project.prompt}</p>
-            {project.delivery_url ? (
-              <DeliveredEdit url={project.delivery_url} projectRef={project.ref} title={project.title} owner={owner} email={owner ? account.email : null} />
-            ) : (
-              <p className="mt-6 text-sm text-muted">Our team is producing this one. You’ll find the download here as soon as it’s delivered.</p>
-            )}
-          </div>
-        )}
+        <div className="frame bg-surface px-6 py-10">
+          <p className="text-ink-2">{project.prompt}</p>
+          {project.delivery_url ? (
+            <DeliveredEdit url={project.delivery_url} projectRef={project.ref} title={project.title} owner={owner} email={owner ? account.email : null} />
+          ) : (
+            <p className="mt-6 text-sm text-muted">Our team is producing this one. You’ll find the download here as soon as it’s delivered.</p>
+          )}
+          {owner && (
+            <p className="mt-6 text-sm text-ink-2">
+              Want changes? <Link href="/chat" className="font-medium underline">Ask VIVI in the chat</Link> — it plans the edit, and the first two changes per edit are free.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

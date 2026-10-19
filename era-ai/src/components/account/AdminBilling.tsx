@@ -106,8 +106,6 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
             <span className="md:col-span-2 truncate">{o.email}</span>
             <span className="md:col-span-3 font-mono text-xs text-muted">{o.provider_job_id ? `${o.provider}: ${o.provider_job_id}` : "no provider job id"} · max {o.max_generation} cr / {o.max_export} q</span>
             <span className="flex flex-wrap gap-1.5 md:col-span-4">
-              <button type="button" disabled={busy} className={btn} onClick={() => void run({ action: "refresh", operationId: o.id })}>Check</button>
-              {o.state === "submission_uncertain" && <button type="button" disabled={busy} className={btn} onClick={() => void run({ action: "reconcile", operationId: o.id })}>Look up</button>}
               {["submission_uncertain", "submitting"].includes(o.state) && !o.provider_job_id && (
                 <button type="button" disabled={busy} className={btn} onClick={() => withReason("Release: you checked the provider's records and this job is NOT there", { action: "release_unsent", operationId: o.id }, "Releasing returns the reservation. If the job did reach the provider, its charges would be unfunded. Continue?")}>Release…</button>
               )}
@@ -124,7 +122,6 @@ export function AdminBilling({ overview }: { overview: AdminOverview }) {
               >
                 Settle by hand…
               </button>
-              {["running", "reserved"].includes(o.state) && <button type="button" disabled={busy} className={btn} onClick={() => withReason("Stop this job", { action: "stop", operationId: o.id })}>Stop…</button>}
             </span>
           </li>
         ))}

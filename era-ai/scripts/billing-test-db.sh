@@ -52,4 +52,4 @@ run "$PSQL -c 'drop database if exists billing_test' -c 'drop role if exists ano
 run "$PSQL -d billing_test -f $PG_DIR/stub.sql -f $PG_DIR/billing.sql -f $PG_DIR/claude.sql"
 
 BILLING_TEST_DATABASE_URL="postgresql://postgres@/billing_test?host=$PG_DIR&port=$PG_PORT" \
-  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-orchestrator.test.ts tests/billing-payments.test.ts tests/billing-capped-risk.test.ts tests/claude-db.test.ts
+  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-payments.test.ts tests/claude-db.test.ts

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, ImageIcon, ImagePlus, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
+import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
@@ -12,7 +12,7 @@ import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
 import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
-import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_REFERENCE_BYTES, MAX_REFERENCE_IMAGES, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, formatBytes, referenceTypeFor, resolveVideoType } from "@/lib/storage/config";
+import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, formatBytes, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 
@@ -132,18 +132,12 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const [brief, setBrief] = useState<Brief | null>(null);
   const [retention, setRetention] = useState<RetentionPlan>(defaultRetention);
   const [files, setFiles] = useState<Attachment[]>([]);
-  /** Reference images for a generated video (only when instant generation is on). */
-  const [refs, setRefs] = useState<Attachment[]>([]);
-  const [visuals, setVisuals] = useState<"graphics" | "mixed">("graphics");
-  const [voice, setVoice] = useState<"auto" | "on" | "off">("auto");
-  const [music, setMusic] = useState<"auto" | "on" | "off">("auto");
   const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [submit, setSubmit] = useState<{ status: "idle" | "sending" } | { status: "error"; message: string; code?: string } | { status: "done"; ref: string; credits: number }>({ status: "idle" });
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const imageRef = useRef<HTMLInputElement>(null);
   const ids = { prompt: useId(), picker: useId() };
 
   // Restore a draft handed over from the homepage or kept across sign-up.
@@ -176,16 +170,15 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   }, [prompt, variant]);
 
   const patchFile = useCallback((id: string, p: Partial<Attachment>) => setFiles((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f))), []);
-  const patchRef = useCallback((id: string, p: Partial<Attachment>) => setRefs((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f))), []);
 
   const uploadOne = useCallback(
-    async (a: Attachment, purpose: "footage" | "reference" = "footage") => {
-      const patch = purpose === "reference" ? patchRef : patchFile;
+    async (a: Attachment) => {
+      const patch = patchFile;
       patch(a.id, { status: "uploading", progress: 0, error: undefined });
       try {
         const [res, seconds] = await Promise.all([
-          fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size, purpose }) }),
-          purpose === "footage" ? readDuration(a.file) : Promise.resolve(undefined),
+          fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size, purpose: "footage" }) }),
+          readDuration(a.file),
         ]);
         const data = (await res.json()) as { driver?: string; key?: string; contentType?: string; target?: { url: string; headers: Record<string, string> }; error?: string };
         if (!res.ok || !data.key) throw new Error(data.error ?? "Couldn't start the upload.");
@@ -211,7 +204,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         patch(a.id, { status: "error", error: (err as Error).message, abort: undefined });
       }
     },
-    [patchFile, patchRef],
+    [patchFile],
   );
 
   function requireAccount(): boolean {
@@ -247,27 +240,9 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     }
   }
 
-  function addImages(list: FileList | File[]) {
-    if (!requireAccount()) return;
-    setNotice(null);
-    const rejected: string[] = [];
-    const accepted: Attachment[] = [];
-    for (const file of Array.from(list)) {
-      if (!referenceTypeFor(file.name)) rejected.push(`${file.name} isn’t a PNG, JPEG or WebP`);
-      else if (file.size > MAX_REFERENCE_BYTES) rejected.push(`${file.name} is over ${formatBytes(MAX_REFERENCE_BYTES)}`);
-      else if (refs.length + accepted.length >= MAX_REFERENCE_IMAGES) rejected.push(`max ${MAX_REFERENCE_IMAGES} images`);
-      else accepted.push({ id: crypto.randomUUID(), file, status: "uploading", progress: 0 });
-    }
-    if (rejected.length) setNotice(rejected.join(" · "));
-    if (accepted.length) {
-      setRefs((l) => [...l, ...accepted]);
-      accepted.forEach((a) => void uploadOne(a, "reference"));
-    }
-  }
-
-  /** Prompt-only outputs go straight to the video service when it's switched on. */
+  /** Prompt-only outputs continue in the chat (VIVI plans them) when it's switched on. */
   const instant = studio && variant === "full" && mode === "generate";
-  const uploading = files.some((f) => f.status === "uploading") || (instant && refs.some((f) => f.status === "uploading"));
+  const uploading = files.some((f) => f.status === "uploading");
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
   const estimate = useMemo(
@@ -279,18 +254,10 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     prompt.trim().length < 3 ? "Describe what you want" : mode === "edit" && ready_.length === 0 ? (uploading ? "Waiting for upload…" : "Attach your footage") : null;
   const canSend = !missing && !uploading && submit.status !== "sending";
 
-  /** Prompt-only videos continue in the chat, where the finished video appears. */
+  /** Prompt-only videos continue in the chat, where VIVI plans the edit. */
   function toChat() {
-    const tri = (v: "auto" | "on" | "off") => (v === "auto" ? undefined : v === "on");
-    savePendingChat({
-      prompt: prompt.trim(),
-      output: output === "graphic" ? "graphic" : "motion",
-      aspect,
-      durationSeconds: duration,
-      lookId,
-      ...(output === "motion" ? { visuals, narration: tri(voice), music: tri(music) } : {}),
-      references: refs.filter((r) => r.status === "done" && r.key).map((r) => ({ key: r.key!, name: r.file.name, size: r.file.size })),
-    });
+    const lookName = look?.name;
+    savePendingChat({ prompt: [prompt.trim(), lookName ? `Look: ${lookName}` : null].filter(Boolean).join("\n\n") });
     router.push("/chat");
   }
 
@@ -418,29 +385,6 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           </ul>
         )}
 
-        {instant && refs.length > 0 && (
-          <ul className="mb-2 flex flex-wrap gap-2" aria-label="Reference images">
-            {refs.map((f) => (
-              <li key={f.id} className="relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-xl border border-line bg-bg px-3 py-2 text-sm">
-                <ImageIcon className="size-4 shrink-0 text-muted" aria-hidden />
-                <span className="min-w-0">
-                  <span className="block truncate">{f.file.name}</span>
-                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "text-muted")}>
-                    {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)} · reference`}
-                  </span>
-                </span>
-                {f.status === "error" && (
-                  <button type="button" onClick={() => void uploadOne(f, "reference")} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
-                )}
-                <button type="button" onClick={() => { f.abort?.(); setRefs((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="rounded p-1 hover:bg-surface">
-                  <X className="size-3.5" aria-hidden />
-                </button>
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]" style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }} aria-hidden />
-              </li>
-            ))}
-          </ul>
-        )}
-
         <label htmlFor={ids.prompt} className="sr-only">Describe your video</label>
         <textarea
           id={ids.prompt}
@@ -468,15 +412,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
             <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Footage"}</span>
           </ToolButton>
           <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
-          {instant && (
-            <>
-              <ToolButton dark={dark} onClick={() => requireAccount() && imageRef.current?.click()} label="Add reference images (optional)">
-                <ImagePlus className="size-4" aria-hidden />
-                <span className="hidden sm:inline">Images</span>
-              </ToolButton>
-              <input ref={imageRef} type="file" multiple accept={REFERENCE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addImages(e.target.files); e.target.value = ""; }} />
-            </>
-          )}
+
 
           <div className="relative">
             <ToolButton dark={dark} onClick={() => setPicker((v) => !v)} label="Choose a look" expanded={picker} controls={ids.picker}>
@@ -505,13 +441,6 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
           {mode === "generate" && (
             <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
-          )}
-          {instant && output === "motion" && (
-            <>
-              <Select dark={dark} label="Visuals" value={visuals} onChange={(v) => setVisuals(v as "graphics" | "mixed")} options={[["graphics", "Motion graphics only"], ["mixed", "Add AI footage where it fits"]]} />
-              <Select dark={dark} label="Voiceover" value={voice} onChange={(v) => setVoice(v as "auto" | "on" | "off")} options={[["auto", "Voiceover: auto"], ["on", "Voiceover: on"], ["off", "Voiceover: off"]]} />
-              <Select dark={dark} label="Music" value={music} onChange={(v) => setMusic(v as "auto" | "on" | "off")} options={[["auto", "Music: auto"], ["on", "Music: on"], ["off", "Music: off"]]} />
-            </>
           )}
           {brief && variant === "full" && (
             <Link href="/style-lab" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong" title="Your saved style brief is attached">

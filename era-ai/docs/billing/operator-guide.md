@@ -5,7 +5,7 @@ Everything here happens in **/admin → Billing** (admins only). Every action as
 Golden rules:
 - **Never release a reservation because time passed.** Release only when you've confirmed in the provider's records that the job never arrived, or settle it with the real figures.
 - **Never resubmit a job whose outcome is unknown** until you've confirmed in the provider's dashboard that it isn't there. A second submission is a second bill.
-- **The emergency stop blocks new submissions only.** Jobs already running at a provider stop only if that provider honours cancellation. Motionvid's cancellation is cooperative, and work already done is still charged.
+- **The emergency stop blocks new submissions only.** Jobs already running at a provider stop only if that provider honours cancellation.
 
 ## Emergency stop
 
@@ -64,26 +64,6 @@ The provider charged more than the job's enforceable maximum. Era has already ch
 - **"Failed payments, last 30 days"** lists every failed attempt. A failed payment never grants anything. The customer is emailed once when it first fails and once when the provider stops retrying.
 - **"Plans with an unpaid renewal"** lists subscriptions that are past due or unpaid, with whether a payment method is on file.
 - Nothing to do while the provider retries. If retries end, the customer can update their card on the provider's page from Settings. The provider's next successful charge grants the renewal once. Era never charges a card by itself.
-
-## Motionvid with capped risk
-
-- **`cost_overrun` (critical):** a Motionvid video cost more than its estimate plus the margin.
-  - The customer was charged only the set-aside amount. Their account stays open.
-  - The emergency stop turned on by itself.
-  - Check the job in Motionvid's dashboard. Decide whether to recover the excess (**Adjust allowance…**, with a reason) or absorb it. Then resolve the incident and lift the stop.
-  - Overruns are listed under "Jobs that cost more than was set aside".
-- **`unreported_provider_usage` (warning):** a Motionvid video failed or was cancelled. Motionvid reports no cost for those, so the customer was charged nothing. Check the cross-check for any cost, then resolve the incident.
-- **`provider_usage_mismatch` (warning):** Motionvid's balance didn't move as Era expected. Either a job's reported cost didn't match the balance change, or the balance dropped between jobs. Common causes:
-  - failed or cancelled videos, which Motionvid doesn't report;
-  - someone using the Motionvid account outside Era;
-  - a top-up, which shows as a negative gap and isn't flagged.
-
-  Compare with Motionvid's dashboard.
-- **Billable job accepted but not recorded:** Motionvid accepted a video but Era's database didn't record it after three tries. Era already sent a cancel by the job's id. Check the job in Motionvid's records, then **Release** it (nothing is charged to the customer).
-- **Couldn't cancel a job at the provider:** a stop couldn't be delivered after three tries. It is retried on every refresh; if it keeps failing, check Motionvid.
-- **A finished video can't be delivered** (`stuck_operation`): the video finished but couldn't be copied into storage five times. Its set-aside stays held. Check Blob storage, then refresh the job.
-- **Daily limit reached:** new Motionvid videos are refused, or cancelled before they start, until the next UTC day. Nothing is charged. You get one email. The admin page shows today's commitment against the limit; raise `MOTIONVID_DAILY_CREDIT_LIMIT` only on purpose.
-- **"Out of credits" in the chat:** this is the customer's own balance, not an incident. The chat stops and offers plans. Nothing is made or charged until they have enough credits again.
 
 ## Ledger consistency
 

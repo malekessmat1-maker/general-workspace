@@ -338,3 +338,27 @@ test("chat: the thread is the export and its revisions (owner only); the chat li
   assert.equal(chats[0].title, "p");
   assert.deepEqual(await call("server_claude_chats", { p_user_id: stranger, p_limit: 10 }), []);
 });
+
+test("an Idempotency-Key repeats the same job: nothing more is started or charged, even under high demand", { skip }, async () => {
+  const uid = await newUser("starter");
+  const args = (key: string) => ({
+    p_user_id: uid, p_kind: "other", p_job_type: "export", p_parent_job_id: null, p_model: SONNET,
+    p_est: { [SONNET]: 0.01 }, p_allow_downgrade: false, p_input: { prompt: "p" }, p_client_request_id: key,
+  });
+  const first = await call("server_claude_start_job", args("key-abcdef12"));
+  assert.equal(first.ok, true);
+  const again = await call("server_claude_start_job", args("key-abcdef12"));
+  assert.equal(again.duplicate, true);
+  assert.equal(again.job.id, first.job.id);
+  assert.equal(await balance(uid), 40, "charged once");
+  await setMonthSpend(100);
+  const during = await call("server_claude_start_job", args("key-abcdef12"));
+  assert.equal(during.job.id, first.job.id, "a retry during high demand still finds its job");
+  assert.equal((await call("server_claude_start_job", args("key-other-123"))).code, "high_demand");
+  // The same key from another customer is a different job.
+  const other = await newUser("starter");
+  const theirs = await call("server_claude_start_job", { ...args("key-abcdef12"), p_user_id: other });
+  await resetSpend();
+  assert.notEqual(theirs.job?.id, first.job.id);
+  await assert.rejects(call("server_claude_start_job", args("bad key!")), /invalid request id/);
+});

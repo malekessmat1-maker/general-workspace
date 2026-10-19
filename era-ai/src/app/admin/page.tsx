@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Sparkles, Upload } from "lucide-react";
 import { AdminBilling, type AdminOverview } from "@/components/account/AdminBilling";
 import { AdminStatus } from "@/components/account/AdminStatus";
-import { AdminVideoJob } from "@/components/account/AdminVideoJob";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
@@ -12,10 +11,7 @@ import { retentionSchema, retentionSummary } from "@/lib/retention";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { billingPlans, billingReady } from "@/lib/billing/server";
-import { cappedRiskConfig } from "@/lib/billing/capabilities";
 import { serverRpc, supabaseServer } from "@/lib/supabase/server";
-import { providerHealth } from "@/lib/video/config";
-import { attentionJobs } from "@/lib/video/supabase-store";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -41,19 +37,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   else query = query.in("status", ["queued", "in_production"]);
   const { data } = await query;
   let rows = (data ?? []) as unknown as Row[];
-  // Chat videos made on plan credits aren't manual work: they're followed in Billing below.
+  // Videos made on plan credits aren't manual work.
   if (!(typeof status === "string" && status) && rows.length) {
     const chat = await serverRpc<{ ref: string }[]>("server_billing_project_refs", { p_refs: rows.map((r) => r.ref) }).catch(() => []);
     const skip = new Set((chat ?? []).map((c) => c.ref));
     rows = rows.filter((r) => !skip.has(r.ref));
   }
   const { count: users } = await supabase.from("profiles").select("id", { count: "exact", head: true });
-  const health = providerHealth();
-  const attention = health.mode !== "off" ? await attentionJobs().catch(() => null) : [];
   const ledger = await billingReady();
   const overview = ledger ? await serverRpc<AdminOverview>("server_billing_admin_overview", { p_limit: 100 }).catch(() => null) : null;
-  const capped = cappedRiskConfig(process.env);
-  const motionvidToday = ledger ? await serverRpc<{ committed: number; day: string }>("server_billing_provider_today", { p_provider: "motionvid" }).catch(() => null) : null;
   const plans = billingPlans();
 
   return (
@@ -64,37 +56,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.{" "}
         <a href="/admin/claude" className="underline">Claude spend and credits</a>
       </p>
-      <section aria-labelledby="video-provider" className="frame mt-8 bg-surface p-5">
-        <h2 id="video-provider" className="font-medium">Instant generation · {health.mode === "off" ? "off" : health.mode}{health.acceptingNewJobs ? " · live" : health.ready ? " · following existing jobs only (new jobs blocked)" : ""}{health.webhooks ? " · webhooks on" : ""}</h2>
-        {health.problems.length > 0 && (
-          <ul className="mt-2 list-disc pl-5 text-sm text-ink-2">
-            {health.problems.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-        )}
-        {attention === null && <p className="mt-3 text-sm text-danger">Couldn’t load video jobs — has the video jobs migration been applied?</p>}
-        {attention && attention.length > 0 && (
-          <ul className="mt-4 border-t border-line">
-            {attention.map((j) => (
-              <li key={j.id} className="grid gap-2 border-b border-line py-3 text-sm md:grid-cols-12 md:items-center">
-                <span className="font-mono text-xs text-muted md:col-span-3">{j.projectRef} v{j.version} · {j.status}</span>
-                <span className="truncate md:col-span-4">{j.prompt}</span>
-                <span className="font-mono text-xs text-muted md:col-span-2">{j.providerJobId ? `${j.provider}: ${j.providerJobId}` : "not sent / unknown"}</span>
-                <span className="md:col-span-3"><AdminVideoJob id={j.id} canResubmit={j.status === "needs_attention" && !j.providerJobId} /></span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {attention && attention.length === 0 && health.mode !== "off" && <p className="mt-2 text-sm text-muted">No video jobs need attention.</p>}
-      </section>
-
       <section aria-labelledby="billing-admin" className="frame mt-8 bg-surface p-5">
         <h2 id="billing-admin" className="font-medium">Billing · {ledger ? "ledger installed" : "ledger not installed (migration not applied)"}</h2>
         <p className="mt-1 text-sm text-ink-2">
           Plans ready to sell: {plans.filter((p) => p.ready).map((p) => p.name).join(", ") || "none"}.{" "}
           {plans.some((p) => !p.ready) && <>Missing: {plans.filter((p) => !p.ready).map((p) => `${p.name} (${p.missing.join(", ")})`).join("; ")}.</>}
-        </p>
-        <p className="mt-2 text-sm text-ink-2">
-          Motionvid capped risk: {capped.on ? `on · estimate + ${capped.marginPercent}% set aside · daily limit ${capped.dailyLimit} credits${motionvidToday ? ` · ${motionvidToday.committed} committed today (UTC)` : ""}` : `off (${capped.reason})`}
         </p>
         <div className="mt-4">{overview ? <AdminBilling overview={overview} /> : <p className="text-sm text-muted">Operator tools appear once the billing migration is applied. See docs/billing/operator-guide.md.</p>}</div>
       </section>

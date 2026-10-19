@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
 import { limit } from "@/lib/http";
 import { failure, locked, unauthorized } from "@/lib/api-responses";
-import { apiCreateVideo, apiListProjects } from "@/lib/video/public-api";
+import { apiCreateVideo, apiListProjects } from "@/lib/claude/public-api";
 
-/** POST /api/v1/videos — start a video. GET — list your projects. */
+/** POST /api/v1/videos — start an edit (VIVI plans it with Claude; rendering is coming soon). GET — list your edits. */
 export async function POST(req: Request) {
   const limited = limit(req, "api-v1-create", 10);
   if (limited) return limited;
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!(await apiEntitled(userId))) return locked();
   let body: unknown;
   try {
-    body = JSON.parse((await req.text()).slice(0, 16_000));
+    body = JSON.parse((await req.text()).slice(0, 260_000));
   } catch {
     return failure(400, "invalid_json", "Body must be JSON.");
   }

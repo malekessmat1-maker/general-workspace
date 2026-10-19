@@ -193,7 +193,7 @@ create table billing.operations (
   kind                text not null check (kind in ('generate', 'revise', 'render')),
   provider            text not null check (provider ~ '^[a-z0-9_-]{2,40}$'),
   -- provider_cap / guaranteed_max: an enforceable maximum is reserved. estimate_margin: the owner
-  -- accepted a capped risk for a provider without one (Motionvid): the provider's own estimate plus
+  -- accepted a capped risk for a provider without one: the provider's own estimate plus
   -- a safety margin is set aside, the customer is charged the real cost but never more than that,
   -- and anything above it is Era's cost (recorded as an overrun, new jobs pause until checked).
   cost_control        text not null check (cost_control in ('provider_cap', 'guaranteed_max', 'estimate_margin')),
@@ -1763,7 +1763,7 @@ begin
     end if;
     if v_reserved > 0 and (v_u.o_total is null or not v_u.o_final) and v_op.cost_control = 'estimate_margin'
        and v_op.terminal_status in ('failed', 'canceled') and v_u.o_reports = 0 then
-      -- Capped-risk provider (Motionvid) reports no cost for failed or canceled jobs: the customer is
+      -- A capped-risk provider reports no cost for failed or canceled jobs: the customer is
       -- charged nothing for this unit; whatever the provider charged is Era's cost and shows in the cross-check.
       perform billing.raise_incident('unreported_provider_usage', 'warning', v_op.user_id, v_op.id, null, false,
         jsonb_build_object('unit', v_unit, 'reserved', v_reserved, 'terminal_status', v_op.terminal_status,

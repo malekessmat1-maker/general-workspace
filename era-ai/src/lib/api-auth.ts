@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { hashApiKey } from "@/lib/api-keys";
 import { serverRpc } from "@/lib/supabase/server";
-import { siteUrl } from "@/lib/video/config";
+import { siteUrl } from "@/lib/site";
 
 /** Resolves `Authorization: Bearer era_sk_…` to a user id (API keys and connected apps). */
 export async function apiUser(req: Request): Promise<string | null> {

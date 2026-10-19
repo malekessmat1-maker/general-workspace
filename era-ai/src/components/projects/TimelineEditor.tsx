@@ -20,7 +20,6 @@ import {
   Trash2,
   Type,
   Undo2,
-  Wand2,
   X,
   ZoomIn,
   ZoomOut,
@@ -45,14 +44,12 @@ import {
   resizeText,
   splitAt,
   textsAt,
-  toInstructions,
   totalDuration,
   trimClip,
   updateText,
 } from "@/lib/timeline";
 import { exportEdit, exportSupported } from "@/lib/timeline-export";
 import type { Scope } from "@/lib/precision";
-import type { PublicJob } from "@/lib/video/status";
 import { PrecisionPanel, type PrecisionTarget } from "./PrecisionPanel";
 
 type Selection = { kind: "clip" | "text"; id: string } | null;
@@ -78,14 +75,12 @@ export function TimelineEditor({
   fileName,
   storageKey,
   onClose,
-  revise,
   project,
 }: {
   src: string;
   fileName: string;
   storageKey: string;
   onClose: () => void;
-  revise?: { jobId: string; credits: number; nextVersion: number; disabled?: boolean; onCreated: (job: PublicJob) => void };
   /** The project this video belongs to: enables “Save in projects” and team precision requests. */
   project?: { ref: string; source: "delivery" | string; email?: string | null };
 }) {
@@ -514,30 +509,7 @@ export function TimelineEditor({
     }
   }
 
-  const [send, setSend] = useState<{ status: "idle" | "sending" } | { status: "error"; message: string }>({ status: "idle" });
-  const requestId = useRef<string | null>(null);
-  const instructions = edit && sourceDuration ? toInstructions(edit, sourceDuration) : "";
   const untouched = !edit || !sourceDuration || isUntouched(edit, sourceDuration);
-
-  async function sendToVivi() {
-    if (!revise || untouched || send.status === "sending") return;
-    requestId.current ??= crypto.randomUUID();
-    setSend({ status: "sending" });
-    try {
-      const res = await fetch(`/api/video-jobs/${revise.jobId}/revise`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientRequestId: requestId.current, prompt: instructions }),
-      });
-      const data = (await res.json()) as { job?: PublicJob; error?: string };
-      requestId.current = null;
-      if (!res.ok || !data.job) return setSend({ status: "error", message: data.error ?? "Something went wrong." });
-      setSend({ status: "idle" });
-      revise.onCreated(data.job);
-    } catch {
-      setSend({ status: "error", message: "We couldn't reach the server. Try again." });
-    }
-  }
 
   async function saveToProjects() {
     if (!editPath || !edit || !project || saved.status === "saving") return;
@@ -560,11 +532,7 @@ export function TimelineEditor({
   // ── Precision editing ─────────────────────────────────────────────────────
   const [precisionOpen, setPrecisionOpen] = useState(false);
   const [scope, setScope] = useState<Scope | null>(null);
-  const precisionTarget: PrecisionTarget | null = revise
-    ? { kind: "revise", ...revise }
-    : project
-      ? { kind: "team", projectRef: project.ref, email: project.email }
-      : null;
+  const precisionTarget: PrecisionTarget | null = project ? { kind: "team", projectRef: project.ref, email: project.email } : null;
   const toSource = useCallback((time: number) => {
     const e = editRef.current;
     return (e && locate(e.clips, time)?.source) ?? time;
@@ -951,31 +919,11 @@ export function TimelineEditor({
             {exp.status === "done" && (
               <button type="button" onClick={() => void runExport()} className="text-sm text-white/70 underline underline-offset-4 hover:text-white">Export again</button>
             )}
-            {revise && (
-              <button
-                type="button"
-                onClick={() => void sendToVivi()}
-                disabled={untouched || send.status === "sending" || revise.disabled}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-40"
-              >
-                {send.status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
-                Send to VIVI as v{revise.nextVersion} · {revise.credits} credits
-              </button>
-            )}
           </div>
           <p className="text-xs text-white/50 lg:text-right">
             Export plays the cut in real time and saves it from your browser — free and exact.
-            {revise ? " Sending to VIVI makes a new version from your cut list; VIVI follows the list and keeps the original look." : ""}
           </p>
           {exp.status === "error" && <p role="alert" className="text-sm text-danger">{exp.message}</p>}
-          {send.status === "error" && <p role="alert" className="text-sm text-danger">{send.message}</p>}
-          {revise?.disabled && <p className="text-xs text-white/50 lg:text-right">Wait for the current version to finish before sending a new cut.</p>}
-          {revise && !untouched && (
-            <details className="w-full text-xs text-white/60 lg:text-right">
-              <summary className="cursor-pointer">Cut list sent to VIVI</summary>
-              <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/[0.05] p-3 text-left font-mono text-[11px] text-white/75">{instructions}</pre>
-            </details>
-          )}
         </div>
       </div>
       {precisionOpen && edit && (

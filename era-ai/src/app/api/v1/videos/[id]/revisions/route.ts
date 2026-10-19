@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
 import { limit } from "@/lib/http";
-import { apiReviseVideo } from "@/lib/video/public-api";
+import { apiReviseVideo } from "@/lib/claude/public-api";
 import { failure, locked, unauthorized } from "@/lib/api-responses";
 
-/** POST /api/v1/videos/{id}/revisions — ask for changes; returns the new version. */
+/** POST /api/v1/videos/{id}/revisions — ask for changes to the latest plan; returns the revision. */
 export async function POST(req: Request, ctx: RouteContext<"/api/v1/videos/[id]/revisions">) {
   const limited = limit(req, "api-v1-create", 10);
   if (limited) return limited;

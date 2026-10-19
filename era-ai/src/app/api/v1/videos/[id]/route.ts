@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
 import { limit } from "@/lib/http";
-import { apiGetVideo } from "@/lib/video/public-api";
+import { apiGetVideo } from "@/lib/claude/public-api";
 import { failure, locked, unauthorized } from "@/lib/api-responses";
 
-/** GET /api/v1/videos/{id} — status, and a one-hour download_url once ready. */
+/** GET /api/v1/videos/{id} — status and, once it has succeeded, the edit plan. */
 export async function GET(req: Request, ctx: RouteContext<"/api/v1/videos/[id]">) {
   const limited = limit(req, "api-v1-read", 60);
   if (limited) return limited;

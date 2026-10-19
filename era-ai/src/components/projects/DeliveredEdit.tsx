@@ -4,7 +4,12 @@ import { useState } from "react";
 import { Download, Scissors } from "lucide-react";
 import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { cn } from "@/lib/cn";
-import { resultFileName } from "@/lib/video/status";
+
+/** Download name in Era's branding, e.g. era-ai_product-launch_v2.mp4 */
+function resultFileName(title: string, version: number): string {
+  const slug = title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "video";
+  return `era-ai_${slug}_v${version}.mp4`;
+}
 
 /** A finished edit delivered by the team: download it, or open it in the timeline to cut it further. */
 export function DeliveredEdit({ url, projectRef, title, owner = false, email }: { url: string; projectRef: string; title: string; owner?: boolean; email?: string | null }) {

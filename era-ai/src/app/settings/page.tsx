@@ -3,10 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
-import { PlanPanel, type PanelDraft, type PanelSummary } from "@/components/account/PlanPanel";
+import { PlanPanel, type PanelSummary } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
-import { billingPlans, billingReady, getBillingSummary, getDrafts, getOrchestrator, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
+import { billingPlans, billingReady, getBillingSummary, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
 import { upgradesFrom } from "@/lib/billing/plans";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -54,12 +54,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const entitled = tab === "api" ? await apiEntitled(account.id) : false;
   const plans = billingPlans();
   const ready = tab === "billing" ? await billingReady() : false;
-  const [summary, rawDrafts] = ready ? await Promise.all([getBillingSummary(account.id), getDrafts(account.id)]) : [null, []];
-  const orchestrator = ready && rawDrafts.length ? getOrchestrator() : null;
-  const drafts: PanelDraft[] = rawDrafts.map((d) => {
-    const q = orchestrator!.quote(d.provider, d.kind as "generate" | "revise" | "render", d.request);
-    return { id: d.id, kind: d.kind, reason: d.reason, created_at: d.created_at, quote: q.ok ? { ok: true, generation: q.generation, export: q.export } : { ok: false, code: q.code } };
-  });
+  const summary = ready ? await getBillingSummary(account.id) : null;
   const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
   const projectCount = usage?.data?.length ?? 0;
 
@@ -103,7 +98,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   upgrades={summary?.subscription?.plan_id ? upgradesFrom(plans, summary.subscription.plan_id).map((p) => p.id) : []}
                   actions={planActions(summary?.subscription ?? null)}
                   summary={publicSummary(summary) as PanelSummary | null}
-                  drafts={drafts}
                 />
               </Panel>
 

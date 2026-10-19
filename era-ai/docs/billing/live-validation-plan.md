@@ -1,6 +1,6 @@
 # Live validation plan (needs your explicit approval for each phase)
 
-Nothing here has been run. Claude Code will not apply the migration, take a payment, call Motionvid, render, export or spend any credits without your separate approval for that phase. Phases are bounded and stop at the first surprise.
+Nothing here has been run. Claude Code will not apply the migration, take a payment or spend any credits without your separate approval for that phase. Phases are bounded and stop at the first surprise.
 
 ## Phase 0: install the ledger (no money moves)
 
@@ -33,38 +33,3 @@ Stop if any check fails. The migration only adds the `billing` schema.
 8. Cancel from Settings. Expect the end date shown, one confirmation email, and no further charges.
 9. Run **Check ledger consistency**. Expect `[]`.
 10. Clean up: remove `BILLING_ACCEPT_TEST_PAYMENTS`, switch to the live keys and webhook, and set the plan values you actually want.
-
-## Phase 2: Motionvid observation, owner-run (real credits; you run it, Era doesn't)
-
-Era's gate keeps Motionvid disabled, so this phase can't spend through Era. Its purpose is to answer the open questions in motionvid-capabilities.md before anyone considers enabling a path. Only if you approve, run these yourself in your Motionvid account. Limit: at most 3 single-scene jobs (model `miltos-4`, documented flat estimate 5 credits), so at most about 15 credits plus any export minutes.
-1. One job to completion with a webhook to a request-inspection URL you control. Record `estimated_credits`, the `credits_cost` on the completed job and in `video.completed`, and whether they match.
-2. One job canceled mid-way. Record what `GET /v1/videos/{id}` and `video.canceled` report about credits, and how long cancellation took.
-3. Ask Motionvid support in writing:
-   - Is there a per-job spending cap or guaranteed maximum?
-   - Is there an idempotency key?
-   - Is `credits_cost` the job's total?
-   - How are failed and canceled jobs' charges reported per job?
-   - Can a partial MP4 be retrieved for a stopped job?
-
-Era can enable a Motionvid path only if Motionvid documents an enforceable cap or guaranteed maximum. That would be a code change, reviewed and tested again with mocks before any live test.
-
-## Phase 3: first capped-risk Motionvid jobs (real credits; only with your approval)
-
-**Prerequisites:** the ledger migration is applied, and you've chosen the daily limit.
-
-**Approval needed for:** setting `MOTIONVID_CAPPED_RISK=on` with a small `MOTIONVID_DAILY_CREDIT_LIMIT` (for example 30), adding about 40 credits and a few minutes of export (unit `export`, in quarter-minutes, e.g. 20) to one test account of yours with **Adjust allowance…**, and lifting the emergency stop.
-
-**Limits:** one account, at most 3 single-scene graphics (Motionvid's flat estimate is 5 credits each), within one hour. Stop at the first surprise.
-
-1. **One graphic.** Expect:
-   - 8 credits set aside, raised to the estimate + 50% once Motionvid replies;
-   - the charge equal to Motionvid's `credits_cost`, with the rest released;
-   - the cross-check row showing "matches";
-   - invariants `[]`.
-2. **Out of credits.** Lower the account's credits below what the next video needs, then try another. Expect:
-   - the chat to stop with "You're out of credits";
-   - either nothing sent, or the queued job cancelled at once with nothing charged.
-
-   Check Motionvid's dashboard too.
-3. **Daily limit.** Set it just above today's commitment and try one more video. Expect it to be refused or cancelled, with nothing charged.
-4. **Afterwards:** turn the emergency stop back on, or leave capped risk on with the daily limit you actually want.

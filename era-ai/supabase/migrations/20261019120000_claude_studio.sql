@@ -56,6 +56,7 @@ create table public.claude_jobs (
   reserved_day   date,
   cost_usd       numeric(12, 6) check (cost_usd >= 0),
   input          jsonb not null check (jsonb_typeof(input) = 'object'),
+  client_request_id text check (client_request_id ~ '^[A-Za-z0-9_-]{8,80}$'),
   output         text,
   error          text,
   created_at     timestamptz not null default now(),
@@ -68,6 +69,8 @@ create table public.claude_jobs (
 create index claude_jobs_user_created on public.claude_jobs (user_id, created_at desc);
 create index claude_jobs_open on public.claude_jobs (status, created_at) where status in ('queued', 'running');
 create index claude_jobs_parent on public.claude_jobs (parent_job_id) where parent_job_id is not null;
+-- An API caller's Idempotency-Key: the same key returns the same job instead of starting another.
+create unique index claude_jobs_request_once on public.claude_jobs (user_id, client_request_id) where client_request_id is not null;
 
 create table public.claude_credit_ledger (
   id             bigserial primary key,
@@ -247,7 +250,8 @@ $$;
 
 -- Admits a job, or refuses it. p_est maps each model the job may run on to its worst-case cost in USD.
 create function public.server_claude_start_job(p_token text, p_user_id uuid, p_kind text, p_job_type text, p_parent_job_id uuid,
-                                               p_model text, p_est jsonb, p_allow_downgrade boolean, p_input jsonb)
+                                               p_model text, p_est jsonb, p_allow_downgrade boolean, p_input jsonb,
+                                               p_client_request_id text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_day date := claude.today();
@@ -273,6 +277,17 @@ begin
   if (p_job_type = 'revision') <> (p_parent_job_id is not null) then raise exception 'only a revision has a parent export' using errcode = '22023'; end if;
   if p_input is null or jsonb_typeof(p_input) <> 'object' then raise exception 'input is required' using errcode = '22023'; end if;
   if p_est is null or jsonb_typeof(p_est) <> 'object' then raise exception 'estimates are required' using errcode = '22023'; end if;
+  if p_client_request_id is not null and p_client_request_id !~ '^[A-Za-z0-9_-]{8,80}$' then raise exception 'invalid request id' using errcode = '22023'; end if;
+
+  -- A repeated request (same key) gets the job it already started, and nothing more is charged
+  -- (checked before the limits, so a retry during high demand still finds its job).
+  if p_client_request_id is not null then
+    select * into v_job from public.claude_jobs where user_id = p_user_id and client_request_id = p_client_request_id;
+    if found then
+      return jsonb_build_object('ok', true, 'duplicate', true, 'job', claude.job_json(v_job),
+        'balance_tenths', coalesce((select w.balance_tenths from public.claude_wallets w where w.user_id = p_user_id), 0));
+    end if;
+  end if;
 
   -- Spend first (one lock on the month row serializes every admission).
   v_m := claude.lock_month(date_trunc('month', v_day)::date);
@@ -319,11 +334,11 @@ begin
   end if;
 
   insert into public.claude_jobs (user_id, kind, job_type, parent_job_id, routed_model, model, status, low_balance, queued_reason,
-                                  credits_tenths, est_cost_usd, reserved_month, reserved_day, input, started_at)
+                                  credits_tenths, est_cost_usd, reserved_month, reserved_day, input, started_at, client_request_id)
   values (p_user_id, p_kind, p_job_type, p_parent_job_id, p_model, v_model, v_status, v_low,
           case when v_status = 'queued' then 'low_balance' end, v_charge, v_est,
           case when v_status = 'running' then v_m.month end, case when v_status = 'running' then v_day end,
-          p_input, case when v_status = 'running' then now() end)
+          p_input, case when v_status = 'running' then now() end, p_client_request_id)
   returning * into v_job;
   if v_charge > 0 then
     v_balance := claude.move_credits(p_user_id, 'charge', -v_charge, v_job.id, null, null, 'system', p_job_type);

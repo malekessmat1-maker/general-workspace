@@ -293,3 +293,24 @@ test("service: a second revision changes the latest plan in the chat, not the or
   assert.equal(store.starts[2].input.previousPlan, '{"title":"after first revision"}');
   assert.equal(store.starts[2].model, HAIKU);
 });
+
+test("service: a repeated request id returns the existing job without calling Claude", async () => {
+  const client = createMockClaude();
+  const store = fakeStore();
+  const original = store.startJob;
+  let seen: JobRow | null = null;
+  store.startJob = async (a) => {
+    if (seen && a.clientRequestId === "req-12345678") return { ok: true, job: seen, balance_tenths: 40, duplicate: true };
+    const r = await original(a);
+    if (r.ok) seen = r.job;
+    return r;
+  };
+  const service = createClaudeService({ store, client });
+  const a = await service.submit({ userId: "u", kind: "other", type: "export", prompt: "make it", clientRequestId: "req-12345678" });
+  const b = await service.submit({ userId: "u", kind: "other", type: "export", prompt: "make it", clientRequestId: "req-12345678" });
+  assert.ok(a.ok && b.ok);
+  assert.equal(b.duplicate, true);
+  assert.equal(b.job.id, a.job.id);
+  assert.equal(client.calls, 1);
+  assert.equal(store.starts[0].clientRequestId, "req-12345678");
+});

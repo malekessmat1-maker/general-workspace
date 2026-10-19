@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
-import { billingEventDeps, getOrchestrator } from "@/lib/billing/server";
+import { billingEventDeps } from "@/lib/billing/server";
 import { retryPendingEvents } from "@/lib/billing/subscription-events";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
 import { serverRpc } from "@/lib/supabase/server";
@@ -18,9 +18,6 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("release_unsent"), operationId: id, reason }),
   z.object({ action: z.literal("settle_manual"), operationId: id, generation: z.number().int().min(0), export: z.number().int().min(0), reason }),
   z.object({ action: z.literal("chargeback"), provider: z.string().regex(/^[a-z0-9_-]{2,40}$/, "Use the provider name as it appears in the events list."), paymentRef: z.string().trim().min(1).max(100), reason }),
-  z.object({ action: z.literal("stop"), operationId: id, reason }),
-  z.object({ action: z.literal("refresh"), operationId: id }),
-  z.object({ action: z.literal("reconcile"), operationId: id }),
   z.object({ action: z.literal("retry_events") }),
   z.object({ action: z.literal("check_invariants") }),
 ]);
@@ -63,12 +60,6 @@ export async function POST(req: Request) {
       case "chargeback":
         // Lost disputes arrive by webhook; this records one by hand if that notification was missed.
         return NextResponse.json(await serverRpc("server_billing_reverse_payment", { p_provider: b.provider, p_payment_ref: b.paymentRef, p_kind: "chargeback", p_refunded_cents: null, p_actor: actor, p_reason: b.reason }));
-      case "stop":
-        return NextResponse.json({ operation: await getOrchestrator().stop(b.operationId, b.reason, actor) });
-      case "refresh":
-        return NextResponse.json({ operation: await getOrchestrator().refresh(b.operationId) });
-      case "reconcile":
-        return NextResponse.json({ operation: await getOrchestrator().reconcile(b.operationId) });
       case "retry_events":
         return NextResponse.json(await retryPendingEvents(billingEventDeps()));
       case "check_invariants":

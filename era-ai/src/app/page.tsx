@@ -1,5 +1,4 @@
-import { chatEngineConfigured } from "@/lib/billing/server";
-import { videoProviderEnabled } from "@/lib/video/config";
+import { claudeHealth } from "@/lib/claude/server";
 import { CaptionShowcase } from "@/components/home/CaptionShowcase";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
@@ -16,7 +15,7 @@ export default function HomePage() {
   return (
     <>
       <IntroOpening />
-      <Hero studio={videoProviderEnabled() || chatEngineConfigured()} />
+      <Hero studio={claudeHealth().mode !== "off"} />
       {/* Previous design: <Process /> (see design-backups/README.md) */}
       <Blueprint />
       <CaptionShowcase />

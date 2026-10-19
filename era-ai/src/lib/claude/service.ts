@@ -53,6 +53,7 @@ export type StartArgs = {
   est: Partial<Record<ClaudeModel, number>>;
   allowDowngrade: boolean;
   input: JobInput;
+  clientRequestId?: string | null;
 };
 export type FinishArgs = {
   jobId: string;
@@ -67,7 +68,8 @@ export type FinishArgs = {
 
 /** The database side (server_claude_* functions in production, a fake in tests). */
 export type ClaudeStore = {
-  startJob(args: StartArgs): Promise<{ ok: true; job: JobRow; balance_tenths: number } | Refusal>;
+  /** `duplicate`: the same clientRequestId already started this job, which is returned untouched. */
+  startJob(args: StartArgs): Promise<{ ok: true; job: JobRow; balance_tenths: number; duplicate?: boolean } | Refusal>;
   finishJob(args: FinishArgs): Promise<JobRow>;
   getJob(id: string, userId: string | null): Promise<JobRow | null>;
   /** An export and its revisions, oldest first; null when it isn't the customer's export. */
@@ -85,8 +87,10 @@ export type SubmitRequest = {
   frames?: string[];
   /** In low-balance mode, run an Opus job on Sonnet now instead of queuing it. */
   allowDowngrade?: boolean;
+  /** An API caller's Idempotency-Key: repeating it returns the same job. */
+  clientRequestId?: string;
 };
-export type SubmitResult = { ok: true; job: JobRow } | Refusal;
+export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
 const NO_USAGE: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
 
@@ -156,9 +160,10 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
       const started = await store.startJob({
         userId: req.userId, kind, type: req.type, parentJobId: req.type === "revision" ? req.parentJobId ?? null : null,
-        model, est, allowDowngrade: Boolean(req.allowDowngrade), input,
+        model, est, allowDowngrade: Boolean(req.allowDowngrade), input, clientRequestId: req.clientRequestId ?? null,
       });
       if (!started.ok) return started;
+      if (started.duplicate) return { ok: true, job: started.job, duplicate: true };
       if (started.job.status !== "running") return { ok: true, job: started.job };
       return { ok: true, job: await execute(started.job) };
     },

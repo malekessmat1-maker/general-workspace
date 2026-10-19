@@ -1,8 +1,7 @@
 /**
  * Billing units. Everything the ledger stores is a whole number:
- *  - generation credits: 1 Era credit = 1 Motionvid generation credit;
- *  - exports: one per finished video (a new video or an edit). Era counts exports;
- *    Motionvid bills Era's own account in export minutes, which is Era's cost.
+ *  - generation credits;
+ *  - exports: one per finished video (a new video or an edit).
  * Nothing is ever rounded to make a report fit: a value that isn't a whole
  * number of units is rejected and flagged for a person.
  */

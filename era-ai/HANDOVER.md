@@ -145,7 +145,7 @@ The site has **not** been deployed as part of this engagement.
 ### Generation pipeline
 "Generate from prompt" and "Edit my footage" create **queued projects** and charge credits. Production is
 fulfilled from **/admin** (set status, paste delivery link → customer sees "Delivered" + download in My
-projects). No third-party video generator is wired in yet — see `_progress/FUTURE.md` (Motionvid note).
+projects). Prompt-only requests go to the chat, where VIVI plans the edit with Claude (§12).
 
 ### MCP server (unpublished)
 `/api/mcp` (Streamable HTTP, JSON-RPC). Off in production until `MCP_ENABLED=true`. Tools: `get_account`,
@@ -158,114 +158,25 @@ approval for DELETE). Remove them in the Supabase dashboard → Authentication �
 
 ---
 
-## 9. Instant generation via a white-label video provider (Motionvid) — added 2026-10-12
+## 9. Third-party video generation — removed 2026-10-19
 
-**Status: built and tested with mocks only. Off in production** (`VIDEO_PROVIDER` unset = off).
-No call was ever made to Motionvid while building this, and no credits were used. The adapter follows
-the public API docs at motionvid.ai/api-docs (v1) and calls only `POST /v1/videos`,
-`GET /v1/videos/{id}` and `POST /v1/videos/{id}/edit`.
-
-### What customers get
-- **Motion graphics / Single graphic** (prompt-only outputs) → sent to the provider automatically
-  after checks. Options: aspect, length, look (sent as `brand_settings.visual_style`), visuals
-  (graphics only ↔ AI footage where it fits), voiceover and music (auto/on/off), and up to 8 optional
-  reference images (PNG/JPEG/WebP ≤ 25 MB).
-- `/projects/{ref}`: live status in Era's words (Queued → Writing the script → Building scenes x of y
-  → Adding sound → Rendering → Preparing your file → Ready), preview player, download named
-  `era-ai_<title>_v<n>.mp4`, an "AI-generated" notice, and **Request changes** → a new version
-  (v2, v3…). Every earlier version stays available.
-- **AI Director / Just edit my video** (customer footage) still go to the manual production queue —
-  see gaps below.
-
-### How it works (files)
-| Piece | File |
-| --- | --- |
-| Provider interface + errors (rejected vs. uncertain) | `src/lib/video/provider.ts` |
-| Motionvid adapter (documented fields only) | `src/lib/video/motionvid.ts` |
-| Job service: submit once, poll/webhook, deliver, refund, revisions | `src/lib/video/service.ts` |
-| Branded status text + safe public shape | `src/lib/video/status.ts` |
-| Webhook verification (Standard Webhooks + legacy HMAC) | `src/lib/video/webhook.ts` |
-| Signed short-lived links to reference images | `src/lib/video/links.ts`, `/api/media/[token]/[name]` |
-| Env wiring / health | `src/lib/video/config.ts` |
-| Database store / migration (applied 2026-10-12) | `src/lib/video/supabase-store.ts`, `supabase/migrations/20261011150000_video_jobs.sql` |
-| Routes | `/api/video-jobs` (create), `/api/video-jobs/[id]` (status), `/[id]/file` (preview/download), `/[id]/revise`, `/api/webhooks/video`, `/api/video-jobs/sweep` (cron), `/api/admin/video-jobs` |
-| UI | `Composer.tsx` (options + images when on), `src/app/projects/[ref]/page.tsx`, `VideoVersions.tsx`, `/admin` panel |
-
-Safety rules built in:
-- Login, same-origin check, rate limit, and a limit of 3 unfinished videos per customer.
-- Server-side pricing; the credit charge is atomic.
-- Duplicate-click protection via `clientRequestId`, unique per customer.
-- Reference images must belong to the customer, exist, match their size and be an allowed type.
-- A job is claimed (compare-and-set) before sending, so it is sent at most once.
-- It is re-sent automatically only after a clear "busy" refusal (409 `too_many_in_flight`, 429, 503 `voices_unavailable`).
-- If a send times out, gets a network error, gets a 5xx, or gets an unreadable reply, the job goes to **needs attention**. It is never re-sent automatically; `/admin` has a "Resubmit…" button with a warning.
-- Failed or canceled jobs refund the customer once.
-- Finished files are copied byte-for-byte into private Blob storage (`results/{user}/{job}.mp4`). There is no re-encoding, so provenance data and watermarks are kept.
-- Customers never see provider names, ids, links or error text. Provider ids live in `private.video_job_links`.
-
-### Configure (you do this — never paste keys into chat)
-1. ~~Apply the migration~~ — done 2026-10-12.
-2. **Vercel → era-ai → Settings → Environment Variables** (Production, mark secrets **Sensitive**):
-   - `MOTIONVID_API_KEY`: your `mvk_…` key from the Motionvid dashboard.
-   - `MOTIONVID_WEBHOOK_SECRET`: the webhook signing secret from the Motionvid dashboard.
-   - `CRON_SECRET`: any long random string.
-   - Optional: `MOTIONVID_RESOLUTION` (`1080p` by default; must be within your plan).
-   - Last: `VIDEO_PROVIDER=motionvid`.
-3. Webhook URL, sent automatically with every job: `https://eraaistudio.vercel.app/api/webhooks/video`.
-   It is built from `NEXT_PUBLIC_SITE_URL`, so update that variable if the domain changes.
-4. Redeploy. `/admin` shows "Instant generation · motionvid · live", plus anything still missing.
-
-### First live test (you run it)
-1. With everything above set, sign in as the admin account (unlimited credits).
-2. Go to `/create` → Motion graphics → a short prompt → **15s** → send. This is the first real, billable provider job.
-3. On the project page, watch the status change. Expect 3–8 minutes.
-4. When it says Ready, check that preview and download work. Then try **Request changes** once to test v2.
-5. If anything shows "Checking on it", open `/admin`. It shows the provider job id, which you can look up in your Motionvid dashboard.
-
-### Known gaps / decisions for you
-- **Editing a customer's own video isn't in the documented API.** `POST /v1/videos` accepts images, documents and audio, not video. `/edit` imports a video link only into an existing finished job. Footage edits therefore stay in the manual queue (`footageEdit: false` in `motionvid.ts`). This changes only if Motionvid documents a way.
-- **Revisions** use `/v1/videos/{id}/edit`. That is documented for multi-scene jobs only, so Single graphic (`miltos-4`) can't be revised.
-- **Revision price** is `REVISION_CREDITS` = 10 (CLIENT-APPROVAL) in `src/lib/credits.ts`.
-- **Motionvid terms**: they list "resale of your account or Generated Content" among abuse they may limit. You said you have their consent; keep it in writing.
-- **Provenance**: their terms say C2PA, watermarks and metadata may be applied and must not be removed. Era never alters files.
-- **Claims about the model**: the site calls the product "VIVI 2.0 — Era's video model". With a provider behind it, avoid claiming Era built the underlying model. "VIVI 2.0" works as Era's product or assistant name.
-- **Cron runs daily** (Hobby-plan safe). Webhooks and open project pages drive progress in between. On Vercel Pro you can make it more frequent in `vercel.json`.
-- **Private schema**: Supabase's advisor flags RLS as disabled on `private.server_secret`, `private.admin_emails` and `private.settings`. This only matters if the `private` schema is exposed in API settings. Check Supabase → Settings → API → Exposed schemas. Not changed here.
-
-### Tests
-`npm test` runs mock-only tests: `tests/video-provider.test.ts` and `tests/video-flow.test.ts`.
-- Request mapping, auth header, documented paths and error classes.
-- Webhook signatures (valid, stale, forged, legacy) and signed links.
-- Upload → submit → progress → delivery.
-- Webhook dedupe, failure plus a single refund, and busy → re-send with no double send.
-- An uncertain send is never re-sent.
-- Duplicate clicks, the active limit and credits.
-- Revisions keep earlier versions; delivery retries; long-running jobs get flagged.
-- The simulator.
-
-The migration was also applied to a throwaway local Postgres with a stub of the Era schema. That check
-covered the token check, dedupe, credits, versions, refund-once, project status sync and row-level
-security.
-
----
+A white-label video generation provider was integrated on 2026-10-12 and removed on 2026-10-19, with its
+routes (video jobs, provider webhooks, signed media and download links), the billing job runner and their
+tests. Its database tables stay in Supabase for history. VIVI now plans edits with Claude (§12);
+rendering plans into video is the next piece of work.
 
 ## 10. Chat, project actions, MCP/OAuth, REST API — added 2026-10-12
 
-- **Chat (`/chat`, `/chat/{ref}`)**:
-  - After a prompt, VIVI *offers* (optional) to customise colours, look, motion style and sound. "No thanks, just make it" sends the prompt alone, and "Don't ask me again" remembers that choice.
-  - The video appears inline with progress, then a player and Download. Follow-up messages make new versions.
-  - The homepage and Create prompt boxes hand prompt-only videos to the chat. Footage edits stay on `/create`.
-  - Customisation is sent only through documented `brand_settings` fields: colours, plus a plain-words visual style built from the look and motion style.
+- **Chat (`/chat`, `/chat/{id}`)**: runs on Claude jobs (§12). The homepage and Create prompt boxes hand prompt-only requests to the chat. Footage edits stay on `/create`.
 - **My projects**:
-  - Open (in chat), Download, Rename, Edit prompt (only manual projects our team hasn't started), Request changes, and Delete.
-  - Delete is a soft delete: the project row is kept for admins and its stored files are removed. It is refused while a video is being made or our team is working on the project.
+  - Open, Download, Rename, Edit prompt (only manual projects our team hasn't started), and Delete. Edits with VIVI are listed above the projects and open in the chat, where changes are requested.
+  - Delete is a soft delete: the project row is kept for admins and its stored files are removed. It is refused while our team is working on the project.
 - **Header**: "04 Chat". Footer: "API & MCP" → `/developers`.
 - **MCP server `/api/mcp`**: on by default (`MCP_ENABLED=false` turns it off).
   - Tools: `create_video`, `get_video`, `request_changes`, `list_projects`, `list_looks`, `list_motion_styles`, `estimate_credits`, `get_account`.
   - Auth is either an API key (`Bearer era_sk_…`), or OAuth 2.1 with PKCE and dynamic client registration for Claude and ChatGPT.
   - OAuth is stateless: client ids and codes are signed, codes are single-use, and the access token issued is a normal API key named after the app, so it can be revoked in Settings.
-- **REST API `/api/v1`**: `POST /videos`, `GET /videos`, `GET /videos/{id}`, `POST /videos/{id}/revisions`, with `Idempotency-Key` support.
-- **Downloads**: one-hour signed links at `/api/download/{token}/{name}`.
+- **REST API `/api/v1`** (Claude jobs, §12): `POST /videos` (an edit plan), `GET /videos`, `GET /videos/{id}`, `POST /videos/{id}/revisions`, with `Idempotency-Key` support. Responses carry `rendering: "coming_soon"`.
 - **Developers page `/developers`**: key management plus setup guides for Claude, ChatGPT, Cursor, Claude Code, VS Code and Windsurf, with REST examples.
 - **Migration** `supabase/migrations/20261012120000_project_actions.sql`: adds the `projects.deleted_at` column and `server_project_rename`, `_update_prompt`, `_delete`, `_live`, and `server_list_projects_live`. **It must be applied before deploying this code**, because the project pages filter on `deleted_at`.
 - **Legal drafts** for review are in the Claude Doc "Era AI — legal pages (draft for review)". The live legal pages are unchanged until approved.
@@ -309,25 +220,15 @@ Lemon Squeezy was added as an overlay checkout, then **removed on 2026-10-15** a
 
 Full details are in [docs/billing/](docs/billing/README.md). In short:
 
-- **Motionvid spending is blocked unless you switch on capped risk.** Motionvid documents only estimates, with no cap or guaranteed maximum, for generate, edit and render ([assessment](docs/billing/motionvid-capabilities.md)). By default Era refuses those requests before anything is sent. Production had `VIDEO_PROVIDER` and the Motionvid key set, so this went live first, on its own. Jobs already sent are still followed and delivered. Prompts go to the manual production queue.
-- **Capped risk (approved by you, built, off):**
-  - Before a video is sent, Era sets aside Motionvid's documented minimum plus the safety margin (up to 50%). When Motionvid replies with its estimate, the set-aside is raised to the estimate plus the margin. If the customer can't cover that, or today's limit would be passed, the still-queued job is cancelled and nothing is charged.
-  - The customer is charged Motionvid's reported `credits_cost`, never more than was set aside. If a job costs more, the extra is flagged in /admin → Billing and new Motionvid jobs pause until you check it.
-  - Failed or cancelled jobs (Motionvid reports no cost for them) charge the customer nothing and raise an incident.
-  - A daily limit across all customers (failed or stopped videos keep their set-aside counted), and a cross-check of Motionvid's balance after each job and between jobs.
-  - Motionvid's acceptance and the larger set-aside are recorded together; if that can't be recorded, the job is cancelled at once. Turning capped risk off stops new videos but still follows and settles the ones already sent.
-  - It only runs on the billing ledger (studio credits never reach Motionvid). Render/export stays off.
-  - To switch on: apply the migration (needs your approval), set `MOTIONVID_CAPPED_RISK=on`, `MOTIONVID_DAILY_CREDIT_LIMIT` (required, no default) and optionally `MOTIONVID_SAFETY_MARGIN_PERCENT` (0–50, default 50), then run Phase 3 of the [live validation plan](docs/billing/live-validation-plan.md) yourself.
-- **Out of credits in the chat:** when the customer can't cover the next video, the chat stops: the input locks, a panel says they're out of credits (with links to plans and their credits), and it unlocks by itself once credits are added. A video stopped because it needed more than they have says so and charges nothing. Until plans are on sale, credits can only be added by an admin adjustment.
 - **Credit packs are no longer sold.** `/api/checkout` answers 410 for pack ids. Auto-refill can't charge anyone (it can only be turned off). Pricing, the homepage, FAQ, settings and the legal pages no longer promise packs or refills. Credits customers already hold ("studio credits") keep working in the manual queue. Priority and API access are still one-time purchases.
 - **Plans are configured, not invented:** `src/content/plans.ts` has five slots with every value empty, so nothing can be sold yet. Fill them in, and set each plan's price id at the chosen provider in `BILLING_PRICE_<PLAN>` ([configuration](docs/billing/configuration.md)).
 - **No payment provider is selected** for plans. The ledger is provider-independent. A provider adapter turns signed webhooks into neutral events ([requirements](docs/billing/payment-provider-requirements.md)). The only adapter is a simulator, used in tests and refused on Vercel. Renewal credits are granted only for a confirmed renewal payment. Failed payments, refunds, disputes, cancellations and payment-method changes are handled, and customer notices are sent once.
 - **The ledger:**
-  - Migration `20261015120000_billing_ledger.sql` is **applied** (2026-10-15). Capped-risk Motionvid is **on** in production: `MOTIONVID_CAPPED_RISK=on`, daily limit 30 credits (a starting value; raise `MOTIONVID_DAILY_CREDIT_LIMIT` on purpose), margin 50%, emergency stop lifted.
+  - Migration `20261015120000_billing_ledger.sql` is **applied** (2026-10-15). No video provider is connected to its job tables any more.
   - It covers lots, reservations, the one-active-job rule, grants from verified payments only, renewal rollover, upgrade differences, refunds and chargebacks with shortfalls and freezes, usage settlement, incidents and an emergency stop (on by default).
-  - It is tested by 89 billing tests (69 against a real PostgreSQL): `scripts/billing-test-db.sh`.
+  - It is tested against a real PostgreSQL: `scripts/billing-test-db.sh`.
 - **Interfaces:**
-  - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan, renewal date, past-due and missing-card warnings, cancel, payment method and invoices (on the provider's page), upgrades, Resume for saved work, stop and downloads, and the plans popup.
+  - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan, renewal date, past-due and missing-card warnings, cancel, payment method and invoices (on the provider's page), and upgrades.
   - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).
 - **Live tests** are only with your approval, one phase at a time ([plan](docs/billing/live-validation-plan.md)).
 
@@ -355,4 +256,4 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   - daily cap = (ceiling − month spend) ÷ days left × 1.5
   - tokens, model and cost per job go to `claude_usage`
 - Prompt caching: on the system prompt, style skills and transcript.
-- **Chat (2026-10-19):** `/chat` uses only the Claude jobs API; the Motionvid chat routes (`/api/chat/*`) and their code are removed. Plans show "Rendering coming soon". The Motionvid integration still exists for My projects and the REST/MCP API.
+- **Everything runs on Claude jobs (2026-10-19):** the chat, the REST API (`/api/v1`) and the MCP tools. Plans show "Rendering coming soon".

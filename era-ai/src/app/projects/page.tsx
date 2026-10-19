@@ -10,7 +10,8 @@ import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
 import { listRecords, recordsAvailable } from "@/lib/storage/records";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@/lib/supabase/server";
+import { chatHistory } from "@/lib/chat-data";
 
 export const metadata: Metadata = { title: "My projects", robots: { index: false } };
 
@@ -31,22 +32,10 @@ export default async function ProjectsPage() {
     .order("created_at", { ascending: false })
     .limit(100);
   const projects = (data ?? []) as Row[];
-  // Versions made by the video service (RLS: own rows only).
-  const { data: jobRows } = projects.length
-    ? await supabase.from("video_jobs").select("id, project_ref, version, status").in("project_ref", projects.map((p) => p.ref)).order("version", { ascending: true })
-    : { data: [] };
-  const jobs = new Map<string, { id: string; version: number; status: string }[]>();
-  for (const j of (jobRows ?? []) as { id: string; project_ref: string; version: number; status: string }[]) {
-    jobs.set(j.project_ref, [...(jobs.get(j.project_ref) ?? []), j]);
-  }
-  // Chat projects made on plan credits (billing engine): opened in the chat; deletable once nothing is in progress.
-  const billingRows = projects.length
-    ? await serverRpc<{ ref: string; active: boolean }[]>("server_billing_project_refs", { p_refs: projects.map((p) => p.ref) }).catch(() => [])
-    : [];
-  const billing = new Map((billingRows ?? []).map((b) => [b.ref, b.active]));
+  // Edits planned by VIVI live in the chat.
+  const edits = await chatHistory(account.id);
   // Projects with a timeline cut saved via “Save in projects”.
   const savedEdits = new Set(projects.length && recordsAvailable() ? (await listRecords(account.id, "edits").catch(() => [])).map((n) => n.split("--")[0]) : []);
-  const activeStatuses = ["waiting", "submitting", "queued", "in_progress", "delivering", "needs_attention"];
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -57,6 +46,22 @@ export default async function ProjectsPage() {
         </div>
         <ButtonLink href="/create" arrow>New project</ButtonLink>
       </header>
+
+      {edits.length > 0 && (
+        <section aria-labelledby="vivi-edits" className="mt-12">
+          <h2 id="vivi-edits" className="font-medium">Edits with VIVI</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {edits.map((e) => (
+              <li key={e.id}>
+                <Link href={`/chat/${e.id}`} className="frame flex items-center justify-between gap-3 px-4 py-3 text-sm hover:border-line-strong">
+                  <span className="truncate">{e.title}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted">{formatDate(e.createdAt)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {projects.length === 0 ? (
         <div className="frame mt-12 flex flex-col items-center bg-surface px-6 py-16 text-center">
@@ -92,21 +97,17 @@ export default async function ProjectsPage() {
               <div className="flex flex-col items-start gap-3 md:col-span-3 md:items-end">
                 <StatusBadge status={p.status} />
                 {(() => {
-                  const versions = jobs.get(p.ref) ?? [];
-                  const ready = [...versions].reverse().find((v) => v.status === "completed");
-                  const chat = billing.has(p.ref);
-                  const busy = versions.some((v) => activeStatuses.includes(v.status)) || billing.get(p.ref) === true;
-                  const manualOpen = !chat && versions.length === 0 && (p.status === "queued" || p.status === "in_production");
+                  const manualOpen = p.status === "queued" || p.status === "in_production";
                   return (
                     <ProjectActions
                       projectRef={p.ref}
                       title={p.title}
                       prompt={p.prompt}
-                      openHref={versions.length || chat ? `/chat/${p.ref}` : `/projects/${p.ref}`}
-                      downloadHref={ready ? `/api/video-jobs/${ready.id}/file?download=1` : p.delivery_url}
-                      promptEditable={!chat && versions.length === 0 && p.status === "queued"}
-                      deletable={!busy && !manualOpen}
-                      deleteBlockedReason={busy ? "Still being made — you can delete it once it finishes." : manualOpen ? "Our team is working on it. Contact us to cancel." : undefined}
+                      openHref={`/projects/${p.ref}`}
+                      downloadHref={p.delivery_url}
+                      promptEditable={p.status === "queued"}
+                      deletable={!manualOpen}
+                      deleteBlockedReason={manualOpen ? "Our team is working on it. Contact us to cancel." : undefined}
                     />
                   );
                 })()}

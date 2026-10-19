@@ -3,10 +3,10 @@ import { looks } from "@/content/looks";
 import { motionCategories, stylesIn } from "@/content/motionLibrary";
 import { API_LOCKED_MESSAGE, apiEntitled, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
 import { mcpEnabled } from "@/lib/api-keys";
-import { durationsFor, GENERATE_DURATIONS, GRAPHIC_DURATIONS, outputCredits } from "@/lib/credits";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
+import { JOB_KINDS } from "@/lib/claude/models";
 import { limit } from "@/lib/http";
-import { serverRpc } from "@/lib/supabase/server";
-import { apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/video/public-api";
+import { apiAccount, apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/claude/public-api";
 
 /**
  * Era AI MCP server — stateless Streamable HTTP (JSON-RPC 2.0 over POST).
@@ -25,7 +25,7 @@ const tools = [
   {
     name: "get_account",
     title: "Account",
-    description: "Show the connected Era AI account: credit balance and Priority status.",
+    description: "Show the connected Era AI account: credit balance and today's exports.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
@@ -46,37 +46,30 @@ const tools = [
   {
     name: "estimate_credits",
     title: "Estimate credits",
-    description: "Credits a video will cost before you create it.",
+    description: "Credits an edit will cost before you create it.",
     inputSchema: {
       type: "object",
-      properties: {
-        type: { type: "string", enum: ["motion", "graphic"], default: "motion" },
-        duration_seconds: { type: "integer", enum: [...new Set([...GENERATE_DURATIONS, ...GRAPHIC_DURATIONS])] },
-      },
-      required: ["duration_seconds"],
+      properties: { style: { type: "string", enum: [...JOB_KINDS], default: "other" } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true },
   },
   {
     name: "create_video",
-    title: "Create a video",
+    title: "Create an edit",
     description:
-      "Create a video from a prompt with Era AI. Spends credits. Customising is optional: before calling, you may offer the user to choose colours, a look or a motion style — if they decline, send the prompt alone. Returns a video id; poll get_video every ~30 seconds (most videos take 3–8 minutes) until status is 'ready', then share download_url or view_url.",
+      "Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends credits (1, or 1.5 for hybrid and full_motion). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in `plan`. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').",
     inputSchema: {
       type: "object",
       properties: {
-        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "What the video is about: topic, tone, structure, script." },
-        type: { type: "string", enum: ["motion", "graphic"], default: "motion", description: "motion = full video; graphic = one short animated element." },
+        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "What the edit is: topic, tone, structure, script." },
+        style: { type: "string", enum: [...JOB_KINDS], default: "other", description: "caption_only = captions on footage; hybrid = footage plus motion graphics; full_motion = fully animated; other = any other edit." },
         aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1", "4:5"], default: "9:16" },
-        duration_seconds: { type: "integer", description: `motion: ${GENERATE_DURATIONS.join("/")}; graphic: ${GRAPHIC_DURATIONS.join("/")}` },
+        transcript: { type: "string", maxLength: 200000, description: "Optional transcript with times, e.g. '0.00 Today I want to…'." },
         look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
         motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
         colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
-        visuals: { type: "string", enum: ["graphics", "mixed"], description: "Optional: graphics only, or mix in AI footage where it fits (motion only)." },
-        voiceover: { type: "boolean", description: "Optional (motion only). Omit to let Era decide." },
-        music: { type: "boolean", description: "Optional (motion only). Omit to let Era decide." },
-        request_id: { type: "string", description: "Optional idempotency key (8–80 chars): repeating it returns the same video instead of a second one." },
+        request_id: { type: "string", description: "Optional idempotency key (8–80 letters, digits, - or _): repeating it returns the same job instead of a second one." },
       },
       required: ["prompt"],
       additionalProperties: false,
@@ -85,15 +78,15 @@ const tools = [
   },
   {
     name: "get_video",
-    title: "Video status",
-    description: "Status of a video by id. When status is 'ready' it includes download_url (valid for one hour) and view_url.",
+    title: "Edit status",
+    description: "Status of an edit or revision by id, with its plan once it has succeeded.",
     inputSchema: { type: "object", properties: { video_id: { type: "string" } }, required: ["video_id"], additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
   {
     name: "request_changes",
     title: "Request changes",
-    description: "Ask for changes to a ready video, in plain words. Makes a new version (spends credits) and keeps the earlier one. Returns the new video id to poll with get_video.",
+    description: "Ask for changes to an edit's latest plan, in plain words. The first two changes per edit are free, then 0.3 credits each. Returns the revision job.",
     inputSchema: {
       type: "object",
       properties: { video_id: { type: "string" }, change: { type: "string", minLength: 3, maxLength: 2000 }, request_id: { type: "string" } },
@@ -104,8 +97,8 @@ const tools = [
   },
   {
     name: "list_projects",
-    title: "Projects",
-    description: "The account's recent projects with status and the latest video id.",
+    title: "Edits",
+    description: "The account's recent edits, newest first.",
     inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50, default: 10 } }, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
@@ -120,8 +113,8 @@ const text = (value: unknown, isError = false) => ({
 async function callTool(userId: string, name: string, args: Record<string, unknown>) {
   switch (name) {
     case "get_account": {
-      const s = await serverRpc<{ email: string; unlimited: boolean; priority: boolean; balance: number }>("server_user_summary", { p_user_id: userId });
-      return text({ email: s.email, credits: s.unlimited ? "unlimited" : s.balance, priority: s.priority });
+      const a = await apiAccount(userId);
+      return a ? text(a) : text("Your credits can't be read right now.", true);
     }
     case "list_looks":
       return text({ looks: looks.map(({ id, name, vibe, bestFor }) => ({ id, name, vibe, best_for: bestFor })) });
@@ -130,10 +123,9 @@ async function callTool(userId: string, name: string, args: Record<string, unkno
       return text({ categories: cats.map((c) => ({ id: c.id, name: c.name, styles: stylesIn(c.id).map((s) => ({ id: s.id, name: s.name, vibe: s.vibe })) })) });
     }
     case "estimate_credits": {
-      const type = args.type === "graphic" ? "graphic" : "motion";
-      const seconds = Number(args.duration_seconds);
-      if (!durationsFor(type).includes(seconds)) return text(`duration_seconds must be one of ${durationsFor(type).join(", ")} for ${type}`, true);
-      return text({ type, duration_seconds: seconds, credits: outputCredits(type, seconds) });
+      const style = (JOB_KINDS as readonly string[]).includes(String(args.style)) ? String(args.style) : "other";
+      const opus = style === "hybrid" || style === "full_motion";
+      return text({ style, credits: formatCredits(opus ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export), revisions: `first ${FREE_REVISIONS_PER_EXPORT} free, then ${formatCredits(CREDIT_TENTHS.revision)} each` });
     }
     case "create_video": {
       const r = await apiCreateVideo(userId, args);
@@ -197,7 +189,7 @@ export async function POST(req: Request) {
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "era-ai", title: "Era AI", version: "1.0.0" },
           instructions:
-            "Era AI makes videos from a prompt. Flow: optionally offer the user to pick colours / a look / a motion style (list_looks, list_motion_styles) — it's optional; then create_video; poll get_video every ~30s until status is 'ready'; share download_url (valid 1 hour) or view_url. Use request_changes for edits. Videos are AI-generated; tell the user to label them as such where required.",
+            "Era AI plans video edits with VIVI. Flow: optionally offer the user to pick a style, a look or colours (list_looks, list_motion_styles); then create_video; if it is queued or running, poll get_video every ~10s; share the plan and view_url. Use request_changes to change the latest plan. Rendering plans into video files is coming soon. Plans are AI-generated.",
         },
       });
     }

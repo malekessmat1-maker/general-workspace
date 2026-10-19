@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
-import { siteUrl } from "@/lib/video/config";
+import { siteUrl } from "@/lib/site";
 
 /**
  * One-time Supabase Auth setup through the Supabase Management API, using a

@@ -82,7 +82,7 @@ The system prompt, the style skills and the transcript each carry a cache breakp
 
 ## The chat
 
-`/chat` runs only on these jobs. Motionvid is not used by the chat at all. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, with a **Rendering coming soon** panel and a disabled Render button. Out of credits locks the input until credits are added. Old Motionvid chats (`/chat/ERA-XXXXXX`) redirect to their project page.
+`/chat` runs only on these jobs. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, with a **Rendering coming soon** panel and a disabled Render button. Out of credits locks the input until credits are added. Older chat links (`/chat/ERA-XXXXXX`) redirect to their project page.
 
 ## Not built yet
 

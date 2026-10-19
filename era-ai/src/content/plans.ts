@@ -9,7 +9,6 @@
  * configured. See docs/billing/configuration.md.
  *
  * Rules that apply to every plan:
- *  - 1 Era generation credit = 1 Motionvid generation credit.
  *  - The allowance is granted once per verified, paid billing period.
  *  - Exports: 1 per finished video (a new video or an edit), with their own allowance.
  *  - Unused credits and exports expire when the next period is paid (no rollover).
