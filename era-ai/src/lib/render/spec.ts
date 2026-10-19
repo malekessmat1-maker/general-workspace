@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  CaptionStyle, RenderAspect, RenderCaption, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest,
+  CaptionStyle, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest,
 } from "../../../sandbox/render/src/types.ts";
 
 /**
@@ -286,6 +286,33 @@ export function scenePalette(detail: string): RenderScene["palette"] {
   return best?.p ?? DEFAULT_PALETTE;
 }
 
+// ── Sound design ────────────────────────────────────────────────────────────
+
+/** Closest two effects may sit (seconds), and the most a render gets. */
+export const CUE_GAP = 0.35;
+export const MAX_CUES = 60;
+/** A whoosh swells for this long before the cut it leads into (SWELL in sandbox/render/render.mjs). */
+export const WHOOSH_LEAD = 0.18;
+
+/**
+ * One effect per scene entry: a whoosh into anything that covers the frame (a section change, a full-frame
+ * scene, a cutaway that asked for media), starting just before the cut so it lands on it; a hit under a
+ * text pop; a pop under a card. Effects too close to the one before, or past the end, are dropped.
+ */
+export function soundCues(scenes: RenderScene[], duration: number): RenderCue[] {
+  const cues: RenderCue[] = [];
+  for (const s of scenes) {
+    const covers = s.transition || s.fullFrame || Boolean(s.want ?? s.media);
+    const sound: RenderCue["sound"] = s.type === "text" ? "hit" : covers ? "whoosh" : "pop";
+    const at = Math.max(0, sound === "whoosh" ? s.start - WHOOSH_LEAD : s.start);
+    const last = cues[cues.length - 1];
+    if (at > duration - 0.1 || (last && at - last.at < CUE_GAP)) continue;
+    cues.push({ at: Math.round(at * 1000) / 1000, sound });
+    if (cues.length >= MAX_CUES) break;
+  }
+  return cues;
+}
+
 // ── The spec ────────────────────────────────────────────────────────────────
 
 export type SpecInput = {
@@ -387,6 +414,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     captions: visibleCaptions,
     scenes,
     zooms,
+    sfx: soundCues(scenes, totalF / fps),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,
   };
