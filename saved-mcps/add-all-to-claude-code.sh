@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Adds every saved MCP server to Claude Code (user scope = available in every project).
+# Usage: bash saved-mcps/add-all-to-claude-code.sh   then run /mcp inside Claude Code to sign in to each one.
+set -u
+
+claude mcp add --scope user --transport http github https://api.githubcopilot.com/mcp/
+claude mcp add --scope user --transport http vercel https://mcp.vercel.com
+claude mcp add --scope user --transport http supabase https://mcp.supabase.com/mcp
+claude mcp add --scope user --transport http cloudflare https://bindings.mcp.cloudflare.com/mcp
+claude mcp add --scope user --transport http shopify https://setup.shopify.com/mcp
+claude mcp add --scope user --transport http paypal https://mcp.paypal.com/mcp
+claude mcp add --scope user --transport http gmail https://gmailmcp.googleapis.com/mcp/v1
+claude mcp add --scope user --transport http google-calendar https://calendarmcp.googleapis.com/mcp/v1
+claude mcp add --scope user --transport http google-drive https://drivemcp.googleapis.com/mcp/v1
+claude mcp add --scope user --transport http elevenlabs https://api.elevenlabs.io/v1/mcp
+claude mcp add --scope user --transport http higgsfield https://mcp.higgsfield.ai/mcp
+claude mcp add --scope user --transport http openart https://mcp.openart.ai/mcp
+claude mcp add --scope user --transport http raylight https://api.raylight.app/mcp
+claude mcp add --scope user --transport http slack https://mcp.slack.com/mcp
+claude mcp add --scope user --transport http linear https://mcp.linear.app/mcp
+claude mcp add --scope user --transport http asana https://mcp.asana.com/v2/mcp
+claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v1/mcp
+claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp
+claude mcp add --scope user --transport http pagerduty https://mcp.pagerduty.com/mcp
+claude mcp add --scope user --transport http datadog https://mcp.datadoghq.com/api/unstable/mcp-server/mcp
+claude mcp add --scope user --transport http intuit-developer https://ai-inc-developer.intuit.com/v1/mcp
+claude mcp add --scope user --transport http monday https://mcp.monday.com/mcp
+claude mcp add --scope user --transport http hubspot https://mcp.hubspot.com/anthropic
+claude mcp add --scope user --transport http salesforce https://api.salesforce.com/platform/mcp/v1/platform/headless-360
+claude mcp add --scope user --transport http close https://mcp.close.com/mcp
+claude mcp add --scope user --transport http clay https://api.clay.com/v3/mcp
+claude mcp add --scope user --transport http zoominfo https://mcp.zoominfo.com/mcp
+claude mcp add --scope user --transport http fireflies https://api.fireflies.ai/mcp
+claude mcp add --scope user --transport http apollo https://mcp.apollo.io/mcp
+claude mcp add --scope user --transport http outreach https://api.outreach.io/mcp/
+claude mcp add --scope user --transport http microsoft-365 https://microsoft365.mcp.claude.com/mcp
+claude mcp add --scope user --transport http similarweb https://mcp.similarweb.com/mcp
+claude mcp add --scope user --transport http gong https://mcp.gong.io/mcp
+claude mcp add --scope user --transport http zoom https://mcp.zoom.us/mcp/zoom/streamable
+claude mcp add --scope user --transport http otter-ai https://mcp.otter.ai/mcp
+claude mcp add --scope user --transport http calendly https://mcp.calendly.com/
+claude mcp add --scope user --transport http lusha https://mcp.lusha.com/mcp/claude
+claude mcp add --scope user --transport http crunchbase https://mcp.crunchbase.com/
+claude mcp add --scope user playwright -- npx -y @playwright/mcp@latest
+claude mcp add --scope user ruflo -- npx -y ruflo@latest mcp start
