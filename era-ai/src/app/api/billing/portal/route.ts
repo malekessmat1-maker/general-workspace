@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in first.", { code: "auth_required" });
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const url = await paymentManagementUrl(user.id, `${origin}/settings?tab=billing`);
+  const url = await paymentManagementUrl({ id: user.id, email: user.email ?? null }, `${origin}/settings?tab=billing`);
   if (!url) return jsonError(404, `We couldn't open your billing page. Email ${site.contactEmail} and we'll help.`);
   return NextResponse.json({ url });
 }

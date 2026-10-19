@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findProduct } from "@/content/pricing";
-import { billingEventDeps, billingReady, paymentSelection } from "@/lib/billing/server";
+import { billingEventDeps, billingReady, providerFor } from "@/lib/billing/server";
 import type { StripeProvider } from "@/lib/billing/payments/stripe";
 import { receiveEvents } from "@/lib/billing/subscription-events";
 import { notifyOps } from "@/lib/notify";
@@ -49,9 +49,9 @@ export async function POST(req: Request) {
 
 /** A Stripe Billing event: normalized, stored and applied to the ledger. */
 async function planEvent(payload: string, headers: Headers) {
-  const { provider } = paymentSelection();
-  // Plans aren't sold through Stripe right now (keys incomplete or payments switched off): acknowledge and ignore.
-  if (provider?.name !== "stripe") return NextResponse.json({ received: true, ignored: "plans are not sold through Stripe" });
+  // Stripe subscriptions keep being served while Stripe's keys are set, even when Kashier sells new plans.
+  const provider = providerFor("stripe");
+  if (!provider) return NextResponse.json({ received: true, ignored: "Stripe Billing isn't configured" });
   if (!(await billingReady())) return NextResponse.json({ error: "Try again" }, { status: 503 });
   let events;
   try {

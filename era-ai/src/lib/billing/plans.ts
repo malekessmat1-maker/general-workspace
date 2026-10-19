@@ -1,4 +1,5 @@
 import { plans as catalogue, type PlanConfig, type PlanId } from "../../content/plans.ts";
+import { activeProviderName } from "./payments/choice.ts";
 
 /**
  * Which plans can be sold, from trusted server-side configuration only: the
@@ -28,8 +29,12 @@ const PRICE_REF = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 const positiveCents = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
 const wholeCount = (n: unknown, min: number): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= min;
 
+/** Kashier has no price objects: Era charges the plan's own price, so each plan's reference is fixed. */
+export const kashierPriceRef = (id: string) => `kashier_${id}`;
+
 export function resolvePlans(env: Record<string, string | undefined>, list: readonly PlanConfig[] = catalogue): ResolvedPlan[] {
-  const prices = list.map((p) => (env[priceEnvName(p.id)] ?? "").trim());
+  const kashier = activeProviderName(env) === "kashier";
+  const prices = list.map((p) => (kashier ? kashierPriceRef(p.id) : (env[priceEnvName(p.id)] ?? "").trim()));
   return list.map((p, i) => {
     const missing: string[] = [];
     if (!positiveCents(p.priceCents)) missing.push("price");
@@ -39,14 +44,15 @@ export function resolvePlans(env: Record<string, string | undefined>, list: read
     if (!priceRef) missing.push(`price reference at the payment provider (${priceEnvName(p.id)})`);
     else if (prices.filter((v) => v === priceRef).length > 1) missing.push("its own price reference (another plan uses the same one)");
     const ready = missing.length === 0;
+    // The plan's terms only need its own values, so payments on a subscription bought earlier (or at
+    // another provider) are still recognised while a price reference is being changed.
+    const valid = positiveCents(p.priceCents) && (p.interval === "month" || p.interval === "year") && wholeCount(p.credits, 1);
     return {
       ...p,
       priceRef,
       ready,
       missing,
-      terms: ready
-        ? { id: p.id, generation: p.credits!, export: 0, generation_rollover: 0, export_rollover: 0 }
-        : null,
+      terms: valid ? { id: p.id, generation: p.credits!, export: 0, generation_rollover: 0, export_rollover: 0 } : null,
     };
   });
 }
@@ -57,7 +63,11 @@ export const planById = (resolved: readonly ResolvedPlan[], id: string | null | 
 
 /** The plan a provider price belongs to (ready plans only). */
 export const planForPrice = (resolved: readonly ResolvedPlan[], priceRef: string | null | undefined) =>
-  !priceRef ? null : (resolved.find((p) => p.ready && p.priceRef === priceRef) ?? null);
+  !priceRef
+    ? null
+    : priceRef.startsWith("kashier_")
+      ? (resolved.find((p) => p.terms && kashierPriceRef(p.id) === priceRef) ?? null)
+      : (resolved.find((p) => p.ready && p.priceRef === priceRef) ?? null);
 
 /**
  * Upgrades Era can sell from `currentId`: ready plans on the same billing interval

@@ -57,6 +57,7 @@ export default function PrivacyPage() {
             ["Supabase Inc.", "Database and sign-in", "United States (us-east-1)"],
             ["Anthropic, PBC, through Amazon Web Services", "AI models that plan your edits (Claude)", "United States"],
             ["Stripe Payments Europe, Ltd.", "Payments, subscriptions, invoices and the billing portal; an independent controller for fraud prevention and its legal duties", "Ireland / United States"],
+            ["Kashier", "Card payments and the saved card used for monthly renewals; an independent controller for fraud prevention and its legal duties", "Egypt"],
             ["Google (Gmail)", "Sending account and service emails", "EU / United States"],
             ["Web3Forms", "Delivering support messages and sign-up forms to our inbox", "United States"],
           ]}

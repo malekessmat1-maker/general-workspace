@@ -6,6 +6,7 @@ import { PlanPricing } from "@/components/pricing/PlanPricing";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { apiAccess, priority } from "@/content/pricing";
 import { site } from "@/content/site";
+import { activeProviderName } from "@/lib/billing/payments/choice";
 import { billingPlans } from "@/lib/billing/server";
 
 export const metadata: Metadata = {
@@ -51,7 +52,7 @@ export default function PricingPage() {
           lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
         />
         <p className="mt-6 text-sm text-muted">
-          Prices in US dollars. Payments are processed securely by Stripe; we never see your card details.
+          Prices in US dollars. Payments are processed securely by {({ stripe: "Stripe", kashier: "Kashier", mock: "our payment provider" } as const)[activeProviderName(process.env) ?? "mock"]}; we never see your card details.
         </p>
       </div>
       <Faq />

@@ -88,6 +88,31 @@ Credits are granted once per paid invoice, whichever event reports it first. `pr
 
 Never paste keys into chat.
 
+## 3b. Kashier
+
+Kashier is the second provider. `PAYMENT_PROVIDER=kashier` sells new plans through it; unset, Stripe is used when it is configured and Kashier otherwise. Subscriptions keep being served by the provider they were bought at, as long as its keys stay set.
+
+| Variable | Value | Type |
+|---|---|---|
+| `KASHIER_MERCHANT_ID` | `MID-…` | plain |
+| `KASHIER_API_KEY` | the **Payment API key** (Integrations): signs the order hash and verifies webhooks | secret |
+| `KASHIER_SECRET` | the **Secret key**: authenticates sessions, the token list and refunds | secret |
+| `KASHIER_MODE` | `test` or `live` (each has its own keys) | plain |
+| `PAYMENT_PROVIDER` | `kashier` | plain |
+
+Kashier has no subscriptions API, so **Era runs the billing**:
+
+1. **Subscribe** opens Kashier's hosted page for the first month (USD, the plan's exact price). The card is saved under a monthly recurring agreement. Era records each checkout first, so the webhook can only credit the account and plan Era set.
+2. **Webhook** `https://eraaistudio.vercel.app/api/kashier/webhook` (passed on every request; you can also register it in Kashier → Webhooks for `pay` and `refund`). Signatures are checked with the Payment API key. The first `pay` SUCCESS activates the plan for one month and grants its credits. The card token comes from the webhook, or from Kashier's token list.
+3. **Renewals**: the daily cron `/api/cron/kashier-renewals` (07:41 UTC) charges each saved card when its month ends (Pay with token, `CONTAUTH`, no 3DS). Paid: unused plan credits expire, the month is granted, and the plan runs another month. Declined: `past_due` (new jobs paused), with retries 1, 3 and 7 days after the month ended; after the fourth failure the plan is `unpaid`. A charge with no answer is never repeated: the attempt waits for Kashier's webhook, and you're emailed if it waits more than a day.
+4. **Update card and pay** (Settings, when a renewal is unpaid): a hosted checkout for that month that also saves the new card.
+5. **Cancel** stops the next renewal. When the month ends the plan ends, its unused plan credits expire, and the card token is deleted at Kashier.
+6. **Refunds** made in the Kashier dashboard arrive as `refund` / `partial_refund` webhooks and take the payment's credits back.
+
+Not available with Kashier: upgrades (customers cancel and subscribe again), a customer billing portal, and dispute webhooks (handle chargebacks in /admin → Billing). Test-mode payments grant nothing unless `BILLING_ACCEPT_TEST_PAYMENTS=true`.
+
+**Database.** Apply `supabase/migrations/20261021120000_kashier_billing.sql` (approval) after the Stripe migration.
+
 **Local development only.** `BILLING_PAYMENT_PROVIDER=mock` with `BILLING_MOCK_WEBHOOK_SECRET` (16+ characters) selects the simulator. It is refused on every Vercel deployment.
 
 ## 4. Optional switches

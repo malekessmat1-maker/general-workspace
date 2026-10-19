@@ -3,7 +3,8 @@ import { site } from "@/content/site";
 import { notifyOps } from "@/lib/notify";
 import { serverRpc } from "@/lib/supabase/server";
 import { sendCustomerEmail } from "./customer-email";
-import { selectPaymentProvider, type ProviderSelection } from "./payments/registry";
+import type { KashierProvider } from "./kashier-billing";
+import { configuredProvider, selectPaymentProvider, type ProviderRuntime, type ProviderSelection } from "./payments/registry";
 import { ProviderRequestError } from "./payments/types";
 import { planById, resolvePlans, upgradesFrom, type ResolvedPlan } from "./plans";
 import type { Rpc } from "./rpc";
@@ -21,7 +22,15 @@ const rpc: Rpc = (fn, args) => serverRpc(fn, args);
 export const billingPlans = (): ResolvedPlan[] => resolvePlans(process.env);
 
 /** The payment provider plans are sold through, or why there is none. */
-export const paymentSelection = (): ProviderSelection => selectPaymentProvider(process.env);
+const runtime: ProviderRuntime = { kashier: () => ({ deps: billingEventDeps(), siteUrl: site.url }) };
+
+export const paymentSelection = (): ProviderSelection => selectPaymentProvider(process.env, runtime);
+
+/** The provider a subscription was bought at, while its keys are still set (it may no longer sell new plans). */
+export const providerFor = (name: string | null | undefined) => (name ? configuredProvider(process.env, name, runtime) : null);
+
+/** Kashier, when configured: its webhook and the renewal cron use it. */
+export const kashierProvider = () => providerFor("kashier") as KashierProvider | null;
 
 /** What the browser may know about a plan (no provider price ids). */
 export type PublicPlan = Pick<ResolvedPlan, "id" | "name" | "priceCents" | "interval" | "credits" | "blurb" | "recommended" | "ready">;
@@ -133,14 +142,20 @@ const httpsUrl = (url: string) => {
 /** What the signed-in customer can do with their plan right now. */
 export function planActions(sub: BillingSubscription | null) {
   const { provider } = paymentSelection();
-  const ours = Boolean(provider && sub && sub.provider === provider.name);
+  const own = providerFor(sub?.provider);
+  const ours = Boolean(own && sub);
+  const kashier = own?.name === "kashier";
   return {
     /** Buy a plan (no live subscription yet). */
     subscribe: Boolean(provider) && !(sub && LIVE.includes(sub.status)),
-    upgrade: ours && Boolean(provider?.capabilities.immediateProratedUpgrade) && ["active", "trialing"].includes(sub!.status) && !sub!.cancel_at_period_end,
+    upgrade: ours && provider?.name === own!.name && Boolean(own!.capabilities.immediateProratedUpgrade) && ["active", "trialing"].includes(sub!.status) && !sub!.cancel_at_period_end,
     cancel: ours && LIVE.includes(sub!.status) && !sub!.cancel_at_period_end,
-    /** Update the payment method, see invoices (on the provider's own page). */
-    manage: ours && Boolean(sub!.customer_ref),
+    /**
+     * Stripe: the Customer Portal (payment method, invoices). Kashier has no such page: a plan whose
+     * renewal is unpaid gets "update card and pay" instead.
+     */
+    manage: ours && (kashier ? ["past_due", "unpaid"].includes(sub!.status) : Boolean(sub!.customer_ref)),
+    manageKind: kashier ? ("update_card" as const) : ("portal" as const),
   };
 }
 
@@ -164,7 +179,7 @@ export async function startPlanCheckout(user: { id: string; email: string | null
       userId: user.id,
       email: user.email,
       // Re-subscribing reuses the customer Stripe already has, instead of creating a second one.
-      customerRef: sub?.provider === provider.name ? sub.customer_ref : null,
+      customerRef: provider.name === "stripe" && sub?.provider === "stripe" ? sub.customer_ref : null,
       planId: plan.id,
       priceRef: plan.priceRef,
       successUrl: `${origin}/settings?tab=billing&checkout=plan`,
@@ -188,7 +203,7 @@ export async function startPlanCheckout(user: { id: string; email: string | null
 export async function requestUpgrade(user: { id: string }, planId: string): Promise<PlanActionResult> {
   const plans = billingPlans();
   const sub = (await getBillingSummary(user.id))?.subscription ?? null;
-  const { provider } = paymentSelection();
+  const provider = providerFor(sub?.provider);
   if (!sub || !provider || !planActions(sub).upgrade) {
     return { ok: false, status: 409, code: "upgrade_unavailable", message: "Upgrades need an active plan that isn't set to end." };
   }
@@ -218,7 +233,7 @@ export async function cancelPlan(user: { id: string }): Promise<PlanActionResult
   const sub = (await getBillingSummary(user.id))?.subscription ?? null;
   if (!sub || !LIVE.includes(sub.status)) return { ok: false, status: 409, code: "no_plan", message: "You don't have a plan to cancel." };
   if (sub.cancel_at_period_end) return { ok: true };
-  const { provider } = paymentSelection();
+  const provider = providerFor(sub.provider);
   if (!provider || !planActions(sub).cancel) {
     return { ok: false, status: 503, code: "cancel_unavailable", message: `We can't cancel online right now. Email ${site.contactEmail} and we'll cancel it for you.` };
   }
@@ -231,14 +246,22 @@ export async function cancelPlan(user: { id: string }): Promise<PlanActionResult
   return { ok: true };
 }
 
-/** A fresh link to the provider's own page for the payment method and invoices. */
-export async function paymentManagementUrl(userId: string, returnUrl: string): Promise<string | null> {
-  const sub = (await getBillingSummary(userId))?.subscription ?? null;
-  const { provider } = paymentSelection();
-  if (!sub?.customer_ref || !provider || !planActions(sub).manage) return null;
+/**
+ * Stripe: a fresh Customer Portal link (payment method, invoices, cancel). Kashier: a hosted checkout
+ * that pays the unpaid renewal and saves the new card.
+ */
+export async function paymentManagementUrl(user: { id: string; email: string | null }, returnUrl: string): Promise<string | null> {
+  const sub = (await getBillingSummary(user.id))?.subscription ?? null;
+  const provider = providerFor(sub?.provider);
+  if (!sub || !provider || !planActions(sub).manage) return null;
   try {
-    const url = await provider.manageUrl({ customerRef: sub.customer_ref, returnUrl });
-    return httpsUrl(url) ? url : null;
+    const url =
+      provider.name === "kashier"
+        ? (await (provider as KashierProvider).recoveryCheckout({ userId: user.id, email: user.email, subscriptionRef: sub.ref, returnUrl })).url
+        : sub.customer_ref
+          ? await provider.manageUrl({ customerRef: sub.customer_ref, returnUrl })
+          : null;
+    return url && httpsUrl(url) ? url : null;
   } catch (err) {
     console.error("[billing] manage link failed:", (err as Error).message);
     return null;
