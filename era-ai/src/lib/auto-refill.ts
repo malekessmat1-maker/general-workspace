@@ -1,6 +1,5 @@
 import "server-only";
 import { creditPacks, formatUsd } from "@/content/pricing";
-import { MIN_PROJECT_CREDITS } from "@/lib/credits";
 import { notifyOps } from "@/lib/notify";
 import { chargeSavedCard, stripeConfigured } from "@/lib/stripe";
 import { serverRpc } from "@/lib/supabase/server";
@@ -19,7 +18,7 @@ export async function maybeAutoRefill(userId: string): Promise<"charged" | "fail
   if (!AUTO_REFILL_ENABLED || !stripeConfigured()) return "skipped";
   let claim: Claim | null;
   try {
-    claim = await serverRpc<Claim | null>("server_auto_refill_claim", { p_user_id: userId, p_threshold: MIN_PROJECT_CREDITS });
+    claim = await serverRpc<Claim | null>("server_auto_refill_claim", { p_user_id: userId, p_threshold: 10 /* old studio units; switched off */ });
   } catch (err) {
     console.error("[auto-refill] claim failed:", (err as Error).message);
     return "skipped";

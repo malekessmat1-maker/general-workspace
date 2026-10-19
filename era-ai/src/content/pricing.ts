@@ -17,11 +17,14 @@ export type CreditPack = {
 const CLAUDE = "Make videos from Claude and other AI apps";
 const DEV_API = "Developer API and API keys for your own code";
 const BYOK = "Bring your own API keys and those generations cost no credits";
+const STYLES = "Captions, pop-up, full motion, hybrid styles";
+const HD = "1080p exports";
+const HD_4K = "1080p + 4K exports";
 const tierFeatures = {
-  one: ["1080p exports", "Discord support", "All templates included", CLAUDE],
-  two: ["Up to 4K infographic exports", "Discord support", "All templates included", "Access to more premium video models", CLAUDE],
-  three: ["Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to all premium video models", CLAUDE, DEV_API, BYOK],
-  four: ["Up to 4K video and infographic exports", "Priority support", "All templates included", "Access to ALL premium video models", CLAUDE, DEV_API, BYOK],
+  one: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
+  two: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
+  three: [HD_4K, STYLES, "Priority support", "All templates included", CLAUDE, DEV_API, BYOK],
+  four: [HD_4K, STYLES, "Priority support", "All templates included", CLAUDE, DEV_API, BYOK],
 } as const;
 
 export const creditPacks: readonly CreditPack[] = [
@@ -82,16 +85,3 @@ export function findProduct(id: string) {
   const pack = creditPacks.find((p) => p.id === id);
   return pack ? { id: pack.id, name: `${pack.name} — ${pack.credits.toLocaleString("en-US")} credits`, priceCents: pack.priceCents } : null;
 }
-
-/**
- * CLIENT-APPROVAL: credit rates per finished minute of video. These are
- * working assumptions used for on-site estimates only.
- */
-export const creditRates = {
-  captions: 20,
-  type1: 30,
-  type3: 60,
-  type2: 120,
-  /** Retention editing (pacing, punch-ins, cutaways, text pops, sound design), on top of captions. */
-  retention: 60,
-} as const;

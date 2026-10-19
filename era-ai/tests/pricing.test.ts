@@ -25,7 +25,11 @@ test("videos a month use 1.5 and 1 credit per video as the range", () => {
 test("pricing copy has no export allowance; BYOK only from Sequence up", () => {
   for (const p of creditPacks) {
     for (const f of p.features) assert.doesNotMatch(f, /exports a month|unlimited exports/i, `${p.id}: ${f}`);
-    assert.equal(p.features.some((f) => /bring your own api keys/i.test(f)), ["sequence", "feature", "studio"].includes(p.id), p.id);
+    const big = ["sequence", "feature", "studio"].includes(p.id);
+    assert.equal(p.features.some((f) => /bring your own api keys/i.test(f)), big, p.id);
+    assert.ok(p.features.includes(big ? "1080p + 4K exports" : "1080p exports"), p.id);
+    assert.ok(p.features.includes("Captions, pop-up, full motion, hybrid styles"), p.id);
+    for (const f of p.features) assert.doesNotMatch(f, /infographic|premium video models|up to 4k/i, `${p.id}: ${f}`);
   }
 });
 

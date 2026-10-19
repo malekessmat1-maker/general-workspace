@@ -12,12 +12,13 @@ import { formatDate, formatDuration } from "@/lib/format";
 import { listRecords, recordsAvailable } from "@/lib/storage/records";
 import { supabaseServer } from "@/lib/supabase/server";
 import { chatHistory } from "@/lib/chat-data";
+import { projectCostLabel } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "My projects", robots: { index: false } };
 
 type Row = {
   ref: string; mode: "edit" | "generate"; title: string; prompt: string; look_id: string | null; aspect: string;
-  duration_seconds: number; credits: number; status: string; delivery_url: string | null; files: { name: string }[]; created_at: string;
+  duration_seconds: number; credits: number; credits_tenths: number | null; status: string; delivery_url: string | null; files: { name: string }[]; created_at: string;
 };
 
 export default async function ProjectsPage() {
@@ -26,7 +27,7 @@ export default async function ProjectsPage() {
   const supabase = await supabaseServer();
   const { data } = await supabase
     .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, status, delivery_url, files, created_at")
+    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, status, delivery_url, files, created_at")
     .eq("user_id", account.id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
@@ -92,7 +93,7 @@ export default async function ProjectsPage() {
               <p className="text-sm text-ink-2 md:col-span-3">
                 {getLook(p.look_id)?.name ?? "Custom look"} · {p.aspect} · {formatDuration(p.duration_seconds)}
                 {p.files?.length ? ` · ${p.files.length} file${p.files.length > 1 ? "s" : ""}` : ""}
-                <span className="block font-mono text-xs text-muted">{p.credits ? `${p.credits} credits` : "Included"}</span>
+                <span className="block font-mono text-xs text-muted">{projectCostLabel(p)}</span>
               </p>
               <div className="flex flex-col items-start gap-3 md:col-span-3 md:items-end">
                 <StatusBadge status={p.status} />

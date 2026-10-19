@@ -73,11 +73,12 @@ const grant = (uid: string, plan: string, ref: string, kind = "initial", from: s
 const wallet = (uid: string) => call("server_claude_wallet", { p_user_id: uid });
 const balance = async (uid: string) => (await call("server_claude_wallet", { p_user_id: uid })).balance_tenths as number;
 
-function start(uid: string, o: { kind?: string; type?: string; parent?: string | null; model?: string; est?: Record<string, number>; downgrade?: boolean } = {}) {
+function start(uid: string, o: { kind?: string; type?: string; parent?: string | null; model?: string; est?: Record<string, number>; downgrade?: boolean; byok?: boolean } = {}) {
   const model = o.model ?? SONNET;
   return call("server_claude_start_job", {
     p_user_id: uid, p_kind: o.kind ?? "other", p_job_type: o.type ?? "export", p_parent_job_id: o.parent ?? null, p_model: model,
     p_est: o.est ?? { [model]: 0.01, ...(model === OPUS ? { [SONNET]: 0.008 } : {}) }, p_allow_downgrade: o.downgrade ?? false, p_input: { prompt: "p" },
+    ...(o.byok ? { p_byok: true } : {}),
   });
 }
 function finish(jobId: string, ok: boolean, cost = 0.005) {
@@ -227,18 +228,114 @@ test("revisions: two free per export, then 0.3 each; never on Opus; only the own
   assert.equal((await start(stranger, { type: "revision", parent: exp.job.id })).code, "invalid_parent");
 });
 
-test("a customer can make at most 5 exports a UTC day (failed ones don't count)", { skip }, async () => {
+test("daily export limits follow the plan: no plan 3, Take 3, Scene 5, Sequence 10, Feature 25, Studio 60 (failed ones don't count)", { skip }, async () => {
+  const limits: Record<string, number> = {};
+  for (const plan of [null, "take", "scene", "sequence", "feature", "studio"]) {
+    const uid = await newUser(plan ? 0 : 5);
+    if (plan) await grant(uid, plan, `pay_cap_${plan}_${uid}`);
+    limits[plan ?? "none"] = (await wallet(uid)).export_limit;
+  }
+  assert.deepEqual(limits, { none: 3, take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 });
+
   const uid = await newUser(30);
   const failed = await start(uid);
   await finish(failed.job.id, false);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     const r = await start(uid);
     assert.equal(r.ok, true, `export ${i + 1}`);
     await finish(r.job.id, true);
   }
-  assert.deepEqual(await start(uid), { ok: false, code: "daily_export_limit", reason: "five exports a day", limit: 5 });
+  assert.deepEqual(await start(uid), { ok: false, code: "daily_export_limit", reason: "daily export limit reached", limit: 3 });
+  assert.equal((await wallet(uid)).exports_today, 3);
   // Revisions and analyses aren't exports.
   assert.equal((await start(uid, { type: "analysis" })).ok, true);
+  // A Scene subscription at the billing layer lifts the limit to 5 (it wins over older grants).
+  await pool.query("insert into billing.accounts (user_id) values ($1) on conflict do nothing", [uid]);
+  await pool.query(
+    "insert into billing.subscriptions (provider, provider_subscription_id, user_id, plan_id, status, provider_updated_at) values ('mock', $1, $2, 'scene', 'active', now())",
+    [`sub_cap_${uid}`, uid],
+  );
+  assert.equal((await wallet(uid)).export_limit, 5);
+  assert.equal((await start(uid)).ok, true);
+});
+
+test("BYOK: only on Sequence and up with a saved key; 0 credits, no governor, no daily limit", { skip }, async () => {
+  const save = (uid: string) => call("server_claude_byok_save", { p_user_id: uid, p_ciphertext: "v1." + "A".repeat(60), p_hint: "abcd" });
+  const scene = await newUser();
+  await grant(scene, "scene", `pay_b1_${scene}`);
+  assert.equal((await save(scene)).code, "plan_required");
+  assert.equal((await start(scene, { byok: true })).code, "byok_unavailable");
+
+  const uid = await newUser();
+  await grant(uid, "sequence", `pay_b2_${uid}`);
+  assert.equal((await start(uid, { byok: true })).code, "byok_unavailable"); // no key saved yet
+  assert.deepEqual(await save(uid), { ok: true, hint: "abcd" });
+  assert.deepEqual((await wallet(uid)).byok, { allowed: true, saved: true, hint: "abcd" });
+  assert.equal((await call("server_claude_byok_get", { p_user_id: uid })).usable, true);
+
+  // Era's governor is stopped (no ceiling): Era-paid jobs are refused, BYOK jobs still run, for free.
+  await resetSpend(null);
+  assert.equal((await start(uid)).code, "high_demand");
+  const before = await spend();
+  for (let i = 0; i < 12; i++) {
+    const r = await start(uid, { kind: "hybrid", model: OPUS, byok: true });
+    assert.equal(r.ok, true, `byok export ${i + 1}`);
+    assert.deepEqual([r.job.status, r.job.model, r.job.credits_tenths, r.job.byok], ["running", OPUS, 0, true]);
+    await finish(r.job.id, i % 2 === 0, 0.2);
+  }
+  assert.equal(await balance(uid), 700); // nothing charged
+  assert.deepEqual(await spend(), before); // nothing reserved or counted against Era's month or day
+  assert.equal((await wallet(uid)).exports_today, 0);
+  const usage = await pool.query("select count(*)::int n from public.claude_usage u join public.claude_jobs j on j.id = u.job_id where j.user_id = $1 and j.byok", [uid]);
+  assert.equal(usage.rows[0].n, 12); // still recorded
+  // Revisions of a BYOK export are free too, even past the 2 free ones.
+  await resetSpend();
+  const exp = await start(uid, { byok: true });
+  await finish(exp.job.id, true);
+  for (let i = 0; i < 3; i++) {
+    const r = await start(uid, { type: "revision", parent: exp.job.id, byok: true });
+    assert.equal(r.job.credits_tenths, 0);
+    await finish(r.job.id, true);
+  }
+  assert.equal(await balance(uid), 700);
+
+  // Deleting the key, or a plan that no longer includes it, stops BYOK.
+  await call("server_claude_byok_delete", { p_user_id: uid });
+  assert.equal(await call("server_claude_byok_get", { p_user_id: uid }), null);
+  assert.equal((await start(uid, { byok: true })).code, "byok_unavailable");
+  // The key table is not readable by the browser roles.
+  await assert.rejects(pool.query("set role anon; select * from public.claude_byok_keys"), /permission denied/);
+  await pool.query("reset role");
+});
+
+test("studio projects charge the same credits: 1 a video, 1.5 for heavy motion; unlimited accounts aren't charged", { skip }, async () => {
+  const create = (uid: string, ref: string, tenths: number) =>
+    call("server_create_project", {
+      p_user_id: uid, p_ref: ref, p_mode: "edit", p_title: "t", p_prompt: "p", p_look_id: null, p_aspect: "9:16",
+      p_duration: 600, p_brief: null, p_files: [], p_credits: tenths,
+    });
+  const uid = await newUser();
+  await grant(uid, "take", `pay_s_${uid}`);
+  const ref = (n: number) => `ERA-T${uid.slice(0, 6).toUpperCase()}${n}`;
+  const a = await create(uid, ref(1), 15);
+  assert.deepEqual([a.ok, a.charged_tenths, a.balance_tenths], [true, 15, 105]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [105, 105]);
+  const p = await pool.query("select credits, credits_tenths from public.projects where ref = $1", [ref(1)]);
+  assert.deepEqual(p.rows[0], { credits: 0, credits_tenths: 15 });
+  const row = await pool.query("select entry, delta_tenths::int d, project_ref from public.claude_credit_ledger where user_id = $1 and entry = 'project'", [uid]);
+  assert.deepEqual(row.rows, [{ entry: "project", d: -15, project_ref: ref(1) }]);
+  // Not enough credits: refused, nothing created.
+  const poor = await newUser(1);
+  assert.deepEqual(await create(poor, ref(2), 15), { ok: false, error: "insufficient_credits", balance_tenths: 10, required_tenths: 15 });
+  assert.equal((await pool.query("select count(*)::int n from public.projects where ref = $1", [ref(2)])).rows[0].n, 0);
+  // An unlimited (admin) account makes projects without being charged.
+  const admin = await newUser();
+  await pool.query("update public.profiles set unlimited = true where id = $1", [admin]);
+  const free = await create(admin, ref(3), 15);
+  assert.deepEqual([free.ok, free.charged_tenths, free.balance_tenths], [true, 0, null]);
+  // The customer's history lists both kinds of entries.
+  const h = await call("server_claude_history", { p_user_id: uid, p_limit: 10 });
+  assert.deepEqual(h.map((e: { entry: string }) => e.entry), ["project", "grant"]);
 });
 
 test("at 70% of the ceiling: LOW_BALANCE_MODE queues Opus jobs, or runs them on Sonnet when allowed", { skip }, async () => {

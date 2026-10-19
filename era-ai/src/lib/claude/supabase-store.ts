@@ -13,6 +13,7 @@ export function createSupabaseClaudeStore(rpc: Rpc): ClaudeStore {
       const r = await rpc<{ ok: true; job: JobRow; balance_tenths: number; duplicate?: boolean } | Refusal>("server_claude_start_job", {
         p_user_id: a.userId, p_kind: a.kind, p_job_type: a.type, p_parent_job_id: a.parentJobId, p_model: a.model,
         p_est: est, p_allow_downgrade: a.allowDowngrade, p_input: a.input, p_client_request_id: a.clientRequestId ?? null,
+        ...(a.byok ? { p_byok: true } : {}),
       });
       return r.ok ? { ...r, job: num(r.job) } : r;
     },

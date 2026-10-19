@@ -428,8 +428,8 @@ export function EditPlan() {
             <dl className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-3">
               {[
                 ["Mode", "AI Director"],
-                [`This edit · ${Math.round(CLIP)} s`, `${outputCredits("director", CLIP, ["type1", "type2", "type3"])} credits`],
-                ["Same edit, 60 s", `${outputCredits("director", 60, ["type1", "type2", "type3"])} credits`],
+                [`This edit · ${Math.round(CLIP)} s`, `${outputCredits("director", ["type1", "type2", "type3"])} credits`],
+                ["Same edit, 60 s", `${outputCredits("director", ["type1", "type2", "type3"])} credits`],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
                   <dt className="t-label text-white/55">{k}</dt>

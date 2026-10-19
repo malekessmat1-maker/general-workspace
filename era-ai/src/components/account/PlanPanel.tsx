@@ -8,10 +8,11 @@ import { PlanButton } from "@/components/pricing/PlanButton";
 import { Button } from "@/components/ui/Button";
 import { formatUsd, videosPerPack } from "@/content/pricing";
 import { cn } from "@/lib/cn";
+import type { OwnKeyState } from "./OwnKeyPanel";
 
 export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; credits: number | null; ready: boolean };
 /** The customer's VIVI credits (the Claude wallet), already formatted; null when they can't be read. */
-export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number };
+export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number; ownKey: OwnKeyState };
 type Balance = { remaining: number; reserved: number; available: number; shortfall: number };
 export type PanelSummary = {
   generation: Balance;
@@ -148,7 +149,7 @@ export function PlanPanel({
         <Stat
           label="Exports today"
           value={wallet ? `${wallet.exportsToday} of ${wallet.exportLimit}` : "—"}
-          sub="A daily safety limit; it resets at midnight UTC"
+          sub="Your plan’s daily limit; it resets at midnight UTC. Jobs on your own key don’t count."
         />
         {g.shortfall ? (
           <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub="Our team will contact you" tone="danger" />

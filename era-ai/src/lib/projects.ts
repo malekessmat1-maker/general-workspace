@@ -1,11 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { after } from "next/server";
 import { z } from "zod";
-import { maybeAutoRefill } from "@/lib/auto-refill";
 import { looks, resolveLookId } from "@/content/looks";
 import { briefForSubmit, briefSchema } from "@/lib/brief";
-import { OUTPUT_IDS, durationsFor, getOutput, outputCredits, type Output } from "@/lib/credits";
+import { formatCredits } from "@/lib/claude/credits";
+import { OUTPUT_IDS, durationsFor, getOutput, outputCreditsTenths, type Output } from "@/lib/credits";
 import { defaultRetention, retentionSchema, retentionSummary } from "@/lib/retention";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
@@ -48,10 +47,12 @@ const estimateSeconds = (bytes: number) => Math.max(5, Math.round((bytes * 8) / 
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 
 type Result = { ok: true; ref: string; credits: number; balance: number | null } | { ok: false; status: number; error: string; code?: string; balance?: number | null; required?: number };
+/** Credits in Result are whole or tenths (1, 1.5), from the same balance as VIVI jobs. */
 
 /**
- * Creates a project for a user. Credits are priced here on the server and
- * deducted atomically in the database; callers can't set the price.
+ * Creates a project for a user. Credits are priced here on the server (1 a video, 1.5 for hybrid,
+ * full motion and motion graphics) and taken from the Claude wallet atomically in the database;
+ * callers can't set the price.
  * Shared by the website (/api/projects) and the MCP server (/api/mcp).
  */
 export async function createProject(user: { id: string; email?: string | null }, data: ProjectInput): Promise<Result> {
@@ -76,7 +77,7 @@ export async function createProject(user: { id: string; email?: string | null },
     if (!allowed.includes(requested)) return { ok: false, status: 400, error: `Choose a supported length: ${allowed.join(", ")} seconds.` };
     duration = requested;
   }
-  const credits = outputCredits(output, duration, data.brief?.motion.types ?? "type1");
+  const tenths = outputCreditsTenths(output, data.brief?.motion.types ?? "type1");
   // The retention plan travels with the brief (stored as JSON), so the editors see it next to the style choices.
   const retention = output === "retention" ? (data.retention ?? defaultRetention) : null;
   const brief = data.brief ? briefForSubmit(data.brief) : null;
@@ -84,7 +85,7 @@ export async function createProject(user: { id: string; email?: string | null },
 
   const ref = projectRef();
   const title = `${getOutput(output).prefix} · ${data.title || data.prompt.replace(/\s+/g, " ").slice(0, 70)}`.slice(0, 140);
-  let result: { ok: boolean; error?: string; balance?: number | null; required?: number };
+  let result: { ok: boolean; error?: string; balance_tenths?: number | null; required_tenths?: number; charged_tenths?: number };
   try {
     result = await serverRpc("server_create_project", {
       p_user_id: user.id,
@@ -97,16 +98,17 @@ export async function createProject(user: { id: string; email?: string | null },
       p_duration: Math.max(1, duration),
       p_brief: storedBrief,
       p_files: data.files,
-      p_credits: credits,
+      p_credits: tenths,
     });
   } catch (err) {
     console.error("[projects] create failed:", (err as Error).message);
     return { ok: false, status: 500, error: "We couldn't save your project. Please try again." };
   }
   if (!result.ok) {
-    return { ok: false, status: 402, error: `This project needs ${result.required} credits and you have ${result.balance}.`, code: "insufficient_credits", balance: result.balance, required: result.required };
+    const need = result.required_tenths ?? tenths;
+    const have = result.balance_tenths ?? 0;
+    return { ok: false, status: 402, error: `This project needs ${formatCredits(need)} credits and you have ${formatCredits(have)}.`, code: "insufficient_credits", balance: have / 10, required: need / 10 };
   }
-  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}${retention ? `\n\n${retentionSummary(retention)}` : ""}\n\n${credits} credits`, ref);
-  after(() => maybeAutoRefill(user.id).then(() => undefined));
-  return { ok: true, ref, credits, balance: result.balance ?? null };
+  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}${retention ? `\n\n${retentionSummary(retention)}` : ""}\n\n${formatCredits(result.charged_tenths ?? tenths)} credits`, ref);
+  return { ok: true, ref, credits: (result.charged_tenths ?? tenths) / 10, balance: result.balance_tenths == null ? null : result.balance_tenths / 10 };
 }

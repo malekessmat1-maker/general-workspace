@@ -95,7 +95,7 @@ The cron at `/api/cron/sweep` does two billing jobs: it retries stored payment e
 | Partial refunds | Account frozen, and a person decides what to revoke. | A rule (e.g. proportional)? |
 | Refund window for plans | Not published. The refunds page says plan terms will appear when plans are on sale. | Write the plan refund terms. |
 | Refunded upgrade | The period keeps its raised level (no re-mint). Incident raised. | Restore the level? |
-| Daily export limit | 5 exports per customer per UTC day, on every plan. | Keep, or raise for bigger plans? |
+| Daily export limit | Take 3, Scene 5, Sequence 10, Feature 25, Studio 60 exports per UTC day (3 with no plan). BYOK exports don't count. | Decided 2026-10-19. |
 | Studio credits (old packs and sign-up bonus) | Still used by the manual production queue. Packs are no longer sold, so customers can't top them up. | How should plans relate to manual work? |
 | API access | A one-time $49 unlock. Past Sequence/Feature/Studio pack buyers keep it. | Include it in any plan? |
 | Shortfall recovery | Resolved by an operator. The customer's card is never charged automatically. | Invoice, write off or deduct? |

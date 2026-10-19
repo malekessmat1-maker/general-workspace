@@ -8,10 +8,11 @@ import { buildRequest, responseText, type JobInput } from "./prompt.ts";
  * Runs Claude jobs under the spend governor:
  *
  *   route the model → count the input tokens → worst-case cost per model it may run on →
- *   admit (database: ceiling, low-balance mode, daily cap, 5 exports a day, credits — one lock) →
+ *   admit (database: ceiling, low-balance mode, daily cap, the plan's exports a day, credits — one lock) →
  *   call Claude → record the real cost and usage, refund credits if it failed
  *
- * Nothing is sent unless the database admitted the job and reserved its worst-case cost first.
+ * Nothing is sent on Era's key unless the database admitted the job and reserved its worst-case cost first.
+ * A customer with their own key (BYOK, Sequence and up) runs on it instead: 0 credits, outside the governor.
  */
 
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
@@ -36,13 +37,15 @@ export type JobRow = {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  byok?: boolean;
 };
 
 export type Refusal =
   | { ok: false; code: "high_demand"; reason: string }
   | { ok: false; code: "insufficient_credits"; reason: string; needed_tenths: number; balance_tenths: number }
   | { ok: false; code: "daily_export_limit"; reason: string; limit: number }
-  | { ok: false; code: "invalid_parent"; reason: string };
+  | { ok: false; code: "invalid_parent"; reason: string }
+  | { ok: false; code: "byok_unavailable"; reason: string };
 
 export type StartArgs = {
   userId: string;
@@ -54,6 +57,8 @@ export type StartArgs = {
   allowDowngrade: boolean;
   input: JobInput;
   clientRequestId?: string | null;
+  /** Runs on the customer's own key: 0 credits, no governor. */
+  byok?: boolean;
 };
 export type FinishArgs = {
   jobId: string;
@@ -100,10 +105,13 @@ export function roughTokens(input: JobInput): number {
   return Math.ceil(chars / 2) + (input.frames?.length ?? 0) * 1_600;
 }
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient }) {
-  const { store, client } = deps;
+/** The customer's own Claude client, null when they have none, or a refusal when a saved key can't be used. */
+export type ByokLookup = (userId: string) => Promise<ClaudeClient | null | { refuse: string }>;
 
-  async function inputTokens(model: ClaudeModel, input: JobInput): Promise<number> {
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup }) {
+  const { store } = deps;
+
+  async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
     try {
       return await client.countTokens(buildRequest(model, input));
     } catch {
@@ -111,7 +119,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
   }
 
-  async function execute(job: JobRow): Promise<JobRow> {
+  async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
     const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
     let message;
@@ -119,6 +127,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       message = await client.send(buildRequest(job.model, job.input));
     } catch (err) {
       const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
+      if (job.byok && err instanceof ClaudeCallError && (err.status === 401 || err.status === 403)) {
+        return fail("Your Anthropic API key was rejected. Check it in Settings.", NO_USAGE, 0, false);
+      }
       // A call that may have been processed is booked at its worst case, so the ceiling stays safe.
       return fail(err instanceof ClaudeCallError ? err.message : "Unexpected error calling Claude.", NO_USAGE, billed === "none" ? 0 : Number(job.est_cost_usd), billed !== "none");
     }
@@ -138,6 +149,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
   return {
     async submit(req: SubmitRequest): Promise<SubmitResult> {
+      const own = deps.byok ? await deps.byok(req.userId) : null;
+      if (own && "refuse" in own) return { ok: false, code: "byok_unavailable", reason: own.refuse };
+      const client = own ?? deps.client;
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
@@ -156,16 +170,16 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const model = routeModel(kind, req.type);
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
       const est: Partial<Record<ClaudeModel, number>> = {};
-      for (const m of candidates) est[m] = worstCaseCost(m, await inputTokens(m, input), maxTokensFor(m, req.type));
+      for (const m of candidates) est[m] = worstCaseCost(m, await inputTokens(client, m, input), maxTokensFor(m, req.type));
 
       const started = await store.startJob({
         userId: req.userId, kind, type: req.type, parentJobId: req.type === "revision" ? req.parentJobId ?? null : null,
-        model, est, allowDowngrade: Boolean(req.allowDowngrade), input, clientRequestId: req.clientRequestId ?? null,
+        model, est, allowDowngrade: Boolean(req.allowDowngrade), input, clientRequestId: req.clientRequestId ?? null, byok: Boolean(own),
       });
       if (!started.ok) return started;
       if (started.duplicate) return { ok: true, job: started.job, duplicate: true };
       if (started.job.status !== "running") return { ok: true, job: started.job };
-      return { ok: true, job: await execute(started.job) };
+      return { ok: true, job: await execute(started.job, client) };
     },
 
     /** Starts queued jobs once the month is out of low-balance mode (oldest first). */

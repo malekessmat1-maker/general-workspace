@@ -5,8 +5,7 @@ import { type MotionElementId, type MotionTypeId, motionTypes } from "@/content/
 import { palettes } from "@/content/palettes";
 import { looks, resolveLookId } from "@/content/looks";
 import { motionStyleIds } from "@/content/motionLibrary";
-import { creditRates } from "@/content/pricing";
-import { motionRate } from "@/lib/credits";
+import { isHeavyMotion } from "@/lib/credits";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
   list.map((x) => x.id) as [T["id"], ...T["id"][]];
@@ -111,9 +110,9 @@ export function motionIssue(brief: Pick<Brief, "motion">): string | null {
   return empty ? `Pick at least one ${empty.type.code} — ${empty.type.name} element, or switch that type off.` : null;
 }
 
-/** Estimated credits per finished minute (captions + the most intensive selected type). */
-export function creditsPerMinute(brief: Pick<Brief, "motion">): number {
-  return creditRates.captions + motionRate(brief.motion.types);
+/** Credits for one video in this style: 1, or 1.5 with hybrid or full motion. */
+export function videoCredits(brief: Pick<Brief, "motion">): number {
+  return isHeavyMotion(brief.motion.types) ? 1.5 : 1;
 }
 
 /** A plain-text summary of the brief for editors and the review screen. */

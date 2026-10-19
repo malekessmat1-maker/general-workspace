@@ -4,8 +4,7 @@ import { Composer } from "@/components/create/Composer";
 import { LookPill } from "@/components/looks/LookPill";
 import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
-import { OUTPUT_IDS, GENERATE_CREDITS_PER_SECOND, MODEL_NAME, type Output } from "@/lib/credits";
-import { creditRates } from "@/content/pricing";
+import { OUTPUT_IDS, MODEL_NAME, type Output } from "@/lib/credits";
 import { claudeHealth } from "@/lib/claude/server";
 
 export const metadata: Metadata = {
@@ -36,8 +35,8 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
 
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
-        <Note title="Motion graphics & single graphics" body={`${GENERATE_CREDITS_PER_SECOND} credits per second of finished video — a 15-second clip is ${15 * GENERATE_CREDITS_PER_SECOND} credits.`} />
-        <Note title="Editing your footage" body={`Priced by footage length: ${creditRates.captions} credits a minute to cut and caption. AI Director adds your motion type from the style test; retention editing adds ${creditRates.retention} a minute.`} />
+        <Note title="One price per video" body="1 credit a video, whatever its length: captions, pop-ups, retention edits, single graphics and straight cuts." />
+        <Note title="Hybrid & full motion" body="1.5 credits a video, as do motion graphics made from a prompt. The first 2 changes to each video are free, then 0.3 a change." />
         <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 

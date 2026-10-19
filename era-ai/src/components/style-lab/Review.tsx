@@ -7,7 +7,7 @@ import { captionAnimations, captionPositions, captionSizes, captionStyles, forma
 import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
 import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
-import { type Brief, creditsPerMinute, motionSelection } from "@/lib/brief";
+import { type Brief, motionSelection, videoCredits } from "@/lib/brief";
 import { saveBrief } from "@/hooks/useStoredBrief";
 
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
@@ -16,7 +16,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
   const notesId = useId();
   const [saved, setSaved] = useState(false);
   const motionGroups = motionSelection(brief);
-  const perMinute = creditsPerMinute(brief);
+  const perVideo = videoCredits(brief);
   const motionStyle = getMotionStyle(brief.motion.styleId);
 
   // Reaching the review saves the brief so the uploader can attach it.
@@ -115,9 +115,9 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
           Credit estimate
         </h3>
         <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em]">
-          ≈ {perMinute} credits <span className="text-lg font-medium text-muted">per finished minute</span>
+          {perVideo} {perVideo === 1 ? "credit" : "credits"} <span className="text-lg font-medium text-muted">per video</span>
         </p>
-        <p className="mt-4 text-xs text-muted">Estimates only. Final credit use depends on footage length and the elements used.</p>
+        <p className="mt-4 text-xs text-muted">Any length. Hybrid and full motion cost 1.5; everything else 1. The first 2 changes to a video are free, then 0.3 each.</p>
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

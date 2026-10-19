@@ -35,10 +35,10 @@ export async function GET(req: Request) {
   const mode = url.searchParams.get("mode");
   const requested = url.searchParams.get("output");
   const output: Output = (OUTPUT_IDS as readonly string[]).includes(requested ?? "") ? (requested as Output) : mode === "generate" ? "motion" : "director";
-  const seconds = Number(url.searchParams.get("seconds") ?? 0);
+  const seconds = Number(url.searchParams.get("seconds") ?? 1); // accepted for older clients; length no longer changes the price
   // ?type=type1,type2 — any combination of motion types (or one, as before).
   const types = (url.searchParams.get("type") ?? "type1").split(",").filter((t): t is MotionTypeId => t === "type1" || t === "type2" || t === "type3");
   if (!Number.isFinite(seconds) || seconds <= 0) return jsonError(400, "seconds required");
-  const credits = outputCredits(output, seconds, types.length ? types : "type1");
+  const credits = outputCredits(output, types.length ? types : "type1");
   return NextResponse.json({ credits });
 }

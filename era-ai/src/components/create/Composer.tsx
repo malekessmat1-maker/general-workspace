@@ -246,8 +246,8 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const ready_ = files.filter((f) => f.status === "done");
   const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
   const estimate = useMemo(
-    () => (mode === "generate" ? outputCredits(output, duration) : footageSeconds > 0 ? outputCredits(output, footageSeconds, brief?.motion.types ?? "type1") : null),
-    [mode, output, duration, footageSeconds, brief],
+    () => (mode === "generate" ? outputCredits(output) : footageSeconds > 0 ? outputCredits(output, brief?.motion.types ?? "type1") : null),
+    [mode, output, footageSeconds, brief],
   );
 
   const missing =

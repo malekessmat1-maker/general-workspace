@@ -21,6 +21,7 @@ export function publicJob(job: JobRow) {
     model: job.model,
     credits: formatCredits(job.credits_tenths),
     refunded: job.refunded,
+    ownKey: Boolean(job.byok),
     queued: job.status === "queued" ? "Era is busy right now. This job is in the queue and will start automatically." : null,
     plan,
     text: plan === null ? job.output : null,
@@ -43,5 +44,7 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
       return { status: 429, message: `You've reached today's limit of ${r.limit} exports. It resets at midnight UTC.` };
     case "invalid_parent":
       return { status: 409, message: `Can't revise: ${r.reason}.` };
+    case "byok_unavailable":
+      return { status: 409, message: `Your own API key can't be used: ${r.reason}.` };
   }
 }

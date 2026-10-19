@@ -1,10 +1,11 @@
 import "server-only";
-import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { currentUser, serverRpc, supabaseServer } from "@/lib/supabase/server";
 
 export type Account = {
   id: string;
   email: string;
   name: string | null;
+  /** Credits (one balance for VIVI jobs and studio projects), e.g. 12.5. */
   balance: number;
   unlimited: boolean;
   priority: boolean;
@@ -13,20 +14,29 @@ export type Account = {
 };
 
 /** The signed-in visitor's profile and live credit balance, or null. */
+async function walletBalance(userId: string): Promise<number> {
+  try {
+    const w = await serverRpc<{ balance_tenths: number }>("server_claude_wallet", { p_user_id: userId });
+    return Number(w.balance_tenths ?? 0) / 10;
+  } catch {
+    return 0;
+  }
+}
+
 export async function getAccount(): Promise<Account | null> {
   const user = await currentUser();
   if (!user) return null;
   const supabase = await supabaseServer();
-  const [{ data: profile }, { data: balance }] = await Promise.all([
+  const [{ data: profile }, balance] = await Promise.all([
     supabase.from("profiles").select("email, full_name, unlimited, priority, is_admin, created_at").eq("id", user.id).single(),
-    supabase.rpc("credit_balance"),
+    walletBalance(user.id),
   ]);
   if (!profile) return null;
   return {
     id: user.id,
     email: profile.email,
     name: profile.full_name,
-    balance: Number(balance ?? 0),
+    balance,
     unlimited: profile.unlimited,
     priority: profile.priority,
     isAdmin: profile.is_admin,

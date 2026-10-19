@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Infinity as InfinityIcon, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
+import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
@@ -13,7 +14,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { findProduct, formatUsd, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
-import { formatCredits } from "@/lib/claude/credits";
+import { CLAUDE_PLANS, formatCredits } from "@/lib/claude/credits";
 import { claudeRpc } from "@/lib/claude/server";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
@@ -22,19 +23,26 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
-const reasonLabel: Record<string, string> = {
-  signup_bonus: "Free plan credits",
-  purchase: "Credit purchase",
-  project: "Project",
-  refund: "Refund",
-  adjustment: "Adjustment",
+const entryLabel: Record<string, string> = {
+  grant: "Plan credits",
+  charge: "VIVI job",
+  project: "Studio project",
+  refund: "Refund (job failed)",
+  adjust: "Adjustment",
+  expire: "Unused plan credits expired",
+  revoke: "Payment refunded",
 };
+const planNames: Record<string, string> = Object.fromEntries(CLAUDE_PLANS.map((p) => [p.id, p.name]));
+type HistoryRow = { id: number; entry: string; delta_tenths: number; plan: string | null; project_ref: string | null; created_at: string };
 
 /** The customer's VIVI credits; null (shown as "can't be read") rather than a made-up 0. */
 async function readWallet(userId: string): Promise<PanelWallet | null> {
   try {
-    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; exports_today: number; export_limit: number }>("server_claude_wallet", { p_user_id: userId });
-    return { balance: formatCredits(w.balance_tenths), plan: formatCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit };
+    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; exports_today: number; export_limit: number; byok?: PanelWallet["ownKey"] }>("server_claude_wallet", { p_user_id: userId });
+    return {
+      balance: formatCredits(w.balance_tenths), plan: formatCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit,
+      ownKey: w.byok ?? { allowed: false, saved: false, hint: null },
+    };
   } catch {
     return null;
   }
@@ -54,13 +62,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
   const supabase = await supabaseServer();
-  const [ledger, orders, keys, usage] = await Promise.all([
-    tab === "billing"
-      ? supabase.from("credit_ledger").select("id, delta, reason, ref, note, created_at").eq("user_id", account.id).order("created_at", { ascending: false }).limit(50)
-      : null,
+  const [history, orders, keys] = await Promise.all([
+    tab === "billing" ? claudeRpc<HistoryRow[]>("server_claude_history", { p_user_id: account.id, p_limit: 50 }).catch(() => [] as HistoryRow[]) : ([] as HistoryRow[]),
     tab === "billing" ? supabase.from("orders").select("session_id, product_id, amount_total, currency, created_at").eq("user_id", account.id).order("created_at", { ascending: false }) : null,
     tab === "api" ? supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false }) : null,
-    tab === "billing" ? supabase.from("projects").select("credits, created_at").eq("user_id", account.id) : null,
   ]);
 
   const entitled = tab === "api" ? await apiEntitled(account.id) : false;
@@ -68,8 +73,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const ready = tab === "billing" ? await billingReady() : false;
   const summary = ready ? await getBillingSummary(account.id) : null;
   const wallet = tab === "billing" ? await readWallet(account.id) : null;
-  const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
-  const projectCount = usage?.data?.length ?? 0;
 
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
@@ -115,22 +118,20 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 />
               </Panel>
 
-              <Panel title="Studio credits" lead="Credits from earlier packs and your sign-up bonus, used for projects our team produces. Packs are no longer sold.">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Stat label="Credit balance" value={account.unlimited ? <InfinityIcon className="size-9" aria-label="Unlimited" /> : account.balance.toLocaleString("en-US")} />
-                  <Stat label="Credits used" value={spent.toLocaleString("en-US")} />
-                  <Stat label="Projects" value={projectCount} />
-                </div>
-                <div className="frame mt-6 flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+              <Panel title="Your own API key" lead="Sequence and above: run jobs on your own Anthropic key for no credits.">
+                <OwnKeyPanel state={wallet?.ownKey ?? null} />
+              </Panel>
+
+              <Panel title="Priority">
+                <div className="frame flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="t-label text-muted">Plan</p>
-                    <p className="mt-2 font-display text-xl font-semibold tracking-tight">
-                      {account.unlimited ? "Admin — unlimited, lifetime" : account.priority ? "Pay as you go + Priority" : "Pay as you go"}
+                    <p className="mt-1 font-display text-xl font-semibold tracking-tight">
+                      {account.unlimited ? "Admin — unlimited, lifetime" : account.priority ? "Priority is active" : "Standard queue"}
                     </p>
                     {!account.unlimited && (
                       <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                         <Zap className="size-3.5 text-accent-ink" fill="currentColor" aria-hidden />
-                        {account.priority ? "Priority is active: your jobs connect to our servers first." : `Add Priority for ${formatUsd(priority.priceCents)}, once — about half the wait on every job.`}
+                        {account.priority ? "Your jobs connect to our servers first." : `Add Priority for ${formatUsd(priority.priceCents)}, once — about half the wait on every job.`}
                       </p>
                     )}
                   </div>
@@ -141,13 +142,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               <Panel title="Credit history">
                 <Table
                   head={["Date", "Activity", "Reference", "Credits"]}
-                  rows={(ledger?.data ?? []).map((l) => [
-                    formatDate(l.created_at as string),
-                    (l.note as string) && l.reason !== "signup_bonus" ? `${reasonLabel[l.reason as string]} · ${l.note}` : reasonLabel[l.reason as string],
-                    <span key="r" className="font-mono text-xs">{l.reason === "project" ? l.ref : l.reason === "purchase" ? "Payment" : "—"}</span>,
-                    <span key="d" className={cn("font-mono", (l.delta as number) > 0 ? "text-success" : "")}>
-                      {(l.delta as number) > 0 ? "+" : ""}
-                      {l.delta as number}
+                  rows={history.map((l) => [
+                    formatDate(l.created_at),
+                    entryLabel[l.entry] ?? l.entry,
+                    <span key="r" className="font-mono text-xs">{l.project_ref ?? (l.plan ? planNames[l.plan] ?? l.plan : "—")}</span>,
+                    <span key="d" className={cn("font-mono", l.delta_tenths > 0 ? "text-success" : "")}>
+                      {l.delta_tenths > 0 ? "+" : ""}
+                      {formatCredits(l.delta_tenths)}
                     </span>,
                   ])}
                   empty="No activity yet."
@@ -210,15 +211,6 @@ function Panel({ title, lead, children }: { title: string; lead?: string; childr
       {lead && <p className="mt-2 max-w-xl text-ink-2">{lead}</p>}
       <div className="mt-6">{children}</div>
     </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="frame p-5">
-      <p className="t-label text-muted">{label}</p>
-      <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em]">{value}</p>
-    </div>
   );
 }
 

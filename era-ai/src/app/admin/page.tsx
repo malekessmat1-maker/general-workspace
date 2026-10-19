@@ -12,12 +12,13 @@ import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { billingPlans, billingReady } from "@/lib/billing/server";
 import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { projectCostLabel } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 type Row = {
   ref: string; mode: string; title: string; prompt: string; look_id: string | null; aspect: string; duration_seconds: number;
-  credits: number; priority: boolean; status: string; delivery_url: string | null; created_at: string;
+  credits: number; credits_tenths: number | null; priority: boolean; status: string; delivery_url: string | null; created_at: string;
   files: { key: string; name: string; size: number }[]; brief: unknown; profiles: { email: string } | null;
 };
 
@@ -28,7 +29,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const supabase = await supabaseServer();
   let query = supabase
     .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, priority, status, delivery_url, created_at, files, brief, profiles(email)")
+    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, priority, status, delivery_url, created_at, files, brief, profiles(email)")
     .is("deleted_at", null)
     .order("priority", { ascending: false })
     .order("created_at", { ascending: true })
@@ -84,7 +85,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <h2 className="mt-1.5 text-lg font-medium">{p.title}</h2>
               <p className="mt-2 whitespace-pre-wrap text-sm text-ink-2">{p.prompt}</p>
               <p className="mt-2 text-sm text-muted">
-                {p.mode === "generate" ? "Generate" : "Edit"} · {getLook(p.look_id)?.name ?? "Custom"} · {p.aspect} · {formatDuration(p.duration_seconds)} · {p.credits} cr
+                {p.mode === "generate" ? "Generate" : "Edit"} · {getLook(p.look_id)?.name ?? "Custom"} · {p.aspect} · {formatDuration(p.duration_seconds)} · {projectCostLabel(p)}
               </p>
               {p.files?.length > 0 && (
                 <ul className="mt-3 space-y-1 text-sm">

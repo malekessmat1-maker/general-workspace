@@ -43,7 +43,15 @@ Stored in tenths, so 0.3 and 1.5 are exact.
 - Each payment grants once, by its payment reference (`server_claude_grant_plan`, kind `initial`, `renewal` or `upgrade`). A paid plan event from the billing layer grants automatically (reference `<provider>:<payment id>`); until a provider is connected, record a payment from /admin/claude → Grant plan credits.
 - No rollover: the wallet tracks its plan credits (`plan_tenths`). Jobs spend those first. At a renewal they expire (an `expire` ledger row) before the new month is added. Operator adjustments never expire. An upgrade adds the difference between the two plans.
 - A refund or chargeback revokes what that payment granted (`server_claude_revoke_payment`), as far as the balance allows.
-- A customer can make **5 exports per UTC day**. Failed or cancelled ones don't count.
+- Exports per UTC day, by plan: **Take 3, Scene 5, Sequence 10, Feature 25, Studio 60**; 3 for an account with credits but no plan. Failed or cancelled ones don't count. The plan is the live billing subscription, else the plan of a Claude plan grant in the last 35 days (`claude.current_plan`).
+- **Studio projects** (/create, the REST API's projects, MCP, made by our team) take credits from the same balance at the same prices: 1 a video, 1.5 for hybrid, full motion and motion graphics from a prompt, whatever the length (`server_create_project`, ledger entry `project`). Unlimited (admin) accounts aren't charged. The old per-minute studio credits are retired. Every remaining old balance was a free sign-up bonus, so none was converted (owner decision: convert by money paid).
+
+## Bring your own key (Sequence and up)
+
+- In Settings → Usage & billing, a customer pastes an Anthropic API key. Era checks it with a free token count, then encrypts it (AES-256-GCM, bound to the user id) with `BYOK_ENCRYPTION_KEY` before storing it in `claude_byok_keys`. Only the ciphertext and the last four characters are stored; the key is never shown again.
+- A job for a customer with a usable key runs on that key, straight to api.anthropic.com (not `ANTHROPIC_BASE_URL`). It costs **0 credits** (revisions and analyses too). It is **outside the spend governor** (no ceiling, low-balance mode, daily cap or reservation) and outside the daily export limit. It is still recorded in `claude_jobs` / `claude_usage` with `byok = true`. /admin/claude leaves it out of Era's totals.
+- If the plan drops below Sequence, the saved key is kept but not used: jobs go back to credits. A saved key that can't be decrypted is refused, so the customer is never silently charged credits instead.
+- `BYOK_ENCRYPTION_KEY`: 32 random bytes, base64 (`openssl rand -base64 32`). Set it in Vercel as Sensitive. Without it, saving a key is off. Rotating it makes saved keys unreadable, so customers must save them again.
 
 ## Spend governor
 

@@ -7,7 +7,12 @@ import { OPUS, type ClaudeModel, type JobType } from "./models.ts";
  */
 export const CREDIT_TENTHS = { export: 10, opusExport: 15, revision: 3, analysis: 5 } as const;
 export const FREE_REVISIONS_PER_EXPORT = 2;
-export const DAILY_EXPORT_LIMIT = 5;
+/** Exports a customer can start per UTC day, by plan (mirrors claude.export_limit). BYOK exports don't count. */
+export const DAILY_EXPORT_LIMITS: Readonly<Record<PlanId, number>> = { take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 };
+/** For an account with credits but no plan (added by hand). */
+export const NO_PLAN_EXPORT_LIMIT = 3;
+/** Plans that may run jobs on the customer's own Anthropic key. */
+export const BYOK_PLANS: readonly PlanId[] = ["sequence", "feature", "studio"];
 
 export function creditsFor(type: JobType, model: ClaudeModel, revisionsSoFar = 0): number {
   if (type === "revision") return revisionsSoFar < FREE_REVISIONS_PER_EXPORT ? 0 : CREDIT_TENTHS.revision;
@@ -20,7 +25,7 @@ export function formatCredits(tenths: number): string {
   return String(Math.round(tenths) / 10);
 }
 
-export type ClaudePlan = { id: PlanId; name: string; priceUsd: number; billing: "monthly"; creditsTenths: number };
+export type ClaudePlan = { id: PlanId; name: string; priceUsd: number; billing: "monthly"; creditsTenths: number; exportsPerDay: number; byok: boolean };
 
 /** No free tier: credits come only from the five monthly plans (or an operator adjustment). Mirrors claude.plan_tenths. */
 export const CLAUDE_PLANS: readonly ClaudePlan[] = plans.map((p) => ({
@@ -29,4 +34,6 @@ export const CLAUDE_PLANS: readonly ClaudePlan[] = plans.map((p) => ({
   priceUsd: (p.priceCents ?? 0) / 100,
   billing: "monthly",
   creditsTenths: (p.credits ?? 0) * 10,
+  exportsPerDay: DAILY_EXPORT_LIMITS[p.id],
+  byok: BYOK_PLANS.includes(p.id),
 }));

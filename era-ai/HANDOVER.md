@@ -248,7 +248,9 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   - revision 0.3 after 2 free per export
   - reference-video analysis 0.5
 - Plans (monthly, 2026-10-19): Take $20 → 12 credits, Scene $40 → 26, Sequence $100 → 70, Feature $300 → 220, Studio $800 → 600. Credits are the only cap; unused plan credits expire at renewal; upgrades add the difference. No free tier.
-- Limits: 5 exports per customer per day. Jobs are refused when credits are short.
+- Limits: exports per day by plan (Take 3, Scene 5, Sequence 10, Feature 25, Studio 60). Jobs are refused when credits are short.
+- BYOK (Sequence and up): own Anthropic key, encrypted with `BYOK_ENCRYPTION_KEY`; those jobs cost 0 credits and skip the governor.
+- The studio (/create, manual queue) uses the same credits: 1 a video, 1.5 for hybrid/full motion/motion graphics.
 - Spend governor:
   - every call reserves its worst-case cost first
   - ≥100% of `SPEND_CEILING_USD` (set in /admin/claude) → "high demand"

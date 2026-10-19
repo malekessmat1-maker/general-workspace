@@ -1,53 +1,24 @@
-import { creditRates } from "@/content/pricing";
-import type { MotionTypeId } from "@/content/motion";
+import type { MotionTypeId } from "../content/motion.ts";
+import { CREDIT_TENTHS } from "./claude/credits.ts";
 
-/** CLIENT-APPROVAL: credits per second for videos generated from a prompt alone. */
-export const GENERATE_CREDITS_PER_SECOND = 3;
+/**
+ * Studio projects (/create, the API and MCP, made by our team) cost the same credits as VIVI jobs,
+ * from the same balance: 1 credit a video, 1.5 for hybrid, full motion and motion graphics from a
+ * prompt. Length doesn't change the price. (The old per-minute studio credits are retired.)
+ */
 export const GENERATE_DURATIONS = [15, 30, 45, 60, 90] as const;
-export const MIN_PROJECT_CREDITS = 10;
 
 /** One motion type or any combination of them (the style test allows all three). */
 export type MotionTypes = MotionTypeId | readonly MotionTypeId[];
 
-/**
- * Motion credits per minute for a selection: the most intensive selected type. Combining types
- * doesn't stack charges — Hybrid already mixes pop-ups and full motion.
- * CLIENT-APPROVAL: confirm this rule for combined selections.
- */
-export function motionRate(types: MotionTypes): number {
-  const list = typeof types === "string" ? [types] : types.length ? types : (["type1"] as const);
-  return Math.max(...list.map((t) => creditRates[t]));
+/** Hybrid (type3) or full motion (type2) anywhere in the selection makes it a 1.5-credit video. */
+export function isHeavyMotion(types: MotionTypes): boolean {
+  const list: readonly MotionTypeId[] = typeof types === "string" ? [types] : types;
+  return list.includes("type2") || list.includes("type3");
 }
 
-/** Credits for editing uploaded footage: captions + chosen motion type(s), per started minute of footage. */
-export function editCredits(totalSeconds: number, motionTypes: MotionTypes = "type1"): number {
-  const perMinute = creditRates.captions + motionRate(motionTypes);
-  return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * perMinute));
-}
-
-/** Credits for generating a new video from a prompt. */
-export function generateCredits(seconds: number): number {
-  return Math.max(MIN_PROJECT_CREDITS, Math.ceil(seconds * GENERATE_CREDITS_PER_SECOND));
-}
-
-/** No free tier: new accounts start with 0 credits (private.settings.free_signup_credits = 0). */
+/** No free tier: new accounts start with 0 credits. */
 export const FREE_SIGNUP_CREDITS = 0;
-
-/**
- * CLIENT-APPROVAL: credits for one further edit of a finished generated video
- * (a new version). Set to the existing project minimum until you choose a price.
- */
-export const REVISION_CREDITS = MIN_PROJECT_CREDITS;
-
-/** Credits for retention editing: captions + the retention rate, per started minute of footage. */
-export function retentionCredits(totalSeconds: number): number {
-  return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * (creditRates.captions + creditRates.retention)));
-}
-
-/** Credits for a straight edit: cut, captions and colour, no motion graphics. */
-export function cutCredits(totalSeconds: number): number {
-  return Math.max(MIN_PROJECT_CREDITS, Math.ceil((totalSeconds / 60) * creditRates.captions));
-}
 
 /** Lengths offered for a single animated graphic (lower third, stat card, end card…). */
 export const GRAPHIC_DURATIONS = [5, 10, 15] as const;
@@ -76,10 +47,18 @@ export const getOutput = (id: Output) => outputs.find((o) => o.id === id)!;
 /** Lengths the user can pick for a generated output. */
 export const durationsFor = (output: Output): readonly number[] => (output === "graphic" ? GRAPHIC_DURATIONS : GENERATE_DURATIONS);
 
-/** One price for every output: the composer, the API preview and the server all use it. */
-export function outputCredits(output: Output, seconds: number, motionTypes: MotionTypes = "type1"): number {
-  if (output === "director") return editCredits(seconds, motionTypes);
-  if (output === "retention") return retentionCredits(seconds);
-  if (output === "cut") return cutCredits(seconds);
-  return generateCredits(seconds);
+/** Credits, in tenths, for one project. The composer, the API preview and the server all use it. */
+export function outputCreditsTenths(output: Output, motionTypes: MotionTypes = "type1"): number {
+  if (output === "motion") return CREDIT_TENTHS.opusExport;
+  if (output === "director") return isHeavyMotion(motionTypes) ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export;
+  return CREDIT_TENTHS.export;
+}
+
+/** The same, in credits (1 or 1.5). */
+export const outputCredits = (output: Output, motionTypes: MotionTypes = "type1") => outputCreditsTenths(output, motionTypes) / 10;
+
+/** What a project cost: new projects store tenths; older ones were in the retired per-minute credits. */
+export function projectCostLabel(p: { credits: number; credits_tenths?: number | null }): string {
+  if (p.credits_tenths != null) return p.credits_tenths ? `${p.credits_tenths / 10} ${p.credits_tenths === 10 ? "credit" : "credits"}` : "Included";
+  return p.credits ? `${p.credits} old studio credits` : "Included";
 }

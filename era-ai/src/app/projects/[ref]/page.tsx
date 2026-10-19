@@ -9,10 +9,11 @@ import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
 import { supabaseServer } from "@/lib/supabase/server";
+import { projectCostLabel } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Project", robots: { index: false } };
 
-type Row = { ref: string; mode: string; title: string; prompt: string; look_id: string | null; aspect: string; duration_seconds: number; credits: number; status: string; delivery_url: string | null; created_at: string; user_id: string };
+type Row = { ref: string; mode: string; title: string; prompt: string; look_id: string | null; aspect: string; duration_seconds: number; credits: number; credits_tenths: number | null; status: string; delivery_url: string | null; created_at: string; user_id: string };
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[ref]">) {
   const { ref } = await params;
@@ -24,7 +25,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
   const supabase = await supabaseServer();
   const { data } = await supabase
     .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, status, delivery_url, created_at, user_id")
+    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, status, delivery_url, created_at, user_id")
     .eq("ref", ref)
     .is("deleted_at", null)
     .maybeSingle();
@@ -43,7 +44,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
           <h1 className="t-h2 mt-4 break-words">{project.title}</h1>
           <p className="mt-2 font-mono text-xs text-muted">
             {formatDate(project.created_at)} · {project.aspect} · {formatDuration(project.duration_seconds)}
-            {getLook(project.look_id) ? ` · ${getLook(project.look_id)!.name}` : ""} · {project.credits ? `${project.credits} credits` : "Included"}
+            {getLook(project.look_id) ? ` · ${getLook(project.look_id)!.name}` : ""} · {projectCostLabel(project)}
           </p>
         </div>
         <StatusBadge status={project.status} />

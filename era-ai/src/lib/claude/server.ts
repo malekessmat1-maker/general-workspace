@@ -1,9 +1,32 @@
 import "server-only";
 import { serverRpc } from "@/lib/supabase/server";
-import { createClaudeClient } from "./client";
+import { byokSecret, decryptKey } from "./byok";
+import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
 import { claudeConfig } from "./config";
-import { createClaudeService, type ClaudeService } from "./service";
-import { createSupabaseClaudeStore } from "./supabase-store";
+import { createMockClaude } from "./mock";
+import { createClaudeService, type ByokLookup, type ClaudeService } from "./service";
+import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
+
+/**
+ * The customer's own key, if they saved one and their plan includes it. It goes straight to
+ * api.anthropic.com (never through ANTHROPIC_BASE_URL, which may be Era's gateway). Under
+ * MOCK_CLAUDE the mock answers, so previews never spend a customer's key.
+ */
+const byokLookup: ByokLookup = async (userId) => {
+  let saved: { ciphertext: string; usable: boolean } | null;
+  try {
+    saved = await serverRpc<{ ciphertext: string; usable: boolean } | null>("server_claude_byok_get", { p_user_id: userId });
+  } catch (err) {
+    if (notInstalled(err)) return null; // BYOK migration not applied yet
+    throw err;
+  }
+  if (!saved?.usable) return null;
+  const secret = byokSecret();
+  const key = secret ? decryptKey(saved.ciphertext, secret, userId) : null;
+  if (!key) return { refuse: "it can't be read right now; save it again in Settings" };
+  const client: ClaudeClient = claudeConfig().mode === "mock" ? createMockClaude() : createLiveClaude(key, undefined);
+  return client;
+};
 
 let cached: { key: string; service: ClaudeService } | null = null;
 
@@ -14,7 +37,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client }) };
+  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup }) };
   return cached.service;
 }
 
@@ -25,6 +48,7 @@ export function claudeHealth() {
     mode: config.mode,
     reason: config.mode === "off" ? config.reason : null,
     baseURL: config.mode === "live" ? config.baseURL ?? "default (api.anthropic.com)" : null,
+    byok: byokSecret() ? "on" : "off (BYOK_ENCRYPTION_KEY not set)",
   };
 }
 
