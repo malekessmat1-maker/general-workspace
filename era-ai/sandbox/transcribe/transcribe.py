@@ -6,12 +6,14 @@ result, which goes back to Era's callback for this job; no transcription API is 
   2. extract the audio with ffmpeg: mono, 16 kHz, 16-bit PCM WAV
   3. faster-whisper "small" with automatic language detection and word timestamps;
      when the language is Arabic, transcribe again with "medium"
-  4. POST {"ok": true, "transcript": {...}} (or {"ok": false, "error": "..."}) to CALLBACK_URL
+  4. 12 preview stills, evenly spaced (JPEG, 320 px wide), for the storyboard the customer approves
+  5. POST {"ok": true, "transcript": {...}, "thumbnails": [...]} (or {"ok": false, "error": "..."}) to CALLBACK_URL
 
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
 MAX_SECONDS (default 1800). Run with --local IN OUT to transcribe a file without any network.
 """
 
+import base64
 import json
 import os
 import subprocess
@@ -62,6 +64,26 @@ def extract_audio(src: str, wav: str) -> float:
     if seconds > MAX_SECONDS:
         raise JobError(f"The footage is {seconds / 60:.0f} minutes long; the limit is {MAX_SECONDS // 60} minutes.")
     return seconds
+
+
+THUMBNAILS = 12
+
+
+def thumbnails(src: str, seconds: float, count: int = THUMBNAILS) -> list:
+    """Evenly spaced stills for the storyboard preview. Best effort: a still that fails is left out."""
+    if seconds <= 0:
+        return []
+    out = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for i in range(count):
+            t = round(seconds * (i + 0.5) / count, 2)
+            jpg = os.path.join(tmp, f"{i}.jpg")
+            cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", str(t), "-i", src,
+                   "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "6", jpg]
+            if subprocess.run(cmd, capture_output=True).returncode == 0 and os.path.exists(jpg) and 0 < os.path.getsize(jpg) < 150_000:
+                with open(jpg, "rb") as f:
+                    out.append({"t": t, "jpeg": base64.b64encode(f.read()).decode()})
+    return out
 
 
 def load(name: str):
@@ -144,9 +166,10 @@ def main() -> int:
             src, wav = os.path.join(tmp, "footage"), os.path.join(tmp, "audio.wav")
             download(media, token, src)
             seconds = extract_audio(src, wav)
+            stills = thumbnails(src, seconds)
             os.remove(src)
             result = transcribe(wav, seconds)
-        post(callback, token, {"ok": True, "transcript": result})
+        post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
         return 0
     except JobError as e:
         post(callback, token, {"ok": False, "error": str(e)})

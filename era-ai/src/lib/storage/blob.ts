@@ -1,5 +1,5 @@
 import "server-only";
-import { head } from "@vercel/blob";
+import { del, get, head, put } from "@vercel/blob";
 import type { StorageDriver } from "./types";
 
 /** Vercel Blob (private store). Browsers upload directly via /api/uploads/blob client tokens. */
@@ -21,5 +21,16 @@ export const blobDriver: StorageDriver = {
   },
   async putRecord() {
     throw new Error("Records are stored in the database");
+  },
+  async put(key, body, contentType) {
+    await put(key, Buffer.from(body), { access: "private", contentType, addRandomSuffix: false, allowOverwrite: true });
+  },
+  async open(key) {
+    const res = await get(key, { access: "private" }).catch(() => null);
+    if (!res || res.statusCode !== 200) return null;
+    return { stream: res.stream, contentType: res.blob.contentType };
+  },
+  async remove(keys) {
+    if (keys.length) await del([...keys]);
   },
 };

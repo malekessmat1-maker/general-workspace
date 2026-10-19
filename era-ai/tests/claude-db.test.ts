@@ -108,7 +108,7 @@ test("no free tier: a new account has no credits and is refused", { skip }, asyn
   assert.equal(r.needed_tenths, 10);
 });
 
-test("the five plans grant their monthly credits once per payment: Take 12, Scene 26, Sequence 70, Feature 220, Studio 600", { skip }, async () => {
+test("the five plans grant their monthly credits once per payment: Take 10, Scene 24, Sequence 64, Feature 200, Studio 540", { skip }, async () => {
   const amounts: Record<string, number> = {};
   for (const plan of ["take", "scene", "sequence", "feature", "studio"]) {
     const uid = await newUser();
@@ -117,7 +117,7 @@ test("the five plans grant their monthly credits once per payment: Take 12, Scen
     assert.equal((await grant(uid, plan, ref)).duplicate, true);
     assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [amounts[plan], amounts[plan]]);
   }
-  assert.deepEqual(amounts, { take: 120, scene: 260, sequence: 700, feature: 2200, studio: 6000 });
+  assert.deepEqual(amounts, { take: 100, scene: 240, sequence: 640, feature: 2000, studio: 5400 });
   const uid = await newUser();
   for (const old of ["starter", "pro", "free"]) await assert.rejects(grant(uid, old, `pay_${old}_${uid}`), /unknown plan/);
   await assert.rejects(grant(uid, "scene", `pay_up_${uid}`, "upgrade"), /upgrades from/);
@@ -127,35 +127,35 @@ test("the five plans grant their monthly credits once per payment: Take 12, Scen
 test("no rollover: unused plan credits expire at renewal, operator credits stay; jobs spend plan credits first", { skip }, async () => {
   const uid = await newUser(2);
   await grant(uid, "take", `pay_1_${uid}`);
-  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [120, 100]);
   const r = await start(uid);
   await finish(r.job.id, true);
-  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [130, 110]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [110, 90]);
   const renewal = await grant(uid, "take", `pay_2_${uid}`, "renewal");
-  assert.deepEqual([renewal.expired_tenths, renewal.granted_tenths, renewal.balance_tenths], [110, 120, 140]);
+  assert.deepEqual([renewal.expired_tenths, renewal.granted_tenths, renewal.balance_tenths], [90, 100, 120]);
   assert.equal((await grant(uid, "take", `pay_2_${uid}`, "renewal")).duplicate, true);
-  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [120, 100]);
   // A failed job's refund goes back to plan credits, so it expires like them.
   const f = await start(uid);
   await finish(f.job.id, false);
-  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [120, 100]);
 });
 
 test("an upgrade grants only the difference; a refund revokes what its payment granted, once", { skip }, async () => {
   const uid = await newUser();
   await grant(uid, "scene", `pay_1_${uid}`);
   const up = await grant(uid, "sequence", `pay_up_${uid}`, "upgrade", "scene");
-  assert.deepEqual([up.granted_tenths, up.balance_tenths], [440, 700]);
+  assert.deepEqual([up.granted_tenths, up.balance_tenths], [400, 640]);
   assert.equal((await grant(uid, "take", `pay_down_${uid}`, "upgrade", "scene")).granted_tenths, 0);
   const revoke = (ref: string) => call("server_claude_revoke_payment", { p_payment_ref: ref, p_actor: "test", p_reason: "refunded" });
   const r = await revoke(`pay_up_${uid}`);
-  assert.deepEqual([r.revoked_tenths, r.shortfall_tenths, r.balance_tenths], [440, 0, 260]);
+  assert.deepEqual([r.revoked_tenths, r.shortfall_tenths, r.balance_tenths], [400, 0, 240]);
   assert.equal((await revoke(`pay_up_${uid}`)).duplicate, true);
   assert.equal((await revoke("pay_never_granted")).granted, false);
   // Credits already spent can't be taken back: the rest is reported as a shortfall.
   for (let i = 0; i < 5; i++) await finish((await start(uid)).job.id, true);
   const r2 = await revoke(`pay_1_${uid}`);
-  assert.deepEqual([r2.revoked_tenths, r2.shortfall_tenths, r2.balance_tenths], [210, 50, 0]);
+  assert.deepEqual([r2.revoked_tenths, r2.shortfall_tenths, r2.balance_tenths], [190, 50, 0]);
   assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [0, 0]);
 });
 
@@ -213,7 +213,7 @@ test("reference-video analysis costs 0.5 credits", { skip }, async () => {
   assert.equal(r.job.credits_tenths, 5);
 });
 
-test("revisions: two free per export, then 0.3 each; never on Opus; only the owner's finished export", { skip }, async () => {
+test("revisions: two free per export, then 0.5 each; never on Opus; only the owner's finished export", { skip }, async () => {
   const uid = await newUser(5);
   const exp = await start(uid);
   await assert.rejects(start(uid, { type: "revision", parent: exp.job.id }).then((r) => { if (!r.ok) throw new Error(r.reason); }), /not finished/);
@@ -224,7 +224,7 @@ test("revisions: two free per export, then 0.3 each; never on Opus; only the own
     charges.push(r.job.credits_tenths);
     await finish(r.job.id, true);
   }
-  assert.deepEqual(charges, [0, 0, 3, 3]);
+  assert.deepEqual(charges, [0, 0, 5, 5]);
   await assert.rejects(start(uid, { type: "revision", parent: exp.job.id, model: OPUS }), /revisions run on Sonnet or Haiku/);
   const stranger = await newUser(5);
   assert.equal((await start(stranger, { type: "revision", parent: exp.job.id })).code, "invalid_parent");
@@ -285,7 +285,7 @@ test("BYOK: only on Sequence and up with a saved key; 0 credits, no governor, no
     assert.deepEqual([r.job.status, r.job.model, r.job.credits_tenths, r.job.byok], ["running", OPUS, 0, true]);
     await finish(r.job.id, i % 2 === 0, 0.2);
   }
-  assert.equal(await balance(uid), 700); // nothing charged
+  assert.equal(await balance(uid), 640); // nothing charged
   assert.deepEqual(await spend(), before); // nothing reserved or counted against Era's month or day
   assert.equal((await wallet(uid)).exports_today, 0);
   const usage = await pool.query("select count(*)::int n from public.claude_usage u join public.claude_jobs j on j.id = u.job_id where j.user_id = $1 and j.byok", [uid]);
@@ -299,7 +299,7 @@ test("BYOK: only on Sequence and up with a saved key; 0 credits, no governor, no
     assert.equal(r.job.credits_tenths, 0);
     await finish(r.job.id, true);
   }
-  assert.equal(await balance(uid), 700);
+  assert.equal(await balance(uid), 640);
 
   // Deleting the key, or a plan that no longer includes it, stops BYOK.
   await call("server_claude_byok_delete", { p_user_id: uid });
@@ -320,8 +320,8 @@ test("studio projects charge the same credits: 1 a video, 1.5 for heavy motion; 
   await grant(uid, "take", `pay_s_${uid}`);
   const ref = (n: number) => `ERA-T${uid.slice(0, 6).toUpperCase()}${n}`;
   const a = await create(uid, ref(1), 15);
-  assert.deepEqual([a.ok, a.charged_tenths, a.balance_tenths], [true, 15, 105]);
-  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [105, 105]);
+  assert.deepEqual([a.ok, a.charged_tenths, a.balance_tenths], [true, 15, 85]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [85, 85]);
   const p = await pool.query("select credits, credits_tenths from public.projects where ref = $1", [ref(1)]);
   assert.deepEqual(p.rows[0], { credits: 0, credits_tenths: 15 });
   const row = await pool.query("select entry, delta_tenths::int d, project_ref from public.claude_credit_ledger where user_id = $1 and entry = 'project'", [uid]);
@@ -513,7 +513,7 @@ test("footage: transcribed in the sandbox first, stored on the job, then the Cla
   // A failed transcription fails the job and refunds it; Claude is never called.
   const bad = await service.submit({ userId: uid, kind: "hybrid", type: "export", prompt: "pop-ups", media });
   assert.ok(bad.ok && bad.job.transcript_status === "pending");
-  assert.equal(await balance(uid), 25);
+  assert.equal(await balance(uid), 30, "a hybrid export of unknown length runs on Sonnet: 1 credit");
   const failed = await service.completeTranscript(bad.job.id, started[1].token, { ok: false, error: "The footage has no audio track to transcribe." });
   assert.deepEqual([failed?.job.status, failed?.job.refunded, failed?.job.transcript_status], ["failed", true, "failed"]);
   assert.match(failed?.job.error ?? "", /no audio track.*refunded/);

@@ -38,6 +38,13 @@ export function usageCost(model: ClaudeModel, u: TokenUsage): number {
   return usd((u.input_tokens * p.input + written * p.input * CACHE_WRITE_MULTIPLIER + read * p.cacheRead + u.output_tokens * p.output) / M);
 }
 
+/** Share of the prompt served from the cache (0–1): cache reads over all input tokens. */
+export function cacheHitRatio(u: TokenUsage): number {
+  const read = u.cache_read_input_tokens ?? 0;
+  const total = u.input_tokens + read + (u.cache_creation_input_tokens ?? 0);
+  return total > 0 ? Math.round((read / total) * 1000) / 1000 : 0;
+}
+
 /**
  * The most a call can cost: every input token written to the cache (the dearest way to pay for
  * input) plus the full output budget. This is what the governor reserves before sending.

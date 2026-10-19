@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
-import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
-import { usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
+import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type JobFocus, type JobKind, type JobType } from "./models.ts";
+import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
 import { buildRequest, responseText, type JobInput } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Transcript } from "./transcript.ts";
 
@@ -117,6 +117,10 @@ export type SubmitRequest = {
   clientRequestId?: string;
   /** Uploaded footage (exports only): transcribed in the sandbox unless a transcript is given. */
   media?: { key: string; name?: string };
+  /** Length of the source footage or the requested video, in seconds (routes long motion work to Opus). */
+  durationSeconds?: number | null;
+  /** Captions, cuts or reframe only: runs on Haiku whatever the motion style. */
+  focus?: JobFocus | null;
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -207,6 +211,12 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
     };
     const cost = usageCost(job.model, usage);
+    // One line per call, so cache use can be checked in the logs (also stored in claude_usage).
+    console.info(JSON.stringify({
+      evt: "claude_call", job: job.id, type: job.job_type, model: message.model, byok: Boolean(job.byok),
+      input_tokens: usage.input_tokens, cache_read_input_tokens: usage.cache_read_input_tokens, cache_creation_input_tokens: usage.cache_creation_input_tokens,
+      output_tokens: usage.output_tokens, cache_hit_ratio: cacheHitRatio(usage), cost_usd: cost,
+    }));
     if (message.stop_reason === "refusal") return fail("Claude declined this request.", usage, cost, false, message.model);
     if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
     const text = responseText(message);
@@ -221,6 +231,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const client = own ?? deps.client;
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
+      if (req.durationSeconds && req.durationSeconds > 0) input.durationSeconds = Math.round(req.durationSeconds * 100) / 100;
+      if (req.focus) input.focus = req.focus;
       if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
@@ -234,8 +246,12 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         input.kind = kind;
         input.transcript = req.transcript ?? parent.input.transcript;
         input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && j.output)?.output ?? parent.output;
+        input.durationSeconds ??= parent.input.durationSeconds;
       }
-      const model = routeModel(kind, req.type);
+      const model = routeModel({
+        kind, type: req.type, durationSeconds: input.durationSeconds ?? null, focus: input.focus ?? null,
+        touchesMotion: req.type === "revision" && revisionTouchesMotion(kind, req.prompt),
+      });
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
       const est: Partial<Record<ClaudeModel, number>> = {};
       const pending = input.media ? TRANSCRIPT_TOKEN_BUDGET : 0; // the transcript isn't known yet: reserve for the longest

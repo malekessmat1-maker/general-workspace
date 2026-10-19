@@ -63,11 +63,11 @@ test("the shipped plan catalogue: the owner-approved monthly plans, sold only on
   assert.deepEqual(
     priced.map((p) => [p.id, p.priceCents, p.interval, p.terms?.generation, p.terms?.export, p.terms?.generation_rollover, p.terms?.export_rollover]),
     [
-      ["take", 2000, "month", 12, 0, 0, 0],
-      ["scene", 4000, "month", 26, 0, 0, 0],
-      ["sequence", 10000, "month", 70, 0, 0, 0],
-      ["feature", 30000, "month", 220, 0, 0, 0],
-      ["studio", 80000, "month", 600, 0, 0, 0],
+      ["take", 2000, "month", 10, 0, 0, 0],
+      ["scene", 4000, "month", 24, 0, 0, 0],
+      ["sequence", 10000, "month", 64, 0, 0, 0],
+      ["feature", 30000, "month", 200, 0, 0, 0],
+      ["studio", 80000, "month", 540, 0, 0, 0],
     ],
   );
 });
@@ -366,12 +366,12 @@ test("signed webhooks end to end: subscription, first payment, duplicate and re-
   assert.equal((await send(d, first, { id: `evt_${sub}_1` })).detail, "initial applied");
   let s = await summary(user);
   assert.deepEqual([s.generation.remaining, s.export.remaining, s.period?.seq], [100, 0, 1]);
-  assert.deepEqual(await credits(user), [120, 120]); // Take: 12 VIVI credits
+  assert.deepEqual(await credits(user), [100, 100]); // Take: 10 VIVI credits
   // The same delivery again (same event id), and the same payment under a new event id, never grant twice.
   assert.equal((await send(d, first, { id: `evt_${sub}_1` })).detail, "duplicate delivery");
   assert.equal((await send(d, first, { id: `evt_${sub}_1b` })).detail, "already applied");
   assert.equal((await summary(user)).generation.remaining, 100);
-  assert.deepEqual(await credits(user), [120, 120]);
+  assert.deepEqual(await credits(user), [100, 100]);
   // A VIVI export spends 1 credit, then the renewal is paid a month later: the unused 11 expire and 12 are granted.
   await rpc("server_claude_admin_set_ceiling", { p_value: 100, p_actor: "test" });
   const job = await rpc<{ ok: boolean; job: { id: string } }>("server_claude_start_job", {
@@ -379,13 +379,13 @@ test("signed webhooks end to end: subscription, first payment, duplicate and re-
     p_est: { "claude-sonnet-5-5": 0.01 }, p_allow_downgrade: false, p_input: { prompt: "p" },
   });
   assert.equal(job.ok, true);
-  assert.deepEqual(await credits(user), [110, 110]);
+  assert.deepEqual(await credits(user), [90, 90]);
   await send(d, paidEvent({ id: `in_${sub}_2`, sub, user, reason: "subscription_cycle", paidAt: now() + 30 * DAY }));
   s = await summary(user);
   assert.deepEqual([s.generation.remaining, s.period?.seq], [100, 2]);
-  assert.deepEqual(await credits(user), [120, 120]);
+  assert.deepEqual(await credits(user), [100, 100]);
   const expired = await pool.query("select delta_tenths::int d from public.claude_credit_ledger where user_id = $1 and entry = 'expire'", [user]);
-  assert.deepEqual(expired.rows, [{ d: -110 }]);
+  assert.deepEqual(expired.rows, [{ d: -90 }]);
   assert.deepEqual(await rpc("server_billing_check_invariants", {}), []);
 });
 
@@ -466,7 +466,7 @@ test("an Era-requested upgrade grants the difference; test-mode payments grant n
   await send(d, paidEvent({ id: `in_${sub}_up`, sub, user, reason: "subscription_update", subtotal: 750, total: 750, paidAt: now() + 60 }));
   let s = await summary(user);
   assert.deepEqual([s.generation.remaining, s.export.remaining], [250, 0]);
-  assert.deepEqual(await credits(user), [260, 260]); // Take 12 + the difference to Scene, 14
+  assert.deepEqual(await credits(user), [240, 240]); // Take 10 + the difference to Scene, 14
   // A plan change Era didn't request grants nothing.
   assert.equal((await send(d, paidEvent({ id: `in_${sub}_up2`, sub, user, reason: "subscription_update", subtotal: 500, total: 500, paidAt: now() + 120 }))).status, "needs_review");
   const test = await send(d, paidEvent({ id: `in_${sub}_t`, sub, user, reason: "subscription_cycle", live: false, paidAt: now() + 30 * DAY }));

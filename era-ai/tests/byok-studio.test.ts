@@ -88,7 +88,7 @@ test("service: a customer's own key runs the job on their client and marks it BY
   const count = (c: typeof era, bump: () => void) => ({ ...c, send: (r: Parameters<typeof c.send>[0]) => (bump(), c.send(r)) });
   const s1 = store();
   const service = createClaudeService({ store: s1, client: count(era, () => eraCalls++), byok: async () => count(own, () => ownCalls++) });
-  const r = await service.submit({ userId: "u", kind: "hybrid", type: "export", prompt: "make it move" });
+  const r = await service.submit({ userId: "u", kind: "hybrid", type: "export", prompt: "make it move", durationSeconds: 45 });
   assert.equal(r.ok, true);
   assert.deepEqual([s1.starts[0].byok, s1.starts[0].model, eraCalls, ownCalls], [true, OPUS, 0, 1]);
 

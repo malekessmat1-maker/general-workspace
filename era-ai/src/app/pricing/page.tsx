@@ -11,7 +11,7 @@ import { billingPlans } from "@/lib/billing/server";
 
 export const metadata: Metadata = {
   title: "Pricing — monthly plans from $20",
-  description: "Era AI monthly plans from $20: 12 credits a month on Take up to 600 on Studio, and credits are the only limit. Add Priority processing for $4.99, once.",
+  description: "Era AI monthly plans from $20: 10 credits a month on Take up to 540 on Studio, and credits are the only limit. Add Priority processing for $4.99, once.",
   alternates: { canonical: "/pricing" },
 };
 

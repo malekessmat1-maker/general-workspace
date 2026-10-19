@@ -117,7 +117,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em]">
           {perVideo} {perVideo === 1 ? "credit" : "credits"} <span className="text-lg font-medium text-muted">per video</span>
         </p>
-        <p className="mt-4 text-xs text-muted">Any length. Hybrid and full motion cost 1.5; everything else 1. The first 2 changes to a video are free, then 0.3 each.</p>
+        <p className="mt-4 text-xs text-muted">Hybrid and full motion longer than 30 seconds cost 1.5; everything else 1. The first 2 changes to a video are free, then 0.5 each.</p>
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

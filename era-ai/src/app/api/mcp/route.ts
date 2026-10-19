@@ -58,7 +58,7 @@ const tools = [
     name: "create_video",
     title: "Create an edit",
     description:
-      "Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends credits (1, or 1.5 for hybrid and full_motion). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in `plan`. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').",
+      "Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends credits (1, or 1.5 for hybrid and full_motion longer than 30 seconds). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in `plan`. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').",
     inputSchema: {
       type: "object",
       properties: {

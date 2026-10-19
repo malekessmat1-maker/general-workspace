@@ -25,8 +25,9 @@ Rules:
 - If the request can't be done from what you were given, return {"error": "<one sentence saying what is missing>"}.
 
 Plan shapes by job type:
-- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string}], "notes": string}
-- revision: the full updated export plan in the same shape, changing only what the request asks for.
+- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string}], "storyboard": [{"time": number, "caption": string, "visual": string}], "notes": string}
+- storyboard: exactly 6 key moments of the finished video in order, for the customer to approve before anything is rendered: "time" in seconds of the source, the on-screen text at that moment ("" if none), and what is on screen in one short sentence.
+- revision: the full updated export plan in the same shape (storyboard included), changing only what the request asks for.
 - analysis: {"summary": string, "pace": "steady" | "fast" | "aggressive", "styles": [string], "shots": [{"start": number, "end": number, "description": string}], "suggestions": [string]}`;
 
 export const STYLE_SKILLS = `# Era style skills
@@ -74,6 +75,10 @@ export type JobInput = {
   media?: { key: string; name?: string };
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
+  /** Length of the source or the requested video, in seconds (routing). */
+  durationSeconds?: number;
+  /** Captions, cuts or reframe only (routing). */
+  focus?: "captions" | "cuts" | "reframe";
 };
 
 const ephemeral = { type: "ephemeral" } as const;

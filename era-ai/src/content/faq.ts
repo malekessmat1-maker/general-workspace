@@ -6,7 +6,7 @@ import { MAX_FILES_PER_PROJECT } from "@/lib/storage/config";
 export const faqs: readonly { q: string; a: string }[] = [
   {
     q: "What is a credit, and how many will my video need?",
-    a: `Credits are the only limit on a plan. Each video you export costs ${formatCredits(CREDIT_TENTHS.export)} credit, or ${formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${formatCredits(CREDIT_TENTHS.revision)} a change, and matching a reference video costs ${formatCredits(CREDIT_TENTHS.analysis)}. A video that fails is refunded.`,
+    a: `Credits are the only limit on a plan. Each video you export costs ${formatCredits(CREDIT_TENTHS.export)} credit, or ${formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${formatCredits(CREDIT_TENTHS.revision)} a change, and matching a reference video costs ${formatCredits(CREDIT_TENTHS.analysis)}. A video that fails is refunded.`,
   },
   {
     q: "I don’t know what style I want. Where do I start?",

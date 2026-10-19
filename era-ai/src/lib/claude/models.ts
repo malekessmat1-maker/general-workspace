@@ -1,10 +1,11 @@
 /**
- * The three Claude models Era uses, and which one a job runs on.
- *   caption_only            → Haiku (fast, cheap: caption lines, timing, clean-up)
- *   full_motion / hybrid    → Opus (creative direction for motion-heavy edits)
- *   anything else           → Sonnet
- * Revisions never run on Opus: a caption-only revision stays on Haiku, every other one runs on Sonnet.
- * Reference-video analysis always runs on Sonnet (it reads frames; it doesn't direct the edit).
+ * The three Claude models Era uses, and which one a job runs on (cost-first):
+ *   full_motion / hybrid longer than 30 s  → Opus (creative direction for long motion-heavy edits)
+ *   captions, cuts, reframes               → Haiku (fast and cheap)
+ *   everything else (incl. short motion)   → Sonnet
+ * Revisions never run on Opus: one that doesn't touch motion (captions, timing, text, cuts) runs on
+ * Haiku, one that changes motion on Sonnet. Reference-video analysis runs on Sonnet (it reads frames).
+ * Without a known duration, motion work runs on Sonnet.
  */
 
 export const HAIKU = "claude-haiku-5-5";
@@ -18,11 +19,36 @@ export type JobKind = (typeof JOB_KINDS)[number];
 export const JOB_TYPES = ["export", "revision", "analysis"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
-export function routeModel(kind: JobKind, type: JobType): ClaudeModel {
-  if (type === "analysis") return SONNET;
-  if (type === "revision") return kind === "caption_only" ? HAIKU : SONNET;
-  if (kind === "caption_only") return HAIKU;
-  if (kind === "full_motion" || kind === "hybrid") return OPUS;
+/** What a request focuses on, when it is narrower than its motion style. */
+export const JOB_FOCUSES = ["captions", "cuts", "reframe"] as const;
+export type JobFocus = (typeof JOB_FOCUSES)[number];
+
+/** Motion work longer than this runs on Opus. */
+export const OPUS_MIN_SECONDS = 30;
+
+export type RouteInput = {
+  kind: JobKind;
+  type: JobType;
+  /** Length of the source or the requested video, in seconds, when known. */
+  durationSeconds?: number | null;
+  focus?: JobFocus | null;
+  /** Revisions: whether the change touches motion (graphics, animation, transitions, zooms). */
+  touchesMotion?: boolean;
+};
+
+const MOTION_WORDS = /\b(motion|animat\w*|graphic\w*|transition\w*|zoom\w*|b-?roll|cutaway\w*|overlay\w*|kinetic|lower[- ]third\w*|callout\w*|effect\w*|shape\w*|icon\w*|logo\w*|sticker\w*|emoji|stat\w*|infographic\w*|3d|parallax|camera|pan|whip|glitch|particles?)\b/i;
+
+/** Whether a revision request asks to change motion, rather than captions, text, timing or cuts. */
+export function revisionTouchesMotion(kind: JobKind, prompt: string): boolean {
+  if (kind === "caption_only") return false;
+  return MOTION_WORDS.test(prompt);
+}
+
+export function routeModel(r: RouteInput): ClaudeModel {
+  if (r.type === "analysis") return SONNET;
+  if (r.type === "revision") return r.touchesMotion ? SONNET : HAIKU;
+  if (r.kind === "caption_only" || r.focus) return HAIKU;
+  if ((r.kind === "full_motion" || r.kind === "hybrid") && (r.durationSeconds ?? 0) > OPUS_MIN_SECONDS) return OPUS;
   return SONNET;
 }
 

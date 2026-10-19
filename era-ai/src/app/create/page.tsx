@@ -36,7 +36,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
         <Note title="One price per video" body="1 credit a video, whatever its length: captions, pop-ups, retention edits, single graphics and straight cuts." />
-        <Note title="Hybrid & full motion" body="1.5 credits a video, as do motion graphics made from a prompt. The first 2 changes to each video are free, then 0.3 a change." />
+        <Note title="Hybrid & full motion" body="1.5 credits a video, as do motion graphics made from a prompt. The first 2 changes to each video are free, then 0.5 a change." />
         <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 

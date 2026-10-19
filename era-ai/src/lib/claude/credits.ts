@@ -5,7 +5,7 @@ import { OPUS, type ClaudeModel, type JobType } from "./models.ts";
  * Claude studio credits. Stored in tenths so 0.3 and 1.5 stay exact; the database
  * (server_claude_start_job) is the authority, these mirror it for quotes and display.
  */
-export const CREDIT_TENTHS = { export: 10, opusExport: 15, revision: 3, analysis: 5 } as const;
+export const CREDIT_TENTHS = { export: 10, opusExport: 15, revision: 5, analysis: 5 } as const;
 export const FREE_REVISIONS_PER_EXPORT = 2;
 /** Exports a customer can start per UTC day, by plan (mirrors claude.export_limit). BYOK exports don't count. */
 export const DAILY_EXPORT_LIMITS: Readonly<Record<PlanId, number>> = { take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 };

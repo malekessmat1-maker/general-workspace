@@ -8,19 +8,19 @@ Each step is yours to decide. Steps marked **approval** change the live database
 - It has been tested on a throwaway PostgreSQL 16; production runs PostgreSQL 17. Run `scripts/billing-test-db.sh` to repeat the 66 billing tests (53 run against the database).
 - After applying it, `server_billing_check_invariants` should return `[]`, and **/admin → Billing** should load with the **emergency stop ON**.
 
-## 2. Plan values (owner-approved 2026-10-19)
+## 2. Plan values (owner-approved 2026-10-19; credits revised 2026-10-20)
 
 `src/content/plans.ts` holds the five monthly plans. **Credits are the only cap**: there is no export allowance, and nothing rolls over.
 
 | Plan | Price | Credits a month | ~Videos a month |
 |---|---|---|---|
-| Take | $20 | 12 | 8–12 |
-| Scene | $40 | 26 | 17–26 |
-| Sequence | $100 | 70 | 46–70 |
-| Feature | $300 | 220 | 146–220 |
-| Studio | $800 | 600 | 400–600 |
+| Take | $20 | 10 | 6–10 |
+| Scene | $40 | 24 | 16–24 |
+| Sequence | $100 | 64 | 42–64 |
+| Feature | $300 | 200 | 133–200 |
+| Studio | $800 | 540 | 360–540 |
 
-The video range uses 1.5 and 1 credit per video. Credit costs: export 1 (1.5 when it runs on Opus, i.e. hybrid and full motion), a change 0.3 after 2 free per export, a reference-video analysis 0.5.
+The video range uses 1.5 and 1 credit per video. Credit costs: export 1 (1.5 when it runs on Opus: hybrid and full motion longer than 30 seconds), a change 0.5 after 2 free per export, a reference-video analysis 0.5.
 
 A plan is sold only when **every** value is set:
 
@@ -54,11 +54,11 @@ All three keys must be present and from the same mode (live or test), or nothing
 
    | Product | Recurring price | Description | Env var for its price id |
    |---|---|---|---|
-   | Era Take | $20.00 / month | 12 credits a month | `STRIPE_PRICE_TAKE` |
-   | Era Scene | $40.00 / month | 26 credits a month | `STRIPE_PRICE_SCENE` |
-   | Era Sequence | $100.00 / month | 70 credits a month | `STRIPE_PRICE_SEQUENCE` |
-   | Era Feature | $300.00 / month | 220 credits a month | `STRIPE_PRICE_FEATURE` |
-   | Era Studio | $800.00 / month | 600 credits a month | `STRIPE_PRICE_STUDIO` |
+   | Era Take | $20.00 / month | 10 credits a month | `STRIPE_PRICE_TAKE` |
+   | Era Scene | $40.00 / month | 24 credits a month | `STRIPE_PRICE_SCENE` |
+   | Era Sequence | $100.00 / month | 64 credits a month | `STRIPE_PRICE_SEQUENCE` |
+   | Era Feature | $300.00 / month | 200 credits a month | `STRIPE_PRICE_FEATURE` |
+   | Era Studio | $800.00 / month | 540 credits a month | `STRIPE_PRICE_STUDIO` |
 
 2. **Webhook.** Developers → Webhooks → Add endpoint: `https://eraaistudio.vercel.app/api/stripe/webhook`, with these events:
    - `checkout.session.completed`

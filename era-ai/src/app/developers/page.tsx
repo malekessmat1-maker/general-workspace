@@ -116,7 +116,7 @@ export default async function DevelopersPage() {
               value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", style: "full_motion", aspect_ratio: "9:16", colors: { primary: "#FF5A1F" } })}'`}
             />
             <p className="mt-3 text-sm text-muted">
-              <code className="font-mono">style</code> is caption_only, hybrid, full_motion or other (1 credit; 1.5 for hybrid and full_motion). Optional: <code className="font-mono">transcript</code>, <code className="font-mono">look_id</code>,{" "}
+              <code className="font-mono">style</code> is caption_only, hybrid, full_motion or other (1 credit; 1.5 for hybrid and full_motion longer than 30 seconds — pass duration_seconds). Optional: <code className="font-mono">transcript</code>, <code className="font-mono">look_id</code>,{" "}
               <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"}. Returns the job with its <code className="font-mono">id</code>.
             </p>
           </Guide>

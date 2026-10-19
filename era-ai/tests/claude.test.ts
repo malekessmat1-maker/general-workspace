@@ -4,8 +4,8 @@ import { claudeConfig } from "../src/lib/claude/config.ts";
 import { CLAUDE_PLANS, creditsFor, formatCredits } from "../src/lib/claude/credits.ts";
 import { ClaudeCallError } from "../src/lib/claude/errors.ts";
 import { createMockClaude } from "../src/lib/claude/mock.ts";
-import { HAIKU, JOB_KINDS, OPUS, SONNET, routeModel } from "../src/lib/claude/models.ts";
-import { usageCost, worstCaseCost } from "../src/lib/claude/pricing.ts";
+import { HAIKU, JOB_KINDS, OPUS, SONNET, revisionTouchesMotion, routeModel } from "../src/lib/claude/models.ts";
+import { cacheHitRatio, usageCost, worstCaseCost } from "../src/lib/claude/pricing.ts";
 import { STYLE_SKILLS, SYSTEM_PROMPT, buildRequest, type JobInput } from "../src/lib/claude/prompt.ts";
 import { publicJob, refusalResponse } from "../src/lib/claude/public.ts";
 import { createClaudeService, type ClaudeStore, type FinishArgs, type JobRow, type Refusal, type StartArgs } from "../src/lib/claude/service.ts";
@@ -26,18 +26,30 @@ test("config: MOCK_CLAUDE=true wins over a key; a key alone is live with its bas
 
 // ── Router ───────────────────────────────────────────────────────────────────
 
-test("router: caption_only → Haiku, full_motion/hybrid → Opus, else Sonnet; analysis → Sonnet", () => {
-  assert.equal(routeModel("caption_only", "export"), HAIKU);
-  assert.equal(routeModel("full_motion", "export"), OPUS);
-  assert.equal(routeModel("hybrid", "export"), OPUS);
-  assert.equal(routeModel("other", "export"), SONNET);
-  for (const kind of JOB_KINDS) assert.equal(routeModel(kind, "analysis"), SONNET);
+test("router: Opus only for full_motion/hybrid longer than 30 s; captions, cuts and reframes on Haiku; else Sonnet", () => {
+  const ex = (kind: (typeof JOB_KINDS)[number], durationSeconds?: number | null, focus?: "captions" | "cuts" | "reframe") => routeModel({ kind, type: "export", durationSeconds, focus });
+  assert.equal(ex("full_motion", 31), OPUS);
+  assert.equal(ex("hybrid", 45), OPUS);
+  assert.equal(ex("full_motion", 30), SONNET, "30 s exactly is not longer than 30 s");
+  assert.equal(ex("hybrid", 12), SONNET);
+  assert.equal(ex("full_motion"), SONNET, "unknown duration: never Opus");
+  assert.equal(ex("caption_only", 600), HAIKU);
+  assert.equal(ex("other", 90, "cuts"), HAIKU);
+  assert.equal(ex("hybrid", 90, "reframe"), HAIKU, "a reframe of a motion piece is still a reframe");
+  assert.equal(ex("other", 90), SONNET);
+  for (const kind of JOB_KINDS) assert.equal(routeModel({ kind, type: "analysis", durationSeconds: 120 }), SONNET);
 });
 
-test("router: revisions never run on Opus", () => {
-  for (const kind of JOB_KINDS) assert.notEqual(routeModel(kind, "revision"), OPUS);
-  assert.equal(routeModel("caption_only", "revision"), HAIKU);
-  assert.equal(routeModel("full_motion", "revision"), SONNET);
+test("router: revisions never run on Opus; ones that don't touch motion run on Haiku", () => {
+  for (const kind of JOB_KINDS) {
+    assert.notEqual(routeModel({ kind, type: "revision", durationSeconds: 120, touchesMotion: true }), OPUS);
+    assert.equal(routeModel({ kind, type: "revision", touchesMotion: false }), HAIKU);
+  }
+  assert.equal(routeModel({ kind: "hybrid", type: "revision", touchesMotion: true }), SONNET);
+  assert.equal(revisionTouchesMotion("hybrid", "Make the lower third animate in faster"), true);
+  assert.equal(revisionTouchesMotion("full_motion", "Add a zoom on the punchline"), true);
+  assert.equal(revisionTouchesMotion("hybrid", "Fix the typo in caption 3 and start 0.2s later"), false);
+  assert.equal(revisionTouchesMotion("caption_only", "Add graphics everywhere"), false, "a caption-only edit has no motion to touch");
 });
 
 // ── Pricing and credits ──────────────────────────────────────────────────────
@@ -57,19 +69,19 @@ test("pricing: worst case = every input token written to cache + the whole outpu
   assert.ok(worstCaseCost(OPUS, 1_000, 16_000) >= usageCost(OPUS, { input_tokens: 1_000, output_tokens: 16_000 }));
 });
 
-test("credits: export 1, Opus export 1.5, analysis 0.5, revisions free twice then 0.3", () => {
+test("credits: export 1, Opus export 1.5, analysis 0.5, revisions free twice then 0.5", () => {
   assert.equal(creditsFor("export", SONNET), 10);
   assert.equal(creditsFor("export", HAIKU), 10);
   assert.equal(creditsFor("export", OPUS), 15);
   assert.equal(creditsFor("analysis", SONNET), 5);
-  assert.deepEqual([0, 1, 2, 3].map((n) => creditsFor("revision", SONNET, n)), [0, 0, 3, 3]);
+  assert.deepEqual([0, 1, 2, 3].map((n) => creditsFor("revision", SONNET, n)), [0, 0, 5, 5]);
   assert.deepEqual([15, 10, 3, 5, 0].map(formatCredits), ["1.5", "1", "0.3", "0.5", "0"]);
   assert.deepEqual(CLAUDE_PLANS.map((p) => [p.id, p.priceUsd, p.billing, p.creditsTenths]), [
-    ["take", 20, "monthly", 120],
-    ["scene", 40, "monthly", 260],
-    ["sequence", 100, "monthly", 700],
-    ["feature", 300, "monthly", 2200],
-    ["studio", 800, "monthly", 6000],
+    ["take", 20, "monthly", 100],
+    ["scene", 40, "monthly", 240],
+    ["sequence", 100, "monthly", 640],
+    ["feature", 300, "monthly", 2000],
+    ["studio", 800, "monthly", 5400],
   ]);
 });
 
@@ -100,6 +112,19 @@ test("prompt: the cached prefix is byte-identical across jobs (no volatile conte
   assert.deepEqual((a.messages[0].content as unknown[])[0], (b.messages[0].content as unknown[])[0]);
   const noTranscript = buildRequest(SONNET, input({ transcript: undefined }));
   assert.equal((noTranscript.messages[0].content as { cache_control?: unknown }[]).filter((c) => c.cache_control).length, 0);
+});
+
+test("prompt: the cached system prefix is well above the 512-token minimum of Haiku, Sonnet and Opus 5.5", () => {
+  // Claude tokens run about 3.5–4 characters of English each; 4 characters a token is the conservative side.
+  const chars = SYSTEM_PROMPT.length + STYLE_SKILLS.length;
+  assert.ok(chars / 4 >= 512 * 1.5, `static prefix is only ~${Math.round(chars / 4)} tokens`);
+  assert.match(SYSTEM_PROMPT, /storyboard/, "plans include the storyboard the customer approves");
+});
+
+test("cache hit ratio: cache reads over all input tokens", () => {
+  assert.equal(cacheHitRatio({ input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 900, cache_creation_input_tokens: 0 }), 0.9);
+  assert.equal(cacheHitRatio({ input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 0, cache_creation_input_tokens: 900 }), 0);
+  assert.equal(cacheHitRatio({ input_tokens: 0, output_tokens: 0 }), 0);
 });
 
 test("mock: the first request writes the cache, the next one with the same prefix reads it", async () => {
@@ -187,7 +212,7 @@ test("service: a caption-only export runs on Haiku and logs its real usage and c
 test("service: an Opus job carries a Sonnet estimate too, for low-balance downgrades", async () => {
   const store = fakeStore((a) => ({ status: "running", model: a.allowDowngrade ? SONNET : OPUS }));
   const service = createClaudeService({ store, client: createMockClaude() });
-  const r = await service.submit({ userId: "u1", kind: "hybrid", type: "export", prompt: "Lower thirds and stats", allowDowngrade: true });
+  const r = await service.submit({ userId: "u1", kind: "hybrid", type: "export", prompt: "Lower thirds and stats", allowDowngrade: true, durationSeconds: 60 });
   assert.ok(r.ok);
   assert.deepEqual(Object.keys(store.starts[0].est).sort(), [OPUS, SONNET].sort());
   assert.equal(r.job.model, SONNET);
@@ -252,10 +277,10 @@ test("service: a revision inherits the export's kind and transcript, runs on Son
   const service = createClaudeService({ store, client: createMockClaude() });
   const exp = await service.submit({ userId: "u", kind: "full_motion", type: "export", prompt: "an animated explainer", transcript: "0.0 welcome" });
   assert.ok(exp.ok && exp.job.status === "succeeded");
-  const rev = await service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "make the title bigger" });
+  const rev = await service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "make the title animate in bigger" });
   assert.ok(rev.ok);
   const s = store.starts[1];
-  assert.equal(s.model, SONNET);
+  assert.equal(s.model, SONNET, "a change to motion runs on Sonnet");
   assert.equal(s.kind, "full_motion");
   assert.equal(s.input.transcript, "0.0 welcome");
   assert.equal(s.input.previousPlan, exp.job.output);

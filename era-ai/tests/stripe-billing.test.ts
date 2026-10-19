@@ -383,13 +383,13 @@ test("checkout → plan and credits once; renewal resets the month; Stripe ids o
   const r = await deliver(api, event("checkout.session.completed", { id: id("cs"), mode: "subscription", subscription: subId, invoice: first, payment_status: "paid", client_reference_id: uid }));
   assert.deepEqual(r.map((x) => x.status), ["processed", "processed"], JSON.stringify(r));
   let w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan_tenths, w.plan], [120, 120, "take"], "Take grants 12 credits");
+  assert.deepEqual([w.balance_tenths, w.plan_tenths, w.plan], [100, 100, "take"], "Take grants 10 credits");
 
   // Stripe also sends these for the same purchase: nothing is granted twice.
   await deliver(api, event("customer.subscription.created", sub));
   await deliver(api, event("invoice.paid", objects[first]));
   w = await wallet(uid);
-  assert.equal(w.balance_tenths, 120, "one grant per paid invoice, whichever event reports it");
+  assert.equal(w.balance_tenths, 100, "one grant per paid invoice, whichever event reports it");
 
   const profile = (await pool.query("select stripe_customer_id, stripe_subscription_id from public.profiles where id = $1", [uid])).rows[0];
   assert.deepEqual(profile, { stripe_customer_id: cus, stripe_subscription_id: subId });
@@ -398,7 +398,7 @@ test("checkout → plan and credits once; renewal resets the month; Stripe ids o
   await pool.query("update public.claude_wallets set balance_tenths = 50, plan_tenths = 50 where user_id = $1", [uid]);
   await deliver(api, event("invoice.paid", invoice({ id: renewal, sub: subId, reason: "subscription_cycle", paidAt: NOW + 31 * 86400 })));
   w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan_tenths], [120, 120], "the renewal resets the month's credits (no rollover)");
+  assert.deepEqual([w.balance_tenths, w.plan_tenths], [100, 100], "the renewal resets the month's credits (no rollover)");
 });
 
 test("a failed payment marks the plan past due and blocks new jobs until a payment goes through", { skip }, async () => {
@@ -439,11 +439,11 @@ test("cancellation: the plan runs to the period end; when Stripe deletes the sub
   await pool.query("insert into public.claude_wallets (user_id) values ($1) on conflict do nothing", [uid]);
   await rpc("server_claude_admin_adjust", { p_user_id: uid, p_delta_tenths: 15, p_actor: "admin:test", p_reason: "goodwill" });
   let w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan_tenths, w.plan], [275, 260, "scene"]);
+  assert.deepEqual([w.balance_tenths, w.plan_tenths, w.plan], [255, 240, "scene"]);
 
   await deliver(api, event("customer.subscription.updated", { ...sub, cancel_at_period_end: true }, { created: t + 1, previous: { cancel_at_period_end: false } }));
   w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan], [275, "scene"], "still active until the period ends");
+  assert.deepEqual([w.balance_tenths, w.plan], [255, "scene"], "still active until the period ends");
 
   const ended = { ...sub, status: "canceled", ended_at: t + 2, cancel_at_period_end: true };
   await deliver(api, event("customer.subscription.deleted", ended, { created: t + 2 }));

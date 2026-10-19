@@ -5,7 +5,7 @@ import { getLook, looks, resolveLookId } from "@/content/looks";
 import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
 import { siteUrl } from "@/lib/site";
 import { formatCredits } from "./credits";
-import { JOB_KINDS } from "./models";
+import { JOB_FOCUSES, JOB_KINDS } from "./models";
 import { refusalResponse } from "./public";
 import { claudeRpc, getClaudeService } from "./server";
 import type { JobRow } from "./service";
@@ -29,6 +29,10 @@ export const createVideoInput = z.object({
   look_id: z.preprocess(resolveLookId, z.enum(lookIds).optional()),
   motion_style_id: z.enum(motionStyleIds).optional(),
   colors: z.object({ primary: hex, secondary: hex.optional(), accent: hex.optional() }).optional(),
+  /** Length of the video in seconds: full_motion and hybrid longer than 30 s run on Opus. */
+  duration_seconds: z.number().positive().max(36_000).optional(),
+  /** captions | cuts | reframe: a narrower job, run on the fastest model. */
+  focus: z.enum(JOB_FOCUSES).optional(),
   request_id: requestId.optional(),
 });
 
@@ -91,7 +95,10 @@ export async function apiCreateVideo(userId: string, raw: unknown, idempotencyKe
   ].filter(Boolean);
   const prompt = [d.prompt, extras.length ? extras.join("\n") : null, `Format: ${d.aspect_ratio}`].filter(Boolean).join("\n\n");
   return guard(async () => {
-    const r = await service.submit({ userId, kind: d.style, type: "export", prompt, transcript: d.transcript, clientRequestId: keyFrom(d.request_id, idempotencyKey) });
+    const r = await service.submit({
+      userId, kind: d.style, type: "export", prompt, transcript: d.transcript, durationSeconds: d.duration_seconds ?? null, focus: d.focus ?? null,
+      clientRequestId: keyFrom(d.request_id, idempotencyKey),
+    });
     if (!r.ok) {
       const { status, message } = refusalResponse(r);
       return { ok: false, status, code: r.code, message };

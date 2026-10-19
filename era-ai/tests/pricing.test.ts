@@ -5,7 +5,7 @@ import { creditPacks, findProduct, formatUsd, priority, savingsPercent, videosPe
 test("plans match the owner-approved prices and credits", () => {
   assert.deepEqual(
     creditPacks.map((p) => [p.priceCents / 100, p.credits]),
-    [[20, 12], [40, 26], [100, 70], [300, 220], [800, 600]],
+    [[20, 10], [40, 24], [100, 64], [300, 200], [800, 540]],
   );
 });
 
@@ -15,11 +15,11 @@ test("priority is $4.99", () => {
 });
 
 test("savings per credit versus Take", () => {
-  assert.deepEqual(creditPacks.map(savingsPercent), [0, 7, 14, 18, 20]);
+  assert.deepEqual(creditPacks.map(savingsPercent), [0, 16, 21, 25, 25]);
 });
 
 test("videos a month use 1.5 and 1 credit per video as the range", () => {
-  assert.deepEqual(creditPacks.map((p) => videosPerPack(p.credits)), [[8, 12], [17, 26], [46, 70], [146, 220], [400, 600]]);
+  assert.deepEqual(creditPacks.map((p) => videosPerPack(p.credits)), [[6, 10], [16, 24], [42, 64], [133, 200], [360, 540]]);
 });
 
 test("pricing copy has no export allowance; BYOK only from Sequence up", () => {

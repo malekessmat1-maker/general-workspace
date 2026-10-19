@@ -53,7 +53,7 @@ export default function TermsPage() {
       <section>
         <h2>5. Credits</h2>
         <ul>
-          <li>Credits are the only limit on a plan. An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid, full motion and motion graphics). The first {FREE_REVISIONS_PER_EXPORT} changes to an export are free, then {formatCredits(CREDIT_TENTHS.revision)} each. A reference-video analysis costs {formatCredits(CREDIT_TENTHS.analysis)}. The cost is shown before you confirm.</li>
+          <li>Credits are the only limit on a plan. An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion longer than 30 seconds). The first {FREE_REVISIONS_PER_EXPORT} changes to an export are free, then {formatCredits(CREDIT_TENTHS.revision)} each. A reference-video analysis costs {formatCredits(CREDIT_TENTHS.analysis)}. The cost is shown before you confirm.</li>
           <li>Credits are taken when a job starts and returned automatically if it fails.</li>
           <li>To keep the service fair, each plan has a daily export limit ({plans.map((p) => `${p.name} ${DAILY_EXPORT_LIMITS[p.id]}`).join(", ")}; {NO_PLAN_EXPORT_LIMIT} without a plan).</li>
           <li>Credits have no cash value, can’t be transferred or sold, and end when your account closes.</li>

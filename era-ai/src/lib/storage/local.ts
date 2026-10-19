@@ -1,6 +1,8 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
 import path from "node:path";
 import type { StorageDriver } from "./types";
 
@@ -60,5 +62,22 @@ export const localDriver: StorageDriver = {
     const full = resolveKey(key);
     await mkdir(path.dirname(full), { recursive: true });
     await writeFile(full, JSON.stringify(data, null, 2), { flag: "wx" });
+  },
+  async put(key, body) {
+    const full = resolveKey(key);
+    await mkdir(path.dirname(full), { recursive: true });
+    await writeFile(full, body);
+  },
+  async open(key) {
+    try {
+      const full = resolveKey(key);
+      await stat(full);
+      return { stream: Readable.toWeb(createReadStream(full)) as ReadableStream, contentType: key.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream" };
+    } catch {
+      return null;
+    }
+  },
+  async remove(keys) {
+    await Promise.all(keys.map((k) => rm(resolveKey(k), { force: true }).catch(() => undefined)));
   },
 };

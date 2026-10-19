@@ -20,7 +20,24 @@ type Turn =
   | { id: string; kind: "error"; text: string; code?: string };
 
 /** What a new export costs in credits (Opus-planned styles cost 1.5). */
-const EXPORT_COST: Record<Kind, number> = { caption_only: 1, other: 1, hybrid: 1.5, full_motion: 1.5 };
+/** Credits for an export: motion styles run on Opus (1.5) only when the video is longer than 30 seconds. */
+const exportCost = (kind: Kind, seconds: number | null | undefined) => ((kind === "hybrid" || kind === "full_motion") && (seconds ?? 0) > 30 ? 1.5 : 1);
+
+/** The length of a video file, read in the browser (null when it can't be read). */
+function videoDuration(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    const done = (d: number | null) => {
+      URL.revokeObjectURL(url);
+      resolve(d);
+    };
+    v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? v.duration : null);
+    v.onerror = () => done(null);
+    v.src = url;
+  });
+}
 const STYLES: readonly (readonly [Kind, string])[] = [["caption_only", "Captions"], ["hybrid", "Hybrid"], ["full_motion", "Full motion"], ["other", "Other edit"]];
 const POLL_MS = 5000;
 const uid = () => Math.random().toString(36).slice(2);
@@ -56,7 +73,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
-  const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
+  const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string; seconds?: number | null } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -184,10 +201,14 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     const value = text.trim();
     if (value.length < 3 || busy || outOfCredits || !enabled) return;
     if (!exportId) {
-      if (wallet && wallet.balance < EXPORT_COST[style]) return setOutOfCredits({ need: EXPORT_COST[style], have: wallet.balance, prompt: value });
+      const cost = exportCost(style, footage?.seconds);
+      if (wallet && wallet.balance < cost) return setOutOfCredits({ need: cost, have: wallet.balance, prompt: value });
       setText("");
       if (footage && !footage.key) return; // still uploading
-      const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
+      const extra = {
+        ...(footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {}),
+        ...(footage?.seconds ? { durationSeconds: footage.seconds } : {}),
+      };
       setFootage(null);
       return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...extra }, value, true);
     }
@@ -339,7 +360,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {!exportId && (
                   <>
-                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
+                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${exportCost(k, footage?.seconds)} cr`])} />
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
                     <input
                       ref={fileRef}
@@ -353,6 +374,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                         e.target.value = "";
                         if (!file) return;
                         setFootage({ name: file.name, progress: 0 });
+                        void videoDuration(file).then((seconds) => setFootage((f) => (f?.name === file.name ? { ...f, seconds } : f)));
                         uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
                           .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
                           .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
@@ -378,7 +400,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 )}
                 {exportId && canRevise && (
                   <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted">
-                    <Wand2 className="size-3.5" aria-hidden /> {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.3 credits each` : "Changes cost 0.3 credits"}
+                    <Wand2 className="size-3.5" aria-hidden /> {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
                   </span>
                 )}
                 {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}

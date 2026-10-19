@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
-import { JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
+import { JOB_FOCUSES, JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
 import { publicJob, refusalResponse } from "@/lib/claude/public";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
@@ -20,6 +20,10 @@ const bodySchema = z
     transcript: z.string().max(200_000).optional(),
     frames: z.array(z.url({ protocol: /^https$/ })).max(24).optional(),
     allowDowngrade: z.boolean().optional(),
+    /** Length of the footage or the video asked for, in seconds: long motion work runs on Opus. */
+    durationSeconds: z.number().positive().max(36_000).optional(),
+    /** Narrower than the motion style: captions, cuts or a reframe only (runs on Haiku). */
+    focus: z.enum(JOB_FOCUSES).optional(),
     /** An uploaded video (from /api/uploads): transcribed in the job's sandbox, then edited. Exports only. */
     media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
   })

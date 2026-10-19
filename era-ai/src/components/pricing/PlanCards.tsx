@@ -146,7 +146,7 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
           );
         })}
       </ul>
-      <p className="mt-3 text-center text-xs text-white/45">Video counts assume 1 credit per video, or 1.5 for hybrid and full motion; changes past the free two cost extra.</p>
+      <p className="mt-3 text-center text-xs text-white/45">Video counts assume 1 credit per video, or 1.5 for hybrid and full motion over 30 seconds; changes past the free two cost extra.</p>
 
       <p className="mt-8 flex items-start gap-3 text-[0.9375rem] text-white/80">
         <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-black" aria-hidden>
@@ -194,7 +194,7 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
             Match a reference video
           </label>
           <p className="text-sm text-white/60">
-            An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion). The first{" "}
+            An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds). The first{" "}
             {FREE_REVISIONS_PER_EXPORT} changes to each export are free, then {formatCredits(CREDIT_TENTHS.revision)} each. Analysing a reference video costs{" "}
             {formatCredits(CREDIT_TENTHS.analysis)}.
           </p>

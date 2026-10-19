@@ -220,7 +220,7 @@ test("first payment: plan active for a month, credits granted once, card saved",
   const { hook, results } = await subscribe(s, uid);
   assert.ok(results && results.every((r) => r.status === "processed"), JSON.stringify(results));
   let w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan, w.payment_blocked], [120, "take", false]);
+  assert.deepEqual([w.balance_tenths, w.plan, w.payment_blocked], [100, "take", false]);
   const sub = await subscription(uid);
   assert.equal(sub.status, "active");
   assert.ok(Math.abs(new Date(sub.current_period_end).getTime() - (Date.now() + 30.5 * DAY)) < 3 * DAY, "renews about a month later");
@@ -229,7 +229,7 @@ test("first payment: plan active for a month, credits granted once, card saved",
 
   await s.k.receiveWebhook(hook.body, hook.headers); // Kashier retries the same delivery
   w = await wallet(uid);
-  assert.equal(w.balance_tenths, 120, "a repeated webhook grants nothing more");
+  assert.equal(w.balance_tenths, 100, "a repeated webhook grants nothing more");
 
   const forged = webhook("pay", JSON.parse(hook.body).data, "wrong-key");
   assert.equal(await s.k.receiveWebhook(forged.body, forged.headers), null, "a forged signature is refused");
@@ -263,14 +263,14 @@ test("renewal: Era charges the saved token at the period end; credits reset; not
   );
   assert.equal(pay.hash, kashierOrderHash(ENV.KASHIER_API_KEY, { merchantId: ENV.KASHIER_MERCHANT_ID, orderId: order, amount: "20.00", currency: "USD", customerReference: uid }));
   const w = await wallet(uid);
-  assert.deepEqual([w.balance_tenths, w.plan_tenths], [120, 120], "unused plan credits expire and the month is granted");
+  assert.deepEqual([w.balance_tenths, w.plan_tenths], [100, 100], "unused plan credits expire and the month is granted");
   const next = await subscription(uid);
   assert.equal(new Date(next.current_period_end).toISOString(), addMonth(new Date(first.current_period_end).toISOString()));
 
   // Kashier's webhook for the same charge confirms it: nothing more is granted.
   const hook = webhook("pay", { merchantOrderId: order, status: "SUCCESS", amount: 20, currency: "USD", transactionId: "TX-r1" });
   await s.k.receiveWebhook(hook.body, hook.headers);
-  assert.equal((await wallet(uid)).balance_tenths, 120);
+  assert.equal((await wallet(uid)).balance_tenths, 100);
   await s.k.runRenewals();
   assert.equal(pays(s, uid).length, 1, "the next period isn't due");
 });
@@ -296,7 +296,7 @@ test("failed renewal: past due and new jobs blocked; retried after a day; a succ
   assert.equal(pays(s, uid).length, 2);
   assert.equal((await subscription(uid)).status, "active");
   w = await wallet(uid);
-  assert.deepEqual([w.payment_blocked, w.balance_tenths], [false, 120]);
+  assert.deepEqual([w.payment_blocked, w.balance_tenths], [false, 100]);
 });
 
 test("every retry fails: the plan is unpaid; the customer pays with a new card and the plan continues", { skip }, async () => {
@@ -350,7 +350,7 @@ test("an unknown outcome is never charged again; Kashier's webhook settles it", 
   const hook = webhook("pay", { merchantOrderId: order, status: "SUCCESS", amount: 20, currency: "USD", transactionId: "TX-late" });
   await s.k.receiveWebhook(hook.body, hook.headers);
   assert.equal((await subscription(uid)).status, "active");
-  assert.equal((await wallet(uid)).balance_tenths, 120, "the renewal is granted once");
+  assert.equal((await wallet(uid)).balance_tenths, 100, "the renewal is granted once");
 });
 
 test("cancel: no renewal; at the period end the plan ends, its credits expire and the card is deleted", { skip }, async () => {

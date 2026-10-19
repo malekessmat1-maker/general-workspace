@@ -18,28 +18,32 @@ database, and customers pay with Claude studio credits.
 
 | Job | Model |
 |---|---|
-| `caption_only` export | `claude-haiku-5-5` |
-| `full_motion` / `hybrid` export | `claude-opus-5-5` |
-| any other export, reference-video analysis | `claude-sonnet-5-5` |
-| revision | Haiku for caption-only exports, otherwise Sonnet. Never Opus |
+| `full_motion` / `hybrid` export **longer than 30 s** (`durationSeconds`) | `claude-opus-5-5` |
+| `caption_only` export, or `focus` captions / cuts / reframe | `claude-haiku-5-5` |
+| any other export (incl. motion of 30 s or less, or of unknown length), reference-video analysis | `claude-sonnet-5-5` |
+| revision | Haiku unless the request touches motion (graphics, animation, transitions, zooms…), then Sonnet. Never Opus |
+
+The chat reads the attached video's length in the browser; the API takes `durationSeconds` (`duration_seconds`
+on the REST API). A wrong length only moves the job between Sonnet and Opus, and the customer pays that
+model's credits (1 or 1.5), so it can't be used to get Opus for less.
 
 Effort: Haiku low, Sonnet medium for exports and low otherwise, Opus high. Output budgets: 4K tokens
 (16K for an Opus export, 8K for a Sonnet export). Thinking is left at each model's default (adaptive).
 
 ## Credits and plans
 
-Stored in tenths, so 0.3 and 1.5 are exact.
+Stored in tenths, so 0.5 and 1.5 are exact.
 
 | | Credits |
 |---|---|
 | Export | 1 |
-| Opus export (`full_motion` / `hybrid`) | 1.5 |
-| Revision | free for the first 2 per export, then 0.3 |
+| Opus export (`full_motion` / `hybrid` longer than 30 s) | 1.5 |
+| Revision | free for the first 2 per export, then 0.5 |
 | Reference-video analysis | 0.5 |
 
 - Credits are taken when a job is admitted. A job that fails (including a refusal by Claude) is refunded once.
 - There is **no free tier**. New accounts have 0 Claude credits.
-- Plans (monthly): **Take** $20 → 12 credits, **Scene** $40 → 26, **Sequence** $100 → 70, **Feature** $300 → 220, **Studio** $800 → 600. Credits are the only cap.
+- Plans (monthly): **Take** $20 → 10 credits, **Scene** $40 → 24, **Sequence** $100 → 64, **Feature** $300 → 200, **Studio** $800 → 540. Credits are the only cap.
 - Each payment grants once, by its payment reference (`server_claude_grant_plan`, kind `initial`, `renewal` or `upgrade`). A paid plan event from the billing layer grants automatically (reference `<provider>:<payment id>`); until a provider is connected, record a payment from /admin/claude → Grant plan credits.
 - No rollover: the wallet tracks its plan credits (`plan_tenths`). Jobs spend those first. At a renewal they expire (an `expire` ledger row) before the new month is added. Operator adjustments never expire. An upgrade adds the difference between the two plans.
 - A refund or chargeback revokes what that payment granted (`server_claude_revoke_payment`), as far as the balance allows.
