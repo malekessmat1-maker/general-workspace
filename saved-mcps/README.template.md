@@ -10,6 +10,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 |---|---|
 | `mcp-servers.json` | The master list: every server's name, URL, and sign-in type. |
 | `build.py` | Rebuilds the files below from `mcp-servers.json` after you add something. |
+| `setup-mac.sh` | One-shot Mac setup: installs Claude Code, saves your API key, adds every free server. |
 | `add-all-to-claude-code.sh` | Adds all of them to Claude Code with one command. |
 | `claude-code.mcp.json` | The same list as a ready-made `.mcp.json` file. |
 | `claude-api-example.py` | Uses them through **your own Claude API key** (Python). |
@@ -19,6 +20,15 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 ---
 
 ## How to add them
+
+### Fastest: one script on your Mac
+
+1. Install Node.js (LTS) from <https://nodejs.org> if you don't have it.
+2. Download `setup-mac.sh` from this folder.
+3. In Terminal, run `bash ~/Downloads/setup-mac.sh`. It installs Claude Code and uv, asks for your Claude API key (hidden while you paste) and saves it to `~/.zshrc`, then adds every free server.
+4. Open a new Terminal window, run `claude`, type `/mcp`, and sign in to each service you use.
+
+Paid servers (Flux, Azure, Video Jungle) and the Blender one are left out until you have those accounts or that folder. `GEMINI_API_KEY` for the two image servers is read from your shell if it's set when you run the script.
 
 Pick the place you want to use them.
 

@@ -51,7 +51,7 @@ claude mcp add --scope user kinocut -- uvx --from kinocut kino --mcp
 claude mcp add --scope user video-edit -- uvx --python 3.11 video-edit-mcp
 # edit path/key first: claude mcp add --scope user video-draft -- uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp
 claude mcp add --scope user --transport http freellmapi http://localhost:3001/mcp
-claude mcp add --scope user -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e IMAGE_OUTPUT_DIR="${IMAGE_OUTPUT_DIR:-}" mcp-image -- npx -y mcp-image
-claude mcp add --scope user -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" imgx -- npx --package=imgx-mcp -y imgx-mcp
-# edit path/key first: claude mcp add --scope user -e AZURE_BASE_URL="${AZURE_BASE_URL:-}" -e AZURE_API_KEY="${AZURE_API_KEY:-}" -e AZURE_DEPLOYMENT_NAME="${AZURE_DEPLOYMENT_NAME:-}" -e AZURE_MODEL="${AZURE_MODEL:-}" -e AZURE_API_VERSION="${AZURE_API_VERSION:-}" azure-image-editor -- /ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py
+claude mcp add --scope user mcp-image -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e IMAGE_OUTPUT_DIR="${IMAGE_OUTPUT_DIR:-$HOME/Pictures/mcp-images}" -- npx -y mcp-image
+claude mcp add --scope user imgx -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -- npx --package=imgx-mcp -y imgx-mcp
+# edit path/key first: claude mcp add --scope user azure-image-editor -e AZURE_BASE_URL="${AZURE_BASE_URL:-}" -e AZURE_API_KEY="${AZURE_API_KEY:-}" -e AZURE_DEPLOYMENT_NAME="${AZURE_DEPLOYMENT_NAME:-}" -e AZURE_MODEL="${AZURE_MODEL:-}" -e AZURE_API_VERSION="${AZURE_API_VERSION:-}" -- /ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py
 # edit path/key first: claude mcp add --scope user video-jungle -- uvx video-editor-mcp YOUR_VJ_API_KEY
