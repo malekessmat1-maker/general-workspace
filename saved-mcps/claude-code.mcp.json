@@ -152,6 +152,10 @@
       "type": "http",
       "url": "https://mcp.crunchbase.com/"
     },
+    "flux": {
+      "type": "http",
+      "url": "https://flux.mcp.acedata.cloud/mcp"
+    },
     "playwright": {
       "command": "npx",
       "args": [
@@ -166,6 +170,85 @@
         "ruflo@latest",
         "mcp",
         "start"
+      ]
+    },
+    "text-editor": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-server-text-editor"
+      ]
+    },
+    "kinocut": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "kinocut",
+        "kino",
+        "--mcp"
+      ]
+    },
+    "video-edit": {
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.11",
+        "video-edit-mcp"
+      ]
+    },
+    "video-draft": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/MCP-blender-video-editor",
+        "run",
+        "video-draft-mcp"
+      ]
+    },
+    "freellmapi": {
+      "type": "http",
+      "url": "http://localhost:3001/mcp"
+    },
+    "mcp-image": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-image"
+      ],
+      "env": {
+        "GEMINI_API_KEY": "<your GEMINI_API_KEY>",
+        "IMAGE_OUTPUT_DIR": "<your IMAGE_OUTPUT_DIR>"
+      }
+    },
+    "imgx": {
+      "command": "npx",
+      "args": [
+        "--package=imgx-mcp",
+        "-y",
+        "imgx-mcp"
+      ],
+      "env": {
+        "GEMINI_API_KEY": "<your GEMINI_API_KEY>"
+      }
+    },
+    "azure-image-editor": {
+      "command": "/ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python",
+      "args": [
+        "/ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py"
+      ],
+      "env": {
+        "AZURE_BASE_URL": "<your AZURE_BASE_URL>",
+        "AZURE_API_KEY": "<your AZURE_API_KEY>",
+        "AZURE_DEPLOYMENT_NAME": "<your AZURE_DEPLOYMENT_NAME>",
+        "AZURE_MODEL": "<your AZURE_MODEL>",
+        "AZURE_API_VERSION": "<your AZURE_API_VERSION>"
+      }
+    },
+    "video-jungle": {
+      "command": "uvx",
+      "args": [
+        "video-editor-mcp",
+        "YOUR_VJ_API_KEY"
       ]
     }
   }

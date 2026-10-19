@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Adds every saved MCP server to Claude Code (user scope = available in every project).
 # Usage: bash saved-mcps/add-all-to-claude-code.sh   then run /mcp inside Claude Code to sign in to each one.
+# Servers that need keys read them from your shell: export GEMINI_API_KEY=... etc. before running.
+# Lines marked PAID are commented out; remove the # once you have that account.
 set -u
 
 claude mcp add --scope user --transport http github https://api.githubcopilot.com/mcp/
@@ -41,5 +43,15 @@ claude mcp add --scope user --transport http otter-ai https://mcp.otter.ai/mcp
 claude mcp add --scope user --transport http calendly https://mcp.calendly.com/
 claude mcp add --scope user --transport http lusha https://mcp.lusha.com/mcp/claude
 claude mcp add --scope user --transport http crunchbase https://mcp.crunchbase.com/
+# PAID: claude mcp add --scope user --transport http flux https://flux.mcp.acedata.cloud/mcp
 claude mcp add --scope user playwright -- npx -y @playwright/mcp@latest
 claude mcp add --scope user ruflo -- npx -y ruflo@latest mcp start
+claude mcp add --scope user text-editor -- npx -y mcp-server-text-editor
+claude mcp add --scope user kinocut -- uvx --from kinocut kino --mcp
+claude mcp add --scope user video-edit -- uvx --python 3.11 video-edit-mcp
+# edit path/key first: claude mcp add --scope user video-draft -- uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp
+claude mcp add --scope user --transport http freellmapi http://localhost:3001/mcp
+claude mcp add --scope user -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e IMAGE_OUTPUT_DIR="${IMAGE_OUTPUT_DIR:-}" mcp-image -- npx -y mcp-image
+claude mcp add --scope user -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" imgx -- npx --package=imgx-mcp -y imgx-mcp
+# edit path/key first: claude mcp add --scope user -e AZURE_BASE_URL="${AZURE_BASE_URL:-}" -e AZURE_API_KEY="${AZURE_API_KEY:-}" -e AZURE_DEPLOYMENT_NAME="${AZURE_DEPLOYMENT_NAME:-}" -e AZURE_MODEL="${AZURE_MODEL:-}" -e AZURE_API_VERSION="${AZURE_API_VERSION:-}" azure-image-editor -- /ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py
+# edit path/key first: claude mcp add --scope user video-jungle -- uvx video-editor-mcp YOUR_VJ_API_KEY

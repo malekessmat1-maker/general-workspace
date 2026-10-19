@@ -9,60 +9,71 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | File | What it's for |
 |---|---|
 | `mcp-servers.json` | The master list: every server's name, URL, and sign-in type. |
+| `build.py` | Rebuilds the files below from `mcp-servers.json` after you add something. |
 | `add-all-to-claude-code.sh` | Adds all of them to Claude Code with one command. |
 | `claude-code.mcp.json` | The same list as a ready-made `.mcp.json` file. |
 | `claude-api-example.py` | Uses them through **your own Claude API key** (Python). |
 | `github-links.md` | Every GitHub repo you asked to install, with install commands. |
 
-## Remote MCP servers (38)
+## Remote MCP servers (39)
 
-| # | Name | URL | Sign-in |
+| # | Name | URL | Sign-in | Cost |
+|---|---|---|---|---|
+| 1 | **github** | `https://api.githubcopilot.com/mcp/` | OAuth or GitHub personal access token | free to connect (the service may have its own plan) |
+| 2 | **vercel** | `https://mcp.vercel.com` | OAuth | free to connect (the service may have its own plan) |
+| 3 | **supabase** | `https://mcp.supabase.com/mcp` | OAuth or Supabase access token | free to connect (the service may have its own plan) |
+| 4 | **cloudflare** | `https://bindings.mcp.cloudflare.com/mcp` | OAuth (was not authorized yet) | free to connect (the service may have its own plan) |
+| 5 | **shopify** | `https://setup.shopify.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 6 | **paypal** | `https://mcp.paypal.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 7 | **gmail** | `https://gmailmcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
+| 8 | **google-calendar** | `https://calendarmcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
+| 9 | **google-drive** | `https://drivemcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
+| 10 | **elevenlabs** | `https://api.elevenlabs.io/v1/mcp` | OAuth or ElevenLabs API key | free to connect (the service may have its own plan) |
+| 11 | **higgsfield** | `https://mcp.higgsfield.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 12 | **openart** | `https://mcp.openart.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 13 | **raylight** | `https://api.raylight.app/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 14 | **slack** | `https://mcp.slack.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 15 | **linear** | `https://mcp.linear.app/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 16 | **asana** | `https://mcp.asana.com/v2/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 17 | **atlassian** | `https://mcp.atlassian.com/v1/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 18 | **notion** | `https://mcp.notion.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 19 | **pagerduty** | `https://mcp.pagerduty.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 20 | **datadog** | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 21 | **intuit-developer** | `https://ai-inc-developer.intuit.com/v1/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 22 | **monday** | `https://mcp.monday.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 23 | **hubspot** | `https://mcp.hubspot.com/anthropic` | OAuth | free to connect (the service may have its own plan) |
+| 24 | **salesforce** | `https://api.salesforce.com/platform/mcp/v1/platform/headless-360` | OAuth | free to connect (the service may have its own plan) |
+| 25 | **close** | `https://mcp.close.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 26 | **clay** | `https://api.clay.com/v3/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 27 | **zoominfo** | `https://mcp.zoominfo.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 28 | **fireflies** | `https://api.fireflies.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 29 | **apollo** | `https://mcp.apollo.io/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 30 | **outreach** | `https://api.outreach.io/mcp/` | OAuth | free to connect (the service may have its own plan) |
+| 31 | **microsoft-365** | `https://microsoft365.mcp.claude.com/mcp` | Microsoft OAuth | free to connect (the service may have its own plan) |
+| 32 | **similarweb** | `https://mcp.similarweb.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 33 | **gong** | `https://mcp.gong.io/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 34 | **zoom** | `https://mcp.zoom.us/mcp/zoom/streamable` | OAuth | free to connect (the service may have its own plan) |
+| 35 | **otter-ai** | `https://mcp.otter.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 36 | **calendly** | `https://mcp.calendly.com/` | OAuth | free to connect (the service may have its own plan) |
+| 37 | **lusha** | `https://mcp.lusha.com/mcp/claude` | OAuth | free to connect (the service may have its own plan) |
+| 38 | **crunchbase** | `https://mcp.crunchbase.com/` | OAuth | free to connect (the service may have its own plan) |
+| 39 | **flux** | `https://flux.mcp.acedata.cloud/mcp` | OAuth or AceDataCloud token | PAID - AceDataCloud credits |
+
+## Local MCP servers (11, run on your computer)
+
+| Name | Command | What it does | Cost |
 |---|---|---|---|
-| 1 | **github** | `https://api.githubcopilot.com/mcp/` | OAuth or GitHub personal access token |
-| 2 | **vercel** | `https://mcp.vercel.com` | OAuth |
-| 3 | **supabase** | `https://mcp.supabase.com/mcp` | OAuth or Supabase access token |
-| 4 | **cloudflare** | `https://bindings.mcp.cloudflare.com/mcp` | OAuth (was not authorized yet) |
-| 5 | **shopify** | `https://setup.shopify.com/mcp` | OAuth |
-| 6 | **paypal** | `https://mcp.paypal.com/mcp` | OAuth |
-| 7 | **gmail** | `https://gmailmcp.googleapis.com/mcp/v1` | Google OAuth |
-| 8 | **google-calendar** | `https://calendarmcp.googleapis.com/mcp/v1` | Google OAuth |
-| 9 | **google-drive** | `https://drivemcp.googleapis.com/mcp/v1` | Google OAuth |
-| 10 | **elevenlabs** | `https://api.elevenlabs.io/v1/mcp` | OAuth or ElevenLabs API key |
-| 11 | **higgsfield** | `https://mcp.higgsfield.ai/mcp` | OAuth |
-| 12 | **openart** | `https://mcp.openart.ai/mcp` | OAuth |
-| 13 | **raylight** | `https://api.raylight.app/mcp` | OAuth |
-| 14 | **slack** | `https://mcp.slack.com/mcp` | OAuth |
-| 15 | **linear** | `https://mcp.linear.app/mcp` | OAuth |
-| 16 | **asana** | `https://mcp.asana.com/v2/mcp` | OAuth |
-| 17 | **atlassian** | `https://mcp.atlassian.com/v1/mcp` | OAuth |
-| 18 | **notion** | `https://mcp.notion.com/mcp` | OAuth |
-| 19 | **pagerduty** | `https://mcp.pagerduty.com/mcp` | OAuth |
-| 20 | **datadog** | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` | OAuth |
-| 21 | **intuit-developer** | `https://ai-inc-developer.intuit.com/v1/mcp` | OAuth |
-| 22 | **monday** | `https://mcp.monday.com/mcp` | OAuth |
-| 23 | **hubspot** | `https://mcp.hubspot.com/anthropic` | OAuth |
-| 24 | **salesforce** | `https://api.salesforce.com/platform/mcp/v1/platform/headless-360` | OAuth |
-| 25 | **close** | `https://mcp.close.com/mcp` | OAuth |
-| 26 | **clay** | `https://api.clay.com/v3/mcp` | OAuth |
-| 27 | **zoominfo** | `https://mcp.zoominfo.com/mcp` | OAuth |
-| 28 | **fireflies** | `https://api.fireflies.ai/mcp` | OAuth |
-| 29 | **apollo** | `https://mcp.apollo.io/mcp` | OAuth |
-| 30 | **outreach** | `https://api.outreach.io/mcp/` | OAuth |
-| 31 | **microsoft-365** | `https://microsoft365.mcp.claude.com/mcp` | Microsoft OAuth |
-| 32 | **similarweb** | `https://mcp.similarweb.com/mcp` | OAuth |
-| 33 | **gong** | `https://mcp.gong.io/mcp` | OAuth |
-| 34 | **zoom** | `https://mcp.zoom.us/mcp/zoom/streamable` | OAuth |
-| 35 | **otter-ai** | `https://mcp.otter.ai/mcp` | OAuth |
-| 36 | **calendly** | `https://mcp.calendly.com/` | OAuth |
-| 37 | **lusha** | `https://mcp.lusha.com/mcp/claude` | OAuth |
-| 38 | **crunchbase** | `https://mcp.crunchbase.com/` | OAuth |
-
-## Local MCP servers (run on your computer)
-
-| Name | Command | What it does |
-|---|---|---|
-| **playwright** | `npx -y @playwright/mcp@latest` | Browser automation. Runs on your computer. |
-| **ruflo** | `npx -y ruflo@latest mcp start` | Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login. |
+| **playwright** | `npx -y @playwright/mcp@latest` | Browser automation. Runs on your computer. | free |
+| **ruflo** | `npx -y ruflo@latest mcp start` | Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login. | free (uses your Claude plan or API key) |
+| **text-editor** | `npx -y mcp-server-text-editor` | View/create/edit files (Claude's text-editor tool). Tested: works. | free |
+| **kinocut** | `uvx --from kinocut kino --mcp` | 203 FFmpeg video-editing tools: trim, captions, vertical clips, Shorts. Needs ffmpeg. Tested: works. | free |
+| **video-edit** | `uvx --python 3.11 video-edit-mcp` | MoviePy edits: trim, merge, text, fades, audio, YouTube download. Needs ffmpeg. Its code may serve HTTP on :8000/mcp instead of stdio. | free |
+| **video-draft** | `uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp` | Voice script -> slide video rendered in Blender. Needs Blender + its addon.py. Optional free Unsplash/Pexels/Pixabay keys. | free |
+| **freellmapi** | `http://localhost:3001/mcp` | Router that pools free tiers of 34 LLM providers. Run the router first, enable MCP on its Keys page, then add with header 'Authorization: Bearer <your unified key>'. | free (optional $19/yr premium) |
+| **mcp-image** | `npx -y mcp-image` | Image generate/edit with prompt enhancement via Gemini (or OpenAI/Seedream). | needs GEMINI_API_KEY (Gemini has a free tier; OpenAI/Seedream paid) |
+| **imgx** | `npx --package=imgx-mcp -y imgx-mcp` | Image generate/edit with undo/redo history. | needs GEMINI_API_KEY (default model on free tier; OpenAI paid) |
+| **azure-image-editor** | `/ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py` | FLUX.1-Kontext image generate/edit via your Azure AI Foundry deployment. | PAID - Azure subscription |
+| **video-jungle** | `uvx video-editor-mcp YOUR_VJ_API_KEY` | Upload/search/auto-edit videos via Video Jungle cloud; export to DaVinci Resolve. | PAID service (6 free videos) |
 
 ---
 
@@ -87,7 +98,7 @@ Pick the place you want to use them.
    ```
    It sends `mcp_servers` + `mcp_toolset` with the `mcp-client-2025-11-20` beta header.
 
-**Limits:** only remote servers work through the API. Playwright and Ruflo are local, so use them through B.
+**Limits:** only remote servers work through the API. The local ones (Playwright, Ruflo, kinocut and the rest of the local table) run on your computer, so use them through B.
 
 ### B) Claude Code (CLI, desktop app, or IDE)
 
@@ -106,7 +117,7 @@ Pick the place you want to use them.
 1. Go to **Settings → Connectors**.
 2. Most of these are already in the directory: search the name and click **Connect**.
 3. For any that aren't, choose **Add custom connector** and paste the URL from the table.
-4. Local servers (Playwright, Ruflo) go into the desktop app's `claude_desktop_config.json` under `mcpServers`. You can copy those two entries from `claude-code.mcp.json`.
+4. Local servers go into the desktop app's `claude_desktop_config.json` under `mcpServers`. You can copy their entries from `claude-code.mcp.json`.
 
 ## Notes
 
