@@ -120,7 +120,7 @@ export function CardScene({ scene, spec }: { scene: RenderScene; spec: RenderSpe
   const { bg, fg, accent } = scene.palette;
   return (
     <div style={{
-      position: "absolute", left: width * spec.safe.left, top: height * spec.safe.top, width: vertical ? width * 0.72 : width * 0.38,
+      position: "absolute", left: width * spec.safe.left, top: height * spec.safe.top, maxWidth: vertical ? width * 0.72 : width * 0.38,
       transform: `translateX(${x}px)`, background: `${bg}EB`, borderRadius: min * 0.03, borderLeft: `${min * 0.012}px solid ${accent}`,
       padding: min * 0.035, display: "flex", alignItems: "center", gap: min * 0.03, boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
     }}>
