@@ -14,9 +14,9 @@ mkdir -p "$O" "$P" renders/tmp
 ENC="-c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 24 -g 12 -keyint_min 12 -sc_threshold 0 -an -movflags +faststart"
 COVER="scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080"
 C43="scale=1440:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1440:1080"
-SEPIA="format=gray,eq=contrast=1.18:gamma=0.92,format=yuv420p,colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=brightness='0.035*sin(n*2.7)+0.02*sin(n*7.1)':eval=frame,noise=alls=14:allf=t"
-BW16="format=gray,eq=contrast=1.12:gamma=0.97,format=yuv420p,colorbalance=rh=0.02:bh=-0.02:rs=-0.01:bs=0.02,eq=brightness='0.018*sin(n*3.3)':eval=frame,noise=alls=9:allf=t"
-KODA="colorbalance=rs=0.05:gs=-0.02:bs=-0.06:rm=0.04:bm=-0.05:rh=0.06:gh=0.02:bh=-0.05,eq=contrast=1.06:saturation=0.82:gamma=1.02,noise=alls=8:allf=t"
+SEPIA="format=gray,eq=contrast=0.92:gamma=1.12:brightness=0.02,format=yuv420p,colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,eq=brightness='0.035*sin(n*2.7)+0.02*sin(n*7.1)':eval=frame,noise=alls=14:allf=t"
+BW16="format=gray,eq=contrast=1.38:gamma=0.82:brightness=-0.05,format=yuv420p,colorbalance=rh=0.02:bh=-0.02:rs=-0.01:bs=0.02,eq=brightness='0.018*sin(n*3.3)':eval=frame,noise=alls=9:allf=t"
+KODA="colorbalance=rs=0.05:gs=-0.02:bs=-0.06:rm=0.04:bm=-0.05:rh=0.06:gh=0.02:bh=-0.05,eq=contrast=1.28:saturation=0.9:gamma=0.86:brightness=-0.04,noise=alls=8:allf=t"
 VHS="scale=480:360,scale=1440:1080:flags=bicubic,rgbashift=rh=-5:bh=5:rv=1,eq=contrast=1.12:saturation=1.3:brightness=0.015,colorbalance=bs=0.04:bm=0.03,noise=c0s=6:c1s=14:c2s=14:allf=t"
 COLD="colorbalance=rs=-0.06:bs=0.10:rm=-0.03:bm=0.05,eq=contrast=1.1:saturation=0.72:gamma=0.92"
 MONT="colorbalance=rs=-0.04:gs=-0.01:bs=0.05:rh=0.05:gh=0.01:bh=-0.04,eq=contrast=1.07:saturation=1.1:gamma=0.98"
@@ -37,13 +37,11 @@ cut $A/projector-1961.mp4 60.0 1.4 h1-spin "$C43,$BW16"
 # ---- history: we learned to cut faster (tape) ----
 cut $M/52198.mp4 0.6 1.4 h2-reels "$C43,$VHS"
 cut $A/afvn-1970.mp4 632.5 1.2 h2-camera "$C43,$VHS"
-cut $A/afvn-1970.mp4 537.0 1.2 h2-monitor "$C43,$VHS"
 cut $A/afvn-1970.mp4 441.0 1.2 h2-studio "$C43,$VHS"
 # ---- history: then we got this / forever (now) ----
 cut $M/41643.mp4 0.6 1.4 h3-coder "$COVER,$COLD"
 cut $M/41266.mp4 3.0 1.2 h3-keys "$COVER,$COLD"
-cut $M/39852.mp4 3.2 1.6 h4-tired "$COVER,$COLD"
-ffmpeg -v error -y -ss 0 -t 7.2 -i $M/28886.mp4 -vf "setpts=PTS/6,$COVER,$COLD" $ENC -t 1.2 $O/h4-clock.mp4
+ffmpeg -v error -y -ss 0 -t 7.2 -i $M/28886.mp4 -vf "setpts=PTS/6,$COVER,$COLD,eq=brightness=-0.2:contrast=1.15:gamma=0.85" $ENC -t 1.2 $O/h4-clock.mp4
 cut $M/25575.mp4 5.0 1.2 h4-woman "$COVER,$COLD"
 cut $M/39841.mp4 6.7 1.3 h4-overtime "$COVER,$COLD"
 cut $M/28901.mp4 1.0 1.2 h4-hourglass "$COVER,$COLD"

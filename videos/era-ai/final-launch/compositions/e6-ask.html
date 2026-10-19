@@ -1,0 +1,164 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    /* shared ERA design system — every length is in --p units: 1 --p = 1 px of the 1080-px short side, so one layout serves 16:9, 9:16 and 1:1 */
+    #e6-ask { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0A0908; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #e6-ask * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+    #e6-ask .layer { position: absolute; inset: 0; }
+    #e6-ask .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e6-ask .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #e6-ask .gate43 { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+    /* 9:16: archival plates become a tall 4:5 window near the top (TikTok UI owns the bottom fifth) */
+    @container (aspect-ratio < 0.8) { #e6-ask .gw { align-items: flex-start; padding-top: 8cqh; } #e6-ask .gate43 { width: 100cqw; aspect-ratio: 4 / 5; } }
+    #e6-ask .disp { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #F7F4EE; }
+    #e6-ask .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: #FF5A1F; }
+    #e6-ask .mono { font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+    #e6-ask .w { display: inline-block; white-space: pre; }
+    #e6-ask .shadow { text-shadow: 0 calc(4 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.65), 0 0 calc(2 * var(--p)) rgba(0,0,0,0.4); }
+    #e6-ask .scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to top, rgba(6,5,4,0.86), rgba(6,5,4,0.5) 45%, rgba(6,5,4,0)); }
+    #e6-ask .scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(to bottom, rgba(6,5,4,0.8), rgba(6,5,4,0.4) 50%, rgba(6,5,4,0)); }
+    #e6-ask .chip { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--p)); height: calc(44 * var(--p)); padding: 0 calc(18 * var(--p)); border-radius: 999px;
+      background: rgba(12,11,10,0.78); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: calc(16 * var(--p)); letter-spacing: 0.12em;
+      text-transform: uppercase; color: #F3F0E8; white-space: nowrap; }
+    #e6-ask .chip i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(10 * var(--p)) #FF5A1F; }
+    #e6-ask .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(17 * var(--p)); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243,240,232,0.86); white-space: nowrap; }
+    #e6-ask .line-o { position: absolute; background: #FFC2A6; box-shadow: 0 0 calc(18 * var(--p)) #FF5A1F, 0 0 calc(50 * var(--p)) #FF5A1F; }
+    /* ERA beats: 16:9 footage with burned-in captions goes full-bleed on 16:9 and into a framed card (with a blurred backdrop) on 9:16 / 1:1 */
+    #e6-ask .card { position: absolute; left: calc(50cqw - 740 * var(--p)); top: calc(30 * var(--p)); width: calc(1480 * var(--p)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(18 * var(--p));
+      box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
+    #e6-ask .cardbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e6-ask .tagl { position: absolute; left: calc(84 * var(--p)); top: calc(70 * var(--p)); text-align: left; }
+    #e6-ask .tagl.oncard { left: calc(50cqw - 740 * var(--p) + 56 * var(--p)); top: calc(76 * var(--p)); }
+    #e6-ask .tagl .disp { font-size: calc(74 * var(--p)); display: block; }
+    #e6-ask .tagl .serif { font-size: calc(94 * var(--p)); display: block; line-height: 0.9; }
+    #e6-ask .tagl .mono { display: block; font-size: calc(17 * var(--p)); color: #FFB596; margin-bottom: calc(16 * var(--p)); letter-spacing: 0.18em; }
+    #e6-ask .chips { position: absolute; display: flex; gap: calc(10 * var(--p)); flex-wrap: wrap; }
+    #e6-ask .chips .chip { position: relative; }
+    @container (aspect-ratio < 1.2) {
+      #e6-ask .card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); border-radius: 0; }
+      #e6-ask .tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); text-align: center; }
+      #e6-ask .tagl .disp { font-size: calc(62 * var(--p)); display: inline; }
+      #e6-ask .tagl .serif { font-size: calc(78 * var(--p)); display: inline; }
+      #e6-ask .tagl .mono { margin-bottom: calc(8 * var(--p)); }
+    }
+    @container (aspect-ratio < 0.8) {
+      #e6-ask .card { top: 27cqh; }
+      #e6-ask .tagl { top: 9.5cqh; }
+      #e6-ask .tagl .disp { font-size: calc(82 * var(--p)); display: block; }
+      #e6-ask .tagl .serif { font-size: calc(104 * var(--p)); display: block; }
+    }
+
+    #e6-ask { background: #0A0908; }
+    #e6-card.card { left: calc(56 * var(--p)); top: calc(40 * var(--p)); width: calc(1320 * var(--p)); }
+    #e6-tag.tagl { left: calc(1420 * var(--p)); right: calc(40 * var(--p)); top: calc(90 * var(--p)); }
+    #e6-tag.tagl .disp { font-size: calc(62 * var(--p)); } #e6-tag.tagl .serif { font-size: calc(84 * var(--p)); }
+    #e6-chat { position: absolute; left: calc(1420 * var(--p)); right: calc(40 * var(--p)); top: calc(380 * var(--p)); display: flex; flex-direction: column; gap: calc(14 * var(--p)); }
+    #e6-chat .b { border-radius: calc(22 * var(--p)); padding: calc(16 * var(--p)) calc(22 * var(--p)); font-family: "Inter", sans-serif; font-size: calc(24 * var(--p)); line-height: 1.3; box-shadow: 0 calc(16 * var(--p)) calc(40 * var(--p)) rgba(0,0,0,0.45); }
+    #e6-chat .u { align-self: flex-end; background: #F3F0E8; color: #12110F; font-weight: 600; border-bottom-right-radius: calc(6 * var(--p)); }
+    #e6-chat .e { align-self: flex-start; background: rgba(18,17,15,0.92); color: #F3F0E8; border: 1px solid rgba(255,90,31,0.45); border-bottom-left-radius: calc(6 * var(--p)); }
+    #e6-chat .e b { color: #FF7A45; font-weight: 600; }
+    #e6-chat .who { display: flex; align-items: center; gap: calc(8 * var(--p)); font-family: "JetBrains Mono", monospace; font-size: calc(14 * var(--p)); letter-spacing: 0.14em; color: #FFB596; margin-bottom: calc(6 * var(--p)); }
+    #e6-chat .who i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(8 * var(--p)) #FF5A1F; }
+    #e6-r { display: none; }
+    #e6-dots { display: flex; gap: calc(6 * var(--p)); padding: calc(4 * var(--p)) 0; }
+    #e6-dots i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FFB596; }
+    #e6-tag .mono { color: #FFB596; }
+    @container (aspect-ratio < 1.2) { #e6-card.card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); } #e6-tag.tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); }
+      #e6-tag.tagl .disp { font-size: calc(62 * var(--p)); } #e6-tag.tagl .serif { font-size: calc(78 * var(--p)); }
+      #e6-chat { left: auto; right: calc(40 * var(--p)); top: auto; bottom: calc(50cqh - 28.125cqw + 24 * var(--p)); width: calc(500 * var(--p)); } }
+    @container (aspect-ratio > 0.8) and (aspect-ratio < 1.2) { #e6-chat { bottom: auto; top: calc(50cqh - 28.125cqw + 20 * var(--p)); width: calc(440 * var(--p)); } }
+    @container (aspect-ratio < 0.8) { #e6-card.card { top: 22.5cqh; } #e6-tag.tagl { top: 9.5cqh; } #e6-tag.tagl .disp { font-size: calc(82 * var(--p)); } #e6-tag.tagl .serif { font-size: calc(104 * var(--p)); } #e6-chat { left: calc(60 * var(--p)); right: calc(60 * var(--p)); width: auto; bottom: auto; top: calc(22.5cqh + 56.25cqw + 30 * var(--p)); } #e6-chat .b { font-size: calc(26 * var(--p)); } }
+  </style>
+
+  <div id="e6-ask" data-composition-id="e6-ask" data-width="1080" data-height="1920">
+    <img class="cardbg" id="e6-bg" src="assets/img/bg-e6-ask.jpg" alt="" />
+    <div class="card" id="e6-card">
+      <video id="e6-v" class="clip full" src="assets/footage4k/e6-ask.mp4" muted playsinline data-start="0" data-duration="3" data-media-start="0" data-track-index="0"></video>
+    </div>
+    
+    <div class="tagl shadow" id="e6-tag"><span class="mono">CHAT EDITS · NO TIMELINE</span><span class="disp" id="e6-t1">Change anything. </span><span class="serif" id="e6-t2">Just ask.</span></div>
+    <div id="e6-chat">
+      <div class="b u" id="e6-u">make the captions cleaner</div>
+      <div class="b e" id="e6-e"><div class="who"><i></i>ERA</div><div id="e6-dots"><i></i><i></i><i></i></div><div id="e6-r">Done. Swapped to <b>clean white</b> captions. Nothing else changed.</div></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+const __ID = "e6-ask";
+      // ---- shared helpers (injected by scripts/build_comps.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false, SQ = false, WIDE = true;
+      function measure() {
+        // the host stamps data-width/height on the scene root; fall back to the laid-out box
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080;
+        VERT = H > W * 1.2; SQ = !VERT && W < H * 1.2; WIDE = !VERT && !SQ;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) {
+              n.textContent.split(/(\s+)/).forEach((tok) => {
+                if (!tok) return;
+                if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" "));
+                else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); }
+              });
+            } else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      // word-by-word rise with a soft blur; returns the end time
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.06; const d = o.dur ?? 0.5; const y = (o.y ?? 46) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (8 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "expo.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      function fadeOut(tl, sel, at, d = 0.25, y = -20) { tl.to(qa(sel), { opacity: 0, y: y * P, duration: d, ease: "power2.in" }, at); }
+      // stepped film flicker / gate weave on an element (seeded, 24 steps per second)
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // per-instance mode ("hero" | "teaser") from data-variable-values, read robustly
+      function sceneMode() {
+        let m = "";
+        try { const v = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables(__root) : null; if (v && v.mode) m = v.mode; } catch (e) {}
+        try { const c = getComputedStyle(__root).getPropertyValue("--mode").trim().replace(/["']/g, ""); if (c) m = c; } catch (e) {}
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#e6-card", { scale: 1.05 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 0);
+        
+        tl.fromTo("#e6-tag .mono", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.15);
+        splitWords("#e6-t1"); rise(tl, "#e6-t1", 0.15, { stagger: 0.07 });
+        tl.fromTo("#e6-t2", { opacity: 0, y: 24 * P }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.45);
+        // the chat: user's message is sent (1.05), ERA thinks, the clip restyles itself (~1.3-1.7 in the real ERA output)
+        tl.fromTo("#e6-u", { opacity: 0, y: 30 * P, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.08);
+        tl.fromTo("#e6-e", { opacity: 0, y: 30 * P, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.4);
+        qa("#e6-dots i").forEach((d, k) => { tl.fromTo(d, { y: 0 }, { y: -8 * P, duration: 0.1, yoyo: true, repeat: 1, ease: "sine.inOut" }, 1.45 + k * 0.06); });
+        tl.set("#e6-dots", { display: "none" }, 1.72); tl.set("#e6-r", { display: "block" }, 1.72);
+        tl.fromTo("#e6-r", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.72);
+        tl.to(["#e6-tag", "#e6-chat"], { opacity: 0, duration: 0.2 }, 2.75);
+        window.__timelines["e6-ask"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

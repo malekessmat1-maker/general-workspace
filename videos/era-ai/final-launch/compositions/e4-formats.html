@@ -1,0 +1,193 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    /* shared ERA design system — every length is in --p units: 1 --p = 1 px of the 1080-px short side, so one layout serves 16:9, 9:16 and 1:1 */
+    #e4-formats { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0A0908; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #e4-formats * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+    #e4-formats .layer { position: absolute; inset: 0; }
+    #e4-formats .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e4-formats .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #e4-formats .gate43 { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+    /* 9:16: archival plates become a tall 4:5 window near the top (TikTok UI owns the bottom fifth) */
+    @container (aspect-ratio < 0.8) { #e4-formats .gw { align-items: flex-start; padding-top: 8cqh; } #e4-formats .gate43 { width: 100cqw; aspect-ratio: 4 / 5; } }
+    #e4-formats .disp { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #F7F4EE; }
+    #e4-formats .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: #FF5A1F; }
+    #e4-formats .mono { font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+    #e4-formats .w { display: inline-block; white-space: pre; }
+    #e4-formats .shadow { text-shadow: 0 calc(4 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.65), 0 0 calc(2 * var(--p)) rgba(0,0,0,0.4); }
+    #e4-formats .scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to top, rgba(6,5,4,0.86), rgba(6,5,4,0.5) 45%, rgba(6,5,4,0)); }
+    #e4-formats .scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(to bottom, rgba(6,5,4,0.8), rgba(6,5,4,0.4) 50%, rgba(6,5,4,0)); }
+    #e4-formats .chip { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--p)); height: calc(44 * var(--p)); padding: 0 calc(18 * var(--p)); border-radius: 999px;
+      background: rgba(12,11,10,0.78); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: calc(16 * var(--p)); letter-spacing: 0.12em;
+      text-transform: uppercase; color: #F3F0E8; white-space: nowrap; }
+    #e4-formats .chip i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(10 * var(--p)) #FF5A1F; }
+    #e4-formats .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(17 * var(--p)); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243,240,232,0.86); white-space: nowrap; }
+    #e4-formats .line-o { position: absolute; background: #FFC2A6; box-shadow: 0 0 calc(18 * var(--p)) #FF5A1F, 0 0 calc(50 * var(--p)) #FF5A1F; }
+    /* ERA beats: 16:9 footage with burned-in captions goes full-bleed on 16:9 and into a framed card (with a blurred backdrop) on 9:16 / 1:1 */
+    #e4-formats .card { position: absolute; left: calc(50cqw - 740 * var(--p)); top: calc(30 * var(--p)); width: calc(1480 * var(--p)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(18 * var(--p));
+      box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
+    #e4-formats .cardbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e4-formats .tagl { position: absolute; left: calc(84 * var(--p)); top: calc(70 * var(--p)); text-align: left; }
+    #e4-formats .tagl.oncard { left: calc(50cqw - 740 * var(--p) + 56 * var(--p)); top: calc(76 * var(--p)); }
+    #e4-formats .tagl .disp { font-size: calc(74 * var(--p)); display: block; }
+    #e4-formats .tagl .serif { font-size: calc(94 * var(--p)); display: block; line-height: 0.9; }
+    #e4-formats .tagl .mono { display: block; font-size: calc(17 * var(--p)); color: #FFB596; margin-bottom: calc(16 * var(--p)); letter-spacing: 0.18em; }
+    #e4-formats .chips { position: absolute; display: flex; gap: calc(10 * var(--p)); flex-wrap: wrap; }
+    #e4-formats .chips .chip { position: relative; }
+    @container (aspect-ratio < 1.2) {
+      #e4-formats .card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); border-radius: 0; }
+      #e4-formats .tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); text-align: center; }
+      #e4-formats .tagl .disp { font-size: calc(62 * var(--p)); display: inline; }
+      #e4-formats .tagl .serif { font-size: calc(78 * var(--p)); display: inline; }
+      #e4-formats .tagl .mono { margin-bottom: calc(8 * var(--p)); }
+    }
+    @container (aspect-ratio < 0.8) {
+      #e4-formats .card { top: 27cqh; }
+      #e4-formats .tagl { top: 9.5cqh; }
+      #e4-formats .tagl .disp { font-size: calc(82 * var(--p)); display: block; }
+      #e4-formats .tagl .serif { font-size: calc(104 * var(--p)); display: block; }
+    }
+
+    #e4-formats { background: #0E0D0B; }
+    #e4-bgg { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255,90,31,0.12), rgba(0,0,0,0) 70%), #0E0D0B; }
+    #e4-grid { position: absolute; inset: 0; opacity: 0.5; background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: calc(60 * var(--p)) calc(60 * var(--p)); }
+    #e4-main { position: absolute; inset: 0; }
+    #e4-raw-tag { left: calc(84 * var(--p)); top: calc(76 * var(--p)); }
+    .e4-fr { position: absolute; overflow: hidden; border-radius: calc(22 * var(--p)); box-shadow: 0 calc(24 * var(--p)) calc(70 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.12); background: #000; }
+    .e4-fr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .e4-lb { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.14em; color: #F3F0E8; text-align: center; white-space: nowrap; }
+    .e4-lb b { color: #FF5A1F; font-weight: 600; }
+    #e4-ui { position: absolute; }
+    #e4-ui .ic { position: absolute; right: 6%; width: 13%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,0.92); }
+    #e4-ui .hd { position: absolute; left: 7%; bottom: 7%; font-family: "Inter", sans-serif; font-weight: 700; font-size: calc(19 * var(--p)); color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+    #e4-ui .cap { position: absolute; left: 0; right: 0; top: 52%; display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--p)); }
+    #e4-ui .cw { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: calc(46 * var(--p)); line-height: 1; letter-spacing: -0.03em; color: #fff; text-transform: uppercase; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.45), 0 calc(8 * var(--p)) calc(24 * var(--p)) rgba(0,0,0,0.5); }
+    #e4-ui .cw.hl { color: #12110F; background: #FF5A1F; padding: calc(2 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)); border-radius: calc(10 * var(--p)); text-shadow: none; }
+    #e4-tag .mono { color: #FFB596; }
+  </style>
+
+  <div id="e4-formats" data-composition-id="e4-formats" data-width="1080" data-height="1920">
+    <div id="e4-bgg"></div><div id="e4-grid"></div>
+    <div class="e4-fr" id="e4-f169"><video id="e4-vy" class="clip" src="assets/footage4k/e4-youtube.mp4" muted playsinline data-start="2.2" data-duration="1.3" data-media-start="0.6" data-track-index="2"></video></div>
+    <div class="e4-fr" id="e4-f11"><video id="e4-vs" class="clip" src="assets/footage4k/e4-cook.mp4" muted playsinline data-start="2.2" data-duration="1.3" data-media-start="1.6" data-track-index="3"></video></div>
+    <div id="e4-main"><video id="e4-vc" class="clip full" src="assets/footage4k/e4-cook.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="1"></video></div>
+    <div id="e4-ui"><i class="ic" style="top:44%"></i><i class="ic" style="top:56%"></i><i class="ic" style="top:68%"></i><div class="hd">@yourkitchen</div>
+      <div class="cap"><div class="cw" id="e4-w1">3-minute</div><div class="cw" id="e4-w2">stir fry</div><div class="cw hl" id="e4-w3">that slaps</div></div></div>
+    <div class="e4-lb" id="e4-l1"><b>16:9</b> · YOUTUBE</div>
+    <div class="e4-lb" id="e4-l2"><b>9:16</b> · TIKTOK · REELS</div>
+    <div class="e4-lb" id="e4-l3"><b>1:1</b> · FEED</div>
+    <div class="chip" id="e4-raw-tag"><i style="background:#9a958c;box-shadow:none"></i>16:9 MASTER</div>
+    <div class="tagl shadow" id="e4-tag"><span class="mono">EXPORTS IN 16:9 · 9:16 · 1:1</span><span class="disp" id="e4-t1">Every format, </span><span class="serif" id="e4-t2">from one edit.</span></div>
+  </div>
+
+  <script>
+    (function () {
+const __ID = "e4-formats";
+      // ---- shared helpers (injected by scripts/build_comps.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false, SQ = false, WIDE = true;
+      function measure() {
+        // the host stamps data-width/height on the scene root; fall back to the laid-out box
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080;
+        VERT = H > W * 1.2; SQ = !VERT && W < H * 1.2; WIDE = !VERT && !SQ;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) {
+              n.textContent.split(/(\s+)/).forEach((tok) => {
+                if (!tok) return;
+                if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" "));
+                else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); }
+              });
+            } else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      // word-by-word rise with a soft blur; returns the end time
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.06; const d = o.dur ?? 0.5; const y = (o.y ?? 46) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (8 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "expo.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      function fadeOut(tl, sel, at, d = 0.25, y = -20) { tl.to(qa(sel), { opacity: 0, y: y * P, duration: d, ease: "power2.in" }, at); }
+      // stepped film flicker / gate weave on an element (seeded, 24 steps per second)
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // per-instance mode ("hero" | "teaser") from data-variable-values, read robustly
+      function sceneMode() {
+        let m = "";
+        try { const v = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables(__root) : null; if (v && v.mode) m = v.mode; } catch (e) {}
+        try { const c = getComputedStyle(__root).getPropertyValue("--mode").trim().replace(/["']/g, ""); if (c) m = c; } catch (e) {}
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        const px = (v) => v * P;
+        // target rects per format (x, y, w, h)
+        let phone, r169, r11, gap = px(54);
+        if (WIDE) {
+          const hP = px(600), wP = hP * 9 / 16, w1 = px(640), h1 = w1 * 9 / 16, s = px(420);
+          const total = w1 + wP + s + 2 * gap, x0 = (W - total) / 2, cy = px(520);
+          r169 = [x0, cy - h1 / 2, w1, h1]; phone = [x0 + w1 + gap, cy - hP / 2, wP, hP]; r11 = [x0 + w1 + gap + wP + gap, cy - s / 2, s, s];
+        } else if (VERT) {
+          const w1 = px(680), h1 = w1 * 9 / 16; r169 = [(W - w1) / 2, H * 0.225, w1, h1];
+          const hP = px(380), wP = hP * 9 / 16, s = px(300), y2 = r169[1] + h1 + px(60), tot = wP + s + gap, x0 = (W - tot) / 2;
+          phone = [x0, y2, wP, hP]; r11 = [x0 + wP + gap, y2 + (hP - s) / 2, s, s];
+        } else {
+          const hP = px(470), wP = hP * 9 / 16, w1 = px(400), h1 = w1 * 9 / 16, s = px(300), g = px(34);
+          const total = w1 + wP + s + 2 * g, x0 = (W - total) / 2, cy = px(560);
+          r169 = [x0, cy - h1 / 2, w1, h1]; phone = [x0 + w1 + g, cy - hP / 2, wP, hP]; r11 = [x0 + w1 + g + wP + g, cy - s / 2, s, s];
+        }
+        // the morphing 9:16 window: first centred and tall, then into its slot in the trio
+        const pc = (() => { const hh = VERT ? H * 0.44 : SQ ? H * 0.66 : H * 0.74, ww = hh * 9 / 16; return [(W - ww) / 2, VERT ? H * 0.225 : SQ ? H * 0.165 : (H - hh) / 2 - px(40), ww, hh]; })();
+        const ins = (r, rad) => `inset(${r[1]}px ${W - r[0] - r[2]}px ${H - r[1] - r[3]}px ${r[0]}px round ${rad}px)`;
+        const place = (sel, r) => { const e = q(sel); e.style.left = r[0] + "px"; e.style.top = r[1] + "px"; e.style.width = r[2] + "px"; e.style.height = r[3] + "px"; };
+        place("#e4-f169", r169); place("#e4-f11", r11);
+        const lbl = (sel, r) => { const e = q(sel); e.style.left = r[0] - px(60) + "px"; e.style.width = r[2] + px(120) + "px"; e.style.top = r[1] + r[3] + px(20) + "px"; };
+        lbl("#e4-l1", r169); lbl("#e4-l2", phone); lbl("#e4-l3", r11);
+        const ui = q("#e4-ui");
+        ui.style.left = pc[0] + "px"; ui.style.top = pc[1] + "px"; ui.style.width = pc[2] + "px"; ui.style.height = pc[3] + "px"; ui.style.transformOrigin = "0 0";
+        const r0 = WIDE ? [0, 0, W, H] : [0, (H - W * 9 / 16) / 2, W, W * 9 / 16];
+        tl.set("#e4-main", { clipPath: ins(r0, 0) }, 0);
+        tl.fromTo("#e4-raw-tag", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.05);
+        tl.to("#e4-raw-tag", { opacity: 0, duration: 0.12 }, 1.0);
+        // ENTER (1.05): 16:9 collapses into a 9:16 phone
+        tl.fromTo("#e4-main", { clipPath: ins(r0, 0) }, { clipPath: ins(pc, px(36)), duration: 0.45, ease: "expo.inOut", immediateRender: false }, 1.05);
+        tl.fromTo("#e4-ui", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.45);
+        [["#e4-w1", 1.5], ["#e4-w2", 1.66], ["#e4-w3", 1.82]].forEach(([id, t]) => tl.fromTo(id, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(3)" }, t));
+        // then the trio: 16:9 + 9:16 + 1:1 from the same edit
+        tl.to("#e4-main", { clipPath: ins(phone, px(26)), duration: 0.45, ease: "expo.inOut" }, 2.15);
+        tl.fromTo(ui, { x: 0, y: 0, scale: 1 }, { x: phone[0] - pc[0], y: phone[1] - pc[1], scale: phone[3] / pc[3], duration: 0.45, ease: "expo.inOut" }, 2.15);
+        tl.fromTo("#e4-f169", { opacity: 0, x: -px(60), scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: "expo.out" }, 2.25);
+        tl.fromTo("#e4-f11", { opacity: 0, x: px(60), scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: "expo.out" }, 2.32);
+        ["#e4-l1", "#e4-l2", "#e4-l3"].forEach((id, k) => tl.fromTo(id, { opacity: 0, y: px(10) }, { opacity: 1, y: 0, duration: 0.3 }, 2.45 + k * 0.06));
+        splitWords("#e4-t1");
+        tl.fromTo("#e4-tag .mono", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.2);
+        rise(tl, "#e4-t1", 1.2, { stagger: 0.07 });
+        tl.fromTo("#e4-t2", { opacity: 0, y: px(26) }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 1.45);
+        tl.to("#e4-formats", { x: -0.12 * W, filter: "blur(" + px(14) + "px)", duration: 0.16, ease: "power3.in" }, 3.34);
+        window.__timelines["e4-formats"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

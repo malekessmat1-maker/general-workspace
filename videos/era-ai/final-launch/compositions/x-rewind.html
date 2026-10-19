@@ -1,0 +1,154 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    /* shared ERA design system — every length is in --p units: 1 --p = 1 px of the 1080-px short side, so one layout serves 16:9, 9:16 and 1:1 */
+    #x-rewind { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0A0908; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #x-rewind * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+    #x-rewind .layer { position: absolute; inset: 0; }
+    #x-rewind .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #x-rewind .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #x-rewind .gate43 { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+    /* 9:16: archival plates become a tall 4:5 window near the top (TikTok UI owns the bottom fifth) */
+    @container (aspect-ratio < 0.8) { #x-rewind .gw { align-items: flex-start; padding-top: 8cqh; } #x-rewind .gate43 { width: 100cqw; aspect-ratio: 4 / 5; } }
+    #x-rewind .disp { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #F7F4EE; }
+    #x-rewind .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: #FF5A1F; }
+    #x-rewind .mono { font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+    #x-rewind .w { display: inline-block; white-space: pre; }
+    #x-rewind .shadow { text-shadow: 0 calc(4 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.65), 0 0 calc(2 * var(--p)) rgba(0,0,0,0.4); }
+    #x-rewind .scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to top, rgba(6,5,4,0.86), rgba(6,5,4,0.5) 45%, rgba(6,5,4,0)); }
+    #x-rewind .scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(to bottom, rgba(6,5,4,0.8), rgba(6,5,4,0.4) 50%, rgba(6,5,4,0)); }
+    #x-rewind .chip { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--p)); height: calc(44 * var(--p)); padding: 0 calc(18 * var(--p)); border-radius: 999px;
+      background: rgba(12,11,10,0.78); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: calc(16 * var(--p)); letter-spacing: 0.12em;
+      text-transform: uppercase; color: #F3F0E8; white-space: nowrap; }
+    #x-rewind .chip i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(10 * var(--p)) #FF5A1F; }
+    #x-rewind .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(17 * var(--p)); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243,240,232,0.86); white-space: nowrap; }
+    #x-rewind .line-o { position: absolute; background: #FFC2A6; box-shadow: 0 0 calc(18 * var(--p)) #FF5A1F, 0 0 calc(50 * var(--p)) #FF5A1F; }
+    /* ERA beats: 16:9 footage with burned-in captions goes full-bleed on 16:9 and into a framed card (with a blurred backdrop) on 9:16 / 1:1 */
+    #x-rewind .card { position: absolute; left: calc(50cqw - 740 * var(--p)); top: calc(30 * var(--p)); width: calc(1480 * var(--p)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(18 * var(--p));
+      box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
+    #x-rewind .cardbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #x-rewind .tagl { position: absolute; left: calc(84 * var(--p)); top: calc(70 * var(--p)); text-align: left; }
+    #x-rewind .tagl.oncard { left: calc(50cqw - 740 * var(--p) + 56 * var(--p)); top: calc(76 * var(--p)); }
+    #x-rewind .tagl .disp { font-size: calc(74 * var(--p)); display: block; }
+    #x-rewind .tagl .serif { font-size: calc(94 * var(--p)); display: block; line-height: 0.9; }
+    #x-rewind .tagl .mono { display: block; font-size: calc(17 * var(--p)); color: #FFB596; margin-bottom: calc(16 * var(--p)); letter-spacing: 0.18em; }
+    #x-rewind .chips { position: absolute; display: flex; gap: calc(10 * var(--p)); flex-wrap: wrap; }
+    #x-rewind .chips .chip { position: relative; }
+    @container (aspect-ratio < 1.2) {
+      #x-rewind .card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); border-radius: 0; }
+      #x-rewind .tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); text-align: center; }
+      #x-rewind .tagl .disp { font-size: calc(62 * var(--p)); display: inline; }
+      #x-rewind .tagl .serif { font-size: calc(78 * var(--p)); display: inline; }
+      #x-rewind .tagl .mono { margin-bottom: calc(8 * var(--p)); }
+    }
+    @container (aspect-ratio < 0.8) {
+      #x-rewind .card { top: 27cqh; }
+      #x-rewind .tagl { top: 9.5cqh; }
+      #x-rewind .tagl .disp { font-size: calc(82 * var(--p)); display: block; }
+      #x-rewind .tagl .serif { font-size: calc(104 * var(--p)); display: block; }
+    }
+
+    #x-rewind { background: #000; }
+    #xr-type { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #xr-tw { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: calc(52 * var(--p)); letter-spacing: 0.02em; color: #F3F0E8; white-space: pre; display: flex; align-items: center; }
+    #xr-tw span { display: none; }
+    #xr-tw i { display: block; width: calc(26 * var(--p)); height: calc(54 * var(--p)); margin-left: calc(4 * var(--p)); background: #FF5A1F; }
+    #xr-rw { position: absolute; inset: 0; opacity: 0; }
+    #xr-scan { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 calc(2 * var(--p)), rgba(0,0,0,0.25) calc(2 * var(--p)) calc(4 * var(--p))); }
+    #xr-band { position: absolute; left: 0; right: 0; height: 12%; top: 0; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(230,240,255,0.35) 45%, rgba(255,255,255,0)); }
+    #xr-osd { position: absolute; left: calc(60 * var(--p)); top: calc(50 * var(--p)); font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: calc(46 * var(--p)); color: #F2F6EA; text-shadow: calc(3 * var(--p)) calc(3 * var(--p)) 0 rgba(0,0,0,0.85); white-space: nowrap; }
+    #xr-tc { position: absolute; right: calc(60 * var(--p)); top: calc(50 * var(--p)); font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: calc(40 * var(--p)); color: #F2F6EA; text-shadow: calc(3 * var(--p)) calc(3 * var(--p)) 0 rgba(0,0,0,0.85); }
+    #xr-tc span { display: none; }
+    @container (aspect-ratio < 0.8) { #xr-osd, #xr-tc { top: calc(260 * var(--p)); } }
+  </style>
+
+  <div id="x-rewind" data-composition-id="x-rewind" data-width="1080" data-height="1920">
+    <div id="xr-type"><div id="xr-tw">One more thing.</div></div>
+    <div id="xr-rw">
+      <video id="xr-v" class="clip full" src="assets/footage4k/x-rewind-v.mp4" muted playsinline data-start="1.2" data-duration="1.3" data-media-start="0" data-track-index="0"></video>
+      <div id="xr-scan"></div><div id="xr-band"></div>
+      <div id="xr-osd">◀◀ REWIND</div>
+      <div id="xr-tc"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+const __ID = "x-rewind";
+      // ---- shared helpers (injected by scripts/build_comps.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false, SQ = false, WIDE = true;
+      function measure() {
+        // the host stamps data-width/height on the scene root; fall back to the laid-out box
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080;
+        VERT = H > W * 1.2; SQ = !VERT && W < H * 1.2; WIDE = !VERT && !SQ;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) {
+              n.textContent.split(/(\s+)/).forEach((tok) => {
+                if (!tok) return;
+                if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" "));
+                else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); }
+              });
+            } else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      // word-by-word rise with a soft blur; returns the end time
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.06; const d = o.dur ?? 0.5; const y = (o.y ?? 46) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (8 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "expo.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      function fadeOut(tl, sel, at, d = 0.25, y = -20) { tl.to(qa(sel), { opacity: 0, y: y * P, duration: d, ease: "power2.in" }, at); }
+      // stepped film flicker / gate weave on an element (seeded, 24 steps per second)
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // per-instance mode ("hero" | "teaser") from data-variable-values, read robustly
+      function sceneMode() {
+        let m = "";
+        try { const v = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables(__root) : null; if (v && v.mode) m = v.mode; } catch (e) {}
+        try { const c = getComputedStyle(__root).getPropertyValue("--mode").trim().replace(/["']/g, ""); if (c) m = c; } catch (e) {}
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        // typewriter (audio: 47.72 -> local 0.22, 42 ms a key)
+        const el = q("#xr-tw"); const t = el.textContent; el.textContent = "";
+        [...t].forEach((c) => { const s = document.createElement("span"); s.textContent = c; el.appendChild(s); }); const cur = document.createElement("i"); el.appendChild(cur);
+        el.querySelectorAll("span").forEach((s, k) => tl.set(s, { display: "inline" }, 0.22 + k * 0.042));
+        [0.0, 0.95].forEach((a) => { tl.set(cur, { opacity: 1 }, a); tl.set(cur, { opacity: 0 }, a + 0.18); tl.set(cur, { opacity: 1 }, a + 0.36); });
+        tl.set("#xr-type", { opacity: 0 }, 1.2);
+        // the rewind: counter races back to zero
+        tl.set("#xr-rw", { opacity: 1 }, 1.2);
+        const tc = q("#xr-tc"); const n = 31;
+        for (let k = 0; k < n; k++) { const u = k / (n - 1); const sec = 0.5 + (47.3 - 0.5) * Math.pow(1 - u, 1.6); const s = document.createElement("span");
+          s.textContent = "00:" + String(Math.floor(sec)).padStart(2, "0") + ":" + String(Math.floor((sec % 1) * 24)).padStart(2, "0"); tc.appendChild(s);
+          tl.set(s, { display: "inline" }, 1.2 + k / 24); if (k < n - 1) tl.set(s, { display: "none" }, 1.2 + (k + 1) / 24); }
+        tl.fromTo("#xr-band", { yPercent: -100 }, { yPercent: 800, duration: 0.45, ease: "none", repeat: 2 }, 1.2);
+        window.__timelines["x-rewind"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

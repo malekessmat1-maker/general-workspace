@@ -1,0 +1,168 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    /* shared ERA design system — every length is in --p units: 1 --p = 1 px of the 1080-px short side, so one layout serves 16:9, 9:16 and 1:1 */
+    #h2-film { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0A0908; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #h2-film * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+    #h2-film .layer { position: absolute; inset: 0; }
+    #h2-film .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #h2-film .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #h2-film .gate43 { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+    /* 9:16: archival plates become a tall 4:5 window near the top (TikTok UI owns the bottom fifth) */
+    @container (aspect-ratio < 0.8) { #h2-film .gw { align-items: flex-start; padding-top: 8cqh; } #h2-film .gate43 { width: 100cqw; aspect-ratio: 4 / 5; } }
+    #h2-film .disp { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #F7F4EE; }
+    #h2-film .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: #FF5A1F; }
+    #h2-film .mono { font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+    #h2-film .w { display: inline-block; white-space: pre; }
+    #h2-film .shadow { text-shadow: 0 calc(4 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.65), 0 0 calc(2 * var(--p)) rgba(0,0,0,0.4); }
+    #h2-film .scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to top, rgba(6,5,4,0.86), rgba(6,5,4,0.5) 45%, rgba(6,5,4,0)); }
+    #h2-film .scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(to bottom, rgba(6,5,4,0.8), rgba(6,5,4,0.4) 50%, rgba(6,5,4,0)); }
+    #h2-film .chip { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--p)); height: calc(44 * var(--p)); padding: 0 calc(18 * var(--p)); border-radius: 999px;
+      background: rgba(12,11,10,0.78); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: calc(16 * var(--p)); letter-spacing: 0.12em;
+      text-transform: uppercase; color: #F3F0E8; white-space: nowrap; }
+    #h2-film .chip i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(10 * var(--p)) #FF5A1F; }
+    #h2-film .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(17 * var(--p)); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243,240,232,0.86); white-space: nowrap; }
+    #h2-film .line-o { position: absolute; background: #FFC2A6; box-shadow: 0 0 calc(18 * var(--p)) #FF5A1F, 0 0 calc(50 * var(--p)) #FF5A1F; }
+    /* ERA beats: 16:9 footage with burned-in captions goes full-bleed on 16:9 and into a framed card (with a blurred backdrop) on 9:16 / 1:1 */
+    #h2-film .card { position: absolute; left: calc(50cqw - 740 * var(--p)); top: calc(30 * var(--p)); width: calc(1480 * var(--p)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(18 * var(--p));
+      box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
+    #h2-film .cardbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #h2-film .tagl { position: absolute; left: calc(84 * var(--p)); top: calc(70 * var(--p)); text-align: left; }
+    #h2-film .tagl.oncard { left: calc(50cqw - 740 * var(--p) + 56 * var(--p)); top: calc(76 * var(--p)); }
+    #h2-film .tagl .disp { font-size: calc(74 * var(--p)); display: block; }
+    #h2-film .tagl .serif { font-size: calc(94 * var(--p)); display: block; line-height: 0.9; }
+    #h2-film .tagl .mono { display: block; font-size: calc(17 * var(--p)); color: #FFB596; margin-bottom: calc(16 * var(--p)); letter-spacing: 0.18em; }
+    #h2-film .chips { position: absolute; display: flex; gap: calc(10 * var(--p)); flex-wrap: wrap; }
+    #h2-film .chips .chip { position: relative; }
+    @container (aspect-ratio < 1.2) {
+      #h2-film .card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); border-radius: 0; }
+      #h2-film .tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); text-align: center; }
+      #h2-film .tagl .disp { font-size: calc(62 * var(--p)); display: inline; }
+      #h2-film .tagl .serif { font-size: calc(78 * var(--p)); display: inline; }
+      #h2-film .tagl .mono { margin-bottom: calc(8 * var(--p)); }
+    }
+    @container (aspect-ratio < 0.8) {
+      #h2-film .card { top: 27cqh; }
+      #h2-film .tagl { top: 9.5cqh; }
+      #h2-film .tagl .disp { font-size: calc(82 * var(--p)); display: block; }
+      #h2-film .tagl .serif { font-size: calc(104 * var(--p)); display: block; }
+    }
+
+    #h2-film { background: #000; }
+    #h2-film .gw { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #h2-film #h2-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 74% 72% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.7) 100%); }
+    #h2-film #h2-flk { position: absolute; inset: 0; background: #000; opacity: 0; }
+    #h2-film #h2-flash { position: absolute; inset: 0; background: #FFF6E8; opacity: 0; }
+    #h2-film .yr { position: absolute; left: calc(26 * var(--p)); top: calc(24 * var(--p)); font-size: calc(22 * var(--p)); color: #FBF6EC; background: rgba(8,7,6,0.72); padding: calc(6 * var(--p)) calc(12 * var(--p)); border-radius: calc(6 * var(--p)); opacity: 0; }
+    #h2-film .yr b { color: #FF5A1F; font-weight: 500; }
+    #h2-type { position: absolute; left: 6cqw; right: 6cqw; bottom: 9.5cqh; text-align: center; }
+    #h2-type .disp { font-size: calc(92 * var(--p)); }
+    #h2-type .serif { font-size: calc(150 * var(--p)); line-height: 0.7; opacity: 0; display: inline-block; }
+    @container (aspect-ratio < 0.8) { #h2-type { top: 57cqh; bottom: auto; } #h2-type .disp { font-size: calc(88 * var(--p)); } }
+    @container (aspect-ratio > 0.8) and (aspect-ratio < 1.2) { #h2-type .disp { font-size: calc(80 * var(--p)); } #h2-type .serif { font-size: calc(130 * var(--p)); } #h2-type { bottom: 8cqh; } }
+  </style>
+
+  <div id="h2-film" data-composition-id="h2-film" data-width="1080" data-height="1920">
+    <div class="gw" id="h2-gw">
+      <div class="gate43" id="h2-gate">
+        <video id="h2-v1" class="clip full" src="assets/footage4k/h1-strip.mp4" muted playsinline data-start="0" data-duration="0.62" data-media-start="0.1" data-track-index="0"></video>
+        <video id="h2-v2" class="clip full" src="assets/footage4k/h1-moviola.mp4" muted playsinline data-start="0.62" data-duration="0.63" data-media-start="0.2" data-track-index="1"></video>
+        <video id="h2-v3" class="clip full" src="assets/footage4k/h1-sync.mp4" muted playsinline data-start="1.25" data-duration="0.5" data-media-start="0.1" data-track-index="0"></video>
+        <video id="h2-v4" class="clip full" src="assets/footage4k/h1-reel.mp4" muted playsinline data-start="1.75" data-duration="0.5" data-media-start="0.2" data-track-index="1"></video>
+        <video id="h2-v5" class="clip full" src="assets/footage4k/h1-splice.mp4" muted playsinline data-start="2.25" data-duration="1.0" data-media-start="0.3" data-track-index="0"></video>
+        <video id="h2-v6" class="clip full" src="assets/footage4k/h1-spin.mp4" muted playsinline data-start="3.25" data-duration="0.75" data-media-start="0.2" data-playback-rate="1.6" data-track-index="1"></video>
+        <div id="h2-vig"></div>
+        <div id="h2-flk"></div>
+        <div id="h2-flash"></div>
+        <div class="yr mono" id="h2-y1">16MM · <b>1948</b></div>
+        <div class="yr mono" id="h2-y2">16MM · <b>1954</b></div>
+        <div class="yr mono" id="h2-y3">16MM · <b>1970</b></div>
+        <div class="yr mono" id="h2-y4">16MM · <b>1961</b></div>
+      </div>
+    </div>
+    <div class="scrim-b" id="h2-scrim"></div>
+    <div id="h2-type" class="shadow"><div id="h2-t"><span class="disp">Then we learned to </span><span class="serif">cut.</span></div></div>
+  </div>
+
+  <script>
+    (function () {
+const __ID = "h2-film";
+      // ---- shared helpers (injected by scripts/build_comps.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false, SQ = false, WIDE = true;
+      function measure() {
+        // the host stamps data-width/height on the scene root; fall back to the laid-out box
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080;
+        VERT = H > W * 1.2; SQ = !VERT && W < H * 1.2; WIDE = !VERT && !SQ;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) {
+              n.textContent.split(/(\s+)/).forEach((tok) => {
+                if (!tok) return;
+                if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" "));
+                else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); }
+              });
+            } else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      // word-by-word rise with a soft blur; returns the end time
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.06; const d = o.dur ?? 0.5; const y = (o.y ?? 46) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (8 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "expo.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      function fadeOut(tl, sel, at, d = 0.25, y = -20) { tl.to(qa(sel), { opacity: 0, y: y * P, duration: d, ease: "power2.in" }, at); }
+      // stepped film flicker / gate weave on an element (seeded, 24 steps per second)
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // per-instance mode ("hero" | "teaser") from data-variable-values, read robustly
+      function sceneMode() {
+        let m = "";
+        try { const v = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables(__root) : null; if (v && v.mode) m = v.mode; } catch (e) {}
+        try { const c = getComputedStyle(__root).getPropertyValue("--mode").trim().replace(/["']/g, ""); if (c) m = c; } catch (e) {}
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        flicker(tl, "#h2-flk", 0, 4.0, 0, 0.13, 54);
+        weave(tl, "#h2-gw", 0, 3.85, 2.4, 9);
+        // the year of each source film, on its cut
+        [["#h2-y1", 0, 0.62], ["#h2-y2", 0.62, 1.75], ["#h2-y1", 1.75, 2.25], ["#h2-y3", 2.25, 3.25], ["#h2-y4", 3.25, 4.0]].forEach(([id, a, b]) => { tl.set(id, { opacity: 1 }, a); tl.set(id, { opacity: 0 }, b - 0.001); });
+        // the splice: blade comes down on the beat (sound 5.85 global = 2.85 local)
+        tl.fromTo("#h2-flash", { opacity: 0.55 }, { opacity: 0, duration: 0.12, ease: "power2.out", immediateRender: false }, 2.85);
+        tl.fromTo("#h2-gate", { scale: 1.035 }, { scale: 1, duration: 0.25, ease: "power3.out", immediateRender: false }, 2.85);
+        tl.fromTo("#h2-scrim", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.2);
+        splitWords("#h2-t .disp");
+        rise(tl, "#h2-t", 0.3, { stagger: 0.07 });
+        // "cut." lands hard on the cut to the synchroniser
+        tl.fromTo("#h2-t .serif", { opacity: 0, scale: 1.6, y: 0 }, { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "expo.out", immediateRender: false }, 1.25);
+        tl.to(["#h2-type", "#h2-scrim"], { opacity: 0, duration: 0.22, ease: "power2.in" }, 3.12);
+        // reel spin whips into the next era
+        tl.to("#h2-gate", { rotation: -8, scale: 1.12, filter: "blur(" + 7 * P + "px)", duration: 0.2, ease: "power3.in" }, 3.8);
+        window.__timelines["h2-film"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

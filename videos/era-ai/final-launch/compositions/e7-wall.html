@@ -1,0 +1,186 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    /* shared ERA design system — every length is in --p units: 1 --p = 1 px of the 1080-px short side, so one layout serves 16:9, 9:16 and 1:1 */
+    #e7-wall { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0A0908; color: #F7F4EE; font-family: "Inter", sans-serif; }
+    #e7-wall * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+    #e7-wall .layer { position: absolute; inset: 0; }
+    #e7-wall .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e7-wall .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #e7-wall .gate43 { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+    /* 9:16: archival plates become a tall 4:5 window near the top (TikTok UI owns the bottom fifth) */
+    @container (aspect-ratio < 0.8) { #e7-wall .gw { align-items: flex-start; padding-top: 8cqh; } #e7-wall .gate43 { width: 100cqw; aspect-ratio: 4 / 5; } }
+    #e7-wall .disp { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #F7F4EE; }
+    #e7-wall .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: #FF5A1F; }
+    #e7-wall .mono { font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+    #e7-wall .w { display: inline-block; white-space: pre; }
+    #e7-wall .shadow { text-shadow: 0 calc(4 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.65), 0 0 calc(2 * var(--p)) rgba(0,0,0,0.4); }
+    #e7-wall .scrim-b { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to top, rgba(6,5,4,0.86), rgba(6,5,4,0.5) 45%, rgba(6,5,4,0)); }
+    #e7-wall .scrim-t { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(to bottom, rgba(6,5,4,0.8), rgba(6,5,4,0.4) 50%, rgba(6,5,4,0)); }
+    #e7-wall .chip { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--p)); height: calc(44 * var(--p)); padding: 0 calc(18 * var(--p)); border-radius: 999px;
+      background: rgba(12,11,10,0.78); border: 1px solid rgba(255,255,255,0.16); font-family: "JetBrains Mono", monospace; font-size: calc(16 * var(--p)); letter-spacing: 0.12em;
+      text-transform: uppercase; color: #F3F0E8; white-space: nowrap; }
+    #e7-wall .chip i { display: block; width: calc(10 * var(--p)); height: calc(10 * var(--p)); border-radius: 50%; background: #FF5A1F; box-shadow: 0 0 calc(10 * var(--p)) #FF5A1F; }
+    #e7-wall .tag { position: absolute; font-family: "JetBrains Mono", monospace; font-size: calc(17 * var(--p)); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243,240,232,0.86); white-space: nowrap; }
+    #e7-wall .line-o { position: absolute; background: #FFC2A6; box-shadow: 0 0 calc(18 * var(--p)) #FF5A1F, 0 0 calc(50 * var(--p)) #FF5A1F; }
+    /* ERA beats: 16:9 footage with burned-in captions goes full-bleed on 16:9 and into a framed card (with a blurred backdrop) on 9:16 / 1:1 */
+    #e7-wall .card { position: absolute; left: calc(50cqw - 740 * var(--p)); top: calc(30 * var(--p)); width: calc(1480 * var(--p)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(18 * var(--p));
+      box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
+    #e7-wall .cardbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e7-wall .tagl { position: absolute; left: calc(84 * var(--p)); top: calc(70 * var(--p)); text-align: left; }
+    #e7-wall .tagl.oncard { left: calc(50cqw - 740 * var(--p) + 56 * var(--p)); top: calc(76 * var(--p)); }
+    #e7-wall .tagl .disp { font-size: calc(74 * var(--p)); display: block; }
+    #e7-wall .tagl .serif { font-size: calc(94 * var(--p)); display: block; line-height: 0.9; }
+    #e7-wall .tagl .mono { display: block; font-size: calc(17 * var(--p)); color: #FFB596; margin-bottom: calc(16 * var(--p)); letter-spacing: 0.18em; }
+    #e7-wall .chips { position: absolute; display: flex; gap: calc(10 * var(--p)); flex-wrap: wrap; }
+    #e7-wall .chips .chip { position: relative; }
+    @container (aspect-ratio < 1.2) {
+      #e7-wall .card { left: 0; width: 100cqw; top: calc(50cqh - 28.125cqw); border-radius: 0; }
+      #e7-wall .tagl { left: 6cqw; right: 6cqw; top: calc(40 * var(--p)); text-align: center; }
+      #e7-wall .tagl .disp { font-size: calc(62 * var(--p)); display: inline; }
+      #e7-wall .tagl .serif { font-size: calc(78 * var(--p)); display: inline; }
+      #e7-wall .tagl .mono { margin-bottom: calc(8 * var(--p)); }
+    }
+    @container (aspect-ratio < 0.8) {
+      #e7-wall .card { top: 27cqh; }
+      #e7-wall .tagl { top: 9.5cqh; }
+      #e7-wall .tagl .disp { font-size: calc(82 * var(--p)); display: block; }
+      #e7-wall .tagl .serif { font-size: calc(104 * var(--p)); display: block; }
+    }
+
+    #e7-wall { background: radial-gradient(ellipse 70% 70% at 50% 50%, #1a1512, #070605 75%); }
+    #e7-stage { position: absolute; inset: 0; perspective: calc(1700 * var(--p)); perspective-origin: 50% 45%; }
+    #e7-g { position: absolute; left: 50%; top: 50%; width: calc(2944 * var(--p)); height: calc(972 * var(--p)); margin-left: calc(-1472 * var(--p)); margin-top: calc(-486 * var(--p));
+      display: grid; grid-template-columns: repeat(7, calc(400 * var(--p))); grid-template-rows: repeat(4, calc(225 * var(--p))); gap: calc(24 * var(--p)); transform-style: preserve-3d; }
+    #e7-g .c { position: relative; border-radius: calc(16 * var(--p)); overflow: hidden; background: #111; box-shadow: 0 calc(18 * var(--p)) calc(40 * var(--p)) rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1); }
+    #e7-g .c.tall { grid-row: span 2; }
+    #e7-g .c img, #e7-g .c video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #e7-g .c .l { position: absolute; left: calc(12 * var(--p)); bottom: calc(12 * var(--p)); height: calc(30 * var(--p)); padding: 0 calc(12 * var(--p)); border-radius: 999px; display: flex; align-items: center; gap: calc(7 * var(--p));
+      background: rgba(10,9,8,0.8); font-family: "JetBrains Mono", monospace; font-size: calc(13 * var(--p)); letter-spacing: 0.12em; color: #F3F0E8; }
+    #e7-g .c .l i { display: block; width: calc(8 * var(--p)); height: calc(8 * var(--p)); border-radius: 50%; background: #FF5A1F; }
+    #e7-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.7) 100%); }
+    #e7-stats { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #e7-stats .s { opacity: 0; position: absolute; display: flex; flex-direction: column; align-items: center; padding: calc(30 * var(--p)) calc(70 * var(--p)) calc(40 * var(--p)); border-radius: calc(30 * var(--p)); background: rgba(10,9,8,0.82); box-shadow: 0 calc(30 * var(--p)) calc(90 * var(--p)) rgba(0,0,0,0.6); text-align: center; }
+    #e7-stats .n { font-family: "Instrument Serif", serif; font-style: italic; font-size: calc(250 * var(--p)); line-height: 0.85; color: #FF5A1F; }
+    #e7-stats .t { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: calc(84 * var(--p)); letter-spacing: -0.04em; line-height: 1; color: #F7F4EE; white-space: nowrap; }
+    #e7-stats .t em { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; color: #FF5A1F; letter-spacing: -0.01em; }
+    @container (aspect-ratio < 0.8) { #e7-stats .t { font-size: calc(76 * var(--p)); } #e7-stats .s4 .t { white-space: normal; } }
+  </style>
+
+  <div id="e7-wall" data-composition-id="e7-wall" data-width="1080" data-height="1920">
+    <div id="e7-stage"><div id="e7-g">
+      <div class="c"><img src="assets/img/ui-hero.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v1" class="clip" src="assets/footage4k/w-surf.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="0"></video><div class="l"><i></i>CINEMATIC</div></div>
+      <div class="c"><img src="assets/img/p-tokyo.jpg" alt="" /></div>
+      <div class="c tall"><video id="e7-v2" class="clip" src="assets/footage4k/e4-tiktok.mp4" muted playsinline data-start="0" data-duration="2.6" data-media-start="0" data-track-index="1"></video><div class="l"><i></i>9:16</div></div>
+      <div class="c"><video id="e7-v3" class="clip" src="assets/footage4k/w-dancer.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="2"></video></div>
+      <div class="c"><img src="assets/img/ui-section-02.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v4" class="clip" src="assets/footage4k/e1-neon.mp4" muted playsinline data-start="0" data-duration="3.4" data-media-start="0" data-track-index="3"></video><div class="l"><i></i>NEON CAPTIONS</div></div>
+      <div class="c"><img src="assets/img/p-road.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v5" class="clip" src="assets/footage4k/e2-moto-cine.mp4" muted playsinline data-start="0" data-duration="2.0" data-media-start="1.5" data-track-index="4"></video></div>
+      <div class="c"><img src="assets/img/p-stage.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v6" class="clip" src="assets/footage4k/w-fireworks.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="5"></video></div>
+      <div class="c"><img src="assets/img/ui-section-08.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v7" class="clip" src="assets/footage4k/e3-skate-edit.mp4" muted playsinline data-start="0" data-duration="2.3" data-media-start="0" data-track-index="6"></video><div class="l"><i></i>SPEED RAMP</div></div>
+      <div class="c"><img src="assets/img/p-chef.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v8" class="clip" src="assets/footage4k/e1-mono.mp4" muted playsinline data-start="0" data-duration="3.0" data-media-start="0" data-track-index="7"></video><div class="l"><i></i>MONO CAPTIONS</div></div>
+      <div class="c"><img src="assets/img/p-cabins.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v9" class="clip" src="assets/footage4k/w-crossing.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="8"></video></div>
+      <div class="c"><img src="assets/img/ui-section-06.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v10" class="clip" src="assets/footage4k/e5-dj-ember.mp4" muted playsinline data-start="0" data-duration="3.0" data-media-start="0.5" data-track-index="9"></video><div class="l"><i></i>STYLE DNA</div></div>
+      <div class="c"><img src="assets/img/p-plane.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v11" class="clip" src="assets/footage4k/w-dunk.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="10"></video></div>
+      <div class="c"><img src="assets/img/p-breaker.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v12" class="clip" src="assets/footage4k/e1-looks.mp4" muted playsinline data-start="0" data-duration="1.3" data-media-start="2.0" data-track-index="11"></video><div class="l"><i></i>HIGH ENERGY</div></div>
+      <div class="c"><img src="assets/img/p-stars.jpg" alt="" /></div>
+      <div class="c"><video id="e7-v13" class="clip" src="assets/footage4k/w-couple.mp4" muted playsinline data-start="0" data-duration="3.5" data-media-start="0" data-track-index="12"></video></div>
+      <div class="c"><img src="assets/img/rh-2.0.jpg" alt="" /><div class="l"><i></i>1888</div></div>
+    </div></div>
+    <div id="e7-vig"></div>
+    <div id="e7-stats" data-layout-allow-overlap>
+      <div class="s s1"><div class="n">16</div><div class="t">editing looks</div></div>
+      <div class="s s2"><div class="n">13</div><div class="t">caption templates</div></div>
+      <div class="s s3"><div class="n">208</div><div class="t">motion styles</div></div>
+      <div class="s s4"><div class="t">16:9 · 9:16 · 1:1. <em>One edit.</em></div></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+const __ID = "e7-wall";
+      // ---- shared helpers (injected by scripts/build_comps.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false, SQ = false, WIDE = true;
+      function measure() {
+        // the host stamps data-width/height on the scene root; fall back to the laid-out box
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080;
+        VERT = H > W * 1.2; SQ = !VERT && W < H * 1.2; WIDE = !VERT && !SQ;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) {
+              n.textContent.split(/(\s+)/).forEach((tok) => {
+                if (!tok) return;
+                if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" "));
+                else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); }
+              });
+            } else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      // word-by-word rise with a soft blur; returns the end time
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.06; const d = o.dur ?? 0.5; const y = (o.y ?? 46) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (8 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "expo.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      function fadeOut(tl, sel, at, d = 0.25, y = -20) { tl.to(qa(sel), { opacity: 0, y: y * P, duration: d, ease: "power2.in" }, at); }
+      // stepped film flicker / gate weave on an element (seeded, 24 steps per second)
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // per-instance mode ("hero" | "teaser") from data-variable-values, read robustly
+      function sceneMode() {
+        let m = "";
+        try { const v = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables(__root) : null; if (v && v.mode) m = v.mode; } catch (e) {}
+        try { const c = getComputedStyle(__root).getPropertyValue("--mode").trim().replace(/["']/g, ""); if (c) m = c; } catch (e) {}
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        const base = VERT ? 1.55 : SQ ? 1.15 : 1.0;
+        tl.fromTo("#e7-g", { rotationX: 16, rotationY: -26, rotationZ: 5, z: -200 * P, x: 420 * P * base, scale: 1.5 * base, filter: "blur(" + 10 * P + "px)" },
+          { rotationX: 14, rotationY: -22, rotationZ: 4, z: -260 * P, x: 120 * P * base, scale: 1.05 * base, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0);
+        tl.to("#e7-g", { x: -560 * P * base, rotationY: -16, duration: 2.5, ease: "none" }, 0.5);
+        // stats punch in on the beat (42.0 / 42.5 / 43.0 / 43.5)
+        [[".s1", 0.5, 0.98], [".s2", 1.0, 1.48], [".s3", 1.5, 1.98], [".s4", 2.0, 2.95]].forEach(([c, a, b]) => {
+          tl.fromTo("#e7-stats " + c, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.18, ease: "expo.out" }, a);
+          tl.to("#e7-stats " + c, { opacity: 0, scale: 0.94, duration: 0.08, ease: "power2.in" }, b);
+        });
+        // rush into the wall
+        tl.to("#e7-g", { scale: 3.2 * base, z: 400 * P, x: 0, rotationY: 0, rotationX: 0, rotationZ: 0, filter: "blur(" + 14 * P + "px)", duration: 0.5, ease: "power3.in" }, 3.0);
+        tl.to("#e7-vig", { opacity: 0, duration: 0.3 }, 3.1);
+        window.__timelines["e7-wall"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>
