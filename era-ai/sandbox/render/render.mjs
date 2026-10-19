@@ -226,18 +226,32 @@ const SOUNDS = {
 const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1:g=2.5,deesser=i=0.4,acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2";
 
 /**
- * The filter graph that cleans up the voice (when `voice`), mixes the cues under `base` (an input
- * label) and levels the result to -14 LUFS (true peak -1.5 dB). The cue sounds are extra inputs,
- * numbered from `first`.
+ * The filter graph for the finished soundtrack, from `base` (an input label: the video's audio, or
+ * silence): the voice clean-up (`voice`), background music from input `music` (levelled well under the
+ * voice, faded in and out, and ducked further while anyone speaks), the cues' sounds (extra inputs
+ * numbered from `first`), all levelled to -14 LUFS (true peak -1.5 dB).
  */
-function audioGraph(cues, base, first, voice) {
+function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
-  const pre = voice ? [`[${base}]${VOICE}[voice]`] : [];
-  if (voice) base = "voice";
   const kinds = Object.keys(SOUNDS).filter((k) => cues.some((c) => c.sound === k));
   const inputs = kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]);
   const parts = [];
+  // The voice: cleaned up, and at a steady level when music has to sit under it.
+  const prep = ["aformat=channel_layouts=stereo:sample_rates=48000", voice ? VOICE : null, music !== null ? "loudnorm=I=-16:TP=-2" : null].filter(Boolean).join(",");
+  parts.push(`[${base}]${prep}[voice]`);
+  let main = "voice";
   const labels = [];
+  if (music !== null) {
+    const fadeOut = Math.max(0, duration - 2).toFixed(3);
+    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
+    if (speech) {
+      parts.push(`[${main}]asplit=2[main][key]`, "[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=400[bed]");
+      main = "main";
+    } else {
+      parts.push("[music]anull[bed]");
+    }
+    labels.push("[bed]");
+  }
   kinds.forEach((k, i) => {
     const mine = cues.filter((c) => c.sound === k);
     parts.push(`[${first + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,asplit=${mine.length}${mine.map((_, j) => `[${k}${j}r]`).join("")}`);
@@ -246,32 +260,57 @@ function audioGraph(cues, base, first, voice) {
       labels.push(`[${k}${j}]`);
     });
   });
-  parts.push(labels.length ? `[${base}]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,${LEVEL}[out]` : `[${base}]${LEVEL}[out]`);
-  return { inputs, graph: [...pre, ...parts].join(";") };
+  parts.push(labels.length ? `[${main}]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,${LEVEL}[out]` : `[${main}]${LEVEL}[out]`);
+  return { inputs, graph: parts.join(";") };
+}
+
+/** Downloads the plan's background music (a public Creative Commons track); null if there is none or it fails. */
+async function fetchMusic(spec) {
+  if (!spec.music?.url) return null;
+  const file = path.join(WORK, "music");
+  try {
+    if (spec.music.url.startsWith("file://")) {
+      await copyFile(fileURLToPath(spec.music.url), file);
+      return file;
+    }
+    const res = await fetch(spec.music.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
+    if (!res.ok || !res.body) return null;
+    await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    return file;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Finishes the soundtrack: cleans up the creator's voice, mixes the spec's sound effects under it and
- * levels it all to -14 LUFS (the loudness YouTube, TikTok and Instagram play at). The picture is copied
- * as is. Each step that fails is dropped in turn (clean-up, then effects); if even levelling fails, the
- * video keeps its audio as it was.
+ * Finishes the soundtrack: cleans up the creator's voice, lays the background music under it, mixes in
+ * the sound effects and levels it all to -14 LUFS (the loudness YouTube, TikTok and Instagram play at).
+ * The picture is copied as is; the music's credit goes into the file's metadata. Each step that fails
+ * is dropped in turn (clean-up, then music, then effects); if even levelling fails, the video keeps its
+ * audio as it was.
  */
-async function finishAudio(file, spec) {
+async function finishAudio(file, spec, musicFile = null) {
   const ffmpeg = await ffmpegPath();
   const hasAudio = /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
   const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
-  // An animation-only video may have no audio track: its effects then play over silence the length of the video.
-  const silence = hasAudio ? [] : ["-f", "lavfi", "-t", String(spec.duration), "-i", "anullsrc=r=48000:cl=stereo"];
-  const base = hasAudio ? "0:a" : "1:a";
   const tmp = `${file}.audio.mp4`;
   const voice = hasAudio && spec.hasFootage;
-  // Most to least: clean-up and effects, effects only, levelling only.
-  const tries = [...(voice ? [[true, cues.length > 0]] : []), ...(cues.length ? [[false, true]] : []), [false, false]];
-  for (const [withVoice, withCues] of tries) {
-    if (!hasAudio && !withCues) return; // silence needs no levelling
-    const { inputs, graph } = audioGraph(withCues ? cues : [], base, hasAudio ? 1 : 2, withVoice);
-    const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...inputs,
-      "-filter_complex", graph, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp]);
+  // Most to least: everything, then without clean-up, without music, without effects.
+  const all = [[voice, Boolean(musicFile), cues.length > 0], [false, Boolean(musicFile), cues.length > 0], [false, false, cues.length > 0], [false, false, false]];
+  const tries = all.filter((t, i) => all.findIndex((u) => u.join() === t.join()) === i);
+  for (const [withVoice, withMusic, withCues] of tries) {
+    if (!hasAudio && !withCues && !withMusic) return; // silence needs no levelling
+    // Inputs: the video, then silence the video's length when it has no audio track, then the music, then the cues' sounds.
+    const silence = hasAudio ? [] : ["-f", "lavfi", "-t", String(spec.duration), "-i", "anullsrc=r=48000:cl=stereo"];
+    const musicIn = withMusic ? ["-stream_loop", "-1", "-t", String(spec.duration), "-i", musicFile] : [];
+    const musicIndex = withMusic ? (hasAudio ? 1 : 2) : null;
+    const first = 1 + (hasAudio ? 0 : 1) + (withMusic ? 1 : 0);
+    const { inputs, graph } = audioGraph({
+      cues: withCues ? cues : [], base: hasAudio ? "0:a" : "1:a", first, voice: withVoice, music: musicIndex, duration: spec.duration, speech: hasAudio,
+    });
+    const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
+    const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,
+      "-filter_complex", graph, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", ...meta, "-movflags", "+faststart", tmp]);
     if (r.code === 0) {
       await rename(tmp, file);
       return;
@@ -306,7 +345,7 @@ async function draw(spec, cutFile, out, { local = false } = {}) {
     if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
     for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
   }
-  await finishAudio(out, spec);
+  await finishAudio(out, spec, await fetchMusic(spec));
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────

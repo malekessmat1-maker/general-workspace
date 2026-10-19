@@ -63,6 +63,8 @@ export const planSchema = z.object({
     media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
   })).max(5_000).default([]),
   notes: z.string().optional(),
+  // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
+  music: z.string().trim().min(1).max(80).optional().catch(undefined),
 });
 export type RenderPlan = z.infer<typeof planSchema>;
 
@@ -463,6 +465,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     scenes,
     zooms,
     sfx: soundCues(scenes, totalF / fps),
+    ...(plan.music ? { music: { query: plan.music } } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,
   };

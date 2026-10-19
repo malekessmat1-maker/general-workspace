@@ -269,3 +269,38 @@ test("attachMedia generates images only for what stock left empty, at most MAX_G
   assert.equal(found.scenes[0].media?.url, "https://images.pexels.com/found.jpg");
   assert.deepEqual(asked, []);
 });
+
+// ── Music ───────────────────────────────────────────────────────────────────
+
+test("a plan's music mood goes on the spec; no mood (or a malformed one) means no music", () => {
+  const withMood = parsePlan(JSON.stringify({ clips: [{ in: 0, out: 5 }], music: "calm piano" }));
+  const bad = parsePlan(JSON.stringify({ clips: [{ in: 0, out: 5 }], music: { mood: "x" } }));
+  assert.ok(withMood.ok && bad.ok);
+  if (!withMood.ok || !bad.ok) return;
+  assert.deepEqual(buildRenderSpec({ plan: withMood.plan, kind: "hybrid", aspect: "16:9", hasFootage: true, sourceDuration: 20 }).music, { query: "calm piano" });
+  assert.equal(buildRenderSpec({ plan: bad.plan, kind: "hybrid", aspect: "16:9", hasFootage: true, sourceDuration: 20 }).music, undefined);
+});
+
+test("attachMedia finds a CC0/CC BY track at least 30 s long, preferring one as long as the video, and credits it", async () => {
+  resetIconIndex();
+  const { f, calls } = fakeFetch({
+    "https://api.openverse.org/v1/audio/": { results: [
+      { url: "https://jamendo/short.mp3", title: "Short", creator: "A", license: "by", license_version: "3.0", duration: 20_000, filetype: "mp32" },
+      { url: "https://jamendo/medium.mp3", title: "Medium", creator: "B", license: "by", license_version: "3.0", duration: 45_000, filetype: "mp32" },
+      { url: "https://jamendo/long.mp3", title: "Long", creator: "C", license: "cc0", duration: 200_000, filetype: "mp32" },
+    ] },
+  });
+  const s = { ...spec([]), music: { query: "upbeat electronic" } };
+  const out = await attachMedia(s, { keys: {}, fetch: f });
+  // A 10 s video: the best-ranked track that is long enough (the 20 s one is under the 30 s minimum).
+  assert.deepEqual(out.music, { query: "upbeat electronic", url: "https://jamendo/medium.mp3", credit: 'Music: "Medium" by B (CC BY 3.0) via Openverse' });
+  const q = calls.find((c) => c.includes("/v1/audio/"))!;
+  assert.ok(q.includes("license=by,cc0") && q.includes("category=music"));
+  // A 300 s video: no track is that long, so the longest (looped by the renderer) is taken.
+  const long = await attachMedia({ ...s, duration: 300 }, { keys: {}, fetch: f });
+  assert.equal(long.music?.url, "https://jamendo/long.mp3");
+  assert.equal(long.music?.credit, 'Music: "Long" by C (CC0) via Openverse');
+  // Nothing found: the spec keeps its music request and renders without music.
+  const none = await attachMedia(s, { keys: {}, fetch: fakeFetch({}).f });
+  assert.deepEqual(none.music, { query: "upbeat electronic" });
+});

@@ -97,6 +97,11 @@ export type RenderSpec = {
   zooms: RenderZoom[];
   /** Sound design (absent in specs made before it existed). */
   sfx?: RenderCue[];
+  /**
+   * Background music: `query` is the mood VIVI asked for; `url` and `credit` are the Creative Commons track
+   * Era found for it (src/lib/render/media.ts), looped to the video's length and ducked under the voice.
+   */
+  music?: { query: string; url?: string; credit?: string };
   /** Fractions of the frame kept clear of captions and text. */
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */

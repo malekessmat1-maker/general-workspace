@@ -8,6 +8,8 @@ import { MAX_GENERATED, type ImageGenerator } from "./generate.ts";
  *   photo  Pexels photos → Pixabay photos → Openverse (commercial-use licences only, no key needed)
  *   logo   Simple Icons (3,000+ brand marks as SVG, no key needed), on the brand's own colour
  *
+ * Background music (when the plan asks for a mood): a CC0 or CC BY track from Openverse (findMusic).
+ *
  * A photo or video request that stock search leaves empty gets an AI image when a generator is given
  * (src/lib/render/generate.ts; at most MAX_GENERATED per render, in the order the scenes ask).
  *
@@ -167,6 +169,24 @@ async function openverse(ctx: Ctx, query: string): Promise<SceneMedia | undefine
   return undefined;
 }
 
+// ── Music ───────────────────────────────────────────────────────────────────
+
+type OpenverseAudio = { url?: string; title?: string; creator?: string; license?: string; license_version?: string; duration?: number | null; filetype?: string };
+
+/**
+ * A background track for `query` from Openverse (Jamendo, ccMixter, Free Music Archive): CC0 or CC BY only
+ * (no share-alike, which would bind the whole video, and no no-derivatives, which forbids putting it under
+ * one), at least 30 s: the best-ranked one as long as the video, else the longest. The renderer loops a shorter one.
+ */
+export async function findMusic(ctx: Ctx, query: string, seconds: number): Promise<{ url: string; credit: string } | undefined> {
+  const d = (await getJson(ctx, `https://api.openverse.org/v1/audio/?q=${q(query)}&license=by,cc0&category=music&mature=false&page_size=10`)) as { results?: OpenverseAudio[] } | null;
+  const usable = (d?.results ?? []).filter((r) => https(r.url) && (r.duration ?? 0) >= 30_000 && (!r.filetype || /^mp3|^ogg|^wav|^flac/i.test(r.filetype)));
+  const pick = usable.find((r) => (r.duration ?? 0) >= seconds * 1000) ?? usable.reduce<OpenverseAudio | undefined>((a, r) => (!a || (r.duration ?? 0) > (a.duration ?? 0) ? r : a), undefined);
+  if (!pick?.url) return undefined;
+  const lic = pick.license === "cc0" ? "CC0" : `CC ${(pick.license ?? "by").toUpperCase()}${pick.license_version ? ` ${pick.license_version}` : ""}`;
+  return { url: pick.url, credit: `Music: "${pick.title ?? "Untitled"}" by ${pick.creator ?? "unknown"} (${lic}) via Openverse` };
+}
+
 async function firstOf(...tries: (() => Promise<SceneMedia | undefined>)[]): Promise<SceneMedia | undefined> {
   for (const t of tries) {
     const m = await t();
@@ -196,7 +216,13 @@ export async function attachMedia(spec: RenderSpec, deps: MediaDeps): Promise<Re
   };
   const wanted = new Map<string, SceneMediaRequest>();
   for (const s of spec.scenes) if (s.want && wanted.size < MAX_REQUESTS) wanted.set(requestKey(s.want), s.want);
-  if (!wanted.size) return spec;
+  // The music search runs alongside the scenes' searches, in the same time budget.
+  const music = spec.music && !spec.music.url ? findMusic(ctx, spec.music.query, spec.duration).catch(() => undefined) : Promise.resolve(undefined);
+  const withMusic = async (out: RenderSpec): Promise<RenderSpec> => {
+    const m = await music;
+    return m && out.music ? { ...out, music: { ...out.music, ...m } } : out;
+  };
+  if (!wanted.size) return withMusic(spec);
 
   const found = new Map<string, SceneMedia>();
   const queue = [...wanted.entries()];
@@ -216,5 +242,5 @@ export async function attachMedia(spec: RenderSpec, deps: MediaDeps): Promise<Re
       if (media) found.set(k, media);
     }));
   }
-  return { ...spec, scenes: spec.scenes.map((s) => (s.want && found.has(requestKey(s.want)) ? { ...s, media: found.get(requestKey(s.want)) } : s)) };
+  return withMusic({ ...spec, scenes: spec.scenes.map((s) => (s.want && found.has(requestKey(s.want)) ? { ...s, media: found.get(requestKey(s.want)) } : s)) });
 }
