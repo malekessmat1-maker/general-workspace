@@ -1,6 +1,6 @@
 -- Transcripts made inside the job's sandbox (faster-whisper), stored on the job.
 --
--- NOT APPLIED. Apply only with the owner's approval.
+-- Applied to production 2026-10-19 with the owner's approval.
 --
 -- An export can name an uploaded video (input.media.key). Before Claude is called, Era starts a
 -- Vercel Sandbox that downloads the footage from Era, extracts the audio with ffmpeg and runs
@@ -37,7 +37,7 @@ begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'a token hash is required' using errcode = '22023'; end if;
   select * into v_job from public.claude_jobs where id = p_job_id for update;
   if not found then raise exception 'job not found' using errcode = 'P0002'; end if;
-  if v_job.status <> 'running' or v_job.job_type <> 'export' or jsonb_typeof(v_job.input->'media') <> 'object' then
+  if v_job.status <> 'running' or v_job.job_type <> 'export' or coalesce(jsonb_typeof(v_job.input->'media'), '') <> 'object' then
     raise exception 'only a running export with footage is transcribed' using errcode = '22023';
   end if;
   if v_job.transcript_status is not null then return jsonb_build_object('ok', false, 'code', 'already_started'); end if;

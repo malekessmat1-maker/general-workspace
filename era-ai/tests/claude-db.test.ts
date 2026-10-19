@@ -530,6 +530,8 @@ test("footage: transcribed in the sandbox first, stored on the job, then the Cla
   assert.equal((await spend()).monthReserved, 0);
   // Only an export with footage can wait for a transcript.
   await assert.rejects(call("server_claude_transcript_begin", { p_job_id: rev.job.id, p_token_hash: "a".repeat(64) }), /only a running export with footage/);
+  const plain = await start(uid);
+  await assert.rejects(call("server_claude_transcript_begin", { p_job_id: plain.job.id, p_token_hash: "a".repeat(64) }), /only a running export with footage/);
 });
 
 test("chat: the thread is the export and its revisions (owner only); the chat list shows exports newest first", { skip }, async () => {
