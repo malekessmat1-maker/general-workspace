@@ -69,6 +69,12 @@ export type RenderScene = {
 
 export type RenderZoom = { start: number; end: number; scale: number };
 
+/**
+ * A sound effect on the output timeline, mixed under the footage's own audio: a whoosh into a cutaway
+ * or section change, a hit under a text pop, a pop under a card. The sandbox synthesises them with ffmpeg.
+ */
+export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop" };
+
 export type RenderSpec = {
   version: 1;
   title: string;
@@ -87,6 +93,8 @@ export type RenderSpec = {
   scenes: RenderScene[];
   /** Punch-ins on the output timeline (already applied to the footage by ffmpeg; Remotion applies them to full-frame scenes). */
   zooms: RenderZoom[];
+  /** Sound design (absent in specs made before it existed). */
+  sfx?: RenderCue[];
   /** Fractions of the frame kept clear of captions and text. */
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */

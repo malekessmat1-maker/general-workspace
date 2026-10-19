@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attachMedia, findIcon, iconSlug, pickVideoFile, resetIconIndex, SIMPLE_ICONS } from "../src/lib/render/media.ts";
-import { buildRenderSpec, parsePlan, type RenderPlan } from "../src/lib/render/spec.ts";
+import { buildRenderSpec, parsePlan, soundCues, type RenderPlan } from "../src/lib/render/spec.ts";
 import type { RenderSpec } from "../sandbox/render/src/types.ts";
 
 const plan = (p: Partial<RenderPlan>): RenderPlan => ({ clips: [{ in: 0, out: 20 }], captions: [], overlays: [], ...p });
@@ -161,4 +161,29 @@ test("attachMedia stops searching when its time budget runs out", async () => {
   assert.ok(Date.now() - started < 2_000);
   assert.ok(calls <= 4); // only the first round of workers started before the budget ran out
   assert.equal(out.scenes.filter((s) => s.media).length, 0);
+});
+
+// ── Sound design ────────────────────────────────────────────────────────────
+
+test("soundCues: a whoosh leads into cutaways and section changes, a hit under text pops, a pop under cards; crowded or late cues are dropped", () => {
+  const scene = (start: number, s: Partial<RenderSpec["scenes"][number]> = {}) =>
+    ({ start, end: start + 1, type: "broll" as const, keywords: [], icons: [], palette: { bg: "#000", fg: "#fff", accent: "#f00" }, transition: false, fullFrame: false, detail: "", ...s });
+  const cues = soundCues([
+    scene(0.1, { want: { kind: "video", query: "city" } }), // whoosh, clamped to 0
+    scene(2, { type: "text" }), // hit
+    scene(2.2, { type: "text" }), // too close to the hit: dropped
+    scene(4), // a card: pop
+    scene(6, { transition: true, type: "graphic" }), // whoosh, 0.18 s early
+    scene(9.95, { type: "text" }), // past the end: dropped
+  ], 10);
+  assert.deepEqual(cues, [{ at: 0, sound: "whoosh" }, { at: 2, sound: "hit" }, { at: 4, sound: "pop" }, { at: 5.82, sound: "whoosh" }]);
+});
+
+test("buildRenderSpec adds sound cues for its scenes", () => {
+  const p = plan({ overlays: [
+    { start: 2, end: 4, type: "broll", detail: "a mall", media: { kind: "video", query: "crowded mall" } },
+    { start: 8, end: 9, type: "text", detail: "'70%'" },
+  ] });
+  const s = buildRenderSpec({ plan: p, kind: "hybrid", aspect: "16:9", hasFootage: true, sourceDuration: 20 });
+  assert.deepEqual(s.sfx, [{ at: 1.82, sound: "whoosh" }, { at: 8, sound: "hit" }]);
 });
