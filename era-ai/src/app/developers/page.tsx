@@ -135,7 +135,7 @@ export default async function DevelopersPage() {
         </div>
         <p className="mt-8 max-w-2xl text-sm text-muted">
           Limits: 10 new videos a minute and 3 in production at once per account. Videos are AI-generated — label them as such where platforms or laws require. Use is subject to our{" "}
-          <Link href="/legal/terms" className="underline underline-offset-4">terms</Link>.
+          <Link href="/terms" className="underline underline-offset-4">terms</Link>.
         </p>
       </section>
     </div>

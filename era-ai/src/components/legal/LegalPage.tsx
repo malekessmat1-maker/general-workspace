@@ -8,14 +8,14 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
  */
 export const LEGAL_REVIEWED = true;
 
-export const LEGAL_UPDATED = "12 October 2026";
+export const LEGAL_UPDATED = "19 October 2026";
 
 const legalNav = [
-  { href: "/legal/terms", label: "Terms of service" },
-  { href: "/legal/privacy", label: "Privacy policy" },
+  { href: "/terms", label: "Terms of service" },
+  { href: "/privacy", label: "Privacy policy" },
+  { href: "/refunds", label: "Refunds & cancellation" },
   { href: "/legal/acceptable-use", label: "Acceptable use" },
   { href: "/legal/api-terms", label: "API & connected apps" },
-  { href: "/legal/refunds", label: "Refunds & credits" },
   { href: "/legal/cookies", label: "Cookies & storage" },
   { href: "/legal/credits", label: "Video credits" },
 ];

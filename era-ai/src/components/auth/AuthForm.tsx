@@ -174,7 +174,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {mode === "signup" && (
           <>
             Already have an account? <Link className="font-medium text-ink underline underline-offset-4" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link>
-            <span className="mt-3 block text-xs">By creating an account you agree to the <Link className="underline" href="/legal/terms">Terms</Link> and <Link className="underline" href="/legal/privacy">Privacy policy</Link>.</span>
+            <span className="mt-3 block text-xs">By creating an account you agree to the <Link className="underline" href="/terms">Terms</Link> and <Link className="underline" href="/privacy">Privacy policy</Link>.</span>
           </>
         )}
         {(mode === "forgot" || mode === "reset") && <Link className="font-medium text-ink underline underline-offset-4" href="/login">Back to log in</Link>}

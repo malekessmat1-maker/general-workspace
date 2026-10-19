@@ -14,6 +14,21 @@ export const site = {
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "eraaistudios1@gmail.com",
 } as const;
 
+/**
+ * The business behind Era AI: a sole proprietorship (Einzelunternehmen) in Germany. The owner's
+ * name and postal address are required by German law on the legal pages; set them in Vercel
+ * (NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_LEGAL_ADDRESS, optional NEXT_PUBLIC_VAT_ID). Until they are
+ * set, the pages say so instead of inventing them.
+ */
+export const business = {
+  tradingName: "Era AI",
+  form: "sole proprietorship (Einzelunternehmen)",
+  country: "Germany",
+  owner: process.env.NEXT_PUBLIC_LEGAL_NAME?.trim() || null,
+  address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS?.trim() || null,
+  vatId: process.env.NEXT_PUBLIC_VAT_ID?.trim() || null,
+} as const;
+
 export const primaryNav = [
   { href: "/pricing", label: "Pricing" },
   { href: "/style-lab", label: "Style Test" },
@@ -47,11 +62,11 @@ export const footerNav = {
     { href: "/support", label: "Support" },
   ],
   Legal: [
-    { href: "/legal/terms", label: "Terms of service" },
-    { href: "/legal/privacy", label: "Privacy policy" },
+    { href: "/terms", label: "Terms of service" },
+    { href: "/privacy", label: "Privacy policy" },
+    { href: "/refunds", label: "Refunds & cancellation" },
     { href: "/legal/acceptable-use", label: "Acceptable use" },
     { href: "/legal/api-terms", label: "API terms" },
-    { href: "/legal/refunds", label: "Refunds & credits" },
     { href: "/legal/cookies", label: "Cookies & storage" },
     { href: "/legal/credits", label: "Video credits" },
   ],
