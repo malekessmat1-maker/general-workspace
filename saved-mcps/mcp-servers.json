@@ -111,7 +111,8 @@
       "url": "https://mcp.asana.com/v2/mcp",
       "auth": "OAuth",
       "source": "engineering plugin",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "skip_reason": "Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead."
     },
     {
       "name": "atlassian",
@@ -132,7 +133,8 @@
       "url": "https://mcp.pagerduty.com/mcp",
       "auth": "OAuth",
       "source": "engineering plugin",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "skip_reason": "Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead."
     },
     {
       "name": "datadog",
@@ -160,7 +162,8 @@
       "url": "https://mcp.hubspot.com/anthropic",
       "auth": "OAuth",
       "source": "sales plugin",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "skip_reason": "Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead."
     },
     {
       "name": "salesforce",
@@ -237,7 +240,8 @@
       "url": "https://mcp.zoom.us/mcp/zoom/streamable",
       "auth": "OAuth",
       "source": "sales plugin",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "skip_reason": "Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead."
     },
     {
       "name": "otter-ai",
@@ -289,15 +293,13 @@
     },
     {
       "name": "ruflo",
-      "command": "npx",
+      "command": "ruflo",
       "args": [
-        "-y",
-        "ruflo@latest",
         "mcp",
         "start"
       ],
       "source": "github.com/ruvnet/ruflo",
-      "note": "Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login.",
+      "note": "Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login. Install once with: npm install -g ruflo@latest (npx is too slow on first start).",
       "cost": "free (uses your Claude plan or API key)"
     },
     {
@@ -334,7 +336,8 @@
       ],
       "source": "github.com/aditya2755/video-edit-mcp",
       "note": "MoviePy edits: trim, merge, text, fades, audio, YouTube download. Needs ffmpeg. Its code may serve HTTP on :8000/mcp instead of stdio.",
-      "cost": "free"
+      "cost": "free",
+      "skip_reason": "Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead."
     },
     {
       "name": "video-draft",
@@ -355,7 +358,8 @@
       "type": "http",
       "source": "github.com/tashfeenahmed/freellmapi",
       "note": "Router that pools free tiers of 34 LLM providers. Run the router first, enable MCP on its Keys page, then add with header 'Authorization: Bearer <your unified key>'.",
-      "cost": "free (optional $19/yr premium)"
+      "cost": "free (optional $19/yr premium)",
+      "skip_reason": "Start the freellmapi router first (see github-links.md), then add it."
     },
     {
       "name": "mcp-image",

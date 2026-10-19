@@ -35,14 +35,14 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | 13 | **raylight** | `https://api.raylight.app/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 14 | **slack** | `https://mcp.slack.com/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 15 | **linear** | `https://mcp.linear.app/mcp` | OAuth | free to connect (the service may have its own plan) |
-| 16 | **asana** | `https://mcp.asana.com/v2/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 16 | **asana** | `https://mcp.asana.com/v2/mcp` | OAuth **Skipped by the setup scripts:** Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead. | free to connect (the service may have its own plan) |
 | 17 | **atlassian** | `https://mcp.atlassian.com/v1/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 18 | **notion** | `https://mcp.notion.com/mcp` | OAuth | free to connect (the service may have its own plan) |
-| 19 | **pagerduty** | `https://mcp.pagerduty.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 19 | **pagerduty** | `https://mcp.pagerduty.com/mcp` | OAuth **Skipped by the setup scripts:** Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead. | free to connect (the service may have its own plan) |
 | 20 | **datadog** | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 21 | **intuit-developer** | `https://ai-inc-developer.intuit.com/v1/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 22 | **monday** | `https://mcp.monday.com/mcp` | OAuth | free to connect (the service may have its own plan) |
-| 23 | **hubspot** | `https://mcp.hubspot.com/anthropic` | OAuth | free to connect (the service may have its own plan) |
+| 23 | **hubspot** | `https://mcp.hubspot.com/anthropic` | OAuth **Skipped by the setup scripts:** Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead. | free to connect (the service may have its own plan) |
 | 24 | **salesforce** | `https://api.salesforce.com/platform/mcp/v1/platform/headless-360` | OAuth | free to connect (the service may have its own plan) |
 | 25 | **close** | `https://mcp.close.com/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 26 | **clay** | `https://api.clay.com/v3/mcp` | OAuth | free to connect (the service may have its own plan) |
@@ -53,7 +53,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | 31 | **microsoft-365** | `https://microsoft365.mcp.claude.com/mcp` | Microsoft OAuth | free to connect (the service may have its own plan) |
 | 32 | **similarweb** | `https://mcp.similarweb.com/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 33 | **gong** | `https://mcp.gong.io/mcp` | OAuth | free to connect (the service may have its own plan) |
-| 34 | **zoom** | `https://mcp.zoom.us/mcp/zoom/streamable` | OAuth | free to connect (the service may have its own plan) |
+| 34 | **zoom** | `https://mcp.zoom.us/mcp/zoom/streamable` | OAuth **Skipped by the setup scripts:** Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead. | free to connect (the service may have its own plan) |
 | 35 | **otter-ai** | `https://mcp.otter.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 36 | **calendly** | `https://mcp.calendly.com/` | OAuth | free to connect (the service may have its own plan) |
 | 37 | **lusha** | `https://mcp.lusha.com/mcp/claude` | OAuth | free to connect (the service may have its own plan) |
@@ -65,12 +65,12 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | Name | Command | What it does | Cost |
 |---|---|---|---|
 | **playwright** | `npx -y @playwright/mcp@latest` | Browser automation. Runs on your computer. | free |
-| **ruflo** | `npx -y ruflo@latest mcp start` | Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login. | free (uses your Claude plan or API key) |
+| **ruflo** | `ruflo mcp start` | Agent swarms/orchestration. Uses ANTHROPIC_API_KEY or Claude Code's login. Install once with: npm install -g ruflo@latest (npx is too slow on first start). | free (uses your Claude plan or API key) |
 | **text-editor** | `npx -y mcp-server-text-editor` | View/create/edit files (Claude's text-editor tool). Tested: works. | free |
 | **kinocut** | `uvx --from kinocut kino --mcp` | 203 FFmpeg video-editing tools: trim, captions, vertical clips, Shorts. Needs ffmpeg. Tested: works. | free |
-| **video-edit** | `uvx --python 3.11 video-edit-mcp` | MoviePy edits: trim, merge, text, fades, audio, YouTube download. Needs ffmpeg. Its code may serve HTTP on :8000/mcp instead of stdio. | free |
+| **video-edit** | `uvx --python 3.11 video-edit-mcp` | MoviePy edits: trim, merge, text, fades, audio, YouTube download. Needs ffmpeg. Its code may serve HTTP on :8000/mcp instead of stdio. **Skipped by the setup scripts:** Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead. | free |
 | **video-draft** | `uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp` | Voice script -> slide video rendered in Blender. Needs Blender + its addon.py. Optional free Unsplash/Pexels/Pixabay keys. | free |
-| **freellmapi** | `http://localhost:3001/mcp` | Router that pools free tiers of 34 LLM providers. Run the router first, enable MCP on its Keys page, then add with header 'Authorization: Bearer <your unified key>'. | free (optional $19/yr premium) |
+| **freellmapi** | `http://localhost:3001/mcp` | Router that pools free tiers of 34 LLM providers. Run the router first, enable MCP on its Keys page, then add with header 'Authorization: Bearer <your unified key>'. **Skipped by the setup scripts:** Start the freellmapi router first (see github-links.md), then add it. | free (optional $19/yr premium) |
 | **mcp-image** | `npx -y mcp-image` | Image generate/edit with prompt enhancement via Gemini (or OpenAI/Seedream). | needs GEMINI_API_KEY (Gemini has a free tier; OpenAI/Seedream paid) |
 | **imgx** | `npx --package=imgx-mcp -y imgx-mcp` | Image generate/edit with undo/redo history. | needs GEMINI_API_KEY (default model on free tier; OpenAI paid) |
 | **azure-image-editor** | `/ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py` | FLUX.1-Kontext image generate/edit via your Azure AI Foundry deployment. | PAID - Azure subscription |

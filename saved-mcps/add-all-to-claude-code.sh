@@ -20,14 +20,14 @@ claude mcp add --scope user --transport http openart https://mcp.openart.ai/mcp
 claude mcp add --scope user --transport http raylight https://api.raylight.app/mcp
 claude mcp add --scope user --transport http slack https://mcp.slack.com/mcp
 claude mcp add --scope user --transport http linear https://mcp.linear.app/mcp
-claude mcp add --scope user --transport http asana https://mcp.asana.com/v2/mcp
+# skipped (Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead.): claude mcp add --scope user --transport http asana https://mcp.asana.com/v2/mcp
 claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v1/mcp
 claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp
-claude mcp add --scope user --transport http pagerduty https://mcp.pagerduty.com/mcp
+# skipped (Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead.): claude mcp add --scope user --transport http pagerduty https://mcp.pagerduty.com/mcp
 claude mcp add --scope user --transport http datadog https://mcp.datadoghq.com/api/unstable/mcp-server/mcp
 claude mcp add --scope user --transport http intuit-developer https://ai-inc-developer.intuit.com/v1/mcp
 claude mcp add --scope user --transport http monday https://mcp.monday.com/mcp
-claude mcp add --scope user --transport http hubspot https://mcp.hubspot.com/anthropic
+# skipped (Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead.): claude mcp add --scope user --transport http hubspot https://mcp.hubspot.com/anthropic
 claude mcp add --scope user --transport http salesforce https://api.salesforce.com/platform/mcp/v1/platform/headless-360
 claude mcp add --scope user --transport http close https://mcp.close.com/mcp
 claude mcp add --scope user --transport http clay https://api.clay.com/v3/mcp
@@ -38,19 +38,19 @@ claude mcp add --scope user --transport http outreach https://api.outreach.io/mc
 claude mcp add --scope user --transport http microsoft-365 https://microsoft365.mcp.claude.com/mcp
 claude mcp add --scope user --transport http similarweb https://mcp.similarweb.com/mcp
 claude mcp add --scope user --transport http gong https://mcp.gong.io/mcp
-claude mcp add --scope user --transport http zoom https://mcp.zoom.us/mcp/zoom/streamable
+# skipped (Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead.): claude mcp add --scope user --transport http zoom https://mcp.zoom.us/mcp/zoom/streamable
 claude mcp add --scope user --transport http otter-ai https://mcp.otter.ai/mcp
 claude mcp add --scope user --transport http calendly https://mcp.calendly.com/
 claude mcp add --scope user --transport http lusha https://mcp.lusha.com/mcp/claude
 claude mcp add --scope user --transport http crunchbase https://mcp.crunchbase.com/
 # PAID: claude mcp add --scope user --transport http flux https://flux.mcp.acedata.cloud/mcp
 claude mcp add --scope user playwright -- npx -y @playwright/mcp@latest
-claude mcp add --scope user ruflo -- npx -y ruflo@latest mcp start
+claude mcp add --scope user ruflo -- ruflo mcp start
 claude mcp add --scope user text-editor -- npx -y mcp-server-text-editor
 claude mcp add --scope user kinocut -- uvx --from kinocut kino --mcp
-claude mcp add --scope user video-edit -- uvx --python 3.11 video-edit-mcp
+# skipped (Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead.): claude mcp add --scope user video-edit -- uvx --python 3.11 video-edit-mcp
 # edit path/key first: claude mcp add --scope user video-draft -- uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp
-claude mcp add --scope user --transport http freellmapi http://localhost:3001/mcp
+# skipped (Start the freellmapi router first (see github-links.md), then add it.): claude mcp add --scope user --transport http freellmapi http://localhost:3001/mcp
 claude mcp add --scope user mcp-image -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e IMAGE_OUTPUT_DIR="${IMAGE_OUTPUT_DIR:-$HOME/Pictures/mcp-images}" -- npx -y mcp-image
 claude mcp add --scope user imgx -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -- npx --package=imgx-mcp -y imgx-mcp
 # edit path/key first: claude mcp add --scope user azure-image-editor -e AZURE_BASE_URL="${AZURE_BASE_URL:-}" -e AZURE_API_KEY="${AZURE_API_KEY:-}" -e AZURE_DEPLOYMENT_NAME="${AZURE_DEPLOYMENT_NAME:-}" -e AZURE_MODEL="${AZURE_MODEL:-}" -e AZURE_API_VERSION="${AZURE_API_VERSION:-}" -- /ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py

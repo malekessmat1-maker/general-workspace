@@ -48,7 +48,9 @@ for s in remote + local:
         defaults = {"IMAGE_OUTPUT_DIR": "$HOME/Pictures/mcp-images"}
         envs = "".join(f' -e {k}="${{{k}:-{defaults.get(k, "")}}}"' for k in s.get("env", []))
         cmd = f"claude mcp add --scope user {s['name']}{envs} -- {shlex.join([s['command'], *s['args']])}"
-    if "/ABS" in cmd or "YOUR_" in cmd:
+    if s.get("skip_reason"):
+        cmd = f"# skipped ({s['skip_reason']}): " + cmd
+    elif "/ABS" in cmd or "YOUR_" in cmd:
         cmd = "# edit path/key first: " + cmd
     elif s.get("cost", "").startswith("PAID"):
         cmd = "# PAID: " + cmd
@@ -56,7 +58,7 @@ for s in remote + local:
 (HERE / "add-all-to-claude-code.sh").write_text("\n".join(lines) + "\n")
 
 # One-shot Mac setup: installs Claude Code and uv, saves the API key, then adds every server.
-add_cmds = [line for line in lines if line.startswith(("claude mcp add", "# PAID", "# edit"))]
+add_cmds = [line for line in lines if line.startswith(("claude mcp add", "# PAID", "# edit", "# skipped"))]
 setup = f"""#!/usr/bin/env bash
 # One-shot setup on a Mac: installs Claude Code, saves your Claude API key, and adds all saved MCP servers.
 # Run in Terminal:  bash ~/Downloads/setup-mac.sh
@@ -71,9 +73,13 @@ if ! command -v claude >/dev/null 2>&1; then
   npm install -g @anthropic-ai/claude-code || sudo npm install -g @anthropic-ai/claude-code
 fi
 if ! command -v uvx >/dev/null 2>&1; then
-  echo "==> Installing uv (needed for the kinocut and video-edit servers)"
+  echo "==> Installing uv (needed for the kinocut server)"
   curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$PATH"
+fi
+if ! command -v ruflo >/dev/null 2>&1; then
+  echo "==> Installing Ruflo (its first npx start is too slow for Claude Code)"
+  npm install -g ruflo@latest || sudo npm install -g ruflo@latest
 fi
 
 if [ -z "${{ANTHROPIC_API_KEY:-}}" ]; then
@@ -96,10 +102,10 @@ echo "Done. Next: open a new Terminal window, type  claude  then type  /mcp  and
 (HERE / "setup-mac.sh").write_text(setup)
 
 remote_rows = "\n".join(
-    f"| {i} | **{s['name']}** | `{s['url']}` | {s['auth']} | {s.get('cost', '')} |" for i, s in enumerate(remote, 1)
+    f"| {i} | **{s['name']}** | `{s['url']}` | {s['auth']}{' **Skipped by the setup scripts:** ' + s['skip_reason'] if s.get('skip_reason') else ''} | {s.get('cost', '')} |" for i, s in enumerate(remote, 1)
 )
 local_rows = "\n".join(
-    f"| **{s['name']}** | `{launch(s)}` | {s['note']} | {s.get('cost', '')} |" for s in local
+    f"| **{s['name']}** | `{launch(s)}` | {s['note']}{' **Skipped by the setup scripts:** ' + s['skip_reason'] if s.get('skip_reason') else ''} | {s.get('cost', '')} |" for s in local
 )
 tables = f"""## Remote MCP servers ({len(remote)})
 
