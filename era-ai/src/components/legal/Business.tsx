@@ -1,5 +1,8 @@
 import { business, site } from "@/content/site";
 
+/** The §19 UStG line, used wherever prices are stated. */
+export const VAT_NOTE = "No VAT is charged: Era AI is a small business under §19 UStG (Kleinunternehmerregelung).";
+
 /** Who runs Era AI, as the legal pages state it. Never invents the owner's name or address. */
 export function BusinessIdentity() {
   return (

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BusinessIdentity } from "@/components/legal/Business";
+import { BusinessIdentity, VAT_NOTE } from "@/components/legal/Business";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { formatUsd } from "@/content/pricing";
 import { plans } from "@/content/plans";
 import { CREDIT_TENTHS, DAILY_EXPORT_LIMITS, FREE_REVISIONS_PER_EXPORT, NO_PLAN_EXPORT_LIMIT, formatCredits } from "@/lib/claude/credits";
-import { site } from "@/content/site";
+import { business, site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Terms of service",
@@ -41,7 +41,7 @@ export default function TermsPage() {
       <section>
         <h2>4. Plans, prices and payment</h2>
         <ul>
-          <li>Plans are monthly subscriptions, priced in US dollars: {plans.map((p) => `${p.name} ${formatUsd(p.priceCents ?? 0)}`).join(", ")}. Any tax that applies is shown before you pay.</li>
+          <li>Plans are monthly subscriptions, priced in US dollars: {plans.map((p) => `${p.name} ${formatUsd(p.priceCents ?? 0)}`).join(", ")}. {business.smallBusinessVat ? VAT_NOTE : "Any tax that applies is shown before you pay."}</li>
           <li>You pay each month in advance. Each paid month adds that plan’s credits ({plans.map((p) => `${p.name} ${p.credits}`).join(", ")}). Unused plan credits expire when the next month is paid; they don’t roll over.</li>
           <li>The plan renews automatically each month until you cancel. If a renewal payment fails, nothing new is added until it succeeds.</li>
           <li>Upgrading takes effect once the upgrade is paid and adds the difference in credits. Downgrades aren’t offered in the app; email us.</li>
