@@ -14,7 +14,7 @@ const legalNav = [
   { href: "/terms", label: "Terms of service" },
   { href: "/privacy", label: "Privacy policy" },
   { href: "/refunds", label: "Refunds & cancellation" },
-  { href: "/imprint", label: "Imprint (Impressum)" },
+  { href: "/legal-notice", label: "Legal notice" },
   { href: "/legal/acceptable-use", label: "Acceptable use" },
   { href: "/legal/api-terms", label: "API & connected apps" },
   { href: "/legal/cookies", label: "Cookies & storage" },

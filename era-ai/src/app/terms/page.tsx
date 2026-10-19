@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BusinessIdentity, VAT_NOTE } from "@/components/legal/Business";
+import { BusinessIdentity } from "@/components/legal/Business";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { formatUsd } from "@/content/pricing";
 import { plans } from "@/content/plans";
 import { CREDIT_TENTHS, DAILY_EXPORT_LIMITS, FREE_REVISIONS_PER_EXPORT, NO_PLAN_EXPORT_LIMIT, formatCredits } from "@/lib/claude/credits";
-import { business, site } from "@/content/site";
+import { business, site, TAX_NOTE } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Terms of service",
@@ -41,7 +41,7 @@ export default function TermsPage() {
       <section>
         <h2>4. Plans, prices and payment</h2>
         <ul>
-          <li>Plans are monthly subscriptions, priced in US dollars: {plans.map((p) => `${p.name} ${formatUsd(p.priceCents ?? 0)}`).join(", ")}. {business.smallBusinessVat ? VAT_NOTE : "Any tax that applies is shown before you pay."}</li>
+          <li>Plans are monthly subscriptions, priced in US dollars: {plans.map((p) => `${p.name} ${formatUsd(p.priceCents ?? 0)}`).join(", ")}. {TAX_NOTE}</li>
           <li>You pay each month in advance. Each paid month adds that plan’s credits ({plans.map((p) => `${p.name} ${p.credits}`).join(", ")}). Unused plan credits expire when the next month is paid; they don’t roll over.</li>
           <li>The plan renews automatically each month until you cancel. If a renewal payment fails, nothing new is added until it succeeds.</li>
           <li>Upgrading takes effect once the upgrade is paid and adds the difference in credits. Downgrades aren’t offered in the app; email us.</li>
@@ -110,7 +110,7 @@ export default function TermsPage() {
       <section>
         <h2>12. Liability</h2>
         <p>
-          We are liable without limitation for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act, and where we have given a
+          We are liable without limitation for intent and gross negligence, for injury to life, body or health, under any mandatory product liability law, and where we have given a
           guarantee. For slight negligence we are liable only for breach of an essential contractual obligation (one that makes the contract possible and that you may rely on),
           and then only for the typical damage that was foreseeable when the contract was made. Otherwise our liability for slight negligence is excluded. The same applies to the
           people who work for us. Keep copies of your own files: we aren’t liable for lost data that a reasonable backup would have prevented.
@@ -130,9 +130,9 @@ export default function TermsPage() {
       <section>
         <h2>15. Law and disputes</h2>
         <p>
-          German law applies, excluding the UN Convention on Contracts for the International Sale of Goods. If you are a consumer, you also keep the protection of the mandatory law
-          of the country where you live. If you are a business, the courts at our place of business have jurisdiction. We are not obliged and not willing to take part in dispute
-          resolution before a consumer arbitration board.
+          These terms are governed by the laws of {business.governingLaw}, excluding the UN Convention on Contracts for the International Sale of Goods. If you are a consumer,
+          you keep the protection of the mandatory consumer law of the country where you live, and you may bring a claim in the courts there. If you are a business, the
+          courts of {business.city}, {business.country} have jurisdiction. If something goes wrong, write to {mail} first; most problems are sorted out quickly.
         </p>
       </section>
     </LegalPage>
