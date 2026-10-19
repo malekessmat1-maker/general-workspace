@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const mail = <a className="underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
   return (
-    <LegalPage current="/privacy" title="Privacy policy" intro="What personal data we process when you use Era AI, why we do it, who helps us, and the rights you have under the GDPR.">
+    <LegalPage current="/privacy" title="Privacy policy" intro="What personal data we process when you use Era AI, why we do it, who helps us, and the rights you have.">
       <section>
         <h2>1. Controller</h2>
-        <p>The controller under the EU General Data Protection Regulation (GDPR) is: <BusinessIdentity /></p>
-        <p>We don’t have a data protection officer, because the law doesn’t require one for a business of our size. Write to {mail} with any privacy question.</p>
+        <p>The controller of your personal data is: <BusinessIdentity /> This policy follows the EU General Data Protection Regulation (GDPR), which applies when you use Era from the EU, and Egypt’s Personal Data Protection Law (Law No. 151 of 2020).</p>
+        <p>We haven’t appointed a data protection officer. Write to {mail} with any privacy question.</p>
       </section>
 
       <section>
@@ -78,14 +78,14 @@ export default function PrivacyPage() {
           <li><strong>Account data:</strong> while your account is open; deleted within 30 days after you close it.</li>
           <li><strong>Footage, transcripts, plans and projects:</strong> until you delete them or close your account. The transcription environment keeps nothing after a job.</li>
           <li><strong>Your own API key:</strong> until you remove it or close your account.</li>
-          <li><strong>Payment and billing records:</strong> as long as German tax and commercial law requires (up to 10 years).</li>
+          <li><strong>Payment and billing records:</strong> as long as tax and accounting law requires (up to 10 years).</li>
           <li><strong>Server and security logs:</strong> up to 90 days.</li>
         </ul>
       </section>
 
       <section>
         <h2>7. Cookies and local storage</h2>
-        <p>We use only what the service needs: a sign-in cookie and a few local-storage entries for your preferences and drafts. Details are on the <Link className="underline" href="/legal/cookies">Cookies & storage</Link> page. These don’t need consent because they’re strictly necessary (§ 25(2) TDDDG).</p>
+        <p>We use only what the service needs: a sign-in cookie and a few local-storage entries for your preferences and drafts. Details are on the <Link className="underline" href="/legal/cookies">Cookies & storage</Link> page. These don’t need consent because they’re strictly necessary for the service you asked for.</p>
       </section>
 
       <section>
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
           within one month. You can delete projects yourself in <Link className="underline" href="/projects">My projects</Link>, and remove API keys and your own Anthropic key in
           Settings.
         </p>
-        <p>You also have the right to complain to a data protection supervisory authority, in particular the one in your EU country of residence or the one responsible for us in Germany.</p>
+        <p>You also have the right to complain to a data protection supervisory authority, in particular the one in your country of residence (in the EU, your national data protection authority). In Egypt, the Personal Data Protection Center under Law No. 151 of 2020 oversees data protection.</p>
       </section>
 
       <section>

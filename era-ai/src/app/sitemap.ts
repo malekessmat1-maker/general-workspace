@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/terms", priority: 0.3 },
     { path: "/privacy", priority: 0.3 },
     { path: "/refunds", priority: 0.3 },
-    { path: "/imprint", priority: 0.3 },
+    { path: "/legal-notice", priority: 0.3 },
     { path: "/legal/acceptable-use", priority: 0.3 },
     { path: "/legal/api-terms", priority: 0.3 },
     { path: "/legal/cookies", priority: 0.3 },

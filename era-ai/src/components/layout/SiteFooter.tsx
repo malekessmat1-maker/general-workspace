@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { EmailUpdates } from "@/components/forms/EmailUpdates";
-import { business, footerNav, legalPlaceholder, site } from "@/content/site";
+import { business, footerNav, legalPlaceholder, site, TAX_NOTE } from "@/content/site";
 
 export function SiteFooter() {
   return (
@@ -38,14 +38,14 @@ export function SiteFooter() {
       <div className="container-era flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <p>© {new Date().getFullYear()} Era AI. All rights reserved.</p>
-          {/* The seller's identity, as payment providers and German law (§5 DDG) require. */}
+          {/* The seller's identity, as payment providers and consumer law require. */}
           <p className="text-xs">
             {business.tradingName} · {business.owner ?? legalPlaceholder.owner} · {business.address ?? legalPlaceholder.address} ·{" "}
             <a href={`mailto:${site.contactEmail}`} className="underline underline-offset-2 hover:text-ink">{site.contactEmail}</a> ·{" "}
-            <Link href="/imprint" className="underline underline-offset-2 hover:text-ink">Imprint</Link>
+            <Link href="/legal-notice" className="underline underline-offset-2 hover:text-ink">Legal notice</Link>
           </p>
         </div>
-        <p className="font-mono text-xs">Prices in USD{business.smallBusinessVat ? " · No VAT charged (§19 UStG)" : ""}</p>
+        <p className="font-mono text-xs">{TAX_NOTE}</p>
       </div>
     </footer>
   );

@@ -15,21 +15,24 @@ export const site = {
 } as const;
 
 /**
- * The business behind Era AI: a sole proprietorship (Einzelunternehmen) in Germany. The owner's
- * name and postal address are required by German law on the legal pages; set them in Vercel
+ * The business behind Era AI: a sole proprietorship operated by its owner in Cairo, Egypt. The
+ * owner's name and postal address appear on the legal notice, footer and legal pages; set them in Vercel
  * (NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_LEGAL_ADDRESS, optional NEXT_PUBLIC_VAT_ID). Until they are
- * set, the imprint and footer show the placeholders below instead of inventing them.
+ * set, the legal notice and footer show the placeholders below instead of inventing them.
  */
 export const business = {
   tradingName: "Era AI",
-  form: "sole proprietorship (Einzelunternehmen)",
-  country: "Germany",
+  form: "sole proprietorship",
+  city: "Cairo",
+  country: "Egypt",
+  governingLaw: "the Arab Republic of Egypt",
   owner: process.env.NEXT_PUBLIC_LEGAL_NAME?.trim() || null,
   address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS?.trim() || null,
   vatId: process.env.NEXT_PUBLIC_VAT_ID?.trim() || null,
-  /** Small business under §19 UStG (Kleinunternehmerregelung): no VAT is charged. Pending the owner's confirmation of registration. */
-  smallBusinessVat: true,
 } as const;
+
+/** How taxes are stated wherever prices are. */
+export const TAX_NOTE = "Prices in USD; any applicable taxes are shown at checkout.";
 
 /** Shown where the legal name or address is required but not set yet. */
 export const legalPlaceholder = { owner: "[Legal name]", address: "[Business address]" } as const;
@@ -70,7 +73,7 @@ export const footerNav = {
     { href: "/terms", label: "Terms of service" },
     { href: "/privacy", label: "Privacy policy" },
     { href: "/refunds", label: "Refunds & cancellation" },
-    { href: "/imprint", label: "Imprint (Impressum)" },
+    { href: "/legal-notice", label: "Legal notice" },
     { href: "/legal/acceptable-use", label: "Acceptable use" },
     { href: "/legal/api-terms", label: "API terms" },
     { href: "/legal/cookies", label: "Cookies & storage" },
