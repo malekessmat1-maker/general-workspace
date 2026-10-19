@@ -28,8 +28,9 @@ export function routeModel(kind: JobKind, type: JobType): ClaudeModel {
 
 /** Output budget per call; it is also what bounds a call's worst-case cost. */
 export function maxTokensFor(model: ClaudeModel, type: JobType): number {
-  if (type !== "export") return 4_000;
-  return model === OPUS ? 16_000 : model === SONNET ? 8_000 : 4_000;
+  if (type === "analysis") return 4_000;
+  // A revision rewrites the whole plan, so it needs the same room as an export (a 4k cap cut long plans off).
+  return model === HAIKU ? 8_000 : 16_000;
 }
 
 /** Opus and Haiku 5.5 default to medium effort, Sonnet 5.5 to high: set it per step instead. */
