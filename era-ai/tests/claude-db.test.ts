@@ -61,12 +61,16 @@ async function daysRemaining(): Promise<number> {
   return (await pool.query("select ((date_trunc('month', (now() at time zone 'utc')) + interval '1 month')::date - (now() at time zone 'utc')::date) d")).rows[0].d;
 }
 
-async function newUser(plan?: "starter" | "pro") {
+/** A customer with `credits` from an operator adjustment (plans are tested on their own below). */
+async function newUser(credits?: number) {
   const uid = randomUUID();
   await pool.query("insert into public.profiles (id, email) values ($1, $2)", [uid, `${uid}@test.local`]);
-  if (plan) await call("server_claude_grant_plan", { p_user_id: uid, p_plan: plan, p_payment_ref: `pay_${uid}`, p_actor: "test" });
+  if (credits) await call("server_claude_admin_adjust", { p_user_id: uid, p_delta_tenths: credits * 10, p_actor: "test", p_reason: "test credits" });
   return uid;
 }
+const grant = (uid: string, plan: string, ref: string, kind = "initial", from: string | null = null) =>
+  call("server_claude_grant_plan", { p_user_id: uid, p_plan: plan, p_payment_ref: ref, p_actor: "test", p_kind: kind, p_from_plan: from });
+const wallet = (uid: string) => call("server_claude_wallet", { p_user_id: uid });
 const balance = async (uid: string) => (await call("server_claude_wallet", { p_user_id: uid })).balance_tenths as number;
 
 function start(uid: string, o: { kind?: string; type?: string; parent?: string | null; model?: string; est?: Record<string, number>; downgrade?: boolean } = {}) {
@@ -89,7 +93,7 @@ beforeEach(async () => {
 
 test("no ceiling set: every call is refused as high demand", { skip }, async () => {
   await resetSpend(null);
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   assert.deepEqual(await start(uid), { ok: false, code: "high_demand", reason: "ceiling_not_set" });
 });
 
@@ -101,20 +105,67 @@ test("no free tier: a new account has no credits and is refused", { skip }, asyn
   assert.equal(r.needed_tenths, 10);
 });
 
-test("plans grant once per payment: starter 5 credits, pro 30", { skip }, async () => {
+test("the five plans grant their monthly credits once per payment: Take 12, Scene 26, Sequence 70, Feature 220, Studio 600", { skip }, async () => {
+  const amounts: Record<string, number> = {};
+  for (const plan of ["take", "scene", "sequence", "feature", "studio"]) {
+    const uid = await newUser();
+    const ref = `pay_${plan}_${uid}`;
+    amounts[plan] = (await grant(uid, plan, ref)).granted_tenths;
+    assert.equal((await grant(uid, plan, ref)).duplicate, true);
+    assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [amounts[plan], amounts[plan]]);
+  }
+  assert.deepEqual(amounts, { take: 120, scene: 260, sequence: 700, feature: 2200, studio: 6000 });
   const uid = await newUser();
-  const ref = `pay_s_${uid}`;
-  const g = await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "starter", p_payment_ref: ref, p_actor: "test" });
-  assert.equal(g.granted_tenths, 50);
-  const again = await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "starter", p_payment_ref: ref, p_actor: "test" });
-  assert.equal(again.duplicate, true);
-  await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "pro", p_payment_ref: `pay_p_${uid}`, p_actor: "test" });
-  assert.equal(await balance(uid), 350);
-  await assert.rejects(call("server_claude_grant_plan", { p_user_id: uid, p_plan: "free", p_payment_ref: "pay_x", p_actor: "test" }), /unknown plan/);
+  for (const old of ["starter", "pro", "free"]) await assert.rejects(grant(uid, old, `pay_${old}_${uid}`), /unknown plan/);
+  await assert.rejects(grant(uid, "scene", `pay_up_${uid}`, "upgrade"), /upgrades from/);
+  await assert.rejects(grant(uid, "scene", `pay_k_${uid}`, "bonus"), /unknown payment kind/);
+});
+
+test("no rollover: unused plan credits expire at renewal, operator credits stay; jobs spend plan credits first", { skip }, async () => {
+  const uid = await newUser(2);
+  await grant(uid, "take", `pay_1_${uid}`);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+  const r = await start(uid);
+  await finish(r.job.id, true);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [130, 110]);
+  const renewal = await grant(uid, "take", `pay_2_${uid}`, "renewal");
+  assert.deepEqual([renewal.expired_tenths, renewal.granted_tenths, renewal.balance_tenths], [110, 120, 140]);
+  assert.equal((await grant(uid, "take", `pay_2_${uid}`, "renewal")).duplicate, true);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+  // A failed job's refund goes back to plan credits, so it expires like them.
+  const f = await start(uid);
+  await finish(f.job.id, false);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [140, 120]);
+});
+
+test("an upgrade grants only the difference; a refund revokes what its payment granted, once", { skip }, async () => {
+  const uid = await newUser();
+  await grant(uid, "scene", `pay_1_${uid}`);
+  const up = await grant(uid, "sequence", `pay_up_${uid}`, "upgrade", "scene");
+  assert.deepEqual([up.granted_tenths, up.balance_tenths], [440, 700]);
+  assert.equal((await grant(uid, "take", `pay_down_${uid}`, "upgrade", "scene")).granted_tenths, 0);
+  const revoke = (ref: string) => call("server_claude_revoke_payment", { p_payment_ref: ref, p_actor: "test", p_reason: "refunded" });
+  const r = await revoke(`pay_up_${uid}`);
+  assert.deepEqual([r.revoked_tenths, r.shortfall_tenths, r.balance_tenths], [440, 0, 260]);
+  assert.equal((await revoke(`pay_up_${uid}`)).duplicate, true);
+  assert.equal((await revoke("pay_never_granted")).granted, false);
+  // Credits already spent can't be taken back: the rest is reported as a shortfall.
+  for (let i = 0; i < 5; i++) await finish((await start(uid)).job.id, true);
+  const r2 = await revoke(`pay_1_${uid}`);
+  assert.deepEqual([r2.revoked_tenths, r2.shortfall_tenths, r2.balance_tenths], [210, 50, 0]);
+  assert.deepEqual([(await wallet(uid)).balance_tenths, (await wallet(uid)).plan_tenths], [0, 0]);
+});
+
+test("the database's plan credits match the plan catalogue", { skip }, async () => {
+  const { plans } = await import("../src/content/plans.ts");
+  for (const p of plans) {
+    const v = (await pool.query("select claude.plan_tenths($1) t", [p.id])).rows[0].t;
+    assert.equal(v, (p.credits ?? 0) * 10, p.id);
+  }
 });
 
 test("an export reserves its worst case, then records the real cost and one usage row", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const r = await start(uid, { kind: "caption_only", model: HAIKU, est: { [HAIKU]: 0.02 } });
   assert.equal(r.ok, true);
   assert.equal(r.job.status, "running");
@@ -132,7 +183,7 @@ test("an export reserves its worst case, then records the real cost and one usag
 });
 
 test("a failed job refunds its credits once and still logs what it cost", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const r = await start(uid);
   assert.equal(await balance(uid), 40);
   await finish(r.job.id, false, 0.003);
@@ -146,7 +197,7 @@ test("a failed job refunds its credits once and still logs what it cost", { skip
 });
 
 test("Opus exports cost 1.5 credits", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const r = await start(uid, { kind: "full_motion", model: OPUS });
   assert.equal(r.job.model, OPUS);
   assert.equal(r.job.credits_tenths, 15);
@@ -154,13 +205,13 @@ test("Opus exports cost 1.5 credits", { skip }, async () => {
 });
 
 test("reference-video analysis costs 0.5 credits", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const r = await start(uid, { type: "analysis" });
   assert.equal(r.job.credits_tenths, 5);
 });
 
 test("revisions: two free per export, then 0.3 each; never on Opus; only the owner's finished export", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const exp = await start(uid);
   await assert.rejects(start(uid, { type: "revision", parent: exp.job.id }).then((r) => { if (!r.ok) throw new Error(r.reason); }), /not finished/);
   await finish(exp.job.id, true);
@@ -172,12 +223,12 @@ test("revisions: two free per export, then 0.3 each; never on Opus; only the own
   }
   assert.deepEqual(charges, [0, 0, 3, 3]);
   await assert.rejects(start(uid, { type: "revision", parent: exp.job.id, model: OPUS }), /revisions run on Sonnet or Haiku/);
-  const stranger = await newUser("starter");
+  const stranger = await newUser(5);
   assert.equal((await start(stranger, { type: "revision", parent: exp.job.id })).code, "invalid_parent");
 });
 
 test("a customer can make at most 5 exports a UTC day (failed ones don't count)", { skip }, async () => {
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   const failed = await start(uid);
   await finish(failed.job.id, false);
   for (let i = 0; i < 5; i++) {
@@ -192,7 +243,7 @@ test("a customer can make at most 5 exports a UTC day (failed ones don't count)"
 
 test("at 70% of the ceiling: LOW_BALANCE_MODE queues Opus jobs, or runs them on Sonnet when allowed", { skip }, async () => {
   await setMonthSpend(70);
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   const queued = await start(uid, { kind: "hybrid", model: OPUS });
   assert.equal(queued.job.status, "queued");
   assert.equal(queued.job.low_balance, true);
@@ -213,7 +264,7 @@ test("at 70% of the ceiling: LOW_BALANCE_MODE queues Opus jobs, or runs them on 
 
 test("queued jobs start once the month is back under 70%, and can be cancelled with a refund", { skip }, async () => {
   await setMonthSpend(80);
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   const a = await start(uid, { kind: "full_motion", model: OPUS });
   const b = await start(uid, { kind: "full_motion", model: OPUS });
   assert.deepEqual(await call("server_claude_claim_queued", { p_limit: 5 }), [], "nothing starts in low-balance mode");
@@ -230,7 +281,7 @@ test("queued jobs start once the month is back under 70%, and can be cancelled w
 });
 
 test("at 100% of the ceiling, or when a call would pass it, every call is refused", { skip }, async () => {
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   await setMonthSpend(100);
   assert.deepEqual(await start(uid), { ok: false, code: "high_demand", reason: "ceiling_reached" });
   assert.equal((await call("server_claude_governor")).mode, "stopped");
@@ -240,7 +291,7 @@ test("at 100% of the ceiling, or when a call would pass it, every call is refuse
 });
 
 test("daily cap = (ceiling − month spend) ÷ days left × 1.5", { skip }, async () => {
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   await setMonthSpend(40);
   const days = await daysRemaining();
   const cap = ((100 - 40) / days) * 1.5;
@@ -256,7 +307,7 @@ test("concurrent requests can't jointly pass today's cap", { skip }, async () =>
   await resetSpend(1);
   const days = await daysRemaining();
   const cap = (1 / days) * 1.5;
-  const users = await Promise.all(Array.from({ length: 12 }, () => newUser("pro")));
+  const users = await Promise.all(Array.from({ length: 12 }, () => newUser(30)));
   const est = Math.min(cap / 4, 0.02);
   const results = await Promise.all(users.map((u) => start(u, { est: { [SONNET]: est } })));
   const admitted = results.filter((r) => r.ok).length;
@@ -267,7 +318,7 @@ test("concurrent requests can't jointly pass today's cap", { skip }, async () =>
 });
 
 test("the ledger and usage log are append-only; clients can't read the tables; the token is required", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   await assert.rejects(pool.query("update public.claude_credit_ledger set delta_tenths = 999 where user_id = $1", [uid]), /append-only/);
   await assert.rejects(pool.query("delete from public.claude_credit_ledger where user_id = $1", [uid]), /append-only/);
   await assert.rejects(call("server_claude_wallet", { p_user_id: uid }, "wrong"), /forbidden/);
@@ -298,7 +349,7 @@ test("admin: ceiling must be positive; adjustments never take a balance below ze
 test("end to end: the service, the mock Claude and the real database functions agree", { skip }, async () => {
   const store = createSupabaseClaudeStore(<T,>(fn: string, args: Record<string, unknown>) => call(fn, args) as Promise<T>);
   const service = createClaudeService({ store, client: createMockClaude() });
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const transcript = Array.from({ length: 200 }, (_, i) => `${(i * 0.4).toFixed(2)} word${i}`).join(" ");
   const exp = await service.submit({ userId: uid, kind: "caption_only", type: "export", prompt: "Vu Blue captions, fast pace", transcript });
   assert.ok(exp.ok, JSON.stringify(exp));
@@ -322,7 +373,7 @@ test("end to end: the service, the mock Claude and the real database functions a
 });
 
 test("chat: the thread is the export and its revisions (owner only); the chat list shows exports newest first", { skip }, async () => {
-  const uid = await newUser("pro");
+  const uid = await newUser(30);
   const exp = await start(uid);
   await finish(exp.job.id, true);
   const rev = await start(uid, { type: "revision", parent: exp.job.id });
@@ -340,7 +391,7 @@ test("chat: the thread is the export and its revisions (owner only); the chat li
 });
 
 test("an Idempotency-Key repeats the same job: nothing more is started or charged, even under high demand", { skip }, async () => {
-  const uid = await newUser("starter");
+  const uid = await newUser(5);
   const args = (key: string) => ({
     p_user_id: uid, p_kind: "other", p_job_type: "export", p_parent_job_id: null, p_model: SONNET,
     p_est: { [SONNET]: 0.01 }, p_allow_downgrade: false, p_input: { prompt: "p" }, p_client_request_id: key,
@@ -356,7 +407,7 @@ test("an Idempotency-Key repeats the same job: nothing more is started or charge
   assert.equal(during.job.id, first.job.id, "a retry during high demand still finds its job");
   assert.equal((await call("server_claude_start_job", args("key-other-123"))).code, "high_demand");
   // The same key from another customer is a different job.
-  const other = await newUser("starter");
+  const other = await newUser(5);
   const theirs = await call("server_claude_start_job", { ...args("key-abcdef12"), p_user_id: other });
   await resetSpend();
   assert.notEqual(theirs.job?.id, first.job.id);

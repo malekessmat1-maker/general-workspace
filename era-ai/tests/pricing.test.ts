@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creditPacks, findProduct, formatUsd, per100, priority, savingsPercent } from "../src/content/pricing.ts";
+import { creditPacks, findProduct, formatUsd, priority, savingsPercent, videosPerPack } from "../src/content/pricing.ts";
 
-test("credit packs match the client brief", () => {
+test("plans match the owner-approved prices and credits", () => {
   assert.deepEqual(
     creditPacks.map((p) => [p.priceCents / 100, p.credits]),
-    [[20, 250], [40, 600], [100, 1500], [300, 5000], [800, 16000]],
+    [[20, 12], [40, 26], [100, 70], [300, 220], [800, 600]],
   );
 });
 
@@ -14,10 +14,24 @@ test("priority is $4.99", () => {
   assert.equal(formatUsd(priority.priceCents), "$4.99");
 });
 
-test("savings and per-100 pricing", () => {
-  assert.deepEqual(creditPacks.map(savingsPercent), [0, 16, 16, 25, 37]);
-  assert.equal(per100(creditPacks[0]), "$8");
-  assert.equal(per100(creditPacks[4]), "$5");
+test("savings per credit versus Take", () => {
+  assert.deepEqual(creditPacks.map(savingsPercent), [0, 7, 14, 18, 20]);
+});
+
+test("videos a month use 1.5 and 1 credit per video as the range", () => {
+  assert.deepEqual(creditPacks.map((p) => videosPerPack(p.credits)), [[8, 12], [17, 26], [46, 70], [146, 220], [400, 600]]);
+});
+
+test("pricing copy has no export allowance; BYOK only from Sequence up", () => {
+  for (const p of creditPacks) {
+    for (const f of p.features) assert.doesNotMatch(f, /exports a month|unlimited exports/i, `${p.id}: ${f}`);
+    assert.equal(p.features.some((f) => /bring your own api keys/i.test(f)), ["sequence", "feature", "studio"].includes(p.id), p.id);
+  }
+});
+
+test("pricing matches the plan catalogue", async () => {
+  const { plans } = await import("../src/content/plans.ts");
+  assert.deepEqual(creditPacks.map((p) => [p.id, p.priceCents, p.credits]), plans.map((p) => [p.id, p.priceCents, p.credits]));
 });
 
 test("findProduct resolves known ids only", () => {

@@ -1,5 +1,4 @@
 import { plans as catalogue, type PlanConfig, type PlanId } from "../../content/plans.ts";
-import { UNLIMITED_EXPORTS } from "./units.ts";
 
 /**
  * Which plans can be sold, from trusted server-side configuration only: the
@@ -9,7 +8,7 @@ import { UNLIMITED_EXPORTS } from "./units.ts";
  * reference is whatever id the selected provider gives the recurring price.
  */
 
-/** What the ledger stores for a plan (exports as a count; unlimited = UNLIMITED_EXPORTS). */
+/** What the ledger stores for a plan. Credits are the only cap, so the export allowance is always 0. */
 export type PlanTerms = { id: PlanId; generation: number; export: number; generation_rollover: number; export_rollover: number };
 
 export type ResolvedPlan = PlanConfig & {
@@ -35,12 +34,7 @@ export function resolvePlans(env: Record<string, string | undefined>, list: read
     const missing: string[] = [];
     if (!positiveCents(p.priceCents)) missing.push("price");
     if (p.interval !== "month" && p.interval !== "year") missing.push("billing interval");
-    if (!wholeCount(p.generationCredits, 1)) missing.push("generation credits per period");
-    const exportCount = p.exports === "unlimited" ? UNLIMITED_EXPORTS : wholeCount(p.exports, 1) ? p.exports : null;
-    if (exportCount === null) missing.push("exports per period");
-    if (!wholeCount(p.generationRolloverLimit, 0)) missing.push("generation rollover limit");
-    const exportRollover = wholeCount(p.exportRollover, 0) ? p.exportRollover : null;
-    if (exportRollover === null) missing.push("export rollover limit");
+    if (!wholeCount(p.credits, 1)) missing.push("credits per period");
     const priceRef = PRICE_REF.test(prices[i]) ? prices[i] : null;
     if (!priceRef) missing.push(`price reference at the payment provider (${priceEnvName(p.id)})`);
     else if (prices.filter((v) => v === priceRef).length > 1) missing.push("its own price reference (another plan uses the same one)");
@@ -51,7 +45,7 @@ export function resolvePlans(env: Record<string, string | undefined>, list: read
       ready,
       missing,
       terms: ready
-        ? { id: p.id, generation: p.generationCredits!, export: exportCount!, generation_rollover: p.generationRolloverLimit!, export_rollover: exportRollover! }
+        ? { id: p.id, generation: p.credits!, export: 0, generation_rollover: 0, export_rollover: 0 }
         : null,
     };
   });
@@ -68,7 +62,7 @@ export const planForPrice = (resolved: readonly ResolvedPlan[], priceRef: string
 /**
  * Upgrades Era can sell from `currentId`: ready plans on the same billing interval
  * (a different interval would move the billing date), costing more, with at least
- * as much of both allowances. Downgrades are not offered: no downgrade policy is configured.
+ * as many credits. Downgrades are not offered: no downgrade policy is configured.
  */
 export function upgradesFrom(resolved: readonly ResolvedPlan[], currentId: string | null): ResolvedPlan[] {
   const current = planById(resolved, currentId);
@@ -79,7 +73,6 @@ export function upgradesFrom(resolved: readonly ResolvedPlan[], currentId: strin
       p.id !== current.id &&
       p.interval === current.interval &&
       p.priceCents! > current.priceCents! &&
-      p.terms!.generation >= current.terms!.generation &&
-      p.terms!.export >= current.terms!.export,
+      p.terms!.generation >= current.terms!.generation,
   );
 }

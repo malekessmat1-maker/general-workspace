@@ -11,7 +11,7 @@ export function PricingTeaser() {
               Simple <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">monthly plans.</span>
             </>
           }
-          lead="Credits and exports every month, for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+          lead="Credits every month, and credits are the only limit: about one credit a video, 1.5 for hybrid and full motion."
         />
       </div>
     </section>

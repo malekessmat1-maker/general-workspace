@@ -24,10 +24,9 @@ export const billingPlans = (): ResolvedPlan[] => resolvePlans(process.env);
 export const paymentSelection = (): ProviderSelection => selectPaymentProvider(process.env);
 
 /** What the browser may know about a plan (no provider price ids). */
-export type PublicPlan = Pick<ResolvedPlan, "id" | "name" | "priceCents" | "interval" | "generationCredits" | "exports" | "generationRolloverLimit" | "exportRollover" | "blurb" | "recommended" | "ready">;
+export type PublicPlan = Pick<ResolvedPlan, "id" | "name" | "priceCents" | "interval" | "credits" | "blurb" | "recommended" | "ready">;
 export const publicPlan = (p: ResolvedPlan): PublicPlan => ({
-  id: p.id, name: p.name, priceCents: p.priceCents, interval: p.interval, generationCredits: p.generationCredits,
-  exports: p.exports, generationRolloverLimit: p.generationRolloverLimit, exportRollover: p.exportRollover, blurb: p.blurb, recommended: p.recommended, ready: p.ready,
+  id: p.id, name: p.name, priceCents: p.priceCents, interval: p.interval, credits: p.credits, blurb: p.blurb, recommended: p.recommended, ready: p.ready,
 });
 
 /** Test-mode payments grant nothing unless this is explicitly switched on (for an approved test). */

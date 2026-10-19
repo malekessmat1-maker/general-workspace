@@ -1,3 +1,4 @@
+import { plans, type PlanId } from "../../content/plans.ts";
 import { OPUS, type ClaudeModel, type JobType } from "./models.ts";
 
 /**
@@ -19,10 +20,13 @@ export function formatCredits(tenths: number): string {
   return String(Math.round(tenths) / 10);
 }
 
-export type ClaudePlan = { id: "starter" | "pro"; name: string; priceUsd: number; billing: "one_time" | "monthly"; creditsTenths: number };
+export type ClaudePlan = { id: PlanId; name: string; priceUsd: number; billing: "monthly"; creditsTenths: number };
 
-/** No free tier: credits come only from these plans (or an operator adjustment). */
-export const CLAUDE_PLANS: readonly ClaudePlan[] = [
-  { id: "starter", name: "Starter", priceUsd: 9, billing: "one_time", creditsTenths: 50 },
-  { id: "pro", name: "Pro", priceUsd: 50, billing: "monthly", creditsTenths: 300 },
-];
+/** No free tier: credits come only from the five monthly plans (or an operator adjustment). Mirrors claude.plan_tenths. */
+export const CLAUDE_PLANS: readonly ClaudePlan[] = plans.map((p) => ({
+  id: p.id,
+  name: p.name,
+  priceUsd: (p.priceCents ?? 0) / 100,
+  billing: "monthly",
+  creditsTenths: (p.credits ?? 0) * 10,
+}));

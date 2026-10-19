@@ -1,7 +1,8 @@
 /**
- * Subscription plans (monthly). Owner-approved values (2026-10-15): the earlier
- * tiers and prices, now as monthly plans; exports are counted per finished video,
- * unlimited on Feature and Studio; nothing rolls over at renewal.
+ * Subscription plans (monthly). Owner-approved values (2026-10-19): the five tiers and prices,
+ * with credits as the only cap (no export allowance). Credits are spent on VIVI jobs:
+ * an export costs 1 (1.5 for hybrid and full motion), a change 0.3 after 2 free per export,
+ * a reference-video analysis 0.5. Nothing rolls over at renewal.
  *
  * A plan is sold only when ALL of its values are filled in here AND its recurring
  * price at the payment provider is set in the server environment
@@ -9,9 +10,8 @@
  * configured. See docs/billing/configuration.md.
  *
  * Rules that apply to every plan:
- *  - The allowance is granted once per verified, paid billing period.
- *  - Exports: 1 per finished video (a new video or an edit), with their own allowance.
- *  - Unused credits and exports expire when the next period is paid (no rollover).
+ *  - The credits are granted once per verified, paid billing period.
+ *  - Unused plan credits expire when the next period is paid (no rollover).
  *  - Upgrades grant only the positive difference, after the upgrade is paid.
  */
 export type PlanId = "take" | "scene" | "sequence" | "feature" | "studio";
@@ -22,23 +22,22 @@ export type PlanConfig = {
   /** Price per billing period in US cents; must equal the provider price's amount exactly. */
   priceCents: number | null;
   interval: "month" | "year" | null;
-  /** Generation credits granted per paid period. */
-  generationCredits: number | null;
-  /** Exports per paid period (1 per finished video), or "unlimited". */
-  exports: number | "unlimited" | null;
-  /** Most unused generation credits carried into the next period (0 = none). */
-  generationRolloverLimit: number | null;
-  /** Most unused exports carried into the next period (0 = none). */
-  exportRollover: number | null;
+  /** Credits granted per paid period (whole credits). */
+  credits: number | null;
   /** One line under the price. */
   blurb: string;
   recommended?: boolean;
 };
 
 export const plans: readonly PlanConfig[] = [
-  { id: "take", name: "Take", priceCents: 2000, interval: "month", generationCredits: 250, exports: 30, generationRolloverLimit: 0, exportRollover: 0, blurb: "Try a style on one or two short clips." },
-  { id: "scene", name: "Scene", priceCents: 4000, interval: "month", generationCredits: 600, exports: 50, generationRolloverLimit: 0, exportRollover: 0, blurb: "A week of short-form posts with captions and pop-ups." },
-  { id: "sequence", name: "Sequence", priceCents: 10000, interval: "month", generationCredits: 1500, exports: 100, generationRolloverLimit: 0, exportRollover: 0, blurb: "A steady posting schedule, or one longer piece with full motion.", recommended: true },
-  { id: "feature", name: "Feature", priceCents: 30000, interval: "month", generationCredits: 5000, exports: "unlimited", generationRolloverLimit: 0, exportRollover: 0, blurb: "Ongoing channels and campaigns that need motion every week." },
-  { id: "studio", name: "Studio", priceCents: 80000, interval: "month", generationCredits: 16000, exports: "unlimited", generationRolloverLimit: 0, exportRollover: 0, blurb: "Teams and agencies running several brands through one account." },
+  { id: "take", name: "Take", priceCents: 2000, interval: "month", credits: 12, blurb: "Try a style on one or two short clips." },
+  { id: "scene", name: "Scene", priceCents: 4000, interval: "month", credits: 26, blurb: "A week of short-form posts with captions and pop-ups." },
+  { id: "sequence", name: "Sequence", priceCents: 10000, interval: "month", credits: 70, blurb: "A steady posting schedule, or one longer piece with full motion.", recommended: true },
+  { id: "feature", name: "Feature", priceCents: 30000, interval: "month", credits: 220, blurb: "Ongoing channels and campaigns that need motion every week." },
+  { id: "studio", name: "Studio", priceCents: 80000, interval: "month", credits: 600, blurb: "Teams and agencies running several brands through one account." },
 ];
+
+/** "~8–12 videos a month": every video costs 1 credit, or 1.5 for hybrid and full motion. */
+export function videosPerMonth(credits: number): [number, number] {
+  return [Math.floor(credits / 1.5), Math.floor(credits)];
+}

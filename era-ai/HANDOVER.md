@@ -247,7 +247,7 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   - export 1, Opus export 1.5
   - revision 0.3 after 2 free per export
   - reference-video analysis 0.5
-- Plans: Starter $9 one-time (5 credits), Pro $50/month (30 credits). No free tier.
+- Plans (monthly, 2026-10-19): Take $20 → 12 credits, Scene $40 → 26, Sequence $100 → 70, Feature $300 → 220, Studio $800 → 600. Credits are the only cap; unused plan credits expire at renewal; upgrades add the difference. No free tier.
 - Limits: 5 exports per customer per day. Jobs are refused when credits are short.
 - Spend governor:
   - every call reserves its worst-case cost first

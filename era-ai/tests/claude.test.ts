@@ -64,7 +64,13 @@ test("credits: export 1, Opus export 1.5, analysis 0.5, revisions free twice the
   assert.equal(creditsFor("analysis", SONNET), 5);
   assert.deepEqual([0, 1, 2, 3].map((n) => creditsFor("revision", SONNET, n)), [0, 0, 3, 3]);
   assert.deepEqual([15, 10, 3, 5, 0].map(formatCredits), ["1.5", "1", "0.3", "0.5", "0"]);
-  assert.deepEqual(CLAUDE_PLANS.map((p) => [p.id, p.priceUsd, p.billing, p.creditsTenths]), [["starter", 9, "one_time", 50], ["pro", 50, "monthly", 300]]);
+  assert.deepEqual(CLAUDE_PLANS.map((p) => [p.id, p.priceUsd, p.billing, p.creditsTenths]), [
+    ["take", 20, "monthly", 120],
+    ["scene", 40, "monthly", 260],
+    ["sequence", 100, "monthly", 700],
+    ["feature", 300, "monthly", 2200],
+    ["studio", 800, "monthly", 6000],
+  ]);
 });
 
 // ── Prompt caching ───────────────────────────────────────────────────────────

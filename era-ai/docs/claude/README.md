@@ -39,8 +39,10 @@ Stored in tenths, so 0.3 and 1.5 are exact.
 
 - Credits are taken when a job is admitted. A job that fails (including a refusal by Claude) is refunded once.
 - There is **no free tier**. New accounts have 0 Claude credits.
-- **Starter** $9 one-time → 5 credits. **Pro** $50/month → 30 credits per paid month. Credits don't expire; there is no rule yet for unused Pro credits.
-- Each payment grants once, by its payment reference (`server_claude_grant_plan`). No payment provider is connected to these plans yet: record a payment from /admin/claude → Grant plan credits.
+- Plans (monthly): **Take** $20 → 12 credits, **Scene** $40 → 26, **Sequence** $100 → 70, **Feature** $300 → 220, **Studio** $800 → 600. Credits are the only cap.
+- Each payment grants once, by its payment reference (`server_claude_grant_plan`, kind `initial`, `renewal` or `upgrade`). A paid plan event from the billing layer grants automatically (reference `<provider>:<payment id>`); until a provider is connected, record a payment from /admin/claude → Grant plan credits.
+- No rollover: the wallet tracks its plan credits (`plan_tenths`). Jobs spend those first. At a renewal they expire (an `expire` ledger row) before the new month is added. Operator adjustments never expire. An upgrade adds the difference between the two plans.
+- A refund or chargeback revokes what that payment granted (`server_claude_revoke_payment`), as far as the balance allows.
 - A customer can make **5 exports per UTC day**. Failed or cancelled ones don't count.
 
 ## Spend governor
@@ -86,6 +88,7 @@ The system prompt, the style skills and the transcript each carry a cache breakp
 
 ## Not built yet
 
-- A payment provider for Starter and Pro (grants are recorded by hand for now).
+- A payment provider for the five plans (grants are recorded by hand for now).
+- Bring-your-own API keys: the pricing page promises it for Sequence and up, but jobs always run on Era's key and cost credits.
 - The renderer that turns a plan into a video.
 - Frames for analysis must be https links the caller provides.

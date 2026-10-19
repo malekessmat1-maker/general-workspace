@@ -10,9 +10,11 @@ export const maxDuration = 300;
 
 const reason = z.string().trim().min(3, "Give a reason (it is recorded).").max(500);
 const customer = z.string().trim().min(3).max(320);
+const planId = z.enum(["take", "scene", "sequence", "feature", "studio"]);
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("set_ceiling"), ceilingUsd: z.number().positive().max(1_000_000) }),
-  z.object({ action: z.literal("grant_plan"), customer, plan: z.enum(["starter", "pro"]), paymentRef: z.string().trim().min(3).max(200) }),
+  z.object({ action: z.literal("grant_plan"), customer, plan: planId, kind: z.enum(["initial", "renewal", "upgrade"]), fromPlan: planId.optional(),
+    paymentRef: z.string().trim().min(3).max(200) }).refine((b) => b.kind !== "upgrade" || b.fromPlan, { message: "An upgrade needs the plan it upgrades from." }),
   z.object({ action: z.literal("adjust"), customer, credits: z.number().refine((n) => n !== 0 && Number.isInteger(n * 10), "Use steps of 0.1 credits."), reason }),
   z.object({ action: z.literal("cancel_job"), jobId: z.uuid(), reason }),
   z.object({ action: z.literal("fail_stuck"), jobId: z.uuid(), reason }),
@@ -50,7 +52,8 @@ export async function POST(req: Request) {
         const userId = await customerId(b.customer);
         if (!userId) return jsonError(404, "No account with that email or id.");
         if (b.action === "grant_plan") {
-          return NextResponse.json(await claudeRpc("server_claude_grant_plan", { p_user_id: userId, p_plan: b.plan, p_payment_ref: b.paymentRef, p_actor: actor }));
+          return NextResponse.json(await claudeRpc("server_claude_grant_plan", { p_user_id: userId, p_plan: b.plan, p_payment_ref: b.paymentRef, p_actor: actor,
+            p_kind: b.kind, p_from_plan: b.kind === "upgrade" ? b.fromPlan : null }));
         }
         return NextResponse.json(await claudeRpc("server_claude_admin_adjust", { p_user_id: userId, p_delta_tenths: Math.round(b.credits * 10), p_actor: actor, p_reason: b.reason }));
       }

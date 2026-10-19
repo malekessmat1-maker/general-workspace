@@ -6,11 +6,12 @@ import { useState } from "react";
 import { AlertTriangle, Loader2, PauseCircle } from "lucide-react";
 import { PlanButton } from "@/components/pricing/PlanButton";
 import { Button } from "@/components/ui/Button";
-import { formatUsd } from "@/content/pricing";
-import { formatExports, isUnlimitedExports } from "@/lib/billing/units";
+import { formatUsd, videosPerPack } from "@/content/pricing";
 import { cn } from "@/lib/cn";
 
-export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; generationCredits: number | null; exports: number | "unlimited" | null; ready: boolean };
+export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; credits: number | null; ready: boolean };
+/** The customer's VIVI credits (the Claude wallet), already formatted; null when they can't be read. */
+export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number };
 type Balance = { remaining: number; reserved: number; available: number; shortfall: number };
 export type PanelSummary = {
   generation: Balance;
@@ -30,8 +31,6 @@ export type PanelSummary = {
 };
 /** What the customer can do with their plan right now (decided on the server). */
 export type PanelActions = { subscribe: boolean; upgrade: boolean; cancel: boolean; manage: boolean };
-/** "1 export", "30 exports" (one per finished video). */
-const exportCount = (n: number) => formatExports(n).toLowerCase();
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—");
 
@@ -70,6 +69,7 @@ export function PlanPanel({
   upgrades,
   actions,
   summary,
+  wallet,
 }: {
   ready: boolean;
   /** A payment provider is selected, so plans can be bought. */
@@ -78,6 +78,7 @@ export function PlanPanel({
   upgrades: string[];
   actions: PanelActions;
   summary: PanelSummary | null;
+  wallet: PanelWallet | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -121,7 +122,6 @@ export function PlanPanel({
   }
 
   const g = summary?.generation ?? { remaining: 0, reserved: 0, available: 0, shortfall: 0 };
-  const e = summary?.export ?? { remaining: 0, reserved: 0, available: 0, shortfall: 0 };
   return (
     <div className="grid gap-6">
       {summary?.frozen && (
@@ -140,10 +140,18 @@ export function PlanPanel({
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Available credits" value={g.available.toLocaleString("en-US")} sub={g.reserved ? `${g.reserved.toLocaleString("en-US")} set aside for running work` : "None set aside"} />
-        <Stat label="Exports" value={isUnlimitedExports(e.available) ? "Unlimited" : e.available.toLocaleString("en-US")} sub={e.reserved ? `${e.reserved.toLocaleString("en-US")} set aside` : "Available now"} />
-        {g.shortfall || e.shortfall ? (
-          <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub={e.shortfall ? `and ${exportCount(e.shortfall)}` : "Our team will contact you"} tone="danger" />
+        <Stat
+          label="Credits"
+          value={wallet ? wallet.balance : "—"}
+          sub={wallet ? (Number(wallet.plan) > 0 ? `${wallet.plan} from your plan, which expire at renewal` : "Credits are the only limit") : "Can’t be read right now"}
+        />
+        <Stat
+          label="Exports today"
+          value={wallet ? `${wallet.exportsToday} of ${wallet.exportLimit}` : "—"}
+          sub="A daily safety limit; it resets at midnight UTC"
+        />
+        {g.shortfall ? (
+          <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub="Our team will contact you" tone="danger" />
         ) : (
           <Stat
             label="Plan"
@@ -169,14 +177,14 @@ export function PlanPanel({
             )}
             {sub.status === "unpaid" && <p className="font-medium text-danger">We couldn’t take your renewal payment and won’t try again automatically. Update your payment method to continue your plan.</p>}
             {sub.status === "paused" && <p className="font-medium">Your plan is paused, so it isn’t charged and doesn’t renew.</p>}
-            {sub.status === "incomplete" && <p className="font-medium">Your first payment isn’t complete yet. Your allowance is added once it goes through.</p>}
+            {sub.status === "incomplete" && <p className="font-medium">Your first payment isn’t complete yet. Your credits are added once it goes through.</p>}
             {sub.status === "canceled" && <p className="font-medium">Your plan has ended. {readyPlans.length > 0 && "Choose a plan below to start again."}</p>}
             {sub.status === "expired" && <p className="font-medium">Your plan didn’t start because the first payment wasn’t completed. {readyPlans.length > 0 && "Choose a plan below to try again."}</p>}
             {["trialing", "active"].includes(sub.status) &&
               (sub.cancel_at_period_end ? (
                 <p className="font-medium">Your plan is cancelled and won’t renew. It stays active until {date(sub.current_period_end)}.</p>
               ) : (
-                <p>{sub.current_period_end ? `Renews automatically on ${date(sub.current_period_end)}, charged to your saved payment method.` : "Renews automatically, charged to your saved payment method."} Your new allowance is added once that payment goes through.</p>
+                <p>{sub.current_period_end ? `Renews automatically on ${date(sub.current_period_end)}, charged to your saved payment method.` : "Renews automatically, charged to your saved payment method."} Your new month’s credits are added once that payment goes through; unused plan credits don’t roll over.</p>
               ))}
             {sub.payment_method_status === "missing" && ["trialing", "active", "past_due"].includes(sub.status) && !sub.cancel_at_period_end && (
               <p className="font-medium text-danger">There’s no saved payment method, so your next renewal can’t be charged.</p>
@@ -229,7 +237,7 @@ function PlanChoices({ plans, mode }: { plans: PanelPlan[]; mode: "subscribe" | 
             <span className="text-sm font-normal text-muted">{p.interval === "year" ? "/year" : "/month"}</span>
           </p>
           <p className="font-mono text-xs text-muted">
-            {p.generationCredits!.toLocaleString("en-US")} credits · {p.exports === "unlimited" ? "unlimited exports" : `${p.exports} exports`}
+            {p.credits!.toLocaleString("en-US")} credits a month · ~{videosPerPack(p.credits!)[0]}–{videosPerPack(p.credits!)[1]} videos
           </p>
           <PlanButton plan={p.id} mode={mode} label={mode === "upgrade" ? `Upgrade to ${p.name}` : `Choose ${p.name}`} variant="primary" className="mt-4" />
         </div>

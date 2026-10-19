@@ -2,28 +2,22 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CalendarCheck, Check, Zap } from "lucide-react";
-import { type MotionTypeId } from "@/content/motion";
 import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, videosPerPack, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
-import { durationsFor, outputCredits, type Output } from "@/lib/credits";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
 import { cn } from "@/lib/cn";
 import { ButtonLink } from "@/components/ui/Button";
 import { CheckoutButton } from "./CheckoutButton";
 import { PlanButton } from "./PlanButton";
 
 
-/** Calculator rows: every output, with AI Director split by motion type. */
-const plans: { id: string; label: string; output: Output; type?: MotionTypeId; how: string }[] = [
-  { id: "motion", label: "Motion graphics (from a prompt)", output: "motion", how: "3 credits per second of finished video" },
-  { id: "director-1", label: "AI Director · pop-ups", output: "director", type: "type1", how: "Captions 20 + pop-ups 30 credits per minute of footage" },
-  { id: "director-3", label: "AI Director · hybrid", output: "director", type: "type3", how: "Captions 20 + hybrid 60 credits per minute of footage" },
-  { id: "director-2", label: "AI Director · full motion", output: "director", type: "type2", how: "Captions 20 + full motion 120 credits per minute of footage" },
-  { id: "retention", label: "Retention editing", output: "retention", how: "Captions 20 + retention 60 credits per minute of footage" },
-  { id: "graphic", label: "Single graphic", output: "graphic", how: "3 credits per second of the graphic" },
-  { id: "cut", label: "Just edit my video", output: "cut", how: "20 credits per minute of footage to cut and caption" },
+/** Calculator rows: what an export costs depends on the edit (hybrid and full motion run on Opus). */
+const kinds: { id: string; label: string; tenths: number }[] = [
+  { id: "caption_only", label: "Captions only", tenths: CREDIT_TENTHS.export },
+  { id: "other", label: "Captions with pop-ups, or another edit", tenths: CREDIT_TENTHS.export },
+  { id: "hybrid", label: "Hybrid", tenths: CREDIT_TENTHS.opusExport },
+  { id: "full_motion", label: "Full motion", tenths: CREDIT_TENTHS.opusExport },
 ];
-const FOOTAGE_LENGTHS = Array.from({ length: 40 }, (_, i) => (i + 1) * 15); // 15 s … 10 min
-
-const fmtLength = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`);
+const MAX_CHANGES = 10;
 
 function Tick() {
   return (
@@ -67,14 +61,14 @@ function CountUp({ to }: { to: number }) {
  * provider is configured (`purchasable`); until then each card leads to Support.
  */
 export function PlanCards({ headingId, heading, lead, purchasable }: { headingId: string; heading: React.ReactNode; lead: React.ReactNode; purchasable: boolean }) {
-  const [planId, setPlanId] = useState("director-1");
-  const plan = plans.find((p) => p.id === planId)!;
-  const lengths = plan.output === "motion" || plan.output === "graphic" ? durationsFor(plan.output) : FOOTAGE_LENGTHS;
-  const [lengthIndex, setLengthIndex] = useState(1);
-  const index = Math.min(lengthIndex, lengths.length - 1);
-  const seconds = lengths[index];
-  const credits = outputCredits(plan.output, seconds, plan.type);
-  const ids = { plan: useId(), length: useId() };
+  const [kindId, setKindId] = useState("other");
+  const kind = kinds.find((k) => k.id === kindId)!;
+  const [changes, setChanges] = useState(2);
+  const [reference, setReference] = useState(false);
+  const tenths = kind.tenths + Math.max(0, changes - FREE_REVISIONS_PER_EXPORT) * CREDIT_TENTHS.revision + (reference ? CREDIT_TENTHS.analysis : 0);
+  const credits = tenths / 10;
+  const featured = creditPacks.find((p) => p.recommended) ?? creditPacks[2];
+  const ids = { kind: useId(), changes: useId(), reference: useId() };
 
   return (
     <div className="relative isolate overflow-hidden rounded-[32px] bg-[#040406] px-4 pb-10 pt-14 text-white sm:px-8 md:px-12 md:pb-14 md:pt-20">
@@ -150,16 +144,16 @@ export function PlanCards({ headingId, heading, lead, purchasable }: { headingId
           );
         })}
       </ul>
-      <p className="mt-3 text-center text-xs text-white/45">Video counts are estimates; the real number depends on length and motion type.</p>
+      <p className="mt-3 text-center text-xs text-white/45">Video counts assume 1 credit per video, or 1.5 for hybrid and full motion; changes past the free two cost extra.</p>
 
       <p className="mt-8 flex items-start gap-3 text-[0.9375rem] text-white/80">
         <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-black" aria-hidden>
           <CalendarCheck className="size-3.5" strokeWidth={2.5} />
         </span>
         <span>
-          <span className="font-medium text-white">Billed monthly. Cancel anytime.</span> Each paid month adds your plan’s credits and exports. Every video sets aside
-          its estimated cost before it starts, and you’re charged only what it actually uses. Upgrade whenever you need more, or cancel from Settings — your
-          plan stays active until the end of the month you’ve paid for.
+          <span className="font-medium text-white">Billed monthly. Cancel anytime.</span> Each paid month adds your plan’s credits; credits are the only limit. Unused plan
+          credits don’t roll over to the next month. A video is charged when it starts, and refunded in full if it fails. Upgrade whenever you need more (you get
+          the difference in credits straight away), or cancel from Settings — your plan stays active until the end of the month you’ve paid for.
           {!purchasable && " Online checkout opens soon; to start a plan now, contact us."}
         </span>
       </p>
@@ -167,33 +161,41 @@ export function PlanCards({ headingId, heading, lead, purchasable }: { headingId
       <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="grid gap-5 rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
           <div className="grid gap-2">
-            <label htmlFor={ids.plan} className="t-label text-white/60">What are you making?</label>
+            <label htmlFor={ids.kind} className="t-label text-white/60">What are you making?</label>
             <select
-              id={ids.plan}
-              value={planId}
-              onChange={(e) => setPlanId(e.target.value)}
+              id={ids.kind}
+              value={kindId}
+              onChange={(e) => setKindId(e.target.value)}
               className="h-11 rounded-xl border border-white/15 bg-[#161618] px-3 text-white [&>option]:text-black"
             >
-              {plans.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              {kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>
           </div>
           <div className="grid gap-2">
-            <label htmlFor={ids.length} className="t-label text-white/60">
-              {plan.output === "motion" || plan.output === "graphic" ? "Finished length" : "Footage length"} · <span className="text-white">{fmtLength(seconds)}</span>
+            <label htmlFor={ids.changes} className="t-label text-white/60">
+              Changes you ask for · <span className="text-white">{changes}</span>
             </label>
             <input
-              id={ids.length}
+              id={ids.changes}
               type="range"
               min={0}
-              max={lengths.length - 1}
+              max={MAX_CHANGES}
               step={1}
-              value={index}
-              onChange={(e) => setLengthIndex(Number(e.target.value))}
-              aria-valuetext={fmtLength(seconds)}
+              value={changes}
+              onChange={(e) => setChanges(Number(e.target.value))}
+              aria-valuetext={`${changes} changes`}
               className="w-full accent-[#9cc4ff]"
             />
           </div>
-          <p className="text-sm text-white/60">{plan.how}. Rounded up, minimum 10 credits per video.</p>
+          <label htmlFor={ids.reference} className="flex items-center gap-3 text-sm text-white/80">
+            <input id={ids.reference} type="checkbox" checked={reference} onChange={(e) => setReference(e.target.checked)} className="size-4 accent-[#9cc4ff]" />
+            Match a reference video
+          </label>
+          <p className="text-sm text-white/60">
+            An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion). The first{" "}
+            {FREE_REVISIONS_PER_EXPORT} changes to each export are free, then {formatCredits(CREDIT_TENTHS.revision)} each. Analysing a reference video costs{" "}
+            {formatCredits(CREDIT_TENTHS.analysis)}.
+          </p>
         </div>
         <div className="flex flex-col justify-center rounded-[28px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6" aria-live="polite">
           <p className="t-label text-white/60">This video costs</p>
@@ -201,8 +203,8 @@ export function PlanCards({ headingId, heading, lead, purchasable }: { headingId
             {credits} <span className="t-label align-middle text-sm text-white/60">credits</span>
           </p>
           <p className="mt-4 text-sm text-white/70">
-            About {formatUsd(Math.round(credits * BASE_CENTS_PER_CREDIT))} on {creditPacks[0].name}, less on bigger plans. A month of{" "}
-            {creditPacks.find((p) => p.recommended)?.name ?? creditPacks[2].name} covers {Math.floor((creditPacks.find((p) => p.recommended) ?? creditPacks[2]).credits / credits)} of them.
+            About {formatUsd(Math.round(credits * BASE_CENTS_PER_CREDIT))} on {creditPacks[0].name}, less on bigger plans. A month of {featured.name} covers{" "}
+            {Math.floor((featured.credits * 10) / tenths)} of them.
           </p>
         </div>
       </div>

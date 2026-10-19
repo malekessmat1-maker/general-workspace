@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CLAUDE_PLANS, formatCredits } from "@/lib/claude/credits";
 
 export type ClaudeGovernor = {
   month: string; day: string; ceiling_usd: number | null; month_spend_usd: number; reserved_usd: number; used_ratio: number | null;
@@ -74,16 +75,30 @@ export function AdminClaude({ overview }: { overview: ClaudeOverview }) {
 
       <section aria-labelledby="claude-credits" className="frame bg-surface p-5">
         <h2 id="claude-credits" className="font-medium">Credits</h2>
-        <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => form(e, (f) => ({ action: "grant_plan", customer: f.get("customer"), plan: f.get("plan"), paymentRef: f.get("paymentRef") }))}>
+        <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => form(e, (f) => ({
+          action: "grant_plan", customer: f.get("customer"), plan: f.get("plan"), kind: f.get("kind"),
+          fromPlan: f.get("kind") === "upgrade" ? f.get("fromPlan") : undefined, paymentRef: f.get("paymentRef"),
+        }))}>
           <input name="customer" placeholder="Customer email or id" required className={field} />
-          <select name="plan" className={field} defaultValue="starter">
-            <option value="starter">Starter · $9 one-time · 5 credits</option>
-            <option value="pro">Pro · $50/month · 30 credits</option>
+          <select name="plan" aria-label="Plan" className={field} defaultValue="sequence">
+            {CLAUDE_PLANS.map((p) => (
+              <option key={p.id} value={p.id}>{p.name} · ${p.priceUsd}/month · {formatCredits(p.creditsTenths)} credits</option>
+            ))}
+          </select>
+          <select name="kind" aria-label="Payment" className={field} defaultValue="initial">
+            <option value="initial">First month</option>
+            <option value="renewal">Renewal (unused plan credits expire)</option>
+            <option value="upgrade">Upgrade (grants the difference)</option>
+          </select>
+          <select name="fromPlan" aria-label="Upgraded from (upgrades only)" className={field} defaultValue="take">
+            {CLAUDE_PLANS.map((p) => (
+              <option key={p.id} value={p.id}>from {p.name}</option>
+            ))}
           </select>
           <input name="paymentRef" placeholder="Payment reference" required className={field} />
           <button type="submit" disabled={busy} className={btn}>Grant plan credits</button>
         </form>
-        <p className="mt-1 text-xs text-muted">Each payment reference grants once, so recording the same payment twice adds nothing.</p>
+        <p className="mt-1 text-xs text-muted">Each payment reference grants once, so recording the same payment twice adds nothing. “from” is used only for upgrades.</p>
         <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => form(e, (f) => ({ action: "adjust", customer: f.get("customer"), credits: Number(f.get("credits")), reason: f.get("reason") }))}>
           <input name="customer" placeholder="Customer email or id" required className={field} />
           <input name="credits" placeholder="± credits (e.g. 1.5)" required inputMode="decimal" className={`${field} w-40`} />

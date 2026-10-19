@@ -26,7 +26,6 @@ import {
   type EventDeps,
   type SubscriptionContext,
 } from "../src/lib/billing/subscription-events.ts";
-import { formatExports, isUnlimitedExports, UNLIMITED_EXPORTS } from "../src/lib/billing/units.ts";
 
 /**
  * Plans, the provider-independent payment layer and the grants it produces.
@@ -37,11 +36,11 @@ import { formatExports, isUnlimitedExports, UNLIMITED_EXPORTS } from "../src/lib
 
 // Example values for tests ONLY — not proposals for real prices or allowances.
 const TEST_PLANS: PlanConfig[] = [
-  { id: "take", name: "Take", priceCents: 1000, interval: "month", generationCredits: 100, exports: 40, generationRolloverLimit: 30, exportRollover: 0, blurb: "t" },
-  { id: "scene", name: "Scene", priceCents: 2500, interval: "month", generationCredits: 250, exports: 100, generationRolloverLimit: 60, exportRollover: 20, blurb: "s" },
-  { id: "sequence", name: "Sequence", priceCents: 9000, interval: "year", generationCredits: 1200, exports: "unlimited", generationRolloverLimit: 0, exportRollover: 0, blurb: "q" },
-  { id: "feature", name: "Feature", priceCents: null, interval: "month", generationCredits: 500, exports: 50, generationRolloverLimit: 0, exportRollover: 0, blurb: "f" },
-  { id: "studio", name: "Studio", priceCents: 5000, interval: "month", generationCredits: 400, exports: 0, generationRolloverLimit: 0, exportRollover: 0, blurb: "u" },
+  { id: "take", name: "Take", priceCents: 1000, interval: "month", credits: 100, blurb: "t" },
+  { id: "scene", name: "Scene", priceCents: 2500, interval: "month", credits: 250, blurb: "s" },
+  { id: "sequence", name: "Sequence", priceCents: 9000, interval: "year", credits: 1200, blurb: "q" },
+  { id: "feature", name: "Feature", priceCents: null, interval: "month", credits: 500, blurb: "f" },
+  { id: "studio", name: "Studio", priceCents: 5000, interval: "month", credits: 0, blurb: "u" },
 ];
 const ENV = { BILLING_PRICE_TAKE: "price_take", BILLING_PRICE_SCENE: "price_scene", BILLING_PRICE_SEQUENCE: "price_sequence", BILLING_PRICE_FEATURE: "price_feature", BILLING_PRICE_STUDIO: "price_studio" };
 const PLANS = resolvePlans(ENV, TEST_PLANS);
@@ -64,11 +63,11 @@ test("the shipped plan catalogue: the owner-approved monthly plans, sold only on
   assert.deepEqual(
     priced.map((p) => [p.id, p.priceCents, p.interval, p.terms?.generation, p.terms?.export, p.terms?.generation_rollover, p.terms?.export_rollover]),
     [
-      ["take", 2000, "month", 250, 30, 0, 0],
-      ["scene", 4000, "month", 600, 50, 0, 0],
-      ["sequence", 10000, "month", 1500, 100, 0, 0],
-      ["feature", 30000, "month", 5000, UNLIMITED_EXPORTS, 0, 0],
-      ["studio", 80000, "month", 16000, UNLIMITED_EXPORTS, 0, 0],
+      ["take", 2000, "month", 12, 0, 0, 0],
+      ["scene", 4000, "month", 26, 0, 0, 0],
+      ["sequence", 10000, "month", 70, 0, 0, 0],
+      ["feature", 30000, "month", 220, 0, 0, 0],
+      ["studio", 80000, "month", 600, 0, 0, 0],
     ],
   );
 });
@@ -76,26 +75,21 @@ test("the shipped plan catalogue: the owner-approved monthly plans, sold only on
 test("a plan is enabled only when every value and its own provider price are configured", () => {
   const [take, scene, sequence, feature, studio] = PLANS;
   assert.equal(take.ready, true);
-  assert.deepEqual(take.terms, { id: "take", generation: 100, export: 40, generation_rollover: 30, export_rollover: 0 });
-  assert.equal(sequence.terms?.export, UNLIMITED_EXPORTS);
-  assert.deepEqual(scene.terms, { id: "scene", generation: 250, export: 100, generation_rollover: 60, export_rollover: 20 });
+  // Credits are the only cap: no export allowance and nothing rolls over.
+  assert.deepEqual(take.terms, { id: "take", generation: 100, export: 0, generation_rollover: 0, export_rollover: 0 });
+  assert.deepEqual(scene.terms, { id: "scene", generation: 250, export: 0, generation_rollover: 0, export_rollover: 0 });
   assert.equal(sequence.ready, true);
   assert.deepEqual([feature.ready, feature.missing], [false, ["price"]]);
-  assert.deepEqual([studio.ready, studio.missing], [false, ["exports per period"]]); // a plan needs at least one export
+  assert.deepEqual([studio.ready, studio.missing], [false, ["credits per period"]]); // a plan needs at least one credit
   const shared = resolvePlans({ ...ENV, BILLING_PRICE_SCENE: "price_take" }, TEST_PLANS);
   assert.equal(shared[0].ready || shared[1].ready, false); // two plans on one price: neither can be sold
   assert.equal(resolvePlans({ ...ENV, BILLING_PRICE_TAKE: "price take; drop" }, TEST_PLANS)[0].ready, false); // not a price id
   assert.equal(planForPrice(PLANS, "price_scene")?.id, "scene");
   assert.equal(planForPrice(PLANS, "price_feature"), null); // price of a disabled plan
   assert.equal(planForPrice(PLANS, null), null);
-  // Upgrades: same interval, more expensive, at least as much of both allowances.
+  // Upgrades: same interval, more expensive, at least as many credits.
   assert.deepEqual(upgradesFrom(PLANS, "take").map((p) => p.id), ["scene"]);
   assert.deepEqual(upgradesFrom(PLANS, "scene"), []);
-});
-
-test("units: exports are a count; unlimited is stored as a large allowance and shown as unlimited", () => {
-  assert.deepEqual([formatExports(1), formatExports(30), formatExports(UNLIMITED_EXPORTS), formatExports(UNLIMITED_EXPORTS - 3)], ["1 export", "30 exports", "Unlimited exports", "Unlimited exports"]);
-  assert.equal(isUnlimitedExports(100), false);
 });
 
 // ── Provider selection and capabilities ────────────────────────────────────
@@ -348,8 +342,13 @@ type Summary = {
   subscription: { status: string; cancel_at_period_end: boolean; payment_method_status: string; last_payment_failed_at: string | null; current_period_end: string | null } | null;
 };
 const summary = (user: string) => rpc<Summary>("server_billing_summary", { p_user_id: user });
+/** The VIVI credits (Claude wallet) in tenths: [balance, of which plan credits]. */
+const credits = async (user: string) => {
+  const w = await rpc<{ balance_tenths: number; plan_tenths: number }>("server_claude_wallet", { p_user_id: user });
+  return [w.balance_tenths, w.plan_tenths];
+};
 const mailTo = (mail: Mail[], user: string) => mail.filter((m) => m.to === `${user}@test.local`);
-/** A subscriber on Take with its first payment granted (100 credits, 10 export minutes). */
+/** A subscriber on Take with its first payment granted (100 ledger credits; 12 VIVI credits). */
 async function subscriber(d: EventDeps, o: { periodEnd?: number } = {}) {
   const user = await newUser();
   const sub = subRef();
@@ -358,7 +357,7 @@ async function subscriber(d: EventDeps, o: { periodEnd?: number } = {}) {
   return { user, sub };
 }
 
-test("signed webhooks end to end: subscription, first payment, duplicate and re-sent deliveries, renewal with rollover", { skip }, async () => {
+test("signed webhooks end to end: subscription, first payment, duplicate and re-sent deliveries, renewal without rollover", { skip }, async () => {
   const user = await newUser();
   const sub = subRef();
   const d = deps();
@@ -366,15 +365,27 @@ test("signed webhooks end to end: subscription, first payment, duplicate and re-
   const first = paidEvent({ id: `in_${sub}_1`, sub, user, paidAt: now() - 3600 });
   assert.equal((await send(d, first, { id: `evt_${sub}_1` })).detail, "initial applied");
   let s = await summary(user);
-  assert.deepEqual([s.generation.remaining, s.export.remaining, s.period?.seq], [100, 40, 1]);
+  assert.deepEqual([s.generation.remaining, s.export.remaining, s.period?.seq], [100, 0, 1]);
+  assert.deepEqual(await credits(user), [120, 120]); // Take: 12 VIVI credits
   // The same delivery again (same event id), and the same payment under a new event id, never grant twice.
   assert.equal((await send(d, first, { id: `evt_${sub}_1` })).detail, "duplicate delivery");
   assert.equal((await send(d, first, { id: `evt_${sub}_1b` })).detail, "already applied");
   assert.equal((await summary(user)).generation.remaining, 100);
-  // Renewal paid a month later: 30 carried (the limit), 70 expire, 100 granted.
+  assert.deepEqual(await credits(user), [120, 120]);
+  // A VIVI export spends 1 credit, then the renewal is paid a month later: the unused 11 expire and 12 are granted.
+  await rpc("server_claude_admin_set_ceiling", { p_value: 100, p_actor: "test" });
+  const job = await rpc<{ ok: boolean; job: { id: string } }>("server_claude_start_job", {
+    p_user_id: user, p_kind: "other", p_job_type: "export", p_parent_job_id: null, p_model: "claude-sonnet-5-5",
+    p_est: { "claude-sonnet-5-5": 0.01 }, p_allow_downgrade: false, p_input: { prompt: "p" },
+  });
+  assert.equal(job.ok, true);
+  assert.deepEqual(await credits(user), [110, 110]);
   await send(d, paidEvent({ id: `in_${sub}_2`, sub, user, reason: "subscription_cycle", paidAt: now() + 30 * DAY }));
   s = await summary(user);
-  assert.deepEqual([s.generation.remaining, s.period?.seq], [130, 2]);
+  assert.deepEqual([s.generation.remaining, s.period?.seq], [100, 2]);
+  assert.deepEqual(await credits(user), [120, 120]);
+  const expired = await pool.query("select delta_tenths::int d from public.claude_credit_ledger where user_id = $1 and entry = 'expire'", [user]);
+  assert.deepEqual(expired.rows, [{ d: -110 }]);
   assert.deepEqual(await rpc("server_billing_check_invariants", {}), []);
 });
 
@@ -393,7 +404,9 @@ test("a renewal date passing grants nothing; only the confirmed renewal payment 
   await send(d, renewal);
   await send(d, renewal);
   s = await summary(user);
-  assert.deepEqual([s.generation.remaining, s.period?.seq], [130, 2]);
+  assert.deepEqual([s.generation.remaining, s.period?.seq], [100, 2]);
+  const grants = await pool.query("select count(*)::int n from public.claude_credit_ledger where user_id = $1 and entry = 'grant'", [user]);
+  assert.equal(grants.rows[0].n, 2);
 });
 
 test("failed renewal: recorded per attempt, nothing granted, one email when it fails and one when retries end; a later success grants once", { skip }, async () => {
@@ -421,7 +434,7 @@ test("failed renewal: recorded per attempt, nothing granted, one email when it f
   await send(d, paid);
   await send(d, paid, { id: `evt_${sub}_again` });
   s = await summary(user);
-  assert.equal(s.generation.remaining, 130);
+  assert.deepEqual([s.generation.remaining, s.period?.seq], [100, 2]);
   const failures = await pool.query("select attempt, final from billing.payment_failures where provider_payment_id = $1 order by attempt", [`in_${sub}_2`]);
   assert.deepEqual(failures.rows, [{ attempt: 1, final: false }, { attempt: 2, final: false }, { attempt: 3, final: true }]);
 });
@@ -452,15 +465,19 @@ test("an Era-requested upgrade grants the difference; test-mode payments grant n
   await rpc("server_billing_request_plan_change", { p_user_id: user, p_provider: "mock", p_subscription_ref: sub, p_to_plan_id: "scene", p_actor: `user:${user}` });
   await send(d, paidEvent({ id: `in_${sub}_up`, sub, user, reason: "subscription_update", subtotal: 750, total: 750, paidAt: now() + 60 }));
   let s = await summary(user);
-  assert.deepEqual([s.generation.remaining, s.export.remaining], [250, 100]);
+  assert.deepEqual([s.generation.remaining, s.export.remaining], [250, 0]);
+  assert.deepEqual(await credits(user), [260, 260]); // Take 12 + the difference to Scene, 14
   // A plan change Era didn't request grants nothing.
   assert.equal((await send(d, paidEvent({ id: `in_${sub}_up2`, sub, user, reason: "subscription_update", subtotal: 500, total: 500, paidAt: now() + 120 }))).status, "needs_review");
   const test = await send(d, paidEvent({ id: `in_${sub}_t`, sub, user, reason: "subscription_cycle", live: false, paidAt: now() + 30 * DAY }));
   assert.equal(test.status, "needs_review");
-  // The first payment is refunded: its 100/40 are revoked; nothing was spent, so no shortfall.
+  // The first payment is refunded: its 100 ledger credits and 12 VIVI credits are revoked; nothing was spent, so no shortfall.
   await send(d, { type: "refund.created", data: { invoice: `in_${sub}_1`, amount: 1000, full: true } });
   s = await summary(user);
-  assert.deepEqual([s.generation.remaining, s.export.remaining, s.generation.shortfall, s.frozen], [150, 60, 0, false]);
+  assert.deepEqual([s.generation.remaining, s.export.remaining, s.generation.shortfall, s.frozen], [150, 0, 0, false]);
+  assert.deepEqual(await credits(user), [140, 140]);
+  assert.equal((await send(d, { type: "refund.created", data: { invoice: `in_${sub}_1`, amount: 1000, full: true } }, { id: `evt_${sub}_r2` })).detail, "already reversed");
+  assert.deepEqual(await credits(user), [140, 140]);
   assert.ok(notes.some((n) => n.includes("refund")));
   assert.deepEqual(await rpc("server_billing_check_invariants", {}), []);
 });
@@ -476,6 +493,7 @@ test("disputes: opened freezes new paid work for review; lost reverses the payme
   assert.equal((await send(d, dispute("lost"))).detail, "already reversed");
   s = await summary(user);
   assert.deepEqual([s.generation.remaining, s.export.remaining, s.generation.shortfall, s.frozen], [0, 0, 0, true]);
+  assert.deepEqual(await credits(user), [0, 0]);
   const pay = await pool.query("select status from billing.payments where provider = 'mock' and provider_payment_id = $1", [`in_${sub}_1`]);
   assert.equal(pay.rows[0].status, "charged_back");
   // Another customer's dispute is won: noted for a person, who lifts the freeze.

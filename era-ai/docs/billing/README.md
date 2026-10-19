@@ -9,7 +9,7 @@
 | [provider-migration.md](provider-migration.md) | What was inspected before Lemon Squeezy was removed, and the rules for any future provider change |
 | [live-validation-plan.md](live-validation-plan.md) | Bounded live tests, each needing your approval |
 
-The Claude studio (VIVI edit plans, Starter and Pro credits, the spend governor) has its own ledger: see [../claude/README.md](../claude/README.md).
+The Claude studio (VIVI edit plans, the credits the five plans grant, the spend governor) has its own ledger: see [../claude/README.md](../claude/README.md).
 
 ## Code
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
-import { PlanPanel, type PanelSummary } from "@/components/account/PlanPanel";
+import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
 import { apiEntitled } from "@/lib/api-auth";
 import { billingPlans, billingReady, getBillingSummary, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
@@ -13,6 +13,8 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { findProduct, formatUsd, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
+import { formatCredits } from "@/lib/claude/credits";
+import { claudeRpc } from "@/lib/claude/server";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
@@ -27,6 +29,16 @@ const reasonLabel: Record<string, string> = {
   refund: "Refund",
   adjustment: "Adjustment",
 };
+
+/** The customer's VIVI credits; null (shown as "can't be read") rather than a made-up 0. */
+async function readWallet(userId: string): Promise<PanelWallet | null> {
+  try {
+    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; exports_today: number; export_limit: number }>("server_claude_wallet", { p_user_id: userId });
+    return { balance: formatCredits(w.balance_tenths), plan: formatCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit };
+  } catch {
+    return null;
+  }
+}
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const account = await getAccount();
@@ -55,6 +67,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const plans = billingPlans();
   const ready = tab === "billing" ? await billingReady() : false;
   const summary = ready ? await getBillingSummary(account.id) : null;
+  const wallet = tab === "billing" ? await readWallet(account.id) : null;
   const spent = (usage?.data ?? []).reduce((n, p) => n + (p.credits as number), 0);
   const projectCount = usage?.data?.length ?? 0;
 
@@ -90,7 +103,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
           {tab === "billing" && (
             <>
-              <Panel title="Plan & allowance" lead="What’s available, what’s set aside for running work, and your plan.">
+              <Panel title="Plan & credits" lead="Your credits, today’s exports, and your plan.">
                 <PlanPanel
                   ready={ready}
                   selling={Boolean(paymentSelection().provider)}
@@ -98,6 +111,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   upgrades={summary?.subscription?.plan_id ? upgradesFrom(plans, summary.subscription.plan_id).map((p) => p.id) : []}
                   actions={planActions(summary?.subscription ?? null)}
                   summary={publicSummary(summary) as PanelSummary | null}
+                  wallet={wallet}
                 />
               </Panel>
 

@@ -81,6 +81,8 @@ export type Decision =
       subscriptionRef: string;
       paymentRef: string;
       terms: PlanTerms;
+      /** For an upgrade: the plan it upgrades from (its credits are subtracted from the new plan's). */
+      fromPlanId?: string | null;
       amountCents: number;
       testMode: boolean;
       paidAt: string;
@@ -164,7 +166,7 @@ export function decidePayment(e: Ev<"payment_succeeded">, ctx: SubscriptionConte
       return incident({ kind: "plan_change_unmatched", severity: "critical", userId: ctx.userId, freeze: false, note: "A plan-change payment arrived that Era didn't request (for example a change made on the provider's own pages), so nothing was granted.", details: { ...facts, pending: ctx.pendingChangePlanId }, dedupeKey: `change:${p.ref}` });
     }
     if (p.totalCents <= 0) return { action: "ignore", reason: "plan change without a charge" };
-    return { action: "apply_payment", kind: "upgrade", userId: ctx.userId, subscriptionRef: p.subscriptionRef, paymentRef: p.ref, terms: plan.terms, amountCents: p.totalCents, testMode: p.testMode, paidAt: p.paidAt };
+    return { action: "apply_payment", kind: "upgrade", userId: ctx.userId, subscriptionRef: p.subscriptionRef, paymentRef: p.ref, terms: plan.terms, fromPlanId: ctx.planId, amountCents: p.totalCents, testMode: p.testMode, paidAt: p.paidAt };
   }
 
   return incident({ kind: "event_unprocessable", severity: "critical", userId: ctx.userId, freeze: false, note: "A payment had an unknown reason, so nothing was granted.", details: facts, dedupeKey: `reason:${p.ref}` });
@@ -352,11 +354,21 @@ async function execute(deps: EventDeps, provider: string, d: Decision): Promise<
         p_actor: ACTOR,
       });
       if (r.ok) {
-        if (!r.duplicate) {
-          const g = r.granted as { generation: number; export: number };
-          await deps.notify?.(`Plan payment (${d.kind}): ${d.terms.id}`, `User ${d.userId} paid ${d.paymentRef} at ${provider}. Granted ${g.generation} generation credits and ${g.export / 4} export minutes.`).catch(() => undefined);
+        // The credits VIVI spends live in the Claude wallet. Granting them is idempotent per payment,
+        // so it runs on every delivery (also after a crash between the two steps); a failure retries.
+        let wallet: Json;
+        try {
+          wallet = await deps.rpc<Json>("server_claude_grant_plan", {
+            p_user_id: d.userId, p_plan: d.terms.id, p_payment_ref: `${provider}:${d.paymentRef}`, p_actor: ACTOR,
+            p_kind: d.kind, p_from_plan: d.kind === "upgrade" ? d.fromPlanId ?? null : null,
+          });
+        } catch (err) {
+          return { status: "pending_retry", detail: `credits not granted yet: ${(err as Error).message.slice(0, 120)}` };
         }
-        return { status: "processed", detail: r.duplicate ? "already applied" : `${d.kind} applied` };
+        if (!r.duplicate || !wallet.duplicate) {
+          await deps.notify?.(`Plan payment (${d.kind}): ${d.terms.id}`, `User ${d.userId} paid ${d.paymentRef} at ${provider}. Granted ${Number(wallet.granted_tenths ?? 0) / 10} credits${Number(wallet.expired_tenths ?? 0) ? `; ${Number(wallet.expired_tenths) / 10} unused plan credits expired` : ""}.`).catch(() => undefined);
+        }
+        return { status: "processed", detail: r.duplicate && wallet.duplicate ? "already applied" : `${d.kind} applied` };
       }
       if (r.retry) return { status: "pending_retry", detail: String(r.code) };
       await reportIncident(deps, provider, {
@@ -414,8 +426,22 @@ async function execute(deps: EventDeps, provider: string, d: Decision): Promise<
         p_reason: d.kind === "refund" ? "Refunded at the payment provider" : d.kind === "partial_refund" ? "Partially refunded at the payment provider" : "Dispute lost at the payment provider (chargeback)",
       });
       if (r.ok) {
-        if (!r.duplicate) await deps.notify?.(`Plan payment ${d.kind.replace("_", " ")}: ${d.paymentRef}`, JSON.stringify({ provider, ...r }, null, 2)).catch(() => undefined);
-        return { status: "processed", detail: r.duplicate ? "already reversed" : `${d.kind} applied`, stopping: (r.stopping as EventResult["stopping"]) ?? [] };
+        // A full refund or chargeback also takes back the VIVI credits the payment granted (once; a failure retries).
+        // A partial refund only goes to review, like the ledger.
+        let wallet: Json | null = null;
+        if (d.kind !== "partial_refund") {
+          try {
+            wallet = await deps.rpc<Json>("server_claude_revoke_payment", {
+              p_payment_ref: `${provider}:${d.paymentRef}`, p_actor: ACTOR,
+              p_reason: d.kind === "refund" ? "Refunded at the payment provider" : "Dispute lost at the payment provider (chargeback)",
+            });
+          } catch (err) {
+            return { status: "pending_retry", detail: `credits not revoked yet: ${(err as Error).message.slice(0, 120)}` };
+          }
+        }
+        const fresh = !r.duplicate || (wallet !== null && wallet.granted !== false && !wallet.duplicate);
+        if (fresh) await deps.notify?.(`Plan payment ${d.kind.replace("_", " ")}: ${d.paymentRef}`, JSON.stringify({ provider, ...r, credits: wallet }, null, 2)).catch(() => undefined);
+        return { status: "processed", detail: fresh ? `${d.kind} applied` : "already reversed", stopping: (r.stopping as EventResult["stopping"]) ?? [] };
       }
       // The payment may not be recorded yet (its grant is still waiting): try again later.
       if (r.retry) return { status: "pending_retry", detail: String(r.code) };
