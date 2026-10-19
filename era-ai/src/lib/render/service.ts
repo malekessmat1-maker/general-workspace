@@ -49,8 +49,8 @@ export type RenderStore = {
   finish(id: string, tokenHash: string, result: FinishResult): Promise<{ render: RenderRow; sandbox: string | null } | null>;
 };
 
-/** Fills in real media (footage, photos, logos) for the scenes that asked for it. Must not throw. */
-export type MediaFinder = (spec: RenderSpec) => Promise<RenderSpec>;
+/** Fills in real media (footage, photos, logos, AI images kept in the customer's storage) for the scenes that asked for it. Must not throw. */
+export type MediaFinder = (spec: RenderSpec, userId: string) => Promise<RenderSpec>;
 
 /** Starts the render in a sandbox. `result` is set when it finished on the spot (the mock). */
 export type RenderRunner = (render: RenderRow, token: string, spec: RenderSpec, mediaKey: string | null) => Promise<{ sandbox: string; result?: FinishResult }>;
@@ -105,7 +105,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       // Searching for media happens once, before the render is recorded, so a retry renders the same video.
-      const spec = deps.media ? await deps.media(prep.spec).catch(() => prep.spec) : prep.spec;
+      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
       const token = randomBytes(32).toString("base64url");
       const begun = await store.begin({
         userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),

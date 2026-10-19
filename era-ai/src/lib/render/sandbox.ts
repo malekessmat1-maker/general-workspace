@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Sandbox } from "@vercel/sandbox";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
+import { openStoredFile } from "@/lib/storage/read";
 import { serverRpc } from "@/lib/supabase/server";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 
@@ -43,6 +44,30 @@ async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: nu
   return files.map((f, i) => ({ path: `/vercel/sandbox/render/${f}`, content: contents[i], ...(f === "setup.sh" ? { mode: 0o755 } : {}) }));
 }
 
+/**
+ * AI images Era generated live in private storage, which the sandbox can't read: they go in with the
+ * spec (copied to APP/assets by the install step) and the spec points at them with file:// URLs. One
+ * that can't be read loses its media, and the scene keeps its icon/card look.
+ */
+async function withGeneratedImages(spec: RenderSpec): Promise<{ spec: RenderSpec; files: { path: string; content: Buffer }[] }> {
+  const files = new Map<string, { path: string; content: Buffer; url: string } | null>();
+  for (const s of spec.scenes) {
+    const key = s.media?.key;
+    if (!key || files.has(key)) continue;
+    const name = `generated-${files.size}.png`;
+    const file = await openStoredFile(key).catch(() => null);
+    const content = file ? Buffer.from(await new Response(file.stream).arrayBuffer()) : null;
+    files.set(key, content ? { path: `/vercel/sandbox/render/assets/${name}`, content, url: `file://${APP}/assets/${name}` } : null);
+  }
+  if (!files.size) return { spec, files: [] };
+  const scenes = spec.scenes.map((s) => {
+    if (!s.media?.key) return s;
+    const f = files.get(s.media.key);
+    return f ? { ...s, media: { ...s.media, url: f.url } } : { ...s, media: undefined };
+  });
+  return { spec: { ...spec, scenes }, files: [...files.values()].filter((f) => f !== null).map(({ path, content }) => ({ path, content })) };
+}
+
 async function snapshotId(): Promise<string | null> {
   return (await serverRpc<string | null>("server_claude_renderer_snapshot", {}).catch(() => null)) || null;
 }
@@ -70,7 +95,8 @@ export async function startSandboxRender(r: {
     sandbox = await Sandbox.create(base); // the snapshot is gone or unusable: install instead
   }
   try {
-    await sandbox.writeFiles([...(await renderFiles()), { path: "/vercel/sandbox/render/spec.json", content: Buffer.from(JSON.stringify(r.spec)) }]);
+    const { spec, files: assets } = await withGeneratedImages(r.spec);
+    await sandbox.writeFiles([...(await renderFiles()), ...assets, { path: "/vercel/sandbox/render/spec.json", content: Buffer.from(JSON.stringify(spec)) }]);
     const url = r.baseUrl.replace(/\/$/, "");
     // With the snapshot, only the source files are refreshed (render.mjs rebundles if the composition changed).
     const install = prepared ? `cp -r /vercel/sandbox/render/. ${APP}/` : `APP=${APP} /vercel/sandbox/render/setup.sh`;

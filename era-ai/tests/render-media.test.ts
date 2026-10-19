@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attachMedia, findIcon, iconSlug, pickVideoFile, resetIconIndex, SIMPLE_ICONS } from "../src/lib/render/media.ts";
-import { buildRenderSpec, parsePlan, soundCues, type RenderPlan } from "../src/lib/render/spec.ts";
+import { buildRenderSpec, parsePlan, soundCues, tightenClips, type RenderPlan } from "../src/lib/render/spec.ts";
+import { createImageGenerator, GEMINI_IMAGE_MODEL, GENERATED_CREDIT, generatedKey, MAX_GENERATED } from "../src/lib/render/generate.ts";
 import type { RenderSpec } from "../sandbox/render/src/types.ts";
 
 const plan = (p: Partial<RenderPlan>): RenderPlan => ({ clips: [{ in: 0, out: 20 }], captions: [], overlays: [], ...p });
@@ -186,4 +187,85 @@ test("buildRenderSpec adds sound cues for its scenes", () => {
   ] });
   const s = buildRenderSpec({ plan: p, kind: "hybrid", aspect: "16:9", hasFootage: true, sourceDuration: 20 });
   assert.deepEqual(s.sfx, [{ at: 1.82, sound: "whoosh" }, { at: 8, sound: "hit" }]);
+});
+
+// ── Dead air ────────────────────────────────────────────────────────────────
+
+test("tightenClips trims long pauses out of talking clips and leaves quiet clips exactly as cut", () => {
+  const fps = 30;
+  // 0–10 s of talking with a 2 s pause (4.0 → 6.0) and short pauses kept.
+  const words = [{ start: 0.2, end: 1.5 }, { start: 1.8, end: 4.0 }, { start: 6.0, end: 9.9 }];
+  const out = tightenClips([{ inF: 0, outF: 300 }], words, fps);
+  assert.deepEqual(out, [{ inF: 0, outF: 120 + 5 }, { inF: 180 - 5, outF: 300 }]); // 0.15 s kept each side of the cut
+  // A demo clip with one line and a long silent stretch: under half speech, so untouched.
+  const quiet = [{ inF: 300, outF: 600 }];
+  assert.deepEqual(tightenClips(quiet, [{ start: 10.5, end: 12 }], fps), quiet);
+  // Long silence before the first word is trimmed; a short one after the last is kept.
+  assert.deepEqual(tightenClips([{ inF: 0, outF: 150 }], [{ start: 1.5, end: 4.5 }], fps), [{ inF: 45 - 5, outF: 150 }]);
+});
+
+// ── AI images ───────────────────────────────────────────────────────────────
+
+function memoryStore() {
+  const saved = new Map<string, { bytes: Buffer; type: string }>();
+  return { saved, store: { exists: async (k: string) => saved.has(k), save: async (k: string, bytes: Buffer, type: string) => void saved.set(k, { bytes, type }) } };
+}
+
+function geminiFetch(reply: unknown = { candidates: [{ content: { parts: [{ text: "here" }, { inlineData: { mimeType: "image/png", data: Buffer.from("PNG!").toString("base64") } }] } }] }) {
+  const calls: { url: string; body: { contents: { parts: { text: string }[] }[]; generationConfig: { imageConfig: { aspectRatio: string } } }; key: string | null }[] = [];
+  const f = (async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(input), body: JSON.parse(String(init?.body)), key: new Headers(init?.headers).get("x-goog-api-key") });
+    return new Response(JSON.stringify(reply), { status: 200 });
+  }) as typeof fetch;
+  return { f, calls };
+}
+
+test("the image generator asks Gemini for a text-free photo in the video's shape, keeps it privately and reuses it", async () => {
+  const { saved, store } = memoryStore();
+  const { f, calls } = geminiFetch();
+  const gen = createImageGenerator({ apiKey: "g-key", store, userId: "u1", fetch: f });
+  const m = await gen({ kind: "video", query: "Rooftop garden at dusk" }, "9:16");
+  const key = generatedKey("u1", GEMINI_IMAGE_MODEL, "9:16", "rooftop garden at dusk");
+  assert.deepEqual(m, { kind: "photo", url: "", key, credit: GENERATED_CREDIT });
+  assert.ok(key.startsWith("results/u1/generated/"));
+  assert.equal(saved.get(key)?.bytes.toString(), "PNG!");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.includes(`/models/${GEMINI_IMAGE_MODEL}:generateContent`));
+  assert.equal(calls[0].key, "g-key");
+  assert.equal(calls[0].body.generationConfig.imageConfig.aspectRatio, "9:16");
+  assert.match(calls[0].body.contents[0].parts[0].text, /Rooftop garden at dusk.*No text/);
+  // Same request again: served from storage, no second (paid) call.
+  assert.deepEqual(await gen({ kind: "photo", query: "rooftop garden at dusk " }, "9:16"), m);
+  assert.equal(calls.length, 1);
+  // Logos are never generated; a reply without an image gives nothing.
+  assert.equal(await gen({ kind: "logo", query: "Apple" }, "9:16"), undefined);
+  const empty = createImageGenerator({ apiKey: "k", store: memoryStore().store, userId: "u1", fetch: geminiFetch({ candidates: [] }).f });
+  assert.equal(await empty({ kind: "photo", query: "x" }, "16:9"), undefined);
+});
+
+test("attachMedia generates images only for what stock left empty, at most MAX_GENERATED, never logos", async () => {
+  resetIconIndex();
+  const { f } = fakeFetch({ "https://api.pexels.com/v1/search": { photos: [{ photographer: "Bo", src: { large2x: "https://images.pexels.com/found.jpg" } }] } });
+  const asked: string[] = [];
+  const generate = async (w: { kind: string; query: string }) => {
+    asked.push(w.query);
+    return { kind: "photo" as const, url: "", key: `results/u/generated/${w.query}.png`, credit: GENERATED_CREDIT };
+  };
+  const scenes = [
+    { want: { kind: "logo" as const, query: "NoSuchBrand" } },
+    { want: { kind: "video" as const, query: "one" } },
+    { want: { kind: "video" as const, query: "two" } },
+    { want: { kind: "video" as const, query: "three" } },
+    { want: { kind: "video" as const, query: "four" } },
+  ];
+  const noStock = (async () => new Response("{}", { status: 404 })) as typeof fetch;
+  const out = await attachMedia(spec(scenes), { keys: {}, fetch: noStock, generate });
+  assert.equal(out.scenes[0].media, undefined);
+  assert.deepEqual(asked.sort(), ["one", "three", "two"]);
+  assert.equal(out.scenes.filter((s) => s.media?.key).length, MAX_GENERATED);
+  // Stock found → nothing generated.
+  asked.length = 0;
+  const found = await attachMedia(spec([{ want: { kind: "photo", query: "desk" } }]), { keys: { pexels: "pexels-key" }, fetch: f, generate });
+  assert.equal(found.scenes[0].media?.url, "https://images.pexels.com/found.jpg");
+  assert.deepEqual(asked, []);
 });
