@@ -1,0 +1,35 @@
+import "server-only";
+import { claudeConfig } from "@/lib/claude/config";
+import { siteUrl } from "@/lib/site";
+import { serverRpc } from "@/lib/supabase/server";
+import { startSandboxRender } from "./sandbox";
+import { createRenderService, type RenderRunner, type RenderService } from "./service";
+import { createSupabaseRenderStore } from "./supabase-store";
+
+/** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own renders). */
+function callbackBase(): string {
+  if (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return siteUrl();
+}
+
+/** Renders run in a Vercel Sandbox; under MOCK_CLAUDE they finish at once as a simulated render, with no sandbox and no file. */
+const runner: RenderRunner = async (render, token, spec, mediaKey) => {
+  if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, mock: true, duration: spec.duration } };
+  return startSandboxRender({ id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
+};
+
+/** Why rendering can't run here, or null when it can. */
+export function renderUnavailable(): string | null {
+  if (claudeConfig().mode === "mock") return null;
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return "Rendering needs Vercel Blob (BLOB_READ_WRITE_TOKEN), which isn't connected here.";
+  return null;
+}
+
+let cached: RenderService | null = null;
+export function getRenderService(): RenderService {
+  cached ??= createRenderService({ store: createSupabaseRenderStore(serverRpc), runner });
+  return cached;
+}
+
+export const renderStore = () => createSupabaseRenderStore(serverRpc);
+export const renderRpc = serverRpc;

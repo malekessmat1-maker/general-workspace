@@ -1,0 +1,81 @@
+/**
+ * The render spec: everything the renderer needs, worked out by Era (src/lib/render/spec.ts) from a
+ * VIVI plan before the sandbox starts. The sandbox does no planning: it cuts the footage with ffmpeg
+ * (`segments`) and draws everything else with Remotion on the output timeline.
+ *
+ * All times are seconds. `srcIn`/`srcOut` are times in the uploaded footage; every other time is on
+ * the output timeline (after cuts), already snapped to whole frames.
+ *
+ * This file has no imports: it is copied into the sandbox as-is.
+ */
+
+export type RenderAspect = "9:16" | "16:9" | "1:1" | "4:5";
+export type RenderKind = "caption_only" | "full_motion" | "hybrid" | "other";
+export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal";
+
+/** One piece of footage in the cut, in output order. ffmpeg renders each at `zoom` (1 = no punch-in). */
+export type RenderSegment = {
+  srcIn: number;
+  srcOut: number;
+  /** Output frames this piece fills (srcOut − srcIn = frames ÷ fps). */
+  frames: number;
+  /** First output frame of this piece. */
+  startFrame: number;
+  zoom: number;
+};
+
+export type RenderWord = { text: string; start: number; end: number };
+
+export type RenderCaption = {
+  start: number;
+  end: number;
+  text: string;
+  style: CaptionStyle;
+  /** Word timings for highlight/pop styles (from the transcript when it lines up, else spread evenly). */
+  words: RenderWord[];
+};
+
+export type SceneIcon = "phone" | "megaphone" | "heart" | "tag" | "burst" | "arrow" | "star" | "box";
+
+export type RenderScene = {
+  start: number;
+  end: number;
+  /** graphic: an animated scene (full frame in full_motion, a card in hybrid); text: a text pop; broll: a cutaway card. */
+  type: "graphic" | "text" | "broll";
+  /** Words quoted in the plan's description ('Apple', "70%"): shown as kinetic type. */
+  keywords: string[];
+  icons: SceneIcon[];
+  palette: { bg: string; fg: string; accent: string };
+  /** A section change: the scene enters with a big transition. */
+  transition: boolean;
+  /** Full frame (covers the footage, the audio keeps playing) or a card over the footage. */
+  fullFrame: boolean;
+  /** The plan's description, for logs and debugging only. Never drawn. */
+  detail: string;
+};
+
+export type RenderZoom = { start: number; end: number; scale: number };
+
+export type RenderSpec = {
+  version: 1;
+  title: string;
+  kind: RenderKind;
+  aspect: RenderAspect;
+  width: number;
+  height: number;
+  fps: number;
+  durationInFrames: number;
+  /** Seconds (durationInFrames ÷ fps). */
+  duration: number;
+  /** Whether there is footage to cut. A full-motion plan without footage renders animation only. */
+  hasFootage: boolean;
+  segments: RenderSegment[];
+  captions: RenderCaption[];
+  scenes: RenderScene[];
+  /** Punch-ins on the output timeline (already applied to the footage by ffmpeg; Remotion applies them to full-frame scenes). */
+  zooms: RenderZoom[];
+  /** Fractions of the frame kept clear of captions and text. */
+  safe: { top: number; bottom: number; left: number; right: number };
+  /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */
+  language: string | null;
+};

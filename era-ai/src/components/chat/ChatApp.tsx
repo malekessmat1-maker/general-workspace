@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clapperboard, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
+import { RenderPanel } from "./RenderPanel";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -37,8 +38,8 @@ type OutOfCredits = { need: number; have: number; prompt?: string };
 
 /**
  * The chat: describe an edit and VIVI (Claude) plans it — cuts, captions, motion — right here.
- * Follow-up messages change the plan (the first two changes per export are free). Turning a plan
- * into a video is coming soon: until the renderer ships, the plan is the result.
+ * Follow-up messages change the plan (the first two changes per export are free). Each finished plan
+ * can be rendered into a video right here (RenderPanel), included in the export's credits.
  */
 export function ChatApp({ initialThread, history, enabled, wallet: initialWallet }: {
   initialThread: PublicClaudeJob[];
@@ -272,7 +273,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               <div className="pt-[12vh] text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink"><Sparkles className="size-6" aria-hidden /></span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
-                <p className="mx-auto mt-3 max-w-md text-muted">Describe the edit and pick a style. VIVI plans the cuts, captions and motion right here. Rendering the plan into a video is coming soon.</p>
+                <p className="mx-auto mt-3 max-w-md text-muted">Describe the edit and pick a style. VIVI plans the cuts, captions and motion, then renders the plan into a video right here.</p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
                     {["Fast word-by-word captions for my podcast clip, key words in yellow", "A punchy 15-second ad for a coffee brand with bold kinetic type", "Cut the dead air and add punch-in zooms on the key lines", "An animated explainer on compound interest, warm and simple"].map((ex) => (
@@ -389,7 +390,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               </div>
             </div>
             <p className="mt-2 text-center text-[11px] text-muted">
-              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion); credits for a plan that fails are returned. Rendering is coming soon.
+              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion); credits for a plan that fails are returned.
             </p>
           </div>
         </div>
@@ -488,14 +489,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <p className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
-      <div role="note" className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-line-strong px-4 py-3.5">
-        <Clapperboard className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">Rendering coming soon</p>
-          <p className="mt-0.5 text-sm text-muted">Your plan is saved in this chat. When rendering launches you’ll be able to turn it into a video here.</p>
-        </div>
-        <button type="button" disabled className="h-9 shrink-0 rounded-full border border-line px-4 text-sm text-muted opacity-60">Render video</button>
-      </div>
+      {plan && <RenderPanel jobId={job.id} />}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );

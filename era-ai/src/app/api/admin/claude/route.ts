@@ -5,6 +5,7 @@ import { claudeRpc, getClaudeService } from "@/lib/claude/server";
 import { prepareTranscriberSnapshot } from "@/lib/claude/sandbox";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
+import { prepareRendererSnapshot } from "@/lib/render/sandbox";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
@@ -21,6 +22,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("fail_stuck"), jobId: z.uuid(), reason }),
   z.object({ action: z.literal("run_queue") }),
   z.object({ action: z.literal("prepare_transcriber") }),
+  z.object({ action: z.literal("prepare_renderer") }),
 ]);
 
 /** A customer by account id or email (admins can read every profile). */
@@ -73,6 +75,11 @@ export async function POST(req: Request) {
         // A sandbox with the transcriber and both models installed, saved as a snapshot that never expires.
         const snapshot = await prepareTranscriberSnapshot();
         return NextResponse.json(await claudeRpc("server_claude_admin_set_transcriber_snapshot", { p_snapshot: snapshot, p_actor: actor }));
+      }
+      case "prepare_renderer": {
+        // A sandbox with Chrome, Remotion, ffmpeg and the composition bundle, saved as a snapshot that never expires.
+        const snapshot = await prepareRendererSnapshot();
+        return NextResponse.json(await claudeRpc("server_claude_admin_set_renderer_snapshot", { p_snapshot: snapshot, p_actor: actor }));
       }
       case "run_queue": {
         const service = getClaudeService();
