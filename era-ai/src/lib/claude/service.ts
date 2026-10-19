@@ -1,0 +1,177 @@
+import type { ClaudeClient } from "./client.ts";
+import { ClaudeCallError } from "./errors.ts";
+import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
+import { usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
+import { buildRequest, responseText, type JobInput } from "./prompt.ts";
+
+/**
+ * Runs Claude jobs under the spend governor:
+ *
+ *   route the model → count the input tokens → worst-case cost per model it may run on →
+ *   admit (database: ceiling, low-balance mode, daily cap, 5 exports a day, credits — one lock) →
+ *   call Claude → record the real cost and usage, refund credits if it failed
+ *
+ * Nothing is sent unless the database admitted the job and reserved its worst-case cost first.
+ */
+
+export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type JobRow = {
+  id: string;
+  user_id: string;
+  kind: JobKind;
+  job_type: JobType;
+  parent_job_id: string | null;
+  routed_model: ClaudeModel;
+  model: ClaudeModel;
+  status: JobStatus;
+  low_balance: boolean;
+  queued_reason: string | null;
+  credits_tenths: number;
+  refunded: boolean;
+  est_cost_usd: number;
+  cost_usd: number | null;
+  input: JobInput;
+  output: string | null;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+};
+
+export type Refusal =
+  | { ok: false; code: "high_demand"; reason: string }
+  | { ok: false; code: "insufficient_credits"; reason: string; needed_tenths: number; balance_tenths: number }
+  | { ok: false; code: "daily_export_limit"; reason: string; limit: number }
+  | { ok: false; code: "invalid_parent"; reason: string };
+
+export type StartArgs = {
+  userId: string;
+  kind: JobKind;
+  type: JobType;
+  parentJobId: string | null;
+  model: ClaudeModel;
+  est: Partial<Record<ClaudeModel, number>>;
+  allowDowngrade: boolean;
+  input: JobInput;
+};
+export type FinishArgs = {
+  jobId: string;
+  ok: boolean;
+  model: string;
+  usage: TokenUsage;
+  costUsd: number;
+  costEstimated: boolean;
+  output: string | null;
+  error: string | null;
+};
+
+/** The database side (server_claude_* functions in production, a fake in tests). */
+export type ClaudeStore = {
+  startJob(args: StartArgs): Promise<{ ok: true; job: JobRow; balance_tenths: number } | Refusal>;
+  finishJob(args: FinishArgs): Promise<JobRow>;
+  getJob(id: string, userId: string | null): Promise<JobRow | null>;
+  claimQueued(limit: number): Promise<JobRow[]>;
+};
+
+export type SubmitRequest = {
+  userId: string;
+  kind: JobKind;
+  type: JobType;
+  parentJobId?: string | null;
+  prompt: string;
+  transcript?: string;
+  frames?: string[];
+  /** In low-balance mode, run an Opus job on Sonnet now instead of queuing it. */
+  allowDowngrade?: boolean;
+};
+export type SubmitResult = { ok: true; job: JobRow } | Refusal;
+
+const NO_USAGE: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+
+/** Used only if token counting fails: about two characters per token, 1,600 per image (both on the high side). */
+export function roughTokens(input: JobInput): number {
+  const chars = input.prompt.length + (input.transcript?.length ?? 0) + (input.previousPlan?.length ?? 0) + 12_000;
+  return Math.ceil(chars / 2) + (input.frames?.length ?? 0) * 1_600;
+}
+
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient }) {
+  const { store, client } = deps;
+
+  async function inputTokens(model: ClaudeModel, input: JobInput): Promise<number> {
+    try {
+      return await client.countTokens(buildRequest(model, input));
+    } catch {
+      return roughTokens(input);
+    }
+  }
+
+  async function execute(job: JobRow): Promise<JobRow> {
+    const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
+      store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
+    let message;
+    try {
+      message = await client.send(buildRequest(job.model, job.input));
+    } catch (err) {
+      const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
+      // A call that may have been processed is booked at its worst case, so the ceiling stays safe.
+      return fail(err instanceof ClaudeCallError ? err.message : "Unexpected error calling Claude.", NO_USAGE, billed === "none" ? 0 : Number(job.est_cost_usd), billed !== "none");
+    }
+    const usage: TokenUsage = {
+      input_tokens: message.usage.input_tokens,
+      output_tokens: message.usage.output_tokens,
+      cache_creation_input_tokens: message.usage.cache_creation_input_tokens ?? 0,
+      cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+    };
+    const cost = usageCost(job.model, usage);
+    if (message.stop_reason === "refusal") return fail("Claude declined this request.", usage, cost, false, message.model);
+    if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
+    const text = responseText(message);
+    if (!text) return fail("Claude returned no plan.", usage, cost, false, message.model);
+    return store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: text, error: null });
+  }
+
+  return {
+    async submit(req: SubmitRequest): Promise<SubmitResult> {
+      let kind = req.kind;
+      const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
+      if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
+      if (req.type === "revision") {
+        const parent = req.parentJobId ? await store.getJob(req.parentJobId, req.userId) : null;
+        if (!parent || parent.job_type !== "export") return { ok: false, code: "invalid_parent", reason: "that export was not found" };
+        if (parent.status !== "succeeded" || !parent.output) return { ok: false, code: "invalid_parent", reason: "that export is not finished" };
+        // The revision inherits the export's style and transcript, so the cached transcript is read, not rewritten.
+        kind = parent.kind;
+        input.kind = kind;
+        input.transcript = req.transcript ?? parent.input.transcript;
+        input.previousPlan = parent.output;
+      }
+      const model = routeModel(kind, req.type);
+      const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
+      const est: Partial<Record<ClaudeModel, number>> = {};
+      for (const m of candidates) est[m] = worstCaseCost(m, await inputTokens(m, input), maxTokensFor(m, req.type));
+
+      const started = await store.startJob({
+        userId: req.userId, kind, type: req.type, parentJobId: req.type === "revision" ? req.parentJobId ?? null : null,
+        model, est, allowDowngrade: Boolean(req.allowDowngrade), input,
+      });
+      if (!started.ok) return started;
+      if (started.job.status !== "running") return { ok: true, job: started.job };
+      return { ok: true, job: await execute(started.job) };
+    },
+
+    /** Starts queued jobs once the month is out of low-balance mode (oldest first). */
+    async runQueued(limit = 3): Promise<JobRow[]> {
+      const jobs = await store.claimQueued(limit);
+      const done: JobRow[] = [];
+      for (const job of jobs) done.push(await execute(job));
+      return done;
+    },
+
+    /** Closes a job that was admitted but never recorded (a crash mid-call), booked at its worst case. */
+    async failStuck(job: JobRow, reason: string): Promise<JobRow> {
+      return store.finishJob({ jobId: job.id, ok: false, model: job.model, usage: NO_USAGE, costUsd: Number(job.est_cost_usd), costEstimated: true, output: null, error: reason });
+    },
+  };
+}
+
+export type ClaudeService = ReturnType<typeof createClaudeService>;

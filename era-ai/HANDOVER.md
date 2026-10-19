@@ -330,3 +330,28 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
   - Settings → Usage & billing: allowance, reserved, export, shortfall, freeze reason, plan, renewal date, past-due and missing-card warnings, cancel, payment method and invoices (on the provider's page), upgrades, Resume for saved work, stop and downloads, and the plans popup.
   - /admin → Billing: the operator tools ([operator guide](docs/billing/operator-guide.md)).
 - **Live tests** are only with your approval, one phase at a time ([plan](docs/billing/live-validation-plan.md)).
+
+## 12. Claude integration (VIVI edit plans) — added 2026-10-19
+
+**Built and tested with the simulated Claude only. Not live:** the migration `20261019120000_claude_studio.sql` is not applied and no key is set.
+Full details: [docs/claude/README.md](docs/claude/README.md).
+
+- Env (Vercel): `ANTHROPIC_API_KEY` (Sensitive), optional `ANTHROPIC_BASE_URL` (passed to the client as `baseURL`), `MOCK_CLAUDE=true` for simulated calls.
+- Router:
+  - caption_only → Haiku 5.5
+  - full_motion / hybrid → Opus 5.5
+  - everything else → Sonnet 5.5
+  - revisions only on Sonnet or Haiku
+- Credits:
+  - export 1, Opus export 1.5
+  - revision 0.3 after 2 free per export
+  - reference-video analysis 0.5
+- Plans: Starter $9 one-time (5 credits), Pro $50/month (30 credits). No free tier.
+- Limits: 5 exports per customer per day. Jobs are refused when credits are short.
+- Spend governor:
+  - every call reserves its worst-case cost first
+  - ≥100% of `SPEND_CEILING_USD` (set in /admin/claude) → "high demand"
+  - ≥70% → LOW_BALANCE_MODE (Opus jobs queued, or run on Sonnet if allowed)
+  - daily cap = (ceiling − month spend) ÷ days left × 1.5
+  - tokens, model and cost per job go to `claude_usage`
+- Prompt caching: on the system prompt, style skills and transcript.

@@ -1,0 +1,322 @@
+import { after, before, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { createMockClaude } from "../src/lib/claude/mock.ts";
+import { usageCost } from "../src/lib/claude/pricing.ts";
+import { createClaudeService } from "../src/lib/claude/service.ts";
+import { createSupabaseClaudeStore } from "../src/lib/claude/supabase-store.ts";
+
+/**
+ * Claude studio tests against a real, throwaway PostgreSQL with
+ * supabase/migrations/20261019120000_claude_studio.sql applied (scripts/billing-test-db.sh sets one up).
+ * Skipped when BILLING_TEST_DATABASE_URL is not set. Never point this at a real database.
+ */
+
+const URL = process.env.BILLING_TEST_DATABASE_URL;
+const TOKEN = process.env.BILLING_TEST_TOKEN ?? "test-token";
+const skip = URL ? false : "BILLING_TEST_DATABASE_URL is not set (run scripts/billing-test-db.sh)";
+
+let pool: pg.Pool;
+before(async () => {
+  if (!URL) return;
+  pool = new pg.Pool({ connectionString: URL, max: 30 });
+});
+after(async () => {
+  await pool?.end();
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type J = any;
+const HAIKU = "claude-haiku-5-5", SONNET = "claude-sonnet-5-5", OPUS = "claude-opus-5-5";
+
+async function call(fn: string, args: Record<string, unknown> = {}, token = TOKEN): Promise<J> {
+  const entries = Object.entries({ p_token: token, ...args });
+  const sql = `select public.${fn}(${entries.map(([k], i) => `${k} => $${i + 1}`).join(", ")}) as r`;
+  const values = entries.map(([, v]) => (v !== null && typeof v === "object" ? JSON.stringify(v) : v));
+  return (await pool.query(sql, values)).rows[0].r;
+}
+
+/** Spend is global, so each test starts from a clean month with a $100 ceiling. */
+async function resetSpend(ceiling: number | null = 100) {
+  await pool.query("delete from public.claude_spend_days");
+  await pool.query("delete from public.claude_spend_months");
+  await pool.query("delete from public.claude_settings");
+  // Queued jobs left by earlier tests would be claimed first.
+  await pool.query("update public.claude_jobs set status = 'cancelled' where status = 'queued'");
+  if (ceiling !== null) await call("server_claude_admin_set_ceiling", { p_value: ceiling, p_actor: "test" });
+}
+async function setMonthSpend(usd: number) {
+  await pool.query("insert into public.claude_spend_months (month, month_spend_usd) values (date_trunc('month', (now() at time zone 'utc'))::date, $1) on conflict (month) do update set month_spend_usd = $1", [usd]);
+}
+async function setTodaySpend(usd: number) {
+  await pool.query("insert into public.claude_spend_days (day, spend_usd) values ((now() at time zone 'utc')::date, $1) on conflict (day) do update set spend_usd = $1", [usd]);
+}
+async function spend() {
+  const m = (await pool.query("select month_spend_usd::float m, reserved_usd::float r from public.claude_spend_months")).rows[0] ?? { m: 0, r: 0 };
+  const d = (await pool.query("select spend_usd::float s, reserved_usd::float r from public.claude_spend_days")).rows[0] ?? { s: 0, r: 0 };
+  return { month: m.m, monthReserved: m.r, today: d.s, todayReserved: d.r };
+}
+async function daysRemaining(): Promise<number> {
+  return (await pool.query("select ((date_trunc('month', (now() at time zone 'utc')) + interval '1 month')::date - (now() at time zone 'utc')::date) d")).rows[0].d;
+}
+
+async function newUser(plan?: "starter" | "pro") {
+  const uid = randomUUID();
+  await pool.query("insert into public.profiles (id, email) values ($1, $2)", [uid, `${uid}@test.local`]);
+  if (plan) await call("server_claude_grant_plan", { p_user_id: uid, p_plan: plan, p_payment_ref: `pay_${uid}`, p_actor: "test" });
+  return uid;
+}
+const balance = async (uid: string) => (await call("server_claude_wallet", { p_user_id: uid })).balance_tenths as number;
+
+function start(uid: string, o: { kind?: string; type?: string; parent?: string | null; model?: string; est?: Record<string, number>; downgrade?: boolean } = {}) {
+  const model = o.model ?? SONNET;
+  return call("server_claude_start_job", {
+    p_user_id: uid, p_kind: o.kind ?? "other", p_job_type: o.type ?? "export", p_parent_job_id: o.parent ?? null, p_model: model,
+    p_est: o.est ?? { [model]: 0.01, ...(model === OPUS ? { [SONNET]: 0.008 } : {}) }, p_allow_downgrade: o.downgrade ?? false, p_input: { prompt: "p" },
+  });
+}
+function finish(jobId: string, ok: boolean, cost = 0.005) {
+  return call("server_claude_finish_job", {
+    p_job_id: jobId, p_ok: ok, p_model: SONNET, p_input_tokens: 1000, p_output_tokens: 200, p_cache_creation_input_tokens: 300,
+    p_cache_read_input_tokens: 4000, p_cost_usd: cost, p_cost_estimated: false, p_output: ok ? '{"title":"x"}' : null, p_error: ok ? null : "failed",
+  });
+}
+
+beforeEach(async () => {
+  if (URL) await resetSpend();
+});
+
+test("no ceiling set: every call is refused as high demand", { skip }, async () => {
+  await resetSpend(null);
+  const uid = await newUser("pro");
+  assert.deepEqual(await start(uid), { ok: false, code: "high_demand", reason: "ceiling_not_set" });
+});
+
+test("no free tier: a new account has no credits and is refused", { skip }, async () => {
+  const uid = await newUser();
+  assert.equal(await balance(uid), 0);
+  const r = await start(uid);
+  assert.equal(r.code, "insufficient_credits");
+  assert.equal(r.needed_tenths, 10);
+});
+
+test("plans grant once per payment: starter 5 credits, pro 30", { skip }, async () => {
+  const uid = await newUser();
+  const ref = `pay_s_${uid}`;
+  const g = await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "starter", p_payment_ref: ref, p_actor: "test" });
+  assert.equal(g.granted_tenths, 50);
+  const again = await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "starter", p_payment_ref: ref, p_actor: "test" });
+  assert.equal(again.duplicate, true);
+  await call("server_claude_grant_plan", { p_user_id: uid, p_plan: "pro", p_payment_ref: `pay_p_${uid}`, p_actor: "test" });
+  assert.equal(await balance(uid), 350);
+  await assert.rejects(call("server_claude_grant_plan", { p_user_id: uid, p_plan: "free", p_payment_ref: "pay_x", p_actor: "test" }), /unknown plan/);
+});
+
+test("an export reserves its worst case, then records the real cost and one usage row", { skip }, async () => {
+  const uid = await newUser("starter");
+  const r = await start(uid, { kind: "caption_only", model: HAIKU, est: { [HAIKU]: 0.02 } });
+  assert.equal(r.ok, true);
+  assert.equal(r.job.status, "running");
+  assert.equal(r.job.credits_tenths, 10);
+  assert.equal(r.balance_tenths, 40);
+  assert.deepEqual(await spend(), { month: 0, monthReserved: 0.02, today: 0, todayReserved: 0.02 });
+  const f = await finish(r.job.id, true, 0.0042);
+  assert.equal(f.job.status, "succeeded");
+  assert.deepEqual(await spend(), { month: 0.0042, monthReserved: 0, today: 0.0042, todayReserved: 0 });
+  const u = (await pool.query("select model, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, cost_usd::float c, outcome from public.claude_usage where job_id = $1", [r.job.id])).rows;
+  assert.deepEqual(u, [{ model: SONNET, input_tokens: 1000, output_tokens: 200, cache_creation_input_tokens: 300, cache_read_input_tokens: 4000, c: 0.0042, outcome: "succeeded" }]);
+  // Finishing twice changes nothing.
+  assert.equal((await finish(r.job.id, true, 9)).already, true);
+  assert.equal((await spend()).month, 0.0042);
+});
+
+test("a failed job refunds its credits once and still logs what it cost", { skip }, async () => {
+  const uid = await newUser("starter");
+  const r = await start(uid);
+  assert.equal(await balance(uid), 40);
+  await finish(r.job.id, false, 0.003);
+  assert.equal(await balance(uid), 50);
+  const job = await call("server_claude_job", { p_job_id: r.job.id, p_user_id: uid });
+  assert.equal(job.status, "failed");
+  assert.equal(job.refunded, true);
+  assert.equal((await spend()).month, 0.003);
+  const refunds = (await pool.query("select count(*)::int n from public.claude_credit_ledger where job_id = $1 and entry = 'refund'", [r.job.id])).rows[0].n;
+  assert.equal(refunds, 1);
+});
+
+test("Opus exports cost 1.5 credits", { skip }, async () => {
+  const uid = await newUser("starter");
+  const r = await start(uid, { kind: "full_motion", model: OPUS });
+  assert.equal(r.job.model, OPUS);
+  assert.equal(r.job.credits_tenths, 15);
+  assert.equal(r.balance_tenths, 35);
+});
+
+test("reference-video analysis costs 0.5 credits", { skip }, async () => {
+  const uid = await newUser("starter");
+  const r = await start(uid, { type: "analysis" });
+  assert.equal(r.job.credits_tenths, 5);
+});
+
+test("revisions: two free per export, then 0.3 each; never on Opus; only the owner's finished export", { skip }, async () => {
+  const uid = await newUser("starter");
+  const exp = await start(uid);
+  await assert.rejects(start(uid, { type: "revision", parent: exp.job.id }).then((r) => { if (!r.ok) throw new Error(r.reason); }), /not finished/);
+  await finish(exp.job.id, true);
+  const charges = [];
+  for (let i = 0; i < 4; i++) {
+    const r = await start(uid, { type: "revision", parent: exp.job.id });
+    charges.push(r.job.credits_tenths);
+    await finish(r.job.id, true);
+  }
+  assert.deepEqual(charges, [0, 0, 3, 3]);
+  await assert.rejects(start(uid, { type: "revision", parent: exp.job.id, model: OPUS }), /revisions run on Sonnet or Haiku/);
+  const stranger = await newUser("starter");
+  assert.equal((await start(stranger, { type: "revision", parent: exp.job.id })).code, "invalid_parent");
+});
+
+test("a customer can make at most 5 exports a UTC day (failed ones don't count)", { skip }, async () => {
+  const uid = await newUser("pro");
+  const failed = await start(uid);
+  await finish(failed.job.id, false);
+  for (let i = 0; i < 5; i++) {
+    const r = await start(uid);
+    assert.equal(r.ok, true, `export ${i + 1}`);
+    await finish(r.job.id, true);
+  }
+  assert.deepEqual(await start(uid), { ok: false, code: "daily_export_limit", reason: "five exports a day", limit: 5 });
+  // Revisions and analyses aren't exports.
+  assert.equal((await start(uid, { type: "analysis" })).ok, true);
+});
+
+test("at 70% of the ceiling: LOW_BALANCE_MODE queues Opus jobs, or runs them on Sonnet when allowed", { skip }, async () => {
+  await setMonthSpend(70);
+  const uid = await newUser("pro");
+  const queued = await start(uid, { kind: "hybrid", model: OPUS });
+  assert.equal(queued.job.status, "queued");
+  assert.equal(queued.job.low_balance, true);
+  assert.equal(queued.job.queued_reason, "low_balance");
+  assert.equal(queued.job.credits_tenths, 15, "credits are held while it waits");
+  assert.equal((await spend()).monthReserved, 0, "a queued job reserves no spend");
+  const down = await start(uid, { kind: "hybrid", model: OPUS, downgrade: true });
+  assert.equal(down.job.status, "running");
+  assert.equal(down.job.model, SONNET);
+  assert.equal(down.job.routed_model, OPUS);
+  assert.equal(down.job.credits_tenths, 10);
+  assert.equal(Number(down.job.est_cost_usd), 0.008, "reserves the Sonnet estimate");
+  // Non-Opus jobs run as normal.
+  assert.equal((await start(uid, { kind: "caption_only", model: HAIKU, est: { [HAIKU]: 0.001 } })).job.status, "running");
+  const gov = await call("server_claude_governor");
+  assert.equal(gov.mode, "low_balance");
+});
+
+test("queued jobs start once the month is back under 70%, and can be cancelled with a refund", { skip }, async () => {
+  await setMonthSpend(80);
+  const uid = await newUser("pro");
+  const a = await start(uid, { kind: "full_motion", model: OPUS });
+  const b = await start(uid, { kind: "full_motion", model: OPUS });
+  assert.deepEqual(await call("server_claude_claim_queued", { p_limit: 5 }), [], "nothing starts in low-balance mode");
+  await call("server_claude_admin_set_ceiling", { p_value: 1000, p_actor: "test" });
+  const claimed = await call("server_claude_claim_queued", { p_limit: 1 });
+  assert.equal(claimed.length, 1);
+  assert.equal(claimed[0].id, a.job.id);
+  assert.equal(claimed[0].status, "running");
+  assert.equal((await spend()).monthReserved, 0.01);
+  const before = await balance(uid);
+  const c = await call("server_claude_admin_cancel_job", { p_job_id: b.job.id, p_actor: "test", p_reason: "customer asked" });
+  assert.equal(c.job.status, "cancelled");
+  assert.equal(await balance(uid), before + 15);
+});
+
+test("at 100% of the ceiling, or when a call would pass it, every call is refused", { skip }, async () => {
+  const uid = await newUser("pro");
+  await setMonthSpend(100);
+  assert.deepEqual(await start(uid), { ok: false, code: "high_demand", reason: "ceiling_reached" });
+  assert.equal((await call("server_claude_governor")).mode, "stopped");
+  await resetSpend(100);
+  await setMonthSpend(99.995);
+  assert.equal((await start(uid, { est: { [SONNET]: 0.01 } })).reason, "ceiling_reached");
+});
+
+test("daily cap = (ceiling − month spend) ÷ days left × 1.5", { skip }, async () => {
+  const uid = await newUser("pro");
+  await setMonthSpend(40);
+  const days = await daysRemaining();
+  const cap = ((100 - 40) / days) * 1.5;
+  const gov = await call("server_claude_governor");
+  assert.equal(gov.days_remaining, days);
+  assert.ok(Math.abs(Number(gov.daily_cap_usd) - cap) < 1e-6);
+  await setTodaySpend(cap - 0.005);
+  assert.deepEqual(await start(uid, { est: { [SONNET]: 0.01 } }), { ok: false, code: "high_demand", reason: "daily_cap" });
+  assert.equal((await start(uid, { est: { [SONNET]: 0.004 } })).ok, true);
+});
+
+test("concurrent requests can't jointly pass today's cap", { skip }, async () => {
+  await resetSpend(1);
+  const days = await daysRemaining();
+  const cap = (1 / days) * 1.5;
+  const users = await Promise.all(Array.from({ length: 12 }, () => newUser("pro")));
+  const est = Math.min(cap / 4, 0.02);
+  const results = await Promise.all(users.map((u) => start(u, { est: { [SONNET]: est } })));
+  const admitted = results.filter((r) => r.ok).length;
+  const s = await spend();
+  assert.ok(s.todayReserved <= cap + 1e-9, `reserved ${s.todayReserved} under cap ${cap}`);
+  const fit = Math.floor(cap / est + 1e-9);
+  assert.ok(admitted <= fit && admitted >= Math.min(12, fit) - 1, `admitted ${admitted} of ${fit} that fit`);
+});
+
+test("the ledger and usage log are append-only; clients can't read the tables; the token is required", { skip }, async () => {
+  const uid = await newUser("starter");
+  await assert.rejects(pool.query("update public.claude_credit_ledger set delta_tenths = 999 where user_id = $1", [uid]), /append-only/);
+  await assert.rejects(pool.query("delete from public.claude_credit_ledger where user_id = $1", [uid]), /append-only/);
+  await assert.rejects(call("server_claude_wallet", { p_user_id: uid }, "wrong"), /forbidden/);
+  const client = await pool.connect();
+  try {
+    await client.query("set role anon");
+    for (const t of ["claude_usage", "claude_settings", "claude_wallets", "claude_jobs", "claude_credit_ledger", "claude_spend_months"]) {
+      await assert.rejects(client.query(`select * from public.${t}`), /permission denied/, t);
+    }
+    await assert.rejects(client.query("select claude.ceiling()"), /permission denied/);
+  } finally {
+    await client.query("reset role");
+    client.release();
+  }
+});
+
+test("admin: ceiling must be positive; adjustments never take a balance below zero", { skip }, async () => {
+  await assert.rejects(call("server_claude_admin_set_ceiling", { p_value: 0, p_actor: "test" }), /between 0 and 1,000,000/);
+  const uid = await newUser();
+  await call("server_claude_admin_adjust", { p_user_id: uid, p_delta_tenths: 15, p_actor: "test", p_reason: "goodwill" });
+  assert.equal(await balance(uid), 15);
+  await assert.rejects(call("server_claude_admin_adjust", { p_user_id: uid, p_delta_tenths: -16, p_actor: "test", p_reason: "oops" }), /insufficient credits/);
+  const o = await call("server_claude_admin_overview", { p_limit: 10 });
+  assert.equal(o.governor.ceiling_usd, 100);
+  assert.ok(Array.isArray(o.recent) && Array.isArray(o.open) && Array.isArray(o.by_model));
+});
+
+test("end to end: the service, the mock Claude and the real database functions agree", { skip }, async () => {
+  const store = createSupabaseClaudeStore(<T,>(fn: string, args: Record<string, unknown>) => call(fn, args) as Promise<T>);
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const uid = await newUser("starter");
+  const transcript = Array.from({ length: 200 }, (_, i) => `${(i * 0.4).toFixed(2)} word${i}`).join(" ");
+  const exp = await service.submit({ userId: uid, kind: "caption_only", type: "export", prompt: "Vu Blue captions, fast pace", transcript });
+  assert.ok(exp.ok, JSON.stringify(exp));
+  assert.equal(exp.job.status, "succeeded");
+  assert.equal(exp.job.model, HAIKU);
+  const rev = await service.submit({ userId: uid, kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "make captions yellow" });
+  assert.ok(rev.ok && rev.job.status === "succeeded");
+  assert.equal(rev.job.credits_tenths, 0);
+  const rows = (await pool.query("select u.model, input_tokens, output_tokens, cache_creation_input_tokens w, cache_read_input_tokens r, u.cost_usd::float c from public.claude_usage u join public.claude_jobs j on j.id = u.job_id where j.user_id = $1 order by u.id", [uid])).rows;
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].w > 0, "the export writes the cache");
+  assert.ok(rows[1].r > 0, "the revision reads the cached system prompt, skills and transcript");
+  for (const r of rows) assert.equal(r.c, usageCost(HAIKU, { input_tokens: r.input_tokens, output_tokens: r.output_tokens, cache_creation_input_tokens: r.w, cache_read_input_tokens: r.r }));
+  const s = await spend();
+  assert.equal(s.monthReserved, 0);
+  assert.ok(Math.abs(s.month - rows.reduce((n, r) => n + r.c, 0)) < 1e-9);
+  assert.equal(await balance(uid), 40);
+  const failed = await service.submit({ userId: uid, kind: "other", type: "export", prompt: "[mock:refusal]" });
+  assert.ok(failed.ok && failed.job.status === "failed" && failed.job.refunded);
+  assert.equal(await balance(uid), 40);
+});

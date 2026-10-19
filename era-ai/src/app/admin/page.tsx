@@ -61,7 +61,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <Eyebrow>Admin</Eyebrow>
       <h1 className="t-h1 mt-5">Production queue</h1>
       <p className="t-lead mt-4">
-        {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.
+        {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.{" "}
+        <a href="/admin/claude" className="underline">Claude spend and credits</a>
       </p>
       <section aria-labelledby="video-provider" className="frame mt-8 bg-surface p-5">
         <h2 id="video-provider" className="font-medium">Instant generation · {health.mode === "off" ? "off" : health.mode}{health.acceptingNewJobs ? " · live" : health.ready ? " · following existing jobs only (new jobs blocked)" : ""}{health.webhooks ? " · webhooks on" : ""}</h2>

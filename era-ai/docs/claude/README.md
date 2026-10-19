@@ -1,0 +1,88 @@
+# Claude integration
+
+VIVI plans edits with Claude: captions, cut lists, motion plans, revisions and reference-video analysis.
+Claude returns a JSON plan; it does not render video. Every call goes through a spend governor in the
+database, and customers pay with Claude studio credits.
+
+## Switch it on
+
+1. **Apply the migration** `supabase/migrations/20261019120000_claude_studio.sql` (not applied yet; needs your approval).
+2. **Vercel → era-ai → Settings → Environment Variables** (Production; mark the key Sensitive):
+   - `ANTHROPIC_API_KEY`: your key.
+   - `ANTHROPIC_BASE_URL`: optional, only if you route through a gateway. Must be https.
+   - `MOCK_CLAUDE=true` on Preview, so previews never spend. It overrides the key.
+3. Redeploy, then open **/admin/claude** and set **SPEND_CEILING_USD**. Until it is set, every call is refused as "high demand".
+4. Give yourself credits there (Adjust), and try one caption-only export (Haiku, the cheapest).
+
+## Models
+
+| Job | Model |
+|---|---|
+| `caption_only` export | `claude-haiku-5-5` |
+| `full_motion` / `hybrid` export | `claude-opus-5-5` |
+| any other export, reference-video analysis | `claude-sonnet-5-5` |
+| revision | Haiku for caption-only exports, otherwise Sonnet. Never Opus |
+
+Effort: Haiku low, Sonnet medium for exports and low otherwise, Opus high. Output budgets: 4K tokens
+(16K for an Opus export, 8K for a Sonnet export). Thinking is left at each model's default (adaptive).
+
+## Credits and plans
+
+Stored in tenths, so 0.3 and 1.5 are exact.
+
+| | Credits |
+|---|---|
+| Export | 1 |
+| Opus export (`full_motion` / `hybrid`) | 1.5 |
+| Revision | free for the first 2 per export, then 0.3 |
+| Reference-video analysis | 0.5 |
+
+- Credits are taken when a job is admitted. A job that fails (including a refusal by Claude) is refunded once.
+- There is **no free tier**. New accounts have 0 Claude credits.
+- **Starter** $9 one-time → 5 credits. **Pro** $50/month → 30 credits per paid month. Credits don't expire; there is no rule yet for unused Pro credits.
+- Each payment grants once, by its payment reference (`server_claude_grant_plan`). No payment provider is connected to these plans yet: record a payment from /admin/claude → Grant plan credits.
+- A customer can make **5 exports per UTC day**. Failed or cancelled ones don't count.
+
+## Spend governor
+
+All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.
+
+- Before a call, Era counts the input tokens (`count_tokens`) and works out the **worst case**: every input token billed at the cache-write price, plus the whole output budget. That amount is reserved.
+- **used** = month spend + reservations. At **≥ 100%** of the ceiling, or if this call would pass it, the call is refused: "Era is seeing high demand right now."
+- At **≥ 70%** it is **LOW_BALANCE_MODE**. Opus jobs are queued (credits held), or run on Sonnet now if the request sets `allowDowngrade`. Queued jobs start oldest first from the daily sweep or /admin/claude, once usage is back under 70%.
+- **Daily cap** = (ceiling − used) ÷ days left in the month (today included) × 1.5. Today's spend + reservations + this call must fit.
+- When a call finishes, its reservation is replaced by the real cost and one row is written to `claude_usage`: tokens (input, output, cache write, cache read), model, cost, outcome.
+- If the call times out or gets a 5xx, it may have been billed, so the worst case is recorded (`cost_estimated`). A clear 4xx records $0.
+
+## Prompt caching
+
+The system prompt, the style skills and the transcript each carry a cache breakpoint, in that order. Nothing volatile comes before them, so every job shares the first two, and an export's revisions read its transcript from the cache. `claude_usage` shows cache reads and writes per call.
+
+## Code
+
+- `src/lib/claude/`:
+  - `models.ts`: router, effort and output budgets
+  - `pricing.ts`: costs
+  - `credits.ts`: credits and plans
+  - `prompt.ts`: the cached request
+  - `service.ts`: admit → call → record
+  - `client.ts`: `new Anthropic({ apiKey, baseURL })`
+  - `mock.ts`: the simulated Claude
+  - `supabase-store.ts`, `server.ts`
+- Routes:
+  - `POST /api/claude/jobs`
+  - `GET /api/claude/jobs/{id}`
+  - `GET /api/claude/credits`
+  - `POST /api/admin/claude`
+  - `/admin/claude`
+  - the daily sweep also starts queued jobs
+- Tests:
+  - `tests/claude.test.ts`, in `npm test`
+  - `tests/claude-db.test.ts`, on a real PostgreSQL via `scripts/billing-test-db.sh`, including the service end to end with the mock
+
+## Not built yet
+
+- A customer screen for these jobs. The API is ready; the chat still uses Motionvid.
+- A payment provider for Starter and Pro (grants are recorded by hand for now).
+- The renderer that turns a plan into a video.
+- Frames for analysis must be https links the caller provides.
