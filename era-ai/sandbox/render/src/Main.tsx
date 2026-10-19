@@ -1,6 +1,6 @@
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CaptionView } from "./Captions";
-import { CardScene, FullScene, IdleBackdrop, TextPop } from "./Scenes";
+import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
 import type { RenderSpec } from "./types";
 
 export type RenderProps = {
@@ -29,14 +29,15 @@ export function Main({ spec, videoFile }: RenderProps) {
   const { fps } = useVideoConfig();
   const camera = cameraAt(spec, frame, fps);
   const span = (start: number, end: number) => ({ from: f(start, fps), durationInFrames: Math.max(1, f(end, fps) - f(start, fps)) });
-  const full = spec.scenes.filter((s) => s.fullFrame);
-  const over = spec.scenes.filter((s) => !s.fullFrame);
+  // A scene with real media is a full-frame cutaway in every style.
+  const full = spec.scenes.filter((s) => s.fullFrame || s.media);
+  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
       {spec.hasFootage && videoFile ? <OffthreadVideo src={staticFile(videoFile)} style={{ width: "100%", height: "100%" }} /> : <IdleBackdrop />}
       {full.map((s, i) => (
         <Sequence key={`f${i}`} {...span(s.start, s.end)} name={`scene ${i}`}>
-          <FullScene scene={s} spec={spec} camera={camera} />
+          {s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
         </Sequence>
       ))}
       {over.map((s, i) => (

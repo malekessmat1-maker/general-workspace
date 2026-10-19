@@ -110,15 +110,17 @@ A plan becomes a video in its own Vercel Sandbox, the same way footage is transc
    - the cut is the plan's `clips` in the plan's order, snapped to whole frames, split wherever a `zoom` overlay starts or ends (each piece carries its punch-in scale, 1.05–1.5, read from "120%" in the description, 1.15 without one);
    - captions, scenes and zooms are mapped from **source** time to the **output** timeline through the cut: over a removed pause they close up, inside a removed stretch they disappear, over repeated footage (a hook) they repeat. Captions never overlap; each word gets its transcript timing when the caption's words line up with the transcript's, else they are spread by length;
    - caption templates map to six styles (Vu Blue, Vu Yellow, Vu Glow, Clean Pop, Karaoke, Minimal); safe areas follow the style skills (9:16: nothing in the top 12% or bottom 18%);
-   - overlays: `graphic`/`broll` are full-frame animated scenes in `full_motion` (the footage's audio keeps playing) and cards over the footage in `hybrid`/`other`; `text` overlays are text pops. Only text the plan **quotes** is drawn ('Apple', '70%'); a quote used as a timing cue ("on 'cinematic' at 15.34") and the descriptions themselves never are. Icons (phone, megaphone, heart, tag, burst, arrow, star, box), colours and section-change transitions are picked from the description. Caption-only edits keep only the text pops.
-3. `server_claude_render_begin` (one lock on the plan's job row) applies the rules below and creates or restarts the render with the SHA-256 of a one-time token.
-4. Era starts a sandbox (`render-<id>-<attempt>`, `RENDER_VCPUS` vCPUs, 44-minute timeout) and runs `sandbox/render/render.mjs` in it, detached:
+   - overlays: `graphic`/`broll` are full-frame animated scenes in `full_motion` (the footage's audio keeps playing) and cards over the footage in `hybrid`/`other`; `text` overlays are text pops. Only text the plan **quotes** is drawn ('Apple', '70%'); a quote used as a timing cue ("on 'cinematic' at 15.34") and the descriptions themselves never are. Icons (phone, megaphone, heart, tag, burst, arrow, star, box), colours and section-change transitions are picked from the description. Caption-only edits keep only the text pops. An overlay may also carry `media: {kind: "video" | "photo" | "logo", query}`, kept on the scene as `want`.
+3. **Real media** (`src/lib/render/media.ts`): each distinct request is searched once, at most 40 per render and 30 s in all (the search runs while the customer waits). `video`: Pexels → Pixabay → falls back to a photo; `photo`: Pexels → Pixabay → Openverse (commercial-use licences only); `logo`: Simple Icons (SVG and brand colour, pinned 16.35.0). The result (URL, credit, colour) is stored in the spec before the render is recorded, so a retry renders the same video. A request that finds nothing keeps the scene's old icon/card look.
+4. `server_claude_render_begin` (one lock on the plan's job row) applies the rules below and creates or restarts the render with the SHA-256 of a one-time token.
+5. Era starts a sandbox (`render-<id>-<attempt>`, `RENDER_VCPUS` vCPUs, 44-minute timeout) and runs `sandbox/render/render.mjs` in it, detached:
    1. downloads the footage from `GET /api/claude/renders/<id>/media` (the token, only while the render runs);
    2. **ffmpeg** cuts every piece at the output size (scale to cover, centre crop; the punch-in by scaling past the frame), with exact frame counts and exact-length audio with 12 ms fades, then joins them (one AAC encode, so dozens of cuts don't drift);
-   3. **Remotion** (Chrome Headless Shell) draws the scenes, text pops and captions over the cut and encodes H.264/AAC;
-   4. uploads the MP4 straight to the private Blob store at `results/<user>/renders/<id>-<attempt>.mp4` with a client token that can write only that path (video/mp4, 4 GB, 50 minutes). The sandbox never gets `BLOB_READ_WRITE_TOKEN`;
-   5. reports progress to `POST …/progress` and the result to `POST …/callback`. Era checks the file is really at that path, marks the render done and stops the sandbox.
-5. The chat polls `GET /api/claude/renders/<id>` and plays `GET /api/claude/renders/<id>/file` (owner only, streamed from Blob with Range support; `?download=1` saves it).
+   3. downloads each scene's media into the bundle (90 s each; one that fails drops back to the icon/card look);
+   4. **Remotion** (Chrome Headless Shell) draws the scenes, cutaways (real media, always full frame: footage and photos with a slow push-in, logos on the brand's colour), text pops (just above the captions, clear of the speaker's face) and captions over the cut and encodes H.264/AAC; ffmpeg then levels the audio to -14 LUFS (true peak -1.5 dB), copying the picture;
+   5. uploads the MP4 straight to the private Blob store at `results/<user>/renders/<id>-<attempt>.mp4` with a client token that can write only that path (video/mp4, 4 GB, 50 minutes). The sandbox never gets `BLOB_READ_WRITE_TOKEN`;
+   6. reports progress to `POST …/progress` and the result to `POST …/callback`. Era checks the file is really at that path, marks the render done and stops the sandbox.
+6. The chat polls `GET /api/claude/renders/<id>` and plays `GET /api/claude/renders/<id>/file` (owner only, streamed from Blob with Range support; `?download=1` saves it).
 
 ### Rules (database)
 
@@ -142,7 +144,8 @@ A finished video is kept **24 hours** (`expires_at`). After that the file route 
 2. Vercel Blob must be connected (`BLOB_READ_WRITE_TOKEN`); without it rendering is off (503). Sandbox auth is the deployment's OIDC token, as for transcription.
 3. Recommended: /admin/claude → **Prepare renderer**. It builds a sandbox with Chrome's libraries, Remotion, ffmpeg, Chrome Headless Shell and the composition bundle and saves it as a snapshot that never expires (`claude_settings.RENDER_SNAPSHOT_ID`). Without it each render installs everything first (a few minutes). Run it again after changing `sandbox/render/` (a changed composition is rebundled automatically, but slower). If the admin request times out (it can take several minutes), run it again.
 4. Optional env: `RENDER_VCPUS` (default 4, max 8; 2 GB of memory per vCPU; Hobby allows 4). Optional setting: `RENDER_MAX_ACTIVE`.
-5. `MOCK_CLAUDE=true`: no sandbox; a render finishes at once as a simulated render with no file (the chat says so).
+5. Recommended env for real footage: `PEXELS_API_KEY` (free, <https://www.pexels.com/api/>) and/or `PIXABAY_API_KEY` (free, <https://pixabay.com/api/docs/>). Both libraries allow commercial use without attribution. Without them, cutaways still get brand logos and Openverse photos (slower, Creative Commons), and a `video` request falls back to a photo. Brand logos are trademarks of their owners; VIVI only asks for one when the customer's words name the brand.
+6. `MOCK_CLAUDE=true`: no sandbox and no media search; a render finishes at once as a simulated render with no file (the chat says so).
 
 Fonts (Inter, Anton, Montserrat, Noto Sans Arabic) load from Google Fonts at render time; an Arabic transcript switches captions to Noto Sans Arabic, right to left. Remotion is used under its free license (individuals and companies of up to 3 people); revisit it if Era grows past that.
 
@@ -161,11 +164,11 @@ Blob storage is negligible (files live 24 hours). Hobby includes 5 CPU-hours and
 
 ### Code
 
-- `src/lib/render/`: `spec.ts` (plan → spec), `status.ts` (statuses, idempotency, what the customer sees), `service.ts` (start / progress / complete), `supabase-store.ts`, `sandbox.ts`, `server.ts`
+- `src/lib/render/`: `spec.ts` (plan → spec), `media.ts` (stock footage, photos and logos for cutaways), `status.ts` (statuses, idempotency, what the customer sees), `service.ts` (start / progress / complete), `supabase-store.ts`, `sandbox.ts`, `server.ts`
 - `sandbox/render/`: `render.mjs` (the pipeline; `node render.mjs --local SPEC IN OUT` renders a file anywhere), `setup.sh`, `package.json` (pinned Remotion 4.0.533, ffmpeg-static 5.3.0), `src/` (the Remotion composition: `Main`, `Captions`, `Scenes`, `Icons`, `fonts`, `types`)
 - Routes: `POST/GET /api/claude/renders`, `GET /api/claude/renders/{id}`, `GET …/{id}/file`, and for the sandbox `GET …/{id}/media`, `POST …/{id}/progress`, `POST …/{id}/callback`
 - `src/components/chat/RenderPanel.tsx`
-- Tests: `tests/render.test.ts` (spec and cut-list math on the real plan, statuses, the service with a fake store) and `tests/render-db.test.ts` (the SQL functions on PostgreSQL, via `scripts/billing-test-db.sh`)
+- Tests: `tests/render.test.ts` (spec and cut-list math on the real plan, statuses, the service with a fake store), `tests/render-media.test.ts` (media requests, logo matching, footage choice, fallbacks, the time budget, with a fake internet) and `tests/render-db.test.ts` (the SQL functions on PostgreSQL, via `scripts/billing-test-db.sh`)
 
 ## Not built yet
 

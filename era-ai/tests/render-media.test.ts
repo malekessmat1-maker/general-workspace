@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { attachMedia, findIcon, iconSlug, pickVideoFile, resetIconIndex, SIMPLE_ICONS } from "../src/lib/render/media.ts";
+import { buildRenderSpec, parsePlan, type RenderPlan } from "../src/lib/render/spec.ts";
+import type { RenderSpec } from "../sandbox/render/src/types.ts";
+
+const plan = (p: Partial<RenderPlan>): RenderPlan => ({ clips: [{ in: 0, out: 20 }], captions: [], overlays: [], ...p });
+
+// ── The plan's media requests ──────────────────────────────────────────────
+
+test("parsePlan keeps a well-formed media request and drops a malformed one without failing the plan", () => {
+  const ok = parsePlan(JSON.stringify({ clips: [{ in: 0, out: 5 }], overlays: [
+    { start: 1, end: 3, type: "broll", detail: "a phone", media: { kind: "video", query: "hands holding a phone" } },
+    { start: 3, end: 4, type: "broll", detail: "bad", media: { kind: "gif", query: "x" } },
+    { start: 4, end: 5, type: "broll", detail: "empty", media: { kind: "photo", query: "  " } },
+  ] }));
+  assert.ok(ok.ok);
+  if (!ok.ok) return;
+  assert.deepEqual(ok.plan.overlays[0].media, { kind: "video", query: "hands holding a phone" });
+  assert.equal(ok.plan.overlays[1].media, undefined);
+  assert.equal(ok.plan.overlays[2].media, undefined);
+});
+
+test("buildRenderSpec carries media requests on cutaways and graphics, never on text pops or caption-only edits", () => {
+  const p = plan({ overlays: [
+    { start: 2, end: 4, type: "broll", detail: "'Apple'", media: { kind: "logo", query: "Apple" } },
+    { start: 5, end: 7, type: "graphic", detail: "a busy mall", media: { kind: "video", query: "crowded shopping mall" } },
+    { start: 8, end: 9, type: "text", detail: "'70%'", media: { kind: "photo", query: "sale sign" } },
+  ] });
+  const hybrid = buildRenderSpec({ plan: p, kind: "hybrid", aspect: "9:16", hasFootage: true, sourceDuration: 20 });
+  assert.deepEqual(hybrid.scenes.map((s) => s.want?.kind ?? null), ["logo", "video", null]);
+  // Without media found, a hybrid scene is still a card: the renderer only goes full frame when media exists.
+  assert.deepEqual(hybrid.scenes.map((s) => s.fullFrame), [false, false, false]);
+  const captionsOnly = buildRenderSpec({ plan: p, kind: "caption_only", aspect: "9:16", hasFootage: true, sourceDuration: 20 });
+  assert.equal(captionsOnly.scenes.filter((s) => s.want).length, 0);
+});
+
+// ── Logos ───────────────────────────────────────────────────────────────────
+
+test("iconSlug follows Simple Icons' rule; findIcon matches titles, slugs and aliases, ignoring the word 'logo'", () => {
+  assert.equal(iconSlug("Apple"), "apple");
+  assert.equal(iconSlug("Coca-Cola"), "cocacola");
+  assert.equal(iconSlug("AT&T"), "atandt");
+  assert.equal(iconSlug("Google+"), "googleplus");
+  assert.equal(iconSlug("Node.js"), "nodedotjs");
+  assert.equal(iconSlug("Citroën"), "citroen");
+  const index = [
+    { title: "Apple", hex: "000000" },
+    { title: ".ENV", slug: "dotenv", hex: "ECD53F" },
+    { title: "X", hex: "000000", aliases: { aka: ["Twitter X"] } },
+  ];
+  assert.equal(findIcon(index, "Apple logo")?.title, "Apple");
+  assert.equal(findIcon(index, "apple")?.title, "Apple");
+  assert.equal(findIcon(index, "Twitter X")?.title, "X");
+  assert.equal(findIcon(index, "dotenv")?.title, ".ENV");
+  assert.equal(findIcon(index, "Samsung"), null);
+  assert.equal(findIcon(index, "logo"), null);
+});
+
+// ── Footage ─────────────────────────────────────────────────────────────────
+
+test("pickVideoFile takes the MP4 closest to the output's short side, never above 4K", () => {
+  const files = [
+    { link: "https://v/sd.mp4", file_type: "video/mp4", width: 640, height: 360 },
+    { link: "https://v/hd.mp4", file_type: "video/mp4", width: 1920, height: 1080 },
+    { link: "https://v/uhd.mp4", file_type: "video/mp4", width: 4096, height: 2304 },
+    { link: "https://v/hd.webm", file_type: "video/webm", width: 1920, height: 1080 },
+  ];
+  assert.equal(pickVideoFile(files, 1080), "https://v/hd.mp4");
+  assert.equal(pickVideoFile(files, 360), "https://v/sd.mp4");
+  assert.equal(pickVideoFile([{ link: "http://insecure/x.mp4", file_type: "video/mp4", width: 1920, height: 1080 }], 1080), undefined);
+});
+
+// ── attachMedia with a fake internet ───────────────────────────────────────
+
+function spec(scenes: Partial<RenderSpec["scenes"][number]>[]): RenderSpec {
+  return {
+    version: 1, title: "t", kind: "hybrid", aspect: "16:9", width: 1920, height: 1080, fps: 30, durationInFrames: 300, duration: 10,
+    hasFootage: true, segments: [], captions: [], zooms: [], safe: { top: 0.1, bottom: 0.1, left: 0.1, right: 0.1 }, language: "en",
+    scenes: scenes.map((s, i) => ({
+      start: i, end: i + 1, type: "broll", keywords: [], icons: [], palette: { bg: "#000", fg: "#fff", accent: "#f00" }, transition: false, fullFrame: false, detail: "", ...s,
+    })),
+  };
+}
+
+function fakeFetch(routes: Record<string, unknown>) {
+  const calls: string[] = [];
+  const f = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    calls.push(url);
+    const key = Object.keys(routes).find((k) => url.startsWith(k));
+    if (!key) return new Response("not found", { status: 404 });
+    if (key.includes("api.pexels.com")) assert.equal((init?.headers as Record<string, string>)?.Authorization, "pexels-key");
+    return new Response(JSON.stringify(routes[key]), { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  return { f, calls };
+}
+
+const ICON_DATA = [{ title: "Apple", hex: "000000" }, { title: "Nike", hex: "111111" }];
+
+test("attachMedia: logos from Simple Icons, footage from Pexels, each distinct request searched once", async () => {
+  resetIconIndex();
+  const { f, calls } = fakeFetch({
+    [`${SIMPLE_ICONS}/data/simple-icons.json`]: ICON_DATA,
+    "https://api.pexels.com/videos/search": { videos: [{ user: { name: "Ana" }, video_files: [{ link: "https://videos.pexels.com/1.mp4", file_type: "video/mp4", width: 1920, height: 1080 }] }] },
+  });
+  const out = await attachMedia(spec([
+    { want: { kind: "logo", query: "Apple" } },
+    { want: { kind: "video", query: "crowded mall" } },
+    { want: { kind: "video", query: "Crowded Mall " } },
+    { type: "graphic" },
+  ]), { keys: { pexels: "pexels-key" }, fetch: f });
+  assert.deepEqual(out.scenes[0].media, { kind: "logo", url: `${SIMPLE_ICONS}/icons/apple.svg`, color: "#000000", credit: "Apple logo via Simple Icons (CC0); trademark of its owner" });
+  assert.equal(out.scenes[1].media?.url, "https://videos.pexels.com/1.mp4");
+  assert.equal(out.scenes[1].media?.credit, "Video by Ana on Pexels (Pexels licence)");
+  assert.equal(out.scenes[2].media?.url, "https://videos.pexels.com/1.mp4");
+  assert.equal(out.scenes[3].media, undefined);
+  assert.equal(calls.filter((c) => c.includes("videos/search")).length, 1);
+  assert.ok(calls.find((c) => c.includes("videos/search"))!.includes("orientation=landscape"));
+});
+
+test("attachMedia: without keys a video request falls back to an Openverse photo; nothing found leaves the scene as it was", async () => {
+  resetIconIndex();
+  const { f, calls } = fakeFetch({
+    "https://api.openverse.org/v1/images/": { results: [
+      { url: "https://live.staticflickr.com/a.gif", filetype: "gif", title: "anim" },
+      { url: "https://live.staticflickr.com/b.jpg", filetype: "jpg", title: "Mall", creator: "Sam", license: "by", license_version: "2.0" },
+    ] },
+  });
+  const out = await attachMedia(spec([{ want: { kind: "video", query: "mall" } }, { want: { kind: "logo", query: "NoSuchBrandAnywhere" } }]), { keys: {}, fetch: f });
+  assert.deepEqual(out.scenes[0].media, { kind: "photo", url: "https://live.staticflickr.com/b.jpg", credit: '"Mall" by Sam (BY 2.0) via Openverse' });
+  assert.equal(out.scenes[1].media, undefined);
+  assert.ok(!calls.some((c) => c.includes("pexels.com") || c.includes("pixabay.com")));
+  assert.ok(calls.find((c) => c.includes("openverse"))!.includes("license_type=commercial"));
+});
+
+test("attachMedia never throws: a fetch that rejects just means no media", async () => {
+  resetIconIndex();
+  const broken = (async () => {
+    throw new Error("offline");
+  }) as typeof fetch;
+  const s = spec([{ want: { kind: "photo", query: "x" } }, { want: { kind: "logo", query: "Apple" } }]);
+  const out = await attachMedia(s, { keys: { pexels: "k", pixabay: "k" }, fetch: broken });
+  assert.deepEqual(out.scenes.map((x) => x.media), [undefined, undefined]);
+});
+
+test("attachMedia stops searching when its time budget runs out", async () => {
+  resetIconIndex();
+  let calls = 0;
+  const slow = (async (_u: string | URL | Request, init?: RequestInit) => {
+    calls++;
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(resolve, 5_000);
+      init?.signal?.addEventListener("abort", () => { clearTimeout(t); reject(new Error("aborted")); });
+    });
+    return new Response("{}");
+  }) as typeof fetch;
+  const scenes = Array.from({ length: 12 }, (_, i) => ({ want: { kind: "photo" as const, query: `thing ${i}` } }));
+  const started = Date.now();
+  const out = await attachMedia(spec(scenes), { keys: {}, fetch: slow, budgetMs: 300 });
+  assert.ok(Date.now() - started < 2_000);
+  assert.ok(calls <= 4); // only the first round of workers started before the budget ran out
+  assert.equal(out.scenes.filter((s) => s.media).length, 0);
+});

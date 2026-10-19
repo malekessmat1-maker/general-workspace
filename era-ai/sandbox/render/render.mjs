@@ -6,19 +6,22 @@
  *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token)
  *   2. cut it with ffmpeg: every piece of the cut list at the output size and its punch-in zoom,
  *      whole frames, exact-length audio with 12 ms fades (no clicks), then joined into one file
- *   3. draw captions, motion scenes and text pops over it with Remotion (Chrome Headless Shell)
- *   4. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only)
- *   5. POST {"ok": true, ...} (or {"ok": false, "error": "..."}) to CALLBACK_URL
+ *   3. download the stock footage, photos and logos Era found for the cutaways (public URLs in the spec);
+ *      one that fails to download falls back to the scene's icons and text
+ *   4. draw captions, motion scenes, cutaways and text pops over it with Remotion (Chrome Headless Shell),
+ *      then level the audio to -14 LUFS (the loudness YouTube, TikTok and Instagram play at)
+ *   5. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only)
+ *   6. POST {"ok": true, ...} (or {"ok": false, "error": "..."}) to CALLBACK_URL
  *
  * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
  * BLOB_TOKEN, BLOB_PATHNAME, VCPUS.
  *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
- *   node render.mjs --local SPEC IN OUT     render a file with no network (except fonts)
+ *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -161,8 +164,53 @@ async function bundleDir() {
   return dir;
 }
 
+/** Downloads each scene's media into the bundle's public folder; a scene whose download fails loses its media. */
+async function fetchMedia(spec, publicDir) {
+  const byUrl = new Map();
+  let n = 0;
+  for (const scene of spec.scenes ?? []) {
+    const m = scene.media;
+    if (!m?.url) continue;
+    if (!byUrl.has(m.url)) {
+      const ext = m.kind === "logo" ? "svg" : m.kind === "video" ? "mp4" : (/\.(png|webp|jpe?g)(?:\?|$)/i.exec(m.url)?.[1] ?? "jpg").toLowerCase();
+      const file = `media-${process.pid}-${n++}.${ext}`;
+      byUrl.set(m.url, (async () => {
+        try {
+          const res = await fetch(m.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
+          if (!res.ok || !res.body) return null;
+          await pipeline(Readable.fromWeb(res.body), createWriteStream(path.join(publicDir, file)));
+          return file;
+        } catch {
+          return null;
+        }
+      })());
+    }
+  }
+  const files = new Map();
+  for (const [url, p] of byUrl) files.set(url, await p);
+  for (const scene of spec.scenes ?? []) {
+    if (!scene.media?.url) continue;
+    const file = files.get(scene.media.url);
+    if (file) scene.media.file = file;
+    else delete scene.media;
+  }
+  return [...files.values()].filter(Boolean);
+}
+
+/** Levels the finished video's audio to -14 LUFS (true peak -1.5 dB); the picture is copied as is. */
+async function normalizeAudio(file) {
+  const ffmpeg = await ffmpegPath();
+  const tmp = `${file}.norm.mp4`;
+  const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, "-c:v", "copy",
+    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp]);
+  if (r.code === 0) await rename(tmp, file);
+  else await rm(tmp, { force: true }); // keep the unlevelled video rather than failing the render
+}
+
 async function draw(spec, cutFile, out, { local = false } = {}) {
   const serveUrl = await bundleDir();
+  await mkdir(path.join(serveUrl, "public"), { recursive: true });
+  const mediaFiles = await fetchMedia(spec, path.join(serveUrl, "public"));
   let videoFile = null;
   if (cutFile) {
     await mkdir(path.join(serveUrl, "public"), { recursive: true });
@@ -183,7 +231,9 @@ async function draw(spec, cutFile, out, { local = false } = {}) {
     });
   } finally {
     if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
+    for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
   }
+  await normalizeAudio(out);
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────

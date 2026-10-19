@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Brico"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+      @font-face { font-family: "Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+      @font-face { font-family: "Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+
+      :root {
+        --bg: #0d0d0b; --ink: #f3f0e8; --muted: #a39e92; --line: rgba(243, 240, 232, 0.1);
+        --accent: #ff5a1f; --accent-deep: #b8340a; --char: #12110f;
+        --teal: #2ec4b6; --violet: #8b6cff;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: "Inter", sans-serif; color: var(--ink); }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+      .fill { position: absolute; inset: 0; }
+      .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+      .brico { font-family: "Brico", sans-serif; font-weight: 700; letter-spacing: -0.045em; }
+      .serif { font-family: "Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+      .mono { font-family: "Mono", monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+      .grid-bg { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 96px 96px; background-position: -1px -1px; }
+
+      /* typed prompt lines */
+      .typed { position: relative; display: block; }
+      .typed .ch { opacity: 0; }
+      .ch { white-space: pre-wrap; }
+      .cursor { position: absolute; left: 0; top: 0; width: 0.09em; height: 0.92em; background: var(--accent); border-radius: 2px; }
+      .hl { color: var(--accent); }
+      .chip { position: absolute; left: 96px; top: 88px; display: flex; align-items: center; gap: 14px; font-size: 22px; color: var(--muted); }
+      .chip b { color: var(--accent); font-weight: 600; }
+      .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
+      .tag { position: absolute; right: 96px; bottom: 92px; font-size: 22px; color: var(--muted); }
+      .tag b { color: var(--ink); font-weight: 600; }
+
+      /* monitor (a dark video viewer) */
+      .monitor { position: absolute; border-radius: 10px; overflow: hidden; background: #050504; border: 1px solid rgba(243, 240, 232, 0.14); }
+      .plate { position: absolute; inset: 0; background:
+        radial-gradient(60% 80% at 70% 30%, rgba(255, 90, 31, 0.55), transparent 60%),
+        radial-gradient(50% 70% at 20% 80%, rgba(139, 108, 255, 0.35), transparent 65%),
+        linear-gradient(160deg, #1d1712 0%, #0b0a09 70%); }
+      .subject { position: absolute; left: 50%; bottom: 0; width: 36%; height: 74%; margin-left: -18%; }
+      .subject:before { content: ""; position: absolute; left: 50%; top: 0; width: 34%; aspect-ratio: 1 / 1.15; margin-left: -17%; border-radius: 50%; background: #0a0908; }
+      .subject:after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; border-radius: 48% 48% 0 0 / 60% 60% 0 0; background: #0a0908; }
+      .safe { position: absolute; inset: 6%; border: 1px dashed rgba(243, 240, 232, 0.18); border-radius: 4px; }
+
+      /* overlays */
+      #hud { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+      .corner { position: absolute; width: 34px; height: 34px; border-color: rgba(243, 240, 232, 0.35); border-style: solid; border-width: 0; }
+      #tc { position: absolute; right: 64px; bottom: 44px; font-size: 18px; color: rgba(243, 240, 232, 0.55); }
+      #tc-label { position: absolute; left: 64px; bottom: 44px; font-size: 18px; color: rgba(243, 240, 232, 0.55); display: flex; gap: 10px; align-items: center; }
+      #tc-label i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: block; }
+      #flash { position: absolute; inset: 0; z-index: 45; background: #fff; opacity: 0; pointer-events: none; }
+      #fx-vig { position: absolute; inset: 0; z-index: 48; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.35) 100%); }
+      #fx-grain { position: absolute; left: -64px; top: -64px; width: 2048px; height: 1208px; z-index: 50; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+      #fade { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; }
+
+      /* s01 hook */
+      #s01-wrap { position: absolute; left: 190px; right: 190px; top: 330px; }
+      #s01-label { font-size: 22px; color: var(--muted); margin-bottom: 40px; display: flex; gap: 14px; align-items: center; }
+      #s01-line, .s01-ghost { font-size: 132px; line-height: 1.0; }
+      .s01-ghost { position: absolute; left: 0; top: 0; right: 0; mix-blend-mode: screen; opacity: 0; }
+      .s01-ghost .ch { opacity: 1; }
+      #s01-ghost-r { color: #ff2a2a; } #s01-ghost-c { color: #00e5ff; }
+      .s01-slice { position: absolute; left: 0; right: 0; height: 44px; background: var(--bg); opacity: 0; }
+
+      /* s02 / s04 / s05 prompt lines */
+      .big-line { font-size: 120px; line-height: 1; text-align: center; }
+      #s03-line { font-size: 46px; position: absolute; top: 210px; left: 0; right: 0; text-align: center; color: var(--muted); }
+      .s03-dot, .s03-ring { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; }
+      .s03-dot { background: var(--accent); box-shadow: 0 0 40px var(--accent), 0 0 120px rgba(255, 90, 31, 0.5); }
+      .s03-ring { border: 3px solid var(--accent); opacity: 0; }
+      #s04-flood { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--accent); }
+      #s05 { background: var(--accent); }
+      #s05-line { color: var(--char); font-size: 220px; }
+      #s05-line .ch { display: inline-block; }
+
+      /* s06 pop-ups */
+      #s06-mon { left: 360px; top: 190px; width: 1200px; height: 675px; }
+      .pop { position: absolute; }
+      #s06-sticker { left: 1440px; top: 130px; width: 220px; height: 220px; border-radius: 50%; background: var(--accent); color: var(--char); display: flex; align-items: center; justify-content: center; font-size: 64px; }
+      #s06-callout { left: 300px; top: 300px; display: flex; align-items: center; gap: 18px; }
+      #s06-callout .bubble { background: var(--ink); color: var(--char); font-size: 40px; padding: 16px 30px; border-radius: 999px; }
+      #s06-callout svg { width: 150px; height: 90px; }
+      #s06-lower { left: 420px; top: 700px; display: flex; flex-direction: column; gap: 6px; }
+      #s06-lower .name { background: var(--ink); color: var(--char); font-size: 46px; padding: 10px 26px; }
+      #s06-lower .role { background: var(--accent); color: var(--char); font-size: 22px; padding: 8px 26px; align-self: flex-start; }
+      .stat { left: 1290px; display: flex; align-items: center; gap: 18px; background: rgba(13, 13, 11, 0.9); border: 1px solid rgba(243, 240, 232, 0.22); border-radius: 999px; padding: 16px 34px 16px 18px; font-size: 50px; }
+      .stat .ic { width: 50px; height: 50px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; color: var(--char); font-size: 26px; }
+      #s06-stat1 { top: 450px; } #s06-stat2 { top: 590px; left: 1400px; }
+
+      /* s07 kinetic type */
+      .kw { position: absolute; left: 0; right: 0; text-align: center; font-size: 300px; line-height: 0.86; font-weight: 800; letter-spacing: -0.06em; }
+      #s07-w4 .serif { color: var(--accent); font-weight: 400; font-size: 330px; }
+
+      /* s08 charts */
+      #s08-num { position: absolute; left: 150px; top: 250px; font-size: 400px; line-height: 0.8; font-weight: 800; letter-spacing: -0.07em; }
+      #s08-sub { position: absolute; left: 160px; top: 620px; font-size: 30px; color: var(--muted); }
+      #s08-bars { position: absolute; left: 1060px; top: 240px; width: 720px; height: 560px; display: flex; align-items: flex-end; gap: 26px; border-bottom: 2px solid rgba(243, 240, 232, 0.3); }
+      .bar { flex: 1; background: linear-gradient(180deg, var(--accent), var(--accent-deep)); border-radius: 6px 6px 0 0; transform-origin: 50% 100%; }
+      #s08-trend { position: absolute; left: 1060px; top: 200px; width: 720px; height: 600px; overflow: visible; }
+
+      /* s09 looks */
+      #s09-stage { position: absolute; left: 330px; top: 160px; width: 1260px; height: 708px; }
+      .look { position: absolute; inset: 0; opacity: 0; }
+      .look .monitor { inset: 0; }
+      .look-word { position: absolute; left: 0; right: 0; top: 230px; text-align: center; font-size: 260px; font-weight: 800; color: var(--ink); }
+      .look-name { position: absolute; left: 0; right: 0; bottom: -96px; text-align: center; font-size: 30px; color: var(--ink); }
+      .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0 2px, transparent 2px 5px); }
+      .vhs-osd { position: absolute; left: 48px; top: 40px; font-size: 40px; color: #e8ffe8; text-shadow: 3px 0 #ff2a6d, -3px 0 #05d9e8; }
+      .vhs-band { position: absolute; left: 0; right: 0; height: 60px; top: 520px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.35), transparent); }
+      .burn { position: absolute; inset: -20%; background: radial-gradient(40% 55% at 80% 25%, rgba(255, 240, 200, 1), rgba(255, 150, 60, 0.95) 30%, rgba(255, 70, 20, 0.6) 55%, transparent 75%), radial-gradient(35% 45% at 10% 85%, rgba(255, 90, 30, 0.9), transparent 70%); mix-blend-mode: screen; }
+      .slice { position: absolute; left: 0; right: 0; overflow: hidden; }
+
+      /* s10 captions */
+      #s10-mon { left: 330px; top: 140px; width: 1260px; height: 708px; }
+      .cap { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; opacity: 0; }
+      .cap-a { font-family: "Brico"; font-weight: 800; font-size: 72px; letter-spacing: -0.03em; }
+      .cap-a span { padding: 0 10px; border-radius: 8px; }
+      .cap-b span { font-family: "Inter"; font-weight: 800; font-size: 50px; text-transform: uppercase; background: #000; color: #fff; padding: 10px 22px; }
+      .cap-c { font-family: "Brico"; font-weight: 800; font-size: 96px; color: #ffe14d; text-shadow: 0 6px 0 #000, 0 0 2px #000; letter-spacing: -0.03em; }
+      .cap-c span { display: inline-block; }
+      .cap-d { font-family: "Serif"; font-style: italic; font-size: 92px; color: var(--ink); }
+
+      /* s11 palettes */
+      .pal { position: absolute; inset: 0; opacity: 0; }
+      .pal-head { position: absolute; left: 130px; top: 250px; font-size: 168px; line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; width: 1100px; }
+      .pal-circle { position: absolute; left: 1290px; top: 210px; width: 460px; height: 460px; border-radius: 50%; }
+      .pal-bars { position: absolute; left: 130px; top: 690px; width: 1660px; display: flex; flex-direction: column; gap: 14px; }
+      .pal-bars div { height: 34px; border-radius: 4px; }
+      .pal-name { position: absolute; right: 130px; top: 120px; font-size: 26px; }
+
+      /* s12 screens */
+      #s12-line { position: absolute; top: 110px; left: 0; right: 0; text-align: center; font-size: 72px; }
+      #s12-box { position: absolute; left: 0; right: 0; top: 160px; height: 800px; display: flex; align-items: center; justify-content: center; }
+      #s12-frame { position: relative; flex: none; width: 960px; height: 540px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(243, 240, 232, 0.4); }
+      #s12-frame .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 800; }
+      #s12-frame .capbar { position: absolute; left: 50%; bottom: 10%; width: 200px; height: 22px; margin-left: -100px; border-radius: 4px; background: var(--ink); }
+      .ratio { position: absolute; left: 0; right: 0; top: 975px; text-align: center; font-size: 34px; color: var(--accent); opacity: 0; }
+
+      /* s13 claude */
+      #s13-line { position: absolute; top: 110px; left: 0; right: 0; text-align: center; font-size: 72px; }
+      #s13-win { position: absolute; left: 410px; top: 240px; width: 1100px; height: 620px; border-radius: 18px; background: #f7f5ef; color: #1b1a17; overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,0.6); }
+      #s13-win .bar { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: #ece8de; font-size: 20px; color: #6b665c; border-radius: 0; flex: none; }
+      #s13-win .bar i { width: 12px; height: 12px; border-radius: 50%; background: #d3cec3; display: block; }
+      .msg-user { position: absolute; right: 40px; top: 90px; background: #e7e2d6; padding: 20px 30px; border-radius: 18px; font-size: 36px; }
+      .tool { position: absolute; left: 40px; top: 200px; width: 1020px; border: 1px solid #d8d2c4; border-radius: 14px; background: #fff; padding: 22px 26px; }
+      .tool .t1 { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; }
+      .tool .t1 em { font-style: normal; width: 34px; height: 34px; border-radius: 8px; background: #12110f; color: #fff; display: flex; align-items: center; justify-content: center; font-family: "Brico"; font-size: 18px; }
+      .tool .t2 { margin-top: 14px; font-size: 22px; color: #6b665c; }
+      .tool .prog { margin-top: 18px; height: 10px; border-radius: 6px; background: #ece8de; overflow: hidden; }
+      .tool .prog div { height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+      .thumb { position: absolute; left: 40px; top: 370px; width: 400px; height: 225px; border-radius: 12px; overflow: hidden; }
+      .thumb img { width: 100%; height: 100%; object-fit: cover; }
+      .thumb .play { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; background: rgba(255,255,255,0.92); }
+      .thumb .play:after { content: ""; position: absolute; left: 27px; top: 21px; border-left: 24px solid #12110f; border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
+      .ready { position: absolute; left: 480px; top: 460px; font-size: 34px; color: #1b1a17; display: flex; gap: 12px; align-items: center; }
+      .ready b { width: 34px; height: 34px; border-radius: 50%; background: #1f9d55; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+      /* s14 assembly */
+      #s14-graph { position: absolute; inset: 0; }
+      .node { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 22px; background: #161613; border: 1px solid rgba(243, 240, 232, 0.16); display: flex; align-items: center; justify-content: center; }
+      .node .lbl { position: absolute; top: 158px; left: -60px; right: -60px; text-align: center; font-size: 24px; color: var(--muted); }
+      .node svg { width: 56px; height: 56px; stroke: var(--ink); fill: none; stroke-width: 1.6; }
+      #s14-chip { position: absolute; left: 960px; top: 540px; width: 300px; height: 190px; margin: -95px 0 0 -150px; border-radius: 26px; background: #12110f; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 104px; box-shadow: 0 0 120px rgba(255, 90, 31, 0.45); }
+      #s14-chip sup { font-family: "Mono"; font-size: 24px; color: var(--accent); margin-left: 8px; vertical-align: 60px; }
+      .wire { fill: none; stroke: rgba(243, 240, 232, 0.25); stroke-width: 2; }
+      .pulse { opacity: 0; position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px var(--accent); }
+      #s14-tl { position: absolute; left: 160px; right: 160px; top: 300px; height: 470px; opacity: 0; }
+      .trk { position: absolute; left: 160px; right: 0; height: 84px; border-radius: 6px; background: rgba(243, 240, 232, 0.04); }
+      .trk-l { position: absolute; left: 0; width: 140px; height: 84px; display: flex; align-items: center; font-size: 18px; color: var(--muted); }
+      .cl { position: absolute; top: 8px; height: 68px; border-radius: 6px; }
+      #s14-ph { position: absolute; top: -40px; width: 4px; height: 400px; background: var(--accent); box-shadow: 0 0 20px var(--accent); }
+      #s14-render { position: absolute; left: 160px; right: 0; top: 420px; height: 18px; border-radius: 9px; background: rgba(243, 240, 232, 0.08); overflow: hidden; }
+      #s14-render div { height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+      #s14-rtext { position: absolute; left: 160px; top: 456px; font-size: 22px; color: var(--muted); }
+      #s14-tc { position: absolute; right: 0; top: -70px; font-size: 40px; color: var(--ink); }
+
+      /* s15-16 statements */
+      .stmt { font-size: 200px; line-height: 0.9; font-weight: 800; letter-spacing: -0.06em; text-align: center; }
+      .stmt .w { display: inline-block; }
+      .stmt .serif { color: var(--accent); font-weight: 400; font-size: 226px; letter-spacing: -0.03em; }
+
+      /* s17 end */
+      #s17 { background: var(--bg); }
+      #s17-logo { position: absolute; left: 0; right: 0; top: 330px; display: flex; align-items: center; justify-content: center; gap: 40px; }
+      #s17-mark { position: relative; width: 170px; height: 170px; }
+      .mk { position: absolute; left: 0; height: 34px; border-radius: 6px; background: var(--ink); }
+      #s17-ph { position: absolute; left: 112px; top: -14px; width: 14px; height: 198px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 30px var(--accent); }
+      #s17-word { position: relative; font-size: 260px; line-height: 0.8; font-weight: 800; letter-spacing: -0.06em; overflow: hidden; padding: 0 10px 30px 0; }
+      #s17-word sup { font-family: "Mono"; font-size: 44px; color: var(--accent); vertical-align: 120px; margin-left: 2px; letter-spacing: 0; font-weight: 600; }
+      #s17-tag { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 56px; letter-spacing: -0.03em; font-weight: 600; color: var(--ink); }
+      #s17-tag .serif { color: var(--accent); font-weight: 400; font-size: 62px; }
+      #s17-cta { position: absolute; left: 0; right: 0; top: 760px; display: flex; justify-content: center; align-items: center; gap: 30px; }
+      #s17-cta .btn { background: var(--accent); color: var(--char); font-size: 34px; font-weight: 700; padding: 22px 44px; border-radius: 999px; box-shadow: 0 20px 70px rgba(255, 90, 31, 0.45); }
+      #s17-cta .url { font-size: 28px; color: var(--muted); }
+      #s17-turn { position: absolute; left: 0; right: 0; top: 920px; font-size: 40px; text-align: center; color: var(--ink); }
+      #s17-turn .typed { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <!-- ERA AI "One Sentence" launch film. 42 s @ 120 BPM (beat = 0.5 s). The film is a prompt being typed; each line becomes the scene it asks for.
+         Audio is scripts/make_track.py, built on the same timing table (LINES below). -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="42" data-width="1920" data-height="1080">
+
+      <!-- S01 0-3.5 hook -->
+      <div id="s01" class="clip scene grid-bg" data-start="0" data-duration="3.5" data-track-index="0">
+        <div id="s01-push" class="fill">
+          <div id="s01-wrap">
+            <div id="s01-label" class="mono"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--accent);display:block;box-shadow:0 0 14px var(--accent)"></span>New prompt</div>
+            <div style="position:relative">
+              <div id="s01-line" class="typed brico" data-line="0">Make a launch film that gets <span class="hl">25 million</span> views.</div>
+              <div id="s01-ghost-r" class="s01-ghost brico">Make a launch film that gets 25 million views.</div>
+              <div id="s01-ghost-c" class="s01-ghost brico">Make a launch film that gets 25 million views.</div>
+            </div>
+          </div>
+          <div class="s01-slice" style="top:330px"></div>
+          <div class="s01-slice" style="top:470px"></div>
+          <div class="s01-slice" style="top:560px"></div>
+        </div>
+      </div>
+
+      <!-- S02 3.5-4.25 silence -->
+      <div id="s02" class="clip scene" data-start="3.5" data-duration="0.75" data-track-index="1">
+        <div class="center"><div id="s02-line" class="typed brico big-line" data-line="1">Start with silence.</div></div>
+      </div>
+      <div id="s02b" class="clip scene" data-start="4.25" data-duration="0.75" data-track-index="1" style="background:#000"></div>
+
+      <!-- S03 5-7 heartbeat -->
+      <div id="s03" class="clip scene" data-start="5" data-duration="2" data-track-index="0" style="background:#070706">
+        <div id="s03-line" class="typed brico" data-line="2">Then a heartbeat.</div>
+        <div class="s03-ring" id="s03-r1"></div><div class="s03-ring" id="s03-r2"></div>
+        <div class="s03-dot" id="s03-dot"></div>
+      </div>
+
+      <!-- S04 7-8 orange -->
+      <div id="s04" class="clip scene" data-start="7" data-duration="1" data-track-index="1" style="background:#070706">
+        <div id="s04-flood"></div>
+        <div class="center"><div id="s04-line" class="typed brico big-line" data-line="3">Make it orange.</div></div>
+      </div>
+
+      <!-- S05 8-9.94 move -->
+      <div id="s05" class="clip scene" data-start="8" data-duration="1.94" data-track-index="0">
+        <div class="center"><div id="s05-scale"><div id="s05-line" class="typed brico big-line" data-line="4">Make it move.</div></div></div>
+      </div>
+
+      <!-- S06 10-12 pop-ups -->
+      <div id="s06" class="clip scene grid-bg" data-start="10" data-duration="2" data-track-index="1">
+        <div id="s06-in" class="fill">
+          <div id="s06-mon" class="monitor"><div class="plate"></div><div class="subject"></div><div class="safe"></div></div>
+          <div id="s06-sticker" class="pop brico">NEW</div>
+          <div id="s06-callout" class="pop"><div class="bubble brico">watch this</div>
+            <svg viewBox="0 0 150 90"><path d="M5 20 C 60 0, 110 20, 135 70" stroke="#f3f0e8" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M115 62 L137 74 L140 50" stroke="#f3f0e8" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div id="s06-lower" class="pop"><div class="name brico">Your brand, on screen</div><div class="role mono">Lower third · pop-up</div></div>
+          <div id="s06-stat1" class="pop stat brico"><div class="ic">▶</div>25M views</div>
+          <div id="s06-stat2" class="pop stat brico"><div class="ic">♥</div>2.4M</div>
+        </div>
+        <div class="chip mono"><span class="dot"></span>Motion type <b>01 · Pop-ups</b></div>
+      </div>
+
+      <!-- S07 12-14 kinetic type -->
+      <div id="s07" class="clip scene" data-start="12" data-duration="2" data-track-index="0">
+        <div id="s07-w1" class="kw brico" style="top:200px">EVERY</div>
+        <div id="s07-w2" class="kw brico" style="top:420px">MOTION</div>
+        <div id="s07-w3" class="kw brico" style="top:640px">TYPE.</div>
+        <div id="s07-w4" class="kw brico" style="top:390px">ONE <span class="serif">edit.</span></div>
+        <div class="chip mono"><span class="dot"></span>Motion type <b>02 · Kinetic type</b></div>
+      </div>
+
+      <!-- S08 14-16 charts -->
+      <div id="s08" class="clip scene grid-bg" data-start="14" data-duration="2" data-track-index="1">
+        <div id="s08-num" class="brico">0</div>
+        <div id="s08-sub" class="mono">Motion styles · 25 fields</div>
+        <div id="s08-bars"><div class="bar" style="height:28%"></div><div class="bar" style="height:42%"></div><div class="bar" style="height:37%"></div><div class="bar" style="height:58%"></div><div class="bar" style="height:71%"></div><div class="bar" style="height:96%"></div></div>
+        <svg id="s08-trend" viewBox="0 0 720 600"><path id="s08-path" d="M40 470 L160 400 L280 420 L400 300 L520 220 L660 60" stroke="#f3f0e8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path id="s08-arrow" d="M620 56 L664 56 L664 100" stroke="#f3f0e8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="chip mono"><span class="dot"></span>Motion type <b>03 · Charts &amp; data</b></div>
+      </div>
+
+      <!-- S09 16-18 looks -->
+      <div id="s09" class="clip scene" data-start="16" data-duration="2" data-track-index="0">
+        <div id="s09-stage">
+          <div class="look" id="lk1">
+            <div class="slice" style="top:0;height:240px"><div class="monitor" style="left:0;top:0;width:1260px;height:708px"><div class="plate"></div><div class="look-word brico">era</div></div></div>
+            <div class="slice" id="lk1-s2" style="top:240px;height:150px"><div class="monitor" style="left:0;top:-240px;width:1260px;height:708px"><div class="plate"></div><div class="look-word brico">era</div></div></div>
+            <div class="slice" style="top:390px;height:318px"><div class="monitor" style="left:0;top:-390px;width:1260px;height:708px"><div class="plate"></div><div class="look-word brico">era</div></div></div>
+            <div class="look-word brico" id="lk1-r" style="color:#ff2a2a;mix-blend-mode:screen;opacity:.8">era</div>
+            <div class="look-word brico" id="lk1-c" style="color:#00e5ff;mix-blend-mode:screen;opacity:.8">era</div>
+            <div class="look-name mono">Look 01 · <b>Glitch</b></div>
+          </div>
+          <div class="look" id="lk2">
+            <div class="monitor"><div class="plate" style="filter:saturate(1.6) hue-rotate(-12deg) contrast(1.15)"></div><div class="look-word brico" style="text-shadow:6px 0 #ff2a6d,-6px 0 #05d9e8">era</div><div class="vhs-band" id="lk2-band"></div><div class="scan"></div><div class="vhs-osd mono">▶ Play · SP</div></div>
+            <div class="look-name mono">Look 02 · <b>VHS</b></div>
+          </div>
+          <div class="look" id="lk3">
+            <div class="monitor"><div class="plate" style="filter:sepia(0.5) contrast(1.2)"></div><div class="look-word brico">era</div><div class="burn" id="lk3-burn"></div></div>
+            <div class="look-name mono">Look 03 · <b>Film burn</b></div>
+          </div>
+          <div class="look" id="lk4">
+            <div class="monitor" id="lk4-a"><div class="plate"></div><div class="look-word brico">era</div></div>
+            <div class="look-name mono">Look 04 · <b>Whip pan</b></div>
+          </div>
+        </div>
+        <div class="chip mono"><span class="dot"></span>Editing looks <b>16 in the box</b></div>
+      </div>
+
+      <!-- S10 18-20 captions -->
+      <div id="s10" class="clip scene grid-bg" data-start="18" data-duration="2" data-track-index="1">
+        <div id="s10-mon" class="monitor"><div class="plate"></div><div class="subject"></div>
+          <div class="cap cap-a" id="cap1"><span>Captions</span> <span>people</span> <span>actually</span> <span>read.</span></div>
+          <div class="cap cap-b" id="cap2"><span>Captions people actually read.</span></div>
+          <div class="cap cap-c" id="cap3"><span>CAPTIONS</span> <span>PEOPLE</span> <span>ACTUALLY</span> <span>READ.</span></div>
+          <div class="cap cap-d" id="cap4">captions people actually read.</div>
+        </div>
+        <div class="chip mono"><span class="dot"></span>Captions <b>13 templates</b></div>
+      </div>
+
+      <!-- S11 20-22 palettes -->
+      <div id="s11" class="clip scene" data-start="20" data-duration="2" data-track-index="0"></div>
+
+      <!-- S12 22-24 every screen -->
+      <div id="s12" class="clip scene grid-bg" data-start="22" data-duration="2" data-track-index="1">
+        <div id="s12-line" class="typed brico" data-line="5">For every screen.</div>
+        <div id="s12-box"><div id="s12-frame"><div class="plate"></div><div class="wm brico">era</div><div class="capbar"></div></div></div>
+        <div class="ratio mono" id="r1">16 : 9 · YouTube</div>
+        <div class="ratio mono" id="r2">9 : 16 · Reels · TikTok · Shorts</div>
+        <div class="ratio mono" id="r3">1 : 1 · Feed</div>
+      </div>
+
+      <!-- S13 24-27 inside Claude -->
+      <div id="s13" class="clip scene grid-bg" data-start="24" data-duration="3" data-track-index="0">
+        <div id="s13-line" class="typed brico" data-line="6">From inside Claude.</div>
+        <div id="s13-win">
+          <div class="bar"><i></i><i></i><i></i><span style="margin-left:14px">Claude · era connected</span></div>
+          <div class="msg-user" id="s13-msg">Make my launch video with era.</div>
+          <div class="tool" id="s13-tool">
+            <div class="t1"><em>e</em>era · create_video</div>
+            <div class="t2 mono">look: night drive · 9:16 · captions: on</div>
+            <div class="prog"><div id="s13-prog"></div></div>
+          </div>
+          <div class="thumb" id="s13-thumb"><img src="assets/hero.png" alt="" /><div class="play"></div></div>
+          <div class="ready" id="s13-ready"><b>✓</b>Ready · 00:42</div>
+        </div>
+        <div class="chip mono" style="top:auto;bottom:92px"><span class="dot"></span>Works in AI apps <b>API + MCP</b></div>
+      </div>
+
+      <!-- S14 27-31 assembly -->
+      <div id="s14" class="clip scene grid-bg" data-start="27" data-duration="4" data-track-index="1">
+        <div id="s14-graph">
+          <svg class="fill" viewBox="0 0 1920 1080" style="position:absolute;inset:0">
+            <path class="wire" id="w1" d="M440 330 L700 330 L700 520 L810 520" />
+            <path class="wire" id="w2" d="M400 540 L810 540" />
+            <path class="wire" id="w3" d="M440 750 L700 750 L700 560 L810 560" />
+            <path class="wire" id="w4" d="M1110 520 L1220 520 L1220 330 L1480 330" />
+            <path class="wire" id="w5" d="M1110 540 L1520 540" />
+            <path class="wire" id="w6" d="M1110 560 L1220 560 L1220 750 L1480 750" />
+          </svg>
+          <div class="node" style="left:370px;top:330px"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><div class="lbl">Prompt</div></div>
+          <div class="node" style="left:330px;top:540px"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><div class="lbl">Footage</div></div>
+          <div class="node" style="left:370px;top:750px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg><div class="lbl">Brand</div></div>
+          <div class="node" style="left:1550px;top:330px"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><div class="lbl">Captions</div></div>
+          <div class="node" style="left:1590px;top:540px"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><div class="lbl">Motion</div></div>
+          <div class="node" style="left:1550px;top:750px"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 7l3-4h12l3 4M8 3l2 4M13 3l2 4"/></svg><div class="lbl">Your video</div></div>
+          <div id="s14-chip" class="brico">era<sup>AI</sup></div>
+        </div>
+        <div id="s14-tl">
+          <div id="s14-tc" class="mono">00:00:00:00</div>
+          <div class="trk-l mono" style="top:0">Footage</div><div class="trk" id="trk1" style="top:0"></div>
+          <div class="trk-l mono" style="top:110px">Captions</div><div class="trk" id="trk2" style="top:110px"></div>
+          <div class="trk-l mono" style="top:220px">Motion</div><div class="trk" id="trk3" style="top:220px"></div>
+          <div id="s14-ph" style="left:160px"></div>
+          <div id="s14-render"><div id="s14-rbar"></div></div>
+          <div id="s14-rtext" class="mono">Rendering · 0%</div>
+        </div>
+      </div>
+
+      <!-- S15 31-33 / S16 33-35 statements -->
+      <div id="s15" class="clip scene" data-start="31" data-duration="2" data-track-index="0" style="background:#050504">
+        <div class="center"><div class="stmt brico" id="s15-t"><span class="w">Your</span> <span class="w">idea</span> <span class="w">in.</span></div></div>
+      </div>
+      <div id="s16" class="clip scene" data-start="33" data-duration="2" data-track-index="1" style="background:#050504">
+        <div class="center"><div id="s16-zoom"><div class="stmt brico" id="s16-t"><span class="w">A</span> <span class="w serif">finished</span> <span class="w">video</span> <span class="w">out.</span></div></div></div>
+      </div>
+
+      <!-- S17 35-42 logo + CTA -->
+      <div id="s17" class="clip scene grid-bg" data-start="35" data-duration="7" data-track-index="0">
+        <div id="s17-glow" class="fill" style="background:radial-gradient(40% 50% at 50% 42%, rgba(255,90,31,0.22), transparent 70%)"></div>
+        <div id="s17-logo">
+          <div id="s17-mark">
+            <div class="mk" id="mk1" style="top:24px;width:170px"></div>
+            <div class="mk" id="mk2" style="top:68px;width:110px"></div>
+            <div class="mk" id="mk3" style="top:112px;width:170px"></div>
+            <div id="s17-ph"></div>
+          </div>
+          <div id="s17-word" class="brico"><span id="s17-wordin" style="display:inline-block">era<sup>AI</sup></span></div>
+        </div>
+        <div id="s17-tag">Your idea in. A <span class="serif">finished</span> video out.</div>
+        <div id="s17-cta"><div class="btn brico">Start creating →</div><div class="url mono">eraaistudio.vercel.app</div></div>
+        <div id="s17-turn"><div class="typed mono" data-line="7" style="letter-spacing:0.04em">Your turn.</div></div>
+      </div>
+
+      <audio id="music" src="assets/audio/one-sentence.wav" data-start="0" data-duration="42" data-track-index="5" data-volume="1"></audio>
+
+      <div id="hud">
+        <div class="corner" style="left:48px;top:48px;border-left-width:2px;border-top-width:2px"></div>
+        <div class="corner" style="right:48px;top:48px;border-right-width:2px;border-top-width:2px"></div>
+        <div class="corner" style="left:48px;bottom:88px;border-left-width:2px;border-bottom-width:2px"></div>
+        <div class="corner" style="right:48px;bottom:88px;border-right-width:2px;border-bottom-width:2px"></div>
+        <div id="tc-label" class="mono"><i></i>era AI · one sentence</div>
+        <div id="tc" class="mono">00:00:00:00</div>
+      </div>
+      <div id="flash"></div>
+      <div id="fx-vig"></div>
+      <div id="fx-grain"></div>
+      <div id="fade"></div>
+    </div>
+
+    <script>
+      (function () {
+        const FPS = 30, DUR = 42;
+        // Typed lines: [start, end] per data-line. Must match TYPED in scripts/make_track.py (index 5 and 6 are silent typing).
+        const LINES = [[0.25, 2.45], [3.5, 4.15], [5.0, 5.55], [7.0, 7.42], [8.0, 8.38], [22.0, 22.35], [24.0, 24.4], [40.2, 40.65]];
+        const SCENE_END = [3.5, 4.25, 7.0, 8.0, 9.94, 24.0, 27.0, 42.0];
+
+        let seed = 424242;
+        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+        // Split every text node inside an element into per-character spans.
+        function splitChars(el) {
+          const walk = (node) => {
+            Array.from(node.childNodes).forEach((c) => {
+              if (c.nodeType === 3) {
+                const frag = document.createDocumentFragment();
+                for (const ch of c.textContent) { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; frag.appendChild(s); }
+                node.replaceChild(frag, c);
+              } else if (c.nodeType === 1) walk(c);
+            });
+          };
+          walk(el);
+          return Array.from(el.querySelectorAll(".ch"));
+        }
+
+        function build() {
+          const tl = gsap.timeline({ paused: true });
+
+          // ---------- typed prompt lines with a moving cursor ----------
+          $$(".typed").forEach((el) => {
+            const idx = +el.dataset.line;
+            const [a, b] = LINES[idx];
+            const chars = splitChars(el);
+            const cur = document.createElement("div"); cur.className = "cursor"; el.appendChild(cur);
+            const pos = (ch, after) => ({ x: ch.offsetLeft + (after ? ch.offsetWidth : 0), y: ch.offsetTop + ch.offsetHeight * 0.06 });
+            const p0 = pos(chars[0], false);
+            tl.set(cur, { x: p0.x, y: p0.y, height: chars[0].offsetHeight * 0.86 }, 0);
+            chars.forEach((ch, i) => {
+              const at = a + ((b - a) * i) / chars.length;
+              tl.set(ch, { opacity: 1 }, at);
+              const p = pos(ch, true);
+              tl.set(cur, { x: p.x + 4, y: p.y }, at);
+            });
+            // blink while idle (before typing starts and after it ends, until the scene ends)
+            const end = SCENE_END[idx];
+            for (let t = b + 0.25; t < end; t += 0.5) { tl.set(cur, { opacity: 0 }, t); tl.set(cur, { opacity: 1 }, t + 0.25); }
+          });
+
+          // ---------- HUD timecode + grain ----------
+          const tcEl = $("#tc"), pad = (n) => String(n).padStart(2, "0"), tc = { f: 0 };
+          const drawTc = () => { const f = Math.floor(tc.f); tcEl.textContent = "00:00:" + pad(Math.floor(f / FPS)) + ":" + pad(f % FPS); };
+          tl.fromTo(tc, { f: 0 }, { f: DUR * FPS, duration: DUR, ease: "none", onUpdate: drawTc }, 0);
+          const g = $("#fx-grain");
+          for (let i = 0; i < DUR * 12; i++) tl.set(g, { x: Math.round((rnd() - 0.5) * 120), y: Math.round((rnd() - 0.5) * 120) }, i / 12);
+          // HUD hidden on black / orange / statement / end beats
+          tl.set("#hud", { opacity: 1 }, 0);
+          [[4.25, 5.0], [7.5, 10.0], [31.0, 42.0]].forEach(([a, b]) => { tl.set("#hud", { opacity: 0 }, a); if (b < 42) tl.set("#hud", { opacity: 1 }, b); });
+          const flash = (at, amt = 0.85, d = 0.25) => tl.fromTo("#flash", { opacity: amt }, { opacity: 0, duration: d, ease: "power2.out", immediateRender: false }, at);
+
+          // ---------- S01 hook ----------
+          tl.fromTo("#s01-push", { scale: 1 }, { scale: 1.06, duration: 3.5, ease: "power1.in" }, 0);
+          tl.fromTo("#s01-wrap", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
+          for (let k = 0; k < 10; k++) {
+            const at = 3.0 + k * 0.05;
+            tl.set("#s01-ghost-r", { opacity: 0.85, x: (rnd() - 0.5) * 50 }, at);
+            tl.set("#s01-ghost-c", { opacity: 0.85, x: (rnd() - 0.5) * 50 }, at);
+            $$(".s01-slice").forEach((s) => tl.set(s, { opacity: rnd() > 0.5 ? 1 : 0, x: (rnd() - 0.5) * 200 }, at));
+            tl.set("#s01-line", { x: (rnd() - 0.5) * 30 }, at);
+          }
+
+          // ---------- S03 heartbeat ----------
+          tl.fromTo("#s03-dot", { scale: 0 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }, 5.1);
+          [[5.75, 1.9], [5.95, 1.5], [6.5, 2.1], [6.7, 1.6]].forEach(([at, s], i) => {
+            tl.fromTo("#s03-dot", { scale: s }, { scale: 1, duration: 0.22, ease: "power2.out", immediateRender: false }, at);
+            const ring = i % 2 ? "#s03-r2" : "#s03-r1";
+            tl.fromTo(ring, { scale: 1, opacity: 0.9 }, { scale: 9, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, at);
+          });
+
+          // ---------- S04 orange flood ----------
+          tl.to("#s04-flood", { scale: 140, duration: 0.45, ease: "expo.in" }, 7.42);
+          tl.to("#s04-line", { color: "#12110f", duration: 0.1 }, 7.75);
+
+          // ---------- S05 make it move: letters wobble, grow, then scatter ----------
+          const mv = $$("#s05-line .ch");
+          tl.fromTo("#s05-scale", { scale: 0.62 }, { scale: 1.0, duration: 1.4, ease: "power1.in" }, 8.4);
+          for (let i = 0; i < 22; i++) {
+            const at = 8.5 + i / 15, amp = 6 + i * 2.6;
+            mv.forEach((ch) => tl.set(ch, { y: (rnd() - 0.5) * amp, rotation: (rnd() - 0.5) * amp * 0.4 }, at));
+          }
+          mv.forEach((ch, i) => tl.to(ch, { x: (i - mv.length / 2) * 160 + (rnd() - 0.5) * 300, y: (rnd() - 0.5) * 1400, rotation: (rnd() - 0.5) * 120, scale: 2.4, opacity: 0, duration: 0.2, ease: "power3.in" }, 9.74));
+
+          // ---------- S06 pop-ups (drop) ----------
+          flash(10.0, 1, 0.3);
+          tl.fromTo("#s06-in", { scale: 1.12 }, { scale: 1, duration: 0.6, ease: "expo.out" }, 10.0);
+          tl.fromTo("#s06-mon", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 10.0);
+          const popIn = (sel, at, from = {}) => tl.fromTo(sel, { scale: 0, opacity: 0, rotation: -12, ...from }, { scale: 1, opacity: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, at);
+          popIn("#s06-sticker", 10.0, { rotation: -60 });
+          tl.to("#s06-sticker", { rotation: 14, duration: 1.6, ease: "none" }, 10.32);
+          popIn("#s06-callout", 10.5);
+          tl.fromTo("#s06-lower .name", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "expo.out" }, 11.0);
+          tl.fromTo("#s06-lower .role", { x: -300, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "expo.out" }, 11.1);
+          popIn("#s06-stat1", 11.5); popIn("#s06-stat2", 11.75);
+
+          // ---------- S07 kinetic type ----------
+          [["#s07-w1", 12.0], ["#s07-w2", 12.5], ["#s07-w3", 13.0]].forEach(([s, at]) => tl.fromTo(s, { scale: 1.9, opacity: 0, y: -40 }, { scale: 1, opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at));
+          tl.to(["#s07-w1", "#s07-w2", "#s07-w3"], { opacity: 0, y: -80, duration: 0.12, ease: "power2.in" }, 13.42);
+          tl.fromTo("#s07-w4", { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2)" }, 13.5);
+          flash(13.5, 0.35, 0.2);
+
+          // ---------- S08 charts ----------
+          const num = $("#s08-num"), n = { v: 0 };
+          tl.fromTo(n, { v: 0 }, { v: 208, duration: 1.1, ease: "power3.out", onUpdate: () => (num.textContent = Math.round(n.v)) }, 14.05);
+          $$("#s08-bars .bar").forEach((b, i) => tl.fromTo(b, { scaleY: 0 }, { scaleY: 1, duration: 0.45, ease: "back.out(1.6)" }, 14.1 + i * 0.08));
+          const path = $("#s08-path"), plen = path.getTotalLength();
+          tl.fromTo(path, { strokeDasharray: plen, strokeDashoffset: plen }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" }, 14.9);
+          tl.fromTo("#s08-arrow", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 15.55);
+          tl.fromTo("#s08-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3 }, 14.4);
+
+          // ---------- S09 looks (one per beat) ----------
+          ["#lk1", "#lk2", "#lk3", "#lk4"].forEach((s, i) => { tl.set(s, { opacity: 1 }, 16 + i * 0.5); if (i < 3) tl.set(s, { opacity: 0 }, 16.5 + i * 0.5); });
+          for (let k = 0; k < 8; k++) { const at = 16 + k / 16; tl.set("#lk1-s2", { x: (rnd() - 0.5) * 160 }, at); tl.set("#lk1-r", { x: (rnd() - 0.5) * 40 }, at); tl.set("#lk1-c", { x: (rnd() - 0.5) * 40 }, at); }
+          tl.fromTo("#lk2-band", { y: -520 }, { y: 200, duration: 0.5, ease: "none" }, 16.5);
+          tl.fromTo("#lk3-burn", { opacity: 0.2, scale: 0.8 }, { opacity: 1, scale: 1.3, duration: 0.5, ease: "power1.in" }, 17.0);
+          tl.fromTo("#lk4-a", { x: 1400, filter: "blur(30px)" }, { x: 0, filter: "blur(0px)", duration: 0.28, ease: "expo.out" }, 17.5);
+          tl.to("#lk4-a", { x: -1500, filter: "blur(30px)", duration: 0.18, ease: "expo.in" }, 17.82);
+
+          // ---------- S10 captions (one template per beat) ----------
+          ["#cap1", "#cap2", "#cap3", "#cap4"].forEach((s, i) => { tl.set(s, { opacity: 1 }, 18 + i * 0.5); tl.set(s, { opacity: 0 }, 18.5 + i * 0.5); });
+          $$("#cap1 span").forEach((w, i) => { tl.set(w, { backgroundColor: "#ff5a1f", color: "#12110f" }, 18 + i * 0.12); tl.set(w, { backgroundColor: "rgba(0,0,0,0)", color: "#f3f0e8" }, 18.12 + i * 0.12); });
+          tl.fromTo("#cap2 span", { y: 30 }, { y: 0, duration: 0.15, ease: "power3.out" }, 18.5);
+          $$("#cap3 span").forEach((w, i) => tl.fromTo(w, { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.14, ease: "back.out(3)" }, 19.0 + i * 0.1));
+          tl.fromTo("#cap4", { y: 20, scale: 1.04 }, { y: 0, scale: 1, duration: 0.4, ease: "power2.out" }, 19.5);
+          tl.fromTo("#s10-mon", { scale: 0.96 }, { scale: 1, duration: 2, ease: "none" }, 18);
+
+          // ---------- S11 palettes (built here) ----------
+          const PALS = [
+            ["Ember", "#12110f", "#ff5a1f", "#f3f0e8", "#b8340a"], ["Signal", "#0b1020", "#4f7bff", "#e8eeff", "#ffd23f"],
+            ["Pastel Pop", "#fde8f1", "#ff8fb8", "#2b1b3d", "#8fd3ff"], ["Night Drive", "#0e0620", "#ff2e88", "#f5e9ff", "#22d3ee"],
+            ["Earth", "#2a2118", "#c98b4b", "#efe6d6", "#7a8b4f"], ["Mono", "#f5f5f2", "#12110f", "#12110f", "#8a877f"],
+          ];
+          const PAL_T = [20.0, 20.5, 21.0, 21.25, 21.5, 21.75];
+          const s11 = $("#s11");
+          PALS.forEach(([name, bg, ac, ink, sec], i) => {
+            const p = document.createElement("div"); p.className = "pal"; p.style.background = bg; p.style.color = ink;
+            p.innerHTML = `<div class="pal-head brico">Your colours.<br/>Every <span class="serif" style="color:${ac}">frame.</span></div>
+              <div class="pal-circle" style="background:${ac};box-shadow:0 0 0 30px ${sec}33"></div>
+              <div class="pal-bars"><div style="width:62%;background:${ac}"></div><div style="width:84%;background:${sec}"></div><div style="width:40%;background:${ink}"></div></div>
+              <div class="pal-name mono">Palette · <b style="color:${ac}">${name}</b></div>`;
+            s11.appendChild(p);
+            tl.set(p, { opacity: 1 }, PAL_T[i]);
+            if (i < PALS.length - 1) tl.set(p, { opacity: 0 }, PAL_T[i + 1]);
+            tl.fromTo(p.querySelector(".pal-circle"), { scale: 0.85 }, { scale: 1, duration: 0.25, ease: "back.out(2)" }, PAL_T[i]);
+          });
+          tl.fromTo(".pal-head", { y: 40 }, { y: 0, duration: 0.4, ease: "expo.out" }, 20.0);
+
+          // ---------- S12 every screen ----------
+          const fr = "#s12-frame";
+          tl.fromTo(fr, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "expo.out" }, 22.0);
+          tl.set("#r1", { opacity: 1 }, 22.1); tl.set("#r1", { opacity: 0 }, 22.75);
+          tl.to(fr, { width: 400, height: 712, duration: 0.35, ease: "expo.inOut" }, 22.6);
+          tl.set("#r2", { opacity: 1 }, 22.95); tl.set("#r2", { opacity: 0 }, 23.4);
+          tl.to(fr, { width: 600, height: 600, duration: 0.3, ease: "expo.inOut" }, 23.3);
+          tl.set("#r3", { opacity: 1 }, 23.6);
+
+          // ---------- S13 inside Claude ----------
+          tl.fromTo("#s13-win", { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 24.15);
+          tl.fromTo("#s13-msg", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power3.out" }, 24.6);
+          tl.fromTo("#s13-tool", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power3.out" }, 25.0);
+          tl.fromTo("#s13-prog", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power2.inOut" }, 25.25);
+          tl.fromTo("#s13-thumb", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)" }, 26.3);
+          tl.fromTo("#s13-ready", { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.25 }, 26.45);
+
+          // ---------- S14 assembly: graph, then the timeline builds itself ----------
+          $$(".wire").forEach((w, i) => { const L = w.getTotalLength(); tl.fromTo(w, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.6, ease: "power2.out" }, 27.0 + i * 0.06); });
+          tl.fromTo(".node", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, stagger: 0.05, ease: "back.out(2)" }, 27.0);
+          tl.fromTo("#s14-chip", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2.2)" }, 27.2);
+          const g14 = $("#s14-graph");
+          $$(".wire").forEach((w, i) => {
+            const L = w.getTotalLength();
+            for (let k = 0; k < 3; k++) {
+              const d = document.createElement("div"); d.className = "pulse"; g14.appendChild(d);
+              const o = { u: 0 }, start = 27.7 + k * 0.42 + i * 0.05;
+              const mv2 = () => { const pt = w.getPointAtLength(o.u * L); d.style.left = pt.x + "px"; d.style.top = pt.y + "px"; };
+              tl.set(d, { opacity: 1 }, start);
+              tl.fromTo(o, { u: 0 }, { u: 1, duration: 0.6, ease: "power1.inOut", onUpdate: mv2 }, start);
+              tl.set(d, { opacity: 0 }, start + 0.6);
+            }
+          });
+          tl.to("#s14-chip", { scale: 1.12, duration: 0.12, yoyo: true, repeat: 5, ease: "power1.inOut" }, 28.2);
+          tl.to("#s14-graph", { scale: 6, opacity: 0, duration: 0.45, ease: "expo.in" }, 29.0);
+          tl.fromTo("#s14-tl", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, 29.35);
+          const COLORS = ["#2ec4b6", "#ff5a1f", "#8b6cff"];
+          ["#trk1", "#trk2", "#trk3"].forEach((t, r) => {
+            const trk = $(t); let x = 0;
+            for (let c = 0; c < 7; c++) {
+              const w = 120 + Math.round(rnd() * 140);
+              const cl = document.createElement("div"); cl.className = "cl";
+              cl.style.left = x + "px"; cl.style.width = w - 8 + "px"; cl.style.background = COLORS[r]; cl.style.opacity = 0.85 - (c % 2) * 0.2;
+              trk.appendChild(cl);
+              tl.fromTo(cl, { y: -160, opacity: 0 }, { y: 0, opacity: 0.85 - (c % 2) * 0.2, duration: 0.16, ease: "power3.out" }, 29.45 + c * 0.11 + r * 0.04);
+              x += w;
+            }
+          });
+          tl.fromTo("#s14-ph", { x: 0 }, { x: 1440, duration: 1.4, ease: "power2.in" }, 29.5);
+          tl.fromTo("#s14-rbar", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power2.in" }, 29.6);
+          const rt = $("#s14-rtext"), rp = { v: 0 };
+          tl.fromTo(rp, { v: 0 }, { v: 100, duration: 1.2, ease: "power2.in", onUpdate: () => (rt.textContent = rp.v >= 99.5 ? "Render complete ✓" : "Rendering · " + Math.round(rp.v) + "%") }, 29.6);
+          const tc2 = $("#s14-tc"), t2 = { f: 0 };
+          tl.fromTo(t2, { f: 0 }, { f: 1260, duration: 1.4, ease: "power2.in", onUpdate: () => { const f = Math.floor(t2.f); tc2.textContent = "00:00:" + pad(Math.floor(f / 30)) + ":" + pad(f % 30); } }, 29.5);
+          flash(30.85, 0.5, 0.15);
+
+          // ---------- S15 / S16 statements ----------
+          flash(31.0, 0.9, 0.3);
+          $$("#s15-t .w").forEach((w, i) => tl.fromTo(w, { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "expo.out" }, 31.0 + i * 0.12));
+          tl.fromTo("#s15-t", { scale: 1 }, { scale: 1.05, duration: 2, ease: "none" }, 31.0);
+          flash(33.0, 0.9, 0.3);
+          $$("#s16-t .w").forEach((w, i) => tl.fromTo(w, { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "expo.out" }, 33.0 + i * 0.12));
+          tl.to("#s16-zoom", { scale: 0.2, opacity: 0, filter: "blur(20px)", duration: 0.9, ease: "power3.in" }, 34.1);
+
+          // ---------- S17 logo + CTA ----------
+          flash(35.0, 1, 0.45);
+          ["#mk1", "#mk2", "#mk3"].forEach((m, i) => tl.fromTo(m, { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "expo.out" }, 35.0 + i * 0.08));
+          tl.fromTo("#s17-ph", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.25, ease: "expo.out" }, 35.35);
+          tl.fromTo("#s17-wordin", { y: 300 }, { y: 0, duration: 0.6, ease: "expo.out" }, 35.5);
+          tl.fromTo("#s17-logo", { scale: 1.08 }, { scale: 1, duration: 6, ease: "power1.out" }, 35.0);
+          tl.fromTo("#s17-glow", { opacity: 0 }, { opacity: 1, duration: 1.2 }, 35.2);
+          tl.fromTo("#s17-tag", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 36.5);
+          tl.fromTo("#s17-cta", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 37.3);
+          tl.fromTo("#s17-turn", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 39.9);
+          tl.fromTo("#fade", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power1.in" }, 41.2);
+
+          window.__timelines["main"] = tl;
+        }
+
+        document.fonts.ready.then(build);
+      })();
+    </script>
+  </body>
+</html>

@@ -49,6 +49,9 @@ export type RenderStore = {
   finish(id: string, tokenHash: string, result: FinishResult): Promise<{ render: RenderRow; sandbox: string | null } | null>;
 };
 
+/** Fills in real media (footage, photos, logos) for the scenes that asked for it. Must not throw. */
+export type MediaFinder = (spec: RenderSpec) => Promise<RenderSpec>;
+
 /** Starts the render in a sandbox. `result` is set when it finished on the spot (the mock). */
 export type RenderRunner = (render: RenderRow, token: string, spec: RenderSpec, mediaKey: string | null) => Promise<{ sandbox: string; result?: FinishResult }>;
 
@@ -63,7 +66,7 @@ function asTranscript(raw: unknown): Transcriptish | null {
   return Array.isArray(t.segments) ? t : null;
 }
 
-export function createRenderService(deps: { store: RenderStore; runner: RenderRunner }) {
+export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder }) {
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
@@ -101,15 +104,17 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
 
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
+      // Searching for media happens once, before the render is recorded, so a retry renders the same video.
+      const spec = deps.media ? await deps.media(prep.spec).catch(() => prep.spec) : prep.spec;
       const token = randomBytes(32).toString("base64url");
       const begun = await store.begin({
-        userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: prep.spec.aspect, spec: prep.spec, tokenHash: hashRenderToken(token),
+        userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),
       });
       if (!begun.ok || !begun.started) return begun;
 
       let run;
       try {
-        run = await deps.runner(begun.render, token, prep.spec, prep.mediaKey);
+        run = await deps.runner(begun.render, token, spec, prep.mediaKey);
       } catch {
         const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "The render sandbox couldn't start. Try again in a minute." });
         return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true };

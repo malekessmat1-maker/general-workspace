@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Brico"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+      @font-face { font-family: "Serif"; src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+      @font-face { font-family: "Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+      :root { --bg: #0b0b09; --ink: #f3f0e8; --muted: #a39e92; --accent: #ff5a1f; --char: #12110f; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: "Inter", sans-serif; }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+      .abs { position: absolute; }
+      .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      .head { font-family: "Brico", sans-serif; font-weight: 800; letter-spacing: -0.05em; line-height: 0.95; }
+      .serif { font-family: "Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--accent); }
+      .mono { font-family: "Mono", monospace; text-transform: uppercase; letter-spacing: 0.1em; }
+      .eyebrow { font-size: 22px; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+      .eyebrow i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: block; box-shadow: 0 0 12px var(--accent); }
+      .w { display: inline-block; }
+      .frame { position: absolute; border-radius: 28px; overflow: hidden; background: #000; box-shadow: 0 40px 120px rgba(0,0,0,0.6), 0 0 0 1px rgba(243,240,232,0.14); }
+      .frame video, .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .vwrap { position: absolute; overflow: hidden; border-radius: 28px; box-shadow: 0 40px 120px rgba(0,0,0,0.6), 0 0 0 1px rgba(243,240,232,0.14); }
+      .vwrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .tag { position: absolute; left: 22px; top: 22px; background: rgba(0,0,0,0.55); color: #fff; font-size: 17px; padding: 8px 12px; border-radius: 8px; display: flex; gap: 8px; align-items: center; }
+      .tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; display: block; }
+
+      /* S2 grid */
+      #s2-grid { position: absolute; display: grid; gap: 24px; transform-origin: 0 0; }
+      .tile { position: relative; border-radius: 14px; overflow: hidden; background: #111; }
+      .tile img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.85) brightness(0.8); }
+      .tile .meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; background: linear-gradient(transparent, rgba(0,0,0,0.85)); font-size: 15px; color: var(--muted); }
+      .tile .meta b { display: block; color: var(--accent); font-size: 26px; font-family: "Brico"; letter-spacing: -0.02em; text-transform: none; margin-top: 2px; }
+      #s2-scrim { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 50%, rgba(11,11,9,0.92), rgba(11,11,9,0.55)); opacity: 0; }
+
+      /* S3 checklist + clock */
+      .task { display: grid; grid-template-columns: 40px 1fr; gap: 6px 18px; align-items: center; }
+      .task .box { width: 36px; height: 36px; border-radius: 8px; border: 2px solid rgba(243,240,232,0.35); grid-row: span 2; display: flex; align-items: center; justify-content: center; color: var(--char); font-weight: 800; font-size: 18px; }
+      .task .nm { font-size: 38px; font-weight: 600; letter-spacing: -0.01em; }
+      .task .bar { height: 6px; border-radius: 3px; background: rgba(243,240,232,0.1); overflow: hidden; }
+      .task .bar div { height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+      #s3-clock { font-family: "Mono"; font-weight: 300; letter-spacing: -0.02em; color: var(--ink); }
+      #s3-clock small { display: block; font-size: 22px; letter-spacing: 0.1em; color: var(--muted); margin-top: 10px; }
+
+      /* S7 overlays on the edited clip */
+      .cap { position: absolute; left: 0; right: 0; text-align: center; font-family: "Brico"; font-weight: 800; letter-spacing: -0.03em; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,0.6); }
+      .cap span { display: inline-block; padding: 0 10px; border-radius: 10px; margin: 0 2px; }
+      .ktitle { position: absolute; left: 0; right: 0; text-align: center; font-family: "Brico"; font-weight: 800; letter-spacing: -0.06em; color: #fff; line-height: 0.85; }
+      .ktitle small { display: block; font-family: "Mono"; font-weight: 500; letter-spacing: 0.3em; color: var(--accent); }
+      .check { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; }
+      .check b { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--char); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+      #s7-line { position: absolute; width: 8px; background: var(--accent); box-shadow: 0 0 30px var(--accent), 0 0 80px rgba(255,90,31,0.6); border-radius: 4px; opacity: 0; }
+      .flabel { position: absolute; text-align: center; font-size: 20px; color: var(--muted); }
+      .flabel b { color: var(--ink); }
+
+      /* S8 browser */
+      #s8-browser { position: absolute; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 50px 140px rgba(0,0,0,0.7), 0 0 0 1px rgba(243,240,232,0.16); }
+      #s8-bar { height: 46px; background: #1a1916; display: flex; align-items: center; gap: 9px; padding: 0 18px; }
+      #s8-bar i { width: 12px; height: 12px; border-radius: 50%; background: #3a3731; display: block; }
+      #s8-url { margin-left: 20px; flex: 1; max-width: 520px; height: 28px; border-radius: 8px; background: #0d0d0b; color: var(--muted); font-size: 15px; display: flex; align-items: center; padding: 0 14px; font-family: "Inter"; }
+      #s8-view { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; overflow: hidden; }
+      .shot { position: absolute; inset: 0; opacity: 0; }
+      .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+      .portrait .ln { display: block; }
+      .s8-h { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+
+      /* S10 end */
+      #s10-mark { position: relative; }
+      .mk { position: absolute; left: 0; border-radius: 6px; background: var(--ink); }
+      #s10-ph { position: absolute; border-radius: 4px; background: var(--accent); box-shadow: 0 0 30px var(--accent); }
+      #s10-word sup { font-family: "Mono"; color: var(--accent); font-weight: 600; letter-spacing: 0; }
+      .btn { background: var(--accent); color: var(--char); font-family: "Brico"; font-weight: 700; border-radius: 999px; box-shadow: 0 20px 70px rgba(255,90,31,0.45); letter-spacing: -0.02em; }
+
+      #fx-vig { position: absolute; inset: 0; z-index: 48; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.4) 100%); }
+      #fx-grain { position: absolute; left: -64px; top: -64px; width: calc(100% + 128px); height: calc(100% + 128px); z-index: 50; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>"); }
+      #flash { position: absolute; inset: 0; z-index: 46; background: #fff; opacity: 0; pointer-events: none; }
+      #fade { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <!-- Era AI "Unedited": a 58 s film about the clips creators film but never edit. Footage: public-domain Internet Archive clips (README credits). 100 BPM, bar = 2.4 s; every scene starts on a bar.
+         Built from template.html by scripts/build.py for __W__x__H__. Soundtrack: scripts/make_track.py. -->
+    <div id="root" class="__ORIENT__" data-composition-id="main" data-start="0" data-duration="58" data-width="__W__" data-height="__H__">
+
+      <!-- S1 0-4.8: the raw clip -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="4.8" data-track-index="0">
+        <div id="s1-text" class="abs">
+          <div class="eyebrow mono"><i></i>Camera roll</div>
+          <div id="s1-h" class="head"><span class="w">You</span> <span class="w">filmed</span> <span class="w">something</span> <span class="w serif">good.</span></div>
+        </div>
+      </div>
+      <div id="s1-vw" class="vwrap"><video id="v-raw1" src="assets/footage/raw.mp4" muted playsinline data-start="0" data-duration="4.8" data-track-index="3"></video><div class="tag mono"><i></i>CLIP_0412.MP4 · raw</div></div>
+
+      <!-- S2 4.8-9.6: then it waited -->
+      <div id="s2" class="clip scene" data-start="4.8" data-duration="4.8" data-track-index="1">
+        <div id="s2-grid"></div>
+        <div id="s2-scrim"></div>
+        <div class="center"><div id="s2-h" class="head"><span class="w">Then</span> <span class="w">it</span> <span class="w serif">waited.</span></div></div>
+      </div>
+
+      <!-- S3 9.6-16.8: why -->
+      <div id="s3a" class="clip scene" data-start="9.6" data-duration="2.4" data-track-index="0">
+        <div class="center"><div id="s3a-h" class="head"><span class="w">Not</span> <span class="w">because</span> <span class="w">the</span> <span class="w">idea</span> <span class="w">was</span> <span class="w">bad.</span></div></div>
+      </div>
+      <div id="s3b" class="clip scene" data-start="12" data-duration="4.8" data-track-index="1">
+        <div id="s3b-h" class="head abs"><span class="w">Because</span> <span class="w">the</span> <span class="w">edit</span> <span class="w">takes</span> <span class="w serif">all night.</span></div>
+        <div id="s3-tasks" class="abs"></div>
+        <div id="s3-clock" class="abs">9:04 PM<small>Still editing</small></div>
+      </div>
+
+      <!-- S4 16.8-21.6: it goes cold -->
+      <div id="s4" class="clip scene" data-start="16.8" data-duration="4.8" data-track-index="0">
+        <div id="s4-card" class="frame"><img id="s4-img" src="assets/stills/freeze.jpg" alt="" /></div>
+        <div id="s4-text" class="abs">
+          <div id="s4-h" class="head"><span class="w">So</span> <span class="w">the</span> <span class="w">idea</span> <span class="w">goes</span> <span class="w serif">cold.</span></div>
+          <div id="s4-sub" class="mono eyebrow" style="margin-top:28px">Posted · never</div>
+        </div>
+      </div>
+
+      <!-- S5 21.6-26.4: the stat -->
+      <div id="s5" class="clip scene" data-start="21.6" data-duration="4.8" data-track-index="1">
+        <div class="center">
+          <div id="s5-stat">
+            <div id="s5-num" class="head" style="color:var(--accent)">0%</div>
+            <div id="s5-txt" class="head">of creators say AI saves them 30+ minutes on every video.</div>
+            <div id="s5-src" class="mono">Adobe Express survey · 384 US video creators · Dec 2025</div>
+          </div>
+          <div id="s5-turn" class="head abs"><span class="w">The</span> <span class="w">idea</span> <span class="w">was</span> <span class="w">never</span> <span class="w">the</span> <span class="w">problem.</span><br /><span class="w serif">The edit was.</span></div>
+        </div>
+      </div>
+
+      <!-- S6 26.4-28.8: the question -->
+      <div id="s6" class="clip scene" data-start="26.4" data-duration="2.4" data-track-index="0" style="background:#000">
+        <div class="center"><div id="s6-h" class="head"><span class="w">What</span> <span class="w">if</span> <span class="w">the</span> <span class="w">edit</span> <span class="w">came</span> <span class="w">back</span> <span class="w serif">finished?</span></div></div>
+      </div>
+
+      <!-- S7 28.8-38.4: raw becomes the edit, then every format -->
+      <div id="s7" class="clip scene" data-start="28.8" data-duration="4.8" data-track-index="1">
+        <div id="s7-checks" class="abs"></div>
+        <div id="s7-note" class="abs mono" style="font-size:16px;color:rgba(243,240,232,0.4)">Illustrative edit</div>
+      </div>
+      <div id="s7-ew" class="vwrap"><video id="v-ed1" src="assets/footage/edited.mp4" muted playsinline data-start="29.4" data-duration="4.2" data-track-index="4"></video>
+        <div id="s7-title" class="ktitle"><span id="s7-t1" class="w">SUNDAY</span><br /><span id="s7-t2" class="w">SESSION</span><small id="s7-t3">Barceloneta · surfskate</small></div>
+        <div id="s7-cap" class="cap"><span>chasing</span><span>the</span><span>last</span><span>light.</span></div>
+      </div>
+      <div id="s7-rw" class="vwrap"><video id="v-raw2" src="assets/footage/raw.mp4" muted playsinline data-start="28.8" data-duration="1.8" data-media-start="0.2" data-track-index="5"></video></div>
+      <div id="s7-line"></div>
+
+      <div id="s7b" class="clip scene" data-start="33.6" data-duration="4.8" data-track-index="0">
+        <div id="s7b-h" class="head abs"><span class="w">Every</span> <span class="w">format.</span> <span class="w serif">Same edit.</span></div>
+        <div id="fl1" class="flabel mono"><b>9:16</b> · Reels · TikTok · Shorts</div>
+        <div id="fl2" class="flabel mono"><b>1:1</b> · Feed</div>
+        <div id="fl3" class="flabel mono"><b>16:9</b> · YouTube</div>
+      </div>
+      <div id="f1" class="vwrap"><video id="v-ed2" src="assets/footage/edited.mp4" muted playsinline data-start="33.6" data-duration="4.8" data-media-start="0" data-track-index="6"></video></div>
+      <div id="f2" class="vwrap"><video id="v-ed3" src="assets/footage/edited_wide.mp4" muted playsinline data-start="33.6" data-duration="4.8" data-media-start="0.4" data-track-index="7"></video></div>
+      <div id="f3" class="vwrap"><video id="v-ed4" src="assets/footage/edited_wide.mp4" muted playsinline data-start="33.6" data-duration="4.8" data-media-start="0.8" data-track-index="8"></video></div>
+
+      <!-- S8 38.4-48: the real product -->
+      <div id="s8" class="clip scene" data-start="38.4" data-duration="9.6" data-track-index="1">
+        <div id="s8-h1" class="s8-h head">Upload raw clips.</div>
+        <div id="s8-h2" class="s8-h head">Or just <span class="serif">describe</span> the video.</div>
+        <div id="s8-h3" class="s8-h head"><span class="ln">13 caption templates.</span> <span class="ln">16 looks.</span></div>
+        <div id="s8-h4" class="s8-h head"><span class="ln">208 motion styles.</span> <span class="ln serif">Your colours.</span></div>
+        <div id="s8-browser">
+          <div id="s8-bar"><i></i><i></i><i></i><div id="s8-url">eraaistudio.vercel.app</div></div>
+          <div id="s8-view">
+            <div class="shot" id="sh0"><img src="assets/site/s00.jpg" alt="" /></div>
+            <div class="shot" id="sh1"><img src="assets/site/s01.jpg" alt="" /></div>
+            <div class="shot" id="sh2"><img src="assets/site/s09.jpg" alt="" /></div>
+            <div class="shot" id="sh3"><img src="assets/site/s11.jpg" alt="" /></div>
+            <div class="shot" id="sh4"><img src="assets/site/s07.jpg" alt="" /></div>
+            <div class="shot" id="sh5"><img src="assets/site/s14.jpg" alt="" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- S9 48-52.8 -->
+      <div id="s9" class="clip scene" data-start="48" data-duration="4.8" data-track-index="0" style="background:#050504">
+        <div class="center">
+          <div id="s9-a" class="head"><span class="w">You</span> <span class="w">make</span> <span class="w">the</span> <span class="w">idea.</span></div>
+          <div id="s9-b" class="head" style="margin-top:0.25em"><span class="w">Era</span> <span class="w">makes</span> <span class="w">the</span> <span class="w serif">edit.</span></div>
+        </div>
+      </div>
+
+      <!-- S10 52.8-58 -->
+      <div id="s10" class="clip scene" data-start="52.8" data-duration="5.2" data-track-index="1">
+        <div id="s10-glow" class="abs" style="inset:0;background:radial-gradient(40% 40% at 50% 40%, rgba(255,90,31,0.2), transparent 70%)"></div>
+        <div class="center">
+          <div id="s10-logo" style="display:flex;align-items:center">
+            <div id="s10-mark"><div class="mk" id="mk1"></div><div class="mk" id="mk2"></div><div class="mk" id="mk3"></div><div id="s10-ph"></div></div>
+            <div id="s10-word" class="head" style="overflow:hidden"><span id="s10-wi" class="w">era<sup>AI</sup></span></div>
+          </div>
+          <div id="s10-tag" class="head">Your idea in. A <span class="serif">finished</span> video out.</div>
+          <div id="s10-cta" style="display:flex;flex-direction:column;align-items:center">
+            <div class="btn" id="s10-btn">Take the free style test →</div>
+            <div id="s10-url" class="mono">About 2 minutes · eraaistudio.vercel.app</div>
+          </div>
+        </div>
+      </div>
+
+      <audio id="music" src="assets/audio/unedited.wav" data-start="0" data-duration="58" data-track-index="9" data-volume="1"></audio>
+      <div id="flash"></div>
+      <div id="fx-vig"></div>
+      <div id="fx-grain"></div>
+      <div id="fade"></div>
+    </div>
+
+    <script>
+      (function () {
+        const W = __W__, H = __H__, P = H > W, DUR = 58;
+        const $ = (s) => document.querySelector(s), $$ = (s) => Array.from(document.querySelectorAll(s));
+        let seed = 77;
+        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+        const place = (el, r) => { if (typeof el === "string") el = $(el); Object.assign(el.style, { left: r[0] + "px", top: r[1] + "px", width: r[2] + "px", height: r[3] + "px" }); };
+        const fs = (sel, px) => $$(sel).forEach((e) => (e.style.fontSize = px + "px"));
+
+        // ---------- layout per orientation (all rects: x, y, w, h) ----------
+        const PHONE_L = [1180, 120, 470, 836], PHONE_P = [205, 640, 670, 1191];
+        const MID_L = [725, 110, 470, 836], MID_P = [190, 360, 700, 1244];
+        const phone = P ? PHONE_P : PHONE_L, mid = P ? MID_P : MID_L;
+        place("#s1-vw", phone);
+        place("#s1-text", P ? [80, 200, 920, 400] : [200, 380, 860, 400]);
+        fs("#s1-h", P ? 112 : 124);
+        // S2 grid
+        const cols = P ? 3 : 7, rows = P ? 3 : 2, tw = P ? 296 : 212, th = P ? 526 : 377, gap = 24;
+        const gw = cols * tw + (cols - 1) * gap, gh = rows * th + (rows - 1) * gap;
+        const grid = $("#s2-grid");
+        Object.assign(grid.style, { left: (W - gw) / 2 + "px", top: (H - gh) / 2 + "px", gridTemplateColumns: `repeat(${cols}, ${tw}px)`, gridAutoRows: th + "px" });
+        const DAYS = [];
+        for (let i = 0; i < cols * rows; i++) {
+          const d = document.createElement("div"); d.className = "tile";
+          const start = 2 + Math.round(rnd() * 70); DAYS.push(start);
+          d.innerHTML = `<img src="assets/stills/t${i % 12}.jpg" alt=""/><div class="meta mono">Unedited<b>${start} days</b></div>`;
+          grid.appendChild(d);
+        }
+        fs("#s2-h", P ? 150 : 170); fs("#s3a-h", P ? 104 : 110);
+        place("#s3a-h", [0, 0, 0, 0]); $("#s3a-h").style.cssText += ";position:relative;width:" + (P ? 900 : 1500) + "px;height:auto";
+        // S3b
+        fs("#s3b-h", P ? 96 : 92);
+        place("#s3b-h", P ? [80, 170, 920, 300] : [150, 130, 1620, 120]);
+        place("#s3-tasks", P ? [110, 1060, 860, 640] : [150, 380, 860, 560]);
+        place("#s3-clock", P ? [110, 640, 860, 300] : [1130, 480, 700, 300]);
+        fs("#s3-clock", P ? 170 : 150);
+        const TASKS = [["Cut the dead air", 0.9], ["Write every caption", 1.5], ["Match the colour", 1.2], ["Animate the titles", 2.0], ["Export 9:16 · 1:1 · 16:9", 1.0]];
+        const tasksEl = $("#s3-tasks"); tasksEl.style.display = "flex"; tasksEl.style.flexDirection = "column"; tasksEl.style.gap = (P ? 44 : 36) + "px";
+        TASKS.forEach(([n]) => { const t = document.createElement("div"); t.className = "task"; t.innerHTML = `<div class="box"></div><div class="nm">${n}</div><div class="bar"><div></div></div>`; tasksEl.appendChild(t); });
+        // S4
+        place("#s4-card", P ? [270, 620, 540, 960] : PHONE_L);
+        place("#s4-text", P ? [80, 200, 920, 380] : [200, 400, 860, 300]);
+        fs("#s4-h", P ? 112 : 124);
+        // S5
+        fs("#s5-num", P ? 330 : 300); fs("#s5-txt", P ? 70 : 64); fs("#s5-src", P ? 20 : 20);
+        $("#s5-stat").style.width = (P ? 900 : 1300) + "px";
+        $("#s5-txt").style.marginTop = "24px"; $("#s5-src").style.marginTop = "40px"; $("#s5-src").style.color = "var(--muted)";
+        fs("#s5-turn", P ? 92 : 104); Object.assign($("#s5-turn").style, { width: (P ? 920 : 1600) + "px", left: (W - (P ? 920 : 1600)) / 2 + "px", top: (P ? 760 : 380) + "px" });
+        fs("#s6-h", P ? 112 : 120); $("#s6-h").style.maxWidth = (P ? 920 : 1500) + "px";
+        // S7
+        place("#s7-ew", mid); place("#s7-rw", mid);
+        place("#s7-line", [mid[0] - 4, mid[1] - 30, 8, mid[3] + 60]);
+        fs(".ktitle", P ? 190 : 128); $("#s7-title").style.top = (P ? 120 : 80) + "px";
+        $$(".ktitle small").forEach((e) => (e.style.fontSize = (P ? 26 : 18) + "px", e.style.marginTop = "16px"));
+        fs(".cap", P ? 76 : 50); $("#s7-cap").style.bottom = (P ? 200 : 110) + "px";
+        const checks = $("#s7-checks");
+        Object.assign(checks.style, { display: "flex", flexDirection: P ? "row" : "column", gap: (P ? 30 : 34) + "px", justifyContent: "center" });
+        place(checks, P ? [0, 1660, W, 80] : [1300, 380, 460, 320]);
+        ["Captions", "Colour", "Motion"].forEach((c) => { const d = document.createElement("div"); d.className = "check"; d.innerHTML = `<b>✓</b>${c}`; checks.appendChild(d); });
+        place("#s7-note", P ? [0, 1830, W, 30] : [0, 1010, W, 30]); $("#s7-note").style.textAlign = "center";
+        // S7b formats
+        fs("#s7b-h", P ? 96 : 92);
+        place("#s7b-h", P ? [60, 150, 960, 120] : [0, 90, W, 120]); $("#s7b-h").style.textAlign = "center";
+        const F = P ? { f1: [130, 450, 380, 676], f2: [570, 450, 380, 380], f3: [130, 1290, 820, 461] } : { f1: [250, 300, 380, 676], f2: [700, 400, 476, 476], f3: [1246, 460, 560, 315] };
+        Object.entries(F).forEach(([k, r]) => place("#" + k, r));
+        const lab = (id, r) => place(id, [r[0] - 60, r[1] + r[3] + 22, r[2] + 120, 30]);
+        lab("#fl1", F.f1); lab("#fl2", F.f2); lab("#fl3", F.f3);
+        $$("#f1,#f2,#f3").forEach((e) => (e.style.borderRadius = "18px"));
+        // S8 browser
+        const bw = P ? 1000 : 1440, bh = P ? 1000 : Math.round(bw * 9 / 16) + 46;
+        place("#s8-browser", [(W - bw) / 2, P ? 640 : 250, bw, bh]);
+        fs(".s8-h", P ? 88 : 76); $$(".s8-h").forEach((e) => { e.style.top = (P ? 280 : 90) + "px"; e.style.padding = "0 60px"; });
+        // S9 / S10
+        fs("#s9-a,#s9-b", P ? 120 : 140);
+        const ms = P ? 1.15 : 1;
+        Object.assign($("#s10-mark").style, { width: 150 * ms + "px", height: 150 * ms + "px", marginRight: 34 * ms + "px" });
+        [["#mk1", 22, 150], ["#mk2", 61, 96], ["#mk3", 100, 150]].forEach(([s, y, w]) => Object.assign($(s).style, { top: y * ms + "px", width: w * ms + "px", height: 30 * ms + "px" }));
+        Object.assign($("#s10-ph").style, { left: 98 * ms + "px", top: -12 * ms + "px", width: 12 * ms + "px", height: 174 * ms + "px" });
+        fs("#s10-word", 230 * ms); $("#s10-word").style.padding = `0 6px ${24 * ms}px 0`;
+        $$("#s10-word sup").forEach((e) => (e.style.fontSize = 40 * ms + "px", e.style.verticalAlign = 105 * ms + "px", e.style.marginLeft = "4px"));
+        fs("#s10-tag", P ? 56 : 52); $("#s10-tag").style.marginTop = (P ? 60 : 44) + "px"; $("#s10-tag").style.fontWeight = 600; $("#s10-tag").style.letterSpacing = "-0.03em";
+        $("#s10-cta").style.marginTop = (P ? 90 : 56) + "px";
+        Object.assign($("#s10-btn").style, { fontSize: (P ? 44 : 36) + "px", padding: P ? "28px 56px" : "22px 46px" });
+        Object.assign($("#s10-url").style, { fontSize: (P ? 24 : 22) + "px", color: "var(--muted)", marginTop: "28px" });
+
+        // ---------- timeline ----------
+        function build() {
+          const tl = gsap.timeline({ paused: true });
+          const words = (sel, at, step = 0.09, dy = 60) => $$(sel + " .w").forEach((w, i) => tl.fromTo(w, { y: dy, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "expo.out" }, at + i * step));
+          const flash = (at, a = 0.6, d = 0.3) => tl.fromTo("#flash", { opacity: a }, { opacity: 0, duration: d, ease: "power2.out", immediateRender: false }, at);
+          const g = $("#fx-grain");
+          for (let i = 0; i < DUR * 12; i++) tl.set(g, { x: Math.round((rnd() - 0.5) * 120), y: Math.round((rnd() - 0.5) * 120) }, i / 12);
+
+          // S1
+          tl.fromTo("#s1-vw", { scale: 0.92, opacity: 0, rotation: P ? 0 : 2 }, { scale: 1, opacity: 1, rotation: 0, duration: 1.0, ease: "expo.out" }, 0);
+          tl.fromTo("#s1-text .eyebrow", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.4);
+          words("#s1-h", 0.6, 0.12);
+          tl.to("#s1-vw", { x: P ? 0 : -455, y: P ? -460 : 0, scale: P ? 0.45 : 0.55, opacity: 0, duration: 0.6, ease: "power3.in" }, 4.2);
+          tl.to("#s1-text", { opacity: 0, duration: 0.3 }, 4.4);
+
+          // S2: pull back from the first tile, the days keep counting
+          const tile0 = grid.children[0];
+          const sx = P ? 2.2 : 3.0;
+          tl.fromTo(grid, { scale: sx, x: -(tile0.offsetLeft) * sx + (W - gw) / 2 * 0 + (W / 2 - (grid.offsetLeft + tile0.offsetLeft * sx + tw * sx / 2)), y: (H / 2 - (grid.offsetTop + tile0.offsetTop * sx + th * sx / 2)) },
+                      { scale: 1, x: 0, y: 0, duration: 1.6, ease: "expo.inOut" }, 4.8);
+          $$(".tile .meta b").forEach((b, i) => {
+            const o = { d: DAYS[i] };
+            tl.fromTo(o, { d: DAYS[i] }, { d: DAYS[i] + 40, duration: 4.0, ease: "power1.in", onUpdate: () => (b.textContent = Math.round(o.d) + " days") }, 5.4);
+          });
+          tl.fromTo("#s2-scrim", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 6.6);
+          words("#s2-h", 6.8, 0.16, 80);
+
+          // S3a / S3b
+          words("#s3a-h", 9.7, 0.11, 40);
+          words("#s3b-h", 12.05, 0.08, 40);
+          $$("#s3-tasks .task").forEach((t, i) => {
+            tl.fromTo(t, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 12.6 + i * 0.18);
+            const bar = t.querySelector(".bar div"), box = t.querySelector(".box");
+            const dur = TASKS[i][1] * 1.6;
+            tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: dur, ease: "power1.inOut" }, 13.0 + i * 0.25);
+            tl.set(box, { backgroundColor: "#ff5a1f", borderColor: "#ff5a1f" }, 13.0 + i * 0.25 + dur);
+            tl.set(box, { innerHTML: "✓" }, 13.0 + i * 0.25 + dur);
+          });
+          const clock = $("#s3-clock"), cm = { m: 0 };
+          const drawClock = () => { const total = 21 * 60 + 4 + Math.round(cm.m); const h24 = Math.floor(total / 60) % 24, mm = total % 60; const h12 = ((h24 + 11) % 12) + 1; clock.firstChild.textContent = h12 + ":" + String(mm).padStart(2, "0") + (h24 >= 12 ? " PM" : " AM"); };
+          tl.fromTo(cm, { m: 0 }, { m: 343, duration: 4.2, ease: "power2.in", onUpdate: drawClock }, 12.4);
+          tl.fromTo("#s3-clock", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 12.3);
+
+          // S4: the frame freezes and goes grey
+          tl.fromTo("#s4-card", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 16.8);
+          tl.fromTo("#s4-img", { filter: "grayscale(0) brightness(1)" }, { filter: "grayscale(1) brightness(0.55)", duration: 3.2, ease: "power1.inOut" }, 17.2);
+          tl.to("#s4-card", { scale: 0.96, duration: 4.2, ease: "none" }, 17.4);
+          words("#s4-h", 17.4, 0.12, 50);
+          tl.fromTo("#s4-sub", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 19.4);
+
+          // S5: the stat, then the turn
+          const num = $("#s5-num"), n = { v: 0 };
+          tl.fromTo(n, { v: 0 }, { v: 56, duration: 1.4, ease: "power3.out", onUpdate: () => (num.textContent = Math.round(n.v) + "%") }, 21.7);
+          tl.fromTo("#s5-txt", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 22.1);
+          tl.fromTo("#s5-src", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 22.6);
+          tl.to("#s5-stat", { opacity: 0, y: -40, duration: 0.4, ease: "power2.in" }, 24.2);
+          $$("#s5-turn .w").forEach((w, i) => tl.fromTo(w, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 24.6 + i * 0.09 + (i === 6 ? 0.4 : 0)));
+
+          // S6
+          words("#s6-h", 26.5, 0.12, 40);
+
+          // S7: era scan line wipes the raw clip into the edit
+          tl.fromTo("#s7-rw", { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" }, 28.8);
+          tl.set("#s7-ew", { opacity: 0 }, 0); tl.set("#s7-ew", { opacity: 1 }, 29.4);
+          tl.set("#s7-line", { opacity: 1 }, 29.4);
+          tl.fromTo("#s7-line", { x: 0 }, { x: mid[2], duration: 0.8, ease: "power2.inOut" }, 29.4);
+          tl.fromTo("#s7-rw", { clipPath: "inset(0px 0px 0px 0px round 28px)" }, { clipPath: `inset(0px 0px 0px ${mid[2]}px round 28px)`, duration: 0.8, ease: "power2.inOut", immediateRender: false }, 29.4);
+          tl.set("#s7-line", { opacity: 0 }, 30.25); tl.set("#s7-rw", { opacity: 0 }, 30.25);
+          flash(30.2, 0.35, 0.25);
+          tl.fromTo("#s7-t1", { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 30.4);
+          tl.fromTo("#s7-t2", { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 30.55);
+          tl.fromTo("#s7-t3", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 30.9);
+          tl.to("#s7-title", { opacity: 0, y: -30, duration: 0.3 }, 32.2);
+          $$("#s7-cap span").forEach((w, i) => {
+            tl.fromTo(w, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "back.out(3)" }, 31.2 + i * 0.3);
+            tl.set(w, { backgroundColor: "#ff5a1f", color: "#12110f" }, 31.2 + i * 0.3);
+            tl.set(w, { backgroundColor: "rgba(0,0,0,0)", color: "#ffffff" }, 31.5 + i * 0.3);
+          });
+          $$("#s7-checks .check").forEach((c, i) => tl.fromTo(c, { opacity: 0, x: P ? 0 : 40, y: P ? 30 : 0 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(2)" }, 30.6 + i * 0.6));
+          tl.fromTo("#s7-note", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 30.6);
+          tl.to("#s7-ew", { scale: 0.9, opacity: 0, duration: 0.35, ease: "power2.in" }, 33.3);
+
+          // S7b: every format
+          words("#s7b-h", 33.65, 0.1, 40);
+          ["#f1", "#f2", "#f3"].forEach((f, i) => tl.fromTo(f, { y: 80, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.55, ease: "expo.out" }, 33.7 + i * 0.15));
+          ["#fl1", "#fl2", "#fl3"].forEach((f, i) => tl.fromTo(f, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 34.2 + i * 0.15));
+          tl.to(["#f1", "#f2", "#f3"], { opacity: 0, y: -30, duration: 0.35, ease: "power2.in" }, 38.05);
+
+          // S8: the real site
+          tl.fromTo("#s8-browser", { y: 140, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.8, ease: "expo.out" }, 38.4);
+          const SH = [["#sh0", 38.4], ["#sh1", 40.8], ["#sh2", 43.2], ["#sh3", 44.4], ["#sh4", 45.6], ["#sh5", 46.8]];
+          SH.forEach(([s, at], i) => {
+            tl.set(s, { opacity: 1 }, at);
+            if (i < SH.length - 1) tl.set(s, { opacity: 0 }, SH[i + 1][1]);
+            tl.fromTo(s + " img", { scale: 1.0 }, { scale: 1.06, duration: 2.4, ease: "none" }, at);
+          });
+          [["#s8-h1", 38.6, 40.7], ["#s8-h2", 40.85, 43.1], ["#s8-h3", 43.25, 45.5], ["#s8-h4", 45.65, 47.9]].forEach(([s, a, b]) => {
+            tl.fromTo(s, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, a);
+            tl.to(s, { opacity: 0, duration: 0.2 }, b);
+          });
+
+          // S9
+          flash(48.0, 0.7, 0.35);
+          words("#s9-a", 48.05, 0.1, 60);
+          words("#s9-b", 49.85, 0.12, 60);
+
+          // S10
+          flash(52.8, 0.9, 0.45);
+          ["#mk1", "#mk2", "#mk3"].forEach((m, i) => tl.fromTo(m, { x: -240, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "expo.out" }, 52.8 + i * 0.08));
+          tl.fromTo("#s10-ph", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.3, ease: "expo.out" }, 53.15);
+          tl.fromTo("#s10-wi", { y: 300 }, { y: 0, duration: 0.6, ease: "expo.out" }, 53.3);
+          tl.fromTo("#s10-logo", { scale: 1.06 }, { scale: 1, duration: 4.5, ease: "power1.out" }, 52.8);
+          tl.fromTo("#s10-glow", { opacity: 0 }, { opacity: 1, duration: 1.2 }, 53.0);
+          tl.fromTo("#s10-tag", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 54.0);
+          tl.fromTo("#s10-cta", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 54.7);
+          tl.fromTo("#fade", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power1.in" }, 57.2);
+
+          window.__timelines["main"] = tl;
+        }
+        document.fonts.ready.then(build);
+      })();
+    </script>
+  </body>
+</html>
