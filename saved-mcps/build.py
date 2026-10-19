@@ -43,6 +43,11 @@ lines = [
 for s in remote + local:
     if "url" in s:
         cmd = f"claude mcp add --scope user --transport http {s['name']} {s['url']}"
+        if s.get("oauth"):
+            cmd += f" --client-id {s['oauth']['client_id']} --callback-port {s['oauth']['callback_port']}"
+        if s.get("header_env"):
+            v = s["header_env"]
+            cmd = f'[ -n "${{{v}:-}}" ] && {cmd} -H "Authorization: Bearer ${v}" || echo "skipped {s["name"]}: set {v} first"'
     else:
         # -e takes several values, so it goes after the name; "--" ends the list.
         defaults = {"IMAGE_OUTPUT_DIR": "$HOME/Pictures/mcp-images"}
@@ -58,7 +63,7 @@ for s in remote + local:
 (HERE / "add-all-to-claude-code.sh").write_text("\n".join(lines) + "\n")
 
 # One-shot Mac setup: installs Claude Code and uv, saves the API key, then adds every server.
-add_cmds = [line for line in lines if line.startswith(("claude mcp add", "# PAID", "# edit", "# skipped"))]
+add_cmds = [line for line in lines if line.startswith(("claude mcp add", "[ -n", "# PAID", "# edit", "# skipped"))]
 setup = f"""#!/usr/bin/env bash
 # One-shot setup on a Mac: installs Claude Code, saves your Claude API key, and adds all saved MCP servers.
 # Run in Terminal:  bash ~/Downloads/setup-mac.sh

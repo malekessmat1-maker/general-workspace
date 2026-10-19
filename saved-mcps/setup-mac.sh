@@ -33,7 +33,7 @@ if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
 fi
 
 echo "==> Adding MCP servers (an 'already exists' message just means it was added before)"
-claude mcp add --scope user --transport http github https://api.githubcopilot.com/mcp/
+[ -n "${GH_TOKEN:-}" ] && claude mcp add --scope user --transport http github https://api.githubcopilot.com/mcp/ -H "Authorization: Bearer $GH_TOKEN" || echo "skipped github: set GH_TOKEN first"
 claude mcp add --scope user --transport http vercel https://mcp.vercel.com
 claude mcp add --scope user --transport http supabase https://mcp.supabase.com/mcp
 claude mcp add --scope user --transport http cloudflare https://bindings.mcp.cloudflare.com/mcp
@@ -42,11 +42,11 @@ claude mcp add --scope user --transport http paypal https://mcp.paypal.com/mcp
 claude mcp add --scope user --transport http gmail https://gmailmcp.googleapis.com/mcp/v1
 claude mcp add --scope user --transport http google-calendar https://calendarmcp.googleapis.com/mcp/v1
 claude mcp add --scope user --transport http google-drive https://drivemcp.googleapis.com/mcp/v1
-claude mcp add --scope user --transport http elevenlabs https://api.elevenlabs.io/v1/mcp
+claude mcp add --scope user --transport http elevenlabs https://api.us.elevenlabs.io/v1/mcp
 claude mcp add --scope user --transport http higgsfield https://mcp.higgsfield.ai/mcp
 claude mcp add --scope user --transport http openart https://mcp.openart.ai/mcp
 claude mcp add --scope user --transport http raylight https://api.raylight.app/mcp
-claude mcp add --scope user --transport http slack https://mcp.slack.com/mcp
+claude mcp add --scope user --transport http slack https://mcp.slack.com/mcp --client-id 1601185624273.8899143856786 --callback-port 3118
 claude mcp add --scope user --transport http linear https://mcp.linear.app/mcp
 # skipped (Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead.): claude mcp add --scope user --transport http asana https://mcp.asana.com/v2/mcp
 claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v1/mcp

@@ -4,9 +4,10 @@
     {
       "name": "github",
       "url": "https://api.githubcopilot.com/mcp/",
-      "auth": "OAuth or GitHub personal access token",
+      "auth": "GitHub personal access token (repo scope) sent as a Bearer header",
       "source": "connector + engineering plugin",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "header_env": "GH_TOKEN"
     },
     {
       "name": "vercel",
@@ -66,7 +67,7 @@
     },
     {
       "name": "elevenlabs",
-      "url": "https://api.elevenlabs.io/v1/mcp",
+      "url": "https://api.us.elevenlabs.io/v1/mcp",
       "auth": "OAuth or ElevenLabs API key",
       "source": "connector",
       "cost": "free to connect (the service may have its own plan)"
@@ -95,9 +96,13 @@
     {
       "name": "slack",
       "url": "https://mcp.slack.com/mcp",
-      "auth": "OAuth",
+      "auth": "OAuth with Anthropic's pre-registered Slack client",
       "source": "engineering + sales plugins",
-      "cost": "free to connect (the service may have its own plan)"
+      "cost": "free to connect (the service may have its own plan)",
+      "oauth": {
+        "client_id": "1601185624273.8899143856786",
+        "callback_port": 3118
+      }
     },
     {
       "name": "linear",

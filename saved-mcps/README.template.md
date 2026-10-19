@@ -28,7 +28,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 3. In Terminal, run `bash ~/Downloads/setup-mac.sh`. It installs Claude Code and uv, asks for your Claude API key (hidden while you paste) and saves it to `~/.zshrc`, then adds every free server.
 4. Open a new Terminal window, run `claude`, type `/mcp`, and sign in to each service you use.
 
-Paid servers (Flux, Azure, Video Jungle) and the Blender one are left out until you have those accounts or that folder. `GEMINI_API_KEY` for the two image servers is read from your shell if it's set when you run the script.
+Paid servers (Flux, Azure, Video Jungle) and the Blender one are left out until you have those accounts or that folder. `GEMINI_API_KEY` for the two image servers is read from your shell if it's set when you run the script. GitHub needs a personal access token (github.com/settings/tokens, classic, `repo` scope): run `read -rs GH_TOKEN && export GH_TOKEN` and paste it before the script, or GitHub is skipped. Slack uses Anthropic's pre-registered client, so its sign-in works in Claude Code.
 
 Pick the place you want to use them.
 

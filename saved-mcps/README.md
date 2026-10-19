@@ -20,7 +20,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 
 | # | Name | URL | Sign-in | Cost |
 |---|---|---|---|---|
-| 1 | **github** | `https://api.githubcopilot.com/mcp/` | OAuth or GitHub personal access token | free to connect (the service may have its own plan) |
+| 1 | **github** | `https://api.githubcopilot.com/mcp/` | GitHub personal access token (repo scope) sent as a Bearer header | free to connect (the service may have its own plan) |
 | 2 | **vercel** | `https://mcp.vercel.com` | OAuth | free to connect (the service may have its own plan) |
 | 3 | **supabase** | `https://mcp.supabase.com/mcp` | OAuth or Supabase access token | free to connect (the service may have its own plan) |
 | 4 | **cloudflare** | `https://bindings.mcp.cloudflare.com/mcp` | OAuth (was not authorized yet) | free to connect (the service may have its own plan) |
@@ -29,11 +29,11 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | 7 | **gmail** | `https://gmailmcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
 | 8 | **google-calendar** | `https://calendarmcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
 | 9 | **google-drive** | `https://drivemcp.googleapis.com/mcp/v1` | Google OAuth | free to connect (the service may have its own plan) |
-| 10 | **elevenlabs** | `https://api.elevenlabs.io/v1/mcp` | OAuth or ElevenLabs API key | free to connect (the service may have its own plan) |
+| 10 | **elevenlabs** | `https://api.us.elevenlabs.io/v1/mcp` | OAuth or ElevenLabs API key | free to connect (the service may have its own plan) |
 | 11 | **higgsfield** | `https://mcp.higgsfield.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 12 | **openart** | `https://mcp.openart.ai/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 13 | **raylight** | `https://api.raylight.app/mcp` | OAuth | free to connect (the service may have its own plan) |
-| 14 | **slack** | `https://mcp.slack.com/mcp` | OAuth | free to connect (the service may have its own plan) |
+| 14 | **slack** | `https://mcp.slack.com/mcp` | OAuth with Anthropic's pre-registered Slack client | free to connect (the service may have its own plan) |
 | 15 | **linear** | `https://mcp.linear.app/mcp` | OAuth | free to connect (the service may have its own plan) |
 | 16 | **asana** | `https://mcp.asana.com/v2/mcp` | OAuth **Skipped by the setup scripts:** Claude Code can't sign in (service needs a pre-approved app). Use it as a claude.ai connector instead. | free to connect (the service may have its own plan) |
 | 17 | **atlassian** | `https://mcp.atlassian.com/v1/mcp` | OAuth | free to connect (the service may have its own plan) |
@@ -87,7 +87,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 3. In Terminal, run `bash ~/Downloads/setup-mac.sh`. It installs Claude Code and uv, asks for your Claude API key (hidden while you paste) and saves it to `~/.zshrc`, then adds every free server.
 4. Open a new Terminal window, run `claude`, type `/mcp`, and sign in to each service you use.
 
-Paid servers (Flux, Azure, Video Jungle) and the Blender one are left out until you have those accounts or that folder. `GEMINI_API_KEY` for the two image servers is read from your shell if it's set when you run the script.
+Paid servers (Flux, Azure, Video Jungle) and the Blender one are left out until you have those accounts or that folder. `GEMINI_API_KEY` for the two image servers is read from your shell if it's set when you run the script. GitHub needs a personal access token (github.com/settings/tokens, classic, `repo` scope): run `read -rs GH_TOKEN && export GH_TOKEN` and paste it before the script, or GitHub is skipped. Slack uses Anthropic's pre-registered client, so its sign-in works in Claude Code.
 
 Pick the place you want to use them.
 
