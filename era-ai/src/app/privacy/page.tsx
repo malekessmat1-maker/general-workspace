@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BusinessIdentity } from "@/components/legal/Business";
+import { LegalPage, LegalTable } from "@/components/legal/LegalPage";
+import { site } from "@/content/site";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What personal data Era AI processes, why, on what legal basis, who processes it for us, how long we keep it and your rights under the GDPR.",
+  alternates: { canonical: "/privacy" },
+};
+
+export default function PrivacyPage() {
+  const mail = <a className="underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
+  return (
+    <LegalPage current="/privacy" title="Privacy policy" intro="What personal data we process when you use Era AI, why we do it, who helps us, and the rights you have under the GDPR.">
+      <section>
+        <h2>1. Controller</h2>
+        <p>The controller under the EU General Data Protection Regulation (GDPR) is: <BusinessIdentity /></p>
+        <p>We don’t have a data protection officer, because the law doesn’t require one for a business of our size. Write to {mail} with any privacy question.</p>
+      </section>
+
+      <section>
+        <h2>2. What we process, why, and on what basis</h2>
+        <LegalTable
+          head={["Data", "Purpose", "Legal basis (GDPR)"]}
+          rows={[
+            ["Account: email, optional name, password (stored only as a hash by our sign-in provider)", "Your account and signing in", "Art. 6(1)(b): performing our contract"],
+            ["Your content: prompts, chat messages, style choices, uploaded footage and images", "Planning and producing your edits and videos", "Art. 6(1)(b)"],
+            ["Transcripts made from your footage (words with timings, detected language)", "Planning the edit; reused for changes", "Art. 6(1)(b)"],
+            ["Plan, credits, jobs and payments (amounts, dates, references; never your card details)", "Billing, credits, refunds; tax and accounting records", "Art. 6(1)(b) and (c): legal obligations"],
+            ["Your own Anthropic API key, if you save one (stored encrypted)", "Running your jobs on your key", "Art. 6(1)(b)"],
+            ["API keys for our API (stored only as a hash) and connected apps", "Letting your tools use your account", "Art. 6(1)(b)"],
+            ["Messages to support and form sign-ups", "Answering you; email updates you asked for", "Art. 6(1)(b); Art. 6(1)(a): consent for email updates"],
+            ["Technical data: IP address, browser, request and security logs", "Running the service safely, preventing abuse, fixing faults", "Art. 6(1)(f): our legitimate interest in a secure service"],
+          ]}
+        />
+        <p>We don’t use advertising or tracking cookies, we don’t sell personal data, and we don’t use your content to train AI models. You need to give us the account and content data for us to provide the service.</p>
+      </section>
+
+      <section>
+        <h2>3. How your footage and prompts are handled</h2>
+        <ul>
+          <li><strong>Transcription</strong> runs with open-source software (faster-whisper) in an isolated, short-lived environment on our hosting provider, created for your job and shut down when it finishes. Your audio isn’t sent to a transcription service.</li>
+          <li><strong>Edit planning</strong> sends your prompt, the transcript and your style choices to Anthropic’s Claude models, which process them to answer us and don’t use them for training. If you saved your own API key, the request runs on your key under your agreement with Anthropic.</li>
+          <li>Footage, transcripts and plans are stored privately and are visible only to your account (and to us where needed to support you).</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. Who processes data for us</h2>
+        <p>These providers process data on our behalf under data processing agreements, or, for payments, as independent controllers:</p>
+        <LegalTable
+          head={["Provider", "What they do", "Where"]}
+          rows={[
+            ["Vercel Inc.", "Hosting, private file storage, and the isolated environments that transcribe footage", "United States"],
+            ["Supabase Inc.", "Database and sign-in", "United States (us-east-1)"],
+            ["Anthropic, PBC, through Amazon Web Services", "AI models that plan your edits (Claude)", "United States"],
+            ["PayPal (Europe) S.à r.l. et Cie, S.C.A.", "Payment processing, as an independent controller", "Luxembourg / worldwide"],
+            ["Google (Gmail)", "Sending account and service emails", "EU / United States"],
+            ["Web3Forms", "Delivering support messages and sign-up forms to our inbox", "United States"],
+          ]}
+        />
+        <p>If you connect a third-party app (for example Claude, ChatGPT or Cursor), it receives what you ask it to fetch; its own privacy policy applies. We disclose data to authorities only where the law requires it.</p>
+      </section>
+
+      <section>
+        <h2>5. Transfers outside the EU</h2>
+        <p>
+          Several providers are in the United States. Transfers rely on the EU–US Data Privacy Framework where the provider is certified, and otherwise on the EU Standard
+          Contractual Clauses (Art. 46(2)(c) GDPR). You can ask us for a copy of the safeguards.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. How long we keep data</h2>
+        <ul>
+          <li><strong>Account data:</strong> while your account is open; deleted within 30 days after you close it.</li>
+          <li><strong>Footage, transcripts, plans and projects:</strong> until you delete them or close your account. The transcription environment keeps nothing after a job.</li>
+          <li><strong>Your own API key:</strong> until you remove it or close your account.</li>
+          <li><strong>Payment and billing records:</strong> as long as German tax and commercial law requires (up to 10 years).</li>
+          <li><strong>Server and security logs:</strong> up to 90 days.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>7. Cookies and local storage</h2>
+        <p>We use only what the service needs: a sign-in cookie and a few local-storage entries for your preferences and drafts. Details are on the <Link className="underline" href="/legal/cookies">Cookies & storage</Link> page. These don’t need consent because they’re strictly necessary (§ 25(2) TDDDG).</p>
+      </section>
+
+      <section>
+        <h2>8. Your rights</h2>
+        <p>
+          You have the right to access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), data portability (Art. 20), and to withdraw consent at any time
+          with effect for the future (Art. 7(3)). <strong>You can object at any time to processing based on our legitimate interests (Art. 21).</strong> Email {mail}; we reply
+          within one month. You can delete projects yourself in <Link className="underline" href="/projects">My projects</Link>, and remove API keys and your own Anthropic key in
+          Settings.
+        </p>
+        <p>You also have the right to complain to a data protection supervisory authority, in particular the one in your EU country of residence or the one responsible for us in Germany.</p>
+      </section>
+
+      <section>
+        <h2>9. Security</h2>
+        <p>All traffic is encrypted. Storage is private and limited to your account. Our API keys are stored only as hashes, and your own Anthropic key is encrypted. No system is perfectly secure; tell us at {mail} if you find a problem.</p>
+      </section>
+
+      <section>
+        <h2>10. Changes</h2>
+        <p>We’ll update this page when what we do changes, and email you about significant changes.</p>
+      </section>
+    </LegalPage>
+  );
+}

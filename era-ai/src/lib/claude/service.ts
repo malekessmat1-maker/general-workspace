@@ -1,0 +1,290 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { ClaudeClient } from "./client.ts";
+import { ClaudeCallError } from "./errors.ts";
+import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
+import { usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
+import { buildRequest, responseText, type JobInput } from "./prompt.ts";
+import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Transcript } from "./transcript.ts";
+
+/**
+ * Runs Claude jobs under the spend governor:
+ *
+ *   route the model → count the input tokens → worst-case cost per model it may run on →
+ *   admit (database: ceiling, low-balance mode, daily cap, the plan's exports a day, credits — one lock) →
+ *   call Claude → record the real cost and usage, refund credits if it failed
+ *
+ * Nothing is sent on Era's key unless the database admitted the job and reserved its worst-case cost first.
+ * A customer with their own key (BYOK, Sequence and up) runs on it instead: 0 credits, outside the governor.
+ *
+ * An export with footage is transcribed first, in its own sandbox (faster-whisper): the job is admitted as
+ * usual, waits with transcript_status "pending", and the Claude call runs when completeTranscript() gets the
+ * result. The reservation covers the longest transcript allowed (TRANSCRIPT_TOKEN_BUDGET).
+ */
+
+export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type JobRow = {
+  id: string;
+  user_id: string;
+  kind: JobKind;
+  job_type: JobType;
+  parent_job_id: string | null;
+  routed_model: ClaudeModel;
+  model: ClaudeModel;
+  status: JobStatus;
+  low_balance: boolean;
+  queued_reason: string | null;
+  credits_tenths: number;
+  refunded: boolean;
+  est_cost_usd: number;
+  cost_usd: number | null;
+  input: JobInput;
+  output: string | null;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  byok?: boolean;
+  transcript_status?: "pending" | "done" | "failed" | null;
+};
+
+export type Refusal =
+  | { ok: false; code: "high_demand"; reason: string }
+  | { ok: false; code: "insufficient_credits"; reason: string; needed_tenths: number; balance_tenths: number }
+  | { ok: false; code: "daily_export_limit"; reason: string; limit: number }
+  | { ok: false; code: "invalid_parent"; reason: string }
+  | { ok: false; code: "byok_unavailable"; reason: string };
+
+export type StartArgs = {
+  userId: string;
+  kind: JobKind;
+  type: JobType;
+  parentJobId: string | null;
+  model: ClaudeModel;
+  est: Partial<Record<ClaudeModel, number>>;
+  allowDowngrade: boolean;
+  input: JobInput;
+  clientRequestId?: string | null;
+  /** Runs on the customer's own key: 0 credits, no governor. */
+  byok?: boolean;
+};
+export type FinishArgs = {
+  jobId: string;
+  ok: boolean;
+  model: string;
+  usage: TokenUsage;
+  costUsd: number;
+  costEstimated: boolean;
+  output: string | null;
+  error: string | null;
+};
+
+/** The database side (server_claude_* functions in production, a fake in tests). */
+export type ClaudeStore = {
+  /** `duplicate`: the same clientRequestId already started this job, which is returned untouched. */
+  startJob(args: StartArgs): Promise<{ ok: true; job: JobRow; balance_tenths: number; duplicate?: boolean } | Refusal>;
+  finishJob(args: FinishArgs): Promise<JobRow>;
+  getJob(id: string, userId: string | null): Promise<JobRow | null>;
+  /** An export and its revisions, oldest first; null when it isn't the customer's export. */
+  getThread(exportId: string, userId: string): Promise<JobRow[] | null>;
+  claimQueued(limit: number): Promise<JobRow[]>;
+  /** Marks a running export as waiting for its transcript (false when it already started). */
+  beginTranscript(jobId: string, tokenHash: string): Promise<boolean>;
+  setTranscriptSandbox(jobId: string, sandbox: string): Promise<void>;
+  /** The sandbox's result; null when the token doesn't match or the job isn't waiting any more. */
+  finishTranscript(jobId: string, tokenHash: string, result: { transcript: Transcript; text: string } | { error: string }): Promise<{ job: JobRow; sandbox: string | null } | null>;
+};
+
+/** What the sandbox posts back (validated by callbackSchema). */
+export type TranscriptResult = { ok: true; transcript: Transcript } | { ok: false; error: string };
+/**
+ * Starts transcribing a job's footage. `result` is set when it finished on the spot (the mock);
+ * otherwise the sandbox reports to completeTranscript() later.
+ */
+export type Transcriber = (job: JobRow, token: string) => Promise<{ sandbox: string; result?: TranscriptResult }>;
+
+export type SubmitRequest = {
+  userId: string;
+  kind: JobKind;
+  type: JobType;
+  parentJobId?: string | null;
+  prompt: string;
+  transcript?: string;
+  frames?: string[];
+  /** In low-balance mode, run an Opus job on Sonnet now instead of queuing it. */
+  allowDowngrade?: boolean;
+  /** An API caller's Idempotency-Key: repeating it returns the same job. */
+  clientRequestId?: string;
+  /** Uploaded footage (exports only): transcribed in the sandbox unless a transcript is given. */
+  media?: { key: string; name?: string };
+};
+export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
+
+const NO_USAGE: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+
+/** Used only if token counting fails: about two characters per token, 1,600 per image (both on the high side). */
+export function roughTokens(input: JobInput): number {
+  const chars = input.prompt.length + (input.transcript?.length ?? 0) + (input.previousPlan?.length ?? 0) + 12_000;
+  return Math.ceil(chars / 2) + (input.frames?.length ?? 0) * 1_600;
+}
+
+/** The customer's own Claude client, null when they have none, or a refusal when a saved key can't be used. */
+export type ByokLookup = (userId: string) => Promise<ClaudeClient | null | { refuse: string }>;
+
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+const needsTranscript = (job: JobRow) =>
+  job.job_type === "export" && Boolean(job.input.media?.key) && !job.input.transcript && !job.transcript_status;
+
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber }) {
+  const { store } = deps;
+
+  async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
+    try {
+      return await client.countTokens(buildRequest(model, input));
+    } catch {
+      return roughTokens(input);
+    }
+  }
+
+  /** Fails a job before Claude was called: nothing was spent, the credits are refunded. */
+  const failUnsent = (job: JobRow, error: string) =>
+    store.finishJob({ jobId: job.id, ok: false, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: null, error });
+
+  async function startTranscript(job: JobRow, client: ClaudeClient): Promise<JobRow> {
+    if (!deps.transcriber) return failUnsent(job, "Transcribing footage isn't available right now.");
+    const token = randomBytes(32).toString("base64url");
+    if (!(await store.beginTranscript(job.id, hashToken(token)))) return job;
+    let started;
+    try {
+      started = await deps.transcriber(job, token);
+    } catch {
+      await store.finishTranscript(job.id, hashToken(token), { error: "The transcription sandbox couldn't start." });
+      return failUnsent(job, "The transcription sandbox couldn't start. Your credits were refunded.");
+    }
+    await store.setTranscriptSandbox(job.id, started.sandbox).catch(() => undefined);
+    if (started.result) return (await complete(job.id, token, started.result, client))?.job ?? job;
+    return { ...job, transcript_status: "pending" };
+  }
+
+  async function clientForJob(job: JobRow): Promise<ClaudeClient | string> {
+    if (!job.byok) return deps.client;
+    const own = deps.byok ? await deps.byok(job.user_id) : null;
+    if (!own) return "Your own API key is no longer available, so the job was stopped.";
+    return "refuse" in own ? `Your own API key can't be used: ${own.refuse}.` : own;
+  }
+
+  async function complete(jobId: string, token: string, result: TranscriptResult, client?: ClaudeClient) {
+    const finished = await store.finishTranscript(jobId, hashToken(token), result.ok ? { transcript: result.transcript, text: transcriptText(result.transcript) } : { error: result.error });
+    if (!finished) return null;
+    const { job, sandbox } = finished;
+    if (job.status !== "running") return { job, sandbox };
+    if (!result.ok) return { job: await failUnsent(job, `${result.error} Your credits were refunded.`), sandbox };
+    const c = client ?? (await clientForJob(job));
+    if (typeof c === "string") return { job: await failUnsent(job, c), sandbox };
+    return { job: await execute(job, c), sandbox };
+  }
+
+  async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
+    if (needsTranscript(job)) return startTranscript(job, client);
+    const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
+      store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
+    let message;
+    try {
+      message = await client.send(buildRequest(job.model, job.input));
+    } catch (err) {
+      const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
+      if (job.byok && err instanceof ClaudeCallError && (err.status === 401 || err.status === 403)) {
+        return fail("Your Anthropic API key was rejected. Check it in Settings.", NO_USAGE, 0, false);
+      }
+      // A call that may have been processed is booked at its worst case, so the ceiling stays safe.
+      return fail(err instanceof ClaudeCallError ? err.message : "Unexpected error calling Claude.", NO_USAGE, billed === "none" ? 0 : Number(job.est_cost_usd), billed !== "none");
+    }
+    const usage: TokenUsage = {
+      input_tokens: message.usage.input_tokens,
+      output_tokens: message.usage.output_tokens,
+      cache_creation_input_tokens: message.usage.cache_creation_input_tokens ?? 0,
+      cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+    };
+    const cost = usageCost(job.model, usage);
+    if (message.stop_reason === "refusal") return fail("Claude declined this request.", usage, cost, false, message.model);
+    if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
+    const text = responseText(message);
+    if (!text) return fail("Claude returned no plan.", usage, cost, false, message.model);
+    return store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: text, error: null });
+  }
+
+  return {
+    async submit(req: SubmitRequest): Promise<SubmitResult> {
+      const own = deps.byok ? await deps.byok(req.userId) : null;
+      if (own && "refuse" in own) return { ok: false, code: "byok_unavailable", reason: own.refuse };
+      const client = own ?? deps.client;
+      let kind = req.kind;
+      const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
+      if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
+      if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
+      if (req.type === "revision") {
+        const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
+        const parent = thread?.[0];
+        if (!parent || parent.job_type !== "export") return { ok: false, code: "invalid_parent", reason: "that export was not found" };
+        if (parent.status !== "succeeded" || !parent.output) return { ok: false, code: "invalid_parent", reason: "that export is not finished" };
+        // The revision inherits the export's style and transcript, so the cached transcript is read, not rewritten,
+        // and it changes the latest plan in the chat (the last successful revision, or the export).
+        kind = parent.kind;
+        input.kind = kind;
+        input.transcript = req.transcript ?? parent.input.transcript;
+        // Only a real plan counts: a reply that asks for clarification ({"error": …}) must not replace it.
+        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && isPlan(j.output))?.output ?? parent.output;
+      }
+      const model = routeModel(kind, req.type);
+      const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
+      const est: Partial<Record<ClaudeModel, number>> = {};
+      const pending = input.media ? TRANSCRIPT_TOKEN_BUDGET : 0; // the transcript isn't known yet: reserve for the longest
+      for (const m of candidates) est[m] = worstCaseCost(m, (await inputTokens(client, m, input)) + pending, maxTokensFor(m, req.type));
+
+      const started = await store.startJob({
+        userId: req.userId, kind, type: req.type, parentJobId: req.type === "revision" ? req.parentJobId ?? null : null,
+        model, est, allowDowngrade: Boolean(req.allowDowngrade), input, clientRequestId: req.clientRequestId ?? null, byok: Boolean(own),
+      });
+      if (!started.ok) return started;
+      if (started.duplicate) return { ok: true, job: started.job, duplicate: true };
+      if (started.job.status !== "running") return { ok: true, job: started.job };
+      return { ok: true, job: await execute(started.job, client) };
+    },
+
+    /** Starts queued jobs once the month is out of low-balance mode (oldest first). */
+    async runQueued(limit = 3): Promise<JobRow[]> {
+      const jobs = await store.claimQueued(limit);
+      const done: JobRow[] = [];
+      for (const job of jobs) done.push(await execute(job));
+      return done;
+    },
+
+    /**
+     * The sandbox's result for a job. Stores the transcript, then runs the Claude call (or fails and
+     * refunds the job). Returns null when the token doesn't match a job waiting for its transcript.
+     */
+    completeTranscript(jobId: string, token: string, result: TranscriptResult) {
+      return complete(jobId, token, result);
+    },
+
+    /** Closes a job that was admitted but never recorded (a crash mid-call), booked at its worst case. */
+    async failStuck(job: JobRow, reason: string): Promise<JobRow> {
+      // Still transcribing: Claude was never called, so nothing is booked.
+      if (job.transcript_status === "pending") return failUnsent(job, reason);
+      return store.finishJob({ jobId: job.id, ok: false, model: job.model, usage: NO_USAGE, costUsd: Number(job.est_cost_usd), costEstimated: true, output: null, error: reason });
+    },
+  };
+}
+
+export type ClaudeService = ReturnType<typeof createClaudeService>;
+
+/** True when a job's output is an edit plan (a JSON object), not a clarification or error reply. */
+export function isPlan(output: string | null | undefined): boolean {
+  if (!output) return false;
+  try {
+    const v = JSON.parse(output) as unknown;
+    return typeof v === "object" && v !== null && !Array.isArray(v) && !("error" in v);
+  } catch {
+    return false;
+  }
+}

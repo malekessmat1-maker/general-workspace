@@ -1,0 +1,35 @@
+# Live validation plan (needs your explicit approval for each phase)
+
+Nothing here has been run. Claude Code will not apply the migration, take a payment or spend any credits without your separate approval for that phase. Phases are bounded and stop at the first surprise.
+
+## Phase 0: install the ledger (no money moves)
+
+Approval needed for: applying `20261015120000_billing_ledger.sql` to Supabase.
+1. Apply the migration.
+2. Run `server_billing_check_invariants`; expect `[]`.
+3. Open /admin → Billing; expect "ledger installed" and the **emergency stop ON**.
+4. Open Settings → Usage & billing as a normal user; expect "Plans aren't on sale yet" and zero balances.
+
+Stop if any check fails. The migration only adds the `billing` schema.
+
+## Phase 1: one plan, the chosen provider's test mode (no real money)
+
+**Prerequisite:** you've selected a payment provider, and its adapter has been added, reviewed and tested with mocks. Today none is selected.
+
+**Approval needed for:**
+- the provider's test-mode keys and webhook on production, for the length of the test;
+- `BILLING_ACCEPT_TEST_PAYMENTS=true`, temporarily;
+- one test plan, with placeholder values you choose.
+
+**Limits:** one test account you control, test cards only, at most 3 checkouts, 1 upgrade, 1 cancellation and 2 refunds, within one hour.
+
+1. Subscribe with a test card. Expect exactly one grant, matching the configured allowance, and the subscription in Settings.
+2. Resend the same payment event from the provider's dashboard. Expect no second grant ("already applied").
+3. Use the provider's test card that fails on renewal, or its test clock, to make a renewal fail. Expect: the failure is listed in /admin, nothing is granted, one email arrives, and Settings shows past due. Then let the retry succeed. Expect exactly one renewal grant.
+4. Remove and re-add the payment method on the provider's page. Expect Settings to show it missing, then present.
+5. Upgrade to a second test plan (if the provider supports immediate prorated upgrades). Expect a prorated charge and only the difference granted.
+6. Refund the first payment. Expect its unused credits revoked; with nothing spent, no shortfall and no freeze.
+7. Refund partially on another payment. Expect a freeze and a "partial refund" incident; resolve it.
+8. Cancel from Settings. Expect the end date shown, one confirmation email, and no further charges.
+9. Run **Check ledger consistency**. Expect `[]`.
+10. Clean up: remove `BILLING_ACCEPT_TEST_PAYMENTS`, switch to the live keys and webhook, and set the plan values you actually want.

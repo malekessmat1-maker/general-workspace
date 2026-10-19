@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Faq } from "@/components/home/Faq";
+import { CheckoutNotice } from "@/components/pricing/CheckoutNotice";
+import { PlanPricing } from "@/components/pricing/PlanPricing";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { apiAccess, priority } from "@/content/pricing";
+import { site } from "@/content/site";
+import { billingPlans } from "@/lib/billing/server";
+import { paymentProvider } from "@/lib/payments";
+
+export const metadata: Metadata = {
+  title: "Pricing — monthly plans from $20",
+  description: "Era AI monthly plans from $20: 12 credits a month on Take up to 600 on Studio, and credits are the only limit. Add Priority processing for $4.99, once.",
+  alternates: { canonical: "/pricing" },
+};
+
+export default function PricingPage() {
+  const plans = billingPlans();
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${site.name} plans`,
+    description: "Subscription plans and add-ons for motion graphics and video editing by Era AI.",
+    brand: { "@type": "Brand", name: site.name },
+    offers: [
+      ...plans.filter((p) => p.priceCents).map((p) => ({ "@type": "Offer", name: `${p.name} (monthly)`, price: (p.priceCents! / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing` })),
+      { "@type": "Offer", name: "Priority (lifetime)", price: (priority.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing#priority` },
+      { "@type": "Offer", name: "API access (lifetime)", price: (apiAccess.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/developers` },
+    ],
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
+      <div className="container-era pb-20 pt-10 md:pt-14">
+        <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <Eyebrow code="01">Pricing</Eyebrow>
+            <h1 className="t-h1 mt-5">Simple monthly plans.</h1>
+          </div>
+          <p className="t-lead lg:col-span-5">
+            Every plan unlocks every caption style, motion type and palette. Larger plans cost less per credit, and you can upgrade or cancel at any
+            time.
+          </p>
+        </header>
+        <Suspense>
+          <CheckoutNotice />
+        </Suspense>
+        <PlanPricing
+          headingId="plans-title"
+          heading="Choose a plan."
+          lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+        />
+        <p className="mt-6 text-sm text-muted">
+          Prices in US dollars. Payments are processed securely by {({ paypal: "PayPal", stripe: "Stripe" } as const)[paymentProvider() ?? "paypal"]}; we never see your card or account details.
+        </p>
+      </div>
+      <Faq />
+    </>
+  );
+}

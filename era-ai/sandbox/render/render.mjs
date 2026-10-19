@@ -1,0 +1,264 @@
+/**
+ * Renders one VIVI plan inside a Vercel Sandbox. Nothing leaves the sandbox except progress reports,
+ * the finished MP4 (uploaded straight to Era's private Blob store with a token scoped to one path)
+ * and the result, which goes back to Era's callback for this render.
+ *
+ *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token)
+ *   2. cut it with ffmpeg: every piece of the cut list at the output size and its punch-in zoom,
+ *      whole frames, exact-length audio with 12 ms fades (no clicks), then joined into one file
+ *   3. draw captions, motion scenes and text pops over it with Remotion (Chrome Headless Shell)
+ *   4. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only)
+ *   5. POST {"ok": true, ...} (or {"ok": false, "error": "..."}) to CALLBACK_URL
+ *
+ * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
+ * BLOB_TOKEN, BLOB_PATHNAME, VCPUS.
+ *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
+ *   node render.mjs --local SPEC IN OUT     render a file with no network (except fonts)
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
+
+const APP = path.dirname(fileURLToPath(import.meta.url));
+const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
+const env = process.env;
+const VCPUS = Math.max(1, Number(env.VCPUS) || os.cpus().length || 2);
+/** Overall progress from each stage (the same weights as STAGE_WEIGHTS in src/lib/render/status.ts). */
+const STAGES = { download: [0, 0.1], cut: [0.1, 0.25], render: [0.25, 0.95], upload: [0.95, 1] };
+
+class JobError extends Error {}
+
+// ── Reporting ───────────────────────────────────────────────────────────────
+
+let lastSent = { at: 0, value: -1 };
+async function progress(stage, fraction) {
+  if (!env.PROGRESS_URL) return;
+  const [a, b] = STAGES[stage];
+  const value = Math.round((a + (b - a) * Math.max(0, Math.min(1, fraction))) * 1000) / 1000;
+  const now = Date.now();
+  if (value - lastSent.value < 0.02 && now - lastSent.at < 5000) return;
+  lastSent = { at: now, value };
+  await fetch(env.PROGRESS_URL, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.JOB_TOKEN}` },
+    body: JSON.stringify({ progress: value }), signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
+}
+
+async function report(body) {
+  if (!env.CALLBACK_URL) {
+    console.log(JSON.stringify(body));
+    return;
+  }
+  for (let i = 0; i < 6; i++) {
+    try {
+      const res = await fetch(env.CALLBACK_URL, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.JOB_TOKEN}` },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(60_000),
+      });
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
+  }
+}
+
+// ── ffmpeg ──────────────────────────────────────────────────────────────────
+
+async function ffmpegPath() {
+  try {
+    const mod = await import("ffmpeg-static");
+    if (mod.default && existsSync(mod.default)) return mod.default;
+  } catch {
+    // fall through
+  }
+  return "ffmpeg";
+}
+
+function run(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => {
+      err = (err + d).slice(-4000);
+    });
+    p.on("error", reject);
+    p.on("close", (code) => resolve({ code, stderr: err }));
+  });
+}
+
+const even = (n) => Math.ceil(n / 2) * 2;
+
+/** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
+function segmentArgs(src, seg, i, spec, hasAudio, threads) {
+  const len = seg.frames / spec.fps;
+  const w = even(spec.width * seg.zoom);
+  const h = even(spec.height * seg.zoom);
+  const audioIn = hasAudio ? "[0:a:0]" : "[1:a]";
+  const fade = Math.min(0.012, len / 4);
+  const filter = [
+    `[0:v]fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
+    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
+  ].join(";");
+  return [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+    "-ss", seg.srcIn.toFixed(6), "-i", src,
+    ...(hasAudio ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
+    "-filter_complex", filter, "-map", "[v]", "-map", "[a]",
+    "-frames:v", String(seg.frames), "-t", len.toFixed(6),
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads),
+    "-c:a", "pcm_s16le",
+    path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`),
+  ];
+}
+
+async function cut(src, spec) {
+  const ffmpeg = await ffmpegPath();
+  const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
+  if (!/Video:/.test(probe.stderr)) throw new JobError("The footage has no video track the renderer can read.");
+  const hasAudio = /Audio:/.test(probe.stderr);
+  const parallel = Math.max(1, Math.floor(VCPUS / 2));
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (next < spec.segments.length) {
+      const i = next++;
+      const r = await run(ffmpeg, segmentArgs(src, spec.segments[i], i, spec, hasAudio, 2));
+      if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
+      done++;
+      await progress("cut", done / (spec.segments.length + 1));
+    }
+  };
+  await Promise.all(Array.from({ length: parallel }, worker));
+  const list = spec.segments.map((_, i) => `file 'seg_${String(i).padStart(4, "0")}.mkv'`).join("\n");
+  await writeFile(path.join(WORK, "list.txt"), list);
+  const out = path.join(WORK, "cut.mp4");
+  const joined = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"),
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]);
+  if (joined.code !== 0) throw new JobError("The cut pieces couldn't be joined.");
+  await progress("cut", 1);
+  return out;
+}
+
+// ── Remotion ────────────────────────────────────────────────────────────────
+
+/** Bundles the composition once per version of its source (the snapshot keeps it). */
+async function bundleDir() {
+  const files = (await readdir(path.join(APP, "src"))).sort();
+  const hash = createHash("sha256");
+  for (const f of files) hash.update(f).update(await readFile(path.join(APP, "src", f)));
+  const dir = path.join(APP, "bundles", hash.digest("hex").slice(0, 16));
+  if (existsSync(path.join(dir, "index.html"))) return dir;
+  const { bundle } = await import("@remotion/bundler");
+  await mkdir(path.join(APP, "public"), { recursive: true });
+  await bundle({ entryPoint: path.join(APP, "src", "index.ts"), outDir: dir, publicDir: path.join(APP, "public") });
+  return dir;
+}
+
+async function draw(spec, cutFile, out, { local = false } = {}) {
+  const serveUrl = await bundleDir();
+  let videoFile = null;
+  if (cutFile) {
+    await mkdir(path.join(serveUrl, "public"), { recursive: true });
+    videoFile = `cut-${process.pid}.mp4`;
+    await copyFile(cutFile, path.join(serveUrl, "public", videoFile));
+  }
+  const { renderMedia, selectComposition } = await import("@remotion/renderer");
+  const inputProps = { spec, videoFile };
+  // Local runs behind a TLS-intercepting proxy can't verify fonts.gstatic.com; sandboxes always verify.
+  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
+  const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
+  try {
+    await renderMedia({
+      composition, serveUrl, codec: "h264", outputLocation: out, inputProps,
+      concurrency: VCPUS, crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p", audioCodec: "aac", audioBitrate: "192k",
+      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
+      onProgress: ({ progress: p }) => void progress("render", p),
+    });
+  } finally {
+    if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
+  }
+}
+
+// ── The job ─────────────────────────────────────────────────────────────────
+
+async function download(url, token, dest) {
+  let res;
+  try {
+    res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20 * 60_000) });
+  } catch (e) {
+    throw new JobError(`The footage couldn't be downloaded (${e?.name ?? "network error"}).`);
+  }
+  if (!res.ok || !res.body) throw new JobError(`The footage couldn't be downloaded (HTTP ${res.status}).`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  let got = 0;
+  const count = new Transform({
+    transform(chunk, _enc, cb) {
+      got += chunk.length;
+      if (total) void progress("download", got / total);
+      cb(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(res.body), count, createWriteStream(dest));
+}
+
+async function upload(file) {
+  const { put } = await import("@vercel/blob/client");
+  const size = (await stat(file)).size;
+  await progress("upload", 0);
+  const blob = await put(env.BLOB_PATHNAME, createReadStream(file), {
+    access: "private", token: env.BLOB_TOKEN, contentType: "video/mp4", multipart: size > 50 * 1024 * 1024,
+  });
+  await progress("upload", 1);
+  return { key: blob.pathname, bytes: size };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === "--bundle-only") {
+    console.log("bundle", await bundleDir());
+    return;
+  }
+  await rm(WORK, { recursive: true, force: true });
+  await mkdir(WORK, { recursive: true });
+
+  if (args[0] === "--local") {
+    const [specFile, input, output] = args.slice(1);
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    const cutFile = spec.hasFootage ? await cut(input, spec) : null;
+    await draw(spec, cutFile, output, { local: true });
+    console.log("rendered", output);
+    return;
+  }
+
+  const started = Date.now();
+  try {
+    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
+    let cutFile = null;
+    if (spec.hasFootage) {
+      if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
+      const src = path.join(WORK, "source");
+      await download(env.MEDIA_URL, env.JOB_TOKEN, src);
+      await progress("download", 1);
+      cutFile = await cut(src, spec);
+    }
+    const out = path.join(WORK, "out.mp4");
+    await draw(spec, cutFile, out);
+    const { key, bytes } = await upload(out);
+    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
+  } catch (e) {
+    const error = e instanceof JobError ? e.message : `The renderer stopped unexpectedly (${(e?.message ?? String(e)).slice(0, 200)}).`;
+    console.error(e);
+    await report({ ok: false, error });
+    process.exitCode = 1;
+  }
+}
+
+await main();

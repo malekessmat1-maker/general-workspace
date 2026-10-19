@@ -1,0 +1,175 @@
+# Claude integration
+
+VIVI plans edits with Claude: captions, cut lists, motion plans, revisions and reference-video analysis.
+Claude returns a JSON plan; Era's renderer turns it into an MP4 (see [Rendering](#rendering)). Every Claude
+call goes through a spend governor in the database, and customers pay with Claude studio credits.
+
+## Switch it on
+
+1. The migration `supabase/migrations/20261019120000_claude_studio.sql` is **applied** (2026-10-19).
+2. **Vercel → era-ai → Settings → Environment Variables** (Production; mark the key Sensitive):
+   - `ANTHROPIC_API_KEY`: your key.
+   - `ANTHROPIC_BASE_URL`: optional, only if you route through a gateway. Must be https.
+   - `MOCK_CLAUDE=true` on Preview, so previews never spend. It overrides the key.
+3. Redeploy, then open **/admin/claude** and set **SPEND_CEILING_USD**. Until it is set, every call is refused as "high demand".
+4. Give yourself credits there (Adjust), and try one caption-only export (Haiku, the cheapest).
+
+## Models
+
+| Job | Model |
+|---|---|
+| `caption_only` export | `claude-haiku-5-5` |
+| `full_motion` / `hybrid` export | `claude-opus-5-5` |
+| any other export, reference-video analysis | `claude-sonnet-5-5` |
+| revision | Haiku for caption-only exports, otherwise Sonnet. Never Opus |
+
+Effort: Haiku low, Sonnet medium for exports and low otherwise, Opus high. Output budgets: 4K tokens
+(16K for an Opus export, 8K for a Sonnet export). Thinking is left at each model's default (adaptive).
+
+## Credits and plans
+
+Stored in tenths, so 0.3 and 1.5 are exact.
+
+| | Credits |
+|---|---|
+| Export | 1 |
+| Opus export (`full_motion` / `hybrid`) | 1.5 |
+| Revision | free for the first 2 per export, then 0.3 |
+| Reference-video analysis | 0.5 |
+
+- Credits are taken when a job is admitted. A job that fails (including a refusal by Claude) is refunded once.
+- There is **no free tier**. New accounts have 0 Claude credits.
+- Plans (monthly): **Take** $20 → 12 credits, **Scene** $40 → 26, **Sequence** $100 → 70, **Feature** $300 → 220, **Studio** $800 → 600. Credits are the only cap.
+- Each payment grants once, by its payment reference (`server_claude_grant_plan`, kind `initial`, `renewal` or `upgrade`). A paid plan event from the billing layer grants automatically (reference `<provider>:<payment id>`); until a provider is connected, record a payment from /admin/claude → Grant plan credits.
+- No rollover: the wallet tracks its plan credits (`plan_tenths`). Jobs spend those first. At a renewal they expire (an `expire` ledger row) before the new month is added. Operator adjustments never expire. An upgrade adds the difference between the two plans.
+- A refund or chargeback revokes what that payment granted (`server_claude_revoke_payment`), as far as the balance allows.
+- Exports per UTC day, by plan: **Take 3, Scene 5, Sequence 10, Feature 25, Studio 60**; 3 for an account with credits but no plan. Failed or cancelled ones don't count. The plan is the live billing subscription, else the plan of a Claude plan grant in the last 35 days (`claude.current_plan`).
+- **Studio projects** (/create, the REST API's projects, MCP, made by our team) take credits from the same balance at the same prices: 1 a video, 1.5 for hybrid, full motion and motion graphics from a prompt, whatever the length (`server_create_project`, ledger entry `project`). Unlimited (admin) accounts aren't charged. The old per-minute studio credits are retired. Every remaining old balance was a free sign-up bonus, so none was converted (owner decision: convert by money paid).
+
+## Bring your own key (Sequence and up)
+
+- In Settings → Usage & billing, a customer pastes an Anthropic API key. Era checks it with a free token count, then encrypts it (AES-256-GCM, bound to the user id) with `BYOK_ENCRYPTION_KEY` before storing it in `claude_byok_keys`. Only the ciphertext and the last four characters are stored; the key is never shown again.
+- A job for a customer with a usable key runs on that key, straight to api.anthropic.com (not `ANTHROPIC_BASE_URL`). It costs **0 credits** (revisions and analyses too). It is **outside the spend governor** (no ceiling, low-balance mode, daily cap or reservation) and outside the daily export limit. It is still recorded in `claude_jobs` / `claude_usage` with `byok = true`. /admin/claude leaves it out of Era's totals.
+- If the plan drops below Sequence, the saved key is kept but not used: jobs go back to credits. A saved key that can't be decrypted is refused, so the customer is never silently charged credits instead.
+- `BYOK_ENCRYPTION_KEY`: 32 random bytes, base64 (`openssl rand -base64 32`). Set it in Vercel as Sensitive. Without it, saving a key is off. Rotating it makes saved keys unreadable, so customers must save them again.
+
+## Transcripts
+
+An export can carry an uploaded video instead of a pasted transcript. It is transcribed in its own Vercel Sandbox with faster-whisper (small, word timestamps, automatic language detection; medium for Arabic). The JSON is stored on the job and passed into the edit prompt. No transcription API is used. See [transcription.md](transcription.md).
+
+## Spend governor
+
+All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.
+
+- Before a call, Era counts the input tokens (`count_tokens`) and works out the **worst case**: every input token billed at the cache-write price, plus the whole output budget. That amount is reserved.
+- **used** = month spend + reservations. At **≥ 100%** of the ceiling, or if this call would pass it, the call is refused: "Era is seeing high demand right now."
+- At **≥ 70%** it is **LOW_BALANCE_MODE**. Opus jobs are queued (credits held), or run on Sonnet now if the request sets `allowDowngrade`. Queued jobs start oldest first from the daily sweep or /admin/claude, once usage is back under 70%.
+- **Daily cap** = (ceiling − used) ÷ days left in the month (today included) × 1.5. Today's spend + reservations + this call must fit.
+- When a call finishes, its reservation is replaced by the real cost and one row is written to `claude_usage`: tokens (input, output, cache write, cache read), model, cost, outcome.
+- If the call times out or gets a 5xx, it may have been billed, so the worst case is recorded (`cost_estimated`). A clear 4xx records $0.
+
+## Prompt caching
+
+The system prompt, the style skills and the transcript each carry a cache breakpoint, in that order. Nothing volatile comes before them, so every job shares the first two, and an export's revisions read its transcript from the cache. `claude_usage` shows cache reads and writes per call.
+
+## Code
+
+- `src/lib/claude/`:
+  - `models.ts`: router, effort and output budgets
+  - `pricing.ts`: costs
+  - `credits.ts`: credits and plans
+  - `prompt.ts`: the cached request
+  - `service.ts`: admit → call → record
+  - `client.ts`: `new Anthropic({ apiKey, baseURL })`
+  - `mock.ts`: the simulated Claude
+  - `supabase-store.ts`, `server.ts`
+- Routes:
+  - `POST /api/claude/jobs`
+  - `GET /api/claude/jobs/{id}`
+  - `GET /api/claude/credits`
+  - `POST /api/admin/claude`
+  - `/admin/claude`
+  - the daily sweep also starts queued jobs
+- Tests:
+  - `tests/claude.test.ts`, in `npm test`
+  - `tests/claude-db.test.ts`, on a real PostgreSQL via `scripts/billing-test-db.sh`, including the service end to end with the mock
+
+## The chat
+
+`/chat` runs only on these jobs. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, and a **Render video** button (`RenderPanel`): queued → rendering (with a progress bar) → an inline player and **Download MP4**, or the error and **Try again**. Every plan (the export and each revision) renders on its own, so a revised plan can be rendered again. Out of credits locks the input until credits are added. Older chat links (`/chat/ERA-XXXXXX`) redirect to their project page.
+
+## Rendering
+
+A plan becomes a video in its own Vercel Sandbox, the same way footage is transcribed. **No credits:** rendering is part of the export credit already charged, and a failed render can be retried for free.
+
+### How a render runs
+
+1. The customer clicks **Render video** under a plan: `POST /api/claude/renders {jobId}`.
+2. Era checks the plan is the customer's, finished, and renderable, and builds the **render spec** (`src/lib/render/spec.ts`, pure and deterministic):
+   - the shape comes from the export prompt's `Format:` line (9:16 1080×1920, 16:9 1920×1080, 1:1 1080×1080, 4:5 1080×1350); 30 fps;
+   - the cut is the plan's `clips` in the plan's order, snapped to whole frames, split wherever a `zoom` overlay starts or ends (each piece carries its punch-in scale, 1.05–1.5, read from "120%" in the description, 1.15 without one);
+   - captions, scenes and zooms are mapped from **source** time to the **output** timeline through the cut: over a removed pause they close up, inside a removed stretch they disappear, over repeated footage (a hook) they repeat. Captions never overlap; each word gets its transcript timing when the caption's words line up with the transcript's, else they are spread by length;
+   - caption templates map to six styles (Vu Blue, Vu Yellow, Vu Glow, Clean Pop, Karaoke, Minimal); safe areas follow the style skills (9:16: nothing in the top 12% or bottom 18%);
+   - overlays: `graphic`/`broll` are full-frame animated scenes in `full_motion` (the footage's audio keeps playing) and cards over the footage in `hybrid`/`other`; `text` overlays are text pops. Only text the plan **quotes** is drawn ('Apple', '70%'); a quote used as a timing cue ("on 'cinematic' at 15.34") and the descriptions themselves never are. Icons (phone, megaphone, heart, tag, burst, arrow, star, box), colours and section-change transitions are picked from the description. Caption-only edits keep only the text pops.
+3. `server_claude_render_begin` (one lock on the plan's job row) applies the rules below and creates or restarts the render with the SHA-256 of a one-time token.
+4. Era starts a sandbox (`render-<id>-<attempt>`, `RENDER_VCPUS` vCPUs, 44-minute timeout) and runs `sandbox/render/render.mjs` in it, detached:
+   1. downloads the footage from `GET /api/claude/renders/<id>/media` (the token, only while the render runs);
+   2. **ffmpeg** cuts every piece at the output size (scale to cover, centre crop; the punch-in by scaling past the frame), with exact frame counts and exact-length audio with 12 ms fades, then joins them (one AAC encode, so dozens of cuts don't drift);
+   3. **Remotion** (Chrome Headless Shell) draws the scenes, text pops and captions over the cut and encodes H.264/AAC;
+   4. uploads the MP4 straight to the private Blob store at `results/<user>/renders/<id>-<attempt>.mp4` with a client token that can write only that path (video/mp4, 4 GB, 50 minutes). The sandbox never gets `BLOB_READ_WRITE_TOKEN`;
+   5. reports progress to `POST …/progress` and the result to `POST …/callback`. Era checks the file is really at that path, marks the render done and stops the sandbox.
+5. The chat polls `GET /api/claude/renders/<id>` and plays `GET /api/claude/renders/<id>/file` (owner only, streamed from Blob with Range support; `?download=1` saves it).
+
+### Rules (database)
+
+- **One render per plan** (`claude_renders.plan_job_id` is unique). While it is queued, rendering or done, starting again returns it (repeat clicks never double-run).
+- A **failed** render, or one whose file **expired**, starts again on the same row (`attempt` + 1, a new token), free, up to **5 attempts** per plan.
+- **2** renders in progress per customer; **`RENDER_MAX_ACTIVE`** (`claude_settings`, default 8) across Era, under Hobby's 10 concurrent sandboxes (transcription shares them); **20** render starts per customer per UTC day.
+- The output is capped at **8 minutes** (`MAX_RENDER_SECONDS`): a render must finish inside one 44-minute session. The footage itself can be up to 30 minutes.
+
+### Retention (24 hours)
+
+A finished video is kept **24 hours** (`expires_at`). After that the file route answers 410 and the chat offers **Render again** (free). The daily sweep (`/api/cron/sweep`) marks expired renders, deletes their files from Blob, and fails renders that never reported back (rendering for 50 minutes, or queued for 10) and stops their sandboxes. Because the cron runs daily, a file can stay in Blob up to a day after it stopped being served.
+
+### Retry
+
+- **Customer:** a failed render shows its reason and **Try again** (free, up to 5 attempts per plan). After 5, asking VIVI for a change makes a new plan, which renders on its own.
+- **Stuck render:** the daily sweep fails it (then the customer can retry). To unstick one sooner, run the sweep from /admin (it is admin-callable) or set its row to `failed` in SQL.
+
+### Set-up
+
+1. Apply `supabase/migrations/20261022120000_claude_renders.sql` (**not applied yet**). Until then the Render button answers "Rendering isn't set up yet".
+2. Vercel Blob must be connected (`BLOB_READ_WRITE_TOKEN`); without it rendering is off (503). Sandbox auth is the deployment's OIDC token, as for transcription.
+3. Recommended: /admin/claude → **Prepare renderer**. It builds a sandbox with Chrome's libraries, Remotion, ffmpeg, Chrome Headless Shell and the composition bundle and saves it as a snapshot that never expires (`claude_settings.RENDER_SNAPSHOT_ID`). Without it each render installs everything first (a few minutes). Run it again after changing `sandbox/render/` (a changed composition is rebundled automatically, but slower). If the admin request times out (it can take several minutes), run it again.
+4. Optional env: `RENDER_VCPUS` (default 4, max 8; 2 GB of memory per vCPU; Hobby allows 4). Optional setting: `RENDER_MAX_ACTIVE`.
+5. `MOCK_CLAUDE=true`: no sandbox; a render finishes at once as a simulated render with no file (the chat says so).
+
+Fonts (Inter, Anton, Montserrat, Noto Sans Arabic) load from Google Fonts at render time; an Arabic transcript switches captions to Noto Sans Arabic, right to left. Remotion is used under its free license (individuals and companies of up to 3 people); revisit it if Era grows past that.
+
+### Cost (estimate)
+
+Vercel bills Sandbox by active CPU ($0.128 per vCPU-hour), provisioned memory ($0.0212 per GB-hour) and creations; downloads into the sandbox are free. Measured locally (2 vCPUs, the real 16:9 full-motion plan, 42 s of 1080p output): **about 7.6 CPU-minutes per minute of output**, all stages included. On 4 vCPUs that is roughly 4–6 minutes of sandbox time per output minute, so:
+
+| | per minute of output |
+|---|---|
+| Active CPU (~7.6 vCPU-min) | ~$0.016 |
+| Memory (8 GB × ~5 min) | ~$0.014 |
+| **Total, with the snapshot** | **~$0.03 (≈ $0.03–0.05)** |
+| First renders without the snapshot | + ~$0.02 per render (installing) |
+
+Blob storage is negligible (files live 24 hours). Hobby includes 5 CPU-hours and 420 GB-hours a month (about 40 output minutes of rendering); past that, sandbox creation pauses until the next cycle. Not yet measured on Vercel itself.
+
+### Code
+
+- `src/lib/render/`: `spec.ts` (plan → spec), `status.ts` (statuses, idempotency, what the customer sees), `service.ts` (start / progress / complete), `supabase-store.ts`, `sandbox.ts`, `server.ts`
+- `sandbox/render/`: `render.mjs` (the pipeline; `node render.mjs --local SPEC IN OUT` renders a file anywhere), `setup.sh`, `package.json` (pinned Remotion 4.0.533, ffmpeg-static 5.3.0), `src/` (the Remotion composition: `Main`, `Captions`, `Scenes`, `Icons`, `fonts`, `types`)
+- Routes: `POST/GET /api/claude/renders`, `GET /api/claude/renders/{id}`, `GET …/{id}/file`, and for the sandbox `GET …/{id}/media`, `POST …/{id}/progress`, `POST …/{id}/callback`
+- `src/components/chat/RenderPanel.tsx`
+- Tests: `tests/render.test.ts` (spec and cut-list math on the real plan, statuses, the service with a fake store) and `tests/render-db.test.ts` (the SQL functions on PostgreSQL, via `scripts/billing-test-db.sh`)
+
+## Not built yet
+
+- A payment provider for the five plans (grants are recorded by hand for now).
+- Bring-your-own API keys: the pricing page promises it for Sequence and up, but jobs always run on Era's key and cost credits.
+- Rendering from the REST API and MCP (they still return `rendering: "coming_soon"`; renders start from the chat).
+- Frames for analysis must be https links the caller provides.

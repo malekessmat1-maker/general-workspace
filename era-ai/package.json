@@ -1,0 +1,52 @@
+{
+  "name": "era-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Era AI — motion graphics and editing studio website",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "test:billing-db": "scripts/billing-test-db.sh"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
+    "@aws-sdk/client-s3": "^3.1149.0",
+    "@aws-sdk/s3-request-presigner": "^3.1149.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.117.3",
+    "@vercel/blob": "^2.8.1",
+    "@vercel/sandbox": "3.8.0",
+    "lucide-react": "^1.55.0",
+    "motion": "^14.1.0",
+    "next": "^16.4.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@remotion/google-fonts": "4.0.533",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.0",
+    "pg": "^8.23.1",
+    "remotion": "4.0.533",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3"
+  }
+}

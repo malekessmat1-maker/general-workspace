@@ -1,0 +1,384 @@
+import { z } from "zod";
+import type {
+  CaptionStyle, RenderAspect, RenderCaption, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon,
+} from "../../../sandbox/render/src/types.ts";
+
+/**
+ * Plan → render spec. Pure and deterministic: the same plan, footage length and transcript always
+ * give the same spec, so a render can be repeated exactly.
+ *
+ * VIVI's plan times are seconds in the SOURCE footage (clips in/out, captions, overlays). The cut is
+ * the plan's clips in the plan's order (a hook may open on a later line and repeat it). Everything
+ * else is mapped onto the output timeline through the cut: a caption over footage that appears twice
+ * shows twice, a caption over a removed pause closes up with it, and anything entirely inside a
+ * removed stretch is dropped. Times are snapped to whole frames so the video and audio of every
+ * piece have exactly the same length (no drift across dozens of cuts).
+ */
+
+export const FPS = 30;
+/**
+ * Longest output rendered. A render must finish inside one sandbox session (44 minutes, under Hobby's
+ * 45-minute cap); at roughly 5–6 minutes of sandbox time per output minute on 4 vCPUs, 8 minutes fits
+ * with room to spare. The footage itself may be up to 30 minutes long; it's the cut that is capped.
+ */
+export const MAX_RENDER_SECONDS = 8 * 60;
+const MAX_PLAN_SECONDS = 30 * 60;
+/** Pieces shorter than this are merged into a neighbour (they would only flash). */
+export const MIN_FRAMES = 2;
+const ZOOM_DEFAULT = 1.15;
+const ZOOM_MIN = 1.05;
+const ZOOM_MAX = 1.5;
+
+export const DIMENSIONS: Record<RenderAspect, { width: number; height: number }> = {
+  "9:16": { width: 1080, height: 1920 },
+  "16:9": { width: 1920, height: 1080 },
+  "1:1": { width: 1080, height: 1080 },
+  "4:5": { width: 1080, height: 1350 },
+};
+
+/** Caption-safe margins. Vertical follows the style skills: never in the top 12% or bottom 18%. */
+export const SAFE_AREAS: Record<RenderAspect, RenderSpec["safe"]> = {
+  "9:16": { top: 0.12, bottom: 0.18, left: 0.06, right: 0.06 },
+  "16:9": { top: 0.08, bottom: 0.1, left: 0.06, right: 0.06 },
+  "1:1": { top: 0.08, bottom: 0.12, left: 0.07, right: 0.07 },
+  "4:5": { top: 0.08, bottom: 0.13, left: 0.07, right: 0.07 },
+};
+
+export class RenderSpecError extends Error {}
+
+// ── The plan ────────────────────────────────────────────────────────────────
+
+const time = z.number().finite().min(-60).max(MAX_PLAN_SECONDS + 600);
+const span = { start: time, end: time };
+export const planSchema = z.object({
+  title: z.string().max(300).optional(),
+  duration: z.number().finite().optional(),
+  clips: z.array(z.object({ in: time, out: time })).max(5_000).default([]),
+  captions: z.array(z.object({ ...span, text: z.string().max(1_000), template: z.string().max(80).optional() })).max(10_000).default([]),
+  overlays: z.array(z.object({ ...span, type: z.string().max(40).default("graphic"), detail: z.string().max(4_000).default("") })).max(5_000).default([]),
+  notes: z.string().optional(),
+});
+export type RenderPlan = z.infer<typeof planSchema>;
+
+/** The plan stored on a job, if it is one that can be rendered. */
+export function parsePlan(output: string | null | undefined): { ok: true; plan: RenderPlan } | { ok: false; reason: string } {
+  if (!output) return { ok: false, reason: "This message has no plan to render." };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(output);
+  } catch {
+    return { ok: false, reason: "This plan isn't in a format the renderer can read." };
+  }
+  if (raw && typeof raw === "object" && "error" in raw) return { ok: false, reason: "VIVI couldn't plan this edit, so there is nothing to render." };
+  const parsed = planSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, reason: "This plan isn't in a format the renderer can read." };
+  return { ok: true, plan: parsed.data };
+}
+
+/** The shape chosen for the export: the "Format: 9:16" line the chat and API add to the prompt. */
+export function aspectFromPrompt(prompt: string | null | undefined): RenderAspect {
+  const all = [...(prompt ?? "").matchAll(/Format:\s*(9:16|16:9|1:1|4:5)\b/g)];
+  return (all.at(-1)?.[1] as RenderAspect | undefined) ?? "9:16";
+}
+
+export function captionStyle(template: string | undefined, kind: RenderKind): CaptionStyle {
+  const key = (template ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const map: Record<string, CaptionStyle> = {
+    vublue: "vu_blue", vuyellow: "vu_yellow", vuglow: "vu_glow", cleanpop: "clean_pop", karaoke: "karaoke", minimal: "minimal",
+  };
+  return map[key] ?? (kind === "caption_only" ? "vu_blue" : "clean_pop");
+}
+
+/** "120%" → 1.2; a punch-in without a number gets a gentle 1.15. Clamped to 1.05–1.5. */
+export function zoomScale(detail: string): number {
+  const m = /(\d{2,3}(?:\.\d+)?)\s*%/.exec(detail);
+  const v = m ? Number(m[1]) / 100 : ZOOM_DEFAULT;
+  if (!(v > 1)) return ZOOM_DEFAULT;
+  return Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v)) * 100) / 100;
+}
+
+// ── Frames ──────────────────────────────────────────────────────────────────
+
+const toFrame = (s: number, fps: number) => Math.round(s * fps);
+
+type Piece = { srcInF: number; srcOutF: number; startF: number; zoom: number };
+
+/** The plan's clips as whole-frame source ranges, in order. Empty or reversed clips are dropped. */
+export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDuration: number | null): { inF: number; outF: number }[] {
+  const maxF = sourceDuration && sourceDuration > 0 ? toFrame(sourceDuration, fps) : Infinity;
+  const out: { inF: number; outF: number }[] = [];
+  for (const c of clips) {
+    const inF = Math.max(0, toFrame(c.in, fps));
+    const outF = Math.min(maxF, toFrame(c.out, fps));
+    if (outF - inF >= MIN_FRAMES) out.push({ inF, outF });
+  }
+  return out;
+}
+
+/**
+ * The cut list: each clip, split where a punch-in starts or ends, each piece at its zoom. Adjacent
+ * pieces at the same zoom are joined; slivers under MIN_FRAMES are folded into the previous piece.
+ */
+export function cutList(clips: { inF: number; outF: number }[], zoomsSrc: { startF: number; endF: number; scale: number }[]): Piece[] {
+  const pieces: Piece[] = [];
+  let startF = 0;
+  for (const clip of clips) {
+    const cuts = new Set<number>([clip.inF, clip.outF]);
+    for (const z of zoomsSrc) {
+      if (z.startF > clip.inF && z.startF < clip.outF) cuts.add(z.startF);
+      if (z.endF > clip.inF && z.endF < clip.outF) cuts.add(z.endF);
+    }
+    const points = [...cuts].sort((a, b) => a - b);
+    const local: Piece[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      const mid = (a + b) / 2;
+      const zoom = zoomsSrc.filter((z) => z.startF <= mid && mid < z.endF).reduce((m, z) => Math.max(m, z.scale), 1);
+      const prev = local.at(-1);
+      if (prev && (prev.zoom === zoom || b - a < MIN_FRAMES)) prev.srcOutF = b;
+      else if (!prev && b - a < MIN_FRAMES && points.length > 2) {
+        // A sliver at the start of the clip takes the zoom of what follows.
+        const nb = points[i + 2];
+        const nmid = (b + nb) / 2;
+        const nzoom = zoomsSrc.filter((z) => z.startF <= nmid && nmid < z.endF).reduce((m, z) => Math.max(m, z.scale), 1);
+        local.push({ srcInF: a, srcOutF: nb, startF: 0, zoom: nzoom });
+        i++;
+      } else local.push({ srcInF: a, srcOutF: b, startF: 0, zoom });
+    }
+    for (const p of local) {
+      p.startF = startF;
+      startF += p.srcOutF - p.srcInF;
+      pieces.push(p);
+    }
+  }
+  return pieces;
+}
+
+type Occurrence = { startF: number; endF: number; parts: { srcInF: number; srcOutF: number; outF: number }[] };
+
+/**
+ * Where a source range appears in the output: one occurrence per place the footage is used
+ * (contiguous output pieces are joined, so a range over a removed pause closes up).
+ */
+export function mapRange(pieces: Piece[], srcStartF: number, srcEndF: number): Occurrence[] {
+  const occ: Occurrence[] = [];
+  for (const p of pieces) {
+    const a = Math.max(srcStartF, p.srcInF);
+    const b = Math.min(srcEndF, p.srcOutF);
+    if (b <= a) continue;
+    const outA = p.startF + (a - p.srcInF);
+    const outB = p.startF + (b - p.srcInF);
+    const last = occ.at(-1);
+    if (last && last.endF === outA) {
+      last.endF = outB;
+      last.parts.push({ srcInF: a, srcOutF: b, outF: outA });
+    } else occ.push({ startF: outA, endF: outB, parts: [{ srcInF: a, srcOutF: b, outF: outA }] });
+  }
+  return occ.filter((o) => o.endF - o.startF >= MIN_FRAMES);
+}
+
+/** A source frame inside an occurrence → its output frame (a time inside a removed pause moves to what follows). */
+function mapPoint(o: Occurrence, srcF: number): number {
+  for (const part of o.parts) {
+    if (srcF < part.srcInF) return part.outF;
+    if (srcF < part.srcOutF) return part.outF + (srcF - part.srcInF);
+  }
+  return o.endF;
+}
+
+// ── Captions ────────────────────────────────────────────────────────────────
+
+type TranscriptLike = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[] } | null | undefined;
+
+const splitWords = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+
+/** Word timings: the transcript's own when its words line up with the caption, else spread by length. */
+export function captionWords(text: string, occ: Occurrence, srcStartF: number, srcEndF: number, transcriptWords: { start: number; end: number }[], fps: number): RenderWord[] {
+  const words = splitWords(text);
+  if (!words.length) return [];
+  const startF = occ.startF, endF = occ.endF;
+  const inRange = transcriptWords.filter((w) => {
+    const f = toFrame(w.start, fps);
+    return f >= srcStartF && f < srcEndF;
+  });
+  let starts: number[];
+  if (inRange.length === words.length) {
+    starts = inRange.map((w) => Math.min(endF - 1, Math.max(startF, mapPoint(occ, toFrame(w.start, fps)))));
+    for (let i = 1; i < starts.length; i++) starts[i] = Math.max(starts[i], starts[i - 1]);
+  } else {
+    const weights = words.map((w) => w.length + 2);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    starts = weights.map((w) => {
+      const s = startF + Math.floor(((endF - startF) * acc) / total);
+      acc += w;
+      return s;
+    });
+  }
+  return words.map((w, i) => ({ text: w, start: starts[i] / fps, end: (i + 1 < words.length ? Math.max(starts[i + 1], starts[i] + 1) : endF) / fps }));
+}
+
+// ── Scenes ──────────────────────────────────────────────────────────────────
+
+/** A quote right after one of these words is a timing cue ("pushes in on 'worth having'"), not on-screen text. */
+const CUE = /\b(?:on|as|through|after|before|during|when|until|at|over|under)\s*$/i;
+
+/**
+ * Text the plan quotes ('Apple', “70%”) — what appears on screen. Descriptions themselves are never
+ * drawn, and quotes used as timing cues ("on 'cinematic' at 15.34") are skipped.
+ */
+export function quotedKeywords(detail: string, maxWords: number): string[] {
+  const out: string[] = [];
+  const re = /(?:^|[\s(])['‘"“]([^\n]{1,60}?)['’"”](?=[\s,.;:)!?]|$)/g;
+  for (const m of detail.matchAll(re)) {
+    const quoteAt = m.index + m[0].indexOf(m[0].trimStart().charAt(0));
+    if (CUE.test(detail.slice(0, quoteAt))) continue;
+    const k = m[1].trim();
+    if (!k || splitWords(k).length > maxWords || out.some((x) => x.toLowerCase() === k.toLowerCase())) continue;
+    out.push(k);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+const ICONS: [RegExp, SceneIcon][] = [
+  [/\b(?:phone|smartphone)\b/i, "phone"],
+  [/\bmegaphone\b/i, "megaphone"],
+  [/\bheart\b/i, "heart"],
+  [/\b(?:price tag|tag|sale)\b/i, "tag"],
+  [/\b(?:starburst|burst)/i, "burst"],
+  [/\barrows?\b/i, "arrow"],
+  [/\bstars?\b/i, "star"],
+  [/\b(?:box|product)\b/i, "box"],
+];
+
+export function sceneIcons(detail: string): SceneIcon[] {
+  return ICONS.flatMap(([re, icon]) => {
+    const m = re.exec(detail);
+    return m ? [{ icon, at: m.index }] : [];
+  }).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.icon);
+}
+
+const PALETTES: [RegExp, RenderScene["palette"]][] = [
+  [/\b(?:clean white|white screen|white background)\b/i, { bg: "#F4F3EF", fg: "#111114", accent: "#2F5BFF" }],
+  [/\bred\b/i, { bg: "#170607", fg: "#FFFFFF", accent: "#FF3B30" }],
+  [/\byellow\b/i, { bg: "#14120A", fg: "#FFFFFF", accent: "#FFD60A" }],
+  [/\bgold\b/i, { bg: "#0B0B0C", fg: "#FFFFFF", accent: "#D9B45A" }],
+  [/\b(?:warm|glow|orb)\b/i, { bg: "#170F08", fg: "#FFF6EA", accent: "#FFB347" }],
+  [/\b(?:monochrome|black and white)\b/i, { bg: "#101010", fg: "#EEEEEE", accent: "#9A9A9A" }],
+  [/\bblue\b/i, { bg: "#070B18", fg: "#FFFFFF", accent: "#2F6BFF" }],
+];
+const DEFAULT_PALETTE: RenderScene["palette"] = { bg: "#0A0A0F", fg: "#FFFFFF", accent: "#5B7CFF" };
+
+/** The colour the description mentions first, else Era's default. */
+export function scenePalette(detail: string): RenderScene["palette"] {
+  let best: { at: number; p: RenderScene["palette"] } | null = null;
+  for (const [re, p] of PALETTES) {
+    const m = re.exec(detail);
+    if (m && (!best || m.index < best.at)) best = { at: m.index, p };
+  }
+  return best?.p ?? DEFAULT_PALETTE;
+}
+
+// ── The spec ────────────────────────────────────────────────────────────────
+
+export type SpecInput = {
+  plan: RenderPlan;
+  kind: RenderKind;
+  aspect: RenderAspect;
+  hasFootage: boolean;
+  /** Length of the footage in seconds when known (the transcript's duration). */
+  sourceDuration?: number | null;
+  transcript?: TranscriptLike;
+  fps?: number;
+};
+
+export function buildRenderSpec(input: SpecInput): RenderSpec {
+  const fps = input.fps ?? FPS;
+  const { plan, kind, aspect } = input;
+  const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
+  if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
+
+  let clips = clipFrames(plan.clips, fps, input.hasFootage ? sourceDuration : null);
+  if (!clips.length) {
+    const len = sourceDuration ?? plan.duration ?? 0;
+    if (!(len > 0)) throw new RenderSpecError("The plan has no cuts to render.");
+    clips = clipFrames([{ in: 0, out: len }], fps, null);
+    if (!clips.length) throw new RenderSpecError("The plan has no cuts to render.");
+  }
+
+  const zoomOverlays = plan.overlays.filter((o) => o.type.toLowerCase() === "zoom");
+  const zoomsSrc = zoomOverlays
+    .map((o) => ({ startF: toFrame(o.start, fps), endF: toFrame(o.end, fps), scale: zoomScale(o.detail) }))
+    .filter((z) => z.endF - z.startF >= MIN_FRAMES);
+  const pieces = cutList(clips, input.hasFootage ? zoomsSrc : []);
+  const totalF = pieces.reduce((n, p) => n + (p.srcOutF - p.srcInF), 0);
+  if (totalF < fps / 2) throw new RenderSpecError("The cut is shorter than half a second, so there is nothing to render.");
+  if (totalF > MAX_RENDER_SECONDS * fps) throw new RenderSpecError(`The cut is longer than ${MAX_RENDER_SECONDS / 60} minutes, the longest video Era renders for now. Ask VIVI for a shorter cut.`);
+
+  const segments: RenderSegment[] = pieces.map((p) => ({
+    srcIn: p.srcInF / fps, srcOut: p.srcOutF / fps, frames: p.srcOutF - p.srcInF, startFrame: p.startF, zoom: p.zoom,
+  }));
+
+  // Captions, in output order; one never runs into the next.
+  const words = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);
+  const captions: RenderCaption[] = [];
+  for (const c of plan.captions) {
+    const text = c.text.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const a = toFrame(c.start, fps), b = toFrame(c.end, fps);
+    for (const o of mapRange(pieces, a, b)) {
+      captions.push({ start: o.startF / fps, end: o.endF / fps, text, style: captionStyle(c.template, kind), words: captionWords(text, o, a, b, words, fps) });
+    }
+  }
+  captions.sort((x, y) => x.start - y.start || x.end - y.end);
+  for (let i = 0; i < captions.length - 1; i++) {
+    const next = captions[i + 1];
+    if (captions[i].end > next.start) {
+      captions[i].end = next.start;
+      captions[i].words = captions[i].words.map((w) => ({ ...w, start: Math.min(w.start, next.start), end: Math.min(w.end, next.start) }));
+    }
+  }
+  const visibleCaptions = captions.filter((c) => Math.round((c.end - c.start) * fps) >= MIN_FRAMES);
+
+  // Scenes: motion graphics, text pops and cutaways. Caption-only edits keep only the text pops.
+  const scenes: RenderScene[] = [];
+  for (const o of plan.overlays) {
+    const t = o.type.toLowerCase();
+    if (t === "zoom") continue;
+    const type: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
+    if (kind === "caption_only" && type !== "text") continue;
+    const keywords = quotedKeywords(o.detail, type === "text" ? 6 : 3);
+    if (type === "text" && !keywords.length) continue; // a description, not on-screen text
+    const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
+    for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
+      scenes.push({
+        start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
+        transition: /section change|transition|whip|glitch|wipe/i.test(o.detail), fullFrame, detail: o.detail.slice(0, 500),
+      });
+    }
+  }
+  scenes.sort((x, y) => x.start - y.start || Number(x.fullFrame === false) - Number(y.fullFrame === false));
+
+  const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
+
+  const { width, height } = DIMENSIONS[aspect];
+  return {
+    version: 1,
+    title: (plan.title ?? "Era edit").slice(0, 120),
+    kind,
+    aspect,
+    width,
+    height,
+    fps,
+    durationInFrames: totalF,
+    duration: totalF / fps,
+    hasFootage: input.hasFootage,
+    segments,
+    captions: visibleCaptions,
+    scenes,
+    zooms,
+    safe: SAFE_AREAS[aspect],
+    language: input.transcript?.language ?? null,
+  };
+}

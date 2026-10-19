@@ -1,0 +1,70 @@
+import "server-only";
+import { siteUrl } from "@/lib/site";
+import { serverRpc } from "@/lib/supabase/server";
+import { byokSecret, decryptKey } from "./byok";
+import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
+import { claudeConfig } from "./config";
+import { createMockClaude, mockTranscript } from "./mock";
+import { startSandboxTranscription } from "./sandbox";
+import { createClaudeService, type ByokLookup, type ClaudeService, type Transcriber } from "./service";
+import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
+
+/**
+ * The customer's own key, if they saved one and their plan includes it. It goes straight to
+ * api.anthropic.com (never through ANTHROPIC_BASE_URL, which may be Era's gateway). Under
+ * MOCK_CLAUDE the mock answers, so previews never spend a customer's key.
+ */
+const byokLookup: ByokLookup = async (userId) => {
+  let saved: { ciphertext: string; usable: boolean } | null;
+  try {
+    saved = await serverRpc<{ ciphertext: string; usable: boolean } | null>("server_claude_byok_get", { p_user_id: userId });
+  } catch (err) {
+    if (notInstalled(err)) return null; // BYOK migration not applied yet
+    throw err;
+  }
+  if (!saved?.usable) return null;
+  const secret = byokSecret();
+  const key = secret ? decryptKey(saved.ciphertext, secret, userId) : null;
+  if (!key) return { refuse: "it can't be read right now; save it again in Settings" };
+  const client: ClaudeClient = claudeConfig().mode === "mock" ? createMockClaude() : createLiveClaude(key, undefined);
+  return client;
+};
+
+/** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own jobs). */
+function callbackBase(): string {
+  if (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return siteUrl();
+}
+
+/** Footage is transcribed in a Vercel Sandbox; under MOCK_CLAUDE a fixed transcript stands in, with no sandbox. */
+const transcriber: Transcriber = async (job, token) => {
+  if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, transcript: mockTranscript() } };
+  const started = await startSandboxTranscription({ id: job.id, token, baseUrl: callbackBase() });
+  return { sandbox: started.sandbox };
+};
+
+let cached: { key: string; service: ClaudeService } | null = null;
+
+/** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
+export function getClaudeService(): ClaudeService | null {
+  const config = claudeConfig();
+  const key = config.mode === "live" ? `live:${config.baseURL ?? ""}` : config.mode;
+  if (cached?.key === key) return cached.service;
+  const client = createClaudeClient(config);
+  if (!client) return null;
+  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber }) };
+  return cached.service;
+}
+
+/** For /admin: which mode Claude runs in, without exposing the key. */
+export function claudeHealth() {
+  const config = claudeConfig();
+  return {
+    mode: config.mode,
+    reason: config.mode === "off" ? config.reason : null,
+    baseURL: config.mode === "live" ? config.baseURL ?? "default (api.anthropic.com)" : null,
+    byok: byokSecret() ? "on" : "off (BYOK_ENCRYPTION_KEY not set)",
+  };
+}
+
+export const claudeRpc = serverRpc;
