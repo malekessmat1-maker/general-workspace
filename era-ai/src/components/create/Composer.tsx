@@ -578,14 +578,14 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           <p role="alert" className="text-danger">
             {submit.message}{" "}
             {submit.code === "insufficient_credits" && <Link href="/pricing" className="font-medium underline">See plans</Link>}
-            {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create a free account</Link>}
+            {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create an account</Link>}
           </p>
         ) : notice ? (
           <p className="text-danger">{notice}</p>
         ) : variant === "full" && mode === "edit" && files.length === 0 ? (
           <p>{getOutput(output).name} needs footage — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
         ) : ready && !account ? (
-          <p>New accounts get 80 free credits. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up free</Link></p>
+          <p>Create an account and choose a plan to start. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up</Link></p>
         ) : account && instant ? (
           <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Your video is made with AI and appears in My projects as soon as it’s ready.</p>
         ) : account ? (

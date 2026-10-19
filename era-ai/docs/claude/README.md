@@ -80,9 +80,12 @@ The system prompt, the style skills and the transcript each carry a cache breakp
   - `tests/claude.test.ts`, in `npm test`
   - `tests/claude-db.test.ts`, on a real PostgreSQL via `scripts/billing-test-db.sh`, including the service end to end with the mock
 
+## The chat
+
+`/chat` runs only on these jobs. Motionvid is not used by the chat at all. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, with a **Rendering coming soon** panel and a disabled Render button. Out of credits locks the input until credits are added. Old Motionvid chats (`/chat/ERA-XXXXXX`) redirect to their project page.
+
 ## Not built yet
 
-- A customer screen for these jobs. The API is ready; the chat still uses Motionvid.
 - A payment provider for Starter and Pro (grants are recorded by hand for now).
 - The renderer that turns a plan into a video.
 - Frames for analysis must be https links the caller provides.

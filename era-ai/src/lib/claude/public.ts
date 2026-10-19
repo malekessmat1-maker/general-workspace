@@ -17,6 +17,7 @@ export function publicJob(job: JobRow) {
     kind: job.kind,
     type: job.job_type,
     parentJobId: job.parent_job_id,
+    prompt: job.input.prompt,
     model: job.model,
     credits: formatCredits(job.credits_tenths),
     refunded: job.refunded,
@@ -28,6 +29,8 @@ export function publicJob(job: JobRow) {
     finishedAt: job.finished_at,
   };
 }
+
+export type PublicClaudeJob = ReturnType<typeof publicJob>;
 
 /** HTTP status and customer wording for a refused job. */
 export function refusalResponse(r: Refusal): { status: number; message: string } {

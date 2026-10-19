@@ -87,7 +87,7 @@ export function AccountMenu() {
           Log in
         </Link>
         <ButtonLink href="/signup" variant="ink">
-          Sign up free
+          Sign up
         </ButtonLink>
       </div>
     );

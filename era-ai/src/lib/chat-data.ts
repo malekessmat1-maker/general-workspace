@@ -1,27 +1,21 @@
 import "server-only";
 import type { ChatSummary } from "@/components/chat/ChatApp";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { claudeRpc } from "@/lib/claude/server";
 
-const clean = (title: string) => title.replace(/^(Motion graphics|Single graphic) · /, "");
-
-/** The signed-in customer's chats, newest first: studio-credit videos and (when installed) plan-credit videos. */
+/** The signed-in customer's chats (VIVI edit plans), newest first. Empty when the Claude tables aren't installed. */
 export async function chatHistory(userId: string): Promise<ChatSummary[]> {
-  const supabase = await supabaseServer();
-  const [{ data }, billing] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("ref, title, created_at, video_jobs!inner(id)")
-      .eq("user_id", userId)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(50),
-    serverRpc<{ ref: string; title: string; created_at: string }[]>("server_billing_chat_projects", { p_user_id: userId, p_limit: 50 }).catch(() => []),
-  ]);
-  const all = [...((data ?? []) as { ref: string; title: string; created_at: string }[]), ...(billing ?? [])];
-  const seen = new Set<string>();
-  return all
-    .filter((p) => (seen.has(p.ref) ? false : (seen.add(p.ref), true)))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, 50)
-    .map((p) => ({ ref: p.ref, title: clean(p.title), createdAt: p.created_at }));
+  const rows = await claudeRpc<{ id: string; title: string; created_at: string }[]>("server_claude_chats", { p_user_id: userId, p_limit: 50 }).catch(() => []);
+  return (rows ?? []).map((r) => ({ id: r.id, title: r.title, createdAt: r.created_at }));
+}
+
+export type ChatWallet = { balance: number; exportsToday: number; exportLimit: number };
+
+/** The customer's Claude credits, or null when they can't be read (never shown as 0). */
+export async function chatWallet(userId: string): Promise<ChatWallet | null> {
+  try {
+    const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number }>("server_claude_wallet", { p_user_id: userId });
+    return { balance: w.balance_tenths / 10, exportsToday: w.exports_today, exportLimit: w.export_limit };
+  } catch {
+    return null;
+  }
 }

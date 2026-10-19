@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { billingSpendingDecision, cappedRiskConfig, spendingDecision, withMargin } from "../src/lib/billing/capabilities.ts";
-import { publicOperation } from "../src/lib/billing/chat-public.ts";
 import { createMotionvidBillable } from "../src/lib/billing/motionvid-billable.ts";
 import { createOrchestrator } from "../src/lib/billing/orchestrator.ts";
 import type { Rpc } from "../src/lib/billing/rpc.ts";
@@ -90,22 +89,6 @@ test("the capped simulator accepts the chat's request shape (options.durationSec
   const m = createCappedMockProvider();
   assert.deepEqual(m.maxCost("generate", REQ()), { generation: 15, export: 1 });
   assert.deepEqual(m.maxCost("generate", { durationSeconds: 30 }), { generation: 30, export: 2 });
-});
-
-test("chat wording: out of credits, paused for today, and the real charge", () => {
-  const op = (o: Record<string, unknown>) =>
-    ({ id: "00000000-0000-4000-8000-000000000001", state: "settled", kind: "generate", stop_code: null, result: null, partial_result: null, request: REQ(),
-       created_at: "2026-10-15T10:00:00Z", terminal_at: null, terminal_status: "completed", reservations: [{ unit: "generation", amount: 21, consumed: 12, released: 9, status: "settled" }], ...o }) as never;
-  const ready = publicOperation(op({ result: { key: "results/u/x.mp4", size: 10 } }), 1);
-  assert.deepEqual([ready.phase, ready.hasFile, ready.cost], ["ready", true, { setAside: 21, charged: 12 }]);
-  assert.match(ready.detail, /charged 12 credits/);
-  const refused = publicOperation(op({ state: "released", stop_code: "out_of_credits", reservations: [] }), 1);
-  assert.deepEqual([refused.label, refused.active], ["Out of credits", false]);
-  const stopped = publicOperation(op({ terminal_status: "canceled", stop_code: "out_of_credits", reservations: [{ unit: "generation", amount: 11, consumed: 0, released: 11, status: "settled" }] }), 1);
-  assert.equal(stopped.label, "Stopped: out of credits");
-  assert.match(stopped.detail, /Nothing was charged/);
-  assert.equal(publicOperation(op({ state: "stopping", stop_code: "out_of_credits" }), 1).active, true);
-  assert.equal(publicOperation(op({ state: "released", stop_code: "daily_limit", reservations: [] }), 1).label, "Paused for today");
 });
 
 // ── End to end against the ledger (needs the test database) ───────────────
@@ -251,7 +234,7 @@ test("too few credits even to start: refused before anything is sent to Motionvi
   assert.equal(h.mv.calls.length, 0);
 });
 
-test("out of credits for the estimate: the queued job is cancelled at once, nothing is charged, and the chat is told", { skip }, async () => {
+test("out of credits for the estimate: the queued job is cancelled at once, nothing is charged, and the caller is told", { skip }, async () => {
   const h = harness();
   const user = await customer(20);
   h.mv.next({ estimate: 30, cost: 0 }); // needs 45 set aside; the customer has 20
@@ -263,11 +246,8 @@ test("out of credits for the estimate: the queued job is cancelled at once, noth
   assert.deepEqual([op.state, op.stop_code], ["settled", "out_of_credits"]);
   const b = await bal(user);
   assert.deepEqual([b.generation.remaining, b.generation.reserved, b.generation.available], [20, 0, 20]);
-  // The chat is told which unit was short, with the customer's real figures (their floor added back).
+  // The caller is told which unit was short, with the customer's real figures (their floor added back).
   assert.deepEqual(out.ok && out.trueUp, { ok: false, code: "out_of_credits", unit: "generation", generation: { available: 20, required: 45 }, export: { available: 20, required: 1 } });
-  const shown = publicOperation(op as never, 1);
-  assert.equal(shown.label, "Stopped: out of credits");
-  assert.deepEqual(shown.need, { generation: 45, export: 1 }); // so the chat's lock doesn't lift on the floor alone
   // Only the floors were ever set aside, and Motionvid reports nothing for a cancelled job.
   assert.deepEqual((await incidents(id)).map((i) => i.kind), ["unreported_provider_usage", "unreported_provider_usage"]);
   await invariants();

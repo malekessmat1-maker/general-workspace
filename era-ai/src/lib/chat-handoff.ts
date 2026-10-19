@@ -36,18 +36,3 @@ export function takePendingChat(): PendingChat | null {
     return null;
   }
 }
-
-const SKIP_KEY = "era.chat.skipCustomise";
-export const getSkipCustomise = () => {
-  try {
-    return localStorage.getItem(SKIP_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-export const setSkipCustomise = (v: boolean) => {
-  try {
-    if (v) localStorage.setItem(SKIP_KEY, "1");
-    else localStorage.removeItem(SKIP_KEY);
-  } catch {}
-};

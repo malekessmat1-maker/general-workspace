@@ -70,6 +70,8 @@ export type ClaudeStore = {
   startJob(args: StartArgs): Promise<{ ok: true; job: JobRow; balance_tenths: number } | Refusal>;
   finishJob(args: FinishArgs): Promise<JobRow>;
   getJob(id: string, userId: string | null): Promise<JobRow | null>;
+  /** An export and its revisions, oldest first; null when it isn't the customer's export. */
+  getThread(exportId: string, userId: string): Promise<JobRow[] | null>;
   claimQueued(limit: number): Promise<JobRow[]>;
 };
 
@@ -136,14 +138,16 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
       if (req.type === "revision") {
-        const parent = req.parentJobId ? await store.getJob(req.parentJobId, req.userId) : null;
+        const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
+        const parent = thread?.[0];
         if (!parent || parent.job_type !== "export") return { ok: false, code: "invalid_parent", reason: "that export was not found" };
         if (parent.status !== "succeeded" || !parent.output) return { ok: false, code: "invalid_parent", reason: "that export is not finished" };
-        // The revision inherits the export's style and transcript, so the cached transcript is read, not rewritten.
+        // The revision inherits the export's style and transcript, so the cached transcript is read, not rewritten,
+        // and it changes the latest plan in the chat (the last successful revision, or the export).
         kind = parent.kind;
         input.kind = kind;
         input.transcript = req.transcript ?? parent.input.transcript;
-        input.previousPlan = parent.output;
+        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && j.output)?.output ?? parent.output;
       }
       const model = routeModel(kind, req.type);
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];

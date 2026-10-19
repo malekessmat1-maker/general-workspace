@@ -117,7 +117,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   <div>
                     <p className="t-label text-muted">Plan</p>
                     <p className="mt-2 font-display text-xl font-semibold tracking-tight">
-                      {account.unlimited ? "Admin — unlimited, lifetime" : account.priority ? "Pay as you go + Priority" : "Free plan · pay as you go"}
+                      {account.unlimited ? "Admin — unlimited, lifetime" : account.priority ? "Pay as you go + Priority" : "Pay as you go"}
                     </p>
                     {!account.unlimited && (
                       <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">

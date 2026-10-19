@@ -519,6 +519,27 @@ begin
          where j.status in ('queued', 'running') order by j.created_at limit 200) o), '[]'::jsonb));
 end $$;
 
+-- A chat is an export and its revisions, oldest first (the customer's own only).
+create function public.server_claude_thread(p_token text, p_user_id uuid, p_export_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform claude.assert_token(p_token);
+  if not exists (select 1 from public.claude_jobs where id = p_export_id and user_id = p_user_id and job_type = 'export') then return null; end if;
+  return (select jsonb_agg(claude.job_json(j) order by j.created_at)
+            from public.claude_jobs j where j.id = p_export_id or (j.parent_job_id = p_export_id and j.job_type = 'revision'));
+end $$;
+
+-- The customer's chats (exports), newest first.
+create function public.server_claude_chats(p_token text, p_user_id uuid, p_limit integer)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform claude.assert_token(p_token);
+  return coalesce((select jsonb_agg(x order by x->>'created_at' desc) from (
+    select jsonb_build_object('id', j.id, 'title', left(j.input->>'prompt', 70), 'created_at', j.created_at) x
+      from public.claude_jobs j where j.user_id = p_user_id and j.job_type = 'export'
+     order by j.created_at desc limit greatest(least(coalesce(p_limit, 50), 100), 1)) t), '[]'::jsonb);
+end $$;
+
 -- ── Permissions ─────────────────────────────────────────────────────────────
 do $$
 declare f record;

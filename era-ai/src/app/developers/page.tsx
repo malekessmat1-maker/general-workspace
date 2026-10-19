@@ -57,7 +57,7 @@ export default async function DevelopersPage() {
           ) : (
             <p className="text-ink-2">
               <Link href="/login?next=/developers" className="font-medium underline underline-offset-4">Log in</Link> or{" "}
-              <Link href="/signup?next=/developers" className="font-medium underline underline-offset-4">create a free account</Link> to create a key.
+              <Link href="/signup?next=/developers" className="font-medium underline underline-offset-4">create an account</Link> to create a key.
             </p>
           )}
         </div>

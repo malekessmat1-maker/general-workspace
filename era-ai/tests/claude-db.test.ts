@@ -320,3 +320,21 @@ test("end to end: the service, the mock Claude and the real database functions a
   assert.ok(failed.ok && failed.job.status === "failed" && failed.job.refunded);
   assert.equal(await balance(uid), 40);
 });
+
+test("chat: the thread is the export and its revisions (owner only); the chat list shows exports newest first", { skip }, async () => {
+  const uid = await newUser("pro");
+  const exp = await start(uid);
+  await finish(exp.job.id, true);
+  const rev = await start(uid, { type: "revision", parent: exp.job.id });
+  await finish(rev.job.id, true);
+  const thread = await call("server_claude_thread", { p_user_id: uid, p_export_id: exp.job.id });
+  assert.deepEqual(thread.map((j: J) => [j.id, j.job_type]), [[exp.job.id, "export"], [rev.job.id, "revision"]]);
+  assert.equal(await call("server_claude_thread", { p_user_id: uid, p_export_id: rev.job.id }), null, "a revision isn't a chat");
+  const stranger = await newUser();
+  assert.equal(await call("server_claude_thread", { p_user_id: stranger, p_export_id: exp.job.id }), null);
+  const second = await start(uid);
+  const chats = await call("server_claude_chats", { p_user_id: uid, p_limit: 10 });
+  assert.deepEqual(chats.map((c: J) => c.id), [second.job.id, exp.job.id]);
+  assert.equal(chats[0].title, "p");
+  assert.deepEqual(await call("server_claude_chats", { p_user_id: stranger, p_limit: 10 }), []);
+});

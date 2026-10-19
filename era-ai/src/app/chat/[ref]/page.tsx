@@ -1,67 +1,33 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ChatApp, type ChatCredits } from "@/components/chat/ChatApp";
+import { ChatApp } from "@/components/chat/ChatApp";
 import { getAccount } from "@/lib/account";
-import { billingWallet, chatCredits, projectOperations, studioWallet, isUnlimitedAccount } from "@/lib/billing/chat";
-import { publicOperation } from "@/lib/billing/chat-public";
-import { chatHistory } from "@/lib/chat-data";
-import { REVISION_CREDITS } from "@/lib/credits";
-import { supabaseServer } from "@/lib/supabase/server";
-import { getVideoService } from "@/lib/video/config";
-import { motionvidCapabilities } from "@/lib/video/motionvid";
-import { publicJob } from "@/lib/video/status";
-import { supabaseJobStore } from "@/lib/video/supabase-store";
+import { chatHistory, chatWallet } from "@/lib/chat-data";
+import { publicJob } from "@/lib/claude/public";
+import { claudeHealth, claudeRpc } from "@/lib/claude/server";
+import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 
 export const metadata: Metadata = { title: "Chat", robots: { index: false } };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A chat: one export and its revisions. Chats from before VIVI moved to Claude live on in My projects. */
 export default async function ChatThreadPage({ params }: PageProps<"/chat/[ref]">) {
   const { ref } = await params;
+  if (/^ERA-[A-Z0-9]{6}$/.test(ref)) redirect(`/projects/${ref}`);
+  if (!UUID.test(ref)) notFound();
   const account = await getAccount();
   if (!account) redirect(`/login?next=/chat/${encodeURIComponent(ref)}`);
-  if (!/^ERA-[A-Z0-9]{6}$/.test(ref)) notFound();
-
-  // Ownership: the customer's own live project (RLS), not an admin view.
-  const supabase = await supabaseServer();
-  const { data: project } = await supabase.from("projects").select("ref, title").eq("ref", ref).eq("user_id", account.id).is("deleted_at", null).maybeSingle();
-  if (!project) notFound();
-
-  const service = getVideoService();
-  let jobs = await supabaseJobStore.forProject(ref).catch(() => []);
-  const title = (project.title as string).replace(/^(Motion graphics|Single graphic) · /, "");
-  if (!jobs.length) {
-    // A chat on the billing engine (plan credits).
-    const ops = await projectOperations(account.id, ref);
-    if (!ops.length) redirect(`/projects/${ref}`);
-    const billing = await chatCredits(account.id);
-    const versions = ops.map((o, i) => publicOperation(o, i + 1));
-    const credits: ChatCredits = billingWallet(billing ?? "unavailable", isUnlimitedAccount(account));
-    return (
-      <ChatApp
-        key={ref}
-        initialRef={ref}
-        initialVersions={versions}
-        initialTitle={title}
-        history={await chatHistory(account.id)}
-        revisable={Boolean(billing) && versions[0]?.options.output === "motion"}
-        revisionCredits={REVISION_CREDITS}
-        enabled={Boolean(billing)}
-        credits={credits}
-      />
-    );
-  }
-  if (service) jobs = await Promise.all(jobs.map((j) => service.touch(j).catch(() => j)));
-
+  const thread = await createSupabaseClaudeStore(claudeRpc).getThread(ref, account.id).catch(() => null);
+  if (!thread?.length) notFound();
+  const [history, wallet] = await Promise.all([chatHistory(account.id), chatWallet(account.id)]);
   return (
     <ChatApp
       key={ref}
-      initialRef={ref}
-      initialVersions={jobs.map(publicJob)}
-      initialTitle={title}
-      history={await chatHistory(account.id)}
-      revisable={Boolean(service?.accepting("revise")) && motionvidCapabilities.revise(jobs[0].options)}
-      revisionCredits={REVISION_CREDITS}
-      enabled={Boolean(service)}
-      credits={studioWallet(account)}
+      initialThread={thread.map(publicJob)}
+      history={history}
+      enabled={claudeHealth().mode !== "off" && wallet !== null}
+      wallet={wallet}
     />
   );
 }

@@ -6,7 +6,6 @@ import { useId, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { Button } from "@/components/ui/Button";
-import { FREE_SIGNUP_CREDITS } from "@/lib/credits";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
@@ -14,7 +13,7 @@ type Mode = "login" | "signup" | "forgot" | "reset";
 
 const copy: Record<Mode, { title: string; lead: string; cta: string }> = {
   login: { title: "Welcome back.", lead: "Log in to create, upload and track your projects.", cta: "Log in" },
-  signup: { title: "Make your first video.", lead: `Create a free account — ${FREE_SIGNUP_CREDITS} credits are on us. No card needed.`, cta: "Create account" },
+  signup: { title: "Make your first video.", lead: "Create your account, then choose a plan to start making videos.", cta: "Create account" },
   forgot: { title: "Reset your password.", lead: "We’ll email you a code to choose a new one.", cta: "Send code" },
   reset: { title: "Choose a new password.", lead: "Use at least 8 characters.", cta: "Save password" },
 };
@@ -170,7 +169,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {(mode === "login" || mode === "signup") && <EmailUpdates source={mode === "login" ? "Log in page" : "Sign up page"} className="mt-3" />}
       <p className="mt-8 text-sm text-muted">
         {mode === "login" && (
-          <>New to Era? <Link className="font-medium text-ink underline underline-offset-4" href={`/signup?next=${encodeURIComponent(next)}`}>Create a free account</Link></>
+          <>New to Era? <Link className="font-medium text-ink underline underline-offset-4" href={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link></>
         )}
         {mode === "signup" && (
           <>
@@ -249,7 +248,7 @@ function VerifyCode({ email, kind, onVerified, onBack }: { email: string; kind: 
       <MailCheck className="size-9 text-accent-ink" aria-hidden />
       <h1 className="t-h2 mt-6">Check your inbox.</h1>
       <p className="t-lead mt-4">
-        We sent a code to <strong className="text-ink">{email}</strong>. {kind === "signup" ? "Enter it to activate your account and free credits." : "Enter it to choose a new password."}
+        We sent a code to <strong className="text-ink">{email}</strong>. {kind === "signup" ? "Enter it to activate your account." : "Enter it to choose a new password."}
       </p>
       <form onSubmit={verify} noValidate className="mt-8 grid gap-5">
         <div>

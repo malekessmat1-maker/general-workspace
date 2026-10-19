@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const { product, pack, description } = item;
 
   const user = await currentUser();
-  if (!user) return jsonError(401, "Log in or create a free account to buy credits.", { code: "auth_required" });
+  if (!user) return jsonError(401, "Log in or create an account to buy credits.", { code: "auth_required" });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
 

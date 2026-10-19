@@ -40,7 +40,7 @@ export const footerNav = {
     { href: "/#faq", label: "FAQ" },
   ],
   Account: [
-    { href: "/signup", label: "Sign up free" },
+    { href: "/signup", label: "Sign up" },
     { href: "/login", label: "Log in" },
     { href: "/projects", label: "My projects" },
     { href: "/settings", label: "Settings" },

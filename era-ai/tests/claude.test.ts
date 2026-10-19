@@ -141,6 +141,11 @@ function fakeStore(decide: (a: StartArgs) => Refusal | { status: "running" | "qu
       const j = jobs.get(id);
       return j && (userId === null || j.user_id === userId) ? j : null;
     },
+    async getThread(exportId, userId) {
+      const root = jobs.get(exportId);
+      if (!root || root.user_id !== userId || root.job_type !== "export") return null;
+      return [...jobs.values()].filter((j) => j.id === exportId || j.parent_job_id === exportId);
+    },
     async claimQueued() {
       const out: JobRow[] = [];
       for (const j of jobs.values()) if (j.status === "queued") {
@@ -274,4 +279,17 @@ test("public: customers never see costs or estimates; refusals read clearly", as
   assert.match(refusalResponse({ ok: false, code: "high_demand", reason: "daily_cap" }).message, /high demand/);
   assert.equal(refusalResponse({ ok: false, code: "insufficient_credits", reason: "", needed_tenths: 15, balance_tenths: 3 }).message, "This needs 1.5 credits and you have 0.3.");
   assert.equal(refusalResponse({ ok: false, code: "daily_export_limit", reason: "", limit: 5 }).status, 429);
+});
+
+test("service: a second revision changes the latest plan in the chat, not the original export", async () => {
+  const store = fakeStore();
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const exp = await service.submit({ userId: "u", kind: "caption_only", type: "export", prompt: "captions", transcript: "0.0 hi" });
+  assert.ok(exp.ok);
+  const first = await service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "yellow" });
+  assert.ok(first.ok);
+  store.jobs.set(first.job.id, { ...store.jobs.get(first.job.id)!, output: '{"title":"after first revision"}' });
+  await service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "bigger" });
+  assert.equal(store.starts[2].input.previousPlan, '{"title":"after first revision"}');
+  assert.equal(store.starts[2].model, HAIKU);
 });

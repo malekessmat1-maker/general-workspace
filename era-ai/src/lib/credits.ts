@@ -30,7 +30,8 @@ export function generateCredits(seconds: number): number {
   return Math.max(MIN_PROJECT_CREDITS, Math.ceil(seconds * GENERATE_CREDITS_PER_SECOND));
 }
 
-export const FREE_SIGNUP_CREDITS = 80;
+/** No free tier: new accounts start with 0 credits (private.settings.free_signup_credits = 0). */
+export const FREE_SIGNUP_CREDITS = 0;
 
 /**
  * CLIENT-APPROVAL: credits for one further edit of a finished generated video

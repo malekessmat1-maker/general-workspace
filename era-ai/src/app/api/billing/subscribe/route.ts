@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const limited = limit(req, "billing-subscribe", 10);
   if (limited) return limited;
   const user = await currentUser();
-  if (!user) return jsonError(401, "Log in or create a free account first.", { code: "auth_required" });
+  if (!user) return jsonError(401, "Log in or create an account first.", { code: "auth_required" });
   let body;
   try {
     body = bodySchema.safeParse(await readJson(req, 1_000));

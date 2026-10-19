@@ -127,7 +127,7 @@ The site has **not** been deployed as part of this engagement.
   all with row-level security (owners read their rows; admins read all projects/profiles; no direct writes).
 - Privileged writes go through `server_*` functions that require `ERA_SERVER_TOKEN`, which lives only in
   `private.server_secret` and the Vercel env. Rotate: `update private.server_secret set token = encode(extensions.gen_random_bytes(32),'hex')` then update the env var.
-- **Free plan:** every new account gets **80 credits** (`private.settings.free_signup_credits`).
+- **No free tier** (since 2026-10-19): new accounts start with **0 credits** (`private.settings.free_signup_credits = 0`, migration `20261019130000_no_free_signup_credits.sql`, applied).
 - **Admin / unlimited:** `private.admin_emails` contains `malek.essmat1@gmail.com`. That account gets
   `is_admin` + `unlimited` **only once its email is confirmed**, spends 0 credits forever and sees `/admin`.
   Add admins by inserting into `private.admin_emails`.
@@ -355,3 +355,4 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   - daily cap = (ceiling − month spend) ÷ days left × 1.5
   - tokens, model and cost per job go to `claude_usage`
 - Prompt caching: on the system prompt, style skills and transcript.
+- **Chat (2026-10-19):** `/chat` uses only the Claude jobs API; the Motionvid chat routes (`/api/chat/*`) and their code are removed. Plans show "Rendering coming soon". The Motionvid integration still exists for My projects and the REST/MCP API.

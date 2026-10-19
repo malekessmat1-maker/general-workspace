@@ -28,6 +28,10 @@ export function createSupabaseClaudeStore(rpc: Rpc): ClaudeStore {
       const r = await rpc<JobRow | null>("server_claude_job", { p_job_id: id, p_user_id: userId });
       return r ? num(r) : null;
     },
+    async getThread(exportId, userId) {
+      const r = await rpc<JobRow[] | null>("server_claude_thread", { p_user_id: userId, p_export_id: exportId });
+      return r ? r.map(num) : null;
+    },
     async claimQueued(limit) {
       return (await rpc<JobRow[]>("server_claude_claim_queued", { p_limit: limit })).map(num);
     },
