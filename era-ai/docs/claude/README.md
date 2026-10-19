@@ -6,7 +6,7 @@ database, and customers pay with Claude studio credits.
 
 ## Switch it on
 
-1. **Apply the migration** `supabase/migrations/20261019120000_claude_studio.sql` (not applied yet; needs your approval).
+1. The migration `supabase/migrations/20261019120000_claude_studio.sql` is **applied** (2026-10-19).
 2. **Vercel → era-ai → Settings → Environment Variables** (Production; mark the key Sensitive):
    - `ANTHROPIC_API_KEY`: your key.
    - `ANTHROPIC_BASE_URL`: optional, only if you route through a gateway. Must be https.

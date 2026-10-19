@@ -234,7 +234,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 
 ## 12. Claude integration (VIVI edit plans) — added 2026-10-19
 
-**Built and tested with the simulated Claude only. Not live:** the migration `20261019120000_claude_studio.sql` is not applied and no key is set.
+**Built and tested with the simulated Claude only.** The migration `20261019120000_claude_studio.sql` is **applied** (2026-10-19); no key is set yet, so nothing is sent to Claude.
 Full details: [docs/claude/README.md](docs/claude/README.md).
 
 - Env (Vercel): `ANTHROPIC_API_KEY` (Sensitive), optional `ANTHROPIC_BASE_URL` (passed to the client as `baseURL`), `MOCK_CLAUDE=true` for simulated calls.

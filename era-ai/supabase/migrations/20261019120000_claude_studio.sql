@@ -1,6 +1,6 @@
 -- Claude studio: plan credits, jobs, the per-job usage log and the spend governor.
 --
--- NOT APPLIED. Apply only after review (it touches production data).
+-- APPLIED to production 2026-10-19 (owner approved), in four parts.
 --
 -- Credits are stored in TENTHS so fractional prices stay exact integers:
 --   export 10 (1.0) · Opus export 15 (1.5) · revision 3 (0.3) after 2 free per export · reference-video analysis 5 (0.5)
@@ -561,6 +561,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'claude' loop
     execute format('revoke all on function %s from public', f.sig);
+    if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on function %s from anon, authenticated', f.sig); end if;
   end loop;
   -- Token-gated entry points: callable with the publishable key, useless without ERA_SERVER_TOKEN.
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -569,3 +570,4 @@ begin
     execute format('grant execute on function %s to anon, authenticated', f.sig);
   end loop;
 end $$;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'anon') then revoke all on schema claude from anon, authenticated; end if; end $$;
