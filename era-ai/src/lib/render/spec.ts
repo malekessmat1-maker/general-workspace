@@ -418,7 +418,8 @@ export function parseVfxLook(detail: string, explicit?: VfxLook): VfxLook | unde
 
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
-  const { plan, kind, aspect } = input;
+  const { plan, aspect } = input;
+  const kind = !input.hasFootage && input.kind === "other" ? "full_motion" : input.kind;
   const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
   if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
 

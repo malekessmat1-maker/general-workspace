@@ -500,7 +500,7 @@ export function ChatApp({
       return void submit(
         {
           type: "export",
-          kind: style,
+          kind: footage?.key ? style : "full_motion",
           effort,
           brollAllowed: brollMode === "yes",
           ...(sampleId ? { sampleId } : {}),

@@ -80,7 +80,8 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     if (!plan.ok) return { ok: false, code: "invalid_plan", reason: plan.reason };
     const mediaKey = exportJob.input.media?.key ?? null;
     if (mediaKey && !mediaKey.startsWith(`uploads/${userId}/`)) return { ok: false, code: "not_found", reason: "The footage for this plan was not found." };
-    const kind = (KINDS as readonly string[]).includes(job.kind) ? (job.kind as RenderKind) : "other";
+    const rawKind = (KINDS as readonly string[]).includes(job.kind) ? (job.kind as RenderKind) : "other";
+    const kind: RenderKind = !mediaKey && job.id !== "nofoot" ? "full_motion" : rawKind;
     const transcript = mediaKey ? asTranscript(await store.getTranscript(exportJob.id, userId).catch(() => null)) : null;
     try {
       const brollAllowed = job.input.brollAllowed ?? exportJob.input.brollAllowed;

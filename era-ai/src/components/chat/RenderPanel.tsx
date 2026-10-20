@@ -118,7 +118,12 @@ export function RenderPanel({ jobId }: { jobId: string }) {
             : expired ? "Rendered videos are kept for 24 hours. Rendering it again is free."
               : "Cuts, captions and motion from this plan, rendered at full quality. Included in this edit’s credits."}
         </p>
-        {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
+        {error && (
+          <div className="mt-1.5 space-y-1">
+            <p className="text-sm text-danger">{error}</p>
+            <p className="text-xs text-muted">Tip: You can also export this video instantly at $0 cost using the &quot;Export Video Free ($0)&quot; button on the live stage above.</p>
+          </div>
+        )}
       </div>
       {canStart && (
         <button type="button" onClick={() => void start()} disabled={starting}

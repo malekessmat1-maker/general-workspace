@@ -64,9 +64,10 @@ const GENRE_PROFILES: Record<string, { mood: string; color: { bg: string; fg: st
   },
 };
 
-function generateScreenplay(concept: string, genre: string, _aspect: RenderAspect): ShotDirector[] {
+function generateScreenplay(concept: string, genre: string, aspect: RenderAspect): ShotDirector[] {
   const profile = GENRE_PROFILES[genre] ?? GENRE_PROFILES["sci-fi"];
   const cleanConcept = concept.replace(/[#@*"]/g, "").trim();
+  const framing = aspect === "16:9" ? "widescreen 2.39:1 scope" : "vertical cinema 9:16 format";
 
   return [
     {
@@ -78,7 +79,7 @@ function generateScreenplay(concept: string, genre: string, _aspect: RenderAspec
       vfx: "anamorphic",
       transition: "film_burn",
       sfx: "whoosh",
-      visualPrompt: `Masterpiece cinematic wide establishing shot of ${cleanConcept}, ${profile.mood}, shot on ARRI Alexa LF 65mm anamorphic lens, volumetric lighting, photorealistic 8k, hyperdetailed composition, atmospheric haze, movie still --no text, watermark, blur, cartoon`,
+      visualPrompt: `Masterpiece cinematic wide establishing shot of ${cleanConcept}, ${profile.mood}, ${framing}, shot on ARRI Alexa LF 65mm anamorphic lens, volumetric lighting, photorealistic 8k, hyperdetailed composition, atmospheric haze, movie still --no text, watermark, blur, cartoon`,
       captionText: `IN A WORLD UNBOUND: ${cleanConcept.slice(0, 32).toUpperCase()}`,
       narrationLine: `Every journey begins in silence, before the horizon fractures into light.`,
     },
