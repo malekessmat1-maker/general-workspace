@@ -14,7 +14,7 @@ const f = (seconds: number, fps: number) => Math.round(seconds * fps);
 /** The punch-in at this moment (eased in over 4 frames), for full-frame scenes. ffmpeg already applied it to the footage. */
 function cameraAt(spec: RenderSpec, frame: number, fps: number): number {
   const t = frame / fps;
-  const z = spec.zooms.find((z) => t >= z.start && t < z.end);
+  const z = (spec.zooms ?? []).find((z) => t >= z.start && t < z.end);
   if (!z) return 1;
   const into = frame - f(z.start, fps);
   return 1 + (z.scale - 1) * interpolate(into, [0, 4], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });

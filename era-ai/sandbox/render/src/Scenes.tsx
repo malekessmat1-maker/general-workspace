@@ -744,7 +744,8 @@ export function MediaScene({ scene, spec }: { scene: RenderScene; spec: RenderSp
   const fadeOut = interpolate(frame, [len - 4, len], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const push = interpolate(frame, [0, len], [1.02, 1.1], { easing: Easing.inOut(Easing.sin) });
   // The brand name is shown by the logo itself, so it isn't repeated as text.
-  const words = media.kind === "logo" ? scene.keywords.filter((k) => !scene.want || k.toLowerCase() !== scene.want.query.toLowerCase()) : scene.keywords;
+  const rawKeywords = scene.keywords ?? [];
+  const words = media.kind === "logo" ? rawKeywords.filter((k) => !scene.want || k.toLowerCase() !== scene.want.query.toLowerCase()) : rawKeywords;
   const textScene: RenderScene = { ...scene, keywords: words, palette: { ...scene.palette, fg: "#FFFFFF" } };
 
   let body;
