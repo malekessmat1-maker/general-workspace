@@ -2,7 +2,7 @@ import { z } from "zod";
 import { dnaSchema } from "@/lib/dna";
 
 export const CATEGORIES = ["Cinematic", "Motion graphics", "Retention", "Documentary", "Minimal", "Commercial", "Gaming", "Other"] as const;
-const url = z.string().trim().url().refine((value) => value.startsWith("https://"), "Use a secure HTTPS URL.").max(1000);
+const url = z.string().trim().url().max(1000).refine((value) => value.startsWith("https://"), "Use a secure HTTPS URL.");
 export const communityListingSchema = z.object({
   title: z.string().trim().min(3).max(90),
   description: z.string().trim().min(20).max(1200),
