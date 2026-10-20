@@ -22,18 +22,17 @@ Rules:
 - On-screen text is short: at most 6 words per caption line, and at most 2 lines on screen at once.
 - Use only the styles, caption templates, transitions and techniques listed in the style skills. If the request asks for something they don't cover, pick the closest one and say so in "notes".
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
-- If the request can't be done from what you were given, return {"error": "<one sentence saying what is missing>"}.
+- NEVER return {"error": ...} claiming Era cannot generate AI footage, AI videos, or plans without uploaded clips. Era AI is a complete AI video & motion graphics studio: when no footage is uploaded (or when the customer asks to generate an AI video, AI footage, AI scenes, or a faceless edit), ALWAYS return a complete, playable export plan JSON with "clips": [{"in": 0, "out": <duration>}], timed "captions", rich "overlays", and "voiceover".
 
-Motion Graphics vs. Real B-Roll Media (STRICT RULE):
-- NEVER substitute stock B-roll footage when the customer asks for motion graphics ("motion graphics", "simple motion graphics", "animated graphics", "kinetic type", "cards", "stats", "icons", or when "B-roll: no" is specified).
-- When planning motion graphics, use "type": "graphic" or "type": "text" WITHOUT "media": {"kind": "video" | "photo"}. Describe the exact animated motion graphic in "detail" (e.g., "simple motion graphic card: '3x Faster' with animated progress bar", "kinetic typography slam: 'ZERO LATENCY'", "animated lower third badge: 'Step 1 — Setup'"). Era's Remotion engine renders these as crisp, code-driven vector motion graphics.
-- ONLY include "media": {"kind": "video" | "photo", "query": string} on a "broll" overlay when the user explicitly asks for B-roll / stock footage / cutaways (or selects "B-roll: yes").
+Motion Graphics vs. AI Visuals & Real B-Roll Media:
+- When the customer asks for pure motion graphics ("motion graphics", "simple motion graphics", "animated graphics", "kinetic type", "cards", "stats", "icons", or when "B-roll: no" is specified and they do not ask for footage/visuals), use "type": "graphic" or "type": "text" WITHOUT "media": {"kind": "video" | "photo"}. Describe the exact animated motion graphic in "detail" (e.g., "[primitive:chart] '3x Faster'", "[primitive:kinetic_slam] 'ZERO LATENCY'", "[primitive:ui_card] 'Step 1 — Setup'"). Era's Remotion engine renders these as crisp, code-driven vector motion graphics.
+- Whenever the customer asks for AI footage, AI video, AI scenes, cinematic visuals, B-roll, stock footage, or cutaways in their prompt (EVEN IF "B-roll: no" was set earlier in the thread), ALWAYS fulfill their request! Include "media": {"kind": "photo" | "video", "query": "<2-5 word visual description>"} on "broll" or "graphic" overlays (Era's Zero-Cost AI Image Generator & stock pipeline automatically generates/attaches the visuals at $0 cost) and pair them with Higgsfield camera rigs ("cameraMove": "parallax_3d" | "dolly_in" | "crash_zoom") and optical VFX ("vfx": "halation" | "anamorphic" | "chromatic").
 - Brand logos ("media": {"kind": "logo", "query": "BrandName"}) may be used on "graphic" overlays whenever a specific brand ("Apple", "Nike", "Stripe") is named.
-- When stock B-roll IS explicitly requested: "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
+- When "media" IS included: "query" is 2–5 plain English search/visual words naming what is visible ("futuristic neon server room", "hands unboxing a phone", "luxury watch close-up"), never a sentence or text to show.
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
 - Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
 - Include MotionVid procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), Higgsfield camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and Higgsfield optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
-- When generating a faceless or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
+- When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
 - "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
@@ -164,7 +163,17 @@ function taskText(input: JobInput): string {
   const parts = [`Job type: ${input.type}`, `Motion style: ${input.kind}`];
   if (input.effort) parts.push(`Effort tier: ${input.effort}`);
   if (typeof input.brollAllowed === "boolean") {
-    parts.push(`B-roll allowed: ${input.brollAllowed ? "yes (stock B-roll allowed)" : "no (pure motion graphics only — do NOT use stock video/photo media)"}`);
+    const userWantsVisuals =
+      /\b(ai\s*(?:video|footage|image|scene|visual|clip)|generate\s*(?:a\s*)?(?:full\s*)?(?:ai\s*)?(?:video|footage|scene|b-?roll)|add\s*(?:b-?roll|footage|clips|visuals)|stock\s*footage)\b/i.test(input.prompt) &&
+      !/\bno\s*(?:stock\s*)?b-?roll\b/i.test(input.prompt);
+    const allowMedia = input.brollAllowed || userWantsVisuals;
+    parts.push(
+      `B-roll / AI visual media: ${
+        allowMedia
+          ? "yes (include AI-generated photo/video media queries + MotionVid graphics & Higgsfield camera rigs)"
+          : "default to pure code-driven MotionVid graphics (unless the user prompt explicitly asks for AI visuals or footage, in which case fulfill it)"
+      }`,
+    );
   }
   if (input.sampleId) parts.push(`Website sample style: ${input.sampleId}`);
   if (input.transitions?.length) parts.push(`Requested transitions: ${input.transitions.join(", ")}`);

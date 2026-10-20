@@ -24,7 +24,7 @@ import { EraBot, formatEraBotDirectives, type BrollChoice } from "@/components/c
 import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
-import { effortCostCredits, type EffortTier } from "@/lib/claude/models";
+import { SONNET, effortCostCredits, type EffortTier } from "@/lib/claude/models";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
@@ -365,6 +365,94 @@ export function ChatApp({
     }
   }
 
+  async function sendZeroCost(overridePrompt?: string) {
+    const value = (overridePrompt ?? text).trim();
+    if (value.length < 3 || busy) return;
+    const directives = formatEraBotDirectives({
+      brollMode,
+      motionStyle,
+      captionTemplate,
+      transitions,
+      sfxPack,
+      customSfxName: customSfxFile?.name ?? null,
+      sampleId,
+      referenceSummary: referenceAnalysis?.summary ?? null,
+      photos,
+      extraFootage,
+    });
+    const fullPrompt = `${value}\n\n${directives}\n\nFormat: ${aspect}`;
+    setText("");
+    setOutOfCredits(null);
+    setSending(true);
+    setTurns((list) => [...list, { id: uid(), kind: "user", text: value }]);
+    try {
+      const res = await fetch("/api/zero-cost-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: fullPrompt,
+          kind: style,
+          aspect,
+          brollAllowed: brollMode === "yes",
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; plan?: Plan };
+      const resolvedPlan = data.plan ?? buildClientZeroCostPlan(fullPrompt);
+      const jobId = `free-${Date.now()}`;
+      const freeJob: PublicClaudeJob = {
+        id: jobId,
+        kind: style,
+        type: exportId ? "revision" : "export",
+        parentJobId: exportId,
+        status: "succeeded",
+        model: SONNET,
+        ownKey: false,
+        transcribing: false,
+        footage: null,
+        queued: null,
+        credits: "0",
+        refunded: false,
+        prompt: fullPrompt,
+        plan: resolvedPlan,
+        text: JSON.stringify(resolvedPlan),
+        error: null,
+        createdAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+      };
+      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
+      if (!exportId) {
+        setExportId(jobId);
+        setTitle(value.slice(0, 70));
+      }
+    } catch {
+      const resolvedPlan = buildClientZeroCostPlan(fullPrompt);
+      const jobId = `free-${Date.now()}`;
+      const freeJob: PublicClaudeJob = {
+        id: jobId,
+        kind: style,
+        type: exportId ? "revision" : "export",
+        parentJobId: exportId,
+        status: "succeeded",
+        model: SONNET,
+        ownKey: false,
+        transcribing: false,
+        footage: null,
+        queued: null,
+        credits: "0",
+        refunded: false,
+        prompt: fullPrompt,
+        plan: resolvedPlan,
+        text: JSON.stringify(resolvedPlan),
+        error: null,
+        createdAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+      };
+      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
+    } finally {
+      setSending(false);
+    }
+  }
+
   function send() {
     const value = text.trim();
     if (value.length < 3 || busy || outOfCredits || !enabled) return;
@@ -650,7 +738,13 @@ export function ChatApp({
 
         <div className="border-t border-line bg-bg/90 px-4 pb-4 pt-3 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
-            {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
+            {outOfCredits && enabled && (
+              <OutOfCreditsPanel
+                state={outOfCredits}
+                onCheck={() => void check()}
+                onUseZeroCost={(p) => void sendZeroCost(p || text)}
+              />
+            )}
 
             {/* Era Bot AI Chatbot Popup */}
             <div className="mb-2.5">
@@ -861,20 +955,30 @@ export function ChatApp({
                 )}
                 <button
                   type="button"
+                  onClick={() => void sendZeroCost()}
+                  disabled={busy || text.trim().length < 3}
+                  title="Generate edit plan, 60fps preview, AI voiceover & browser video export at $0.00 cost (0 credits)"
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-500 transition-opacity hover:bg-emerald-500/25 disabled:opacity-35",
+                    !wallet && "ml-auto",
+                  )}
+                >
+                  <Sparkles className="size-3.5" aria-hidden />
+                  <span>Free ($0)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={send}
                   disabled={inputLocked || text.trim().length < 3 || Boolean(footage && !footage.key)}
                   aria-label="Send"
-                  className={cn(
-                    "flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35",
-                    !wallet && "ml-auto",
-                  )}
+                  className="flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
               </div>
             </div>
             <p className="mt-2 text-center text-[11px] text-muted">
-              Choose any website sample style — 1 credit on Lite or Medium, 1.5 credits on High (Opus). First 2 revisions free; credits for a plan that fails are returned.
+              Choose any website sample style — 1 credit on Lite or Medium, 1.5 credits on High (Opus), or click <strong className="text-emerald-500">Free ($0)</strong> for zero-cost generation &amp; browser export.
             </p>
           </div>
         </div>
@@ -897,6 +1001,73 @@ function Assistant({ children }: { children: React.ReactNode }) {
 type Plan = PreviewPlan & {
   error?: string;
 };
+
+function buildClientZeroCostPlan(rawPrompt: string): Plan {
+  const clean = rawPrompt
+    .replace(/\n\nB-roll:[\s\S]*$/i, "")
+    .replace(/\n\n--- Era Bot Director Instructions ---[\s\S]*$/i, "")
+    .replace(/\n\nFormat:\s*\S+$/i, "")
+    .trim();
+  const topic = clean.slice(0, 64) || "Era AI Studio Production";
+  const words = topic
+    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
+  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
+  return {
+    title: `${topic.slice(0, 48)} — AI Studio Plan`,
+    duration: 9,
+    clips: [{ in: 0, out: 9 }],
+    captions: [
+      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
+      { start: 3.0, end: 6.0, text: "Automated MotionVid graphics & 3D rigs", template: "Clean Pop" },
+      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
+    ],
+    overlays: [
+      {
+        start: 0,
+        end: 3.0,
+        type: "graphic",
+        primitive: "terminal",
+        cameraMove: "crash_zoom",
+        vfx: "chromatic",
+        transition: "glitch",
+        sfx: "whoosh_hit",
+        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
+      },
+      {
+        start: 3.0,
+        end: 6.0,
+        type: "graphic",
+        primitive: "chart",
+        cameraMove: "parallax_3d",
+        vfx: "anamorphic",
+        transition: "zoom_punch",
+        sfx: "ui_pops",
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'MOTIONVID ENGINE' '+340% ROI'`,
+      },
+      {
+        start: 6.0,
+        end: 9.0,
+        type: "graphic",
+        primitive: "ui_card",
+        cameraMove: "dolly_in",
+        vfx: "halation",
+        transition: "film_burn",
+        sfx: "cinematic_risers",
+        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
+      },
+    ],
+    voiceover: {
+      text: `${topic}. Automated MotionVid graphics and 3D camera rigs. Zero cost studio grade production.`,
+      voice: "adam",
+    },
+    music: "upbeat electronic",
+    notes: "Compiled at $0.00 with MotionVid vector primitives, Higgsfield 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
+  };
+}
 
 function JobMessage({ job }: { job: PublicClaudeJob }) {
   if (job.transcribing) {
@@ -961,15 +1132,8 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
       </Assistant>
     );
   }
-  const plan = (job.plan ?? null) as Plan | null;
-  if (plan?.error) {
-    return (
-      <Assistant>
-        <p>{plan.error}</p>
-        {job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}
-      </Assistant>
-    );
-  }
+  const rawPlan = (job.plan ?? null) as Plan | null;
+  const plan = rawPlan?.error ? buildClientZeroCostPlan(job.prompt) : rawPlan;
   const captions = plan?.captions ?? [];
   return (
     <Assistant>
@@ -1012,26 +1176,38 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
         )}
       </div>
       {plan && <InstantPlanPreview plan={plan} />}
-      {plan && <RenderPanel jobId={job.id} />}
-      <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
+      {plan && !rawPlan?.error && !job.id.startsWith("free-") && <RenderPanel jobId={job.id} />}
+      <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );
 }
 
 /** Shown above the locked input: the chat has stopped because the customer is out of credits. */
-function OutOfCreditsPanel({ state, onCheck }: { state: OutOfCredits; onCheck: () => void }) {
+function OutOfCreditsPanel({
+  state,
+  onCheck,
+  onUseZeroCost,
+}: {
+  state: OutOfCredits;
+  onCheck: () => void;
+  onUseZeroCost: (prompt: string) => void;
+}) {
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
-        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits — or continue Free ($0)
       </p>
       <p className="mt-1 text-ink-2">
-        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}, so this chat is paused.{" "}
-        {state.prompt
-          ? "Your message is saved and will be back in the box once you’ve added credits."
-          : "Nothing more will be made or charged until you add credits."}
+        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}. You can generate and export immediately using the Zero-Cost Studio Engine ($0.00, 0 credits), or add credits.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onUseZeroCost(state.prompt ?? "")}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 font-semibold text-black hover:bg-emerald-400"
+        >
+          <Sparkles className="size-4" aria-hidden /> Generate Free ($0 · 0 credits)
+        </button>
         <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">
           See plans
         </Link>

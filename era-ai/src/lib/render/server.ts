@@ -3,7 +3,7 @@ import { claudeConfig } from "@/lib/claude/config";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
 import { head, put } from "@vercel/blob";
-import { createImageGenerator, createZeroCostImageGenerator, type ImageGenerator, type ImageStore } from "./generate";
+import { createZeroCostImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
 import { startSandboxRender } from "./sandbox";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
@@ -31,29 +31,17 @@ const imageStore: ImageStore = {
 
 /**
  * Stock footage and photos need free Pexels / Pixabay keys; logos and Openverse photos work without them.
- * Requests that stock can't fill automatically use our Zero-Cost AI Image pipeline (Cloudflare Workers AI
- * Flux.1 Schnell / Pollinations.ai, with optional Gemini if configured). Skipped under MOCK_CLAUDE.
+ * Requests that stock can't fill automatically use our 100% Zero-Cost AI Image pipeline (Cloudflare Workers AI
+ * Flux.1 Schnell Free Tier / Pollinations.ai at $0.00 cost). Skipped under MOCK_CLAUDE.
  */
 const media: MediaFinder = (spec, userId) => {
   if (claudeConfig().mode === "mock") return Promise.resolve(spec);
-  const apiKey = process.env.GEMINI_API_KEY;
-  const zeroCostGen = createZeroCostImageGenerator({
+  const generate = createZeroCostImageGenerator({
     cfAccountId: process.env.CLOUDFLARE_ACCOUNT_ID,
     cfApiToken: process.env.CLOUDFLARE_API_TOKEN,
     store: process.env.BLOB_READ_WRITE_TOKEN ? imageStore : undefined,
     userId,
   });
-  const geminiGen =
-    apiKey && process.env.BLOB_READ_WRITE_TOKEN
-      ? createImageGenerator({ apiKey, model: process.env.GEMINI_IMAGE_MODEL, store: imageStore, userId })
-      : null;
-  const generate: ImageGenerator = async (want, aspect) => {
-    if (geminiGen) {
-      const g = await geminiGen(want, aspect).catch(() => undefined);
-      if (g) return g;
-    }
-    return zeroCostGen(want, aspect);
-  };
   return attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate });
 };
 

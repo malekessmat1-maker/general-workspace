@@ -11,12 +11,12 @@ const bodySchema = z.object({
   aspect: z.enum(["9:16", "16:9", "4:5", "1:1"]).optional().default("9:16"),
   width: z.number().int().min(256).max(2048).optional(),
   height: z.number().int().min(256).max(2048).optional(),
+  useClaude: z.boolean().optional().default(false),
 });
 
 /**
- * Zero-Cost AI Image Generation Endpoint (Claude Orchestrator -> Cloudflare Flux.1 Schnell / Pollinations.ai).
- * 1. Claude optimizes the user's prompt for a diffusion model.
- * 2. Routes to Cloudflare Workers AI Flux.1 Schnell (free 10k neurons/day) or Pollinations.ai (100% free, no keys, no limits).
+ * Zero-Cost AI Image Generation Endpoint ($0.00 cost -> Cloudflare Flux.1 Schnell Free Tier / Pollinations.ai).
+ * Uses zero-cost deterministic diffusion prompt optimization by default (or Claude Haiku when useClaude: true).
  */
 export async function POST(req: Request) {
   const limited = limit(req, "generate-image", 20);
@@ -34,11 +34,11 @@ export async function POST(req: Request) {
     return jsonError(400, "Provide a valid userPrompt.");
   }
 
-  const { userPrompt, aspect, width, height } = parsed.data;
+  const { userPrompt, aspect, width, height, useClaude } = parsed.data;
   const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
   let optimizedPromptText = imagePrompt(userPrompt);
 
-  if (apiKey) {
+  if (useClaude && apiKey) {
     try {
       const anthropic = new Anthropic({ apiKey, timeout: 15_000 });
       const claudeResponse = await anthropic.messages.create({

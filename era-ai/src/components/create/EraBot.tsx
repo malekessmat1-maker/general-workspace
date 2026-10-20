@@ -113,6 +113,9 @@ export function EraBot({
   const autoTriggeredRef = useRef(false);
 
   const asksForMotionGraphics = /motion\s*graphics?|simple\s*motion|kinetic|animated\s*cards?|no\s*b-?roll/i.test(prompt);
+  const asksForAiVisualsOrBroll =
+    /\b(ai\s*(?:video|footage|image|scene|visual|clip)|generate\s*(?:a\s*)?(?:full\s*)?(?:ai\s*)?(?:video|footage|scene|b-?roll)|add\s*(?:b-?roll|footage|clips|visuals)|stock\s*footage)\b/i.test(prompt) &&
+    !/\bno\s*(?:stock\s*)?b-?roll\b/i.test(prompt);
 
   // Automatically pop up Era Bot as soon as the user types a prompt (and lock B-roll OFF if they mention motion graphics)
   useEffect(() => {
@@ -128,10 +131,12 @@ export function EraBot({
   }, [prompt, dismissed]);
 
   useEffect(() => {
-    if (asksForMotionGraphics && brollMode === "yes") {
+    if (asksForAiVisualsOrBroll && brollMode === "no") {
+      onBrollModeChange("yes");
+    } else if (asksForMotionGraphics && !asksForAiVisualsOrBroll && brollMode === "yes") {
       onBrollModeChange("no");
     }
-  }, [asksForMotionGraphics, brollMode, onBrollModeChange]);
+  }, [asksForMotionGraphics, asksForAiVisualsOrBroll, brollMode, onBrollModeChange]);
 
   const toggleTransition = (id: string) => {
     if (transitions.includes(id)) {
@@ -532,9 +537,9 @@ export function formatEraBotDirectives(opts: {
 }): string {
   const lines: string[] = [];
   if (opts.brollMode === "no") {
-    lines.push("B-roll: no (STRICT: do NOT use stock video or photo B-roll; render pure code-driven animated motion graphics only)");
+    lines.push("B-roll: no by default (prefer code-driven MotionVid vector graphics; if the user message explicitly asks for AI footage, AI video, or B-roll scenes, include AI/stock media queries and generate the full plan)");
   } else if (opts.brollMode === "yes") {
-    lines.push("B-roll: yes (include relevant stock B-roll cutaways)");
+    lines.push("B-roll: yes (include relevant AI-generated visuals & stock B-roll cutaways)");
   } else {
     lines.push("B-roll: uploads_only (only use customer-uploaded clips/photos; do NOT use stock B-roll)");
   }

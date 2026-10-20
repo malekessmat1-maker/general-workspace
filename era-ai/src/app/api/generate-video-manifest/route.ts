@@ -9,6 +9,7 @@ import type { RenderAspect } from "../../../../sandbox/render/src/types";
 const bodySchema = z.object({
   videoIdea: z.string().trim().min(1).max(2000),
   aspect: z.enum(["9:16", "16:9", "4:5", "1:1"]).optional().default("9:16"),
+  useClaude: z.boolean().optional().default(false),
 });
 
 type SceneManifestItem = {
@@ -19,8 +20,8 @@ type SceneManifestItem = {
 };
 
 /**
- * Zero-Cost Programmatic Video Structuring Endpoint (Claude Orchestrator -> Remotion + Pollinations.ai).
- * Claude structures a video breakdown for Remotion and attaches 100% free Pollinations AI images for each scene.
+ * Zero-Cost Programmatic Video Structuring Endpoint ($0.00 -> Remotion + Pollinations.ai).
+ * Structures a 3-scene video breakdown for Remotion and attaches 100% free Pollinations AI images for each scene.
  */
 export async function POST(req: Request) {
   const limited = limit(req, "generate-video-manifest", 15);
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     return jsonError(400, "Provide a valid videoIdea.");
   }
 
-  const { videoIdea, aspect } = parsed.data;
+  const { videoIdea, aspect, useClaude } = parsed.data;
   const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
 
   let scenes: SceneManifestItem[] = [
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
     },
   ];
 
-  if (apiKey) {
+  if (useClaude && apiKey) {
     try {
       const anthropic = new Anthropic({ apiKey, timeout: 30_000 });
       const claudeResponse = await anthropic.messages.create({

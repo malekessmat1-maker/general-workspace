@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Code2, Eye, Loader2, Pause, Play, RotateCcw, Sparkles, Terminal, Volume2, VolumeX } from "lucide-react";
+import { Code2, Download, Eye, Loader2, Pause, Play, RotateCcw, Sparkles, Terminal, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type PreviewOverlay = {
@@ -214,6 +214,170 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
     return `scale(${(1 + localProgress * 0.12).toFixed(3)})`;
   })();
 
+  const [exportingVideo, setExportingVideo] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportedVideoUrl, setExportedVideoUrl] = useState<string | null>(null);
+
+  const handleExportBrowserVideo = async () => {
+    if (exportingVideo) return;
+    setExportingVideo(true);
+    setExportProgress(0);
+    setExportedVideoUrl(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 1280;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas 2D context unavailable");
+
+      const stream = canvas.captureStream(30);
+
+      // Web Audio API synthesized SFX track (whoosh + sub-bass hits, $0.00 cost)
+      let audioCtx: AudioContext | null = null;
+      try {
+        audioCtx = new AudioContext();
+        const dest = audioCtx.createMediaStreamDestination();
+        for (const o of overlays) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const startAt = audioCtx.currentTime + Math.max(0.02, o.start);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(160, startAt);
+          osc.frequency.exponentialRampToValueAtTime(48, startAt + 0.35);
+          gain.gain.setValueAtTime(0.22, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.38);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(startAt);
+          osc.stop(startAt + 0.4);
+        }
+        const audioTrack = dest.stream.getAudioTracks()[0];
+        if (audioTrack) stream.addTrack(audioTrack);
+      } catch {
+        // continue video-only if AudioContext blocked
+      }
+
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : MediaRecorder.isTypeSupported("video/mp4")
+          ? "video/mp4"
+          : "video/webm";
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      const donePromise = new Promise<string>((resolve) => {
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType });
+          resolve(URL.createObjectURL(blob));
+        };
+      });
+
+      recorder.start(100);
+      const totalDuration = Math.min(12, duration);
+      const fps = 30;
+      const totalFrames = Math.ceil(totalDuration * fps);
+
+      for (let f = 0; f <= totalFrames; f++) {
+        const t = f / fps;
+        setExportProgress(Math.round((f / totalFrames) * 100));
+        const ov =
+          overlays.find((o) => t >= o.start && t <= o.end) ??
+          overlays[Math.min(overlays.length - 1, Math.floor((t / totalDuration) * Math.max(1, overlays.length)))];
+        const cap = captions.find((c) => t >= c.start && t <= c.end) ?? null;
+        const prim = ov ? detectPrimitive(ov) : "standard";
+        const kws = ov ? extractQuoted(ov.detail ?? "") : [plan.title ?? "ERA AI STUDIO"];
+        const locP = ov ? Math.max(0, Math.min(1, (t - ov.start) / Math.max(0.4, ov.end - ov.start))) : (t % 2.5) / 2.5;
+
+        // Draw background stage
+        ctx.fillStyle = "#08090F";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const grad = ctx.createRadialGradient(360, 520, 20, 360, 520, 520);
+        grad.addColorStop(0, "rgba(255, 90, 31, 0.28)");
+        grad.addColorStop(0.55, "rgba(91, 124, 255, 0.14)");
+        grad.addColorStop(1, "rgba(8, 9, 15, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw MotionVid card / chart / terminal
+        ctx.save();
+        const scale = 1 + Math.min(0.12, locP * 0.12);
+        ctx.translate(360, 540);
+        ctx.scale(scale, scale);
+        ctx.translate(-360, -540);
+
+        ctx.fillStyle = "rgba(18, 22, 36, 0.92)";
+        ctx.strokeStyle = "#FF5A1F";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(70, 340, 580, 420, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FF5A1F";
+        ctx.font = "bold 20px sans-serif";
+        ctx.fillText(`● MOTIONVID · ${prim.toUpperCase()}`, 110, 395);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 48px sans-serif";
+        ctx.fillText((kws[0] ?? "ERA AI STUDIO").slice(0, 18), 110, 465);
+
+        if (prim === "chart") {
+          const bars = [0.38, 0.54, 0.48, 0.76, 0.96];
+          bars.forEach((b, idx) => {
+            const bh = Math.max(20, b * Math.min(1, locP * 2.2) * 190);
+            ctx.fillStyle = idx === 4 ? "#FF5A1F" : "rgba(255,255,255,0.28)";
+            ctx.beginPath();
+            ctx.roundRect(110 + idx * 102, 710 - bh, 74, bh, 10);
+            ctx.fill();
+          });
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,0.78)";
+          ctx.font = "bold 28px sans-serif";
+          ctx.fillText((kws[1] ?? "ZERO-COST ENGINE ($0)").slice(0, 26), 110, 530);
+
+          // Progress bar
+          ctx.fillStyle = "rgba(255,255,255,0.15)";
+          ctx.beginPath();
+          ctx.roundRect(110, 660, 500, 18, 9);
+          ctx.fill();
+          ctx.fillStyle = "#FF5A1F";
+          ctx.beginPath();
+          ctx.roundRect(110, 660, Math.max(24, Math.min(500, locP * 600)), 18, 9);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Draw active caption
+        if (cap) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+          ctx.beginPath();
+          ctx.roundRect(60, 980, 600, 96, 18);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "bold 30px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(cap.text.slice(0, 34), 360, 1038);
+          ctx.textAlign = "left";
+        }
+
+        await new Promise((r) => setTimeout(r, 1000 / fps));
+      }
+
+      recorder.stop();
+      if (audioCtx) void audioCtx.close().catch(() => undefined);
+      const url = await donePromise;
+      setExportedVideoUrl(url);
+    } catch {
+      // ignore
+    } finally {
+      setExportingVideo(false);
+    }
+  };
+
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-[#0B0C10] text-white shadow-lg">
       {voiceUrl && <audio ref={audioRef} src={voiceUrl} muted={muted} preload="auto" className="hidden" />}
@@ -356,7 +520,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
             )}
           </div>
 
-          {/* Transport Scrubber & ElevenLabs-Style Free Neural Voiceover Trigger */}
+          {/* Transport Scrubber & ElevenLabs-Style Free Neural Voiceover + Zero-Cost Browser Video Export */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -416,6 +580,27 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
               >
                 {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
               </button>
+            )}
+
+            <button
+              type="button"
+              disabled={exportingVideo}
+              onClick={() => void handleExportBrowserVideo()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+              title="Render and download video directly in your browser at $0.00 cost (no server credits or sandbox needed)"
+            >
+              {exportingVideo ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+              <span>{exportingVideo ? `Rendering ${exportProgress}%…` : "Export Video Free ($0)"}</span>
+            </button>
+
+            {exportedVideoUrl && (
+              <a
+                href={exportedVideoUrl}
+                download={`${(plan.title ?? "era-ai-video").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webm`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-xs font-bold text-black"
+              >
+                <Download className="size-3.5" /> Download Video ($0)
+              </a>
             )}
           </div>
         </div>
