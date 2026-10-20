@@ -9,6 +9,7 @@ import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { RenderPanel } from "./RenderPanel";
+import { EraGuide, DEFAULT_EDIT_PREFERENCES, preferencesPrompt, type EditPreferences } from "./EraGuide";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -52,13 +53,18 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [chats, setChats] = useState(history);
   const [turns, setTurns] = useState<Turn[]>(() => turnsFrom(initialThread));
   const [text, setText] = useState("");
-  const [style, setStyle] = useState<Kind>("caption_only");
+  const [style, setStyle] = useState<Kind>("other");
+  const [prefs, setPrefs] = useState<EditPreferences>(DEFAULT_EDIT_PREFERENCES);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(false);
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
   const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const guideActivated = useRef(false);
   const [sending, setSending] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [wallet, setWallet] = useState(initialWallet);
@@ -149,6 +155,14 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     if (p) setText(p.prompt);
   }, [exportId, enabled]);
 
+  function acceptFootage(file: File) {
+    if (!/\.(mp4|m4v|mov|webm|mkv)$/i.test(file.name)) return setFootage({ name: file.name, progress: 0, error: "Use MP4, MOV, WebM or MKV footage." });
+    setFootage({ name: file.name, progress: 0 });
+    uploadFootage(file, (progress) => setFootage((f) => (f?.name === file.name ? { ...f, progress } : f)))
+      .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
+      .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
+  }
+
   async function submit(body: Record<string, unknown>, prompt: string, isExport: boolean) {
     setSending(true);
     setTurns((list) => [...list, { id: uid(), kind: "user", text: prompt }]);
@@ -190,7 +204,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       if (footage && !footage.key) return; // still uploading
       const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
       setFootage(null);
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...extra }, value, true);
+      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}\n\n${preferencesPrompt(prefs)}`, ...extra }, value, true);
     }
     if (!canRevise) return;
     setText("");
@@ -212,6 +226,13 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   }, [text]);
 
   const inputLocked = !enabled || busy || locked || (Boolean(exportId) && !canRevise);
+  function onPromptChange(value: string) {
+    setText(value);
+    if (!exportId && value.trim().length > 5 && !guideActivated.current && !guideDismissed) {
+      guideActivated.current = true;
+      setGuideOpen(true);
+    }
+  }
   const placeholder = !enabled
     ? "Editing with VIVI isn't switched on yet."
     : locked
@@ -259,7 +280,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       </aside>
       {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setDrawer(false)} />}
 
-      <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
+      <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat" onDragOver={(e) => { if (exportId) return; e.preventDefault(); setDragging(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }} onDrop={(e) => { if (exportId) return; e.preventDefault(); setDragging(false); const file = e.dataTransfer.files[0]; if (file) acceptFootage(file); }}>
         <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 md:hidden">
           <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-surface">
             <History className="size-4" aria-hidden /> Chats
@@ -315,6 +336,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
 
         <div className="border-t border-line bg-bg/80 px-4 pb-4 pt-3 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
+            {dragging && !exportId && <div className="mb-2 rounded-xl border-2 border-dashed border-accent bg-accent/10 p-3 text-center text-sm">Drop your main footage here</div>}
+            {!exportId && <EraGuide preferences={prefs} onChange={setPrefs} open={guideOpen} onClose={() => { setGuideOpen(false); setGuideDismissed(true); }} />}
             {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
             {!exportId && showTranscript && !footage && (
               <div className="mb-2">
@@ -332,7 +355,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 value={text}
                 maxLength={4000}
                 disabled={inputLocked}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => onPromptChange(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={placeholder}
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
@@ -340,7 +363,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {!exportId && (
                   <>
-                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
+                    <Pick label="Editing mode" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
+                    <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex h-8 items-center gap-1 rounded-full border border-accent/40 px-3 text-xs text-ink-2 hover:bg-accent/10"><Sparkles className="size-3.5" aria-hidden /> Era Bot · Edit options</button>
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
                     <input
                       ref={fileRef}
@@ -353,10 +377,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                         const file = e.target.files?.[0];
                         e.target.value = "";
                         if (!file) return;
-                        setFootage({ name: file.name, progress: 0 });
-                        uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
-                          .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
-                          .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
+                        acceptFootage(file);
                       }}
                     />
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={inputLocked} className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
@@ -390,7 +411,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               </div>
             </div>
             <p className="mt-2 text-center text-[11px] text-muted">
-              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion); credits for a plan that fails are returned.
+              VIVI plans edits with AI and may make mistakes. The AI follows your selected edit options. Current credit rules apply; failed plans are refunded.
             </p>
           </div>
         </div>
