@@ -333,7 +333,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                       <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-bg">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} onUseClip={(draft) => { window.location.assign(`/chat`); savePendingChat({ prompt: draft }); }} />}
+                  {t.kind === "job" && <JobMessage job={t.job} onUseClip={(draft) => { savePendingChat({ prompt: draft }); window.location.assign("/chat"); }} />}
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
@@ -457,7 +457,7 @@ type Plan = {
   duration?: number;
   clips?: unknown[];
   captions?: { start: number; end: number; text: string; template?: string }[];
-  overlays?: unknown[];
+  overlays?: { start: number; end: number; type?: string; media?: unknown }[];
   notes?: string;
 };
 
