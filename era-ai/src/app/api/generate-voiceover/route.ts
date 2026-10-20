@@ -7,6 +7,9 @@ const VOICE_MAP: Record<string, { seVoice: string; label: string; lang: string }
   rachel: { seVoice: "Amy", label: "Rachel · Crisp Studio", lang: "en-GB" },
   antoni: { seVoice: "Matthew", label: "Antoni · Dynamic Creator", lang: "en-US" },
   bella: { seVoice: "Joanna", label: "Bella · Warm Editorial", lang: "en-US" },
+  marcus: { seVoice: "Russell", label: "Marcus · Bold Cinematic", lang: "en-AU" },
+  tariq: { seVoice: "Zeina", label: "Tariq · Arabic Studio", lang: "ar" },
+  layla: { seVoice: "Zeina", label: "Layla · Arabic Narrative", lang: "ar" },
 };
 
 function buildWordTimings(text: string, wordsPerSecond = 2.8) {
@@ -51,7 +54,8 @@ export async function POST(req: Request) {
 
     for (const chunk of chunks.slice(0, 8)) {
       const seUrl = `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(profile.seVoice)}&text=${encodeURIComponent(chunk.slice(0, 240))}`;
-      const gUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(chunk.slice(0, 195))}`;
+      const gLang = profile.lang.startsWith("ar") ? "ar" : "en";
+      const gUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${gLang}&q=${encodeURIComponent(chunk.slice(0, 195))}`;
 
       let fetched = false;
       for (const candidateUrl of [seUrl, gUrl]) {
