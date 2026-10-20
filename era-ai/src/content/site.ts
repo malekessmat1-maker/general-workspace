@@ -39,6 +39,7 @@ export const primaryNav = [
   { href: "/style-lab", label: "Style Test" },
   { href: "/create", label: "Create" },
   { href: "/chat", label: "Chat" },
+  { href: "/community", label: "Community" },
 ] as const;
 
 export const footerNav = {
@@ -51,6 +52,7 @@ export const footerNav = {
     { href: "/pricing#priority", label: "Priority queue" },
     { href: "/developers", label: "API & MCP" },
     { href: "/creators", label: "Era for Creators" },
+    { href: "/community", label: "Community marketplace" },
   ],
   Explore: [
     { href: "/#looks", label: "Looks" },
@@ -64,6 +66,7 @@ export const footerNav = {
     { href: "/login", label: "Log in" },
     { href: "/projects", label: "My projects" },
     { href: "/settings", label: "Settings" },
+    { href: "/community/dashboard", label: "My templates & earnings" },
     { href: "/support", label: "Support" },
   ],
   Legal: [
