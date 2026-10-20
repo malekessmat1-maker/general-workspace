@@ -123,7 +123,7 @@ function computeCameraRig(frame: number, fps: number, len: number, move: CameraM
   return { transform: "" };
 }
 
-/** Higgsfield Optical VFX Overlay (Halation, Chromatic Dispersion, Anamorphic Flare, CRT/VHS). */
+/** VIVI Optical VFX Overlay (Halation, Chromatic Dispersion, Anamorphic Flare, CRT/VHS). */
 function VfxOverlay({ look, frame, width, height, accent }: { look: VfxLook | null; frame: number; width: number; height: number; accent: string }) {
   if (!look) return null;
   if (look === "halation") {
@@ -191,8 +191,8 @@ function VfxOverlay({ look, frame, width, height, accent }: { look: VfxLook | nu
   return null;
 }
 
-/** MotionVid Procedural Graphics Primitives (Chart, Timeline, 3D UI Card, Claude Code Terminal, Kinetic Slam). */
-function MotionVidPrimitiveStage({
+/** Era Motion Procedural Graphics Primitives (Chart, Timeline, 3D UI Card, VIVI Terminal, Kinetic Slam). */
+function EraMotionPrimitiveStage({
   primitive,
   scene,
   keywords,
@@ -374,7 +374,7 @@ function MotionVidPrimitiveStage({
           <div style={{ width: min * 0.018, height: min * 0.018, borderRadius: "50%", background: "#FFBD2E" }} />
           <div style={{ width: min * 0.018, height: min * 0.018, borderRadius: "50%", background: "#27C93F" }} />
           <span style={{ marginLeft: min * 0.015, fontFamily: "monospace", fontSize: min * 0.022, color: "rgba(255,255,255,0.55)" }}>
-            claude-code · vivi-orchestrator
+            vivi-terminal · era-orchestrator
           </span>
         </div>
         <div style={{ padding: min * 0.04, fontFamily: "monospace", display: "flex", flexDirection: "column", gap: min * 0.02 }}>
@@ -384,12 +384,12 @@ function MotionVidPrimitiveStage({
           </div>
           {frame > 10 && (
             <div style={{ fontSize: min * 0.026, color: "#34D399" }}>
-              ✓ [MotionVid] Compiled procedural vector scene ({subline})
+              ✓ [Era Motion Engine] Compiled procedural vector scene ({subline})
             </div>
           )}
           {frame > 16 && (
             <div style={{ fontSize: min * 0.026, color: accent }}>
-              ✓ [Higgsfield] Applied cinema camera rig & optical grade ({third})
+              ✓ [VIVI Cinema Rig] Applied cinema camera rig & optical grade ({third})
             </div>
           )}
         </div>
@@ -628,7 +628,7 @@ export function FullScene({ scene, spec, camera }: { scene: RenderScene; spec: R
         padding: `${height * spec.safe.top}px ${width * spec.safe.right}px ${height * (spec.safe.bottom + 0.08)}px ${width * spec.safe.left}px`,
       }}>
         {primitive !== "standard" ? (
-          <MotionVidPrimitiveStage
+          <EraMotionPrimitiveStage
             primitive={primitive}
             scene={scene}
             keywords={displayKeywords}

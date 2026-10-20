@@ -14,7 +14,7 @@ export type PreviewOverlay = {
   cameraMove?: string;
   vfx?: string;
   sfx?: string;
-  media?: { kind: string; query: string };
+  media?: { kind: string; query: string; url?: string };
 };
 
 export type PreviewCaption = {
@@ -94,6 +94,11 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
   const [overridePrimitive, setOverridePrimitive] = useState<string | null>(null);
   const [overrideCamera, setOverrideCamera] = useState<string | null>(null);
   const [overrideVfx, setOverrideVfx] = useState<string | null | undefined>(undefined);
+  const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9">(
+    plan.notes?.toLowerCase().includes("16:9") || plan.title?.toLowerCase().includes("16:9") ? "16:9" : "9:16"
+  );
+  const [cinemaLetterbox, setCinemaLetterbox] = useState<boolean>(false);
+  const [filmGrain, setFilmGrain] = useState<boolean>(true);
   const [mouseOffset, setMouseOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [cmdInput, setCmdInput] = useState("");
   const [agentLogs, setAgentLogs] = useState<string[]>([
@@ -239,6 +244,22 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
         void handleSynthesizeAndPlayVoiceover(arg);
         setAgentLogs((prev) => [...prev, `> ${cmd}`, `✓ Switched studio neural voice to: ${arg.toUpperCase()}`]);
       }
+    } else if (action === "aspect") {
+      if (arg === "16:9" || arg === "cinema" || arg === "wide") {
+        setAspectRatio("16:9");
+        setAgentLogs((prev) => [...prev, `> ${cmd}`, "✓ Switched viewport to 16:9 Cinema Widescreen"]);
+      } else {
+        setAspectRatio("9:16");
+        setAgentLogs((prev) => [...prev, `> ${cmd}`, "✓ Switched viewport to 9:16 Mobile Reel"]);
+      }
+    } else if (action === "letterbox") {
+      const enable = arg === "on" || arg === "true" || !cinemaLetterbox;
+      setCinemaLetterbox(enable);
+      setAgentLogs((prev) => [...prev, `> ${cmd}`, `✓ 2.39:1 Cinema Anamorphic Letterbox: ${enable ? "ENABLED" : "DISABLED"}`]);
+    } else if (action === "grain") {
+      const enable = arg === "on" || arg === "true" || !filmGrain;
+      setFilmGrain(enable);
+      setAgentLogs((prev) => [...prev, `> ${cmd}`, `✓ 35mm Analog Film Grain Overlay: ${enable ? "ENABLED" : "DISABLED"}`]);
     } else if (action === "play") {
       setPlaying(true);
       setAgentLogs((prev) => [...prev, `> ${cmd}`, "▶ Playing 60fps timeline preview"]);
@@ -480,11 +501,46 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Cinema Format Quick Toggles */}
+          <button
+            type="button"
+            onClick={() => setAspectRatio((a) => (a === "9:16" ? "16:9" : "9:16"))}
+            className={cn(
+              "rounded px-2 py-0.5 font-mono text-[10px] font-bold transition-colors",
+              aspectRatio === "16:9" ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40" : "text-white/60 hover:bg-white/10"
+            )}
+            title="Toggle between 16:9 Cinema Widescreen and 9:16 Mobile Reel"
+          >
+            {aspectRatio === "16:9" ? "16:9 Cinema" : "9:16 Mobile"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCinemaLetterbox((b) => !b)}
+            className={cn(
+              "rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors",
+              cinemaLetterbox ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "text-white/50 hover:bg-white/10"
+            )}
+            title="Toggle 2.39:1 Anamorphic Letterbox Bars"
+          >
+            2.39:1
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilmGrain((g) => !g)}
+            className={cn(
+              "rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors",
+              filmGrain ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "text-white/50 hover:bg-white/10"
+            )}
+            title="Toggle 35mm Analog Film Grain Overlay"
+          >
+            35mm Grain
+          </button>
+
           <button
             type="button"
             onClick={() => setTab("stage")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ml-1",
               tab === "stage" ? "bg-[#ff5a1f] text-white" : "text-white/70 hover:bg-white/10",
             )}
           >
@@ -514,15 +570,54 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
               setMouseOffset({ x, y });
             }}
             onMouseLeave={() => setMouseOffset({ x: 0, y: 0 })}
-            className="group relative mx-auto flex aspect-[9/16] max-h-[380px] w-full max-w-[230px] cursor-grab flex-col items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#08090F] p-4 shadow-2xl transition-all hover:border-[#ff5a1f]/40"
+            className={cn(
+              "group relative mx-auto flex cursor-grab flex-col items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#08090F] p-4 shadow-2xl transition-all duration-300 hover:border-[#ff5a1f]/40",
+              aspectRatio === "16:9"
+                ? "aspect-[16/9] max-h-[340px] w-full max-w-[540px]"
+                : "aspect-[9/16] max-h-[380px] w-full max-w-[230px]"
+            )}
           >
-            {/* Ambient Stage Glow */}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: "radial-gradient(circle at 50% 42%, rgba(91,124,255,0.28) 0%, rgba(255,90,31,0.12) 45%, transparent 75%)",
-              }}
-            />
+            {/* Real Photorealistic Scene Media Backdrop (if present in plan) */}
+            {activeOverlay?.media?.url && (
+              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <img
+                  src={activeOverlay.media.url}
+                  alt="Cinema Scene"
+                  className="size-full object-cover transition-transform duration-100 ease-out"
+                  style={{ transform: camStyle }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35" />
+              </div>
+            )}
+
+            {/* Ambient Stage Glow (when no media image is active) */}
+            {!activeOverlay?.media?.url && (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: "radial-gradient(circle at 50% 42%, rgba(91,124,255,0.28) 0%, rgba(255,90,31,0.12) 45%, transparent 75%)",
+                }}
+              />
+            )}
+
+            {/* 35mm Analog Film Grain Overlay */}
+            {filmGrain && (
+              <div
+                className="pointer-events-none absolute inset-0 z-20 opacity-25 mix-blend-overlay"
+                style={{
+                  backgroundImage: "radial-gradient(rgba(255,255,255,0.18) 1px, transparent 0)",
+                  backgroundSize: "3px 3px",
+                }}
+              />
+            )}
+
+            {/* 2.39:1 Anamorphic Cinema Letterbox Bars */}
+            {cinemaLetterbox && (
+              <>
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-[10%] bg-black/95" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[10%] bg-black/95" />
+              </>
+            )}
 
             {/* Interactive 2.5D Depth Rig Badge */}
             <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9px] text-white/60 backdrop-blur-sm">
@@ -619,8 +714,41 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
             )}
           </div>
 
+          {/* Screenplay Cinematic Shot Sequence Navigation */}
+          {overlays.length > 1 && (
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1">
+              <span className="font-mono text-[10px] text-white/50 shrink-0">Screenplay Arc:</span>
+              {overlays.map((ov, idx) => {
+                const isActive = time >= ov.start && (time < ov.end || idx === overlays.length - 1);
+                const shotName = extractQuoted(ov.detail ?? "")[0] ?? `Shot ${idx + 1}`;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setTime(ov.start);
+                      setPlaying(false);
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-medium whitespace-nowrap transition-all",
+                      isActive
+                        ? "border-[#ff5a1f] bg-[#ff5a1f]/20 text-white font-bold shadow-sm"
+                        : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.08]"
+                    )}
+                  >
+                    <span className="flex size-3.5 items-center justify-center rounded-full bg-white/20 font-mono text-[8px]">
+                      {idx + 1}
+                    </span>
+                    <span>{shotName}</span>
+                    <span className="font-mono text-[9px] text-white/50">({ov.start.toFixed(1)}s)</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Studio Quick-Direct Interactive Rigs */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-2 text-[11px]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-2 text-[11px]">
             <div className="flex flex-wrap items-center gap-1">
               <span className="font-mono text-[10px] text-white/50 flex items-center gap-1">
                 <Layers className="size-3 text-[#ff5a1f]" /> Motion:

@@ -66,6 +66,12 @@ export function PromptAssetsBar({
   const [voiceoverText, setVoiceoverText] = useState("");
   const [voiceoverPersona, setVoiceoverPersona] = useState("adam");
   const [generatingVoiceover, setGeneratingVoiceover] = useState(false);
+  const [shortFilmOpen, setShortFilmOpen] = useState(false);
+  const [shortFilmPrompt, setShortFilmPrompt] = useState("");
+  const [shortFilmGenre, setShortFilmGenre] = useState<"sci-fi" | "cyberpunk" | "noir" | "fantasy" | "documentary" | "drama" | "action">("sci-fi");
+  const [shortFilmAspect, setShortFilmAspect] = useState<"16:9" | "9:16">("16:9");
+  const [shortFilmVoice, setShortFilmVoice] = useState("marcus");
+  const [generatingShortFilm, setGeneratingShortFilm] = useState(false);
   const [generatedVoiceover, setGeneratedVoiceover] = useState<{
     audioUrl: string;
     voiceLabel: string;
@@ -73,6 +79,61 @@ export function PromptAssetsBar({
     text: string;
   } | null>(null);
   const [assetError, setAssetError] = useState<string | null>(null);
+
+  const handleGenerateShortFilm = async () => {
+    const q = shortFilmPrompt.trim();
+    if (!q || generatingShortFilm) return;
+    setAssetError(null);
+    setGeneratingShortFilm(true);
+    try {
+      const res = await fetch("/api/generate-short-film", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: q,
+          genre: shortFilmGenre,
+          aspect: shortFilmAspect,
+          voice: shortFilmVoice,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        shots?: { title: string; role: string; visualPrompt: string }[];
+        fullNarrationScript?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setAssetError(data.error ?? "Could not generate cinematic short film.");
+        return;
+      }
+      const newPhotos: PhotoItem[] = (data.shots ?? []).map((shot, idx) => ({
+        id: `film-shot-${Date.now()}-${idx}`,
+        file: new File([], `shot-${idx + 1}.jpg`, { type: "image/jpeg" }),
+        name: `${shot.title}: ${shot.role.slice(0, 22)}`,
+        dataUrl: `https://image.pollinations.ai/p/${encodeURIComponent(shot.visualPrompt)}?width=${shortFilmAspect === "16:9" ? 1344 : 768}&height=${shortFilmAspect === "16:9" ? 768 : 1344}&nologo=true`,
+        role: "use",
+      }));
+      onPhotosChange([...photos, ...newPhotos]);
+
+      if (data.fullNarrationScript) {
+        setVoiceoverText(data.fullNarrationScript);
+        setVoiceoverPersona(shortFilmVoice);
+        setGeneratedVoiceover({
+          audioUrl: "",
+          voiceLabel: `Cinema Voice (${shortFilmVoice})`,
+          duration: 14,
+          text: data.fullNarrationScript,
+        });
+      }
+      onSfxPackChange("cinematic_risers");
+      setShortFilmOpen(false);
+      setShortFilmPrompt("");
+    } catch {
+      setAssetError("Could not reach cinematic short film engine.");
+    } finally {
+      setGeneratingShortFilm(false);
+    }
+  };
 
   const handleGenerateFreeVoiceover = async () => {
     const script = voiceoverText.trim();
@@ -319,6 +380,23 @@ export function PromptAssetsBar({
 
           <button
             type="button"
+            onClick={() => setShortFilmOpen((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+              shortFilmOpen
+                ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
+                : dark
+                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 hover:border-cyan-400"
+                  : "border-cyan-500/50 bg-cyan-50 text-cyan-600 hover:bg-cyan-100",
+            )}
+            title="Generate a Photorealistic 4-Shot Cinematic Short Film Arc via Gemini/Veo-grade Engine ($0)"
+          >
+            <Film className="size-3.5 text-cyan-400" />
+            <span>+ Cinematic Short Film ($0)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setAiImageOpen((v) => !v)}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
@@ -441,6 +519,95 @@ export function PromptAssetsBar({
           </div>
         </div>
       </div>
+
+      {/* Zero-Cost Photorealistic Cinematic Short Film Generator Panel */}
+      {shortFilmOpen && (
+        <div
+          className={cn(
+            "flex flex-col gap-2 rounded-xl border p-3 text-xs shadow-md",
+            dark ? "border-cyan-500/30 bg-[#0B0F19] text-white" : "border-cyan-500/30 bg-cyan-50/50 text-[var(--fg)]",
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-semibold text-cyan-400">
+              <Film className="size-4" />
+              <span>Cinematic AI Short Film Engine (Gemini / Veo-grade)</span>
+              <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">$0.00 COST</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShortFilmOpen(false)}
+              className="rounded p-1 text-white/50 hover:text-white"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={shortFilmPrompt}
+              onChange={(e) => setShortFilmPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void handleGenerateShortFilm();
+                }
+              }}
+              placeholder="Describe your film concept (e.g. 'Cyberpunk Tokyo rain-soaked detective', 'Astronaut monolith discovery on Mars')…"
+              className="min-w-[280px] flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white placeholder-white/40 focus:border-cyan-400 focus:outline-none"
+            />
+
+            {/* Genre Selector */}
+            <select
+              value={shortFilmGenre}
+              onChange={(e) => setShortFilmGenre(e.target.value as typeof shortFilmGenre)}
+              className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:outline-none"
+            >
+              <option value="sci-fi">Sci-Fi (Bioluminescent)</option>
+              <option value="cyberpunk">Cyberpunk (Neon Tokyo)</option>
+              <option value="noir">Cinematic Noir (35mm B&W)</option>
+              <option value="fantasy">Epic Fantasy (Golden Hour)</option>
+              <option value="documentary">Nature / Space Doc (70mm)</option>
+              <option value="drama">Cinematic Drama (Shallow Depth)</option>
+              <option value="action">High-Octane Action</option>
+            </select>
+
+            {/* Aspect Ratio Selector */}
+            <select
+              value={shortFilmAspect}
+              onChange={(e) => setShortFilmAspect(e.target.value as typeof shortFilmAspect)}
+              className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:outline-none"
+            >
+              <option value="16:9">16:9 Cinema Widescreen (2.39:1)</option>
+              <option value="9:16">9:16 Mobile Reel</option>
+            </select>
+
+            {/* Voice Selector */}
+            <select
+              value={shortFilmVoice}
+              onChange={(e) => setShortFilmVoice(e.target.value)}
+              className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:outline-none"
+            >
+              <option value="marcus">Marcus (Deep Cinema)</option>
+              <option value="adam">Adam (Narrative)</option>
+              <option value="rachel">Rachel (Studio)</option>
+              <option value="bella">Bella (Warm)</option>
+              <option value="tariq">Tariq (Arabic)</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={generatingShortFilm || !shortFilmPrompt.trim()}
+              onClick={() => void handleGenerateShortFilm()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-black shadow-lg hover:bg-cyan-400 disabled:opacity-50"
+            >
+              {generatingShortFilm ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+              <span>{generatingShortFilm ? "Directing 4-Shot Film…" : "Generate AI Short Film ($0)"}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Zero-Cost AI Image Generator Bar (VIVI Engine -> Free Neural Image Gen) */}
       {aiImageOpen && (

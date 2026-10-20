@@ -66,11 +66,11 @@ export type RenderScene = {
   transition: boolean;
   /** Named visual transition effect (film_burn, glitch, whip_pan, flash, zoom_punch, dissolve). */
   transitionType?: TransitionKind;
-  /** MotionVid-style procedural motion graphic primitive (chart, timeline, ui_card, terminal, kinetic_slam). */
+  /** Era Motion procedural motion graphic primitive (chart, timeline, ui_card, terminal, kinetic_slam). */
   primitive?: MotionPrimitive;
-  /** Higgsfield-style cinematic camera movement rig. */
+  /** VIVI cinematic camera movement rig. */
   cameraMove?: CameraMove;
-  /** Higgsfield-style optical VFX shader look. */
+  /** VIVI optical VFX shader look. */
   vfx?: VfxLook;
   /** Optional SFX cue override for this scene. */
   sfx?: string;

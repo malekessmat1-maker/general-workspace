@@ -9,3 +9,6 @@ out/
 qa/screenshots/tmp/
 .vercel
 .env*
+sandbox/render/bundles/
+sandbox/render/public/
+sandbox/render/test-cinema.mjs
