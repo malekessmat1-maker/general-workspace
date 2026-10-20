@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
-import { takePendingChat } from "@/lib/chat-handoff";
+import { takePendingChat, savePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
@@ -12,6 +12,8 @@ import { RenderPanel } from "./RenderPanel";
 import { EraGuide, DEFAULT_EDIT_PREFERENCES, preferencesPrompt, type EditPreferences } from "./EraGuide";
 import { EDIT_RECIPES } from "@/lib/edit-recipes";
 import { AssetLibrary } from "./AssetLibrary";
+import { ClipRankings } from "./ClipRankings";
+import { inspectEditPlan } from "@/lib/edit-quality";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -331,7 +333,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                       <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-bg">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} />}
+                  {t.kind === "job" && <JobMessage job={t.job} onUseClip={(draft) => { window.location.assign(`/chat`); savePendingChat({ prompt: draft }); }} />}
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
@@ -459,7 +461,7 @@ type Plan = {
   notes?: string;
 };
 
-function JobMessage({ job }: { job: PublicClaudeJob }) {
+function JobMessage({ job, onUseClip }: { job: PublicClaudeJob; onUseClip: (draft: string) => void }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -500,6 +502,8 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
     return <Assistant><p>{plan.error}</p>{job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}</Assistant>;
   }
   const captions = plan?.captions ?? [];
+  const findings = plan ? inspectEditPlan(job.prompt, plan) : [];
+  const blockers = findings.filter(x => x.severity === "blocker");
   return (
     <Assistant>
       <p>{job.type === "revision" ? "Here’s the updated plan." : "Your edit plan is ready."}</p>
@@ -530,7 +534,12 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <p className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
-      {plan && <RenderPanel jobId={job.id} />}
+      {findings.length > 0 && <div className="mt-3 rounded-xl border border-line bg-raised p-3 text-xs">
+        <p className="font-medium">Quality review · {blockers.length ? `${blockers.length} issue(s) to resolve` : "Suggestions"}</p>
+        {findings.map((finding) => <p key={finding.code} className="mt-1 text-muted">{finding.severity === "blocker" ? "Needs correction: " : "Review: "}{finding.message}</p>)}
+      </div>}
+      {plan && !blockers.length && <RenderPanel jobId={job.id} />}
+      {plan && job.type === "export" && <ClipRankings jobId={job.id} onUse={onUseClip} />}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );
