@@ -65,3 +65,18 @@ export function referenceTypeFor(fileName: string): ReferenceImageType | null {
 
 /** Storage keys for reference images: uploads/{userId}/refs/… */
 export const referencePrefix = (userId: string) => `uploads/${userId}/refs/`;
+
+/** Personal library assets are isolated from primary footage and reference images. */
+export const ASSET_TYPES = {
+  "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"],
+  "audio/mpeg": [".mp3"], "audio/wav": [".wav"], "audio/x-wav": [".wav"], "audio/ogg": [".ogg"],
+  "video/mp4": [".mp4"], "video/quicktime": [".mov"], "video/webm": [".webm"],
+} as const;
+export const MAX_ASSET_BYTES = 150 * 1024 * 1024;
+export const ASSET_ACCEPT = Object.values(ASSET_TYPES).flat().join(",");
+export const assetPrefix = (id: string) => `uploads/${id}/assets/`;
+export function assetTypeFor(name: string): string | null {
+  const ext = name.slice(name.lastIndexOf(".")).toLowerCase();
+  for (const [type, endings] of Object.entries(ASSET_TYPES)) if ((endings as readonly string[]).includes(ext)) return type;
+  return null;
+}
