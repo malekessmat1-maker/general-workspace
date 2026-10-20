@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
 import { takePendingChat } from "@/lib/chat-handoff";
+import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
@@ -53,6 +54,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [turns, setTurns] = useState<Turn[]>(() => turnsFrom(initialThread));
   const [text, setText] = useState("");
   const [style, setStyle] = useState<Kind>("caption_only");
+  const dnaLibrary = useDnaLibrary();
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
@@ -190,7 +192,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       if (footage && !footage.key) return; // still uploading
       const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
       setFootage(null);
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...extra }, value, true);
+      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...(dnaLibrary.activeId ? { dnaId: dnaLibrary.activeId } : {}), ...extra }, value, true);
     }
     if (!canRevise) return;
     setText("");
@@ -342,6 +344,10 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                   <>
                     <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
+                    <Pick label="Editor DNA" value={dnaLibrary.activeId || ""} onChange={(id) => dnaLibrary.setActive(id || null)} options={[
+                      ["", "No DNA — Default style"],
+                      ...dnaLibrary.entries.map((e) => [e.dna.id, "DNA: " + e.dna.name] as const),
+                    ]} />
                     <input
                       ref={fileRef}
                       type="file"
