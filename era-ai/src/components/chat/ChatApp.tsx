@@ -10,6 +10,8 @@ import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { RenderPanel } from "./RenderPanel";
 import { EraGuide, DEFAULT_EDIT_PREFERENCES, preferencesPrompt, type EditPreferences } from "./EraGuide";
+import { EDIT_RECIPES } from "@/lib/edit-recipes";
+import { AssetLibrary } from "./AssetLibrary";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -56,6 +58,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [style, setStyle] = useState<Kind>("other");
   const [prefs, setPrefs] = useState<EditPreferences>(DEFAULT_EDIT_PREFERENCES);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [audioCleanup, setAudioCleanup] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
@@ -204,7 +208,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       if (footage && !footage.key) return; // still uploading
       const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
       setFootage(null);
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}\n\n${preferencesPrompt(prefs)}`, ...extra }, value, true);
+      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}\n\n${preferencesPrompt(prefs)}\nAudio cleanup: ${audioCleanup ? "Yes" : "No"}\nMusic: No unless explicitly requested.`, ...extra }, value, true);
     }
     if (!canRevise) return;
     setText("");
@@ -226,6 +230,18 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   }, [text]);
 
   const inputLocked = !enabled || busy || locked || (Boolean(exportId) && !canRevise);
+  function applyRecipe(id: string) {
+    const recipe = EDIT_RECIPES.find((r) => r.id === id);
+    if (!recipe) return;
+    setText(recipe.prompt);
+    setPrefs({ ...recipe.preferences });
+    setStyle(recipe.kind);
+    setAspect(recipe.aspect);
+    setAudioCleanup(recipe.audioCleanup);
+    setGuideDismissed(true);
+    setGuideOpen(false);
+    inputRef.current?.focus();
+  }
   function onPromptChange(value: string) {
     setText(value);
     if (!exportId && value.trim().length > 5 && !guideActivated.current && !guideDismissed) {
@@ -338,6 +354,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
           <div className="mx-auto w-full max-w-3xl">
             {dragging && !exportId && <div className="mb-2 rounded-xl border-2 border-dashed border-accent bg-accent/10 p-3 text-center text-sm">Drop your main footage here</div>}
             {!exportId && <EraGuide preferences={prefs} onChange={setPrefs} open={guideOpen} onClose={() => { setGuideOpen(false); setGuideDismissed(true); }} />}
+            {!exportId && assetsOpen && <AssetLibrary onClose={() => setAssetsOpen(false)} onUse={(name) => { setText((v) => `${v}${v ? "\n" : ""}Asset reference: ${name}. Use only where the renderer supports provided assets.`); setAssetsOpen(false); }} />}
             {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
             {!exportId && showTranscript && !footage && (
               <div className="mb-2">
@@ -363,7 +380,10 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {!exportId && (
                   <>
+                    <Pick label="Recipe" value="" onChange={applyRecipe} options={[["", "Editing recipes"], ...EDIT_RECIPES.map((r) => [r.id, r.name] as const)]} />
                     <Pick label="Editing mode" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
+                    <button type="button" onClick={() => setAssetsOpen((v) => !v)} className="inline-flex h-8 items-center rounded-full border border-line px-3 text-xs text-ink-2">My assets</button>
+                    <label className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"><input type="checkbox" checked={audioCleanup} onChange={(e) => setAudioCleanup(e.target.checked)} /> Clean audio</label>
                     <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex h-8 items-center gap-1 rounded-full border border-accent/40 px-3 text-xs text-ink-2 hover:bg-accent/10"><Sparkles className="size-3.5" aria-hidden /> Era Bot · Edit options</button>
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
                     <input
