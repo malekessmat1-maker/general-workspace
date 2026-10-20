@@ -282,6 +282,35 @@ async function fetchMusic(spec) {
   }
 }
 
+/** Downloads or synthesises the plan's zero-cost neural voiceover when rendering without footage. */
+async function fetchVoiceover(spec) {
+  if (spec.hasFootage || !spec.voiceover) return null;
+  const file = path.join(WORK, "voiceover.mp3");
+  try {
+    if (spec.voiceover.url?.startsWith("data:audio/")) {
+      const b64 = spec.voiceover.url.split(",")[1];
+      if (!b64) return null;
+      await writeFile(file, Buffer.from(b64, "base64"));
+      return file;
+    }
+    if (spec.voiceover.url?.startsWith("file://")) {
+      await copyFile(fileURLToPath(spec.voiceover.url), file);
+      return file;
+    }
+    const text = (spec.voiceover.text ?? "").trim().slice(0, 200);
+    const url = spec.voiceover.url || (text
+      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`
+      : null);
+    if (!url) return null;
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!res.ok || !res.body) return null;
+    await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    return file;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Finishes the soundtrack: cleans up the creator's voice, lays the background music under it, mixes in
  * the sound effects and levels it all to -14 LUFS (the loudness YouTube, TikTok and Instagram play at).
@@ -289,12 +318,28 @@ async function fetchMusic(spec) {
  * is dropped in turn (clean-up, then music, then effects); if even levelling fails, the video keeps its
  * audio as it was.
  */
-async function finishAudio(file, spec, musicFile = null) {
+async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
   const ffmpeg = await ffmpegPath();
-  const hasAudio = /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
+  let hasAudio = /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
+  // If we have a synthesized neural voiceover and the video has no footage audio, mux the voiceover in as 0:a first.
+  if (!hasAudio && voiceoverFile) {
+    const muxed = `${file}.vo.mp4`;
+    const rVo = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+      "-i", file, "-i", voiceoverFile,
+      "-filter_complex", `[1:a]aformat=channel_layouts=stereo:sample_rates=48000,apad=whole_dur=${spec.duration}[vo]`,
+      "-map", "0:v", "-map", "[vo]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), muxed,
+    ]);
+    if (rVo.code === 0) {
+      await rename(muxed, file);
+      hasAudio = true;
+    } else {
+      await rm(muxed, { force: true });
+    }
+  }
   const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
   const tmp = `${file}.audio.mp4`;
-  const voice = hasAudio && spec.hasFootage;
+  const voice = hasAudio && (spec.hasFootage || Boolean(voiceoverFile));
   // Most to least: everything, then without clean-up, without music, without effects.
   const all = [[voice, Boolean(musicFile), cues.length > 0], [false, Boolean(musicFile), cues.length > 0], [false, false, cues.length > 0], [false, false, false]];
   const tries = all.filter((t, i) => all.findIndex((u) => u.join() === t.join()) === i);
@@ -345,7 +390,8 @@ async function draw(spec, cutFile, out, { local = false } = {}) {
     if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
     for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
   }
-  await finishAudio(out, spec, await fetchMusic(spec));
+  const [musicFile, voiceoverFile] = await Promise.all([fetchMusic(spec), fetchVoiceover(spec)]);
+  await finishAudio(out, spec, musicFile, voiceoverFile);
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────

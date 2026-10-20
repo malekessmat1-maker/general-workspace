@@ -10,12 +10,30 @@ import { SFX_ACCEPT } from "@/lib/storage/config";
 export type BrollChoice = "no" | "yes" | "uploads_only";
 
 export const MOTION_GRAPHIC_OPTIONS = [
-  { id: "simple_cards", label: "Simple & Clean Cards", detail: "Clean animated glass cards, progress bars & badges (no stock B-roll)" },
-  { id: "kinetic_type", label: "Kinetic Typography", detail: "Bold rhythmic word slams & animated headlines" },
-  { id: "animated_stats", label: "Stats & Counters", detail: "Animated numbers, % bars, KPIs & chart callouts" },
+  { id: "simple_cards", label: "3D Glass UI Cards", detail: "MotionVid 3D perspective glassmorphic SaaS & metric cards [primitive:ui_card]" },
+  { id: "kinetic_type", label: "Kinetic Word Slam", detail: "Brutalist rhythmic word slams & velocity trails [primitive:kinetic_slam]" },
+  { id: "animated_stats", label: "Animated Charts & KPIs", detail: "Spring-physics bar charts, growth curves & counters [primitive:chart]" },
+  { id: "timeline_flow", label: "Workflow Timeline", detail: "Connected multi-step roadmap nodes & laser beam [primitive:timeline]" },
+  { id: "code_terminal", label: "Claude Code Terminal", detail: "Live typing macOS CLI terminal executing commands [primitive:terminal]" },
   { id: "lower_thirds", label: "Lower Thirds & Callouts", detail: "Editorial name plates, chapter bars & floating tags" },
   { id: "full_stage", label: "Full Animated Stage", detail: "Complete code-driven motion graphics canvas" },
   { id: "none", label: "None (Captions Only)", detail: "Just clean cuts and timed captions" },
+] as const;
+
+export const HIGGSFIELD_CAMERA_OPTIONS = [
+  { id: "camera:crash_zoom", label: "Crash Zoom", hint: "Aggressive focal-length snap zoom with motion blur" },
+  { id: "camera:dolly_in", label: "Cinema Dolly In", hint: "Smooth 35mm dolly push-in" },
+  { id: "camera:parallax_3d", label: "3D Parallax Rig", hint: "Multi-plane 2.5D depth camera orbit" },
+  { id: "camera:handheld", label: "Handheld Verite", hint: "Organic 24fps camera shake & drift" },
+  { id: "camera:dutch_tilt", label: "Dutch Roll", hint: "Dynamic editorial angled camera roll" },
+  { id: "camera:speed_ramp", label: "Speed Ramp", hint: "Fast whip entry -> slow-mo hold -> fast exit" },
+] as const;
+
+export const HIGGSFIELD_VFX_OPTIONS = [
+  { id: "vfx:halation", label: "35mm Halation", hint: "Kodak Vision3 red-orange highlight bloom" },
+  { id: "vfx:anamorphic", label: "Anamorphic Flare", hint: "Horizontal cyan cinema lens streak & oval bokeh" },
+  { id: "vfx:chromatic", label: "Chromatic RGB", hint: "Optical lens edge dispersion & refraction" },
+  { id: "vfx:crt_vhs", label: "CRT / VHS Tape", hint: "Retro phosphor scanlines & tracking grit" },
 ] as const;
 
 export const CAPTION_TEMPLATE_OPTIONS = [
@@ -372,12 +390,75 @@ export function EraBot({
             </div>
           </div>
 
-          {/* Q6: Dedicated SFX Slot */}
+          {/* Q5b: Higgsfield Cinema Camera Rigs & Optical VFX */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 font-medium">
+                <Sparkles className="size-3.5 text-[#ff5a1f]" />
+                6. Higgsfield Cinema Camera Rigs ($0):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {HIGGSFIELD_CAMERA_OPTIONS.map((cam) => {
+                  const active = transitions.includes(cam.id);
+                  return (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => toggleTransition(cam.id)}
+                      title={cam.hint}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                        active
+                          ? "border-[#ff5a1f] bg-[#ff5a1f] text-white"
+                          : dark
+                            ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/30"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
+                      )}
+                    >
+                      {active ? `✓ ${cam.label}` : cam.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 font-medium">
+                <Wand2 className="size-3.5 text-[#ff5a1f]" />
+                7. Higgsfield Optical VFX & Film Grade ($0):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {HIGGSFIELD_VFX_OPTIONS.map((vfx) => {
+                  const active = transitions.includes(vfx.id);
+                  return (
+                    <button
+                      key={vfx.id}
+                      type="button"
+                      onClick={() => toggleTransition(vfx.id)}
+                      title={vfx.hint}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                        active
+                          ? "border-[#ff5a1f] bg-[#ff5a1f] text-white"
+                          : dark
+                            ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/30"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
+                      )}
+                    >
+                      {active ? `✓ ${vfx.label}` : vfx.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Q8: Dedicated SFX Slot */}
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 font-medium">
                 <Volume2 className="size-3.5 text-[#ff5a1f]" />
-                6. Sound Effects (SFX Slot):
+                8. Sound Effects & ElevenLabs-Style Audio (SFX Slot):
               </p>
               {onUploadCustomSfx && (
                 <>
@@ -470,8 +551,18 @@ export function formatEraBotDirectives(opts: {
     lines.push(`Captions template: ${opts.captionTemplate}`);
   }
 
-  if (opts.transitions.length > 0) {
-    lines.push(`Transitions to use at section cuts: ${opts.transitions.map((t) => `[transition:${t}]`).join(", ")}`);
+  const pureTransitions = opts.transitions.filter((t) => !t.startsWith("camera:") && !t.startsWith("vfx:"));
+  const cameraMoves = opts.transitions.filter((t) => t.startsWith("camera:")).map((t) => `[${t}]`);
+  const vfxLooks = opts.transitions.filter((t) => t.startsWith("vfx:")).map((t) => `[${t}]`);
+
+  if (pureTransitions.length > 0) {
+    lines.push(`Transitions to use at section cuts: ${pureTransitions.map((t) => `[transition:${t}]`).join(", ")}`);
+  }
+  if (cameraMoves.length > 0) {
+    lines.push(`Higgsfield Cinema Camera Rigs to apply to scenes: ${cameraMoves.join(", ")}`);
+  }
+  if (vfxLooks.length > 0) {
+    lines.push(`Higgsfield Optical VFX looks to apply to scenes: ${vfxLooks.join(", ")}`);
   }
 
   if (opts.sfxPack) {

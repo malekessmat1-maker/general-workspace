@@ -49,6 +49,9 @@ export type SceneMediaRequest = { kind: "video" | "photo" | "logo"; query: strin
 export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; key?: string; color?: string; credit: string; file?: string };
 
 export type TransitionKind = "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve";
+export type MotionPrimitive = "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" | "standard";
+export type CameraMove = "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp";
+export type VfxLook = "halation" | "chromatic" | "anamorphic" | "crt_vhs";
 
 export type RenderScene = {
   start: number;
@@ -63,6 +66,12 @@ export type RenderScene = {
   transition: boolean;
   /** Named visual transition effect (film_burn, glitch, whip_pan, flash, zoom_punch, dissolve). */
   transitionType?: TransitionKind;
+  /** MotionVid-style procedural motion graphic primitive (chart, timeline, ui_card, terminal, kinetic_slam). */
+  primitive?: MotionPrimitive;
+  /** Higgsfield-style cinematic camera movement rig. */
+  cameraMove?: CameraMove;
+  /** Higgsfield-style optical VFX shader look. */
+  vfx?: VfxLook;
   /** Optional SFX cue override for this scene. */
   sfx?: string;
   /** Full frame (covers the footage, the audio keeps playing) or a card over the footage. A scene with `media` is always full frame. */
@@ -108,6 +117,8 @@ export type RenderSpec = {
    * Era found for it (src/lib/render/media.ts), looped to the video's length and ducked under the voice.
    */
   music?: { query: string; url?: string; credit?: string };
+  /** Zero-cost AI neural voiceover track (mixed at -14 LUFS when hasFootage is false or narration is requested). */
+  voiceover?: { text: string; voice?: string; url?: string };
   /** Fractions of the frame kept clear of captions and text. */
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */

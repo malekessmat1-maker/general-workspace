@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  CaptionStyle, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind,
+  CameraMove, CaptionStyle, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
 
 /**
@@ -60,6 +60,9 @@ export const planSchema = z.object({
     type: z.string().max(40).default("graphic"),
     detail: z.string().max(4_000).default(""),
     transition: z.enum(["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"]).optional().catch(undefined),
+    primitive: z.enum(["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard"]).optional().catch(undefined),
+    cameraMove: z.enum(["crash_zoom", "dolly_in", "dutch_tilt", "handheld", "parallax_3d", "speed_ramp"]).optional().catch(undefined),
+    vfx: z.enum(["halation", "chromatic", "anamorphic", "crt_vhs"]).optional().catch(undefined),
     sfx: z.string().trim().max(80).optional().catch(undefined),
     // Real media for a cutaway or graphic. A malformed request is dropped rather than failing the plan.
     media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
@@ -67,6 +70,11 @@ export const planSchema = z.object({
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
   music: z.string().trim().min(1).max(80).optional().catch(undefined),
+  voiceover: z.object({
+    text: z.string().trim().min(1).max(5_000),
+    voice: z.string().trim().max(60).optional(),
+    url: z.string().trim().max(20_000).optional(),
+  }).optional().catch(undefined),
 });
 export type RenderPlan = z.infer<typeof planSchema>;
 
@@ -387,6 +395,27 @@ export function parseTransitionKind(detail: string, explicit?: TransitionKind): 
   return undefined;
 }
 
+export function parseMotionPrimitive(detail: string, explicit?: MotionPrimitive): MotionPrimitive | undefined {
+  if (explicit) return explicit;
+  const tag = /\[primitive:(chart|timeline|ui_card|terminal|kinetic_slam|standard)\]/i.exec(detail);
+  if (tag) return tag[1].toLowerCase() as MotionPrimitive;
+  return undefined;
+}
+
+export function parseCameraMove(detail: string, explicit?: CameraMove): CameraMove | undefined {
+  if (explicit) return explicit;
+  const tag = /\[camera:(crash_zoom|dolly_in|dutch_tilt|handheld|parallax_3d|speed_ramp)\]/i.exec(detail);
+  if (tag) return tag[1].toLowerCase() as CameraMove;
+  return undefined;
+}
+
+export function parseVfxLook(detail: string, explicit?: VfxLook): VfxLook | undefined {
+  if (explicit) return explicit;
+  const tag = /\[vfx:(halation|chromatic|anamorphic|crt_vhs)\]/i.exec(detail);
+  if (tag) return tag[1].toLowerCase() as VfxLook;
+  return undefined;
+}
+
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, kind, aspect } = input;
@@ -464,12 +493,18 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     // A scene whose media is found is drawn full frame by the renderer whatever this says (a cutaway); without it, this decides.
     const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
     const transitionType = parseTransitionKind(o.detail, o.transition);
+    const primitive = parseMotionPrimitive(o.detail, o.primitive);
+    const cameraMove = parseCameraMove(o.detail, o.cameraMove);
+    const vfx = parseVfxLook(o.detail, o.vfx);
     const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
         start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
         transition: isTrans, fullFrame, detail: o.detail.slice(0, 500),
         ...(transitionType ? { transitionType } : {}),
+        ...(primitive ? { primitive } : {}),
+        ...(cameraMove ? { cameraMove } : {}),
+        ...(vfx ? { vfx } : {}),
         ...(o.sfx ? { sfx: o.sfx } : {}),
         ...(want ? { want } : {}),
       });
@@ -498,6 +533,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     zooms,
     sfx: sfxCues,
     ...(plan.music ? { music: { query: plan.music } } : {}),
+    ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,
   };

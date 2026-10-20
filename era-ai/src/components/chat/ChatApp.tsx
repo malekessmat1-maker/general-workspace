@@ -36,6 +36,7 @@ import {
   type PhotoItem,
   type ReferenceVideoAnalysis,
 } from "@/lib/video-analysis";
+import { InstantPlanPreview, type PreviewPlan } from "./InstantPlanPreview";
 import { RenderPanel } from "./RenderPanel";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
@@ -893,14 +894,8 @@ function Assistant({ children }: { children: React.ReactNode }) {
   );
 }
 
-type Plan = {
+type Plan = PreviewPlan & {
   error?: string;
-  title?: string;
-  duration?: number;
-  clips?: unknown[];
-  captions?: { start: number; end: number; text: string; template?: string }[];
-  overlays?: unknown[];
-  notes?: string;
 };
 
 function JobMessage({ job }: { job: PublicClaudeJob }) {
@@ -924,9 +919,29 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
           <p className="flex items-center gap-2 font-medium">
             {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
-            {job.status === "queued" ? "In the queue" : "Planning your edit…"}
+            {job.status === "queued" ? "In the queue" : "Claude Code Agent · Orchestrating your edit…"}
           </p>
-          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "This usually takes under a minute."}</p>
+          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "Compiling MotionVid primitives, Higgsfield camera rigs, and timed captions."}</p>
+          {job.status === "running" && (
+            <div className="mt-3 space-y-1.5 rounded-xl bg-bg p-3 font-mono text-xs text-muted">
+              <div className="flex items-center gap-2 text-emerald-500">
+                <span>✓</span>
+                <span>[1/4] Parsed Era Bot directives &amp; prompt assets ($0)</span>
+              </div>
+              <div className="flex items-center gap-2 text-accent-ink">
+                <Loader2 className="size-3 animate-spin" />
+                <span>[2/4] Synthesizing MotionVid vector primitives (charts / timelines / 3D cards)…</span>
+              </div>
+              <div className="flex items-center gap-2 opacity-70">
+                <span>○</span>
+                <span>[3/4] Rigging Higgsfield camera moves &amp; optical film grade…</span>
+              </div>
+              <div className="flex items-center gap-2 opacity-70">
+                <span>○</span>
+                <span>[4/4] Syncing captions &amp; ElevenLabs-style audio cues (-14 LUFS)…</span>
+              </div>
+            </div>
+          )}
         </div>
       </Assistant>
     );
@@ -996,6 +1011,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <p className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
+      {plan && <InstantPlanPreview plan={plan} />}
       {plan && <RenderPanel jobId={job.id} />}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>

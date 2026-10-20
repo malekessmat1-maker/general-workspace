@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "sandbox/render/bundles/**",
+    "sandbox/render/node_modules/**",
   ]),
 ]);
 

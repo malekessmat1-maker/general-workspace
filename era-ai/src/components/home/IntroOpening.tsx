@@ -31,6 +31,7 @@ export function IntroOpening() {
     }
     if (alreadySeen || html.dataset.intro === "skip" || html.dataset.intro === "done") {
       html.dataset.intro = "done";
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- unmount intro overlay when already played in this session
       setUnmounted(true);
       return;
     }

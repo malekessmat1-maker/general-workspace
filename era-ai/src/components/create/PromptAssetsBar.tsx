@@ -62,7 +62,56 @@ export function PromptAssetsBar({
   const [aiImageOpen, setAiImageOpen] = useState(false);
   const [aiImagePrompt, setAiImagePrompt] = useState("");
   const [generatingAiImage, setGeneratingAiImage] = useState(false);
+  const [voiceoverOpen, setVoiceoverOpen] = useState(false);
+  const [voiceoverText, setVoiceoverText] = useState("");
+  const [voiceoverPersona, setVoiceoverPersona] = useState("adam");
+  const [generatingVoiceover, setGeneratingVoiceover] = useState(false);
+  const [generatedVoiceover, setGeneratedVoiceover] = useState<{
+    audioUrl: string;
+    voiceLabel: string;
+    duration: number;
+    text: string;
+  } | null>(null);
   const [assetError, setAssetError] = useState<string | null>(null);
+
+  const handleGenerateFreeVoiceover = async () => {
+    const script = voiceoverText.trim();
+    if (!script || generatingVoiceover) return;
+    setAssetError(null);
+    setGeneratingVoiceover(true);
+    try {
+      const res = await fetch("/api/generate-voiceover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: script, voice: voiceoverPersona }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        audioUrl?: string;
+        voiceLabel?: string;
+        duration?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.audioUrl) {
+        setAssetError(data.error ?? "Could not synthesize voiceover.");
+        return;
+      }
+      setGeneratedVoiceover({
+        audioUrl: data.audioUrl,
+        voiceLabel: data.voiceLabel ?? "Neural Studio Voice",
+        duration: data.duration ?? 4,
+        text: script,
+      });
+      const voFile = new File([], `voiceover-${voiceoverPersona}.mp3`, { type: "audio/mpeg" });
+      onCustomSfxChange(voFile);
+      onSfxPackChange("whoosh_hit");
+      setVoiceoverOpen(false);
+    } catch {
+      setAssetError("Could not reach free neural voiceover engine.");
+    } finally {
+      setGeneratingVoiceover(false);
+    }
+  };
 
   const handleGenerateFreeAiImage = async () => {
     const q = aiImagePrompt.trim();
@@ -287,6 +336,23 @@ export function PromptAssetsBar({
 
           <button
             type="button"
+            onClick={() => setVoiceoverOpen((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+              voiceoverOpen || generatedVoiceover
+                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
+                : dark
+                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
+                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
+            )}
+            title="Synthesize 100% Free ElevenLabs-Style Neural Voiceover ($0) with automatic word-level caption sync"
+          >
+            <Volume2 className="size-3.5 text-[#ff5a1f]" />
+            <span>{generatedVoiceover ? "Voiceover Ready" : "+ Free Voiceover"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => extraVideoInputRef.current?.click()}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
@@ -410,9 +476,73 @@ export function PromptAssetsBar({
         </div>
       )}
 
-      {/* Attached Photos, Extra Footage & Reference Video Pills */}
-      {(photos.length > 0 || extraFootage.length > 0 || referenceAnalysis || assetError) && (
+      {/* Zero-Cost ElevenLabs-Style Neural Voiceover Bar */}
+      {voiceoverOpen && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 rounded-xl border p-2 text-xs",
+            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]",
+          )}
+        >
+          <Volume2 className="size-3.5 shrink-0 text-[#ff5a1f]" />
+          <select
+            value={voiceoverPersona}
+            onChange={(e) => setVoiceoverPersona(e.target.value)}
+            className={cn(
+              "rounded-lg border px-2 py-1 text-xs font-medium focus:outline-none",
+              dark ? "border-white/15 bg-[#16161a] text-white" : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)]",
+            )}
+          >
+            <option value="adam">Adam · Deep Narrative</option>
+            <option value="rachel">Rachel · Crisp Studio</option>
+            <option value="antoni">Antoni · Dynamic Creator</option>
+            <option value="bella">Bella · Warm Editorial</option>
+          </select>
+          <input
+            type="text"
+            value={voiceoverText}
+            onChange={(e) => setVoiceoverText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void handleGenerateFreeVoiceover();
+              }
+            }}
+            placeholder="Type narration script for free studio voiceover (-14 LUFS + auto word sync)…"
+            className="min-w-[200px] flex-1 bg-transparent px-1 py-0.5 text-xs focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={generatingVoiceover || !voiceoverText.trim()}
+            onClick={() => void handleGenerateFreeVoiceover()}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#ff5a1f] px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+          >
+            {generatingVoiceover ? <Loader2 className="size-3 animate-spin" /> : null}
+            <span>{generatingVoiceover ? "Synthesizing…" : "Synthesize Free ($0)"}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Attached Photos, Extra Footage, Voiceover & Reference Video Pills */}
+      {(photos.length > 0 || extraFootage.length > 0 || referenceAnalysis || generatedVoiceover || assetError) && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
+          {generatedVoiceover && (
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-[#ff5a1f]/50 bg-[#ff5a1f]/10 px-2.5 py-1 text-xs">
+              <Volume2 className="size-3.5 text-[#ff5a1f]" />
+              <span className="font-semibold">{generatedVoiceover.voiceLabel}</span>
+              <span className="font-mono text-[10px] text-[#ff5a1f]">{generatedVoiceover.duration}s · $0 Neural TTS</span>
+              <audio src={generatedVoiceover.audioUrl} controls className="h-6 w-36" />
+              <button
+                type="button"
+                onClick={() => setGeneratedVoiceover(null)}
+                aria-label="Remove voiceover"
+                className="opacity-60 hover:opacity-100"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
+
           {photos.map((p) => (
             <div
               key={p.id}

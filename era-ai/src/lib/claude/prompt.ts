@@ -32,10 +32,12 @@ Motion Graphics vs. Real B-Roll Media (STRICT RULE):
 - When stock B-roll IS explicitly requested: "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
 - Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
+- Include MotionVid procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), Higgsfield camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and Higgsfield optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
+- When generating a faceless or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
 - "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
-- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "transition"?: "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve", "sfx"?: string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "notes": string}
+- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "transition"?: "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve", "primitive"?: "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam", "cameraMove"?: "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp", "vfx"?: "halation" | "chromatic" | "anamorphic" | "crt_vhs", "sfx"?: string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "voiceover"?: {"text": string, "voice"?: string}, "notes": string}
 - revision: the full updated export plan in the same shape, changing only what the request asks for.
 - analysis: {"summary": string, "pace": "steady" | "fast" | "aggressive", "styles": [string], "shots": [{"start": number, "end": number, "description": string}], "suggestions": [string]}`;
 
@@ -49,11 +51,26 @@ export const STYLE_SKILLS = `# Era style skills
 - Karaoke: the full line shown, words fill in colour as they are spoken.
 - Minimal: small lowercase captions, no animation, for interviews and long-form.
 
-## Motion graphics (code-driven vector graphics — no stock B-roll unless requested)
-- Simple Motion Graphics: clean animated glass cards, floating pill badges, step indicators, minimal lower thirds, smooth spring entrance, crisp typography.
-- Kinetic Typography: full-frame or split-frame animated words that slam, slide, or stack in rhythm with the speaker's voice.
-- Animated Stats & Callouts: animated number counters, percentage bars, comparison pills, and metric badges ('+140%', '3x ROI', '$10k/mo').
-- Lower Thirds & Chapter Cards: sleek title bars, speaker plates, and numbered section dividers ('01 / THE HOOK').
+## MotionVid Procedural Primitives (place in overlay "primitive" field or "[primitive:<name>]" in "detail")
+- chart: animated spring-physics bar chart, growth curve, and KPI counter for numbers, revenue, ROI, and comparisons ('+240%', '3.8x', '99.9%').
+- timeline: connected multi-step workflow nodes with animated progress beam ('Step 1', 'Step 2', 'Launch').
+- ui_card: 3D perspective glassmorphic SaaS dashboard & metric notification card with live status pills.
+- terminal: Claude Code-style live typing macOS terminal window executing commands and streaming output.
+- kinetic_slam: ultra-bold multi-word brutalist kinetic typography slam with chromatic velocity trails.
+
+## Higgsfield Camera Rigs & Optical VFX (place in overlay "cameraMove" / "vfx" fields or "[camera:<name>]" / "[vfx:<name>]")
+- Camera Rigs ("cameraMove"):
+  - crash_zoom: aggressive whip-snap focal-length crash zoom into the focal subject with motion-blur falloff.
+  - dolly_in: smooth cinematic 35mm dolly push-in across the scene duration.
+  - dutch_tilt: dynamic editorial 4.5-degree Dutch angle roll with spring counter-stabilization.
+  - handheld: organic 24fps cinema-verite handheld micro-shake and breathing drift.
+  - parallax_3d: multi-plane 2.5D depth parallax separating background plate, lighting, and foreground typography.
+  - speed_ramp: non-linear time-remapped velocity curve (fast whip entry -> slow-motion hero hold -> fast exit).
+- Optical VFX Looks ("vfx"):
+  - halation: 35mm Kodak Vision3 red-orange highlight bloom around bright edges and text.
+  - chromatic: optical RGB lens dispersion and edge refraction.
+  - anamorphic: horizontal cyan/cobalt anamorphic lens flare streak + subtle oval bokeh vignette.
+  - crt_vhs: retro phosphor scanlines, interlace flicker, and magnetic tape tracking grit.
 
 ## Transitions (place in overlay "transition" field or "[transition:<name>]" in "detail")
 - film_burn: warm organic 35mm amber/orange celluloid light-leak flash across the cut point.
@@ -63,21 +80,22 @@ export const STYLE_SKILLS = `# Era style skills
 - zoom_punch: rapid elastic scale push-in (1.0x -> 1.24x -> 1.0x) across the cut.
 - dissolve: smooth cinematic cross-dissolve fade between segments.
 
-## Sound Effects (SFX slot cues — place in overlay "sfx" field)
+## Sound Effects & ElevenLabs-Style Neural Audio (SFX in overlay "sfx" field; narration in plan "voiceover")
 - whoosh_hit: crisp air whoosh on entrance + deep sub-bass impact on emphasis words.
 - ui_pops: clean tactile pop and soft click sounds synced to card/badge pop-ins.
 - cinematic_risers: tension riser sweep leading into section drops and reveals.
 - glitch_sfx: digital static burst and cybernetic stutter synced to glitch transitions.
 - none: no synthetic SFX cues triggered.
+- voiceover: {"text": string, "voice": "adam" | "rachel" | "antoni" | "bella"} — synthesizes studio-grade neural narration at -14 LUFS with automatic background music ducking.
 
 ## Website sample styles (customer-selectable presets)
-- Finance Explainer (sample-finance): kinetic typography + animated stat cards + clean lower thirds, Vu Blue captions, fast pace, zero unsolicited stock B-roll.
+- Finance Explainer (sample-finance): kinetic typography + animated stat cards (primitive: chart & ui_card) + clean lower thirds, Vu Blue captions, fast pace, zero unsolicited stock B-roll.
 - Podcast Short (sample-podcast): speaker punch-in zooms + key-phrase callout cards + Vu Yellow captions, fast pace.
-- Brand Film (sample-brand): cinematic full-frame typography + film_burn and dissolve transitions + Minimal or Vu Glow captions, steady pace.
-- App Launch (sample-launch): aggressive kinetic type + UI pop cards + whip_pan and glitch transitions + Clean Pop captions.
-- Velocity (look-velocity): rapid beat cuts + zoom_punch transitions + bold kinetic overlays.
-- Film Burn (look-film-burn): warm analog grain feel + film_burn transitions at every section change + editorial lower thirds.
-- Glitch (look-glitch): cyberpunk RGB glitch transitions + high-contrast tech callout graphics.
+- Brand Film (sample-brand): cinematic full-frame typography + dolly_in camera + halation VFX + film_burn and dissolve transitions + Minimal or Vu Glow captions, steady pace.
+- App Launch (sample-launch): aggressive kinetic_slam + terminal & ui_card primitives + crash_zoom camera + whip_pan and glitch transitions + Clean Pop captions.
+- Velocity (look-velocity): rapid beat cuts + speed_ramp camera + zoom_punch transitions + bold kinetic overlays.
+- Film Burn (look-film-burn): warm analog grain feel + halation VFX + film_burn transitions at every section change + editorial lower thirds.
+- Glitch (look-glitch): cyberpunk RGB glitch transitions + chromatic VFX + terminal primitives + high-contrast tech callout graphics.
 
 ## Retention techniques
 - Hook first: open on the strongest 1–3 seconds (the payoff, the boldest line or the result), then return to the story.
@@ -101,7 +119,7 @@ export const STYLE_SKILLS = `# Era style skills
 ## Motion styles
 - caption_only: captions on the customer's footage; no added graphics beyond text pops.
 - hybrid: the customer's footage plus code-driven motion graphics (lower thirds, callouts, animated stats, kinetic type); only add B-roll if explicitly requested.
-- full_motion: a fully animated motion-graphics piece (kinetic typography, shapes, cards, counters, icons, transitions) driven by the script or voiceover; never replace motion graphics with stock B-roll unless explicitly requested.
+- full_motion: a fully animated motion-graphics piece (kinetic typography, charts, timelines, 3D UI cards, code terminals, camera rigs, optical VFX, transitions) driven by the script or voiceover; never replace motion graphics with stock B-roll unless explicitly requested.
 
 ## Craft
 - Big transitions only at section changes, so they keep their impact.
