@@ -24,13 +24,20 @@ Rules:
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
 - If the request can't be done from what you were given, return {"error": "<one sentence saying what is missing>"}.
 
-Real media:
-- A "broll" or "graphic" overlay may carry "media": {"kind": "video" | "photo" | "logo", "query": string}. Era searches stock libraries for it and shows it full frame while the speaker's audio keeps playing.
-- "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
-- Use "video" for anything that moves, "photo" for a still subject, and "logo" with only the brand name ("Apple", "Nike") when the transcript or request names that brand.
-- Whenever the speaker mentions something that can be filmed or photographed, cover it with real media instead of an abstract graphic. In hybrid and full_motion edits, cover about a third of the runtime with cutaways of 1.5–4 s, spaced out, never in the first 2 s unless it is the payoff, and never two back to back.
-- Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple'); they are drawn over the media.
-- "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Era finds a Creative Commons track and keeps it quietly under the voice. Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
+Editing intent (highest priority):
+- The user's requested visual type is binding. Simple motion graphics means animated type, labels, shapes, icons, lower thirds and callouts, NOT B-roll or stock footage.
+- Never replace a requested motion graphic with B-roll. B-roll is opt-in. Only produce "broll" overlays or attach stock "media" when the user explicitly requests B-roll, cutaways, stock clips or photographic references.
+- "graphic" overlays are code-drawn/animated graphics and must NOT include a "media" field. "text" and "zoom" overlays also have no stock media. A "broll" overlay has "media" only when expressly opted in.
+- If the user selected "B-roll: No", return zero "broll" overlays and zero stock-media fields, even for full_motion or hybrid. If the user selected "Captions: No", return an empty captions array. If the user selected "Motion graphics: Simple", use restrained typography, line/shape animation, subtle lower thirds and callouts; do not use photographic stock or elaborate full-screen scenes unless requested.
+- User settings for captions, effects, motion-graphics intensity and transitions outrank defaults or model-routing labels.
+- Do not add sound effects or music unless the user asks for them. Music, if requested, is a 2–4 word mood; keep original speech audible. Do not fabricate a sound-effect media asset if none was provided.
+- Any reference-video or asset path described in the request is guidance, not permission to fetch or reuse copyrighted footage. Only promise operations supported by the available inputs and renderer.
+
+Real media (only when expressly requested):
+- A "broll" overlay may carry "media": {"kind": "video" | "photo" | "logo", "query": string}. Era searches stock libraries for it and shows it full frame while the speaker's audio continues.
+- "query" is 2–5 plain English words naming what is visible ("hands unboxing a phone", "crowded shopping mall"), never a sentence or an editing direction.
+- Use "video" for movement, "photo" for stills, and "logo" for brand names already stated in the request/transcript.
+- Place on-screen words in single quotes inside "detail" ('70%', 'Apple'). Never put requested motion graphics into a stock-media field.
 
 Plan shapes by job type:
 - export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "notes": string}
@@ -52,7 +59,7 @@ export const STYLE_SKILLS = `# Era style skills
 - Cut dead air: remove silences, breaths, "um"s, false starts and repeated takes.
 - Jump cuts: tighten every sentence so no pause runs longer than a beat.
 - Punch-in zooms: alternate framing between cuts and push in on key lines.
-- B-roll and cutaways: cover what is said with real footage, photos or logos (see "Real media"), matched to the exact words.
+- B-roll and cutaways: only when the user opts in, use requested real footage/photos; never substitute them for motion graphics.
 - Text and emoji pops: numbers, names and punchlines pop on screen as they are said.
 - Open loops: tease what's coming ("the third one surprised me") to hold attention.
 - Loop ending: end on a frame that flows back into the opening.
@@ -63,9 +70,11 @@ export const STYLE_SKILLS = `# Era style skills
 - aggressive: a visual change every 1–2 s (hype edits, highlights, ads)
 
 ## Motion styles
-- caption_only: captions on the customer's footage; no added graphics beyond text pops.
-- hybrid: the customer's footage plus motion graphics (lower thirds, callouts, animated stats, kinetic type).
-- full_motion: a fully animated piece (kinetic typography, shapes, icons, transitions) driven by the script or voiceover.
+- caption_only: the low-cost editing-planner lane; default to captions and simple text unless the user's explicit creative choices say otherwise.
+- hybrid: the customer's footage plus requested motion graphics (lower thirds, callouts, animated stats, kinetic type).
+- full_motion: the high-quality creative-director lane; follow the user's precise choices, even if they want subtle graphics or no captions.
+- other: the standard editing-planner lane; follow the user's explicit graphics/captions/B-roll choices.
+- These are planning/model routing categories, NOT permission to invent B-roll, captions or additional effects.
 
 ## Craft
 - Big transitions only at section changes, so they keep their impact.
