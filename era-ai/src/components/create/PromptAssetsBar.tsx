@@ -59,7 +59,48 @@ export function PromptAssetsBar({
   const sfxInputRef = useRef<HTMLInputElement>(null);
   const [analyzingRef, setAnalyzingRef] = useState(false);
   const [sfxMenuOpen, setSfxMenuOpen] = useState(false);
+  const [aiImageOpen, setAiImageOpen] = useState(false);
+  const [aiImagePrompt, setAiImagePrompt] = useState("");
+  const [generatingAiImage, setGeneratingAiImage] = useState(false);
   const [assetError, setAssetError] = useState<string | null>(null);
+
+  const handleGenerateFreeAiImage = async () => {
+    const q = aiImagePrompt.trim();
+    if (!q || generatingAiImage) return;
+    setAssetError(null);
+    setGeneratingAiImage(true);
+    try {
+      const res = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userPrompt: q, aspect: "9:16" }),
+      });
+      const data = (await res.json()) as { success?: boolean; imageUrl?: string; error?: string };
+      if (!res.ok || !data.imageUrl) {
+        setAssetError(data.error ?? "Could not generate image.");
+        return;
+      }
+      const dummyFile = new File([], `ai-${q.slice(0, 20).replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "image"}.jpg`, {
+        type: "image/jpeg",
+      });
+      onPhotosChange([
+        ...photos,
+        {
+          id: `ai-${Date.now()}`,
+          file: dummyFile,
+          name: `AI: ${q.slice(0, 24)}`,
+          dataUrl: data.imageUrl,
+          role: "use",
+        },
+      ]);
+      setAiImagePrompt("");
+      setAiImageOpen(false);
+    } catch {
+      setAssetError("Could not reach free AI image generator.");
+    } finally {
+      setGeneratingAiImage(false);
+    }
+  };
 
   const handleAddPhotos = async (files: FileList | File[]) => {
     setAssetError(null);
@@ -229,6 +270,23 @@ export function PromptAssetsBar({
 
           <button
             type="button"
+            onClick={() => setAiImageOpen((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+              aiImageOpen
+                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
+                : dark
+                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
+                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
+            )}
+            title="Generate a 100% Free AI Image via Claude Orchestrator + Pollinations / Flux.1"
+          >
+            <Sparkles className="size-3.5 text-[#ff5a1f]" />
+            <span>+ Free AI Image</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => extraVideoInputRef.current?.click()}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
@@ -317,6 +375,40 @@ export function PromptAssetsBar({
           </div>
         </div>
       </div>
+
+      {/* Zero-Cost AI Image Generator Bar (Claude Orchestrator -> Pollinations.ai / Cloudflare Flux.1) */}
+      {aiImageOpen && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 rounded-xl border p-2 text-xs",
+            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]",
+          )}
+        >
+          <Sparkles className="size-3.5 shrink-0 text-[#ff5a1f]" />
+          <input
+            type="text"
+            value={aiImagePrompt}
+            onChange={(e) => setAiImagePrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void handleGenerateFreeAiImage();
+              }
+            }}
+            placeholder="Describe any image to generate for free (Claude optimizes prompt → Pollinations / Flux.1)…"
+            className="min-w-[200px] flex-1 bg-transparent px-1 py-0.5 text-xs focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={generatingAiImage || !aiImagePrompt.trim()}
+            onClick={() => void handleGenerateFreeAiImage()}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#ff5a1f] px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+          >
+            {generatingAiImage ? <Loader2 className="size-3 animate-spin" /> : null}
+            <span>{generatingAiImage ? "Generating…" : "Generate Free ($0)"}</span>
+          </button>
+        </div>
+      )}
 
       {/* Attached Photos, Extra Footage & Reference Video Pills */}
       {(photos.length > 0 || extraFootage.length > 0 || referenceAnalysis || assetError) && (

@@ -7,3 +7,5 @@ out/
 .env*.local
 .playwright-mcp/
 qa/screenshots/tmp/
+.vercel
+.env*
