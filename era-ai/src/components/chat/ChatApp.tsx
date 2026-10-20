@@ -1133,7 +1133,11 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
     );
   }
   const rawPlan = (job.plan ?? null) as Plan | null;
-  const plan = rawPlan?.error ? buildClientZeroCostPlan(job.prompt) : rawPlan;
+  const isRefusal =
+    Boolean(rawPlan?.error) ||
+    !rawPlan ||
+    (typeof job.text === "string" && /can'?t generate|no footage source|pure motion graphics/i.test(job.text));
+  const plan = isRefusal ? buildClientZeroCostPlan(job.prompt) : rawPlan;
   const captions = plan?.captions ?? [];
   return (
     <Assistant>
