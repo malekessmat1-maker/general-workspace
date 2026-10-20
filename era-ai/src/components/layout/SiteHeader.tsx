@@ -16,7 +16,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   // On the homepage the header joins the dark hero stage until you scroll past it.
-  const darkPage = (p: string) => p === "/" || p === "/creators" || p.startsWith("/creators/") || p === "/early-access";
+  const darkPage = (p: string) => p === "/" || p === "/creators" || p.startsWith("/creators/") || p === "/early-access" || p === "/community" || p.startsWith("/community/");
   const [overStage, setOverStage] = useState(darkPage(pathname));
   const dialogRef = useRef<HTMLDialogElement>(null);
 
