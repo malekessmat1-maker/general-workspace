@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/style-lab", priority: 0.9 },
     { path: "/creators", priority: 0.9 },
     { path: "/creators/dna", priority: 0.7 },
+    { path: "/community", priority: 0.9 },
     { path: "/support", priority: 0.5 },
     { path: "/developers", priority: 0.6 },
     { path: "/create", priority: 0.9 },
