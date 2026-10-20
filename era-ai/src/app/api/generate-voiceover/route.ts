@@ -27,7 +27,7 @@ function buildWordTimings(text: string, wordsPerSecond = 2.8) {
 }
 
 /**
- * Zero-Cost ElevenLabs-Style Neural Voiceover Endpoint ($0.00).
+ * Zero-Cost Studio Neural Voiceover Endpoint ($0.00).
  * Synthesizes MP3 narration + word-level timestamps for frame-accurate Remotion caption sync.
  */
 export async function POST(req: Request) {

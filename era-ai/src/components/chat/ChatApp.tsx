@@ -1022,7 +1022,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
     clips: [{ in: 0, out: 9 }],
     captions: [
       { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: "Automated MotionVid graphics & 3D rigs", template: "Clean Pop" },
+      { start: 3.0, end: 6.0, text: "Automated studio motion graphics & 3D rigs", template: "Clean Pop" },
       { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
     ],
     overlays: [
@@ -1046,7 +1046,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
         vfx: "anamorphic",
         transition: "zoom_punch",
         sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'MOTIONVID ENGINE' '+340% ROI'`,
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
       },
       {
         start: 6.0,
@@ -1061,11 +1061,11 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
       },
     ],
     voiceover: {
-      text: `${topic}. Automated MotionVid graphics and 3D camera rigs. Zero cost studio grade production.`,
+      text: `${topic}. Automated studio motion graphics and 3D camera rigs. Zero cost studio grade production.`,
       voice: "adam",
     },
     music: "upbeat electronic",
-    notes: "Compiled at $0.00 with MotionVid vector primitives, Higgsfield 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
+    notes: "Compiled at $0.00 with Era vector motion primitives, 3D cinema camera rigs, optical VFX, and Neural Voiceover.",
   };
 }
 
@@ -1090,9 +1090,9 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
           <p className="flex items-center gap-2 font-medium">
             {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
-            {job.status === "queued" ? "In the queue" : "Claude Code Agent · Orchestrating your edit…"}
+            {job.status === "queued" ? "In the queue" : "VIVI Autonomous Agent · Orchestrating your edit…"}
           </p>
-          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "Compiling MotionVid primitives, Higgsfield camera rigs, and timed captions."}</p>
+          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "Compiling motion primitives, cinema camera rigs, and timed captions."}</p>
           {job.status === "running" && (
             <div className="mt-3 space-y-1.5 rounded-xl bg-bg p-3 font-mono text-xs text-muted">
               <div className="flex items-center gap-2 text-emerald-500">
@@ -1101,15 +1101,15 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
               </div>
               <div className="flex items-center gap-2 text-accent-ink">
                 <Loader2 className="size-3 animate-spin" />
-                <span>[2/4] Synthesizing MotionVid vector primitives (charts / timelines / 3D cards)…</span>
+                <span>[2/4] Synthesizing vector motion primitives (charts / timelines / 3D cards)…</span>
               </div>
               <div className="flex items-center gap-2 opacity-70">
                 <span>○</span>
-                <span>[3/4] Rigging Higgsfield camera moves &amp; optical film grade…</span>
+                <span>[3/4] Rigging 3D cinema camera moves &amp; optical film grade…</span>
               </div>
               <div className="flex items-center gap-2 opacity-70">
                 <span>○</span>
-                <span>[4/4] Syncing captions &amp; ElevenLabs-style audio cues (-14 LUFS)…</span>
+                <span>[4/4] Syncing captions &amp; neural audio cues (-14 LUFS)…</span>
               </div>
             </div>
           )}

@@ -22,7 +22,7 @@ function buildDeterministicZeroCostPlan(rawPrompt: string, brollAllowed: boolean
     clips: [{ in: 0, out: 9 }],
     captions: [
       { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: `Automated MotionVid graphics & 3D rigs`, template: "Clean Pop" },
+      { start: 3.0, end: 6.0, text: `Automated studio vector graphics & 3D rigs`, template: "Clean Pop" },
       { start: 6.0, end: 9.0, text: `Zero-cost studio grade production`, template: "Vu Yellow" },
     ],
     overlays: [
@@ -35,7 +35,7 @@ function buildDeterministicZeroCostPlan(rawPrompt: string, brollAllowed: boolean
         vfx: "chromatic",
         transition: "glitch",
         sfx: "whoosh_hit",
-        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] Claude Code live terminal '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
+        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] Developer live terminal '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
       },
       {
         start: 3.0,
@@ -46,7 +46,7 @@ function buildDeterministicZeroCostPlan(rawPrompt: string, brollAllowed: boolean
         vfx: "anamorphic",
         transition: "zoom_punch",
         sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] Animated KPI bar chart '${midWord}' 'MOTIONVID ENGINE' '+340% ROI'`,
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] Animated KPI bar chart '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
         ...(brollAllowed ? { media: { kind: "photo" as const, query: topic.slice(0, 50) } } : {}),
       },
       {
@@ -58,15 +58,15 @@ function buildDeterministicZeroCostPlan(rawPrompt: string, brollAllowed: boolean
         vfx: "halation",
         transition: "film_burn",
         sfx: "cinematic_risers",
-        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 3D glass UI card 'HIGGSFIELD RIG' '35MM HALATION' 'ELEVENLABS FREE TTS'`,
+        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 3D glass UI card 'CINEMA RIG' '35MM HALATION' 'STUDIO NEURAL TTS'`,
       },
     ],
     music: "upbeat electronic",
     voiceover: {
-      text: `${hookWord}, built for high retention. Automated MotionVid graphics and 3D camera rigs. Zero cost studio grade production.`,
+      text: `${hookWord}, built for high retention. Automated vector graphics and 3D camera rigs. Zero cost studio grade production.`,
       voice: "adam",
     },
-    notes: "Compiled via Era AI Zero-Cost Engine ($0.00 runtime cost): Claude Code scene graph + MotionVid vector primitives + Higgsfield camera rigs & optical VFX + Free Neural TTS.",
+    notes: "Compiled via Era AI Zero-Cost Engine ($0.00 runtime cost): VIVI scene graph + Studio vector primitives + Cinema camera rigs & optical VFX + Free Neural Voiceover.",
   };
 }
 

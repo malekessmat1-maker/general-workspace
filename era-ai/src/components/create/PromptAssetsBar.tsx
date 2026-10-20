@@ -15,9 +15,9 @@ import {
 import { SFX_PACK_OPTIONS } from "./EraBot";
 
 export const EFFORT_OPTIONS: readonly { id: EffortTier; label: string; modelLabel: string; cost: string; hint: string }[] = [
-  { id: "lite", label: "Lite", modelLabel: "Haiku", cost: "1 cr", hint: "Fastest — captions, quick cuts & simple edits" },
-  { id: "medium", label: "Medium", modelLabel: "Sonnet", cost: "1 cr", hint: "Balanced — standard motion graphics & retention edits" },
-  { id: "high", label: "High", modelLabel: "Opus", cost: "1.5 cr", hint: "Claude Opus — complex multi-scene direction & heavy motion" },
+  { id: "lite", label: "Lite", modelLabel: "VIVI Fast", cost: "1 cr", hint: "Fastest — captions, quick cuts & simple edits" },
+  { id: "medium", label: "Medium", modelLabel: "VIVI Balanced", cost: "1 cr", hint: "Balanced — standard motion graphics & retention edits" },
+  { id: "high", label: "High", modelLabel: "VIVI Pro", cost: "1.5 cr", hint: "VIVI Pro — complex multi-scene direction & heavy motion" },
 ] as const;
 
 export type PromptAssetsBarProps = {
@@ -328,7 +328,7 @@ export function PromptAssetsBar({
                   ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
                   : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
             )}
-            title="Generate a 100% Free AI Image via Claude Orchestrator + Pollinations / Flux.1"
+            title="Generate a 100% Free AI Image via VIVI Autonomous Engine ($0)"
           >
             <Sparkles className="size-3.5 text-[#ff5a1f]" />
             <span>+ Free AI Image</span>
@@ -345,7 +345,7 @@ export function PromptAssetsBar({
                   ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
                   : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
             )}
-            title="Synthesize 100% Free ElevenLabs-Style Neural Voiceover ($0) with automatic word-level caption sync"
+            title="Synthesize 100% Free Studio Neural Voiceover ($0) with automatic word-level caption sync"
           >
             <Volume2 className="size-3.5 text-[#ff5a1f]" />
             <span>{generatedVoiceover ? "Voiceover Ready" : "+ Free Voiceover"}</span>
@@ -442,7 +442,7 @@ export function PromptAssetsBar({
         </div>
       </div>
 
-      {/* Zero-Cost AI Image Generator Bar (Claude Orchestrator -> Pollinations.ai / Cloudflare Flux.1) */}
+      {/* Zero-Cost AI Image Generator Bar (VIVI Engine -> Free Neural Image Gen) */}
       {aiImageOpen && (
         <div
           className={cn(
@@ -461,7 +461,7 @@ export function PromptAssetsBar({
                 void handleGenerateFreeAiImage();
               }
             }}
-            placeholder="Describe any image to generate for free (Claude optimizes prompt → Pollinations / Flux.1)…"
+            placeholder="Describe any image to generate for free with neural enhancement ($0)…"
             className="min-w-[200px] flex-1 bg-transparent px-1 py-0.5 text-xs focus:outline-none"
           />
           <button
@@ -476,7 +476,7 @@ export function PromptAssetsBar({
         </div>
       )}
 
-      {/* Zero-Cost ElevenLabs-Style Neural Voiceover Bar */}
+      {/* Zero-Cost Studio Neural Voiceover Bar */}
       {voiceoverOpen && (
         <div
           className={cn(

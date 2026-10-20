@@ -740,7 +740,7 @@ export function CreatorsWorkspace({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-[11px] text-white/50">
               Model tier: <strong className="uppercase text-white">{effort}</strong>{" "}
-              {effort === "high" ? "(Claude Opus 4.7 · 1.5 credits)" : "(1 credit)"}
+              {effort === "high" ? "(VIVI Pro 4.7 · 1.5 credits)" : "(1 credit)"}
             </p>
             <button
               type="button"

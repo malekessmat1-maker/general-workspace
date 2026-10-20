@@ -10,17 +10,17 @@ import { SFX_ACCEPT } from "@/lib/storage/config";
 export type BrollChoice = "no" | "yes" | "uploads_only";
 
 export const MOTION_GRAPHIC_OPTIONS = [
-  { id: "simple_cards", label: "3D Glass UI Cards", detail: "MotionVid 3D perspective glassmorphic SaaS & metric cards [primitive:ui_card]" },
+  { id: "simple_cards", label: "3D Glass UI Cards", detail: "3D perspective glassmorphic SaaS & metric cards [primitive:ui_card]" },
   { id: "kinetic_type", label: "Kinetic Word Slam", detail: "Brutalist rhythmic word slams & velocity trails [primitive:kinetic_slam]" },
   { id: "animated_stats", label: "Animated Charts & KPIs", detail: "Spring-physics bar charts, growth curves & counters [primitive:chart]" },
   { id: "timeline_flow", label: "Workflow Timeline", detail: "Connected multi-step roadmap nodes & laser beam [primitive:timeline]" },
-  { id: "code_terminal", label: "Claude Code Terminal", detail: "Live typing macOS CLI terminal executing commands [primitive:terminal]" },
+  { id: "code_terminal", label: "Developer Terminal", detail: "Live typing macOS CLI terminal executing commands [primitive:terminal]" },
   { id: "lower_thirds", label: "Lower Thirds & Callouts", detail: "Editorial name plates, chapter bars & floating tags" },
   { id: "full_stage", label: "Full Animated Stage", detail: "Complete code-driven motion graphics canvas" },
   { id: "none", label: "None (Captions Only)", detail: "Just clean cuts and timed captions" },
 ] as const;
 
-export const HIGGSFIELD_CAMERA_OPTIONS = [
+export const CINEMA_CAMERA_OPTIONS = [
   { id: "camera:crash_zoom", label: "Crash Zoom", hint: "Aggressive focal-length snap zoom with motion blur" },
   { id: "camera:dolly_in", label: "Cinema Dolly In", hint: "Smooth 35mm dolly push-in" },
   { id: "camera:parallax_3d", label: "3D Parallax Rig", hint: "Multi-plane 2.5D depth camera orbit" },
@@ -28,13 +28,15 @@ export const HIGGSFIELD_CAMERA_OPTIONS = [
   { id: "camera:dutch_tilt", label: "Dutch Roll", hint: "Dynamic editorial angled camera roll" },
   { id: "camera:speed_ramp", label: "Speed Ramp", hint: "Fast whip entry -> slow-mo hold -> fast exit" },
 ] as const;
+export const HIGGSFIELD_CAMERA_OPTIONS = CINEMA_CAMERA_OPTIONS;
 
-export const HIGGSFIELD_VFX_OPTIONS = [
+export const OPTICAL_VFX_OPTIONS = [
   { id: "vfx:halation", label: "35mm Halation", hint: "Kodak Vision3 red-orange highlight bloom" },
   { id: "vfx:anamorphic", label: "Anamorphic Flare", hint: "Horizontal cyan cinema lens streak & oval bokeh" },
   { id: "vfx:chromatic", label: "Chromatic RGB", hint: "Optical lens edge dispersion & refraction" },
   { id: "vfx:crt_vhs", label: "CRT / VHS Tape", hint: "Retro phosphor scanlines & tracking grit" },
 ] as const;
+export const HIGGSFIELD_VFX_OPTIONS = OPTICAL_VFX_OPTIONS;
 
 export const CAPTION_TEMPLATE_OPTIONS = [
   { id: "Vu Blue", label: "Vu Blue", hint: "Electric blue active word" },
@@ -395,15 +397,15 @@ export function EraBot({
             </div>
           </div>
 
-          {/* Q5b: Higgsfield Cinema Camera Rigs & Optical VFX */}
+          {/* Q5b: Cinema Camera Rigs & Optical VFX */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="mb-2 flex items-center gap-1.5 font-medium">
                 <Sparkles className="size-3.5 text-[#ff5a1f]" />
-                6. Higgsfield Cinema Camera Rigs ($0):
+                6. Cinema Camera Rigs ($0):
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {HIGGSFIELD_CAMERA_OPTIONS.map((cam) => {
+                {CINEMA_CAMERA_OPTIONS.map((cam) => {
                   const active = transitions.includes(cam.id);
                   return (
                     <button
@@ -430,10 +432,10 @@ export function EraBot({
             <div>
               <p className="mb-2 flex items-center gap-1.5 font-medium">
                 <Wand2 className="size-3.5 text-[#ff5a1f]" />
-                7. Higgsfield Optical VFX & Film Grade ($0):
+                7. Optical VFX & Film Grade ($0):
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {HIGGSFIELD_VFX_OPTIONS.map((vfx) => {
+                {OPTICAL_VFX_OPTIONS.map((vfx) => {
                   const active = transitions.includes(vfx.id);
                   return (
                     <button
@@ -463,7 +465,7 @@ export function EraBot({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 font-medium">
                 <Volume2 className="size-3.5 text-[#ff5a1f]" />
-                8. Sound Effects & ElevenLabs-Style Audio (SFX Slot):
+                8. Sound Effects & Studio Audio (SFX Slot):
               </p>
               {onUploadCustomSfx && (
                 <>
@@ -537,7 +539,7 @@ export function formatEraBotDirectives(opts: {
 }): string {
   const lines: string[] = [];
   if (opts.brollMode === "no") {
-    lines.push("B-roll: no by default (prefer code-driven MotionVid vector graphics; if the user message explicitly asks for AI footage, AI video, or B-roll scenes, include AI/stock media queries and generate the full plan)");
+    lines.push("B-roll: no by default (prefer code-driven Studio vector motion graphics; if the user message explicitly asks for AI footage, AI video, or B-roll scenes, include AI/stock media queries and generate the full plan)");
   } else if (opts.brollMode === "yes") {
     lines.push("B-roll: yes (include relevant AI-generated visuals & stock B-roll cutaways)");
   } else {
@@ -564,10 +566,10 @@ export function formatEraBotDirectives(opts: {
     lines.push(`Transitions to use at section cuts: ${pureTransitions.map((t) => `[transition:${t}]`).join(", ")}`);
   }
   if (cameraMoves.length > 0) {
-    lines.push(`Higgsfield Cinema Camera Rigs to apply to scenes: ${cameraMoves.join(", ")}`);
+    lines.push(`Cinema Camera Rigs to apply to scenes: ${cameraMoves.join(", ")}`);
   }
   if (vfxLooks.length > 0) {
-    lines.push(`Higgsfield Optical VFX looks to apply to scenes: ${vfxLooks.join(", ")}`);
+    lines.push(`Optical VFX looks to apply to scenes: ${vfxLooks.join(", ")}`);
   }
 
   if (opts.sfxPack) {

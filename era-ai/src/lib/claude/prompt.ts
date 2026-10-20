@@ -26,12 +26,12 @@ Rules:
 
 Motion Graphics vs. AI Visuals & Real B-Roll Media:
 - When the customer asks for pure motion graphics ("motion graphics", "simple motion graphics", "animated graphics", "kinetic type", "cards", "stats", "icons", or when "B-roll: no" is specified and they do not ask for footage/visuals), use "type": "graphic" or "type": "text" WITHOUT "media": {"kind": "video" | "photo"}. Describe the exact animated motion graphic in "detail" (e.g., "[primitive:chart] '3x Faster'", "[primitive:kinetic_slam] 'ZERO LATENCY'", "[primitive:ui_card] 'Step 1 — Setup'"). Era's Remotion engine renders these as crisp, code-driven vector motion graphics.
-- Whenever the customer asks for AI footage, AI video, AI scenes, cinematic visuals, B-roll, stock footage, or cutaways in their prompt (EVEN IF "B-roll: no" was set earlier in the thread), ALWAYS fulfill their request! Include "media": {"kind": "photo" | "video", "query": "<2-5 word visual description>"} on "broll" or "graphic" overlays (Era's Zero-Cost AI Image Generator & stock pipeline automatically generates/attaches the visuals at $0 cost) and pair them with Higgsfield camera rigs ("cameraMove": "parallax_3d" | "dolly_in" | "crash_zoom") and optical VFX ("vfx": "halation" | "anamorphic" | "chromatic").
+- Whenever the customer asks for AI footage, AI video, AI scenes, cinematic visuals, B-roll, stock footage, or cutaways in their prompt (EVEN IF "B-roll: no" was set earlier in the thread), ALWAYS fulfill their request! Include "media": {"kind": "photo" | "video", "query": "<2-5 word visual description>"} on "broll" or "graphic" overlays (Era's Zero-Cost AI Image Generator & stock pipeline automatically generates/attaches the visuals at $0 cost) and pair them with cinema camera rigs ("cameraMove": "parallax_3d" | "dolly_in" | "crash_zoom") and optical VFX ("vfx": "halation" | "anamorphic" | "chromatic").
 - Brand logos ("media": {"kind": "logo", "query": "BrandName"}) may be used on "graphic" overlays whenever a specific brand ("Apple", "Nike", "Stripe") is named.
 - When "media" IS included: "query" is 2–5 plain English search/visual words naming what is visible ("futuristic neon server room", "hands unboxing a phone", "luxury watch close-up"), never a sentence or text to show.
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
 - Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
-- Include MotionVid procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), Higgsfield camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and Higgsfield optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
+- Include Studio procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), cinema camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
 - When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
 - "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
@@ -50,14 +50,14 @@ export const STYLE_SKILLS = `# Era style skills
 - Karaoke: the full line shown, words fill in colour as they are spoken.
 - Minimal: small lowercase captions, no animation, for interviews and long-form.
 
-## MotionVid Procedural Primitives (place in overlay "primitive" field or "[primitive:<name>]" in "detail")
+## Studio Procedural Primitives (place in overlay "primitive" field or "[primitive:<name>]" in "detail")
 - chart: animated spring-physics bar chart, growth curve, and KPI counter for numbers, revenue, ROI, and comparisons ('+240%', '3.8x', '99.9%').
 - timeline: connected multi-step workflow nodes with animated progress beam ('Step 1', 'Step 2', 'Launch').
 - ui_card: 3D perspective glassmorphic SaaS dashboard & metric notification card with live status pills.
-- terminal: Claude Code-style live typing macOS terminal window executing commands and streaming output.
+- terminal: Live developer typing macOS terminal window executing commands and streaming output.
 - kinetic_slam: ultra-bold multi-word brutalist kinetic typography slam with chromatic velocity trails.
 
-## Higgsfield Camera Rigs & Optical VFX (place in overlay "cameraMove" / "vfx" fields or "[camera:<name>]" / "[vfx:<name>]")
+## Cinema Camera Rigs & Optical VFX (place in overlay "cameraMove" / "vfx" fields or "[camera:<name>]" / "[vfx:<name>]")
 - Camera Rigs ("cameraMove"):
   - crash_zoom: aggressive whip-snap focal-length crash zoom into the focal subject with motion-blur falloff.
   - dolly_in: smooth cinematic 35mm dolly push-in across the scene duration.
@@ -79,7 +79,7 @@ export const STYLE_SKILLS = `# Era style skills
 - zoom_punch: rapid elastic scale push-in (1.0x -> 1.24x -> 1.0x) across the cut.
 - dissolve: smooth cinematic cross-dissolve fade between segments.
 
-## Sound Effects & ElevenLabs-Style Neural Audio (SFX in overlay "sfx" field; narration in plan "voiceover")
+## Sound Effects & Studio Neural Audio (SFX in overlay "sfx" field; narration in plan "voiceover")
 - whoosh_hit: crisp air whoosh on entrance + deep sub-bass impact on emphasis words.
 - ui_pops: clean tactile pop and soft click sounds synced to card/badge pop-ins.
 - cinematic_risers: tension riser sweep leading into section drops and reveals.
@@ -170,8 +170,8 @@ function taskText(input: JobInput): string {
     parts.push(
       `B-roll / AI visual media: ${
         allowMedia
-          ? "yes (include AI-generated photo/video media queries + MotionVid graphics & Higgsfield camera rigs)"
-          : "default to pure code-driven MotionVid graphics (unless the user prompt explicitly asks for AI visuals or footage, in which case fulfill it)"
+          ? "yes (include AI-generated photo/video media queries + studio vector graphics & cinema camera rigs)"
+          : "default to pure code-driven studio vector graphics (unless the user prompt explicitly asks for AI visuals or footage, in which case fulfill it)"
       }`,
     );
   }

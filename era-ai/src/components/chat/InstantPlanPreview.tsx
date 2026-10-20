@@ -302,7 +302,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Draw MotionVid card / chart / terminal
+        // Draw Studio vector graphics card / chart / terminal
         ctx.save();
         const scale = 1 + Math.min(0.12, locP * 0.12);
         ctx.translate(360, 540);
@@ -319,7 +319,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
 
         ctx.fillStyle = "#FF5A1F";
         ctx.font = "bold 20px sans-serif";
-        ctx.fillText(`● MOTIONVID · ${prim.toUpperCase()}`, 110, 395);
+        ctx.fillText(`● ERA STUDIO · ${prim.toUpperCase()}`, 110, 395);
 
         ctx.fillStyle = "#FFFFFF";
         ctx.font = "900 48px sans-serif";
@@ -382,14 +382,14 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
     <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-[#0B0C10] text-white shadow-lg">
       {voiceUrl && <audio ref={audioRef} src={voiceUrl} muted={muted} preload="auto" className="hidden" />}
 
-      {/* Top Claude Code / MotionVid / Higgsfield Header Bar */}
+      {/* Top Studio Stage Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#12141C] px-3.5 py-2 text-xs">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#ff5a1f]/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#ff5a1f]">
             <Sparkles className="size-3" /> INSTANT 60FPS PREVIEW · $0
           </span>
           <span className="font-mono text-[11px] text-white/60">
-            MotionVid: <strong className="text-white/90">{primitive.toUpperCase()}</strong> · Higgsfield:{" "}
+            Motion: <strong className="text-white/90">{primitive.toUpperCase()}</strong> · Camera:{" "}
             <strong className="text-white/90">{cameraMove.toUpperCase()}</strong>
             {vfxLook ? ` + ${vfxLook.toUpperCase()}` : ""}
           </span>
@@ -414,7 +414,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
               tab === "agent" ? "bg-[#ff5a1f] text-white" : "text-white/70 hover:bg-white/10",
             )}
           >
-            <Terminal className="size-3" /> Claude Code Inspector
+            <Terminal className="size-3" /> VIVI Agent Inspector
           </button>
         </div>
       </div>
@@ -431,7 +431,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
               }}
             />
 
-            {/* Higgsfield Camera Rig Wrapper */}
+            {/* Cinema Camera Rig Wrapper */}
             <div
               className="relative z-10 flex w-full flex-col items-center justify-center gap-3 transition-transform duration-75"
               style={{ transform: camStyle }}
@@ -464,12 +464,12 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
                     <span className="size-2 rounded-full bg-red-500" />
                     <span className="size-2 rounded-full bg-amber-400" />
                     <span className="size-2 rounded-full bg-emerald-500" />
-                    <span className="ml-1 text-[9px] text-white/50">claude-code · vivi</span>
+                    <span className="ml-1 text-[9px] text-white/50">vivi · studio terminal</span>
                   </div>
                   <div className="space-y-1.5 p-2.5">
                     <div className="text-white">$ era --scene &quot;{keywords[0] ?? "LAUNCH"}&quot;</div>
-                    <div className="text-emerald-400">✓ MotionVid vector rig ready</div>
-                    <div className="text-[#ff5a1f]">✓ Higgsfield {cameraMove} active</div>
+                    <div className="text-emerald-400">✓ Vector motion rig ready</div>
+                    <div className="text-[#ff5a1f]">✓ Cinema {cameraMove} rig active</div>
                   </div>
                 </div>
               ) : primitive === "timeline" ? (
@@ -502,7 +502,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
               )}
             </div>
 
-            {/* Higgsfield Optical VFX Overlay */}
+            {/* Cinema Optical VFX Overlay */}
             {vfxLook === "halation" && (
               <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_45px_rgba(255,75,25,0.45)]" />
             )}
@@ -520,7 +520,7 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
             )}
           </div>
 
-          {/* Transport Scrubber & ElevenLabs-Style Free Neural Voiceover + Zero-Cost Browser Video Export */}
+          {/* Transport Scrubber & Studio Free Neural Voiceover + Zero-Cost Browser Video Export */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -605,11 +605,11 @@ export function InstantPlanPreview({ plan }: { plan: PreviewPlan }) {
           </div>
         </div>
       ) : (
-        /* Claude Code Live Scene & Tool Inspector */
+        /* VIVI Autonomous Agent Scene & Tool Inspector */
         <div className="space-y-2 p-3.5 font-mono text-xs">
           <div className="flex items-center justify-between text-[11px] text-emerald-400">
             <span className="flex items-center gap-1.5">
-              <Code2 className="size-3.5" /> claude-code · scene-graph compiled ({overlays.length} vector nodes)
+              <Code2 className="size-3.5" /> vivi-agent · scene-graph compiled ({overlays.length} vector nodes)
             </span>
             <span className="text-white/50">$0.00 runtime cost</span>
           </div>

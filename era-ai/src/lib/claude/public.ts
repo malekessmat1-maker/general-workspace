@@ -83,7 +83,7 @@ function synthesizePublicFallbackPlan(rawPrompt: string) {
     clips: [{ in: 0, out: 9 }],
     captions: [
       { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: "Automated MotionVid graphics & 3D rigs", template: "Clean Pop" },
+      { start: 3.0, end: 6.0, text: "Automated studio vector graphics & 3D rigs", template: "Clean Pop" },
       { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
     ],
     overlays: [
@@ -107,7 +107,7 @@ function synthesizePublicFallbackPlan(rawPrompt: string) {
         vfx: "anamorphic",
         transition: "zoom_punch",
         sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'MOTIONVID ENGINE' '+340% ROI'`,
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
         ...(wantsVisuals ? { media: { kind: "photo", query: clean.slice(0, 45) || "futuristic neon studio" } } : {}),
       },
       {
@@ -123,10 +123,10 @@ function synthesizePublicFallbackPlan(rawPrompt: string) {
       },
     ],
     voiceover: {
-      text: `${topic}. Automated MotionVid graphics and 3D camera rigs. Zero cost studio grade production.`,
+      text: `${topic}. Automated vector motion graphics and 3D camera rigs. Zero cost studio grade production.`,
       voice: "adam",
     },
     music: "upbeat electronic",
-    notes: "Compiled with MotionVid vector primitives, Higgsfield 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
+    notes: "Compiled with Studio vector primitives, Cinema 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
   };
 }
