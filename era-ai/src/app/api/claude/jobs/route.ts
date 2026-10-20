@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
+import { dnaBrief, parseDna } from "@/lib/dna";
+import { readRecord } from "@/lib/storage/records";
 import { JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
 import { publicJob, refusalResponse } from "@/lib/claude/public";
 import { getClaudeService } from "@/lib/claude/server";
@@ -20,6 +22,7 @@ const bodySchema = z
     transcript: z.string().max(200_000).optional(),
     frames: z.array(z.url({ protocol: /^https$/ })).max(24).optional(),
     allowDowngrade: z.boolean().optional(),
+    dnaId: z.string().regex(/^dna_[a-z0-9]{6,24}$/).optional(),
     /** An uploaded video (from /api/uploads): transcribed in the job's sandbox, then edited. Exports only. */
     media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
   })
@@ -59,7 +62,22 @@ export async function POST(req: Request) {
     if (!storage || (await storage.objectSize(b.media.key)) === null) return jsonError(409, "We couldn't find that upload. Please upload it again.");
   }
   try {
-    const result = await service.submit({ userId: account.id, ...b });
+    const { dnaId, ...jobInput } = b;
+    if (dnaId && b.type === "export") {
+      const saved = await readRecord<{ dna: unknown }>(account.id, "dna", dnaId);
+      const profile = parseDna(saved?.dna);
+      if (!profile) return jsonError(404, "That DNA isn't in your library. Save it to your account first.");
+      // The DNA is included in every export plan, and revision requests retain the preceding plan.
+      jobInput.prompt = [
+        jobInput.prompt,
+        "LOCKED ERA EDITING DNA — apply this profile to the entire video. Preserve its creative identity:",
+        "cutting logic, pacing, compositional rhythm, motion design, transitions, typography, graphic",
+        "treatments, zoom behaviour, audio preferences and everything explicitly disallowed.",
+        "Use reference videos only as a style guide, never copy their copyrighted footage.",
+        dnaBrief(profile),
+      ].join("\n\n");
+    }
+    const result = await service.submit({ userId: account.id, ...jobInput });
     if (!result.ok) {
       const { status, message } = refusalResponse(result);
       return jsonError(status, message, { code: result.code });

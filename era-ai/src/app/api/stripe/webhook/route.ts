@@ -32,6 +32,26 @@ export async function POST(req: Request) {
   if (event.type !== "checkout.session.completed") return NextResponse.json({ received: true });
 
   const session = event.data.object;
+  if (session.metadata?.kind === "community_template") {
+    const m = session.metadata;
+    const amount = session.amount_total;
+    if (session.payment_status !== "paid" || session.currency !== "usd" ||
+      !m.template_id || !m.buyer_id || !m.agreed_cents ||
+      session.client_reference_id !== m.buyer_id ||
+      !Number.isInteger(amount) || amount !== Number(m.agreed_cents)) {
+      return NextResponse.json({ error: "Invalid community payment" }, { status: 400 });
+    }
+    try {
+      await serverRpc("server_community_complete_purchase", {
+        p_session_id: session.id, p_template_id: m.template_id,
+        p_buyer_id: m.buyer_id, p_paid_cents: amount, p_agreed_cents: Number(m.agreed_cents),
+      });
+    } catch (err) {
+      console.error("[community/webhook] could not record sale:", (err as Error).message);
+      return NextResponse.json({ error: "Could not record community sale" }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
+  }
   const productId = session.metadata?.product_id ?? "";
   const product = findProduct(productId);
   const order = {

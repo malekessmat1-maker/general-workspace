@@ -117,6 +117,7 @@ export function AccountMenu() {
           </div>
           <MenuLink href="/create">New project</MenuLink>
           <MenuLink href="/projects">My projects</MenuLink>
+          <MenuLink href="/community/dashboard">My templates &amp; earnings</MenuLink>
           <MenuLink href="/settings">Settings</MenuLink>
           <MenuLink href="/settings?tab=billing">Usage &amp; billing</MenuLink>
           {account.isAdmin && <MenuLink href="/admin">Admin</MenuLink>}
