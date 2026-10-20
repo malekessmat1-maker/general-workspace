@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Film, ImagePlus, Loader2, LockKeyhole, UploadCloud } from "lucide-react";
 import { DnaDrop } from "@/components/creators/DnaDrop";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
@@ -38,6 +38,13 @@ export function PublishForm({ defaultCreatorName }: { defaultCreatorName: string
   const [paid, setPaid] = useState(false);
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [preview, setPreview] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!thumbnail) return;
+    const next = URL.createObjectURL(thumbnail);
+    setThumbnailPreview(next);
+    return () => URL.revokeObjectURL(next);
+  }, [thumbnail]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const choose = (id: string) => {
@@ -132,7 +139,7 @@ export function PublishForm({ defaultCreatorName }: { defaultCreatorName: string
         <aside><div className="sticky top-24 rounded-[22px] border border-white/15 bg-[#171820] p-6">
           <p className="font-mono text-[11px] tracking-[.2em] text-[#98b3ff]">LISTING PREVIEW</p>
           <div className="mt-5 flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-[#22283c]">
-            {thumbnail ? <img alt="Thumbnail preview" src={URL.createObjectURL(thumbnail)} className="size-full object-cover" /> : <ImagePlus className="size-10 text-white/25" />}
+            {thumbnailPreview ? <img alt="Thumbnail preview" src={thumbnailPreview} className="size-full object-cover" /> : <ImagePlus className="size-10 text-white/25" />}
           </div>
           <p className="mt-5 text-xs uppercase tracking-widest text-[#98b3ff]">{category}</p>
           <h3 className="mt-2 font-display text-2xl font-semibold">{title || "Your template title"}</h3>
