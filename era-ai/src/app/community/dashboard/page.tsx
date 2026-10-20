@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Wallet, ShoppingBag, LayoutTemplate } from "lucide-react";
 import { PayoutRequest } from "@/components/community/PayoutRequest";
 import { money, type CommunityListing, type CommunitySale } from "@/lib/community";
+const dollars = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -40,9 +41,9 @@ export default async function CommunityDashboard() {
         <Link href="/community/new" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#3B6CFF] px-5 text-sm font-semibold">Create template <ArrowUpRight className="size-4" /></Link>
       </div>
       <div className="mt-9 grid gap-4 md:grid-cols-3">
-        <Stat label="Gross template sales" value={money(revenue)} icon={<ShoppingBag className="size-5" />} note="Before Era's 10% share" />
-        <Stat label="Creator earnings" value={money(earned)} icon={<Wallet className="size-5" />} note="90% of verified paid sales" />
-        <Stat label="Available to request" value={money(available)} icon={<LayoutTemplate className="size-5" />} note="After pending and past withdrawal requests" />
+        <Stat label="Gross template sales" value={dollars(revenue)} icon={<ShoppingBag className="size-5" />} note="Before Era's 10% share" />
+        <Stat label="Creator earnings" value={dollars(earned)} icon={<Wallet className="size-5" />} note="90% of verified paid sales" />
+        <Stat label="Available to request" value={dollars(available)} icon={<LayoutTemplate className="size-5" />} note="After pending and past withdrawal requests" />
       </div>
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-[22px] border border-white/10 bg-white/[0.035] p-6">
