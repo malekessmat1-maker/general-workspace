@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { inspectEditPlan } from "../edit-quality.ts";
 import type {
   CaptionStyle, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest,
 } from "../../../sandbox/render/src/types.ts";
@@ -370,11 +371,15 @@ export type SpecInput = {
   sourceDuration?: number | null;
   transcript?: TranscriptLike;
   fps?: number;
+  /** Original export instructions for compliance and audio preferences. */
+  requestPrompt?: string;
 };
 
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, kind, aspect } = input;
+  const problems = inspectEditPlan(input.requestPrompt ?? "", plan).filter(x => x.severity === "blocker");
+  if (problems.length) throw new RenderSpecError(problems.map(x => x.message).join(" "));
   const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
   if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
 
@@ -464,7 +469,8 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     captions: visibleCaptions,
     scenes,
     zooms,
-    sfx: soundCues(scenes, totalF / fps),
+    sfx: /(?:^|\n)Sound effects:\s*(?:Yes|Use)/i.test(input.requestPrompt ?? "") ? soundCues(scenes, totalF / fps) : [],
+    audioCleanup: /^Audio cleanup:\s*Yes\b/im.test(input.requestPrompt ?? ""),
     ...(plan.music ? { music: { query: plan.music } } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,

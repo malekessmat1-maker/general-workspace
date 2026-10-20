@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
-import { takePendingChat } from "@/lib/chat-handoff";
+import { takePendingChat, savePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { RenderPanel } from "./RenderPanel";
 import { EraGuide, DEFAULT_EDIT_PREFERENCES, preferencesPrompt, type EditPreferences } from "./EraGuide";
+import { EDIT_RECIPES } from "@/lib/edit-recipes";
+import { AssetLibrary } from "./AssetLibrary";
+import { ClipRankings } from "./ClipRankings";
+import { inspectEditPlan } from "@/lib/edit-quality";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -56,6 +60,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [style, setStyle] = useState<Kind>("other");
   const [prefs, setPrefs] = useState<EditPreferences>(DEFAULT_EDIT_PREFERENCES);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [audioCleanup, setAudioCleanup] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
@@ -204,7 +210,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       if (footage && !footage.key) return; // still uploading
       const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
       setFootage(null);
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}\n\n${preferencesPrompt(prefs)}`, ...extra }, value, true);
+      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}\n\n${preferencesPrompt(prefs)}\nAudio cleanup: ${audioCleanup ? "Yes" : "No"}\nMusic: No unless explicitly requested.`, ...extra }, value, true);
     }
     if (!canRevise) return;
     setText("");
@@ -226,6 +232,18 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   }, [text]);
 
   const inputLocked = !enabled || busy || locked || (Boolean(exportId) && !canRevise);
+  function applyRecipe(id: string) {
+    const recipe = EDIT_RECIPES.find((r) => r.id === id);
+    if (!recipe) return;
+    setText(recipe.prompt);
+    setPrefs({ ...recipe.preferences });
+    setStyle(recipe.kind);
+    setAspect(recipe.aspect);
+    setAudioCleanup(recipe.audioCleanup);
+    setGuideDismissed(true);
+    setGuideOpen(false);
+    inputRef.current?.focus();
+  }
   function onPromptChange(value: string) {
     setText(value);
     if (!exportId && value.trim().length > 5 && !guideActivated.current && !guideDismissed) {
@@ -315,7 +333,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                       <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-bg">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} />}
+                  {t.kind === "job" && <JobMessage job={t.job} onUseClip={(draft) => { savePendingChat({ prompt: draft }); window.location.assign("/chat"); }} />}
                   {t.kind === "error" && (
                     <Assistant>
                       <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
@@ -338,6 +356,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
           <div className="mx-auto w-full max-w-3xl">
             {dragging && !exportId && <div className="mb-2 rounded-xl border-2 border-dashed border-accent bg-accent/10 p-3 text-center text-sm">Drop your main footage here</div>}
             {!exportId && <EraGuide preferences={prefs} onChange={setPrefs} open={guideOpen} onClose={() => { setGuideOpen(false); setGuideDismissed(true); }} />}
+            {!exportId && assetsOpen && <AssetLibrary onClose={() => setAssetsOpen(false)} onUse={(name) => { setText((v) => `${v}${v ? "\n" : ""}Asset reference: ${name}. Use only where the renderer supports provided assets.`); setAssetsOpen(false); }} />}
             {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
             {!exportId && showTranscript && !footage && (
               <div className="mb-2">
@@ -363,7 +382,10 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {!exportId && (
                   <>
+                    <Pick label="Recipe" value="" onChange={applyRecipe} options={[["", "Editing recipes"], ...EDIT_RECIPES.map((r) => [r.id, r.name] as const)]} />
                     <Pick label="Editing mode" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
+                    <button type="button" onClick={() => setAssetsOpen((v) => !v)} className="inline-flex h-8 items-center rounded-full border border-line px-3 text-xs text-ink-2">My assets</button>
+                    <label className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"><input type="checkbox" checked={audioCleanup} onChange={(e) => setAudioCleanup(e.target.checked)} /> Clean audio</label>
                     <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex h-8 items-center gap-1 rounded-full border border-accent/40 px-3 text-xs text-ink-2 hover:bg-accent/10"><Sparkles className="size-3.5" aria-hidden /> Era Bot · Edit options</button>
                     <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
                     <input
@@ -435,11 +457,11 @@ type Plan = {
   duration?: number;
   clips?: unknown[];
   captions?: { start: number; end: number; text: string; template?: string }[];
-  overlays?: unknown[];
+  overlays?: { start: number; end: number; type?: string; media?: unknown }[];
   notes?: string;
 };
 
-function JobMessage({ job }: { job: PublicClaudeJob }) {
+function JobMessage({ job, onUseClip }: { job: PublicClaudeJob; onUseClip: (draft: string) => void }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -480,6 +502,8 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
     return <Assistant><p>{plan.error}</p>{job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}</Assistant>;
   }
   const captions = plan?.captions ?? [];
+  const findings = plan ? inspectEditPlan(job.prompt, plan) : [];
+  const blockers = findings.filter(x => x.severity === "blocker");
   return (
     <Assistant>
       <p>{job.type === "revision" ? "Here’s the updated plan." : "Your edit plan is ready."}</p>
@@ -510,7 +534,12 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <p className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
-      {plan && <RenderPanel jobId={job.id} />}
+      {findings.length > 0 && <div className="mt-3 rounded-xl border border-line bg-raised p-3 text-xs">
+        <p className="font-medium">Quality review · {blockers.length ? `${blockers.length} issue(s) to resolve` : "Suggestions"}</p>
+        {findings.map((finding) => <p key={finding.code} className="mt-1 text-muted">{finding.severity === "blocker" ? "Needs correction: " : "Review: "}{finding.message}</p>)}
+      </div>}
+      {plan && !blockers.length && <RenderPanel jobId={job.id} />}
+      {plan && job.type === "export" && <ClipRankings jobId={job.id} onUse={onUseClip} />}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free change" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );

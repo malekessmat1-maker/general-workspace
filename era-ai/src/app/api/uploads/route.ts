@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
-import { MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
+import { MAX_ASSET_BYTES, assetPrefix, assetTypeFor, MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
 
 const bodySchema = z.object({
@@ -11,7 +11,7 @@ const bodySchema = z.object({
   contentType: z.string().max(100),
   size: z.number().int().positive(),
   /** "footage" (default) or "reference" — an image that guides a generated video. */
-  purpose: z.enum(["footage", "reference"]).default("footage"),
+  purpose: z.enum(["footage", "reference", "asset"]).default("footage"),
 });
 
 /**
@@ -46,6 +46,11 @@ export async function POST(req: Request) {
     if (!type) return jsonError(415, "Reference images must be PNG, JPEG or WebP.");
     if (size > MAX_REFERENCE_BYTES) return jsonError(413, "Reference images can be up to 25 MB.");
     key = `${referencePrefix(user.id)}${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  } else if (purpose === "asset") {
+    type = assetTypeFor(fileName);
+    if (!type) return jsonError(415, "Use PNG, JPG, WebP, MP3, WAV, OGG, MP4, MOV or WebM.");
+    if (size > MAX_ASSET_BYTES) return jsonError(413, "Library assets can be up to 150 MB.");
+    key = `${assetPrefix(user.id)}${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
   } else {
     type = resolveVideoType(fileName, contentType);
     if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");

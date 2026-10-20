@@ -90,6 +90,8 @@ export type RenderSpec = {
   duration: number;
   /** Whether there is footage to cut. A full-motion plan without footage renders animation only. */
   hasFootage: boolean;
+  /** Apply optional voice denoising/equalizing/compression. */
+  audioCleanup?: boolean;
   segments: RenderSegment[];
   captions: RenderCaption[];
   scenes: RenderScene[];

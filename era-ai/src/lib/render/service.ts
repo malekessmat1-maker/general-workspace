@@ -83,7 +83,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     const kind = (KINDS as readonly string[]).includes(job.kind) ? (job.kind as RenderKind) : "other";
     const transcript = mediaKey ? asTranscript(await store.getTranscript(exportJob.id, userId).catch(() => null)) : null;
     try {
-      const spec = buildRenderSpec({ plan: plan.plan, kind, aspect: aspectFromPrompt(exportJob.input.prompt), hasFootage: Boolean(mediaKey), transcript });
+      const spec = buildRenderSpec({ plan: plan.plan, kind, aspect: aspectFromPrompt(exportJob.input.prompt), hasFootage: Boolean(mediaKey), transcript, requestPrompt: exportJob.input.prompt });
       return { ok: true, job, exportJob, spec, mediaKey };
     } catch (err) {
       if (err instanceof RenderSpecError) return { ok: false, code: kind === "full_motion" || mediaKey ? "invalid_plan" : "no_footage", reason: err.message };

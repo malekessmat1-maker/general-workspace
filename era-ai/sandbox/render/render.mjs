@@ -294,7 +294,7 @@ async function finishAudio(file, spec, musicFile = null) {
   const hasAudio = /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
   const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
   const tmp = `${file}.audio.mp4`;
-  const voice = hasAudio && spec.hasFootage;
+  const voice = hasAudio && spec.hasFootage && spec.audioCleanup === true;
   // Most to least: everything, then without clean-up, without music, without effects.
   const all = [[voice, Boolean(musicFile), cues.length > 0], [false, Boolean(musicFile), cues.length > 0], [false, false, cues.length > 0], [false, false, false]];
   const tries = all.filter((t, i) => all.findIndex((u) => u.join() === t.join()) === i);
