@@ -17,13 +17,26 @@ export const JOB_KINDS = ["caption_only", "full_motion", "hybrid", "other"] as c
 export type JobKind = (typeof JOB_KINDS)[number];
 export const JOB_TYPES = ["export", "revision", "analysis"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
+export const EFFORT_TIERS = ["lite", "medium", "high"] as const;
+export type EffortTier = (typeof EFFORT_TIERS)[number];
 
-export function routeModel(kind: JobKind, type: JobType): ClaudeModel {
+export function routeModel(kind: JobKind, type: JobType, effort?: EffortTier): ClaudeModel {
   if (type === "analysis") return SONNET;
-  if (type === "revision") return kind === "caption_only" ? HAIKU : SONNET;
+  if (type === "revision") {
+    if (effort === "lite") return HAIKU;
+    if (effort === "medium" || effort === "high") return SONNET;
+    return kind === "caption_only" ? HAIKU : SONNET;
+  }
+  if (effort === "lite") return HAIKU;
+  if (effort === "medium") return SONNET;
+  if (effort === "high") return OPUS;
   if (kind === "caption_only") return HAIKU;
   if (kind === "full_motion" || kind === "hybrid") return OPUS;
   return SONNET;
+}
+
+export function effortCostCredits(effort: EffortTier): number {
+  return effort === "high" ? 1.5 : 1;
 }
 
 /** Output budget per call; it is also what bounds a call's worst-case cost. */

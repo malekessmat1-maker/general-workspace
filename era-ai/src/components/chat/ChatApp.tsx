@@ -1,13 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, AudioLines, ChevronDown, Clock, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import {
+  AlertCircle,
+  ArrowUp,
+  AudioLines,
+  ChevronDown,
+  Clock,
+  FileText,
+  Film,
+  History,
+  LayoutGrid,
+  Loader2,
+  Plus,
+  Sparkles,
+  Wallet,
+  Wand2,
+  X,
+} from "lucide-react";
+import { EraBot, formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
+import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
+import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
-import { cn } from "@/lib/cn";
-import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
-import { uploadFootage } from "@/lib/upload-footage";
+import { effortCostCredits, type EffortTier } from "@/lib/claude/models";
 import type { PublicClaudeJob } from "@/lib/claude/public";
+import { cn } from "@/lib/cn";
+import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
+import { uploadFootage } from "@/lib/upload-footage";
+import {
+  buildAttachmentsList,
+  fileToCompactDataUrl,
+  type ExtraFootageItem,
+  type PhotoItem,
+  type ReferenceVideoAnalysis,
+} from "@/lib/video-analysis";
 import { RenderPanel } from "./RenderPanel";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
@@ -20,15 +48,23 @@ type Turn =
   | { id: string; kind: "job"; job: PublicClaudeJob }
   | { id: string; kind: "error"; text: string; code?: string };
 
-/** What a new export costs in credits (Opus-planned styles cost 1.5). */
-const EXPORT_COST: Record<Kind, number> = { caption_only: 1, other: 1, hybrid: 1.5, full_motion: 1.5 };
-const STYLES: readonly (readonly [Kind, string])[] = [["caption_only", "Captions"], ["hybrid", "Hybrid"], ["full_motion", "Full motion"], ["other", "Other edit"]];
+/** Styles have NO 1.5-credit hybrid surcharge — credit cost comes from Lite (1 cr), Medium (1 cr), or High Opus (1.5 cr). */
+const STYLES: readonly (readonly [Kind, string])[] = [
+  ["full_motion", "Motion graphics"],
+  ["hybrid", "Hybrid edit"],
+  ["caption_only", "Captions only"],
+  ["other", "Custom edit"],
+];
 const POLL_MS = 5000;
 const uid = () => Math.random().toString(36).slice(2);
 
+function cleanPromptText(raw: string | undefined): string {
+  return (raw ?? "").replace(/\n\nFormat: \S+$/, "");
+}
+
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
   return thread.flatMap((j) => [
-    { id: `u-${j.id}`, kind: "user" as const, text: j.prompt.replace(/\n\nFormat: \S+$/, "") },
+    { id: `u-${j.id}`, kind: "user" as const, text: cleanPromptText(j.prompt) },
     { id: `j-${j.id}`, kind: "job" as const, job: j },
   ]);
 }
@@ -41,18 +77,40 @@ type OutOfCredits = { need: number; have: number; prompt?: string };
  * Follow-up messages change the plan (the first two changes per export are free). Each finished plan
  * can be rendered into a video right here (RenderPanel), included in the export's credits.
  */
-export function ChatApp({ initialThread, history, enabled, wallet: initialWallet }: {
+export function ChatApp({
+  initialThread,
+  history,
+  enabled,
+  wallet: initialWallet,
+}: {
   initialThread: PublicClaudeJob[];
   history: ChatSummary[];
   enabled: boolean;
   wallet: ChatWalletState | null;
 }) {
+  const router = useRouter();
   const [exportId, setExportId] = useState<string | null>(initialThread[0]?.id ?? null);
-  const [title, setTitle] = useState<string | null>(initialThread[0]?.prompt.replace(/\n\nFormat: \S+$/, "").slice(0, 70) ?? null);
+  const [title, setTitle] = useState<string | null>(initialThread[0] ? cleanPromptText(initialThread[0].prompt).slice(0, 70) : null);
   const [chats, setChats] = useState(history);
   const [turns, setTurns] = useState<Turn[]>(() => turnsFrom(initialThread));
+  const [loadingThreadId, setLoadingThreadId] = useState<string | null>(null);
+
   const [text, setText] = useState("");
-  const [style, setStyle] = useState<Kind>("caption_only");
+  const [style, setStyle] = useState<Kind>("full_motion");
+  const [effort, setEffort] = useState<EffortTier>("medium");
+  const [brollMode, setBrollMode] = useState<BrollChoice>("no");
+  const [motionStyle, setMotionStyle] = useState<string>("simple_cards");
+  const [captionTemplate, setCaptionTemplate] = useState<string>("Clean Pop");
+  const [transitions, setTransitions] = useState<string[]>(["film_burn"]);
+  const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
+  const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
+  const [sampleId, setSampleId] = useState<string | null>(null);
+  const [samplePickerOpen, setSamplePickerOpen] = useState(false);
+
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [extraFootage, setExtraFootage] = useState<ExtraFootageItem[]>([]);
+  const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
+
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
@@ -60,6 +118,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
@@ -73,13 +132,24 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const waiting = jobs.some((j) => j.status === "queued" || j.status === "running");
   const busy = sending || waiting;
   const canRevise = Boolean(exportJob && exportJob.status === "succeeded");
+  const exportCost = effortCostCredits(effort);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns]);
 
+  const startUploadMainFootage = useCallback((file: File) => {
+    setFootage({ name: file.name, progress: 0 });
+    uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
+      .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
+      .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
+  }, []);
+
   // Follow queued or running jobs (a queued job starts by itself when Era is less busy).
-  const open = jobs.filter((j) => j.status === "queued" || j.status === "running").map((j) => j.id).join(",");
+  const open = jobs
+    .filter((j) => j.status === "queued" || j.status === "running")
+    .map((j) => j.id)
+    .join(",");
   useEffect(() => {
     if (!open) return;
     let stopped = false;
@@ -141,24 +211,137 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     return () => clearInterval(timer);
   }, [locked, check]);
 
-  // A prompt handed over from the homepage or the Create page lands in the box (sending spends credits, so the customer sends it).
+  // A prompt + EraBot choices + files handed over from the homepage or Create page lands in the box.
   useEffect(() => {
     if (exportId || !enabled) return;
     const p = takePendingChat();
+    if (!p) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from another page
-    if (p) setText(p.prompt);
-  }, [exportId, enabled]);
+    if (p.prompt) setText(p.prompt);
+    if (p.kind) setStyle(p.kind);
+    if (p.aspect) setAspect(p.aspect);
+    if (p.effort) setEffort(p.effort);
+    if (typeof p.brollAllowed === "boolean") setBrollMode(p.brollAllowed ? "yes" : "no");
+    if (p.sampleId !== undefined) setSampleId(p.sampleId);
+    if (p.transitions?.length) setTransitions(p.transitions);
+    if (p.sfxPack) setSfxPack(p.sfxPack);
+    if (p.photos?.length) setPhotos(p.photos);
+    if (p.extraFootage?.length) setExtraFootage(p.extraFootage);
+    if (p.referenceAnalysis) setReferenceAnalysis(p.referenceAnalysis);
+    if (p.uploadedMedia) {
+      setFootage({ name: p.uploadedMedia.name, key: p.uploadedMedia.key, progress: 1 });
+    } else if (p.mainVideoFile) {
+      startUploadMainFootage(p.mainVideoFile);
+    }
+  }, [exportId, enabled, startUploadMainFootage]);
 
-  async function submit(body: Record<string, unknown>, prompt: string, isExport: boolean) {
-    setSending(true);
-    setTurns((list) => [...list, { id: uid(), kind: "user", text: prompt }]);
+  /** Reset state to start a fresh chat immediately (fixes New Chat button after history.replaceState). */
+  function startNewChat() {
+    setDrawer(false);
+    setExportId(null);
+    setTitle(null);
+    setTurns([]);
+    setText("");
+    setFootage(null);
+    setPhotos([]);
+    setExtraFootage([]);
+    setReferenceAnalysis(null);
+    window.history.pushState(null, "", "/chat");
+    router.push("/chat");
+  }
+
+  /** Load a recent chat thread immediately on click (fixes Recents click in sidebar). */
+  async function openRecentChat(id: string, chatTitle: string) {
+    setDrawer(false);
+    if (id === exportId && turns.length > 0) return;
+    setLoadingThreadId(id);
     try {
-      const res = await fetch("/api/claude/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await fetch(`/api/claude/jobs/${id}?thread=1`, { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { job?: PublicClaudeJob; thread?: PublicClaudeJob[] };
+        const thread = data.thread?.length ? data.thread : data.job ? [data.job] : [];
+        if (thread.length) {
+          setExportId(thread[0].id);
+          setTitle(chatTitle || cleanPromptText(thread[0].prompt).slice(0, 70));
+          setTurns(turnsFrom(thread));
+          window.history.pushState(null, "", `/chat/${id}`);
+          return;
+        }
+      }
+      router.push(`/chat/${id}`);
+    } catch {
+      router.push(`/chat/${id}`);
+    } finally {
+      setLoadingThreadId(null);
+    }
+  }
+
+  async function handleDroppedFiles(fileList: FileList | File[]) {
+    const incoming = Array.from(fileList);
+    if (!incoming.length) return;
+    const nextPhotos: PhotoItem[] = [...photos];
+    const nextExtra: ExtraFootageItem[] = [...extraFootage];
+    let mainAssigned = Boolean(footage || exportId);
+
+    for (const file of incoming) {
+      if (resolvePhotoType(file.name, file.type)) {
+        if (nextPhotos.length < 8) {
+          try {
+            const dataUrl = await fileToCompactDataUrl(file);
+            nextPhotos.push({
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              file,
+              name: file.name,
+              dataUrl,
+              role: "use",
+            });
+          } catch {
+            // skip unreadable image
+          }
+        }
+      } else if (resolveSfxType(file.name, file.type)) {
+        setCustomSfxFile(file);
+        setSfxPack("custom");
+      } else if (resolveVideoType(file.name, file.type)) {
+        if (!mainAssigned) {
+          mainAssigned = true;
+          startUploadMainFootage(file);
+        } else if (nextExtra.length < 6) {
+          nextExtra.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            file,
+            name: file.name,
+          });
+        }
+      }
+    }
+    setPhotos(nextPhotos);
+    setExtraFootage(nextExtra);
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragging(false);
+    if (e.dataTransfer.files?.length) {
+      void handleDroppedFiles(e.dataTransfer.files);
+    }
+  }
+
+  async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean) {
+    setSending(true);
+    setTurns((list) => [...list, { id: uid(), kind: "user", text: displayPrompt }]);
+    try {
+      const res = await fetch("/api/claude/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
       const data = (await res.json()) as { job?: PublicClaudeJob; error?: string; code?: string };
       if (!res.ok || !data.job) {
         if (data.code === "insufficient_credits") {
           const m = /needs ([\d.]+) credits and you have ([\d.]+)/.exec(data.error ?? "");
-          setOutOfCredits({ need: m ? Number(m[1]) : 1, have: m ? Number(m[2]) : 0, prompt });
+          setOutOfCredits({ need: m ? Number(m[1]) : exportCost, have: m ? Number(m[2]) : 0, prompt: displayPrompt });
           setTurns((list) => list.slice(0, -1));
         } else {
           setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
@@ -169,8 +352,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
       setTurns((list) => [...list, { id: `j-${job.id}`, kind: "job", job }]);
       if (isExport) {
         setExportId(job.id);
-        setTitle(prompt.slice(0, 70));
-        setChats((c) => [{ id: job.id, title: prompt.slice(0, 70), createdAt: job.createdAt }, ...c.filter((x) => x.id !== job.id)]);
+        setTitle(displayPrompt.slice(0, 70));
+        setChats((c) => [{ id: job.id, title: displayPrompt.slice(0, 70), createdAt: job.createdAt }, ...c.filter((x) => x.id !== job.id)]);
         window.history.replaceState(null, "", `/chat/${job.id}`);
       }
       void check();
@@ -184,17 +367,90 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   function send() {
     const value = text.trim();
     if (value.length < 3 || busy || outOfCredits || !enabled) return;
+
+    const directives = formatEraBotDirectives({
+      brollMode,
+      motionStyle,
+      captionTemplate,
+      transitions,
+      sfxPack,
+      customSfxName: customSfxFile?.name ?? null,
+      sampleId,
+      referenceSummary: referenceAnalysis?.summary ?? null,
+      photos,
+      extraFootage,
+    });
+
+    const combinedFrames = [
+      ...photos.map((p) => p.dataUrl),
+      ...(referenceAnalysis?.frames ?? []),
+    ].slice(0, 20);
+
+    const attachments = buildAttachmentsList({
+      photos,
+      extraFootage,
+      referenceAnalysis,
+      customSfxName: customSfxFile?.name ?? null,
+    });
+
     if (!exportId) {
-      if (wallet && wallet.balance < EXPORT_COST[style]) return setOutOfCredits({ need: EXPORT_COST[style], have: wallet.balance, prompt: value });
-      setText("");
+      if (wallet && wallet.balance < exportCost) {
+        return setOutOfCredits({ need: exportCost, have: wallet.balance, prompt: value });
+      }
       if (footage && !footage.key) return; // still uploading
-      const extra = footage?.key ? { media: { key: footage.key, name: footage.name } } : transcript.trim() ? { transcript: transcript.trim() } : {};
+      setText("");
+      const mediaOrTranscript = footage?.key
+        ? { media: { key: footage.key, name: footage.name } }
+        : transcript.trim()
+          ? { transcript: transcript.trim() }
+          : {};
+      const fullPrompt = `${value}\n\n${directives}\n\nFormat: ${aspect}`;
       setFootage(null);
-      return void submit({ type: "export", kind: style, prompt: `${value}\n\nFormat: ${aspect}`, ...extra }, value, true);
+      setPhotos([]);
+      setExtraFootage([]);
+      return void submit(
+        {
+          type: "export",
+          kind: style,
+          effort,
+          brollAllowed: brollMode === "yes",
+          ...(sampleId ? { sampleId } : {}),
+          ...(transitions.length ? { transitions } : {}),
+          ...(sfxPack ? { sfxPack } : {}),
+          ...(attachments.length ? { attachments } : {}),
+          ...(combinedFrames.length ? { frames: combinedFrames } : {}),
+          prompt: fullPrompt,
+          ...mediaOrTranscript,
+        },
+        value,
+        true,
+      );
     }
+
     if (!canRevise) return;
     setText("");
-    void submit({ type: "revision", parentJobId: exportId, prompt: value }, value, false);
+    const revisionPrompt =
+      photos.length || extraFootage.length || referenceAnalysis
+        ? `${value}\n\n${directives}`
+        : value;
+    setPhotos([]);
+    setExtraFootage([]);
+    void submit(
+      {
+        type: "revision",
+        parentJobId: exportId,
+        effort,
+        brollAllowed: brollMode === "yes",
+        ...(sampleId ? { sampleId } : {}),
+        ...(transitions.length ? { transitions } : {}),
+        ...(sfxPack ? { sfxPack } : {}),
+        ...(attachments.length ? { attachments } : {}),
+        ...(combinedFrames.length ? { frames: combinedFrames } : {}),
+        prompt: revisionPrompt,
+      },
+      value,
+      false,
+    );
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -220,65 +476,137 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
         ? "VIVI is planning your edit…"
         : exportId
           ? canRevise
-            ? "Ask for changes — e.g. “make the captions yellow and the hook shorter”"
+            ? "Ask for changes, or drop additional footage/photos to insert mid-chat…"
             : "Start a new chat for another edit"
-          : "Describe the edit you want…";
+          : "Describe the edit you want — Era Bot will pop up to customize B-roll, motion graphics, captions & SFX…";
   const revisionsUsed = jobs.filter((j) => j.type === "revision" && j.status !== "failed" && j.status !== "cancelled").length;
   const empty = turns.length === 0;
+  const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-69px)] min-h-[32rem]">
-      <aside className={cn("w-72 shrink-0 flex-col border-r border-line bg-surface/40", drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg shadow-2xl" : "hidden md:flex")} aria-label="Your chats">
+    <div
+      onDragEnter={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragging(true);
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!dragging) setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+      }}
+      onDrop={onDrop}
+      className="relative flex h-[calc(100dvh-69px)] min-h-[32rem]"
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-[var(--fg)] backdrop-blur-xs">
+          <div className="rounded-2xl border border-[#ff5a1f] bg-[var(--bg-elevated)] px-6 py-4 shadow-2xl">
+            Drop main video, additional mid-chat footage, photos, or SFX audio to attach
+          </div>
+        </div>
+      )}
+
+      {/* Left Sidebar: New Chat & Recents (100% clickable client handlers) */}
+      <aside
+        className={cn(
+          "w-72 shrink-0 flex-col border-r border-line bg-surface/40",
+          drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg pt-[68px] shadow-2xl" : "hidden md:flex",
+        )}
+        aria-label="Your chats"
+      >
         <div className="flex items-center gap-2 p-3">
-          <Link href="/chat" onClick={() => setDrawer(false)} className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-medium hover:border-ink">
+          <button
+            type="button"
+            onClick={startNewChat}
+            className="flex h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-line-strong px-3 text-left text-sm font-medium transition-colors hover:border-ink hover:bg-raised"
+          >
             <Plus className="size-4" aria-hidden /> New chat
-          </Link>
+          </button>
           {drawer && (
-            <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-xl hover:bg-surface">
+            <button
+              type="button"
+              onClick={() => setDrawer(false)}
+              aria-label="Close"
+              className="flex size-10 items-center justify-center rounded-xl hover:bg-surface"
+            >
               <X className="size-4" aria-hidden />
             </button>
           )}
         </div>
-        <p className="t-label px-4 pb-1 pt-2 text-muted">Recent</p>
-        <ul className="flex-1 overflow-y-auto px-2 pb-4">
+        <p className="t-label px-4 pb-1 pt-2 text-muted">Recent ({chats.length})</p>
+        <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
           {chats.length === 0 && <li className="px-2 py-2 text-sm text-muted">Your edits will appear here.</li>}
-          {chats.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/chat/${c.id}`}
-                onClick={() => setDrawer(false)}
-                aria-current={c.id === exportId ? "page" : undefined}
-                className={cn("block truncate rounded-lg px-3 py-2 text-sm", c.id === exportId ? "bg-raised font-medium text-ink" : "text-ink-2 hover:bg-raised")}
-              >
-                {c.title}
-              </Link>
-            </li>
-          ))}
+          {chats.map((c) => {
+            const active = c.id === exportId;
+            const isLoading = loadingThreadId === c.id;
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => void openRecentChat(c.id, c.title)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors",
+                    active ? "bg-raised font-medium text-ink" : "text-ink-2 hover:bg-raised hover:text-ink",
+                  )}
+                >
+                  <span className="truncate">{c.title || "Untitled edit"}</span>
+                  {isLoading && <Loader2 className="size-3.5 shrink-0 animate-spin text-accent-ink" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
-        <Link href="/projects" className="border-t border-line px-4 py-3 text-sm text-muted hover:text-ink">All projects →</Link>
+        <Link href="/projects" className="border-t border-line px-4 py-3 text-sm text-muted hover:text-ink">
+          All projects →
+        </Link>
       </aside>
       {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setDrawer(false)} />}
 
       <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 md:hidden">
-          <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-surface">
-            <History className="size-4" aria-hidden /> Chats
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5 md:hidden">
+          <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-sm hover:bg-surface">
+            <History className="size-4" aria-hidden /> Recents ({chats.length})
           </button>
           <span className="truncate text-sm text-muted">{title ?? "New chat"}</span>
+          <button type="button" onClick={startNewChat} className="flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium hover:bg-surface">
+            <Plus className="size-3.5" /> New
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl px-4 py-8">
             {empty && (
-              <div className="pt-[12vh] text-center">
-                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink"><Sparkles className="size-6" aria-hidden /></span>
+              <div className="pt-[6vh] text-center">
+                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
+                  <Sparkles className="size-6" aria-hidden />
+                </span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
-                <p className="mx-auto mt-3 max-w-md text-muted">Describe the edit and pick a style. VIVI plans the cuts, captions and motion, then renders the plan into a video right here.</p>
+                <p className="mx-auto mt-3 max-w-md text-muted">
+                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Era Bot pops up when you type so you can lock in B-roll, motion graphics, transitions & SFX.
+                </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
-                    {["Fast word-by-word captions for my podcast clip, key words in yellow", "A punchy 15-second ad for a coffee brand with bold kinetic type", "Cut the dead air and add punch-in zooms on the key lines", "An animated explainer on compound interest, warm and simple"].map((ex) => (
+                    {[
+                      "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll",
+                      "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions",
+                      "A punchy 15-second ad for a software launch with bold kinetic type and glitch transitions",
+                      "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines",
+                    ].map((ex) => (
                       <li key={ex}>
-                        <button type="button" onClick={() => { setText(ex); inputRef.current?.focus(); }} className="h-full w-full rounded-xl border border-line px-4 py-3 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">{ex}</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setText(ex);
+                            inputRef.current?.focus();
+                          }}
+                          className="h-full w-full rounded-xl border border-line px-4 py-3 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink"
+                        >
+                          {ex}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -297,7 +625,9 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                   {t.kind === "job" && <JobMessage job={t.job} />}
                   {t.kind === "error" && (
                     <Assistant>
-                      <p className="flex items-start gap-2 text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}</p>
+                      <p className="flex items-start gap-2 text-danger">
+                        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.text}
+                      </p>
                       {(t.code === "high_demand" || t.code === "daily_export_limit") && <p className="mt-1 text-sm text-muted">Nothing was charged.</p>}
                     </Assistant>
                   )}
@@ -305,7 +635,11 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               ))}
               {sending && (
                 <li>
-                  <Assistant><span className="inline-flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> VIVI is planning your edit…</span></Assistant>
+                  <Assistant>
+                    <span className="inline-flex items-center gap-2 text-muted">
+                      <Loader2 className="size-4 animate-spin" aria-hidden /> VIVI is planning your edit…
+                    </span>
+                  </Assistant>
                 </li>
               )}
             </ol>
@@ -313,18 +647,52 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
           </div>
         </div>
 
-        <div className="border-t border-line bg-bg/80 px-4 pb-4 pt-3 backdrop-blur">
+        <div className="border-t border-line bg-bg/90 px-4 pb-4 pt-3 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
             {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
+
+            {/* Era Bot AI Chatbot Popup */}
+            <div className="mb-2.5">
+              <EraBot
+                prompt={text}
+                brollMode={brollMode}
+                onBrollModeChange={setBrollMode}
+                motionStyle={motionStyle}
+                onMotionStyleChange={setMotionStyle}
+                captionTemplate={captionTemplate}
+                onCaptionTemplateChange={setCaptionTemplate}
+                transitions={transitions}
+                onTransitionsChange={setTransitions}
+                sfxPack={sfxPack}
+                onSfxPackChange={setSfxPack}
+                customSfxName={customSfxFile?.name ?? null}
+                onUploadCustomSfx={(file) => setCustomSfxFile(file)}
+                sampleId={sampleId}
+                onSampleIdChange={setSampleId}
+              />
+            </div>
+
             {!exportId && showTranscript && !footage && (
               <div className="mb-2">
-                <label htmlFor="chat-transcript" className="text-xs text-muted">Transcript with times (optional) — e.g. “0.00 Today I want to show you…”</label>
-                <textarea id="chat-transcript" value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={200_000} rows={3} disabled={inputLocked}
-                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]" />
+                <label htmlFor="chat-transcript" className="text-xs text-muted">
+                  Transcript with times (optional) — e.g. “0.00 Today I want to show you…”
+                </label>
+                <textarea
+                  id="chat-transcript"
+                  value={transcript}
+                  onChange={(e) => setTranscript(e.target.value)}
+                  maxLength={200_000}
+                  rows={3}
+                  disabled={inputLocked}
+                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
+                />
               </div>
             )}
+
             <div className={cn("rounded-[22px] border bg-raised p-2.5 transition-colors focus-within:border-[var(--focus)]", inputLocked ? "border-line" : "border-line-strong")}>
-              <label htmlFor="chat-input" className="sr-only">Message</label>
+              <label htmlFor="chat-input" className="sr-only">
+                Message
+              </label>
               <textarea
                 id="chat-input"
                 ref={inputRef}
@@ -337,41 +705,137 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 placeholder={placeholder}
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
               />
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+
+              {/* Mid-chat & In-prompt Effort Selector + Photos + Extra Footage + Reference Video + SFX Slot */}
+              <div className="mt-2 border-t border-line pt-2">
+                <PromptAssetsBar
+                  effort={effort}
+                  onEffortChange={setEffort}
+                  photos={photos}
+                  onPhotosChange={setPhotos}
+                  extraFootage={extraFootage}
+                  onExtraFootageChange={setExtraFootage}
+                  referenceAnalysis={referenceAnalysis}
+                  onReferenceAnalysisChange={setReferenceAnalysis}
+                  sfxPack={sfxPack}
+                  onSfxPackChange={setSfxPack}
+                  customSfxName={customSfxFile?.name ?? null}
+                  onCustomSfxChange={setCustomSfxFile}
+                />
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {!exportId && (
                   <>
-                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${EXPORT_COST[k]} cr`])} />
-                    <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
+                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES} />
+                    <Pick
+                      label="Shape"
+                      value={aspect}
+                      onChange={(v) => setAspect(v as Aspect)}
+                      options={[
+                        ["9:16", "9:16 Vertical"],
+                        ["16:9", "16:9 Wide"],
+                        ["1:1", "1:1 Square"],
+                        ["4:5", "4:5 Feed"],
+                      ]}
+                    />
+
+                    {/* Website Samples Picker */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setSamplePickerOpen((v) => !v)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
+                      >
+                        <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
+                        <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
+                        <ChevronDown className="size-3 opacity-60" />
+                      </button>
+                      {samplePickerOpen && (
+                        <div className="absolute bottom-full left-0 z-50 mb-2 max-h-72 w-80 overflow-y-auto rounded-2xl border border-line-strong bg-raised p-2.5 shadow-2xl">
+                          <div className="mb-1.5 flex items-center justify-between px-1">
+                            <span className="font-mono text-[10px] uppercase text-muted">Choose website sample</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSampleId(null);
+                                setSamplePickerOpen(false);
+                              }}
+                              className="text-[11px] text-muted underline"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {samples.map((s) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => {
+                                  setSampleId(s.id);
+                                  setStyle(s.type === "type2" ? "full_motion" : s.type === "type3" ? "hybrid" : "caption_only");
+                                  setSamplePickerOpen(false);
+                                }}
+                                className={cn(
+                                  "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
+                                  sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
+                                )}
+                              >
+                                <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
+                                <span className="truncate font-medium">{s.title}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     <input
                       ref={fileRef}
                       type="file"
-                      accept={ACCEPT_ATTRIBUTE}
+                      accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
                       className="sr-only"
                       tabIndex={-1}
                       aria-hidden
                       onChange={(e) => {
-                        const file = e.target.files?.[0];
+                        if (e.target.files?.length) void handleDroppedFiles(e.target.files);
                         e.target.value = "";
-                        if (!file) return;
-                        setFootage({ name: file.name, progress: 0 });
-                        uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
-                          .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
-                          .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
                       }}
                     />
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={inputLocked} className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      disabled={inputLocked}
+                      className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
+                    >
                       <Film className="size-3.5 shrink-0" aria-hidden />
                       <span className="truncate">
-                        {!footage ? "Attach footage" : footage.error ? `Upload failed — ${footage.error}` : footage.key ? footage.name : `Uploading ${Math.round(footage.progress * 100)}%`}
+                        {!footage
+                          ? "Main footage"
+                          : footage.error
+                            ? `Upload failed — ${footage.error}`
+                            : footage.key
+                              ? footage.name
+                              : `Uploading ${Math.round(footage.progress * 100)}%`}
                       </span>
                     </button>
                     {footage && (
-                      <button type="button" onClick={() => setFootage(null)} aria-label="Remove footage" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface">
+                      <button
+                        type="button"
+                        onClick={() => setFootage(null)}
+                        aria-label="Remove footage"
+                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface"
+                      >
                         <X className="size-3.5" aria-hidden />
                       </button>
                     )}
                     {!footage && (
-                      <button type="button" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowTranscript((s) => !s)}
+                        aria-pressed={showTranscript}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"
+                      >
                         <FileText className="size-3.5" aria-hidden /> Transcript
                       </button>
                     )}
@@ -379,18 +843,37 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 )}
                 {exportId && canRevise && (
                   <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted">
-                    <Wand2 className="size-3.5" aria-hidden /> {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.3 credits each` : "Changes cost 0.3 credits"}
+                    <Wand2 className="size-3.5" aria-hidden />{" "}
+                    {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.3 credits each` : "Changes cost 0.3 credits"}
                   </span>
                 )}
-                {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
-                {wallet && <span className="ml-auto px-2 text-xs text-muted">{wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today</span>}
-                <button type="button" onClick={send} disabled={inputLocked || text.trim().length < 3 || Boolean(footage && !footage.key)} aria-label="Send" className={cn("flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35", !wallet && "ml-auto")}>
+                {exportId && !canRevise && !busy && (
+                  <button type="button" onClick={startNewChat} className="px-2 text-xs font-medium underline">
+                    New chat
+                  </button>
+                )}
+                {wallet && (
+                  <span className="ml-auto px-2 text-xs text-muted">
+                    { !exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong> }
+                    {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={send}
+                  disabled={inputLocked || text.trim().length < 3 || Boolean(footage && !footage.key)}
+                  aria-label="Send"
+                  className={cn(
+                    "flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35",
+                    !wallet && "ml-auto",
+                  )}
+                >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
               </div>
             </div>
             <p className="mt-2 text-center text-[11px] text-muted">
-              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion); credits for a plan that fails are returned.
+              Choose any website sample style — 1 credit on Lite or Medium, 1.5 credits on High (Opus). First 2 revisions free; credits for a plan that fails are returned.
             </p>
           </div>
         </div>
@@ -402,7 +885,9 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
 function Assistant({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-display text-sm font-semibold text-accent-ink" aria-hidden>V</span>
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-display text-sm font-semibold text-accent-ink" aria-hidden>
+        V
+      </span>
       <div className="min-w-0 flex-1 pt-1 text-[0.9375rem] leading-relaxed">{children}</div>
     </div>
   );
@@ -423,9 +908,11 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
     return (
       <Assistant>
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-          <p className="flex items-center gap-2 font-medium"><AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing your footage…</p>
+          <p className="flex items-center gap-2 font-medium">
+            <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes (PySceneDetect)…
+          </p>
           <p className="mt-1 text-sm text-muted">
-            {job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word in a private sandbox, then VIVI plans the edit. Longer videos take a few minutes; you can leave this page.
+            {job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word and analyzed for visual scene cuts in a private sandbox, then VIVI plans the edit.
           </p>
         </div>
       </Assistant>
@@ -448,15 +935,25 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
     return (
       <Assistant>
         <div role="status" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-          <p className="flex items-center gap-2 font-medium"><AlertCircle className="size-4 text-danger" aria-hidden /> {job.status === "cancelled" ? "Cancelled" : "VIVI couldn’t plan this edit"}</p>
-          <p className="mt-1 text-sm text-muted">{job.error ?? "Please try again."}{job.refunded ? " Your credits were returned." : ""}</p>
+          <p className="flex items-center gap-2 font-medium">
+            <AlertCircle className="size-4 text-danger" aria-hidden /> {job.status === "cancelled" ? "Cancelled" : "VIVI couldn’t plan this edit"}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {job.error ?? "Please try again."}
+            {job.refunded ? " Your credits were returned." : ""}
+          </p>
         </div>
       </Assistant>
     );
   }
   const plan = (job.plan ?? null) as Plan | null;
   if (plan?.error) {
-    return <Assistant><p>{plan.error}</p>{job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}</Assistant>;
+    return (
+      <Assistant>
+        <p>{plan.error}</p>
+        {job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}
+      </Assistant>
+    );
   }
   const captions = plan?.captions ?? [];
   return (
@@ -467,14 +964,24 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
           <>
             <p className="font-medium">{plan.title ?? "Edit plan"}</p>
             <p className="mt-1 text-sm text-muted">
-              {[plan.duration ? `${plan.duration}s` : null, plan.clips ? `${plan.clips.length} cut${plan.clips.length === 1 ? "" : "s"}` : null,
-                `${captions.length} caption${captions.length === 1 ? "" : "s"}`, plan.overlays?.length ? `${plan.overlays.length} motion element${plan.overlays.length === 1 ? "" : "s"}` : null]
-                .filter(Boolean).join(" · ")}
+              {[
+                plan.duration ? `${plan.duration}s` : null,
+                plan.clips ? `${plan.clips.length} cut${plan.clips.length === 1 ? "" : "s"}` : null,
+                `${captions.length} caption${captions.length === 1 ? "" : "s"}`,
+                plan.overlays?.length ? `${plan.overlays.length} motion element${plan.overlays.length === 1 ? "" : "s"}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             {captions.length > 0 && (
               <ul className="mt-3 space-y-1 text-sm">
                 {captions.slice(0, 5).map((c, i) => (
-                  <li key={i} className="flex gap-3"><span className="w-20 shrink-0 font-mono text-xs text-muted">{c.start.toFixed(1)}–{c.end.toFixed(1)}s</span><span>{c.text}</span></li>
+                  <li key={i} className="flex gap-3">
+                    <span className="w-20 shrink-0 font-mono text-xs text-muted">
+                      {c.start.toFixed(1)}–{c.end.toFixed(1)}s
+                    </span>
+                    <span>{c.text}</span>
+                  </li>
                 ))}
                 {captions.length > 5 && <li className="text-xs text-muted">+ {captions.length - 5} more</li>}
               </ul>
@@ -499,25 +1006,47 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
 function OutOfCreditsPanel({ state, onCheck }: { state: OutOfCredits; onCheck: () => void }) {
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
-      <p className="flex items-center gap-2 font-medium"><Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits</p>
+      <p className="flex items-center gap-2 font-medium">
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
+      </p>
       <p className="mt-1 text-ink-2">
         This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}, so this chat is paused.{" "}
-        {state.prompt ? "Your message is saved and will be back in the box once you’ve added credits." : "Nothing more will be made or charged until you add credits."}
+        {state.prompt
+          ? "Your message is saved and will be back in the box once you’ve added credits."
+          : "Nothing more will be made or charged until you add credits."}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">See plans</Link>
-        <button type="button" onClick={onCheck} className="inline-flex h-9 items-center rounded-full px-3 text-muted underline-offset-4 hover:underline">I’ve added credits — check again</button>
+        <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">
+          See plans
+        </Link>
+        <button type="button" onClick={onCheck} className="inline-flex h-9 items-center rounded-full px-3 text-muted underline-offset-4 hover:underline">
+          I’ve added credits — check again
+        </button>
       </div>
     </div>
   );
 }
 
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[] }) {
+function Pick({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: readonly (readonly [string, string])[];
+}) {
   return (
     <label className="relative inline-flex">
       <span className="sr-only">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="h-8 appearance-none rounded-full border border-line bg-transparent pl-3 pr-7 text-xs text-ink-2">
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
     </label>

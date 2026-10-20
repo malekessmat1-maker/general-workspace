@@ -39,6 +39,7 @@ export const primaryNav = [
   { href: "/style-lab", label: "Style Test" },
   { href: "/create", label: "Create" },
   { href: "/chat", label: "Chat" },
+  { href: "/creators", label: "Creators" },
 ] as const;
 
 export const footerNav = {

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Check, Crosshair, Dna as DnaIcon, Layers, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Crosshair, Dna as DnaIcon, Lock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DNA_MAX_REFERENCES, DNA_MIN_REFERENCES, type Dna } from "@/lib/dna";
+import { CreatorsWorkspace } from "./CreatorsWorkspace";
 import { DnaDrop } from "./DnaDrop";
 import { DnaHelix } from "./DnaHelix";
 import { DnaLibrary } from "./DnaLibrary";
@@ -48,6 +49,9 @@ export function CreatorsHome() {
             Teach Era how you edit once. Every video after that starts from your style — your pacing, transitions, type, zooms and colours — and revisions target only what you ask.
           </p>
           <div className="cr-rise mt-8 flex flex-wrap justify-center gap-3" style={rise(270)}>
+            <a href="#creator-workspace" className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#3B6CFF] px-7 text-[0.9375rem] font-medium text-white shadow-[0_12px_40px_-14px_#3B6CFF] transition-transform hover:-translate-y-0.5">
+              <Sparkles className="size-4" aria-hidden /> Open Creator Workspace <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </a>
             <Link href="/creators/dna" className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[0.9375rem] font-medium text-black transition-transform hover:-translate-y-0.5">
               <DnaIcon className="size-4" aria-hidden /> Build your Era DNA <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
@@ -58,6 +62,17 @@ export function CreatorsHome() {
           <div className="cr-rise mt-12" style={rise(380)}>
             <DnaHelix rows={13} pitch={22} radius={104} bar={9.5} />
           </div>
+        </div>
+      </section>
+
+      {/* ── Creator Workspace (Prompt + AI Clipping + Reference Video) ───── */}
+      <section aria-labelledby="next-title" className="relative scroll-mt-20 border-t border-white/[0.07] py-16 md:py-24">
+        <div className="container-era">
+          <CreatorsWorkspace
+            activeDna={library.active}
+            allDnas={library.entries.map((e) => e.dna)}
+            onSelectDna={(id) => library.setActive(id)}
+          />
         </div>
       </section>
 
@@ -138,18 +153,6 @@ export function CreatorsHome() {
           </div>
           <div className="lg:col-span-7">
             <DnaLibrary library={library} onEdit={(id) => router.push(`/creators/dna?id=${encodeURIComponent(id)}`)} />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Workspace (being designed) ───────────────────────────────────── */}
-      <section aria-labelledby="next-title" className="relative border-t border-white/[0.07] pb-28 pt-20">
-        <div className="container-era">
-          <div className="relative overflow-hidden rounded-[28px] border border-dashed border-white/15 px-6 py-16 text-center">
-            <Starfield className="opacity-60" />
-            <Layers className="relative mx-auto size-7 text-[#8FB0FF]" aria-hidden />
-            <h2 id="next-title" className="relative mt-4 font-display text-2xl font-semibold tracking-[-0.02em]">The creator workspace is on its way</h2>
-            <p className="relative mx-auto mt-2 max-w-md text-white/55">More tools for creators and agencies are landing here soon. Build your DNA now — everything that comes next will use it.</p>
           </div>
         </div>
       </section>

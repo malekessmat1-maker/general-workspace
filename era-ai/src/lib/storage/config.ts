@@ -63,5 +63,32 @@ export function referenceTypeFor(fileName: string): ReferenceImageType | null {
   return null;
 }
 
+export function resolvePhotoType(fileName: string, contentType: string): ReferenceImageType | null {
+  const clean = contentType.split(";")[0].trim().toLowerCase();
+  if (clean in REFERENCE_IMAGE_TYPES) return clean as ReferenceImageType;
+  return referenceTypeFor(fileName);
+}
+
+export const SFX_AUDIO_TYPES = {
+  "audio/mpeg": [".mp3"],
+  "audio/wav": [".wav"],
+  "audio/ogg": [".ogg"],
+  "audio/mp4": [".m4a"],
+} as const;
+export type SfxAudioType = keyof typeof SFX_AUDIO_TYPES;
+export const SFX_ACCEPT = [...Object.keys(SFX_AUDIO_TYPES), ...Object.values(SFX_AUDIO_TYPES).flat()].join(",");
+
+export function resolveSfxType(fileName: string, contentType: string): SfxAudioType | null {
+  const clean = contentType.split(";")[0].trim().toLowerCase();
+  if (clean in SFX_AUDIO_TYPES) return clean as SfxAudioType;
+  const dot = fileName.lastIndexOf(".");
+  if (dot < 0) return null;
+  const ext = fileName.slice(dot).toLowerCase();
+  for (const [type, exts] of Object.entries(SFX_AUDIO_TYPES)) {
+    if ((exts as readonly string[]).includes(ext)) return type as SfxAudioType;
+  }
+  return null;
+}
+
 /** Storage keys for reference images: uploads/{userId}/refs/… */
 export const referencePrefix = (userId: string) => `uploads/${userId}/refs/`;

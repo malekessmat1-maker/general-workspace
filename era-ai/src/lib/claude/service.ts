@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
-import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
+import { OPUS, SONNET, maxTokensFor, routeModel, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
 import { usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
-import { buildRequest, responseText, type JobInput } from "./prompt.ts";
+import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Transcript } from "./transcript.ts";
 
 /**
@@ -110,6 +110,18 @@ export type SubmitRequest = {
   prompt: string;
   transcript?: string;
   frames?: string[];
+  /** Effort tier selected by the user (lite = Haiku, medium = Sonnet, high = Opus). */
+  effort?: EffortTier;
+  /** Whether stock B-roll is explicitly allowed. */
+  brollAllowed?: boolean;
+  /** Selected website sample style ID. */
+  sampleId?: string;
+  /** Selected transition styles. */
+  transitions?: string[];
+  /** Selected SFX pack or custom SFX key. */
+  sfxPack?: string;
+  /** Additional mid-chat or in-prompt media attachments. */
+  attachments?: PromptAttachment[];
   /** In low-balance mode, run an Opus job on Sonnet now instead of queuing it. */
   allowDowngrade?: boolean;
   /** An API caller's Idempotency-Key: repeating it returns the same job. */
@@ -220,7 +232,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const client = own ?? deps.client;
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
-      if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
+      if (
+        req.frames?.length &&
+        (req.type === "analysis" || req.attachments?.length || req.frames.some((f) => f.startsWith("data:image/")))
+      ) {
+        input.frames = req.frames;
+      }
+      if (req.effort) input.effort = req.effort;
+      if (typeof req.brollAllowed === "boolean") input.brollAllowed = req.brollAllowed;
+      if (req.sampleId) input.sampleId = req.sampleId;
+      if (req.transitions?.length) input.transitions = req.transitions;
+      if (req.sfxPack) input.sfxPack = req.sfxPack;
+      if (req.attachments?.length) input.attachments = req.attachments;
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
@@ -232,10 +255,19 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         kind = parent.kind;
         input.kind = kind;
         input.transcript = req.transcript ?? parent.input.transcript;
+        if (typeof input.brollAllowed !== "boolean" && typeof parent.input.brollAllowed === "boolean") {
+          input.brollAllowed = parent.input.brollAllowed;
+        }
+        if (!input.sampleId && parent.input.sampleId) input.sampleId = parent.input.sampleId;
+        if (!input.transitions?.length && parent.input.transitions?.length) input.transitions = parent.input.transitions;
+        if (!input.sfxPack && parent.input.sfxPack) input.sfxPack = parent.input.sfxPack;
+        if (parent.input.attachments?.length || req.attachments?.length) {
+          input.attachments = [...(parent.input.attachments ?? []), ...(req.attachments ?? [])];
+        }
         // Only a real plan counts: a reply that asks for clarification ({"error": …}) must not replace it.
         input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && isPlan(j.output))?.output ?? parent.output;
       }
-      const model = routeModel(kind, req.type);
+      const model = routeModel(kind, req.type, req.effort);
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
       const est: Partial<Record<ClaudeModel, number>> = {};
       const pending = input.media ? TRANSCRIPT_TOKEN_BUDGET : 0; // the transcript isn't known yet: reserve for the longest

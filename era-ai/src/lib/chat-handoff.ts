@@ -1,26 +1,68 @@
+import type { EffortTier, JobKind } from "./claude/models";
+import type { ExtraFootageItem, PhotoItem, ReferenceVideoAnalysis } from "./video-analysis";
+
 /**
- * Hands a prompt from the homepage / Create page to the chat, surviving a
- * sign-up or log-in detour. Kept in localStorage for up to an hour.
+ * Hands a prompt, EraBot selections, effort tier, and dropped files from the homepage / Create page
+ * to the chat, surviving a sign-up or log-in detour. Kept in localStorage for up to an hour, plus
+ * in-memory File references for same-tab navigation.
  */
-export type PendingChat = { prompt: string };
+export type PendingChat = {
+  prompt: string;
+  kind?: JobKind;
+  aspect?: "9:16" | "16:9" | "1:1" | "4:5";
+  effort?: EffortTier;
+  brollAllowed?: boolean;
+  sampleId?: string | null;
+  transitions?: string[];
+  sfxPack?: string;
+  customSfxName?: string | null;
+  uploadedMedia?: { key: string; name: string } | null;
+  photos?: PhotoItem[];
+  extraFootage?: ExtraFootageItem[];
+  referenceAnalysis?: ReferenceVideoAnalysis | null;
+  mainVideoFile?: File | null;
+};
 
 const KEY = "era.chat.pending.v1";
 const TTL_MS = 60 * 60 * 1000;
+let memoryFiles: { mainVideoFile?: File | null; extraFootage?: ExtraFootageItem[]; photos?: PhotoItem[] } | null = null;
 
 export function savePendingChat(p: PendingChat) {
+  memoryFiles = {
+    mainVideoFile: p.mainVideoFile ?? null,
+    extraFootage: p.extraFootage,
+    photos: p.photos,
+  };
   try {
-    localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), p }));
+    const serializable: PendingChat = {
+      ...p,
+      mainVideoFile: undefined,
+      extraFootage: undefined,
+    };
+    localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), p: serializable }));
   } catch {}
 }
 
 export function takePendingChat(): PendingChat | null {
+  const mem = memoryFiles;
+  memoryFiles = null;
   try {
     const raw = localStorage.getItem(KEY);
     localStorage.removeItem(KEY);
-    if (!raw) return null;
+    if (!raw) {
+      if (mem?.mainVideoFile) {
+        return { prompt: "", mainVideoFile: mem.mainVideoFile, extraFootage: mem.extraFootage, photos: mem.photos };
+      }
+      return null;
+    }
     const { at, p } = JSON.parse(raw) as { at: number; p: PendingChat };
     if (Date.now() - at > TTL_MS || typeof p?.prompt !== "string") return null;
-    return p;
+    return {
+      ...p,
+      mainVideoFile: mem?.mainVideoFile ?? null,
+      extraFootage: mem?.extraFootage ?? p.extraFootage,
+      photos: mem?.photos ?? p.photos,
+    };
   } catch {
     return null;
   }

@@ -423,6 +423,18 @@
       "source": "github.com/burningion/video-editing-mcp",
       "note": "Upload/search/auto-edit videos via Video Jungle cloud; export to DaVinci Resolve.",
       "cost": "PAID service (6 free videos)"
+    },
+    {
+      "name": "pyscenedetect",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "scenedetect[opencv]",
+        "scenedetect"
+      ],
+      "source": "scenedetect.com / github.com/Breakthrough/PySceneDetect",
+      "note": "Fast, 100% free shot & scene cut boundary detection integrated into Era AI's transcription & clipping pipeline.",
+      "cost": "free"
     }
   ]
 }

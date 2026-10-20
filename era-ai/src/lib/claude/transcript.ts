@@ -26,6 +26,7 @@ export const transcriptSchema = z.object({
   language_probability: z.number().min(0).max(1),
   duration: time,
   segments: z.array(segment).max(20_000),
+  scenes: z.array(z.object({ start: time, end: time })).max(2_000).optional(),
   elapsed_seconds: z.number().min(0).optional(),
 });
 export type Transcript = z.infer<typeof transcriptSchema>;
@@ -45,7 +46,10 @@ const t = (n: number) => n.toFixed(2);
  * past it, words lose their own times (segment spans stay), and past that the end is cut off.
  */
 export function transcriptText(tr: Transcript, maxChars = MAX_CHARS): string {
-  const head = `Language: ${tr.language} (detected, ${Math.round(tr.language_probability * 100)}%) · duration ${t(tr.duration)} s · faster-whisper ${tr.model}`;
+  const sceneSummary = tr.scenes?.length
+    ? `\nVisual scene boundaries (PySceneDetect): ${tr.scenes.slice(0, 60).map((sc) => `${t(sc.start)}–${t(sc.end)}s`).join(", ")}`
+    : "";
+  const head = `Language: ${tr.language} (detected, ${Math.round(tr.language_probability * 100)}%) · duration ${t(tr.duration)} s · faster-whisper ${tr.model}${sceneSummary}`;
   if (!tr.segments.length) return `${head}\nNo speech was detected in the footage.`;
   const span = (s: Transcript["segments"][number]) => `[${t(s.start)}–${t(s.end)}]`;
   const timed = [head, ...tr.segments.map((s) => `${span(s)} ${s.words.length ? s.words.map((w) => `${w.word}@${t(w.start)}`).join(" ") : s.text}`)].join("\n");

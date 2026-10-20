@@ -42,7 +42,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color,color] duration-300",
+        "pointer-events-auto sticky top-0 z-[250] border-b transition-[background-color,border-color,color] duration-300",
         overStage ? "stage-dark border-white/[0.06] bg-[#0b0b0c]/90 text-ink supports-[backdrop-filter]:backdrop-blur-md" : scrolled ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-bg",
       )}
     >

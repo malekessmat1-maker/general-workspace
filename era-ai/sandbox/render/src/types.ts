@@ -48,6 +48,8 @@ export type SceneMediaRequest = { kind: "video" | "photo" | "logo"; query: strin
  */
 export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; key?: string; color?: string; credit: string; file?: string };
 
+export type TransitionKind = "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve";
+
 export type RenderScene = {
   start: number;
   end: number;
@@ -59,6 +61,10 @@ export type RenderScene = {
   palette: { bg: string; fg: string; accent: string };
   /** A section change: the scene enters with a big transition. */
   transition: boolean;
+  /** Named visual transition effect (film_burn, glitch, whip_pan, flash, zoom_punch, dissolve). */
+  transitionType?: TransitionKind;
+  /** Optional SFX cue override for this scene. */
+  sfx?: string;
   /** Full frame (covers the footage, the audio keeps playing) or a card over the footage. A scene with `media` is always full frame. */
   fullFrame: boolean;
   /** The plan's request for real media, if any. */

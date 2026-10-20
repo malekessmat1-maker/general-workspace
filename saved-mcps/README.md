@@ -60,7 +60,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | 38 | **crunchbase** | `https://mcp.crunchbase.com/` | OAuth | free to connect (the service may have its own plan) |
 | 39 | **flux** | `https://flux.mcp.acedata.cloud/mcp` | OAuth or AceDataCloud token | PAID - AceDataCloud credits |
 
-## Local MCP servers (11, run on your computer)
+## Local MCP servers (12, run on your computer)
 
 | Name | Command | What it does | Cost |
 |---|---|---|---|
@@ -75,6 +75,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | **imgx** | `npx --package=imgx-mcp -y imgx-mcp` | Image generate/edit with undo/redo history. | needs GEMINI_API_KEY (default model on free tier; OpenAI paid) |
 | **azure-image-editor** | `/ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py` | FLUX.1-Kontext image generate/edit via your Azure AI Foundry deployment. | PAID - Azure subscription |
 | **video-jungle** | `uvx video-editor-mcp YOUR_VJ_API_KEY` | Upload/search/auto-edit videos via Video Jungle cloud; export to DaVinci Resolve. | PAID service (6 free videos) |
+| **pyscenedetect** | `uvx --from scenedetect[opencv] scenedetect` | Fast, 100% free shot & scene cut boundary detection integrated into Era AI's transcription & clipping pipeline. | free |
 
 ---
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  CaptionStyle, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest,
+  CaptionStyle, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind,
 } from "../../../sandbox/render/src/types.ts";
 
 /**
@@ -59,6 +59,8 @@ export const planSchema = z.object({
     ...span,
     type: z.string().max(40).default("graphic"),
     detail: z.string().max(4_000).default(""),
+    transition: z.enum(["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"]).optional().catch(undefined),
+    sfx: z.string().trim().max(80).optional().catch(undefined),
     // Real media for a cutaway or graphic. A malformed request is dropped rather than failing the plan.
     media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
   })).max(5_000).default([]),
@@ -370,13 +372,34 @@ export type SpecInput = {
   sourceDuration?: number | null;
   transcript?: TranscriptLike;
   fps?: number;
+  /** Whether stock B-roll is explicitly allowed. When false (or when prompt asks for motion graphics without B-roll), stock video/photo media is blocked. */
+  brollAllowed?: boolean;
+  /** Original prompt text to check for explicit B-roll / motion graphics rules. */
+  prompt?: string;
+  /** Selected SFX pack ("none" disables synthetic cues). */
+  sfxPack?: string;
 };
+
+export function parseTransitionKind(detail: string, explicit?: TransitionKind): TransitionKind | undefined {
+  if (explicit) return explicit;
+  const tag = /\[transition:(film_burn|glitch|whip_pan|flash|zoom_punch|dissolve)\]/i.exec(detail);
+  if (tag) return tag[1].toLowerCase() as TransitionKind;
+  return undefined;
+}
 
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, kind, aspect } = input;
   const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
   if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
+
+  const forbidStockBroll =
+    input.brollAllowed === false ||
+    (input.brollAllowed !== true &&
+      typeof input.prompt === "string" &&
+      (/b-?roll:\s*no\b|no\s+b-?roll|pure\s+motion\s+graphics|simple\s+motion\s+graphics/i.test(input.prompt) ||
+        (/\bmotion\s+graphics?\b/i.test(input.prompt) &&
+          !/\bb-?roll:\s*yes\b|\bwith\s+b-?roll\b|\badd\s+b-?roll\b|\bstock\s+(?:video|footage)\b/i.test(input.prompt))));
 
   let clips = clipFrames(plan.clips, fps, input.hasFootage ? sourceDuration : null);
   if (!clips.length) {
@@ -429,17 +452,25 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   for (const o of plan.overlays) {
     const t = o.type.toLowerCase();
     if (t === "zoom") continue;
-    const type: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
-    if (kind === "caption_only" && type !== "text") continue;
-    const keywords = quotedKeywords(o.detail, type === "text" ? 6 : 3);
-    if (type === "text" && !keywords.length) continue; // a description, not on-screen text
-    const want: SceneMediaRequest | undefined = type !== "text" && o.media ? o.media : undefined;
+    const rawType: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
+    if (kind === "caption_only" && rawType !== "text") continue;
+    const keywords = quotedKeywords(o.detail, rawType === "text" ? 6 : 3);
+    if (rawType === "text" && !keywords.length) continue; // a description, not on-screen text
+    const rawMedia: SceneMediaRequest | undefined = rawType !== "text" && o.media ? o.media : undefined;
+    // Strip stock video/photo media when B-roll is not allowed (e.g. pure motion graphics requests). Brand logos are still allowed.
+    const want: SceneMediaRequest | undefined =
+      forbidStockBroll && rawMedia && rawMedia.kind !== "logo" ? undefined : rawMedia;
+    const type: RenderScene["type"] = forbidStockBroll && rawType === "broll" && !want ? "graphic" : rawType;
     // A scene whose media is found is drawn full frame by the renderer whatever this says (a cutaway); without it, this decides.
     const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
+    const transitionType = parseTransitionKind(o.detail, o.transition);
+    const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
         start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
-        transition: /section change|transition|whip|glitch|wipe/i.test(o.detail), fullFrame, detail: o.detail.slice(0, 500),
+        transition: isTrans, fullFrame, detail: o.detail.slice(0, 500),
+        ...(transitionType ? { transitionType } : {}),
+        ...(o.sfx ? { sfx: o.sfx } : {}),
         ...(want ? { want } : {}),
       });
     }
@@ -449,6 +480,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
   const { width, height } = DIMENSIONS[aspect];
+  const sfxCues = input.sfxPack === "none" ? [] : soundCues(scenes, totalF / fps);
   return {
     version: 1,
     title: (plan.title ?? "Era edit").slice(0, 120),
@@ -464,7 +496,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     captions: visibleCaptions,
     scenes,
     zooms,
-    sfx: soundCues(scenes, totalF / fps),
+    sfx: sfxCues,
     ...(plan.music ? { music: { query: plan.music } } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,

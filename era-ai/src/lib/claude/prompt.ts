@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { effortFor, maxTokensFor, type ClaudeModel, type JobKind, type JobType } from "./models.ts";
+import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -20,20 +20,22 @@ Rules:
 - Times are seconds from the start of the source, with up to two decimals. Never cut in the middle of a word in the transcript.
 - Transcript lines read "[segment start–end] word@start word@start …". Time captions to those word starts, and keep the transcript's language for on-screen text unless the request asks otherwise.
 - On-screen text is short: at most 6 words per caption line, and at most 2 lines on screen at once.
-- Use only the styles, caption templates and techniques listed in the style skills. If the request asks for something they don't cover, pick the closest one and say so in "notes".
+- Use only the styles, caption templates, transitions and techniques listed in the style skills. If the request asks for something they don't cover, pick the closest one and say so in "notes".
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
 - If the request can't be done from what you were given, return {"error": "<one sentence saying what is missing>"}.
 
-Real media:
-- A "broll" or "graphic" overlay may carry "media": {"kind": "video" | "photo" | "logo", "query": string}. Era searches stock libraries for it and shows it full frame while the speaker's audio keeps playing.
-- "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
-- Use "video" for anything that moves, "photo" for a still subject, and "logo" with only the brand name ("Apple", "Nike") when the transcript or request names that brand.
-- Whenever the speaker mentions something that can be filmed or photographed, cover it with real media instead of an abstract graphic. In hybrid and full_motion edits, cover about a third of the runtime with cutaways of 1.5–4 s, spaced out, never in the first 2 s unless it is the payoff, and never two back to back.
-- Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple'); they are drawn over the media.
-- "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Era finds a Creative Commons track and keeps it quietly under the voice. Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
+Motion Graphics vs. Real B-Roll Media (STRICT RULE):
+- NEVER substitute stock B-roll footage when the customer asks for motion graphics ("motion graphics", "simple motion graphics", "animated graphics", "kinetic type", "cards", "stats", "icons", or when "B-roll: no" is specified).
+- When planning motion graphics, use "type": "graphic" or "type": "text" WITHOUT "media": {"kind": "video" | "photo"}. Describe the exact animated motion graphic in "detail" (e.g., "simple motion graphic card: '3x Faster' with animated progress bar", "kinetic typography slam: 'ZERO LATENCY'", "animated lower third badge: 'Step 1 — Setup'"). Era's Remotion engine renders these as crisp, code-driven vector motion graphics.
+- ONLY include "media": {"kind": "video" | "photo", "query": string} on a "broll" overlay when the user explicitly asks for B-roll / stock footage / cutaways (or selects "B-roll: yes").
+- Brand logos ("media": {"kind": "logo", "query": "BrandName"}) may be used on "graphic" overlays whenever a specific brand ("Apple", "Nike", "Stripe") is named.
+- When stock B-roll IS explicitly requested: "query" is 2–5 plain English search words naming what is visible ("hands unboxing a phone", "crowded shopping mall", "luxury watch close-up"), never a sentence, a style note or text to show.
+- Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
+- Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
+- "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
-- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "notes": string}
+- export: {"title": string, "duration": number, "clips": [{"in": number, "out": number}], "captions": [{"start": number, "end": number, "text": string, "template": string}], "overlays": [{"start": number, "end": number, "type": "text" | "zoom" | "broll" | "graphic", "detail": string, "transition"?: "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve", "sfx"?: string, "media"?: {"kind": "video" | "photo" | "logo", "query": string}}], "music"?: string, "notes": string}
 - revision: the full updated export plan in the same shape, changing only what the request asks for.
 - analysis: {"summary": string, "pace": "steady" | "fast" | "aggressive", "styles": [string], "shots": [{"start": number, "end": number, "description": string}], "suggestions": [string]}`;
 
@@ -47,15 +49,49 @@ export const STYLE_SKILLS = `# Era style skills
 - Karaoke: the full line shown, words fill in colour as they are spoken.
 - Minimal: small lowercase captions, no animation, for interviews and long-form.
 
+## Motion graphics (code-driven vector graphics — no stock B-roll unless requested)
+- Simple Motion Graphics: clean animated glass cards, floating pill badges, step indicators, minimal lower thirds, smooth spring entrance, crisp typography.
+- Kinetic Typography: full-frame or split-frame animated words that slam, slide, or stack in rhythm with the speaker's voice.
+- Animated Stats & Callouts: animated number counters, percentage bars, comparison pills, and metric badges ('+140%', '3x ROI', '$10k/mo').
+- Lower Thirds & Chapter Cards: sleek title bars, speaker plates, and numbered section dividers ('01 / THE HOOK').
+
+## Transitions (place in overlay "transition" field or "[transition:<name>]" in "detail")
+- film_burn: warm organic 35mm amber/orange celluloid light-leak flash across the cut point.
+- glitch: chromatic aberration RGB split, digital scanline displacement, and micro-stutter cut.
+- whip_pan: high-speed directional motion-blur slide between scenes.
+- flash: crisp white exposure camera-shutter flash frame on beat hits.
+- zoom_punch: rapid elastic scale push-in (1.0x -> 1.24x -> 1.0x) across the cut.
+- dissolve: smooth cinematic cross-dissolve fade between segments.
+
+## Sound Effects (SFX slot cues — place in overlay "sfx" field)
+- whoosh_hit: crisp air whoosh on entrance + deep sub-bass impact on emphasis words.
+- ui_pops: clean tactile pop and soft click sounds synced to card/badge pop-ins.
+- cinematic_risers: tension riser sweep leading into section drops and reveals.
+- glitch_sfx: digital static burst and cybernetic stutter synced to glitch transitions.
+- none: no synthetic SFX cues triggered.
+
+## Website sample styles (customer-selectable presets)
+- Finance Explainer (sample-finance): kinetic typography + animated stat cards + clean lower thirds, Vu Blue captions, fast pace, zero unsolicited stock B-roll.
+- Podcast Short (sample-podcast): speaker punch-in zooms + key-phrase callout cards + Vu Yellow captions, fast pace.
+- Brand Film (sample-brand): cinematic full-frame typography + film_burn and dissolve transitions + Minimal or Vu Glow captions, steady pace.
+- App Launch (sample-launch): aggressive kinetic type + UI pop cards + whip_pan and glitch transitions + Clean Pop captions.
+- Velocity (look-velocity): rapid beat cuts + zoom_punch transitions + bold kinetic overlays.
+- Film Burn (look-film-burn): warm analog grain feel + film_burn transitions at every section change + editorial lower thirds.
+- Glitch (look-glitch): cyberpunk RGB glitch transitions + high-contrast tech callout graphics.
+
 ## Retention techniques
 - Hook first: open on the strongest 1–3 seconds (the payoff, the boldest line or the result), then return to the story.
 - Cut dead air: remove silences, breaths, "um"s, false starts and repeated takes.
 - Jump cuts: tighten every sentence so no pause runs longer than a beat.
 - Punch-in zooms: alternate framing between cuts and push in on key lines.
-- B-roll and cutaways: cover what is said with real footage, photos or logos (see "Real media"), matched to the exact words.
+- B-roll and cutaways (ONLY when B-roll is explicitly enabled): cover what is said with real footage, photos or logos matched to the exact words.
 - Text and emoji pops: numbers, names and punchlines pop on screen as they are said.
 - Open loops: tease what's coming ("the third one surprised me") to hold attention.
 - Loop ending: end on a frame that flows back into the opening.
+
+## Creator Clipping & Reference Video Matching
+- Clipping mode: when the customer uploads a long video and asks for clips, select the highest-retention self-contained segments in "clips": [{"in": startSec, "out": endSec}] with a strong hook in the first 2 seconds and apply the customer's Era DNA pace, captions, and transitions.
+- Reference video mode: when reference shot/cut timings or reference frames are provided, mirror the reference video's cut cadence, average shot length, transition types, and overlay density onto the customer's footage.
 
 ## Pace
 - steady: a visual change every 4–6 s (interviews, tutorials, long-form)
@@ -64,13 +100,21 @@ export const STYLE_SKILLS = `# Era style skills
 
 ## Motion styles
 - caption_only: captions on the customer's footage; no added graphics beyond text pops.
-- hybrid: the customer's footage plus motion graphics (lower thirds, callouts, animated stats, kinetic type).
-- full_motion: a fully animated piece (kinetic typography, shapes, icons, transitions) driven by the script or voiceover.
+- hybrid: the customer's footage plus code-driven motion graphics (lower thirds, callouts, animated stats, kinetic type); only add B-roll if explicitly requested.
+- full_motion: a fully animated motion-graphics piece (kinetic typography, shapes, cards, counters, icons, transitions) driven by the script or voiceover; never replace motion graphics with stock B-roll unless explicitly requested.
 
 ## Craft
 - Big transitions only at section changes, so they keep their impact.
 - Captions stay inside the safe area: never in the top 12% or bottom 18% of a vertical frame.
 - One idea per scene; one focal point per frame.`;
+
+export type PromptAttachment = {
+  kind: "video" | "photo" | "sfx" | "reference";
+  key?: string;
+  url?: string;
+  name: string;
+  role?: "use" | "reference";
+};
 
 export type JobInput = {
   kind: JobKind;
@@ -82,21 +126,61 @@ export type JobInput = {
   media?: { key: string; name?: string };
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
+  /** Effort tier selected by the user (lite = Haiku, medium = Sonnet, high = Opus). */
+  effort?: EffortTier;
+  /** Whether stock B-roll is explicitly allowed. Defaults to false for motion graphics unless requested. */
+  brollAllowed?: boolean;
+  /** Selected website sample or look preset ID. */
+  sampleId?: string;
+  /** Selected transition styles (e.g. film_burn, glitch). */
+  transitions?: string[];
+  /** Selected SFX pack or custom uploaded SFX key. */
+  sfxPack?: string;
+  /** Additional mid-chat or in-prompt media attachments (extra footage, photos to use/reference, SFX, reference video). */
+  attachments?: PromptAttachment[];
 };
 
 const ephemeral = { type: "ephemeral" } as const;
 
 function taskText(input: JobInput): string {
   const parts = [`Job type: ${input.type}`, `Motion style: ${input.kind}`];
+  if (input.effort) parts.push(`Effort tier: ${input.effort}`);
+  if (typeof input.brollAllowed === "boolean") {
+    parts.push(`B-roll allowed: ${input.brollAllowed ? "yes (stock B-roll allowed)" : "no (pure motion graphics only — do NOT use stock video/photo media)"}`);
+  }
+  if (input.sampleId) parts.push(`Website sample style: ${input.sampleId}`);
+  if (input.transitions?.length) parts.push(`Requested transitions: ${input.transitions.join(", ")}`);
+  if (input.sfxPack) parts.push(`Requested SFX pack: ${input.sfxPack}`);
+  if (input.attachments?.length) {
+    const attDesc = input.attachments
+      .map((a) => `- ${a.kind.toUpperCase()} (${a.role ?? "use"}): "${a.name}"`)
+      .join("\n");
+    parts.push(`Attached prompt assets:\n${attDesc}`);
+  }
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
   parts.push(`Request:\n${input.prompt}`);
   return parts.join("\n\n");
 }
 
+function imageBlock(src: string): Anthropic.ImageBlockParam {
+  const dataMatch = /^data:(image\/(?:jpeg|png|gif|webp));base64,(.+)$/i.exec(src);
+  if (dataMatch) {
+    return {
+      type: "image",
+      source: {
+        type: "base64",
+        media_type: dataMatch[1].toLowerCase() as "image/jpeg" | "image/png" | "image/gif" | "image/webp",
+        data: dataMatch[2],
+      },
+    };
+  }
+  return { type: "image", source: { type: "url", url: src } };
+}
+
 export function buildRequest(model: ClaudeModel, input: JobInput): Anthropic.MessageCreateParamsNonStreaming {
   const content: Anthropic.ContentBlockParam[] = [];
   if (input.transcript) content.push({ type: "text", text: `Transcript (with times):\n${input.transcript}`, cache_control: ephemeral });
-  for (const url of input.frames ?? []) content.push({ type: "image", source: { type: "url", url } });
+  for (const frame of input.frames ?? []) content.push(imageBlock(frame));
   content.push({ type: "text", text: taskText(input) });
   return {
     model,

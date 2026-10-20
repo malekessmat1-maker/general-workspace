@@ -248,6 +248,14 @@
         "video-editor-mcp",
         "YOUR_VJ_API_KEY"
       ]
+    },
+    "pyscenedetect": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "scenedetect[opencv]",
+        "scenedetect"
+      ]
     }
   }
 }

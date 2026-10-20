@@ -55,3 +55,4 @@ claude mcp add --scope user mcp-image -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e
 claude mcp add --scope user imgx -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -- npx --package=imgx-mcp -y imgx-mcp
 # edit path/key first: claude mcp add --scope user azure-image-editor -e AZURE_BASE_URL="${AZURE_BASE_URL:-}" -e AZURE_API_KEY="${AZURE_API_KEY:-}" -e AZURE_DEPLOYMENT_NAME="${AZURE_DEPLOYMENT_NAME:-}" -e AZURE_MODEL="${AZURE_MODEL:-}" -e AZURE_API_VERSION="${AZURE_API_VERSION:-}" -- /ABS/PATH/Azure-AI-Image-Editor-MCP/.venv/bin/python /ABS/PATH/Azure-AI-Image-Editor-MCP/src/mcp_server.py
 # edit path/key first: claude mcp add --scope user video-jungle -- uvx video-editor-mcp YOUR_VJ_API_KEY
+claude mcp add --scope user pyscenedetect -- uvx --from 'scenedetect[opencv]' scenedetect
