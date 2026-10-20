@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Check, Crosshair, Dna as DnaIcon, Layers, Lock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { savePendingChat } from "@/lib/chat-handoff";
+import { dnaBrief } from "@/lib/dna";
 import { DNA_MAX_REFERENCES, DNA_MIN_REFERENCES, type Dna } from "@/lib/dna";
 import { DnaDrop } from "./DnaDrop";
 import { DnaHelix } from "./DnaHelix";
@@ -19,6 +21,15 @@ export function CreatorsHome() {
   const router = useRouter();
   const library = useDnaLibrary();
   const [loaded, setLoaded] = useState<{ name: string } | { error: string } | null>(null);
+  const [creatorPrompt, setCreatorPrompt] = useState("");
+
+  function startCreatorEdit() {
+    const request = creatorPrompt.trim();
+    if (request.length < 3) return;
+    const active = library.active;
+    savePendingChat({ prompt: [request, active ? dnaBrief(active) : "No active Era DNA profile. Ask the creator to select one if matching an established style is essential.", "Do not add B-roll, captions, music or effects without explicit permission."].join("\n\n") });
+    router.push("/chat");
+  }
 
   async function onLoaded(dna: Dna) {
     try {
@@ -54,6 +65,19 @@ export function CreatorsHome() {
             <a href="#my-dna" className="inline-flex h-12 items-center rounded-full border border-white/15 bg-white/[0.04] px-7 text-[0.9375rem] font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white">
               Load my DNA
             </a>
+          </div>
+          <div className="cr-rise mx-auto mt-8 w-full max-w-2xl rounded-[24px] border border-white/15 bg-[#090d1b]/85 p-4 text-left shadow-2xl" style={rise(360)}>
+            <label htmlFor="creator-prompt" className="mb-2 block text-sm font-medium text-white">Tell Era what to edit</label>
+            <textarea id="creator-prompt" rows={3} maxLength={4000} value={creatorPrompt} onChange={(event) => setCreatorPrompt(event.target.value)}
+              placeholder="Edit my next video with smooth zooms and simple motion graphics, but no B-roll or captions…"
+              className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.04] px-3 py-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#3B6CFF]" />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-white/55">{library.active ? `Uses your active DNA: ${library.active.name}` : "Select an Era DNA profile below to carry its editing style into chat."} Add your main footage in chat.</p>
+              <button type="button" disabled={creatorPrompt.trim().length < 3} onClick={startCreatorEdit}
+                className="inline-flex items-center gap-2 rounded-full bg-[#3B6CFF] px-5 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40">
+                Start editing <ArrowRight className="size-4" aria-hidden />
+              </button>
+            </div>
           </div>
           <div className="cr-rise mt-12" style={rise(380)}>
             <DnaHelix rows={13} pitch={22} radius={104} bar={9.5} />
