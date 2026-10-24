@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Film, ImagePlus, Loader2, Sparkles, Volume2, Wand2, X } from "lucide-react";
+import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT } from "@/lib/storage/config";
@@ -58,7 +58,7 @@ export function PromptAssetsBar({
   const refVideoInputRef = useRef<HTMLInputElement>(null);
   const sfxInputRef = useRef<HTMLInputElement>(null);
   const [analyzingRef, setAnalyzingRef] = useState(false);
-  const [sfxMenuOpen, setSfxMenuOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [aiImageOpen, setAiImageOpen] = useState(false);
   const [aiImagePrompt, setAiImagePrompt] = useState("");
   const [generatingAiImage, setGeneratingAiImage] = useState(false);
@@ -260,6 +260,16 @@ export function PromptAssetsBar({
     }
   };
 
+  function pickAdd(key: "photo" | "footage" | "ref" | "vo" | "img" | "film") {
+    setAddMenuOpen(false);
+    if (key === "photo") photoInputRef.current?.click();
+    else if (key === "footage") extraVideoInputRef.current?.click();
+    else if (key === "ref") refVideoInputRef.current?.click();
+    else if (key === "vo") setVoiceoverOpen(true);
+    else if (key === "img") setAiImageOpen(true);
+    else setShortFilmOpen(true);
+  }
+
   const currentSfxLabel =
     sfxPack === "custom" && customSfxName
       ? `SFX: ${customSfxName}`
@@ -311,22 +321,112 @@ export function PromptAssetsBar({
           if (f) {
             onCustomSfxChange(f);
             onSfxPackChange("custom");
-            setSfxMenuOpen(false);
           }
           e.target.value = "";
         }}
       />
 
-      {/* Row 1: Lite / Medium / High (Opus) Selector + Quick Attachment Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Lite / Medium / High (Opus) Tier Selector */}
+      {/* One row: everything you can add sits behind "+", next to the effort tier. */}
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setAddMenuOpen((v) => !v)}
+            aria-expanded={addMenuOpen}
+            aria-haspopup="menu"
+            aria-label="Add photos, footage, voiceover, SFX and more"
+            title="Add photos, footage, voiceover, SFX and more"
+            className={cn(
+              "inline-flex size-8 items-center justify-center rounded-full border transition-colors",
+              addMenuOpen
+                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
+                : dark
+                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
+                  : "border-line bg-bg text-ink-2 hover:border-line-strong",
+            )}
+          >
+            {analyzingRef ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className={cn("size-4 transition-transform", addMenuOpen && "rotate-45")} aria-hidden />}
+          </button>
+
+          {addMenuOpen && (
+            <>
+              <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setAddMenuOpen(false)} />
+              <div
+                role="menu"
+                className={cn(
+                  "absolute bottom-full left-0 z-50 mb-2 max-h-[min(70vh,28rem)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border p-1.5 shadow-2xl",
+                  dark ? "border-white/15 bg-[#16161a] text-white" : "border-line-strong bg-raised text-ink",
+                )}
+              >
+                {(
+                  [
+                    { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },
+                    { key: "footage", icon: Film, label: "Extra footage", hint: "B-roll or a second camera" },
+                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "VIVI copies its pacing and cuts" },
+                    { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
+                    { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
+                    { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => pickAdd(item.key)}
+                    className={cn("flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left", dark ? "hover:bg-white/10" : "hover:bg-surface")}
+                  >
+                    <item.icon className="size-4 shrink-0 text-[#ff5a1f]" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{item.label}</span>
+                      <span className={cn("block truncate text-[11px]", dark ? "text-white/55" : "text-muted")}>{item.hint}</span>
+                    </span>
+                  </button>
+                ))}
+
+                <div className={cn("my-1 border-t", dark ? "border-white/10" : "border-line")} />
+                <p className={cn("px-2.5 pb-1 pt-1.5 font-mono text-[10px] uppercase", dark ? "text-white/55" : "text-muted")}>Sound effects</p>
+                {SFX_PACK_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sfxPack === opt.id}
+                    onClick={() => {
+                      onSfxPackChange(opt.id);
+                      setAddMenuOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs",
+                      sfxPack === opt.id ? "bg-[#ff5a1f]/15 text-[#ff5a1f]" : dark ? "hover:bg-white/10" : "hover:bg-surface",
+                    )}
+                  >
+                    <span className="font-medium">{opt.label}</span>
+                    {sfxPack === opt.id && <Check className="size-3.5" aria-hidden />}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    sfxInputRef.current?.click();
+                    setAddMenuOpen(false);
+                  }}
+                  className="flex w-full items-center rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-[#ff5a1f] hover:bg-[#ff5a1f]/10"
+                >
+                  {sfxPack === "custom" && customSfxName ? `Custom: ${customSfxName}` : "Upload your own SFX (.mp3/.wav)"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
         <div
           className={cn(
-            "inline-flex items-center gap-0.5 rounded-full border p-0.5",
-            dark ? "border-white/15 bg-white/[0.04]" : "border-[var(--border)] bg-[var(--bg)]",
+            "inline-flex min-w-0 items-center gap-0.5 rounded-full border p-0.5",
+            dark ? "border-white/15 bg-white/[0.04]" : "border-line bg-bg",
           )}
-          role="group"
-          aria-label="AI Effort Tier"
+          role="radiogroup"
+          aria-label="Effort"
         >
           {EFFORT_OPTIONS.map((tier) => {
             const active = effort === tier.id;
@@ -334,190 +434,31 @@ export function PromptAssetsBar({
               <button
                 key={tier.id}
                 type="button"
+                role="radio"
+                aria-checked={active}
                 onClick={() => onEffortChange(tier.id)}
-                title={`${tier.label} (${tier.modelLabel}) — ${tier.hint}`}
+                title={`${tier.label} (${tier.modelLabel}, ${tier.cost}) — ${tier.hint}`}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all",
+                  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                   active
                     ? tier.id === "high"
                       ? "bg-[#ff5a1f] text-white shadow-sm"
                       : dark
                         ? "bg-white text-[#111113]"
-                        : "bg-[var(--fg)] text-[var(--bg)]"
+                        : "bg-ink text-bg"
                     : dark
                       ? "text-white/70 hover:text-white"
-                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]",
+                      : "text-muted hover:text-ink",
                 )}
               >
-                {tier.id === "high" && <Sparkles className="size-3" />}
+                {tier.id === "high" && <Sparkles className="size-3" aria-hidden />}
                 <span>{tier.label}</span>
-                {!compact && (
-                  <span className={cn("font-mono text-[10px]", active ? "opacity-90" : "opacity-60")}>
-                    {tier.id === "high" ? "Opus · 1.5cr" : tier.cost}
-                  </span>
-                )}
+                {!compact && <span className={cn("font-mono text-[10px]", active ? "opacity-90" : "opacity-60")}>{tier.cost}</span>}
               </button>
             );
           })}
         </div>
 
-        {/* Prompt Attachment Slots: Photos, Extra Footage, Reference Video, SFX Slot */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => photoInputRef.current?.click()}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              dark
-                ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
-                : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
-            )}
-            title="Add specific photos in the prompt (to insert in the video or use as visual reference)"
-          >
-            <ImagePlus className="size-3.5 text-[#ff5a1f]" />
-            <span>+ Photo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShortFilmOpen((v) => !v)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
-              shortFilmOpen
-                ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
-                : dark
-                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 hover:border-cyan-400"
-                  : "border-cyan-500/50 bg-cyan-50 text-cyan-600 hover:bg-cyan-100",
-            )}
-            title="Generate a Photorealistic 4-Shot Cinematic Short Film Arc via Gemini/Veo-grade Engine ($0)"
-          >
-            <Film className="size-3.5 text-cyan-400" />
-            <span>+ Cinematic Short Film ($0)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAiImageOpen((v) => !v)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              aiImageOpen
-                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
-                : dark
-                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
-                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
-            )}
-            title="Generate a 100% Free AI Image via VIVI Autonomous Engine ($0)"
-          >
-            <Sparkles className="size-3.5 text-[#ff5a1f]" />
-            <span>+ Free AI Image</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setVoiceoverOpen((v) => !v)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              voiceoverOpen || generatedVoiceover
-                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
-                : dark
-                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
-                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
-            )}
-            title="Synthesize 100% Free Studio Neural Voiceover ($0) with automatic word-level caption sync"
-          >
-            <Volume2 className="size-3.5 text-[#ff5a1f]" />
-            <span>{generatedVoiceover ? "Voiceover Ready" : "+ Free Voiceover"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => extraVideoInputRef.current?.click()}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              dark
-                ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
-                : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
-            )}
-            title="Add additional B-roll or secondary footage clips to use in the edit"
-          >
-            <Film className="size-3.5 text-[#ff5a1f]" />
-            <span>+ Extra Footage</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => refVideoInputRef.current?.click()}
-            disabled={analyzingRef}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              referenceAnalysis
-                ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
-                : dark
-                  ? "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30"
-                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]",
-            )}
-            title="Drop a reference video so Era AI copies its cut pacing and edit style"
-          >
-            {analyzingRef ? <Loader2 className="size-3.5 animate-spin text-[#ff5a1f]" /> : <Wand2 className="size-3.5 text-[#ff5a1f]" />}
-            <span>{analyzingRef ? "Analyzing Cuts…" : referenceAnalysis ? "Ref Video Ready" : "+ Reference Video"}</span>
-          </button>
-
-          {/* Dedicated SFX Slot Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setSfxMenuOpen((v) => !v)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                sfxPack !== "none"
-                  ? "border-[#ff5a1f]/50 bg-[#ff5a1f]/10 text-current"
-                  : dark
-                    ? "border-white/15 bg-white/[0.04] text-white/75"
-                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)]",
-              )}
-              title="Select Sound Effects (SFX) pack or upload custom SFX audio"
-            >
-              <Volume2 className="size-3.5 text-[#ff5a1f]" />
-              <span className="max-w-[140px] truncate">{currentSfxLabel}</span>
-            </button>
-
-            {sfxMenuOpen && (
-              <div
-                className={cn(
-                  "absolute bottom-full right-0 z-50 mb-2 w-60 rounded-xl border p-2 shadow-xl",
-                  dark ? "border-white/15 bg-[#16161a] text-white" : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)]",
-                )}
-              >
-                <p className="px-2 py-1 font-mono text-[10px] uppercase opacity-60">SFX Slot</p>
-                {SFX_PACK_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      onSfxPackChange(opt.id);
-                      setSfxMenuOpen(false);
-                    }}
-                    className={cn(
-                      "flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
-                      sfxPack === opt.id ? "bg-[#ff5a1f] text-white" : "hover:bg-white/10",
-                    )}
-                  >
-                    <span className="font-medium">{opt.label}</span>
-                    <span className="text-[10px] opacity-75">{opt.hint}</span>
-                  </button>
-                ))}
-                <div className="my-1 border-t border-current/10" />
-                <button
-                  type="button"
-                  onClick={() => sfxInputRef.current?.click()}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[#ff5a1f] hover:bg-[#ff5a1f]/10"
-                >
-                  <span>+ Upload custom SFX (.mp3/.wav)</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Zero-Cost Photorealistic Cinematic Short Film Generator Panel */}
@@ -525,7 +466,7 @@ export function PromptAssetsBar({
         <div
           className={cn(
             "flex flex-col gap-2 rounded-xl border p-3 text-xs shadow-md",
-            dark ? "border-cyan-500/30 bg-[#0B0F19] text-white" : "border-cyan-500/30 bg-cyan-50/50 text-[var(--fg)]",
+            dark ? "border-cyan-500/30 bg-[#0B0F19] text-white" : "border-cyan-500/30 bg-cyan-50/50 text-ink",
           )}
         >
           <div className="flex items-center justify-between">
@@ -614,7 +555,7 @@ export function PromptAssetsBar({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 rounded-xl border p-2 text-xs",
-            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]",
+            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-line bg-bg text-ink",
           )}
         >
           <Sparkles className="size-3.5 shrink-0 text-[#ff5a1f]" />
@@ -648,7 +589,7 @@ export function PromptAssetsBar({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 rounded-xl border p-2 text-xs",
-            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]",
+            dark ? "border-white/15 bg-white/[0.04] text-white" : "border-line bg-bg text-ink",
           )}
         >
           <Volume2 className="size-3.5 shrink-0 text-[#ff5a1f]" />
@@ -657,7 +598,7 @@ export function PromptAssetsBar({
             onChange={(e) => setVoiceoverPersona(e.target.value)}
             className={cn(
               "rounded-lg border px-2 py-1 text-xs font-medium focus:outline-none",
-              dark ? "border-white/15 bg-[#16161a] text-white" : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)]",
+              dark ? "border-white/15 bg-[#16161a] text-white" : "border-line bg-raised text-ink",
             )}
           >
             <option value="adam">Adam · Deep Narrative</option>
@@ -715,7 +656,7 @@ export function PromptAssetsBar({
               key={p.id}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border p-1 pr-2 text-xs",
-                dark ? "border-white/15 bg-white/[0.05]" : "border-[var(--border)] bg-[var(--bg)]",
+                dark ? "border-white/15 bg-white/[0.05]" : "border-line bg-bg",
               )}
             >
               <img src={p.dataUrl} alt={p.name} className="size-7 rounded object-cover" />
@@ -750,7 +691,7 @@ export function PromptAssetsBar({
               key={f.id}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs",
-                dark ? "border-white/15 bg-white/[0.05]" : "border-[var(--border)] bg-[var(--bg)]",
+                dark ? "border-white/15 bg-white/[0.05]" : "border-line bg-bg",
               )}
             >
               <Film className="size-3.5 text-[#ff5a1f]" />

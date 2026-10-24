@@ -18,7 +18,7 @@ import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, REFERENCE_AC
 import { savePendingChat } from "@/lib/chat-handoff";
 import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type ReferenceVideoAnalysis } from "@/lib/video-analysis";
 import { cn } from "@/lib/cn";
-import { EraBot, formatEraBotDirectives, type BrollChoice } from "./EraBot";
+import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
 import { PromptAssetsBar } from "./PromptAssetsBar";
 
 export type Mode = "generate" | "edit";
@@ -93,7 +93,7 @@ const examples: Record<Output, string[]> = {
 const outputIcons = { motion: Sparkles, director: Clapperboard, retention: Activity, graphic: Film, cut: Scissors } as const;
 
 const placeholders: Record<Output, string> = {
-  motion: "Describe the motion graphics video you want — Era Bot will pop up so you can customize B-roll, captions, transitions & SFX…",
+  motion: "Describe the motion graphics video you want — B-roll, captions, transitions, SFX…",
   director: "Attach or drop your footage, photos or reference video and tell VIVI how to cut and animate it…",
   retention: "Attach your footage and tell VIVI who it’s for and where it’s going (Shorts, YouTube, TikTok…)",
   graphic: "Describe the graphic — what it says and how it should move…",
@@ -153,10 +153,11 @@ export function Composer({
   const [lookId, setLookId] = useState<LookId | null>(initialLook);
   const [sampleId, setSampleId] = useState<string | null>(null);
   const [effort, setEffort] = useState<EffortTier>("medium");
-  const [brollMode, setBrollMode] = useState<BrollChoice>("no");
-  const [motionStyle, setMotionStyle] = useState<string>("simple_cards");
-  const [captionTemplate, setCaptionTemplate] = useState<string>("Clean Pop");
-  const [transitions, setTransitions] = useState<string[]>(["film_burn"]);
+  // No style picker: VIVI takes B-roll, motion, captions and transitions from the prompt.
+  const brollMode: BrollChoice = "no";
+  const motionStyle = "";
+  const captionTemplate = "";
+  const transitions: string[] = [];
   const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
   const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
@@ -809,25 +810,6 @@ export function Composer({
         </div>
       </div>
 
-      {/* Era Bot AI Chatbot Popup (asks B-roll, motion graphic type, captions, transitions, SFX, website sample) */}
-      <EraBot
-        prompt={prompt}
-        brollMode={brollMode}
-        onBrollModeChange={setBrollMode}
-        motionStyle={motionStyle}
-        onMotionStyleChange={setMotionStyle}
-        captionTemplate={captionTemplate}
-        onCaptionTemplateChange={setCaptionTemplate}
-        transitions={transitions}
-        onTransitionsChange={setTransitions}
-        sfxPack={sfxPack}
-        onSfxPackChange={setSfxPack}
-        customSfxName={customSfxFile?.name ?? null}
-        onUploadCustomSfx={(file) => setCustomSfxFile(file)}
-        sampleId={sampleId}
-        onSampleIdChange={setSampleId}
-        dark={dark}
-      />
 
       {/* What VIVI makes */}
       <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">

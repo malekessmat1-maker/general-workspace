@@ -22,7 +22,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { EraBot, formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
+import { formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
 import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { samples } from "@/content/samples";
@@ -108,9 +108,10 @@ export function ChatApp({
   const [style, setStyle] = useState<Kind>("full_motion");
   const [effort, setEffort] = useState<EffortTier>("medium");
   const [brollMode, setBrollMode] = useState<BrollChoice>("no");
-  const [motionStyle, setMotionStyle] = useState<string>("simple_cards");
-  const [captionTemplate, setCaptionTemplate] = useState<string>("Clean Pop");
-  const [transitions, setTransitions] = useState<string[]>(["film_burn"]);
+  // No style picker: VIVI takes motion, captions and transitions from the message unless a handoff sets them.
+  const motionStyle = "";
+  const captionTemplate = "";
+  const [transitions, setTransitions] = useState<string[]>([]);
   const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
   const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
   const [sampleId, setSampleId] = useState<string | null>(null);
@@ -635,7 +636,7 @@ export function ChatApp({
           ? canRevise
             ? "Ask for changes, or drop additional footage/photos to insert mid-chat…"
             : "Start a new chat for another edit"
-          : "Describe the edit you want — Era Bot will pop up to customize B-roll, motion graphics, captions & SFX…";
+          : "Describe the edit you want — B-roll, motion graphics, captions, transitions, SFX…";
   const revisionsUsed = jobs.filter((j) => j.type === "revision" && j.status !== "failed" && j.status !== "cancelled").length;
   const empty = turns.length === 0;
   const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
@@ -667,8 +668,8 @@ export function ChatApp({
       className="relative flex h-[calc(100dvh-69px)] min-h-[32rem]"
     >
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-[var(--fg)] backdrop-blur-xs">
-          <div className="rounded-2xl border border-[#ff5a1f] bg-[var(--bg-elevated)] px-6 py-4 shadow-2xl">
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-ink backdrop-blur-xs">
+          <div className="rounded-2xl border border-[#ff5a1f] bg-raised px-6 py-4 shadow-2xl">
             Drop main video, additional mid-chat footage, photos, or SFX audio to attach
           </div>
         </div>
@@ -759,7 +760,7 @@ export function ChatApp({
                 </span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Era Bot pops up when you type so you can lock in B-roll, motion graphics, transitions & SFX.
+                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
                 </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
@@ -852,26 +853,6 @@ export function ChatApp({
               />
             )}
 
-            {/* Era Bot AI Chatbot Popup */}
-            <div className="mb-2.5">
-              <EraBot
-                prompt={text}
-                brollMode={brollMode}
-                onBrollModeChange={setBrollMode}
-                motionStyle={motionStyle}
-                onMotionStyleChange={setMotionStyle}
-                captionTemplate={captionTemplate}
-                onCaptionTemplateChange={setCaptionTemplate}
-                transitions={transitions}
-                onTransitionsChange={setTransitions}
-                sfxPack={sfxPack}
-                onSfxPackChange={setSfxPack}
-                customSfxName={customSfxFile?.name ?? null}
-                onUploadCustomSfx={(file) => setCustomSfxFile(file)}
-                sampleId={sampleId}
-                onSampleIdChange={setSampleId}
-              />
-            </div>
 
             {!exportId && showTranscript && !footage && (
               <div className="mb-2">
@@ -907,185 +888,183 @@ export function ChatApp({
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
               />
 
-              {/* Mid-chat & In-prompt Effort Selector + Photos + Extra Footage + Reference Video + SFX Slot */}
-              <div className="mt-2 border-t border-line pt-2">
-                <PromptAssetsBar
-                  effort={effort}
-                  onEffortChange={setEffort}
-                  photos={photos}
-                  onPhotosChange={setPhotos}
-                  extraFootage={extraFootage}
-                  onExtraFootageChange={setExtraFootage}
-                  referenceAnalysis={referenceAnalysis}
-                  onReferenceAnalysisChange={setReferenceAnalysis}
-                  sfxPack={sfxPack}
-                  onSfxPackChange={setSfxPack}
-                  customSfxName={customSfxFile?.name ?? null}
-                  onCustomSfxChange={setCustomSfxFile}
-                />
-              </div>
+              {!exportId && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES} />
+                  <Pick
+                    label="Shape"
+                    value={aspect}
+                    onChange={(v) => setAspect(v as Aspect)}
+                    options={[
+                      ["9:16", "9:16 Vertical"],
+                      ["16:9", "16:9 Wide"],
+                      ["1:1", "1:1 Square"],
+                      ["4:5", "4:5 Feed"],
+                    ]}
+                  />
 
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {!exportId && (
-                  <>
-                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES} />
-                    <Pick
-                      label="Shape"
-                      value={aspect}
-                      onChange={(v) => setAspect(v as Aspect)}
-                      options={[
-                        ["9:16", "9:16 Vertical"],
-                        ["16:9", "16:9 Wide"],
-                        ["1:1", "1:1 Square"],
-                        ["4:5", "4:5 Feed"],
-                      ]}
-                    />
-
-                    {/* Website Samples Picker */}
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setSamplePickerOpen((v) => !v)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
-                      >
-                        <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
-                        <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
-                        <ChevronDown className="size-3 opacity-60" />
-                      </button>
-                      {samplePickerOpen && (
-                        <div className="absolute bottom-full left-0 z-50 mb-2 max-h-72 w-80 overflow-y-auto rounded-2xl border border-line-strong bg-raised p-2.5 shadow-2xl">
-                          <div className="mb-1.5 flex items-center justify-between px-1">
-                            <span className="font-mono text-[10px] uppercase text-muted">Choose website sample</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSampleId(null);
-                                setSamplePickerOpen(false);
-                              }}
-                              className="text-[11px] text-muted underline"
-                            >
-                              Clear
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {samples.map((s) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                onClick={() => {
-                                  setSampleId(s.id);
-                                  setStyle(s.type === "type2" ? "full_motion" : s.type === "type3" ? "hybrid" : "caption_only");
-                                  setSamplePickerOpen(false);
-                                }}
-                                className={cn(
-                                  "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
-                                  sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
-                                )}
-                              >
-                                <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
-                                <span className="truncate font-medium">{s.title}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
-                      className="sr-only"
-                      tabIndex={-1}
-                      aria-hidden
-                      onChange={(e) => {
-                        if (e.target.files?.length) void handleDroppedFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
+                  {/* Website Samples Picker */}
+                  <div className="relative">
                     <button
                       type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={inputLocked}
-                      className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
+                      onClick={() => setSamplePickerOpen((v) => !v)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
                     >
-                      <Film className="size-3.5 shrink-0" aria-hidden />
-                      <span className="truncate">
-                        {!footage
-                          ? "Main footage"
-                          : footage.error
-                            ? `Upload failed — ${footage.error}`
-                            : footage.key
-                              ? footage.name
-                              : `Uploading ${Math.round(footage.progress * 100)}%`}
-                      </span>
+                      <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
+                      <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
+                      <ChevronDown className="size-3 opacity-60" />
                     </button>
-                    {footage && (
-                      <button
-                        type="button"
-                        onClick={() => setFootage(null)}
-                        aria-label="Remove footage"
-                        className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface"
-                      >
-                        <X className="size-3.5" aria-hidden />
-                      </button>
+                    {samplePickerOpen && (
+                      <div className="absolute bottom-full left-0 z-50 mb-2 max-h-72 w-80 overflow-y-auto rounded-2xl border border-line-strong bg-raised p-2.5 shadow-2xl">
+                        <div className="mb-1.5 flex items-center justify-between px-1">
+                          <span className="font-mono text-[10px] uppercase text-muted">Choose website sample</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSampleId(null);
+                              setSamplePickerOpen(false);
+                            }}
+                            className="text-[11px] text-muted underline"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {samples.map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                setSampleId(s.id);
+                                setStyle(s.type === "type2" ? "full_motion" : s.type === "type3" ? "hybrid" : "caption_only");
+                                setSamplePickerOpen(false);
+                              }}
+                              className={cn(
+                                "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
+                                sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
+                              )}
+                            >
+                              <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
+                              <span className="truncate font-medium">{s.title}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
-                    {!footage && (
-                      <button
-                        type="button"
-                        onClick={() => setShowTranscript((s) => !s)}
-                        aria-pressed={showTranscript}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"
-                      >
-                        <FileText className="size-3.5" aria-hidden /> Transcript
-                      </button>
-                    )}
-                  </>
-                )}
-                {exportId && canRevise && (
-                  <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted">
-                    <Wand2 className="size-3.5" aria-hidden />{" "}
-                    {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
-                  </span>
-                )}
-                {exportId && !canRevise && !busy && (
-                  <button type="button" onClick={startNewChat} className="px-2 text-xs font-medium underline">
-                    New chat
+                  </div>
+
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden
+                    onChange={(e) => {
+                      if (e.target.files?.length) void handleDroppedFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={inputLocked}
+                    className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
+                  >
+                    <Film className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">
+                      {!footage
+                        ? "Main footage"
+                        : footage.error
+                          ? `Upload failed — ${footage.error}`
+                          : footage.key
+                            ? footage.name
+                            : `Uploading ${Math.round(footage.progress * 100)}%`}
+                    </span>
                   </button>
-                )}
-                {wallet && (
-                  <span className="ml-auto px-2 text-xs text-muted">
-                    { !exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong> }
-                    {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
-                  </span>
-                )}
+                  {footage && (
+                    <button
+                      type="button"
+                      onClick={() => setFootage(null)}
+                      aria-label="Remove footage"
+                      className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface"
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                  {!footage && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTranscript((s) => !s)}
+                      aria-pressed={showTranscript}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"
+                    >
+                      <FileText className="size-3.5" aria-hidden /> Transcript
+                    </button>
+                  )}
+                </div>
+            )}
+              <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
+                <div className="min-w-0 flex-1">
+                  <PromptAssetsBar
+                    effort={effort}
+                    onEffortChange={setEffort}
+                    photos={photos}
+                    onPhotosChange={setPhotos}
+                    extraFootage={extraFootage}
+                    onExtraFootageChange={setExtraFootage}
+                    referenceAnalysis={referenceAnalysis}
+                    onReferenceAnalysisChange={setReferenceAnalysis}
+                    sfxPack={sfxPack}
+                    onSfxPackChange={setSfxPack}
+                    customSfxName={customSfxFile?.name ?? null}
+                    onCustomSfxChange={setCustomSfxFile}
+                    compact
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => void sendZeroCost()}
                   disabled={busy || text.trim().length < 3}
+                  aria-label="Free ($0): plan, preview and export in your browser at no cost"
                   title="Generate edit plan, 60fps preview, AI voiceover & browser video export at $0.00 cost (0 credits)"
                   className={cn(
-                    "inline-flex h-9 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-500 transition-opacity hover:bg-emerald-500/25 disabled:opacity-35",
-                    !wallet && "ml-auto",
+                    "inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-500 transition-opacity hover:bg-emerald-500/25 disabled:opacity-35",
                   )}
                 >
                   <Sparkles className="size-3.5" aria-hidden />
-                  <span>Free ($0)</span>
+                  <span>$0</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void send()}
                   disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
                   aria-label="Send"
-                  className="chat-user flex size-9 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35"
+                  className="chat-user flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-center text-[11px] text-muted">
-              Choose any website sample style — 1 credit on Lite or Medium, 1.5 credits on High (Opus), or click <strong className="text-emerald-500">Free ($0)</strong> for zero-cost generation &amp; browser export.
-            </p>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted">
+              {exportId && canRevise && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Wand2 className="size-3.5" aria-hidden />{" "}
+                  {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
+                </span>
+              )}
+              {exportId && !canRevise && !busy && (
+                <button type="button" onClick={startNewChat} className="font-medium text-ink-2 underline">
+                  New chat
+                </button>
+              )}
+              {wallet && (
+                <span className="text-muted">
+                  {!exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong>}
+                  {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -1326,7 +1305,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
             <div className="mt-3 space-y-1.5 rounded-xl bg-bg p-3 font-mono text-xs text-muted">
               <div className="flex items-center gap-2 text-emerald-500">
                 <span>✓</span>
-                <span>[1/4] Parsed Era Bot directives &amp; prompt assets ($0)</span>
+                <span>[1/4] Parsed your brief &amp; prompt assets ($0)</span>
               </div>
               <div className="flex items-center gap-2 text-accent-ink">
                 <Loader2 className="size-3 animate-spin" />
