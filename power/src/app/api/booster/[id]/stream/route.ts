@@ -5,6 +5,7 @@ import { AuthError } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Live progress over Server-Sent Events. Pushes immediately on changes made through this

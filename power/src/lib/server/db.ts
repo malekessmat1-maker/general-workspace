@@ -14,6 +14,13 @@ interface Driver {
 
 const g = globalThis as unknown as { __powerDb?: Promise<Driver> };
 
+/** Thrown on Vercel when no DATABASE_URL is set (the embedded dev database can't run there). */
+export class DatabaseNotConfiguredError extends Error {
+  constructor() {
+    super("DATABASE_URL is required in deployed environments (PGlite is local-only).");
+  }
+}
+
 export const dbMode = () => (process.env.DATABASE_URL ? "postgres" : "pglite");
 
 async function createDriver(): Promise<Driver> {
@@ -26,9 +33,7 @@ async function createDriver(): Promise<Driver> {
       },
     };
   }
-  if (process.env.VERCEL) {
-    throw new Error("DATABASE_URL is required in deployed environments (PGlite is local-only).");
-  }
+  if (process.env.VERCEL) throw new DatabaseNotConfiguredError();
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = path.join(process.cwd(), ".data", "pglite");
   await mkdir(dir, { recursive: true });
