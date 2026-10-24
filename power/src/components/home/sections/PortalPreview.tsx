@@ -4,7 +4,7 @@ import { ArrowUpRight, FileVideo, Folder, LayoutGrid, MessageSquare, Pause, Play
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SplitReveal } from "@/components/ui/Reveal";
 import { STAGE_LABEL } from "@/lib/catalog";
-import { ArtCanvas } from "./ArtCanvas";
+import { LoopVideo } from "./media/LoopVideo";
 
 type Tab = "overview" | "files" | "feedback";
 const DUR = 252; // sample deliverable length in seconds
@@ -199,7 +199,7 @@ function Feedback() {
     <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
       <div>
         <div className="relative aspect-video overflow-hidden rounded-2xl bg-char">
-          <ArtCanvas kind="timeline" seed={31} animate={playing} />
+          <LoopVideo src="/media/edit-studio.mp4" poster="/media/edit-studio.jpg" active={playing} style={{ filter: "contrast(1.06) saturate(1.08)" }} />
           <span className="absolute left-3 top-3 rounded-full bg-black/45 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-white backdrop-blur">Episode 05 · preview</span>
         </div>
         <div className="mt-3 flex items-center gap-3">

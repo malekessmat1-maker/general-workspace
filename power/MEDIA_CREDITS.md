@@ -13,6 +13,8 @@ re-encoded into short loops and shown on the site labelled as demo work, never a
 | `edit-studio.*` | Man chatting in a studio for a podcast — #44048 |
 | `short-creator.*` | Portrait of an influencer talking to the camera — #42323 |
 | `short-host.*` | Woman recording a podcast (vertical) — #2962 |
+| `motion-host.*`, `strip-motion-host.jpg` | A mature black woman smiling and laughing in front of a podcast microphone — #52196 |
+| `phone-side.jpg` | Happy girl posing in front of the camera — #42319 (still frame) |
 
 `studio-objects.jpg` and `studio-sculpture.jpg` are stills rendered from the site's own
 real-time 3D scenes (`src/components/home/sections/media/Studio3DScene.tsx`).

@@ -1,25 +1,35 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { gsap } from "@/lib/gsap";
-import { ArtCanvas } from "./ArtCanvas";
+import { LoopVideo } from "./media/LoopVideo";
 
 const WORDS = ["Raw.", "Cut.", "Layered.", "Finished."];
+const CLIP_SRC = "/media/motion-host.mp4";
+const CLIP_POSTER = "/media/motion-host.jpg";
+const STRIP = "/media/strip-motion-host.jpg";
+// V2 graphics · V1 footage · A1 dialogue · A2 music
+const TRACK_STYLE: Record<number, CSSProperties> = {
+  0: { background: "rgba(227,23,55,0.85)" },
+  1: { backgroundImage: `url(${STRIP})`, backgroundSize: "auto 100%", backgroundRepeat: "repeat-x", backgroundColor: "#2a2a31" },
+  2: { background: "repeating-linear-gradient(90deg, #4f8f74 0 2px, #2c4d40 2px 4px)" },
+  3: { background: "repeating-linear-gradient(90deg, #8584c9 0 2px, #3b3a63 2px 5px)" },
+};
 const CLIPS = [
-  { row: 0, x: 2, w: 22, c: "#e31737" },
-  { row: 0, x: 26, w: 14, c: "#e31737" },
-  { row: 0, x: 42, w: 30, c: "#e31737" },
-  { row: 0, x: 74, w: 22, c: "#e31737" },
-  { row: 1, x: 6, w: 34, c: "#17171b" },
-  { row: 1, x: 44, w: 18, c: "#17171b" },
-  { row: 1, x: 66, w: 28, c: "#17171b" },
-  { row: 2, x: 2, w: 18, c: "#a8a49d" },
-  { row: 2, x: 24, w: 40, c: "#a8a49d" },
-  { row: 2, x: 68, w: 26, c: "#a8a49d" },
-  { row: 3, x: 4, w: 90, c: "#690e22" },
+  { row: 0, x: 10, w: 26 },
+  { row: 0, x: 58, w: 22 },
+  { row: 1, x: 2, w: 22 },
+  { row: 1, x: 25, w: 14 },
+  { row: 1, x: 40, w: 31 },
+  { row: 1, x: 72, w: 24 },
+  { row: 2, x: 2, w: 22 },
+  { row: 2, x: 25, w: 14 },
+  { row: 2, x: 40, w: 31 },
+  { row: 2, x: 72, w: 24 },
+  { row: 3, x: 2, w: 94 },
 ];
 const LAYERS = [
-  { label: "Graded plate", z: -180 },
-  { label: "Subject", z: -60 },
+  { label: "Graded footage", z: -180 },
+  { label: "Light & colour", z: -60 },
   { label: "Motion graphics", z: 60 },
   { label: "Kinetic captions", z: 180 },
 ];
@@ -31,6 +41,8 @@ export function MotionShowcase() {
     const el = root.current;
     if (!el) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // narrow screens get a gentler exploded view so the layers stay inside the frame
+    const k = window.innerWidth < 768 ? 0.5 : 1;
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(el);
       const tl = gsap.timeline({
@@ -38,7 +50,7 @@ export function MotionShowcase() {
         paused: reduced,
         scrollTrigger: reduced ? undefined : { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.25 },
       });
-      LAYERS.forEach((l, i) => gsap.set(q(`[data-layer-label="${i}"]`), { z: l.z * 1.4 }));
+      LAYERS.forEach((l, i) => gsap.set(q(`[data-layer-label="${i}"]`), { z: l.z * 1.4 * k }));
 
       // words travel through depth, one after another
       WORDS.forEach((_, i) => {
@@ -54,14 +66,14 @@ export function MotionShowcase() {
       tl.fromTo(q("[data-stage]"), { rotateX: 34, rotateY: -20, rotateZ: 4, y: 60, scale: 0.9 }, { rotateX: 0, rotateY: 0, rotateZ: 0, y: 0, scale: 1, duration: 1, ease: "power3.out" }, 0);
 
       // raw timeline → clips converge into the polished frame
-      tl.to(q("[data-clip]"), { x: (i: number) => (50 - (CLIPS[i].x + CLIPS[i].w / 2)) * 4, y: (i: number) => (1.5 - CLIPS[i].row) * 30, scaleX: 0.2, opacity: 0, duration: 0.7, stagger: 0.02, ease: "power2.in" }, 1.1);
+      tl.to(q("[data-clip]"), { x: (i: number) => (50 - (CLIPS[i].x + CLIPS[i].w / 2)) * 4, y: (i: number) => (1.5 - CLIPS[i].row) * 30, scaleX: 0.2, opacity: 0, duration: 0.45, stagger: 0.012, ease: "power2.in" }, 1.1);
       tl.to(q("[data-timeline-chrome]"), { opacity: 0, duration: 0.4 }, 1.3);
-      tl.fromTo(q("[data-frame]"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 1.55);
+      tl.fromTo(q("[data-frame]"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 1.62);
 
       // layered editing elements separate (exploded view) …
-      tl.to(q("[data-stack]"), { rotateY: -38, rotateX: 18, duration: 0.6, ease: "power2.inOut" }, 2.1);
+      tl.to(q("[data-stack]"), { rotateY: -38 * k, rotateX: 18, duration: 0.6, ease: "power2.inOut" }, 2.1);
       LAYERS.forEach((l, i) => {
-        tl.to(q(`[data-layer="${i}"]`), { z: l.z * 1.4, duration: 0.6, ease: "power2.inOut" }, 2.1);
+        tl.to(q(`[data-layer="${i}"]`), { z: l.z * 1.4 * k, duration: 0.6, ease: "power2.inOut" }, 2.1);
         tl.fromTo(q(`[data-layer-label="${i}"]`), { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.3 }, 2.4 + i * 0.05);
       });
       // … and recombine into the finished frame
@@ -114,40 +126,45 @@ export function MotionShowcase() {
                   <span>Timeline · Episode_04</span>
                   <span>00:12:41:08</span>
                 </div>
-                <div className="relative h-[46%] rounded-xl bg-[#e9e7e3]">
-                  <span className="absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-[0.16em] text-stone">Viewer · raw clip</span>
+                <div className="relative h-[50%] overflow-hidden rounded-xl bg-char">
+                  <LoopVideo src={CLIP_SRC} poster={CLIP_POSTER} style={{ filter: "saturate(0.3) contrast(0.7) brightness(1.12)" }} />
+                  <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Raw · S-Log3</span>
                 </div>
               </div>
               <div className="absolute inset-x-4 bottom-4 top-[60%] sm:inset-x-6 sm:bottom-6">
                 {CLIPS.map((c, i) => (
-                  <span key={i} data-clip className="absolute h-[18%] rounded-[5px]" style={{ left: `${c.x}%`, width: `${c.w}%`, top: `${c.row * 25}%`, background: c.c }} />
+                  <span key={i} data-clip className="absolute h-[19%] overflow-hidden rounded-[4px] ring-1 ring-black/10" style={{ left: `${c.x}%`, width: `${c.w}%`, top: `${c.row * 25}%`, backgroundPosition: `${-c.x * 3}px 0`, ...TRACK_STYLE[c.row] }} />
                 ))}
               </div>
+
+              <p data-final className="absolute inset-x-0 top-full mt-5 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-stone opacity-0">
+                Edit · Grade · Motion graphics · Captions — one finished frame
+              </p>
 
               {/* polished frame made of separable layers */}
               <div data-frame className="absolute inset-0 opacity-0">
                 <div data-stack className="relative h-full w-full [transform-style:preserve-3d]">
-                  <div data-layer={0} className="absolute inset-0 overflow-hidden rounded-[24px] card-shadow">
-                    <ArtCanvas kind="ribbons" seed={29} animate={false} />
+                  <div data-layer={0} className="absolute inset-0 overflow-hidden rounded-[24px] bg-char card-shadow">
+                    <LoopVideo src={CLIP_SRC} poster={CLIP_POSTER} style={{ filter: "contrast(1.12) saturate(1.15) brightness(0.97)" }} />
                   </div>
-                  <div data-layer={1} className="pointer-events-none absolute inset-0 [transform-style:preserve-3d]">
-                    <svg viewBox="0 0 160 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
-                      <circle cx="80" cy="46" r="15" fill="#050203" />
-                      <ellipse cx="80" cy="104" rx="38" ry="36" fill="#050203" />
-                    </svg>
-                  </div>
+                  {/* the grade as its own layer: warm key light, crimson edge light, vignette */}
+                  <div
+                    data-layer={1}
+                    className="pointer-events-none absolute inset-0 rounded-[24px]"
+                    style={{ background: "radial-gradient(55% 65% at 62% 34%, rgba(255,150,95,0.22), rgba(255,150,95,0) 70%), radial-gradient(40% 60% at 0% 60%, rgba(227,23,55,0.28), rgba(227,23,55,0) 70%), radial-gradient(120% 95% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.5) 100%)" }}
+                  />
                   <div data-layer={2} className="pointer-events-none absolute left-[6%] top-[10%]">
                     <div className="flex items-stretch gap-2">
                       <span className="w-1 rounded bg-crimson" />
-                      <div className="rounded-md bg-white/95 px-3 py-1.5">
-                        <p className="text-[12px] font-bold leading-tight sm:text-[14px]">Speaker name</p>
-                        <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-stone">Lower third</p>
+                      <div className="rounded-md bg-black/55 px-3 py-1.5">
+                        <p className="text-[12px] font-semibold leading-tight text-white sm:text-[14px]">Guest speaker</p>
+                        <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/65">Episode 24</p>
                       </div>
                     </div>
                   </div>
-                  <div data-layer={3} className="pointer-events-none absolute inset-x-0 bottom-[12%] text-center">
-                    <span className="text-[clamp(1rem,2.6vw,1.8rem)] font-extrabold tracking-tight text-white">
-                      Every frame, <span className="text-crimson-soft">on purpose.</span>
+                  <div data-layer={3} className="pointer-events-none absolute inset-x-0 bottom-[11%] text-center">
+                    <span className="text-[clamp(1rem,2.6vw,1.8rem)] font-extrabold tracking-tight text-white [text-shadow:0_2px_0_rgba(0,0,0,0.45),0_0_20px_rgba(0,0,0,0.4)]">
+                      Every frame, <span className="rounded-[0.15em] bg-crimson px-[0.15em]">on purpose.</span>
                     </span>
                   </div>
                   {LAYERS.map((l, i) => (
@@ -158,9 +175,6 @@ export function MotionShowcase() {
                 </div>
               </div>
             </div>
-            <p data-final className="absolute -bottom-2 left-0 right-0 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-stone opacity-0 md:bottom-0">
-              Edit · Grade · Motion graphics · Captions — one finished frame
-            </p>
           </div>
         </div>
       </div>

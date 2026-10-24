@@ -4,6 +4,7 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { SplitReveal, Rise } from "@/components/ui/Reveal";
 import { scrollToHash } from "@/components/SmoothScroll";
 import { Dialog } from "./Dialog";
+import { LoopVideo } from "./media/LoopVideo";
 
 interface Service {
   n: string;
@@ -51,30 +52,40 @@ function TimelineVisual({ active }: { active: boolean }) {
   );
 }
 
+const PHONES = [
+  { poster: "/media/phone-side.jpg", tilt: -1 },
+  { poster: "/media/short-creator.jpg", tilt: 0, src: "/media/short-creator.mp4" },
+  { poster: "/media/short-host.jpg", tilt: 1 },
+];
+
 function VerticalVisual({ active }: { active: boolean }) {
   return (
     <div className="flex h-full items-center justify-center gap-3">
-      {[0, 1, 2].map((i) => (
+      {PHONES.map((ph, i) => (
         <div
           key={i}
-          className="relative aspect-[9/16] h-[88%] overflow-hidden rounded-[14px] bg-ink transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{ transform: active ? `translateY(${(i - 1) * -10}px) rotate(${(i - 1) * 4}deg)` : `rotate(${(i - 1) * 2}deg)`, opacity: i === 1 ? 1 : 0.55 }}
+          className={`relative aspect-[9/16] h-[88%] overflow-hidden rounded-[14px] bg-ink ring-1 ring-black/10 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${i === 1 ? "z-10 shadow-[0_18px_40px_-16px_rgba(11,11,13,0.55)]" : ""}`}
+          style={{ transform: active ? `translateY(${i === 1 ? -6 : 4}px) rotate(${ph.tilt * 5}deg)` : `rotate(${ph.tilt * 2.5}deg)` }}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(227,23,55,0.7),transparent_60%)]" />
-          <div className="absolute left-1/2 top-[38%] h-[18%] w-[34%] -translate-x-1/2 rounded-full bg-black" />
-          <div className="absolute bottom-0 left-1/2 h-[30%] w-[80%] -translate-x-1/2 rounded-t-full bg-black" />
+          {ph.src ? (
+            <LoopVideo src={ph.src} poster={ph.poster} active={active} style={{ filter: "contrast(1.08) saturate(1.12)" }} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ph.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          {i !== 1 && <div className="absolute inset-0 bg-black/35" />}
           {i === 1 && (
-            <div className="svc-captions absolute inset-x-0 bottom-[18%] h-5 overflow-hidden text-center text-[11px] font-extrabold uppercase text-white" style={{ animationPlayState: active ? "running" : "paused" }}>
+            <div className="svc-captions absolute inset-x-0 top-[47%] h-5 overflow-hidden text-center text-[10px] font-extrabold uppercase leading-5 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]" style={{ animationPlayState: active ? "running" : "paused" }}>
               <div className="svc-caption-roll">
                 <p className="h-5">Stop</p>
-                <p className="h-5 text-crimson-soft">scrolling.</p>
+                <p className="h-5"><span className="rounded-[3px] bg-crimson px-1">scrolling.</span></p>
                 <p className="h-5">Watch</p>
-                <p className="h-5 text-crimson-soft">this.</p>
+                <p className="h-5"><span className="rounded-[3px] bg-crimson px-1">this.</span></p>
               </div>
             </div>
           )}
-          <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/25">
-            <span className="svc-progress block h-full rounded bg-white" style={{ animationPlayState: active ? "running" : "paused" }} />
+          <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/35">
+            <span className="svc-progress block h-full rounded bg-white" style={{ animationPlayState: active && i === 1 ? "running" : "paused" }} />
           </span>
         </div>
       ))}
