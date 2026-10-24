@@ -50,8 +50,9 @@ for (const pkg of Object.keys(EXPECTED)) {
     // Uploads are locked until the style test is done.
     await page.getByRole("tab", { name: /Uploads/ }).click();
     await expect(page.getByText("Finish the style test first")).toBeVisible();
-    // Style test: animations step appears only for packages that include animations.
-    await page.getByRole("tab", { name: /Style test/ }).click();
+    // The lock screen's button takes them straight to the style test.
+    await page.getByRole("link", { name: /Start the style test/ }).click();
+    await expect(page.getByRole("tab", { name: /Style test/ })).toHaveAttribute("aria-selected", "true");
     const steps = page.getByRole("list", { name: "Style test steps" }).getByRole("listitem");
     const wantsAnim = EXPECTED[pkg].includes("animations");
     await expect(steps).toHaveCount(wantsAnim ? 4 : 3);

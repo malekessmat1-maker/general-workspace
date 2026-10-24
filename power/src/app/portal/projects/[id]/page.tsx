@@ -150,9 +150,10 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
               </div>
               <h2 className="display mt-6 text-[32px] sm:text-[40px]">Finish the style test first</h2>
               <p className="mx-auto mt-3 max-w-md text-[14px] text-stone">Pick your captions, motion graphics and references so we edit in your style from the very first cut. Uploads unlock the moment you finish.</p>
-              <Link href="#style" className="mt-7 inline-flex h-12 items-center rounded-full bg-crimson px-6 text-[14px] font-medium text-white" data-goto-style>
+              {/* Plain anchor: a native hash change switches the BOOSTER tab. */}
+              <a href="#style" className="mt-7 inline-flex h-12 items-center rounded-full bg-crimson px-6 text-[14px] font-medium text-white">
                 Start the style test
-              </Link>
+              </a>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
