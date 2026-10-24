@@ -1,0 +1,254 @@
+"use client";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Flip } from "gsap/Flip";
+import { gsap } from "@/lib/gsap";
+import { ArrowUpRight, X } from "lucide-react";
+import { SplitReveal } from "@/components/ui/Reveal";
+import { scrollToHash } from "@/components/SmoothScroll";
+import { ArtCanvas } from "./ArtCanvas";
+import type { ArtKind } from "./art";
+import { BeforeAfter } from "./BeforeAfter";
+
+if (typeof window !== "undefined") gsap.registerPlugin(Flip);
+
+export const SHOWCASE_CATEGORIES = [
+  { id: "all", label: "All" },
+  { id: "long", label: "Long-form editing" },
+  { id: "short", label: "Short-form editing" },
+  { id: "motion", label: "Motion graphics" },
+  { id: "blender", label: "3D Blender animation" },
+  { id: "transformation", label: "Content transformation" },
+  { id: "strategy", label: "Content strategy" },
+] as const;
+type Cat = (typeof SHOWCASE_CATEGORIES)[number]["id"];
+
+interface Item {
+  id: string;
+  cat: Exclude<Cat, "all">;
+  title: string;
+  format: string;
+  art: ArtKind;
+  seed: number;
+  span: string;
+  blurb: string;
+  craft: string[];
+}
+
+const ITEMS: Item[] = [
+  { id: "w1", cat: "long", title: "Interview cut", format: "16:9 · Long-form", art: "timeline", seed: 7, span: "col-span-2 row-span-4 md:col-span-8 md:row-span-5", blurb: "A long conversation shaped into a story with rhythm: tightened answers, B-roll breathing room and a clean grade.", craft: ["Story structure", "Dialogue pacing", "Color & audio cleanup"] },
+  { id: "w2", cat: "short", title: "Hook-first vertical", format: "9:16 · Short-form", art: "vertical", seed: 9, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "The strongest moment moved to second one, with kinetic captions that carry the message with sound off.", craft: ["Hook placement", "Kinetic captions", "Vertical reframing"] },
+  { id: "w3", cat: "motion", title: "Chrome ribbon loop", format: "1:1 · Motion", art: "ribbons", seed: 5, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "An abstract brand loop: a chrome-crimson form that moves with weight and intention.", craft: ["Brand motion", "Loopable timing", "Material lighting"] },
+  { id: "w4", cat: "blender", title: "Studio object set", format: "4:5 · Blender 3D", art: "spheres", seed: 3, span: "col-span-1 row-span-4 md:col-span-4 md:row-span-5", blurb: "Product-style 3D objects lit in a soft studio — the kind of Blender element that lifts an explainer.", craft: ["Modeling", "Studio lighting", "Physically based materials"] },
+  { id: "w5", cat: "transformation", title: "Raw to graded", format: "16:9 · Transformation", art: "transform", seed: 6, span: "col-span-2 row-span-3 md:col-span-8 md:row-span-4", blurb: "The same frame before and after: exposure, color, framing and type turn flat footage into a scene.", craft: ["Color grading", "Reframing", "Typography"] },
+  { id: "w6", cat: "strategy", title: "Publishing system", format: "Strategy", art: "grid", seed: 4, span: "col-span-1 row-span-4 md:col-span-4 md:row-span-5", blurb: "A content calendar with intent: what to make, when to post it and how each piece feeds the next.", craft: ["Content calendar", "Topic planning", "Repurposing map"] },
+  { id: "w7", cat: "motion", title: "Kinetic type", format: "16:9 · Motion", art: "poster", seed: 2, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "Typography that moves with the voiceover — emphasis exactly where the idea lands.", craft: ["Kinetic typography", "Timing to voice", "Editorial layout"] },
+  { id: "w8", cat: "long", title: "Podcast pacing", format: "16:9 · Long-form", art: "waves", seed: 8, span: "col-span-2 row-span-3 md:col-span-4 md:row-span-4", blurb: "Multi-camera podcast edits where dead air disappears and the conversation keeps its energy.", craft: ["Multicam switching", "Audio leveling", "Chapter structure"] },
+  { id: "w9", cat: "blender", title: "Crimson sculpture", format: "9:16 · Blender 3D", art: "ribbons", seed: 13, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "A vertical 3D piece designed for short-form — a scroll-stopping opener rendered in Blender.", craft: ["Procedural forms", "Vertical composition", "Render pipeline"] },
+  { id: "w10", cat: "short", title: "Series repurposing", format: "9:16 · Short-form", art: "vertical", seed: 21, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "One long video split into a series of shorts that each stand on their own.", craft: ["Clip selection", "Series packaging", "Captions"] },
+  { id: "w11", cat: "transformation", title: "Timeline to frame", format: "16:9 · Transformation", art: "timeline", seed: 17, span: "col-span-2 row-span-3 md:col-span-4 md:row-span-4", blurb: "Hours of footage reduced to the moments that matter, assembled into a finished frame.", craft: ["Selects", "Assembly", "Finishing"] },
+  { id: "w12", cat: "strategy", title: "Hook variations", format: "Strategy", art: "poster", seed: 11, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "Several openings for the same video, so the strongest first seconds can be tested where applicable.", craft: ["Hook writing", "Variation testing", "Packaging"] },
+];
+
+export function Showcase() {
+  const [cat, setCat] = useState<Cat>("all");
+  const [open, setOpen] = useState<Item | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const flipState = useRef<Flip.FlipState | null>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
+
+  const choose = useCallback((next: Cat) => {
+    if (gridRef.current) flipState.current = Flip.getState(gridRef.current.querySelectorAll("[data-flip]"));
+    setCat(next);
+  }, []);
+
+  useLayoutEffect(() => {
+    const st = flipState.current;
+    if (!st || !gridRef.current) return;
+    flipState.current = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    Flip.from(st, {
+      duration: 0.8,
+      ease: "expo.inOut",
+      absolute: true,
+      stagger: 0.025,
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", delay: 0.2 }),
+      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.9, duration: 0.4, ease: "power2.in" }),
+    });
+  }, [cat]);
+
+  // Hero cards dispatch this to deep-link into a category.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const c = (e as CustomEvent<{ category: string }>).detail?.category as Cat;
+      if (SHOWCASE_CATEGORIES.some((x) => x.id === c)) choose(c);
+      scrollToHash("#work");
+    };
+    window.addEventListener("power:showcase", on);
+    return () => window.removeEventListener("power:showcase", on);
+  }, [choose]);
+
+  const openItem = (it: Item, el: HTMLElement) => {
+    lastFocus.current = el;
+    setOpen(it);
+  };
+  const close = () => {
+    setOpen(null);
+    requestAnimationFrame(() => lastFocus.current?.focus());
+  };
+
+  return (
+    <section id="work" className="relative scroll-mt-24 px-4 py-24 sm:px-6 md:py-36 lg:px-10" aria-labelledby="work-title">
+      <div className="mx-auto max-w-[1360px]">
+        <div className="mb-10 grid gap-6 md:mb-14 md:grid-cols-[1.4fr_1fr] md:items-end">
+          <div>
+            <p className="eyebrow mb-5">Selected work · 01</p>
+            <SplitReveal as="h2" text="Craft you can see in every frame." className="display text-[clamp(2.4rem,6vw,5.2rem)] text-ink" bold={["see"]} />
+          </div>
+          <p className="max-w-md text-[15px] leading-relaxed text-stone md:justify-self-end">
+            A curated look at the kind of work POWER produces. The pieces below are demo compositions built for this site — our client portfolio will be published here.
+          </p>
+        </div>
+
+        <div role="toolbar" aria-label="Filter work by category" className="no-scrollbar -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {SHOWCASE_CATEGORIES.map((c) => {
+            const active = c.id === cat;
+            return (
+              <button
+                key={c.id}
+                onClick={() => choose(c.id)}
+                aria-pressed={active}
+                className={`relative shrink-0 rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300 ${active ? "bg-ink text-white" : "bg-white text-ink hairline hover:bg-mist"}`}
+              >
+                {c.label}
+                {active && <span className="ml-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-crimson align-middle" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div ref={gridRef} className="grid grid-flow-dense auto-rows-[64px] grid-cols-2 gap-3 md:auto-rows-[72px] md:grid-cols-12 md:gap-4">
+          {ITEMS.map((it) => {
+            const visible = cat === "all" || it.cat === cat;
+            return (
+              <button
+                key={it.id}
+                data-flip
+                data-flip-id={it.id}
+                onClick={(e) => openItem(it, e.currentTarget)}
+                onMouseEnter={() => setHover(it.id)}
+                onMouseLeave={() => setHover((h) => (h === it.id ? null : h))}
+                onFocus={() => setHover(it.id)}
+                onBlur={() => setHover((h) => (h === it.id ? null : h))}
+                className={`group relative overflow-hidden rounded-[22px] bg-char text-left card-shadow outline-none focus-visible:ring-2 focus-visible:ring-crimson ${it.span} ${visible ? "" : "hidden"}`}
+                aria-label={`${it.title} — ${it.format}. Open details`}
+              >
+                <div className="absolute inset-0 transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]">
+                  <ArtCanvas kind={it.art} seed={it.seed} animate={hover === it.id} />
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 md:p-5">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-white/60">{it.format}</p>
+                    <p className="truncate text-[15px] font-medium tracking-tight text-white md:text-[17px]">{it.title}</p>
+                  </div>
+                  <span className="grid h-9 w-9 shrink-0 translate-y-2 place-items-center rounded-full bg-white text-ink opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+                    <ArrowUpRight size={16} />
+                  </span>
+                </div>
+                <span className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/80 backdrop-blur-md">Demo composition</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <BeforeAfter />
+      </div>
+
+      {open && <ShowcaseModal item={open} onClose={close} />}
+    </section>
+  );
+}
+
+function ShowcaseModal({ item, onClose }: { item: Item; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    window.__lenis?.stop();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+      gsap.fromTo(panel.current, { y: 60, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.8, ease: "expo.out" });
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        const f = el.querySelectorAll<HTMLElement>("button, a[href], [tabindex]:not([tabindex='-1'])");
+        if (!f.length) return;
+        const first = f[0];
+        const last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = prev;
+      window.__lenis?.start();
+    };
+  }, [onClose]);
+
+  return (
+    <div ref={ref} className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/50 p-0 backdrop-blur-md sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="sc-modal-title" className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-t-[28px] bg-white sm:rounded-[28px]">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-char sm:aspect-[16/8]">
+          <ArtCanvas kind={item.art} seed={item.seed} label={`${item.title} demo composition`} />
+          <span className="absolute left-4 top-4 rounded-full bg-black/45 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white backdrop-blur-md">Demo composition — portfolio coming soon</span>
+        </div>
+        <button data-autofocus onClick={onClose} aria-label="Close details" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-lg transition-transform hover:scale-105">
+          <X size={18} />
+        </button>
+        <div className="grid gap-8 p-6 sm:p-10 md:grid-cols-[1.4fr_1fr]">
+          <div>
+            <p className="eyebrow mb-3">{item.format}</p>
+            <h3 id="sc-modal-title" className="display text-[clamp(2rem,4vw,3.2rem)]">
+              {item.title}
+            </h3>
+            <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-stone">{item.blurb}</p>
+          </div>
+          <div>
+            <p className="eyebrow mb-3">Craft focus</p>
+            <ul className="space-y-2">
+              {item.craft.map((c) => (
+                <li key={c} className="flex items-center gap-3 border-b border-line pb-2 text-[15px]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-crimson" />
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <button
+              onClick={() => {
+                onClose();
+                setTimeout(() => scrollToHash("#contact"), 50);
+              }}
+              className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[14px] font-medium text-white transition-colors hover:bg-char"
+            >
+              Discuss a project like this <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

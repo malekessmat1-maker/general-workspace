@@ -1,0 +1,37 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutGrid, KanbanSquare, FolderKanban, Receipt, Users, FileSignature, Film, LifeBuoy, ShieldCheck } from "lucide-react";
+
+const ITEMS = [
+  { href: "/admin", label: "Overview", icon: LayoutGrid, roles: ["admin", "pm", "editor"] },
+  { href: "/admin/pipeline", label: "BOOST pipeline", icon: KanbanSquare, roles: ["admin", "pm", "editor"] },
+  { href: "/admin/projects", label: "Projects", icon: FolderKanban, roles: ["admin", "pm", "editor"] },
+  { href: "/admin/footage", label: "Incoming footage", icon: Film, roles: ["admin", "pm", "editor"] },
+  { href: "/admin/orders", label: "Orders & revenue", icon: Receipt, roles: ["admin", "pm"] },
+  { href: "/admin/clients", label: "Clients", icon: Users, roles: ["admin", "pm"] },
+  { href: "/admin/agreements", label: "Agreements", icon: FileSignature, roles: ["admin", "pm"] },
+  { href: "/admin/support", label: "Support", icon: LifeBuoy, roles: ["admin", "pm"] },
+  { href: "/admin/team", label: "Team & roles", icon: ShieldCheck, roles: ["admin"] },
+];
+
+export function AdminNav({ role }: { role: string }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Studio" className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+      {ITEMS.filter((i) => i.roles.includes(role)).map(({ href, label, icon: Icon }) => {
+        const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-[13px] font-medium transition ${active ? "bg-white text-ink" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

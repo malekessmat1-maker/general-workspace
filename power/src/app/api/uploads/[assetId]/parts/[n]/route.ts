@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/server/auth";
+import { getAuthorizedAsset } from "@/lib/server/assets";
+import { handle, HttpError } from "@/lib/server/http";
+import { storage } from "@/lib/server/storage";
+
+// Local-storage part receiver. With S3 configured, parts go directly to presigned bucket URLs instead.
+export const PUT = handle(async (req: Request, ctx: { params: Promise<{ assetId: string; n: string }> }) => {
+  const { assetId, n } = await ctx.params;
+  const user = await requireUser();
+  const { asset } = await getAuthorizedAsset(user, assetId);
+  if (asset.uploaded_by !== user.id) throw new HttpError(403, "Not your upload");
+  if (asset.status !== "uploading") throw new HttpError(409, "Upload is not in progress");
+  const part = Number(n);
+  if (!Number.isInteger(part) || part < 1 || part > (asset.part_count ?? 0)) throw new HttpError(400, "Invalid part number");
+  const adapter = await storage();
+  if (adapter.mode !== "local" || !adapter.writePart) throw new HttpError(400, "Parts upload directly to storage in this environment");
+  const data = new Uint8Array(await req.arrayBuffer());
+  const expectedMax = asset.part_size ?? 0;
+  if (data.byteLength === 0 || data.byteLength > expectedMax) throw new HttpError(400, "Invalid part size");
+  await adapter.writePart(asset.storage_key!, part, data);
+  return NextResponse.json({ ok: true, partNumber: part, etag: `local-${part}` });
+});

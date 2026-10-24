@@ -1,0 +1,13 @@
+import "server-only";
+import { q } from "../db";
+import type { VerifiedPayment } from "./types";
+
+/** Applies a provider-verified result. A paid order is never downgraded by a late/failed event. */
+export async function applyVerifiedPayment(v: VerifiedPayment, provider: string) {
+  if (v.status === "pending") return;
+  await q(
+    `update orders set payment_status = $2, payment_provider = $3, payment_reference = coalesce($4, payment_reference), updated_at = now()
+     where id = $1 and payment_status <> 'paid'`,
+    [v.orderId, v.status, provider, v.reference],
+  );
+}

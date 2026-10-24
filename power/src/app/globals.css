@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-white: #ffffff;
+  --color-paper: #f7f7f7;
+  --color-mist: #efeff0;
+  --color-line: #e4e4e6;
+  --color-stone: #8b8a87;
+  --color-warm: #a8a49d;
+  --color-ink: #0b0b0d;
+  --color-char: #17171b;
+  --color-crimson: #e31737;
+  --color-crimson-soft: #ff4d63;
+  --color-burgundy: #690e22;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --radius-panel: 2rem;
+}
+
+:root {
+  color-scheme: light;
+  --nav-h: 84px;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  background: var(--color-paper);
+  overflow-x: hidden;
+}
+
+body.intro-lock {
+  overflow: hidden;
+  touch-action: none;
+}
+
+::selection {
+  background: var(--color-crimson);
+  color: white;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.display {
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  font-weight: 500;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-stone);
+}
+
+.hairline {
+  box-shadow: inset 0 0 0 1px rgba(11, 11, 13, 0.07);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 1px 0 rgba(11, 11, 13, 0.04),
+    0 12px 40px -18px rgba(11, 11, 13, 0.25);
+}
+
+.card-shadow {
+  box-shadow:
+    0 1px 1px rgba(11, 11, 13, 0.04),
+    0 18px 40px -20px rgba(11, 11, 13, 0.35),
+    0 50px 90px -50px rgba(105, 14, 34, 0.35);
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Split-text reveal primitives */
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.word {
+  display: inline-block;
+  will-change: transform;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Hero card stage: shared by the DOM cards and the 3D hand-off ---------- */
+.hero-stage {
+  --cw: clamp(104px, min(16.5vw, 27svh), 268px);
+  --ch: calc(var(--cw) / 0.72);
+  --spread: 0.9;
+  height: calc(var(--ch) * 1.18);
+}
+@media (max-width: 767px) {
+  .hero-stage {
+    --cw: clamp(92px, min(28vw, 24svh), 168px);
+    --spread: 0.8;
+  }
+}
+.hero-card-slot {
+  width: var(--cw);
+  height: var(--ch);
+  left: 50%;
+  top: 50%;
+}
+.hero-card-slot--editing {
+  transform: translate(calc(-50% - var(--cw) * var(--spread)), calc(-50% + var(--ch) * 0.05));
+  z-index: 1;
+}
+.hero-card-slot--motion {
+  transform: translate(-50%, calc(-50% - var(--ch) * 0.06));
+  z-index: 3;
+}
+.hero-card-slot--growth {
+  transform: translate(calc(-50% + var(--cw) * var(--spread)), calc(-50% + var(--ch) * 0.04));
+  z-index: 2;
+}
+.boot-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--color-paper);
+}

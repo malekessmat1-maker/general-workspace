@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test";
+
+// Run against a server started with POWER_SEED_DEMO=true POWER_ALLOW_DEMO_PAYMENTS=true POWER_ALLOW_DEMO_AGREEMENTS=true.
+
+test("intro opens and hands off to the homepage cards", async ({ page }) => {
+  await page.addInitScript(() => ((window as unknown as { __POWER_INTRO_DEBUG: boolean }).__POWER_INTRO_DEBUG = true));
+  await page.goto("/?intro");
+  await page.getByRole("button", { name: /folder to open/i }).click();
+  await page.waitForFunction(() => !!(window as unknown as { __introTl?: unknown }).__introTl);
+  await page.evaluate(() => {
+    (window as unknown as { __introTl: { play: () => void } }).__introTl.play();
+  });
+  await expect(page.locator('[data-card-slot="motion"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Content that commands attention/);
+});
+
+test("nav links scroll to sections and pricing carries into the order", async ({ page }) => {
+  await page.goto("/#pricing");
+  for (const id of ["work", "services", "pricing", "how-it-works", "about", "faq", "contact"]) {
+    await expect(page.locator(`#${id}`)).toHaveCount(1);
+  }
+  await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
+  await expect(page).toHaveURL(/\/order\?package=long-full/);
+  await expect(page.getByText("$1,000").first()).toBeVisible();
+});
+
+test("all six packages are selectable in the order flow", async ({ page }) => {
+  const prices: Record<string, string> = {
+    "long-starter": "$500", "long-growth": "$750", "long-full": "$1,000",
+    "short-starter": "$100", "short-growth": "$250", "short-full": "$499",
+  };
+  for (const [id, price] of Object.entries(prices)) {
+    await page.goto(`/order?package=${id}`);
+    await expect(page.getByText(price).first()).toBeVisible();
+  }
+});
+
+test("clients cannot reach the admin dashboard", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill('input[type="email"]', "client@power.local");
+  await page.fill('input[type="password"]', "power-client-demo");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.waitForURL(/portal/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/portal/);
+  const res = await page.request.patch("/api/admin/users/x", { data: { role: "admin" } });
+  expect(res.status()).toBe(403);
+});

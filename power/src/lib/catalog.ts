@@ -1,0 +1,199 @@
+// Single source of truth for POWER's packages. Prices are USD and are
+// re-validated on the server for every order — never trust a client price.
+
+export type PackageCategory = "long" | "short";
+export type PackageTier = "starter" | "growth" | "full";
+
+export interface PowerPackage {
+  id: string;
+  category: PackageCategory;
+  tier: PackageTier;
+  name: string;
+  priceUsd: number;
+  videos: number;
+  videoLabel: string;
+  positioning: string;
+  includes: string[];
+  details: string[];
+  bestFor: string;
+  scripting: boolean;
+  managedPosting: boolean;
+  featured?: boolean;
+}
+
+export const PACKAGES: PowerPackage[] = [
+  {
+    id: "long-starter",
+    category: "long",
+    tier: "starter",
+    name: "Starter",
+    priceUsd: 500,
+    videos: 4,
+    videoLabel: "4 long-form videos",
+    positioning: "Professional editing without the complexity.",
+    includes: [
+      "Complete professional video editing",
+      "Clean pacing and polished storytelling",
+      "Color correction and audio cleanup",
+      "Graphics and motion elements as needed",
+      "Delivery optimized for your platform",
+      "A structured revision process",
+    ],
+    details: [
+      "You supply the footage — we shape it into a finished, publish-ready video.",
+      "Ideal for YouTube videos, podcasts, interviews and educational content.",
+      "Scripting is not included in Starter.",
+    ],
+    bestFor: "Creators who provide their own footage and want professional editing.",
+    scripting: false,
+    managedPosting: false,
+  },
+  {
+    id: "long-growth",
+    category: "long",
+    tier: "growth",
+    name: "Growth",
+    priceUsd: 750,
+    videos: 8,
+    videoLabel: "8 long-form videos",
+    positioning: "Editing plus support to grow a stronger content operation.",
+    includes: [
+      "Everything in Starter",
+      "Expanded content strategy and marketing support",
+      "Content ideas",
+      "Scripts for customers who need to record new content",
+      "More extensive growth-oriented editing support",
+      "Guidance on improving content performance",
+    ],
+    details: [
+      "Have footage? We edit it. Need ideas first? We plan and script before you record.",
+      "Strategy support focuses on topics, structure and what to make next.",
+    ],
+    bestFor: "Creators and brands building a consistent content operation.",
+    scripting: true,
+    managedPosting: false,
+  },
+  {
+    id: "long-full",
+    category: "long",
+    tier: "full",
+    name: "Full Power",
+    priceUsd: 1000,
+    videos: 12,
+    videoLabel: "12 long-form videos",
+    positioning: "Our flagship creative production package.",
+    includes: [
+      "Everything in Growth",
+      "Advanced Blender motion graphics and 3D animation",
+      "No preset numerical cap on Blender elements within the agreed creative scope",
+      "Deeper marketing and content strategy",
+      "Premium creative direction",
+      "Extensive hook testing — up to 30 hook variations where applicable",
+      "Priority-level creative execution",
+    ],
+    details: [
+      "Blender work is scoped together at kickoff so every 3D element serves the story.",
+      "Hook variations are produced where the format and footage allow it.",
+    ],
+    bestFor: "Brands that want their content to look unmistakably premium.",
+    scripting: true,
+    managedPosting: false,
+    featured: true,
+  },
+  {
+    id: "short-starter",
+    category: "short",
+    tier: "starter",
+    name: "Starter",
+    priceUsd: 100,
+    videos: 15,
+    videoLabel: "15 short-form videos",
+    positioning: "Professional short-form editing and repurposing.",
+    includes: [
+      "Professional short-form editing",
+      "Repurposing of the content you supply",
+      "Vertical delivery for Reels, TikTok and YouTube Shorts",
+    ],
+    details: ["You supply the content. Posting is not included in Starter."],
+    bestFor: "Clients supplying content who need consistent short-form output.",
+    scripting: false,
+    managedPosting: false,
+  },
+  {
+    id: "short-growth",
+    category: "short",
+    tier: "growth",
+    name: "Growth",
+    priceUsd: 250,
+    videos: 30,
+    videoLabel: "30 short-form videos",
+    positioning: "More output with stronger content packaging.",
+    includes: [
+      "Everything in Starter",
+      "Expanded short-form output",
+      "Stronger content packaging",
+      "Performance-focused editing",
+    ],
+    details: ["Posting is not included in Growth — you publish the delivered files."],
+    bestFor: "Creators scaling short-form volume across platforms.",
+    scripting: false,
+    managedPosting: false,
+  },
+  {
+    id: "short-full",
+    category: "short",
+    tier: "full",
+    name: "Full Power",
+    priceUsd: 499,
+    videos: 60,
+    videoLabel: "60 short-form videos",
+    positioning: "Our highest-volume short-form package.",
+    includes: [
+      "Professional short-form editing",
+      "More extensive short-form marketing support",
+      "Social account creation where required",
+      "Posting and scheduling",
+      "Automation of eligible publishing workflows",
+      "Content distribution support",
+    ],
+    details: [
+      "The only short-form package with managed posting.",
+      "Account creation and posting happen with your authorization on your accounts.",
+    ],
+    bestFor: "Brands that want short-form handled end to end.",
+    scripting: false,
+    managedPosting: true,
+    featured: true,
+  },
+];
+
+export const getPackage = (id: string | null | undefined) =>
+  PACKAGES.find((p) => p.id === id) ?? null;
+
+export const formatUsd = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : "Short-form");
+
+export const PRODUCTION_STAGES = [
+  "upload_received",
+  "queued",
+  "analyzing",
+  "in_production",
+  "quality_review",
+  "revision_requested",
+  "approved",
+  "delivered",
+] as const;
+export type ProductionStage = (typeof PRODUCTION_STAGES)[number];
+
+export const STAGE_LABEL: Record<ProductionStage, string> = {
+  upload_received: "Upload received",
+  queued: "Queued",
+  analyzing: "Analyzing",
+  in_production: "In production",
+  quality_review: "Quality review",
+  revision_requested: "Revision requested",
+  approved: "Approved",
+  delivered: "Delivered",
+};
