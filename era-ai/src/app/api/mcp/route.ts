@@ -62,7 +62,7 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
-        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "What the edit is: topic, tone, structure, script." },
+        prompt: { type: "string", minLength: 1, maxLength: 20000, description: "What the edit is: topic, tone, structure, script." },
         style: { type: "string", enum: [...JOB_KINDS], default: "other", description: "caption_only = captions on footage; hybrid = footage plus motion graphics; full_motion = fully animated; other = any other edit." },
         aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1", "4:5"], default: "9:16" },
         transcript: { type: "string", maxLength: 200000, description: "Optional transcript with times, e.g. '0.00 Today I want to…'." },
@@ -98,7 +98,7 @@ const tools = [
     description: "Ask for changes to an edit's latest plan, in plain words. The first two changes per edit are free, then 0.3 credits each. Returns the revision job.",
     inputSchema: {
       type: "object",
-      properties: { video_id: { type: "string" }, change: { type: "string", minLength: 3, maxLength: 2000 }, request_id: { type: "string" } },
+      properties: { video_id: { type: "string" }, change: { type: "string", minLength: 1, maxLength: 20000 }, request_id: { type: "string" } },
       required: ["video_id", "change"],
       additionalProperties: false,
     },

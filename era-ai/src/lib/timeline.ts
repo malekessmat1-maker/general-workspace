@@ -169,3 +169,38 @@ export function toInstructions(edit: Edit, sourceDuration: number, limit = 2000)
   if (out.length > limit) out = `${out.slice(0, limit - 1)}…`;
   return out;
 }
+
+type PlanLike = { clips?: unknown; captions?: unknown };
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * VIVI's plan as an editable cut: its clips (source times) become timeline clips, and its captions
+ * (also source times) become text items at the matching timeline time. Null when the plan has no
+ * usable clips for this source.
+ */
+export function editFromPlan(plan: PlanLike | null | undefined, sourceDuration: number): Edit | null {
+  if (!plan || !Array.isArray(plan.clips)) return null;
+  const clips: Clip[] = [];
+  for (const raw of plan.clips as { in?: unknown; out?: unknown }[]) {
+    if (!num(raw?.in) || !num(raw?.out)) continue;
+    const a = round(clamp(raw.in, 0, sourceDuration));
+    const b = round(clamp(raw.out, 0, sourceDuration));
+    if (b - a >= MIN_CLIP) clips.push({ id: newId("c"), in: a, out: b });
+  }
+  if (!clips.length) return null;
+  const starts = clipStarts(clips);
+  const toTimeline = (s: number) => {
+    const i = clips.findIndex((c) => s >= c.in && s < c.out);
+    return i < 0 ? null : round(starts[i] + (s - clips[i].in));
+  };
+  const total = totalDuration({ clips });
+  const texts: TextItem[] = [];
+  for (const raw of Array.isArray(plan.captions) ? (plan.captions as { start?: unknown; end?: unknown; text?: unknown }[]) : []) {
+    if (!num(raw?.start) || !num(raw?.end) || typeof raw.text !== "string" || !raw.text.trim()) continue;
+    const start = toTimeline(raw.start);
+    if (start === null) continue;
+    const end = round(Math.min(total, start + Math.max(MIN_TEXT, raw.end - raw.start)));
+    if (end - start >= MIN_TEXT) texts.push({ id: newId("t"), text: raw.text.trim().slice(0, 120), start, end, position: "bottom" });
+  }
+  return { clips, texts };
+}

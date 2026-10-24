@@ -134,3 +134,12 @@ The system prompt, the style skills and the transcript each carry a cache breakp
 - Bring-your-own API keys: the pricing page promises it for Sequence and up, but jobs always run on Era's key and cost credits.
 - The renderer that turns a plan into a video.
 - Frames for analysis must be https links the caller provides.
+
+## Chat workspace (/chat)
+
+- Layout: the chat with VIVI sits on the left; the editor fills the right. Phones switch between them with Chat / Editor tabs.
+- Editor: the existing in-browser timeline (`components/projects/TimelineEditor.tsx`). It opens on VIVI's latest plan (`editFromPlan` in `lib/timeline.ts` maps the plan's source-timed clips and captions onto the timeline). Footage is read locally from the file the customer attached or opened, never re-downloaded, so opening the editor never starts the export's 24-hour deletion clock.
+- "Send cut to VIVI" puts the cut list in the chat box. Sending it is an ordinary revision: the first two are free, then 0.5 credits each.
+- Before footage is open, the editor shows the plan as Video / Captions / Motion tracks plus the storyboard.
+- Messages: up to 20,000 characters in the chat, the REST API and MCP; there is no minimum beyond one character. There is no topic filter of our own; Claude's usage policy still applies. The /create studio (video_jobs) keeps its 4,000-character limit, which is enforced in the database.
+- Reading the brief: the system prompt has VIVI interpret tone words ("professional", "cinematic", "hype", "like <creator>"…) from the footage, platform and motion style, using the "Reading the brief" table in the style skills, and state its reading at the start of `notes`. A question rather than an edit returns `{"reply": …}`, shown as a plain answer.

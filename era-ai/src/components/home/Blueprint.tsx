@@ -424,7 +424,7 @@ function Sheet({ p }: { p: number }) {
                   <image href={CLIP.poster} x={cx + 1} y={cy + 1} width="120" height="92" preserveAspectRatio="xMidYMid slice" opacity={render * 0.95} />
                 </>
               ) : (
-                <path d={`M ${cx + 8} ${cy + 47} ${WAVE.slice(0, 26).map((a, k) => `L ${cx + 8 + k * 4.2} ${cy + 47 - a * 22} L ${cx + 10 + k * 4.2} ${cy + 47 + a * 22}`).join(" ")}`} fill="none" stroke={SOFT} strokeWidth="1" />
+                <path d={`M ${cx + 8} ${cy + 47} ${WAVE.slice(0, 26).map((a, k) => `L ${(cx + 8 + k * 4.2).toFixed(1)} ${(cy + 47 - a * 22).toFixed(1)} L ${(cx + 10 + k * 4.2).toFixed(1)} ${(cy + 47 + a * 22).toFixed(1)}`).join(" ")}`} fill="none" stroke={SOFT} strokeWidth="1" />
               )}
               <text x={cx} y={cy + 108} fontSize="8.5" fill={LINE} fontFamily={MONO}>{names[i]}</text>
               <text x={cx} y={cy + 120} fontSize="7.5" fill={SOFT} fontFamily={MONO}>{i === 3 ? "00:00:30:00 · 48 kHz" : `00:00:${[48, 22, 15][i]}:12 · 4K`}</text>

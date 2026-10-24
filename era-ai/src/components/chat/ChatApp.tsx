@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AlertCircle, ArrowUp, AudioLines, CheckCircle2, ChevronDown, Clapperboard, Clock, Download, FileText, Film, History, Loader2, Plus, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { AlertCircle, ArrowUp, AudioLines, CheckCircle2, ChevronDown, Clapperboard, Clock, Download, FileText, Film, History, Loader2, Plus, Scissors, Sparkles, Wallet, Wand2, X } from "lucide-react";
+import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/lib/storage/config";
+import { editFromPlan, formatTime } from "@/lib/timeline";
 import { uploadFootage } from "@/lib/upload-footage";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 
@@ -40,6 +42,8 @@ function videoDuration(file: File): Promise<number | null> {
 }
 const STYLES: readonly (readonly [Kind, string])[] = [["caption_only", "Captions"], ["hybrid", "Hybrid"], ["full_motion", "Full motion"], ["other", "Other edit"]];
 const POLL_MS = 5000;
+/** Longest message the chat takes (the server allows the same). */
+const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
 
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
@@ -77,6 +81,9 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [pane, setPane] = useState<"chat" | "editor">("chat");
+  /** Footage open in the editor: a local file, never uploaded again or downloaded. */
+  const [source, setSource] = useState<{ url: string; name: string } | null>(null);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
     enabled && !initialThread.length && initialWallet && initialWallet.balance < 1 ? { need: 1, have: initialWallet.balance } : null,
@@ -199,7 +206,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
 
   function send() {
     const value = text.trim();
-    if (value.length < 3 || busy || outOfCredits || !enabled) return;
+    if (!value || busy || outOfCredits || !enabled) return;
     if (!exportId) {
       const cost = exportCost(style, footage?.seconds);
       if (wallet && wallet.balance < cost) return setOutOfCredits({ need: cost, have: wallet.balance, prompt: value });
@@ -245,60 +252,101 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
           : "Describe the edit you want…";
   const revisionsUsed = jobs.filter((j) => j.type === "revision" && j.status !== "failed" && j.status !== "cancelled").length;
   const empty = turns.length === 0;
+  const planJob = [...jobs].reverse().find((j) => j.status === "succeeded" && isPlan(j.plan)) ?? null;
+
+  /** The editor sends its cut list here: it lands in the box, ready to send to VIVI. */
+  function fromEditor(instructions: string) {
+    setText(instructions);
+    setPane("chat");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function openLocal(file: File) {
+    setSource((s) => {
+      if (s) URL.revokeObjectURL(s.url);
+      return { url: URL.createObjectURL(file), name: file.name };
+    });
+  }
+  useEffect(() => () => { if (source) URL.revokeObjectURL(source.url); }, [source]);
 
   return (
-    <div className="flex h-[calc(100dvh-69px)] min-h-[32rem]">
-      <aside className={cn("w-72 shrink-0 flex-col border-r border-line bg-surface/40", drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg shadow-2xl" : "hidden md:flex")} aria-label="Your chats">
-        <div className="flex items-center gap-2 p-3">
-          <Link href="/chat" onClick={() => setDrawer(false)} className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-medium hover:border-ink">
-            <Plus className="size-4" aria-hidden /> New chat
-          </Link>
-          {drawer && (
-            <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-xl hover:bg-surface">
-              <X className="size-4" aria-hidden />
-            </button>
-          )}
-        </div>
-        <p className="t-label px-4 pb-1 pt-2 text-muted">Recent</p>
-        <ul className="flex-1 overflow-y-auto px-2 pb-4">
-          {chats.length === 0 && <li className="px-2 py-2 text-sm text-muted">Your edits will appear here.</li>}
-          {chats.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/chat/${c.id}`}
-                onClick={() => setDrawer(false)}
-                aria-current={c.id === exportId ? "page" : undefined}
-                className={cn("block truncate rounded-lg px-3 py-2 text-sm", c.id === exportId ? "bg-raised font-medium text-ink" : "text-ink-2 hover:bg-raised")}
-              >
-                {c.title}
+    <div className="flex h-[calc(100dvh-69px)] min-h-[32rem] flex-col lg:flex-row">
+      {/* History drawer */}
+      {drawer && (
+        <>
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-line bg-bg shadow-2xl" aria-label="Your chats">
+            <div className="flex items-center gap-2 p-3">
+              <Link href="/chat" onClick={() => setDrawer(false)} className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-medium hover:border-ink">
+                <Plus className="size-4" aria-hidden /> New chat
               </Link>
-            </li>
-          ))}
-        </ul>
-        <Link href="/projects" className="border-t border-line px-4 py-3 text-sm text-muted hover:text-ink">All projects →</Link>
-      </aside>
-      {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setDrawer(false)} />}
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-xl hover:bg-surface">
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            <p className="t-label px-4 pb-1 pt-2 text-muted">Recent</p>
+            <ul className="flex-1 overflow-y-auto px-2 pb-4">
+              {chats.length === 0 && <li className="px-2 py-2 text-sm text-muted">Your edits will appear here.</li>}
+              {chats.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/chat/${c.id}`}
+                    onClick={() => setDrawer(false)}
+                    aria-current={c.id === exportId ? "page" : undefined}
+                    className={cn("block truncate rounded-lg px-3 py-2 text-sm", c.id === exportId ? "bg-raised font-medium text-ink" : "text-ink-2 hover:bg-raised")}
+                  >
+                    {c.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link href="/projects" className="border-t border-line px-4 py-3 text-sm text-muted hover:text-ink">All projects →</Link>
+          </aside>
+          <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40" onClick={() => setDrawer(false)} />
+        </>
+      )}
 
-      <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 md:hidden">
-          <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-surface">
-            <History className="size-4" aria-hidden /> Chats
+      {/* Phone: switch between the chat and the editor */}
+      <div role="tablist" aria-label="Workspace" className="flex shrink-0 gap-1 border-b border-line p-1.5 lg:hidden">
+        {(["chat", "editor"] as const).map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={pane === p} onClick={() => setPane(p)}
+            className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user text-white" : "text-muted hover:bg-surface")}>
+            {p}
           </button>
-          <span className="truncate text-sm text-muted">{title ?? "New chat"}</span>
+        ))}
+      </div>
+
+      {/* Chat, on the left */}
+      <section className={cn("chat-wash relative min-h-0 flex-col border-line lg:flex lg:w-[26rem] lg:shrink-0 lg:border-r xl:w-[28rem]", pane === "chat" ? "flex flex-1 lg:flex-none" : "hidden")} aria-label="Chat">
+        <div className="flex items-center gap-2 border-b border-line/70 px-3 py-2.5">
+          <span className="chat-avatar flex size-8 shrink-0 items-center justify-center rounded-full p-[2px]" aria-hidden>
+            <span className="flex size-full items-center justify-center rounded-full bg-bg font-display text-sm font-bold">V</span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold leading-tight">VIVI</p>
+            <p className="truncate text-xs text-muted">{busy ? "Working on your edit…" : title ?? "New chat"}</p>
+          </div>
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Your chats" className="flex size-9 items-center justify-center rounded-lg hover:bg-surface">
+            <History className="size-4" aria-hidden />
+          </button>
+          <Link href="/chat" aria-label="New chat" className="flex size-9 items-center justify-center rounded-lg hover:bg-surface">
+            <Plus className="size-4" aria-hidden />
+          </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-8">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="px-3 py-5">
             {empty && (
-              <div className="pt-[12vh] text-center">
-                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink"><Sparkles className="size-6" aria-hidden /></span>
-                <h1 className="t-h2 mt-5">What should we edit?</h1>
-                <p className="mx-auto mt-3 max-w-md text-muted">Describe the edit and pick a style. VIVI plans the cuts, captions and motion right here. Rendering the plan into a video is coming soon.</p>
+              <div className="chat-in pt-[6vh] text-center">
+                <span className="chat-avatar mx-auto flex size-14 items-center justify-center rounded-2xl p-[2px]">
+                  <span className="flex size-full items-center justify-center rounded-[14px] bg-bg"><Sparkles className="size-6 text-accent-ink" aria-hidden /></span>
+                </span>
+                <h1 className="t-h3 mt-4">What should we edit?</h1>
+                <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Say it however you like — “make it professional”, a full script, or a list of notes. VIVI reads your footage and plans the cuts, captions and motion. Fine-tune it by hand in the editor.</p>
                 {enabled && (
-                  <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
-                    {["Fast word-by-word captions for my podcast clip, key words in yellow", "A punchy 15-second ad for a coffee brand with bold kinetic type", "Cut the dead air and add punch-in zooms on the key lines", "An animated explainer on compound interest, warm and simple"].map((ex) => (
-                      <li key={ex}>
-                        <button type="button" onClick={() => { setText(ex); inputRef.current?.focus(); }} className="h-full w-full rounded-xl border border-line px-4 py-3 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">{ex}</button>
+                  <ul className="mx-auto mt-6 grid gap-2">
+                    {["Make this professional for LinkedIn", "Fast word-by-word captions, key words in yellow", "Cut the dead air and add punch-in zooms on the key lines", "A punchy 15-second ad with bold kinetic type"].map((ex, i) => (
+                      <li key={ex} className="chat-in" style={{ animationDelay: `${80 + i * 60}ms` }}>
+                        <button type="button" onClick={() => { setText(ex); inputRef.current?.focus(); }} className="w-full rounded-xl border border-line bg-raised/70 px-3.5 py-2.5 text-left text-sm text-ink-2 backdrop-blur transition hover:-translate-y-px hover:border-accent/60 hover:text-ink">{ex}</button>
                       </li>
                     ))}
                   </ul>
@@ -306,19 +354,19 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
               </div>
             )}
 
-            <ol className="space-y-6">
+            <ol className="space-y-5">
               {turns.map((t) => (
-                <li key={t.id}>
+                <li key={t.id} className="chat-in">
                   {t.kind === "user" && (
                     <div className="flex justify-end">
-                      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-bg">{t.text}</p>
+                      <p className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] text-white shadow-[0_10px_30px_-12px_rgba(217,70,239,0.6)]">{t.text}</p>
                     </div>
                   )}
                   {t.kind === "job" && (
                     <JobMessage
                       job={t.job}
                       exportJob={turns.find((x): x is Extract<Turn, { kind: "job" }> => x.kind === "job" && x.job.id === t.job.rootId)?.job ?? null}
-                      latest={t.job.id === [...turns].reverse().find((x) => x.kind === "job" && x.job.status === "succeeded")?.id.replace(/^j-/, "")}
+                      latest={t.job.id === planJob?.id}
                       onChange={(job) => setTurns((list) => list.map((x) => (x.kind === "job" && x.job.id === job.id ? { ...x, job } : x)))}
                     />
                   )}
@@ -331,8 +379,8 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 </li>
               ))}
               {sending && (
-                <li>
-                  <Assistant><span className="inline-flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> VIVI is planning your edit…</span></Assistant>
+                <li className="chat-in">
+                  <Assistant><span className="chat-dots inline-flex items-center gap-1 py-1" aria-label="VIVI is working"><span className="size-2 rounded-full bg-accent" /><span className="size-2 rounded-full bg-[#d946ef]" /><span className="size-2 rounded-full bg-track-motion" /></span></Assistant>
                 </li>
               )}
             </ol>
@@ -340,88 +388,105 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
           </div>
         </div>
 
-        <div className="border-t border-line bg-bg/80 px-4 pb-4 pt-3 backdrop-blur">
-          <div className="mx-auto w-full max-w-3xl">
-            {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
-            {!exportId && showTranscript && !footage && (
-              <div className="mb-2">
-                <label htmlFor="chat-transcript" className="text-xs text-muted">Transcript with times (optional) — e.g. “0.00 Today I want to show you…”</label>
-                <textarea id="chat-transcript" value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={200_000} rows={3} disabled={inputLocked}
-                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]" />
-              </div>
-            )}
-            <div className={cn("rounded-[22px] border bg-raised p-2.5 transition-colors focus-within:border-[var(--focus)]", inputLocked ? "border-line" : "border-line-strong")}>
-              <label htmlFor="chat-input" className="sr-only">Message</label>
-              <textarea
-                id="chat-input"
-                ref={inputRef}
-                rows={1}
-                value={text}
-                maxLength={4000}
-                disabled={inputLocked}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={placeholder}
-                className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
-              />
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {!exportId && (
-                  <>
-                    <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${exportCost(k, footage?.seconds)} cr`])} />
-                    <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept={ACCEPT_ATTRIBUTE}
-                      className="sr-only"
-                      tabIndex={-1}
-                      aria-hidden
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        setFootage({ name: file.name, progress: 0 });
-                        void videoDuration(file).then((seconds) => setFootage((f) => (f?.name === file.name ? { ...f, seconds } : f)));
-                        uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
-                          .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
-                          .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
-                      }}
-                    />
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={inputLocked} className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
-                      <Film className="size-3.5 shrink-0" aria-hidden />
-                      <span className="truncate">
-                        {!footage ? "Attach footage" : footage.error ? `Upload failed — ${footage.error}` : footage.key ? footage.name : `Uploading ${Math.round(footage.progress * 100)}%`}
-                      </span>
-                    </button>
-                    {footage && (
-                      <button type="button" onClick={() => setFootage(null)} aria-label="Remove footage" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface">
-                        <X className="size-3.5" aria-hidden />
-                      </button>
-                    )}
-                    {!footage && (
-                      <button type="button" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
-                        <FileText className="size-3.5" aria-hidden /> Transcript
-                      </button>
-                    )}
-                  </>
-                )}
-                {exportId && canRevise && (
-                  <span className="inline-flex items-center gap-1.5 px-2 text-xs text-muted">
-                    <Wand2 className="size-3.5" aria-hidden /> {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
-                  </span>
-                )}
-                {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
-                {wallet && <span className="ml-auto px-2 text-xs text-muted">{wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today</span>}
-                <button type="button" onClick={send} disabled={inputLocked || text.trim().length < 3 || Boolean(footage && !footage.key)} aria-label="Send" className={cn("flex size-9 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-35", !wallet && "ml-auto")}>
-                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
-                </button>
-              </div>
+        <div className="border-t border-line/70 bg-bg/70 px-3 pb-3 pt-2.5 backdrop-blur">
+          {outOfCredits && enabled && <OutOfCreditsPanel state={outOfCredits} onCheck={() => void check()} />}
+          {!exportId && showTranscript && !footage && (
+            <div className="mb-2">
+              <label htmlFor="chat-transcript" className="text-xs text-muted">Transcript with times (optional) — e.g. “0.00 Today I want to show you…”</label>
+              <textarea id="chat-transcript" value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={200_000} rows={3} disabled={inputLocked}
+                className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]" />
             </div>
-            <p className="mt-2 text-center text-[11px] text-muted">
-              VIVI plans edits with AI and may make mistakes. An export costs 1 credit (1.5 for hybrid and full motion over 30 seconds); credits for a plan that fails are returned. Nothing is rendered until you approve its storyboard.
-            </p>
+          )}
+          <div className={cn("rounded-[20px] p-2.5", inputLocked ? "border border-line bg-raised" : "chat-ring")}>
+            <label htmlFor="chat-input" className="sr-only">Message</label>
+            <textarea
+              id="chat-input"
+              ref={inputRef}
+              rows={1}
+              value={text}
+              maxLength={MAX_MESSAGE}
+              disabled={inputLocked}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={placeholder}
+              className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
+            />
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {!exportId && (
+                <>
+                  <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES.map(([k, l]) => [k, `${l} · ${exportCost(k, footage?.seconds)} cr`])} />
+                  <Pick label="Shape" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16"], ["16:9", "16:9"], ["1:1", "1:1"], ["4:5", "4:5"]]} />
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept={ACCEPT_ATTRIBUTE}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      openLocal(file);
+                      setFootage({ name: file.name, progress: 0 });
+                      void videoDuration(file).then((seconds) => setFootage((f) => (f?.name === file.name ? { ...f, seconds } : f)));
+                      uploadFootage(file, (progress) => setFootage((f) => (f ? { ...f, progress } : f)))
+                        .then((key) => setFootage((f) => (f?.name === file.name ? { ...f, key, progress: 1 } : f)))
+                        .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
+                    }}
+                  />
+                  <button type="button" onClick={() => fileRef.current?.click()} disabled={inputLocked} className="inline-flex h-8 max-w-[12rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2">
+                    <Film className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">
+                      {!footage ? "Footage" : footage.error ? `Upload failed — ${footage.error}` : footage.key ? footage.name : `Uploading ${Math.round(footage.progress * 100)}%`}
+                    </span>
+                  </button>
+                  {footage && (
+                    <button type="button" onClick={() => setFootage(null)} aria-label="Remove footage" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface">
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                  {!footage && (
+                    <button type="button" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript} aria-label="Transcript" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-2.5 text-xs text-ink-2">
+                      <FileText className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                </>
+              )}
+              {exportId && canRevise && (
+                <span className="inline-flex items-center gap-1.5 px-1 text-xs text-muted">
+                  <Wand2 className="size-3.5" aria-hidden /> {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left` : "Changes 0.5 cr"}
+                </span>
+              )}
+              {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
+              <button type="button" onClick={send} disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)} aria-label="Send"
+                className="chat-user ml-auto flex size-9 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35">
+                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
+              </button>
+            </div>
           </div>
+          <p className="mt-2 text-center text-[11px] text-muted">
+            {wallet ? `${wallet.balance} credits · ${wallet.exportsToday}/${wallet.exportLimit} exports today · ` : ""}An export costs 1 credit (1.5 for motion over 30 s). Nothing renders until you approve its storyboard.
+          </p>
         </div>
+      </section>
+
+      {/* Editor, on the right */}
+      <section className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#0B0B0D] p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")} aria-label="Editor">
+        {source ? (
+          <TimelineEditor
+            key={`${source.url}-${planJob?.id ?? "none"}`}
+            src={source.url}
+            fileName={source.name}
+            storageKey={`era-chat-edit-${planJob?.id ?? exportId ?? "new"}-${source.name}`}
+            initial={(d) => editFromPlan(planJob?.plan as Plan | null, d)}
+            onSendToChat={enabled ? fromEditor : undefined}
+            onClose={() => setSource(null)}
+            className="mt-0"
+          />
+        ) : (
+          <PlanBoard job={planJob} onOpen={openLocal} />
+        )}
       </section>
     </div>
   );
@@ -430,7 +495,9 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
 function Assistant({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-display text-sm font-semibold text-accent-ink" aria-hidden>V</span>
+      <span className="chat-avatar mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full p-[2px]" aria-hidden>
+        <span className="flex size-full items-center justify-center rounded-full bg-bg font-display text-sm font-bold">V</span>
+      </span>
       <div className="min-w-0 flex-1 pt-1 text-[0.9375rem] leading-relaxed">{children}</div>
     </div>
   );
@@ -438,6 +505,8 @@ function Assistant({ children }: { children: React.ReactNode }) {
 
 type Plan = {
   error?: string;
+  /** VIVI's answer to a question (no plan). */
+  reply?: string;
   title?: string;
   duration?: number;
   clips?: unknown[];
@@ -446,6 +515,88 @@ type Plan = {
   storyboard?: { time: number; caption?: string; visual?: string }[];
   notes?: string;
 };
+
+/** A real edit plan (not an error or a chat reply). */
+function isPlan(plan: unknown): boolean {
+  const p = plan as Plan | null;
+  return Boolean(p && typeof p === "object" && !p.error && !p.reply && Array.isArray(p.clips));
+}
+
+const TRACKS = [
+  { key: "clips", label: "Video", color: "bg-track-footage" },
+  { key: "captions", label: "Captions", color: "bg-track-caption" },
+  { key: "overlays", label: "Motion", color: "bg-track-motion" },
+] as const;
+
+/**
+ * The editor before footage is open: VIVI's latest plan laid out as timeline tracks, and a way to
+ * open the footage from this device to cut it by hand (it is read locally, not uploaded again).
+ */
+function PlanBoard({ job, onOpen }: { job: PublicClaudeJob | null; onOpen: (file: File) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const plan = (job?.plan ?? null) as Plan | null;
+  const clips = (plan?.clips ?? []) as { in?: number; out?: number }[];
+  const sourceEnd = Math.max(1, plan?.duration ?? 0, ...clips.map((c) => c.out ?? 0), ...(plan?.captions ?? []).map((c) => c.end ?? 0));
+  const rows: Record<(typeof TRACKS)[number]["key"], { start: number; end: number; label: string }[]> = {
+    clips: clips.flatMap((c, i) => (typeof c.in === "number" && typeof c.out === "number" ? [{ start: c.in, end: c.out, label: `Clip ${i + 1}` }] : [])),
+    captions: (plan?.captions ?? []).map((c) => ({ start: c.start, end: c.end, label: c.text })),
+    overlays: ((plan?.overlays ?? []) as { start?: number; end?: number; type?: string; detail?: string }[]).flatMap((o) =>
+      typeof o.start === "number" && typeof o.end === "number" ? [{ start: o.start, end: o.end, label: o.detail ?? o.type ?? "" }] : []),
+  };
+  const open = (
+    <>
+      <input ref={ref} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onOpen(f); }} />
+      <button type="button" onClick={() => ref.current?.click()} className="chat-user inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium text-white">
+        <Scissors className="size-4" aria-hidden /> {job ? "Open footage to cut by hand" : "Open footage in the editor"}
+      </button>
+    </>
+  );
+  if (!plan || !job) {
+    return (
+      <div className="flex h-full min-h-[24rem] flex-col items-center justify-center rounded-[22px] border border-white/10 bg-[#0E0E10] p-8 text-center">
+        <span className="chat-avatar flex size-14 items-center justify-center rounded-2xl p-[2px]"><span className="flex size-full items-center justify-center rounded-[14px] bg-[#0E0E10]"><Clapperboard className="size-6" aria-hidden /></span></span>
+        <h2 className="mt-4 text-lg font-semibold">Your editor</h2>
+        <p className="mt-2 max-w-md text-sm text-white/60">Attach footage in the chat and VIVI’s cut opens here on a timeline. Split, trim, reorder and add text by hand, then send your cut back to VIVI or export it.</p>
+        <div className="mt-6">{open}</div>
+        <p className="mt-3 text-xs text-white/40">Opening a file here only reads it in your browser — it isn’t uploaded or charged.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-[22px] border border-white/10 bg-[#0E0E10]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Clapperboard className="size-4 shrink-0 text-accent" aria-hidden />
+          <h2 className="truncate font-medium">{plan.title ?? "Edit plan"}</h2>
+        </div>
+        {open}
+      </div>
+      <div className="p-4 sm:p-5">
+        <div className="mb-2 flex justify-between font-mono text-[11px] text-white/40"><span>0:00.0</span><span>{formatTime(sourceEnd)}</span></div>
+        <div className="grid gap-2">
+          {TRACKS.map((tr) => (
+            <div key={tr.key} className="grid grid-cols-[4.5rem_1fr] items-center gap-3">
+              <span className="text-xs text-white/55">{tr.label}</span>
+              <div className="relative h-9 overflow-hidden rounded-lg bg-white/[0.04]">
+                {rows[tr.key].map((r, i) => (
+                  <span key={i} title={`${formatTime(r.start)}–${formatTime(r.end)} ${r.label}`}
+                    className={cn("chat-in absolute inset-y-1 truncate rounded-md px-1.5 text-[10px] leading-7 text-white/95", tr.color)}
+                    style={{ left: `${(r.start / sourceEnd) * 100}%`, width: `max(4px, ${((r.end - r.start) / sourceEnd) * 100}%)`, animationDelay: `${i * 25}ms` }}>
+                    {r.label}
+                  </span>
+                ))}
+                {!rows[tr.key].length && <span className="absolute inset-0 flex items-center px-3 text-[11px] text-white/30">—</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-white/45">Times are in the source footage. Open the footage to see this cut on the editable timeline.</p>
+        <div className="mt-5 rounded-2xl bg-bg p-3 text-ink"><Storyboard job={job} exportJob={null} /></div>
+      </div>
+    </div>
+  );
+}
 
 /** The preview still closest to a moment of the plan (stills are evenly spaced through the footage). */
 function nearestStill(times: number[], t: number): number | null {
@@ -459,7 +610,7 @@ function nearestStill(times: number[], t: number): number | null {
  * Six key moments of the finished video, to check before anything is rendered: a still from the footage
  * (when there is footage) with the plan's on-screen text, or the plan's description of the frame.
  */
-function Storyboard({ job, exportJob }: { job: PublicClaudeJob; exportJob: PublicClaudeJob | null }) {
+function Storyboard({ job, exportJob, compact }: { job: PublicClaudeJob; exportJob: PublicClaudeJob | null; compact?: boolean }) {
   const plan = job.plan as Plan | null;
   const frames = (plan?.storyboard ?? []).filter((f) => typeof f?.time === "number").slice(0, 6);
   if (!frames.length) return null;
@@ -476,8 +627,8 @@ function Storyboard({ job, exportJob }: { job: PublicClaudeJob; exportJob: Publi
                 {still !== null ? (
                   // eslint-disable-next-line @next/next/no-img-element -- private, per-user image served by our own route
                   <img src={`/api/claude/jobs/${job.rootId}/frames/${still}`} alt={f.visual ?? `Frame at ${f.time.toFixed(1)} seconds`} className="size-full object-cover" loading="lazy" />
-                ) : (
-                  <p className="absolute inset-0 flex items-center p-3 text-xs text-muted">{f.visual ?? "—"}</p>
+                ) : compact && f.caption ? null : (
+                  <p className="absolute inset-x-0 top-0 line-clamp-2 p-2 text-[11px] leading-snug text-muted">{f.visual ?? "—"}</p>
                 )}
                 {f.caption && <p className="absolute inset-x-2 bottom-2 rounded bg-black/70 px-1.5 py-0.5 text-center text-[11px] font-semibold text-white">{f.caption}</p>}
               </div>
@@ -586,6 +737,7 @@ function JobMessage({ job, exportJob, latest, onChange }: { job: PublicClaudeJob
     );
   }
   const plan = (job.plan ?? null) as Plan | null;
+  if (plan?.reply) return <Assistant><p className="whitespace-pre-wrap">{plan.reply}</p></Assistant>;
   if (plan?.error) {
     return <Assistant><p>{plan.error}</p>{job.refunded ? null : <p className="mt-1 text-xs text-muted">{job.credits} credits</p>}</Assistant>;
   }
@@ -611,7 +763,7 @@ function JobMessage({ job, exportJob, latest, onChange }: { job: PublicClaudeJob
               </ul>
             )}
             {plan.notes && <p className="mt-3 text-sm text-ink-2">{plan.notes}</p>}
-            <Storyboard job={job} exportJob={exportJob} />
+            <Storyboard job={job} exportJob={exportJob} compact />
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer text-muted">Show the full plan</summary>
               <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-bg p-3 font-mono text-xs">{JSON.stringify(plan, null, 2)}</pre>

@@ -569,3 +569,48 @@ html[data-intro="done"] .intro-root.intro-skip { display: none; }
   90% { opacity: 1; }
   to { top: 100%; opacity: 0; }
 }
+
+/* Chat workspace (ChatApp): the colourful, animated chat column beside the editor. */
+.chat-wash {
+  background:
+    radial-gradient(60% 40% at 0% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50% 35% at 100% 30%, color-mix(in oklab, var(--track-motion) 22%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 30% 100%, color-mix(in oklab, var(--track-footage) 20%, transparent), transparent 70%);
+  background-size: 160% 160%;
+  animation: chat-wash 18s ease-in-out infinite alternate;
+}
+@keyframes chat-wash {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+.chat-ring {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--raised), var(--raised)) padding-box,
+    conic-gradient(from var(--ring-angle), var(--accent), #d946ef, var(--track-motion), var(--track-footage), var(--accent)) border-box;
+  animation: ring-turn 5s linear infinite;
+}
+.chat-avatar {
+  background: conic-gradient(from var(--ring-angle), var(--accent), #d946ef, var(--track-motion), var(--track-footage), var(--accent));
+  animation: ring-turn 4s linear infinite;
+}
+.chat-user {
+  background: linear-gradient(135deg, var(--accent), #d946ef 55%, var(--track-motion));
+  background-size: 180% 180%;
+  animation: chat-wash 9s ease-in-out infinite alternate;
+}
+.chat-in { animation: chat-in 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.chat-dots span { animation: chat-dot 1.1s ease-in-out infinite; }
+.chat-dots span:nth-child(2) { animation-delay: 0.15s; }
+.chat-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-dot {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-wash, .chat-ring, .chat-avatar, .chat-user, .chat-in, .chat-dots span { animation: none; }
+}

@@ -14,6 +14,7 @@ import {
   splitAt,
   textsAt,
   toInstructions,
+  editFromPlan,
   totalDuration,
   trimClip,
   updateText,
@@ -94,4 +95,14 @@ test("cut list for VIVI lists the kept parts and text", () => {
   assert.match(s, /1\. 0:05\.0 – 0:20\.0/);
   assert.match(s, /“Watch this” from 0:00\.0 to 0:02\.0, bottom of frame/);
   assert.ok(toInstructions(e, 20, 50).length <= 50);
+});
+
+test("editFromPlan maps VIVI's clips and source-timed captions onto the timeline", () => {
+  const e = editFromPlan({ clips: [{ in: 2, out: 5 }, { in: 10, out: 12 }, { in: 3, out: 3.05 }], captions: [{ start: 10.5, end: 11.5, text: " Second " }, { start: 7, end: 8, text: "cut away" }, { start: 2, end: 3, text: "First" }] }, 20);
+  assert.ok(e);
+  assert.deepEqual(e.clips.map((c) => [c.in, c.out]), [[2, 5], [10, 12]]);
+  assert.deepEqual(e.texts.map((x) => [x.text, x.start, x.end]), [["Second", 3.5, 4.5], ["First", 0, 1]]);
+  assert.equal(editFromPlan({ clips: [] }, 20), null);
+  assert.equal(editFromPlan(null, 20), null);
+  assert.deepEqual(editFromPlan({ clips: [{ in: 18, out: 40 }] }, 20)?.clips.map((c) => [c.in, c.out]), [[18, 20]]);
 });

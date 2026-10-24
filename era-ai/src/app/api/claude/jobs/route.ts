@@ -16,7 +16,7 @@ const bodySchema = z
     kind: z.enum(JOB_KINDS).default("other"),
     type: z.enum(JOB_TYPES),
     parentJobId: z.uuid().optional(),
-    prompt: z.string().trim().min(3, "Describe the edit.").max(8_000),
+    prompt: z.string().trim().min(1, "Describe the edit.").max(20_000),
     transcript: z.string().max(200_000).optional(),
     frames: z.array(z.url({ protocol: /^https$/ })).max(24).optional(),
     allowDowngrade: z.boolean().optional(),

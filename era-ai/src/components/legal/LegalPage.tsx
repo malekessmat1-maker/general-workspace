@@ -24,7 +24,7 @@ const legalNav = [
 export function LegalPage({ title, intro, children, current }: { title: string; intro: string; children: ReactNode; current: string }) {
   return (
     <div className="container-era grid gap-12 pb-24 pt-10 md:pt-14 lg:grid-cols-12">
-      <aside className="lg:col-span-3">
+      <aside className="min-w-0 lg:col-span-3">
         <nav aria-label="Legal" className="lg:sticky lg:top-24">
           <Eyebrow>Legal</Eyebrow>
           <ul className="mt-4 space-y-1">
@@ -38,7 +38,7 @@ export function LegalPage({ title, intro, children, current }: { title: string; 
           </ul>
         </nav>
       </aside>
-      <article className="max-w-[44rem] lg:col-span-8 lg:col-start-5">
+      <article className="min-w-0 max-w-[44rem] lg:col-span-8 lg:col-start-5">
         <h1 className="t-h1">{title}</h1>
         <p className="t-lead mt-6">{intro}</p>
         <p className="mt-4 font-mono text-xs text-muted">Last updated: {LEGAL_UPDATED}</p>

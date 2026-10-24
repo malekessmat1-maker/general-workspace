@@ -15,6 +15,7 @@ import {
   Redo2,
   RotateCcw,
   Scissors,
+  Sparkles,
   SkipBack,
   SkipForward,
   Trash2,
@@ -44,6 +45,7 @@ import {
   resizeText,
   splitAt,
   textsAt,
+  toInstructions,
   totalDuration,
   trimClip,
   updateText,
@@ -76,11 +78,19 @@ export function TimelineEditor({
   storageKey,
   onClose,
   project,
+  initial,
+  onSendToChat,
+  className,
 }: {
   src: string;
   fileName: string;
   storageKey: string;
   onClose: () => void;
+  /** The cut to open on when nothing is saved (e.g. VIVI's plan). */
+  initial?: (sourceDuration: number) => Edit | null;
+  /** Hands the cut list to the chat, so VIVI applies it to the plan. */
+  onSendToChat?: (instructions: string) => void;
+  className?: string;
   /** The project this video belongs to: enables “Save in projects” and team precision requests. */
   project?: { ref: string; source: "delivery" | string; email?: string | null };
 }) {
@@ -189,7 +199,7 @@ export function TimelineEditor({
     } catch {}
     // The copy saved in projects wins over this browser's draft.
     if (fits(accountEdit.current, d)) restored = accountEdit.current;
-    setHistory({ past: [], present: restored ?? initialEdit(d), future: [] });
+    setHistory({ past: [], present: restored ?? initial?.(d) ?? initialEdit(d), future: [] });
     const width = scrollRef.current?.clientWidth ?? 800;
     setPps(Math.max(8, Math.min(400, (width - TRACK_PAD * 2) / d)));
   };
@@ -562,7 +572,7 @@ export function TimelineEditor({
 
   if (loadError) {
     return (
-      <section className="frame mt-8 flex items-start gap-3 bg-surface p-5 text-sm">
+      <section className={cn("frame flex items-start gap-3 bg-surface p-5 text-sm text-ink", className ?? "mt-8")}>
         <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
         <div className="flex-1">
           <p className="font-medium">This file can’t be opened in the timeline.</p>
@@ -574,7 +584,7 @@ export function TimelineEditor({
   }
 
   return (
-    <section aria-label="Timeline editor" className="mt-10 overflow-hidden rounded-[22px] border border-white/10 bg-[#0E0E10] text-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
+    <section aria-label="Timeline editor" className={cn("overflow-hidden rounded-[22px] border border-white/10 bg-[#0E0E10] text-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]", className ?? "mt-10")}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
@@ -891,6 +901,16 @@ export function TimelineEditor({
           <button type="button" onClick={reset} disabled={untouched} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-sm text-white/80 hover:border-white/40 disabled:opacity-30">
             <RotateCcw className="size-4" aria-hidden /> Reset to original
           </button>
+          {onSendToChat && (
+            <button
+              type="button"
+              onClick={() => edit && sourceDuration && onSendToChat(toInstructions(edit, sourceDuration, 20_000))}
+              disabled={!edit || untouched}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#ff5a1f] via-[#d946ef] to-[#3b6cff] px-4 text-sm font-medium text-white disabled:opacity-35"
+            >
+              <Sparkles className="size-4" aria-hidden /> Send cut to VIVI
+            </button>
+          )}
           <span className="font-mono text-xs text-white/45">{clips.length} clip{clips.length === 1 ? "" : "s"} · {edit?.texts.length ?? 0} text · {formatTime(total)}</span>
           {project && saved.status === "saved" && !unsaved && (
             <Link href="/projects" className="w-full text-xs text-white/50 underline-offset-4 hover:text-white hover:underline">Saved to your account — it opens like this from My projects on any device.</Link>

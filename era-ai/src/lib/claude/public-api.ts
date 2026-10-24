@@ -22,7 +22,7 @@ const lookIds = looks.map((l) => l.id) as [string, ...string[]];
 const requestId = z.string().regex(/^[A-Za-z0-9_-]{8,80}$/);
 
 export const createVideoInput = z.object({
-  prompt: z.string().trim().min(3).max(4000),
+  prompt: z.string().trim().min(1).max(20_000),
   style: z.enum(JOB_KINDS).default("other"),
   aspect_ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]).default("9:16"),
   transcript: z.string().max(200_000).optional(),
@@ -120,8 +120,8 @@ export async function apiGetVideo(userId: string, id: string): Promise<ApiResult
 
 /** Changes the latest plan of an export. `id` may be the export or any of its revisions. */
 export async function apiReviseVideo(userId: string, id: string, raw: unknown, idempotencyKey?: string | null): Promise<ApiResult<ApiJob>> {
-  const parsed = z.object({ prompt: z.string().trim().min(3).max(2000), request_id: requestId.optional() }).safeParse(raw);
-  if (!parsed.success) return { ok: false, status: 400, code: "invalid_request", message: "prompt: describe the change in 3–2000 characters." };
+  const parsed = z.object({ prompt: z.string().trim().min(1).max(20_000), request_id: requestId.optional() }).safeParse(raw);
+  if (!parsed.success) return { ok: false, status: 400, code: "invalid_request", message: "prompt: describe the change in up to 20,000 characters." };
   if (!UUID.test(id)) return NOT_FOUND;
   const service = getClaudeService();
   if (!service) return OFF;
