@@ -61,11 +61,12 @@ export function About() {
           </Rise>
         </div>
 
-        <div className="mt-16 grid aspect-[16/7] place-items-center rounded-[28px] border-2 border-dashed border-line bg-paper text-center md:mt-24">
-          <div className="px-6">
-            <p className="eyebrow mb-2">Placeholder</p>
-            <p className="text-[15px] text-stone">Team &amp; studio photography — coming soon</p>
-          </div>
+        {/* Slim, intentional slot for future team photography (no fake people). */}
+        <div className="mt-16 flex flex-col items-start justify-between gap-3 rounded-[22px] bg-paper px-6 py-5 hairline sm:flex-row sm:items-center md:mt-20">
+          <p className="text-[14px] text-char">
+            <span className="font-medium text-ink">The studio behind POWER.</span> Team &amp; studio photography is coming soon.
+          </p>
+          <span className="eyebrow">Coming soon</span>
         </div>
       </div>
     </section>

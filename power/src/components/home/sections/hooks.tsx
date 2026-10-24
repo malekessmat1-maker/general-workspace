@@ -55,7 +55,7 @@ export function useCanvasLoop(
     let raf = 0;
     let last = performance.now();
     const frame = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = c.clientWidth;
       const h = c.clientHeight;
       if (w < 4 || h < 4) return; // not laid out yet / collapsed mid-animation
@@ -75,11 +75,13 @@ export function useCanvasLoop(
     const ro = new ResizeObserver(() => frame());
     ro.observe(c);
     if (!inView || reduced || !running) return () => ro.disconnect();
+    // Decorative artwork: 30 fps is visually identical here and halves the main-thread cost.
     const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last < 1000 / 30 - 2) return;
       clock.current += Math.min(0.05, (now - last) / 1000);
       last = now;
       frame();
-      raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => {

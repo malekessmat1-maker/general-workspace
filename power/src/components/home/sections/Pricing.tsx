@@ -13,23 +13,28 @@ export function Pricing() {
   const animating = useRef(false);
   const first = useRef(true);
 
+  /*
+   * Category switch: quick slide/fade out, swap, slide/fade in. Transform + opacity only, and the
+   * grid's height is held while the cards swap so the page below never jumps.
+   */
   const switchTo = (next: PackageCategory) => {
     if (next === cat || animating.current) return;
     setCat(next);
-    const cards = grid.current?.querySelectorAll("[data-price-card]");
-    if (!cards || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const g = grid.current;
+    const cards = g?.querySelectorAll("[data-price-card]");
+    if (!g || !cards || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(next);
       return;
     }
     animating.current = true;
+    g.style.minHeight = `${g.offsetHeight}px`;
     const dir = next === "short" ? -1 : 1;
     gsap.to(cards, {
-      x: dir * 60,
-      rotateY: dir * -14,
+      x: dir * 28,
       opacity: 0,
-      duration: 0.38,
+      duration: 0.2,
       ease: "power2.in",
-      stagger: 0.05,
+      stagger: 0.03,
       onComplete: () => setShown(next),
     });
   };
@@ -39,13 +44,37 @@ export function Pricing() {
       first.current = false;
       return;
     }
-    const cards = grid.current?.querySelectorAll("[data-price-card]");
-    if (!cards) return;
+    const g = grid.current;
+    const cards = g?.querySelectorAll("[data-price-card]");
+    if (!g || !cards) return;
     const dir = shown === "short" ? 1 : -1;
     gsap.fromTo(
       cards,
-      { x: dir * 60, rotateY: dir * -14, opacity: 0 },
-      { x: 0, rotateY: 0, opacity: 1, duration: 0.8, ease: "expo.out", stagger: 0.07, onComplete: () => (animating.current = false), clearProps: "transform" },
+      { x: dir * 28, opacity: 0 },
+      {
+        x: 0,
+        opacity: 1,
+        duration: 0.45,
+        ease: "power3.out",
+        stagger: 0.05,
+        clearProps: "transform,opacity",
+        onComplete: () => {
+          // Glide to the new natural height instead of snapping (cards differ in length).
+          const locked = g.offsetHeight;
+          g.style.minHeight = "";
+          const natural = g.offsetHeight;
+          g.style.minHeight = `${locked}px`;
+          gsap.to(g, {
+            minHeight: natural,
+            duration: Math.abs(locked - natural) > 2 ? 0.35 : 0,
+            ease: "power2.out",
+            onComplete: () => {
+              g.style.minHeight = "";
+              animating.current = false;
+            },
+          });
+        },
+      },
     );
   }, [shown]);
 
@@ -54,8 +83,8 @@ export function Pricing() {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-24 bg-white px-4 py-24 sm:px-6 md:py-36 lg:px-10">
       <div className="mx-auto max-w-[1360px]">
-        <div className="mb-12 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-          <div>
+        <div className="mb-12 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
             <p className="eyebrow mb-5">Pricing · 04</p>
             <SplitReveal as="h2" text="Choose your level of POWER." className="display text-[clamp(2.4rem,6vw,5.2rem)]" bold={["POWER."]} />
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in USD.</p>
@@ -87,12 +116,14 @@ export function Pricing() {
           </div>
         </div>
 
-        <div ref={grid} className="grid gap-4 [perspective:1600px] lg:grid-cols-3" aria-live="polite">
+        <div ref={grid} className="grid gap-4 lg:grid-cols-3" aria-live="polite">
           {list.map((p) => (
             <PriceCard key={p.id} p={p} />
           ))}
         </div>
 
+        {/* The border sweep only animates while a card is hovered — an always-on conic gradient repainted every card every frame. */}
+        <style>{`@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; } @keyframes price-sweep { to { --angle: 360deg; } } .price-card [data-sweep] { animation: price-sweep 4s linear infinite paused; } .price-card:hover [data-sweep] { animation-play-state: running; } @media (prefers-reduced-motion: reduce) { .price-card [data-sweep] { animation: none; } }`}</style>
         <div className="mt-8 grid gap-3 text-[13px] leading-relaxed text-stone md:grid-cols-2">
           <p className="flex items-start gap-2">
             <Send size={14} className="mt-0.5 shrink-0 text-crimson" />
@@ -100,7 +131,7 @@ export function Pricing() {
               <span className="font-medium text-ink">Managed posting</span> — account setup, posting and scheduling — is included only in <span className="font-medium text-ink">Short-form Full Power</span>. Every other package delivers finished files for you to publish.
             </span>
           </p>
-          <p className="md:text-right">All prices are in USD. Payment is processed securely at checkout; you sign your service agreement right after.</p>
+          <p className="md:text-right">All prices are in USD. Payment is processed securely by Kashier; you get your private client portal code right after.</p>
         </div>
       </div>
     </section>
@@ -132,9 +163,9 @@ function PriceCard({ p }: { p: PowerPackage }) {
     const y = (e.clientY - r.top) / r.height;
     el.style.setProperty("--mx", `${x * 100}%`);
     el.style.setProperty("--my", `${y * 100}%`);
-    gsap.to(el, { rotateY: (x - 0.5) * 8, rotateX: (0.5 - y) * 6, y: -6, duration: 0.6, ease: "power3.out", transformPerspective: 1200 });
+    gsap.to(el, { rotateY: (x - 0.5) * 6, rotateX: (0.5 - y) * 4, y: -6, duration: 0.5, ease: "power3.out", transformPerspective: 1200, overwrite: "auto" });
   };
-  const reset = () => ref.current && gsap.to(ref.current, { rotateY: 0, rotateX: 0, y: 0, duration: 0.9, ease: "elastic.out(1,0.6)" });
+  const reset = () => ref.current && gsap.to(ref.current, { rotateY: 0, rotateX: 0, y: 0, duration: 0.6, ease: "power3.out", overwrite: "auto" });
 
   return (
     <div
@@ -142,7 +173,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
       data-price-card
       onPointerMove={tilt}
       onPointerLeave={reset}
-      className={`group relative flex flex-col overflow-hidden rounded-[30px] p-7 will-change-transform [transform-style:preserve-3d] md:p-9 ${dark ? "bg-ink text-white" : "bg-paper text-ink hairline"}`}
+      className={`price-card group relative flex flex-col overflow-hidden rounded-[30px] p-7 md:p-9 ${dark ? "bg-ink text-white" : "bg-paper text-ink hairline"}`}
       style={{ ["--mx" as string]: "50%", ["--my" as string]: "0%" }}
     >
       {/* light that follows the pointer + animated border sweep */}
@@ -159,11 +190,10 @@ function PriceCard({ p }: { p: PowerPackage }) {
           WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
           WebkitMaskComposite: "xor",
           maskComposite: "exclude",
-          animation: "price-sweep 5s linear infinite",
         }}
+        data-sweep
       />
-      <style>{`@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; } @keyframes price-sweep { to { --angle: 360deg; } }`}</style>
-      {dark && <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-crimson/40 blur-[80px]" />}
+      {dark && <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(227,23,55,0.42), rgba(227,23,55,0))" }} />}
 
       <div className="relative flex items-center justify-between">
         <span className="font-mono text-[11px] uppercase tracking-[0.18em] opacity-60">{p.category === "long" ? "Long-form" : "Short-form"}</span>

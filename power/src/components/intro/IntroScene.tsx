@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import * as THREE from "three";
 import { gsap } from "gsap";
@@ -53,7 +53,7 @@ function cameraPresets(aspect: number): { idle: CameraRig; final: CameraRig } {
   const fov = portrait ? 40 : 32;
   // Portrait screens need more distance so the folder keeps its 3/4 silhouette at full width.
   const dist = portrait ? Math.max(8.4, 6.5 / Math.min(1, aspect * 1.25)) : aspect < 1.25 ? 9 : 8.1;
-  const idle = { px: 0, py: 1.45, pz: dist, tx: 0, ty: 0.12, tz: 0, fov };
+  const idle = { px: 0, py: 1.3, pz: dist, tx: 0, ty: 0.3, tz: 0, fov };
   const final = { px: 0, py: 8, pz: dist - 0.6, tx: 0, ty: 8, tz: 0, fov };
   return { idle, final };
 }
@@ -117,9 +117,10 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
       gl,
     );
     const mark = makeTexture((ctx) => drawMark(ctx, 120, "#ffffff", true), 640, 140, gl);
-    const glow = radialTexture("rgba(227,23,55,0.26)", "rgba(227,23,55,0)");
+    const glow = radialTexture("rgba(227,23,55,0.14)", "rgba(227,23,55,0)");
+    const shadow = radialTexture("rgba(40,6,12,0.55)", "rgba(40,6,12,0)");
     const sheens = KINDS.map(() => sheenTexture());
-    return { cards, back, mark, glow, sheens };
+    return { cards, back, mark, glow, shadow, sheens };
   }, [gl]);
 
   const mats = useMemo(() => {
@@ -223,7 +224,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     return () => {
       Object.values(geo).forEach((g) => g.dispose());
       textures.cards.forEach((t) => t.dispose());
-      [textures.back, textures.mark, textures.glow, ...textures.sheens].forEach((t) => t.dispose());
+      [textures.back, textures.mark, textures.glow, textures.shadow, ...textures.sheens].forEach((t) => t.dispose());
       Object.values(mats).forEach((m) => m.dispose());
     };
   }, [geo, textures, mats]);
@@ -359,9 +360,10 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
       const sc = s.folder.scale * (1 - press * 0.035);
       outer.current.scale.set(sc * (1 + press * 0.015), sc, sc);
       inner.current.rotation.set(
-        0.1 + m.y * -0.1 * par + s.drag.pitch + s.folder.tilt,
-        -0.42 + m.x * 0.24 * par + s.drag.yaw + s.folder.open * 0.3,
-        Math.sin(t * 0.6) * 0.015 * par,
+        // Near-frontal, level presentation; the pointer adds a gentle, premium sway.
+        0.05 + m.y * -0.06 * par + s.drag.pitch + s.folder.tilt,
+        -0.16 + m.x * 0.14 * par + s.drag.yaw + s.folder.open * 0.12,
+        Math.sin(t * 0.6) * 0.01 * par,
       );
       hinge.current.rotation.x = 0.13 + s.folder.open * 0.36 + press * 0.05;
     }
@@ -446,7 +448,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     <>
       <ambientLight intensity={0.55} />
       <directionalLight position={[-3, 5, 4]} intensity={1.6} />
-      <pointLight position={[0.6, 0.4, 1.6]} intensity={2.2} distance={6} color="#ff3a55" />
+      <pointLight position={[0, 0.6, -1.6]} intensity={1.4} distance={5} color="#ff3a55" />
       <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
         <Lightformer form="rect" intensity={2.6} position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 4, 1]} />
         <Lightformer form="rect" intensity={1.8} position={[-5, 1, 1]} rotation-y={Math.PI / 2} scale={[3, 6, 1]} />
@@ -457,10 +459,14 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
 
       <group ref={outer}>
         <mesh position={[0, 0.2, -1.1]} renderOrder={-1}>
-          <planeGeometry args={[5.6, 4.6]} />
+          <planeGeometry args={[4.6, 3.8]} />
           <meshBasicMaterial map={textures.glow} transparent depthWrite={false} toneMapped={false} />
         </mesh>
-        <ContactShadows position={[0, -1.18, 0]} opacity={0.5} scale={7} blur={2.8} far={3.2} resolution={quality === "high" ? 512 : 256} color="#43070f" />
+        {/* Baked soft ground shadow — a live ContactShadows pass re-rendered the scene every frame. */}
+        <mesh position={[0, -1.17, 0.12]} rotation-x={-Math.PI / 2} renderOrder={-1}>
+          <planeGeometry args={[4.4, 1.5]} />
+          <meshBasicMaterial map={textures.shadow} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
 
         <group
           ref={inner}
@@ -525,7 +531,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
 export default function IntroScene(props: IntroSceneProps) {
   return (
     <Canvas
-      dpr={props.quality === "high" ? [1, 2] : [1, 1.5]}
+      dpr={props.quality === "high" ? [1, 1.5] : [1, 1.25]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: 32, near: 0.1, far: 60, position: [0, 1.45, 7.6] }}
       style={{ position: "absolute", inset: 0, touchAction: "none" }}
@@ -533,6 +539,9 @@ export default function IntroScene(props: IntroSceneProps) {
         gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
+        // The frosted front panel samples a half-resolution copy of the scene: visually identical
+        // (it's blurred anyway) and a large saving on high-DPI screens.
+        gl.transmissionResolutionScale = 0.5;
       }}
     >
       <Scene {...props} />

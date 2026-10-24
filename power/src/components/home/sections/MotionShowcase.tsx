@@ -36,19 +36,22 @@ export function MotionShowcase() {
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         paused: reduced,
-        scrollTrigger: reduced ? undefined : { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 },
+        scrollTrigger: reduced ? undefined : { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.25 },
       });
       LAYERS.forEach((l, i) => gsap.set(q(`[data-layer-label="${i}"]`), { z: l.z * 1.4 }));
 
       // words travel through depth, one after another
       WORDS.forEach((_, i) => {
         const w = q(`[data-word="${i}"]`);
-        tl.fromTo(w, { z: -900, opacity: 0, filter: "blur(12px)" }, { z: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, i * 1);
-        if (i < WORDS.length - 1) tl.to(w, { z: 500, opacity: 0, filter: "blur(10px)", duration: 0.5, ease: "power2.in" }, i * 1 + 0.6);
+        // transform + opacity only (GPU-composited); animating blur on huge text repainted every frame
+        if (i === 0) gsap.set(w, { z: 0, opacity: 1 }); // the section opens on "Raw." — never on an empty frame
+        else tl.fromTo(w, { z: -900, opacity: 0 }, { z: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, i * 1 + 0.02);
+        // each word is fully gone before the next arrives (no overlapping words mid-scroll)
+        if (i < WORDS.length - 1) tl.to(w, { z: 260, opacity: 0, duration: 0.32, ease: "power2.in" }, i * 1 + 0.62);
       });
 
       // stage: card rotates into position
-      tl.fromTo(q("[data-stage]"), { rotateX: 58, rotateY: -32, rotateZ: 8, y: 120, scale: 0.82 }, { rotateX: 0, rotateY: 0, rotateZ: 0, y: 0, scale: 1, duration: 1, ease: "power3.out" }, 0);
+      tl.fromTo(q("[data-stage]"), { rotateX: 34, rotateY: -20, rotateZ: 4, y: 60, scale: 0.9 }, { rotateX: 0, rotateY: 0, rotateZ: 0, y: 0, scale: 1, duration: 1, ease: "power3.out" }, 0);
 
       // raw timeline → clips converge into the polished frame
       tl.to(q("[data-clip]"), { x: (i: number) => (50 - (CLIPS[i].x + CLIPS[i].w / 2)) * 4, y: (i: number) => (1.5 - CLIPS[i].row) * 30, scaleX: 0.2, opacity: 0, duration: 0.7, stagger: 0.02, ease: "power2.in" }, 1.1);
@@ -82,9 +85,9 @@ export function MotionShowcase() {
             <h2 id="motion-title" className="sr-only">
               From raw footage to a finished frame
             </h2>
-            <div className="relative h-[clamp(4rem,11vw,10rem)] [perspective:900px]" aria-hidden="true">
+            <div className="relative h-[clamp(4rem,11vw,10rem)] [perspective:900px] [perspective-origin:0%_50%]" aria-hidden="true">
               {WORDS.map((w, i) => (
-                <span key={w} data-word={i} className="display absolute left-0 top-0 text-[clamp(3.4rem,10vw,9rem)] opacity-0 will-change-transform [transform-style:preserve-3d]">
+                <span key={w} data-word={i} className="display absolute left-0 top-0 origin-left text-[clamp(3.4rem,10vw,9rem)] opacity-0 will-change-transform">
                   {i === WORDS.length - 1 ? (
                     <>
                       Finished<span className="text-crimson">.</span>
@@ -125,7 +128,7 @@ export function MotionShowcase() {
               <div data-frame className="absolute inset-0 opacity-0">
                 <div data-stack className="relative h-full w-full [transform-style:preserve-3d]">
                   <div data-layer={0} className="absolute inset-0 overflow-hidden rounded-[24px] card-shadow">
-                    <ArtCanvas kind="ribbons" seed={29} />
+                    <ArtCanvas kind="ribbons" seed={29} animate={false} />
                   </div>
                   <div data-layer={1} className="pointer-events-none absolute inset-0 [transform-style:preserve-3d]">
                     <svg viewBox="0 0 160 100" className="absolute inset-0 h-full w-full" aria-hidden="true">

@@ -124,9 +124,11 @@ export function Hero({ revealed, cardsVisible, direct, onReplay }: Props) {
         </div>
 
         <div className="hero-fade flex items-center justify-between pb-6 pt-4 sm:pb-8">
-          <button type="button" onClick={() => scrollToHash("#work")} className="inline-flex items-center gap-2 text-[12px] font-medium text-ink/60 transition hover:text-ink">
+          <button type="button" onClick={() => scrollToHash("#work")} className="group inline-flex items-center gap-2 text-[12px] font-medium text-ink/60 transition hover:text-ink">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white hairline">
-              <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
+              <span className="block transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0.5">
+                <ArrowDown className="h-3.5 w-3.5" />
+              </span>
             </span>
             Scroll to explore
           </button>

@@ -1,28 +1,54 @@
 "use client";
 import { useEffect } from "react";
-import Lenis from "lenis";
-import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { ScrollTrigger } from "@/lib/gsap";
 
 declare global {
   interface Window {
-    __lenis?: Lenis;
+    /** Kept for compatibility with components that pause scrolling (modals). Native scrolling is used now. */
+    __lenis?: { stop: () => void; start: () => void; scrollTo: (t: HTMLElement | number, o?: object) => void };
   }
 }
 
-/** Lenis wheel smoothing, synced to GSAP's ticker. Touch keeps native scrolling; reduced motion disables it entirely. */
+/**
+ * Native scrolling (no wheel smoothing — it made the page feel late), plus one job:
+ * whenever the page's height changes (filters, accordions, pricing toggle, fonts, images),
+ * re-measure every ScrollTrigger so scroll animations fire exactly where they should.
+ */
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, anchors: { offset: -16 }, autoRaf: false });
-    window.__lenis = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-    const tick = (t: number) => lenis.raf(t * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    let t = 0;
+    let lastH = document.documentElement.scrollHeight;
+    const refresh = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        const h = document.documentElement.scrollHeight;
+        if (h !== lastH) {
+          lastH = h;
+          ScrollTrigger.refresh();
+        }
+      }, 120);
+    };
+    const ro = new ResizeObserver(refresh);
+    ro.observe(document.body);
+
+    // Pause every looping CSS animation inside sections that are off-screen (they otherwise keep
+    // the browser recalculating styles and compositing even when nobody can see them).
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.toggleAttribute("data-offscreen", !e.isIntersecting)),
+      { rootMargin: "200px 0px" },
+    );
+    const watch = () => document.querySelectorAll("main > section, main > footer, main section[id]").forEach((el) => io.observe(el));
+    watch();
+    const mo = new MutationObserver(watch);
+    mo.observe(document.querySelector("main") ?? document.body, { childList: true });
+    document.fonts?.ready.then(() => ScrollTrigger.refresh()).catch(() => {});
+    window.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
     return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      window.__lenis = undefined;
+      window.clearTimeout(t);
+      ro.disconnect();
+      io.disconnect();
+      mo.disconnect();
     };
   }, []);
   return null;
@@ -31,7 +57,7 @@ export function SmoothScroll() {
 export function scrollToHash(hash: string) {
   const el = document.querySelector(hash);
   if (!el) return;
-  if (window.__lenis) window.__lenis.scrollTo(el as HTMLElement, { offset: -16 });
-  else el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   history.replaceState(null, "", hash);
 }

@@ -175,7 +175,9 @@ export function Process() {
   const track = useRef<HTMLDivElement>(null);
   const token = useRef<HTMLDivElement>(null);
   const mobileTok = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
   const desktop = useMediaQuery("(min-width: 1024px)");
   const reduced = useReducedMotion();
 
@@ -186,10 +188,18 @@ export function Process() {
       setActive(STAGES.length - 1);
       return;
     }
+    const set = (i: number) => {
+      if (i !== activeRef.current) {
+        activeRef.current = i;
+        setActive(i);
+      }
+    };
+    // Both layouts are always in the DOM (CSS shows one), so page height never jumps after load.
+    // JS only decides which one to animate.
     const ctx = gsap.context(() => {
       if (desktop && track.current) {
         const tr = track.current;
-        const dist = () => tr.scrollWidth - window.innerWidth + 80;
+        const dist = () => Math.max(0, tr.scrollWidth - window.innerWidth + 80);
         gsap.to(tr, {
           x: () => -dist(),
           ease: "none",
@@ -197,24 +207,24 @@ export function Process() {
             trigger: el,
             start: "top top",
             end: "bottom bottom",
-            scrub: 0.6,
+            scrub: 0.25,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
-              setActive(Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length * 0.999)));
+              set(Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length * 0.999)));
               if (token.current) gsap.set(token.current, { y: Math.sin(self.progress * Math.PI * 8) * 18, rotate: gsap.utils.clamp(-12, 12, self.getVelocity() / 300) });
             },
           },
         });
-      } else {
+      } else if (!desktop) {
         const cards = gsap.utils.toArray<HTMLElement>("[data-stage-card]", el);
-        cards.forEach((c, i) =>
-          ScrollTrigger.create({ trigger: c, start: "top 60%", end: "bottom 60%", onToggle: (s) => s.isActive && setActive(i) }),
-        );
-        if (mobileTok.current) {
+        cards.forEach((c, i) => ScrollTrigger.create({ trigger: c, start: "top 60%", end: "bottom 60%", onToggle: (st) => st.isActive && set(i) }));
+        if (mobileTok.current && rail.current) {
+          const r = rail.current;
+          // transform (not `top`) so the token moves on the compositor without re-layout
           gsap.fromTo(
             mobileTok.current,
-            { top: "0%" },
-            { top: "100%", ease: "none", scrollTrigger: { trigger: "[data-mobile-rail]", start: "top 60%", end: "bottom 60%", scrub: 0.4 } },
+            { y: 0 },
+            { y: () => r.offsetHeight, ease: "none", scrollTrigger: { trigger: r, start: "top 60%", end: "bottom 60%", scrub: 0.25, invalidateOnRefresh: true } },
           );
         }
       }
@@ -223,69 +233,77 @@ export function Process() {
   }, [desktop, reduced]);
 
   const TokenIcon = STAGES[active].Icon;
-  const tokenEl = (
-    <div ref={token} className="pointer-events-none relative z-20 grid h-16 w-16 place-items-center" aria-hidden="true">
-      <span className="absolute inset-0 rounded-[20px] bg-crimson/30 blur-xl" />
+  const tokenEl = (ref: React.Ref<HTMLDivElement>) => (
+    <div ref={ref} className="pointer-events-none relative z-20 grid h-16 w-16 place-items-center will-change-transform" aria-hidden="true">
+      <span className="absolute inset-0 rounded-[20px] bg-crimson/20" style={{ boxShadow: "0 0 22px 4px rgba(227,23,55,0.22)" }} />
       <span className="relative grid h-14 w-14 place-items-center rounded-[18px] bg-gradient-to-br from-[#ff4d63] via-crimson to-burgundy text-white shadow-[0_18px_40px_-12px_rgba(227,23,55,0.8)] ring-1 ring-white/40">
         <TokenIcon size={22} key={active} className="animate-[pulse-dot_1.6s_ease-in-out_1]" />
       </span>
     </div>
   );
+  const title = (
+    <>
+      From checkout to <span className="font-bold">published.</span>
+    </>
+  );
 
   return (
-    <section ref={root} id="how-it-works" aria-labelledby="process-title" className={`relative scroll-mt-0 bg-paper ${desktop && !reduced ? "h-[420vh]" : ""}`}>
-      {desktop && !reduced ? (
-        <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
-          <div className="mx-auto mb-10 flex w-full max-w-[1360px] items-end justify-between px-10">
-            <div>
-              <p className="eyebrow mb-4">How POWER works · 05</p>
-              <h2 id="process-title" className="display text-[clamp(2.6rem,5vw,4.6rem)]">
-                From checkout to <span className="font-bold">published.</span>
-              </h2>
-            </div>
-            <p className="font-mono text-[12px] text-stone">
-              <span className="text-ink">{STAGES[active].n}</span> / 08 · {STAGES[active].title}
+    <section ref={root} id="how-it-works" aria-labelledby="process-title" className="relative scroll-mt-0 bg-paper lg:h-[420vh] motion-reduce:lg:h-auto">
+      <h2 id="process-title" className="sr-only">
+        How POWER works: from checkout to published
+      </h2>
+
+      {/* Desktop: pinned horizontal journey */}
+      <div className="sticky top-0 hidden h-screen flex-col justify-center overflow-hidden pt-[84px] lg:flex motion-reduce:lg:hidden">
+        <div className="mx-auto mb-6 flex w-full max-w-[1360px] items-end justify-between px-10 [@media(min-height:860px)]:mb-10">
+          <div>
+            <p className="eyebrow mb-4">How POWER works · 05</p>
+            <p aria-hidden="true" className="display text-[clamp(2.6rem,5vw,4.6rem)]">
+              {title}
             </p>
           </div>
-          {/* path the token rides along */}
-          <div className="relative">
-            <svg className="pointer-events-none absolute left-0 top-[34px] h-10 w-full" preserveAspectRatio="none" viewBox="0 0 100 10" aria-hidden="true">
-              <path d="M0 5 Q 6 0 12.5 5 T 25 5 T 37.5 5 T 50 5 T 62.5 5 T 75 5 T 87.5 5 T 100 5" fill="none" stroke="#0b0b0d" strokeOpacity="0.12" strokeWidth="0.15" strokeDasharray="0.6 0.6" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <div className="absolute left-[max(40px,calc((100vw-1360px)/2+40px))] top-[22px] z-20">{tokenEl}</div>
-            <div ref={track} className="flex gap-5 pl-[max(40px,calc((100vw-1360px)/2+40px))] pt-24 will-change-transform">
+          <p className="font-mono text-[12px] text-stone" aria-live="polite">
+            <span className="text-ink">{STAGES[active].n}</span> / 08 · {STAGES[active].title}
+          </p>
+        </div>
+        <div className="relative">
+          <svg className="pointer-events-none absolute left-0 top-[18px] h-10 w-full" preserveAspectRatio="none" viewBox="0 0 100 10" aria-hidden="true">
+            <path d="M0 5 Q 6 0 12.5 5 T 25 5 T 37.5 5 T 50 5 T 62.5 5 T 75 5 T 87.5 5 T 100 5" fill="none" stroke="#0b0b0d" strokeOpacity="0.12" strokeWidth="0.15" strokeDasharray="0.6 0.6" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="absolute left-[max(40px,calc((100vw-1360px)/2+40px))] top-[6px] z-20">{tokenEl(token)}</div>
+          <div ref={track} className="flex gap-5 pl-[max(40px,calc((100vw-1360px)/2+40px))] pt-20 will-change-transform">
+            {STAGES.map((s, i) => (
+              <StageCard key={s.n} s={s} on={i <= active} current={i === active} />
+            ))}
+            <div className="w-[20vw] shrink-0" />
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile / tablet (and reduced motion): vertical journey */}
+      <div className="px-4 py-24 sm:px-6 md:py-32 lg:hidden motion-reduce:lg:block">
+        <div className="mx-auto max-w-2xl">
+          <p className="eyebrow mb-4">How POWER works · 05</p>
+          <p aria-hidden="true" className="display mb-12 text-[clamp(2.4rem,9vw,4rem)]">
+            {title}
+          </p>
+          <div className="relative grid grid-cols-[48px_1fr] gap-4">
+            <div ref={rail} data-mobile-rail className="relative">
+              <span className="absolute bottom-0 left-1/2 top-0 w-px -translate-x-1/2 bg-line" />
+              <div className={`absolute left-1/2 z-10 ${reduced ? "top-full" : "top-0"}`} style={{ marginLeft: -32, marginTop: -32 }}>
+                {tokenEl(mobileTok)}
+              </div>
+            </div>
+            <div className="space-y-4">
               {STAGES.map((s, i) => (
-                <StageCard key={s.n} s={s} on={i <= active} current={i === active} />
-              ))}
-              <div className="w-[20vw] shrink-0" />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="px-4 py-24 sm:px-6 md:py-32">
-          <div className="mx-auto max-w-2xl">
-            <p className="eyebrow mb-4">How POWER works · 05</p>
-            <h2 id="process-title" className="display mb-12 text-[clamp(2.4rem,9vw,4rem)]">
-              From checkout to <span className="font-bold">published.</span>
-            </h2>
-            <div className="relative grid grid-cols-[48px_1fr] gap-4">
-              <div data-mobile-rail className="relative">
-                <span className="absolute bottom-0 left-1/2 top-0 w-px -translate-x-1/2 bg-line" />
-                <div ref={mobileTok} className="absolute left-1/2 z-10" style={{ top: reduced ? "100%" : "0%", marginLeft: -32, marginTop: -32 }}>
-                  {tokenEl}
+                <div key={s.n} data-stage-card>
+                  <StageCard s={s} on={i <= active} current={i === active} mobile />
                 </div>
-              </div>
-              <div className="space-y-4">
-                {STAGES.map((s, i) => (
-                  <div key={s.n} data-stage-card>
-                    <StageCard s={s} on={i <= active} current={i === active} mobile />
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -293,7 +311,7 @@ export function Process() {
 function StageCard({ s, on, current, mobile }: { s: Stage; on: boolean; current: boolean; mobile?: boolean }) {
   return (
     <article
-      className={`relative flex shrink-0 flex-col rounded-[26px] bg-white p-6 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobile ? "w-full" : "h-[440px] w-[340px]"} ${current ? "shadow-[0_40px_80px_-40px_rgba(11,11,13,0.45)]" : "hairline"}`}
+      className={`relative flex shrink-0 flex-col rounded-[26px] bg-white p-6 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobile ? "w-full" : "h-[clamp(370px,calc(100vh-340px),440px)] w-[340px]"} ${current ? "shadow-[0_40px_80px_-40px_rgba(11,11,13,0.45)]" : "hairline"}`}
       style={{ opacity: on ? 1 : 0.55 }}
       aria-current={current ? "step" : undefined}
     >
@@ -301,7 +319,7 @@ function StageCard({ s, on, current, mobile }: { s: Stage; on: boolean; current:
         <span className={`font-mono text-[12px] ${current ? "text-crimson" : "text-stone"}`}>{s.n}</span>
         {s.note && <span className="rounded-full bg-paper px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-stone">Eligible: {s.note}</span>}
       </div>
-      <div className={`my-5 rounded-2xl bg-paper p-4 ${mobile ? "h-36" : "h-44"}`} aria-hidden="true">
+      <div className={`my-5 rounded-2xl bg-paper p-4 ${mobile ? "h-36" : "h-[clamp(128px,calc(100vh-610px),176px)]"}`} aria-hidden="true">
         <s.Scene on={current || (mobile ? on : false)} />
       </div>
       <h3 className="text-[1.45rem] font-medium leading-tight tracking-[-0.035em]">{s.title}</h3>

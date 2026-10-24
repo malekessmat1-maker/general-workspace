@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { prepareArtworkFonts } from "@/lib/artwork";
-import { LogoMark } from "@/components/ui/Logo";
+import { Logo, LogoMark } from "@/components/ui/Logo";
 import type { IntroSceneHandle, Quality } from "./IntroScene";
 
 const IntroScene = dynamic(() => import("./IntroScene"), { ssr: false });
@@ -117,15 +117,14 @@ export function Intro({ onMaterialize, onComplete, onUnavailable }: Props) {
         </div>
       </div>
 
-      {/* Minimal chrome */}
+      {/* Minimal chrome — laid out exactly like the site's navigation, so the logo doesn't move when the page appears */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-5 transition-opacity duration-700 sm:px-8 sm:pt-7 ${ready && stage === "idle" ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 px-3 pt-3 transition-opacity duration-700 sm:px-6 sm:pt-5 ${ready && stage === "idle" ? "opacity-100" : "opacity-0"}`}
       >
-        <span className="flex items-center gap-2 text-ink">
-          <LogoMark className="h-6 w-6" />
-          <span className="text-[15px] font-bold tracking-[-0.04em]">POWER</span>
-        </span>
-        <span className="eyebrow hidden sm:block">Content production studio</span>
+        <div className="mx-auto flex h-[60px] max-w-[1320px] items-center justify-between pl-4 pr-2 sm:h-[64px] sm:pl-5">
+          <Logo />
+          <span className="eyebrow hidden pr-3 sm:block">Content production studio</span>
+        </div>
       </div>
 
       <div
@@ -134,7 +133,7 @@ export function Intro({ onMaterialize, onComplete, onUnavailable }: Props) {
         <button
           type="button"
           onClick={() => handle.current?.play()}
-          className="group inline-flex items-center gap-3 rounded-full bg-white/80 py-2 pl-2 pr-5 text-[13px] font-medium text-ink shadow-[0_10px_30px_-12px_rgba(11,11,13,0.35)] backdrop-blur-md transition hover:bg-white"
+          className="group inline-flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 text-[13px] font-medium text-ink shadow-[0_10px_30px_-12px_rgba(11,11,13,0.35)] transition hover:shadow-[0_14px_34px_-12px_rgba(11,11,13,0.45)]"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-crimson text-white">
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
@@ -152,7 +151,7 @@ export function Intro({ onMaterialize, onComplete, onUnavailable }: Props) {
       <button
         type="button"
         onClick={() => handle.current?.skip()}
-        className={`absolute bottom-6 right-5 rounded-full px-4 py-2 text-[12px] font-medium text-stone transition hover:bg-white hover:text-ink sm:bottom-9 sm:right-8 ${ready && stage !== "materialized" ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`absolute right-3 top-[18px] rounded-full px-4 py-2 text-[12px] font-medium text-stone sm:bottom-9 sm:right-8 sm:top-auto transition hover:bg-white hover:text-ink ${ready && stage !== "materialized" ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         Skip intro
       </button>

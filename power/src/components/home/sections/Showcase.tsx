@@ -1,15 +1,12 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Flip } from "gsap/Flip";
-import { gsap } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { ArrowUpRight, X } from "lucide-react";
 import { SplitReveal } from "@/components/ui/Reveal";
 import { scrollToHash } from "@/components/SmoothScroll";
 import { ArtCanvas } from "./ArtCanvas";
 import type { ArtKind } from "./art";
 import { BeforeAfter } from "./BeforeAfter";
-
-if (typeof window !== "undefined") gsap.registerPlugin(Flip);
 
 export const SHOWCASE_CATEGORIES = [
   { id: "all", label: "All" },
@@ -54,26 +51,73 @@ export function Showcase() {
   const [open, setOpen] = useState<Item | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const flipState = useRef<Flip.FlipState | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  const catRef = useRef<Cat>("all");
+  const busy = useRef(false);
+  const fromHeight = useRef<number | null>(null);
 
+  const visibleItems = () => [...(gridRef.current?.querySelectorAll<HTMLElement>("[data-flip]") ?? [])].filter((e) => !e.classList.contains("hidden"));
+
+  /**
+   * Filter choreography that never lets the grid collapse: visible cards fade out, the grid
+   * smoothly resizes to its new height (cards hidden meanwhile), then the new set fades in.
+   * Content below (the before/after demo) only ever moves with the grid's real height.
+   */
   const choose = useCallback((next: Cat) => {
-    if (gridRef.current) flipState.current = Flip.getState(gridRef.current.querySelectorAll("[data-flip]"));
-    setCat(next);
+    if (next === catRef.current || busy.current) return;
+    const grid = gridRef.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!grid || reduced) {
+      catRef.current = next;
+      setCat(next);
+      return;
+    }
+    busy.current = true;
+    gsap.killTweensOf(grid);
+    gsap.to(visibleItems(), {
+      opacity: 0,
+      y: 14,
+      duration: 0.2,
+      ease: "power2.in",
+      stagger: 0.01,
+      overwrite: true,
+      onComplete: () => {
+        fromHeight.current = grid.offsetHeight;
+        catRef.current = next;
+        setCat(next);
+      },
+    });
   }, []);
 
   useLayoutEffect(() => {
-    const st = flipState.current;
-    if (!st || !gridRef.current) return;
-    flipState.current = null;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    Flip.from(st, {
-      duration: 0.8,
-      ease: "expo.inOut",
-      absolute: true,
-      stagger: 0.025,
-      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", delay: 0.2 }),
-      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.9, duration: 0.4, ease: "power2.in" }),
+    const grid = gridRef.current;
+    const h0 = fromHeight.current;
+    if (!grid || h0 == null) return;
+    fromHeight.current = null;
+    const items = visibleItems();
+    gsap.set(items, { opacity: 0, y: 24 });
+    grid.style.height = "auto";
+    const h1 = grid.offsetHeight;
+    grid.style.height = `${h0}px`;
+    gsap.to(grid, {
+      height: h1,
+      duration: Math.min(0.5, 0.25 + Math.abs(h1 - h0) / 4000),
+      ease: "power3.inOut",
+      onComplete: () => {
+        grid.style.height = "";
+        ScrollTrigger.refresh();
+        gsap.to(items, {
+          opacity: 1,
+          y: 0,
+          duration: 0.55,
+          ease: "expo.out",
+          stagger: 0.035,
+          clearProps: "opacity,transform",
+          onComplete: () => {
+            busy.current = false;
+          },
+        });
+      },
     });
   }, [cat]);
 
@@ -156,7 +200,7 @@ export function Showcase() {
                     <ArrowUpRight size={16} />
                   </span>
                 </div>
-                <span className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/80 backdrop-blur-md">Demo composition</span>
+                <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Demo composition</span>
               </button>
             );
           })}

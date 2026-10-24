@@ -106,9 +106,9 @@ body.intro-lock {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.05;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  mix-blend-mode: multiply;
+  /* no blend mode: multiply over a large area forced a re-composite on every scroll frame */
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -193,4 +193,10 @@ body.intro-lock {
   inset: 0;
   z-index: 80;
   background: var(--color-paper);
+}
+
+/* Looping decorations rest while their section is off-screen (see SmoothScroll). */
+[data-offscreen],
+[data-offscreen] * {
+  animation-play-state: paused !important;
 }

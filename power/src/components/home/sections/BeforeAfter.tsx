@@ -176,7 +176,7 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (playing && inView) clock.current = (clock.current + dt) % DURATION;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       for (const [c, ctx] of [
         [a, ca],
         [b, cb],
