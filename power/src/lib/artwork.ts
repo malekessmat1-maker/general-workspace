@@ -17,9 +17,57 @@ export const CARD_META: Record<CardKind, { index: string; title: string; sub: st
 let FONT = `"Geist", "Inter", ui-sans-serif, system-ui, sans-serif`;
 let MONO = `"Geist Mono", ui-monospace, monospace`;
 
-/** Resolve next/font's hashed family names so canvas text matches the DOM. */
+/** Real imagery used on the cards (same-origin, so WebGL textures stay untainted). */
+const IMAGE_SRC = {
+  editA: "/media/cards/edit-a.jpg",
+  editB: "/media/cards/edit-b.jpg",
+  editC: "/media/cards/edit-c.jpg",
+  strip: "/media/strip-edit-podcast.jpg",
+  sculpture: "/media/studio-sculpture.jpg",
+  phoneA: "/media/phone-side.jpg",
+  phoneB: "/media/short-creator.jpg",
+  phoneC: "/media/short-host.jpg",
+} as const;
+type ImageKey = keyof typeof IMAGE_SRC;
+const IMG: Partial<Record<ImageKey, HTMLImageElement>> = {};
+let imagesPromise: Promise<void> | null = null;
+
+function loadArtworkImages(timeoutMs = 6000) {
+  if (imagesPromise) return imagesPromise;
+  const all = (Object.keys(IMAGE_SRC) as ImageKey[]).map(
+    (k) =>
+      new Promise<void>((resolve) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          IMG[k] = im;
+          resolve();
+        };
+        im.onerror = () => resolve(); // missing image → that card part falls back to the procedural art
+        im.src = IMAGE_SRC[k];
+      }),
+  );
+  imagesPromise = Promise.race([Promise.all(all).then(() => undefined), new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+  return imagesPromise;
+}
+
+/** Draws `im` to fill the rect (object-fit: cover), optionally biased toward a focal point. */
+function drawCover(ctx: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, w: number, h: number, fx = 0.5, fy = 0.5) {
+  const ir = im.naturalWidth / im.naturalHeight;
+  const r = w / h;
+  let sw = im.naturalWidth;
+  let sh = im.naturalHeight;
+  if (ir > r) sw = sh * r;
+  else sh = sw / r;
+  const sx = (im.naturalWidth - sw) * fx;
+  const sy = (im.naturalHeight - sh) * fy;
+  ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+}
+
+/** Resolve next/font's hashed family names so canvas text matches the DOM, and load the card imagery. */
 export async function prepareArtworkFonts() {
   if (typeof document === "undefined") return;
+  const images = loadArtworkImages();
   const cs = getComputedStyle(document.documentElement);
   const sans = cs.getPropertyValue("--font-geist-sans").trim();
   const mono = cs.getPropertyValue("--font-geist-mono").trim();
@@ -31,6 +79,7 @@ export async function prepareArtworkFonts() {
   } catch {
     /* fall back to system fonts */
   }
+  await images;
 }
 
 function rng(seed: number) {
@@ -110,9 +159,9 @@ function drawEditing(ctx: CanvasRenderingContext2D, w: number, h: number) {
 
   // footage frames — three stacked shots, each a mini cinematic scene
   const frames = [
-    { x: 0.12, y: 0.16, rot: -0.07, s: 0.66, scene: 0 },
-    { x: 0.22, y: 0.24, rot: 0.045, s: 0.7, scene: 1 },
-    { x: 0.14, y: 0.33, rot: -0.015, s: 0.76, scene: 2 },
+    { x: 0.12, y: 0.16, rot: -0.07, s: 0.66, scene: 0, img: IMG.editB },
+    { x: 0.22, y: 0.24, rot: 0.045, s: 0.7, scene: 1, img: IMG.editA },
+    { x: 0.14, y: 0.33, rot: -0.015, s: 0.76, scene: 2, img: IMG.editC },
   ];
   frames.forEach((f, i) => {
     const fw = w * f.s;
@@ -130,7 +179,32 @@ function drawEditing(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.save();
     roundRect(ctx, -fw / 2, -fh / 2, fw, fh, w * 0.018);
     ctx.clip();
-    if (f.scene === 0) {
+    if (f.img) {
+      drawCover(ctx, f.img, -fw / 2, -fh / 2, fw, fh);
+      if (f.scene === 2) {
+        // finished shot: kinetic caption under the chin
+        ctx.font = `800 ${w * 0.034}px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        const a = "Every frame, ";
+        const b = "on purpose.";
+        const aw = ctx.measureText(a).width;
+        const bw = ctx.measureText(b).width;
+        const x0 = -(aw + bw) / 2;
+        const cy = fh * 0.3;
+        ctx.textAlign = "left";
+        ctx.shadowColor = "rgba(0,0,0,0.6)";
+        ctx.shadowBlur = w * 0.012;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(a, x0, cy);
+        ctx.shadowColor = "transparent";
+        roundRect(ctx, x0 + aw - w * 0.006, cy - w * 0.03, bw + w * 0.012, w * 0.04, w * 0.006);
+        ctx.fillStyle = "#e31737";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(b, x0 + aw, cy);
+      }
+    } else if (f.scene === 0) {
       // dusk horizon
       const g = ctx.createLinearGradient(0, -fh / 2, 0, fh / 2);
       g.addColorStop(0, "#1a0a10");
@@ -237,11 +311,30 @@ function drawEditing(ctx: CanvasRenderingContext2D, w: number, h: number) {
     while (x < tx + tw * 0.96) {
       const cw = tw * (0.05 + r() * 0.17);
       if (r() > 0.18) {
-        roundRect(ctx, x, y, Math.min(cw, tx + tw * 0.97 - x), th * 0.14, 4);
-        ctx.fillStyle = colors[t];
-        ctx.globalAlpha = t === 1 ? 0.8 : 0.9;
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        const clipW = Math.min(cw, tx + tw * 0.97 - x);
+        roundRect(ctx, x, y, clipW, th * 0.14, 4);
+        const strip = IMG.strip;
+        if (t === 1 && strip) {
+          // footage track: real thumbnails tiled along the clip
+          ctx.save();
+          ctx.clip();
+          const tH = th * 0.14;
+          const tW = tH * (16 / 9);
+          const frameW = strip.naturalWidth / 10;
+          for (let k = 0, fx = x; fx < x + clipW; k++, fx += tW) {
+            const fi = Math.floor(r() * 10);
+            ctx.drawImage(strip, fi * frameW, 0, frameW, strip.naturalHeight, fx, y, tW, tH);
+          }
+          ctx.restore();
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = colors[t];
+          ctx.globalAlpha = t === 1 ? 0.8 : 0.9;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
         if (t === 3) {
           // waveform
           ctx.strokeStyle = "rgba(255,255,255,0.5)";
@@ -273,6 +366,35 @@ function drawEditing(ctx: CanvasRenderingContext2D, w: number, h: number) {
   title(ctx, "editing", w, h, "#ffffff", "#e31737");
 }
 
+function drawKeyframes(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  // keyframe strip
+  const ky = h * 0.74;
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.075, ky);
+  ctx.lineTo(w * 0.925, ky);
+  ctx.stroke();
+  // ease curve
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.075, ky);
+  ctx.bezierCurveTo(w * 0.4, ky, w * 0.42, ky - h * 0.07, w * 0.925, ky - h * 0.07);
+  ctx.stroke();
+  [0.075, 0.3, 0.55, 0.925].forEach((t, i) => {
+    const x = w * t;
+    const y = i === 0 ? ky : i === 3 ? ky - h * 0.07 : ky - h * 0.07 * (i === 1 ? 0.15 : 0.8);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = i === 2 ? "#e31737" : "#fff";
+    ctx.fillRect(-w * 0.011, -w * 0.011, w * 0.022, w * 0.022);
+    ctx.restore();
+  });
+
+}
+
 /* ------------------------------------------------------------------ */
 /* MOTION — chrome-crimson ribbons, abstract 3D sculpture              */
 /* ------------------------------------------------------------------ */
@@ -280,6 +402,19 @@ function drawMotion(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const r = rng(29);
   ctx.fillStyle = "#050405";
   ctx.fillRect(0, 0, w, h);
+  if (IMG.sculpture) {
+    // real-time 3D render of the crimson sculpture (same scene as the Selected Work card)
+    drawCover(ctx, IMG.sculpture, 0, 0, w, h, 0.5, 0.35);
+    const fade = ctx.createLinearGradient(0, h * 0.62, 0, h);
+    fade.addColorStop(0, "rgba(5,4,5,0)");
+    fade.addColorStop(1, "rgba(5,4,5,0.75)");
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, w, h);
+    drawKeyframes(ctx, w, h);
+    grain(ctx, w, h, 0.05, 9);
+    title(ctx, "motion", w, h, "#ffffff", "#e31737");
+    return;
+  }
   const glow = ctx.createRadialGradient(w * 0.55, h * 0.42, 0, w * 0.55, h * 0.42, w * 0.9);
   glow.addColorStop(0, "rgba(105,14,34,0.55)");
   glow.addColorStop(1, "rgba(0,0,0,0)");
@@ -340,31 +475,7 @@ function drawMotion(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
   ctx.globalCompositeOperation = "source-over";
 
-  // keyframe strip
-  const ky = h * 0.74;
-  ctx.strokeStyle = "rgba(255,255,255,0.18)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.075, ky);
-  ctx.lineTo(w * 0.925, ky);
-  ctx.stroke();
-  // ease curve
-  ctx.strokeStyle = "rgba(255,255,255,0.55)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.075, ky);
-  ctx.bezierCurveTo(w * 0.4, ky, w * 0.42, ky - h * 0.07, w * 0.925, ky - h * 0.07);
-  ctx.stroke();
-  [0.075, 0.3, 0.55, 0.925].forEach((t, i) => {
-    const x = w * t;
-    const y = i === 0 ? ky : i === 3 ? ky - h * 0.07 : ky - h * 0.07 * (i === 1 ? 0.15 : 0.8);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = i === 2 ? "#e31737" : "#fff";
-    ctx.fillRect(-w * 0.011, -w * 0.011, w * 0.022, w * 0.022);
-    ctx.restore();
-  });
+  drawKeyframes(ctx, w, h);
 
   grain(ctx, w, h, 0.07, 9);
   title(ctx, "motion", w, h, "#ffffff", "#e31737");
@@ -399,7 +510,25 @@ function drawGrowth(ctx: CanvasRenderingContext2D, w: number, h: number) {
       ctx.fillStyle = "rgba(11,11,13,0.035)";
       ctx.fill();
       const v = r();
-      if (v > 0.55) {
+      const strip = IMG.strip;
+      if (v > 0.7 && strip) {
+        // scheduled post: a real thumbnail, crimson underline when it's already live
+        const fi = Math.floor(r() * 10);
+        const frameW = strip.naturalWidth / 10;
+        const bx = cx + cell * 0.12;
+        const by = cy + ch * 0.18;
+        const bw = cell * 0.76;
+        const bh = ch * 0.5;
+        ctx.save();
+        roundRect(ctx, bx, by, bw, bh, w * 0.008);
+        ctx.clip();
+        const sw = Math.min(frameW, (strip.naturalHeight * bw) / bh);
+        ctx.drawImage(strip, fi * frameW + (frameW - sw) / 2, 0, sw, strip.naturalHeight, bx, by, bw, bh);
+        ctx.restore();
+        roundRect(ctx, bx, by + bh + ch * 0.07, v > 0.85 ? bw : bw * 0.6, ch * 0.08, 3);
+        ctx.fillStyle = v > 0.85 ? "#e31737" : "#17171b";
+        ctx.fill();
+      } else if (v > 0.55) {
         const kind = v > 0.85 ? "#e31737" : v > 0.7 ? "#17171b" : "#d8d4cd";
         roundRect(ctx, cx + cell * 0.14, cy + ch * 0.48, cell * 0.72, ch * 0.24, 6);
         ctx.fillStyle = kind;
@@ -472,6 +601,11 @@ function drawGrowth(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.save();
     roundRect(ctx, -pw / 2 + 8, -ph / 2 + 8, pw - 16, ph * 0.62, w * 0.022);
     ctx.clip();
+    const shot = [IMG.phoneA, IMG.phoneB, IMG.phoneC][i];
+    if (shot) {
+      drawCover(ctx, shot, -pw / 2 + 8, -ph / 2 + 8, pw - 16, ph * 0.62, 0.5, 0.25);
+      ctx.restore();
+    } else {
     const g = ctx.createLinearGradient(0, -ph / 2, 0, ph * 0.2);
     if (i === 1) {
       g.addColorStop(0, "#e31737");
@@ -490,6 +624,7 @@ function drawGrowth(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.lineTo(-pw * 0.07, 0);
     ctx.fill();
     ctx.restore();
+    }
     // status pill
     const label = ["SCHEDULED", "POSTED", "IN REVIEW"][i];
     ctx.font = `700 ${w * 0.017}px ${MONO}`;

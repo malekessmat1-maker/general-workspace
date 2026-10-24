@@ -16,5 +16,8 @@ re-encoded into short loops and shown on the site labelled as demo work, never a
 | `motion-host.*`, `strip-motion-host.jpg` | A mature black woman smiling and laughing in front of a podcast microphone — #52196 |
 | `phone-side.jpg` | Happy girl posing in front of the camera — #42319 (still frame) |
 
+`cards/edit-a.jpg`, `cards/edit-b.jpg` and `cards/edit-c.jpg` are colour-graded still frames from clips
+#2960, #52190 and #52196 above, used on the hero cards.
+
 `studio-objects.jpg` and `studio-sculpture.jpg` are stills rendered from the site's own
 real-time 3D scenes (`src/components/home/sections/media/Studio3DScene.tsx`).
