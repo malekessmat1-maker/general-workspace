@@ -15,8 +15,9 @@ export function rng(seed: number) {
 }
 
 export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const k = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
+  if (!(w > 0 && h > 0)) return; // tiny/collapsed frames (e.g. mid-animation) draw nothing
+  const k = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.moveTo(x + k, y);
   ctx.arcTo(x + w, y, x + w, y + h, k);
   ctx.arcTo(x + w, y + h, x, y + h, k);

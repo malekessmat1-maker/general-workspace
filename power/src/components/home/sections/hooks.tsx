@@ -58,12 +58,18 @@ export function useCanvasLoop(
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = c.clientWidth;
       const h = c.clientHeight;
+      if (w < 4 || h < 4) return; // not laid out yet / collapsed mid-animation
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, w, h, clock.current);
+      try {
+        draw(ctx, w, h, clock.current);
+      } catch (e) {
+        // Decorative artwork must never take the page down.
+        if (process.env.NODE_ENV !== "production") console.error(e);
+      }
     };
     frame();
     const ro = new ResizeObserver(() => frame());

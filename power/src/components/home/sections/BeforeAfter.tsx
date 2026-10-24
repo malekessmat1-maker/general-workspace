@@ -183,13 +183,18 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
       ] as const) {
         const w = c.clientWidth;
         const h = c.clientHeight;
-        if (c.width !== Math.round(w * dpr)) {
+        if (w < 4 || h < 4) continue;
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
           c.width = Math.round(w * dpr);
           c.height = Math.round(h * dpr);
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (c === a) drawRaw(ctx, w, h, clock.current);
-        else drawEdited(ctx, w, h, clock.current);
+        try {
+          if (c === a) drawRaw(ctx, w, h, clock.current);
+          else drawEdited(ctx, w, h, clock.current);
+        } catch {
+          /* decorative demo — never break the page */
+        }
       }
       if (playing && inView) raf = requestAnimationFrame(frame);
     };

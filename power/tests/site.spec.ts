@@ -49,3 +49,18 @@ test("clients cannot reach the admin dashboard", async ({ page }) => {
   const res = await page.request.patch("/api/admin/users/x", { data: { role: "admin" } });
   expect(res.status()).toBe(403);
 });
+
+test("showcase filters and scrolling never throw a page error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/#work");
+  await page.waitForTimeout(1500);
+  for (const n of ["Motion graphics", "Content strategy", "Short-form editing", "All"]) {
+    await page.getByRole("button", { name: n, exact: true }).first().click();
+    await page.waitForTimeout(120);
+  }
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(1500);
+  expect(errors).toEqual([]);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
