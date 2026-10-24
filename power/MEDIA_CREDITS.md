@@ -1,0 +1,18 @@
+# Demo media credits
+
+Footage in `public/media/` is stock video from [Mixkit](https://mixkit.co), used under the
+[Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) (commercial use allowed,
+no attribution required; clips may not be redistributed as standalone files). It is trimmed,
+re-encoded into short loops and shown on the site labelled as demo work, never as client footage.
+
+| File | Mixkit clip |
+| --- | --- |
+| `ba-host.*` | Bearded announcer, close up — #2960 |
+| `grade-interview.*` | A mature woman talking lively to the microphone — #52184 |
+| `edit-podcast.*` | Two mature women having a conversation in a studio — #52190 |
+| `edit-studio.*` | Man chatting in a studio for a podcast — #44048 |
+| `short-creator.*` | Portrait of an influencer talking to the camera — #42323 |
+| `short-host.*` | Woman recording a podcast (vertical) — #2962 |
+
+`studio-objects.jpg` and `studio-sculpture.jpg` are stills rendered from the site's own
+real-time 3D scenes (`src/components/home/sections/media/Studio3DScene.tsx`).

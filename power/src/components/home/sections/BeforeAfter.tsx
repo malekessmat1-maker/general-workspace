@@ -1,226 +1,117 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Volume2, VolumeX, MoveHorizontal } from "lucide-react";
+import { Pause, Play, RotateCcw, MoveHorizontal } from "lucide-react";
 import { useInView, useReducedMotion } from "./hooks";
+import { timecode, VideoSources } from "./media/LoopVideo";
 
-const DURATION = 12; // seconds, demo loop
+const SRC = "/media/ba-host.mp4";
+const POSTER = "/media/ba-host.jpg";
 
-interface Props {
-  /** Optional real footage. When both are given the canvases are replaced by synchronized videos. */
-  beforeSrc?: string;
-  afterSrc?: string;
-}
-
-const FONT = () => getComputedStyle(document.documentElement).getPropertyValue("--font-geist-sans").trim() || "ui-sans-serif, system-ui";
-const MONO = () => getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim() || "ui-monospace, monospace";
-
-function subject(ctx: CanvasRenderingContext2D, w: number, h: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.42, h * 0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(w * 0.5, h * 1.02, h * 0.42, h * 0.42, 0, Math.PI, 0);
-  ctx.fill();
-}
-
-function drawRaw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
-  // shaky handheld, flat log-like color, slack pacing, no graphics
-  const sx = Math.sin(t * 7.3) * 3 + Math.sin(t * 13.1) * 2;
-  const sy = Math.cos(t * 6.1) * 2.5 + Math.sin(t * 11.7) * 1.5;
-  ctx.fillStyle = "#9b9a96";
-  ctx.fillRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.fillStyle = "#a9a8a4";
-  ctx.fillRect(w * 0.08, h * 0.12, w * 0.2, h * 0.5); // window
-  ctx.fillStyle = "#8a8985";
-  ctx.fillRect(0, h * 0.78, w, h * 0.22); // desk
-  subject(ctx, w, h, "#6d6c69");
-  ctx.restore();
-  ctx.fillStyle = "rgba(0,0,0,0.6)";
-  ctx.font = `500 ${Math.max(10, w * 0.016)}px ${MONO()}`;
-  const tc = `00:00:${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 24)).padStart(2, "0")}`;
-  ctx.fillText(`RAW · ${tc}`, w * 0.04, h * 0.08);
-  const dead = (t > 2.2 && t < 4.6) || (t > 7.4 && t < 9.4);
-  if (dead) {
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillText("· · · dead air · · ·", w * 0.04, h * 0.94);
-  }
-}
-
-const CAPTIONS = [
-  { at: 0, words: ["Most", "videos", "lose", "people"] },
-  { at: 2.4, words: ["in", "the", "first", "seconds."] },
-  { at: 4.8, words: ["So", "we", "cut", "to", "the"] },
-  { at: 7, words: ["moment", "that", "matters."] },
-  { at: 9.4, words: ["Every", "frame,", "on", "purpose."] },
+/** Punch-ins on the beat: [start, scale]. */
+const SHOTS: [number, number][] = [
+  [0, 1],
+  [2.6, 1.16],
+  [5.4, 1.06],
 ];
 
-function drawEdited(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
-  // graded, punch-ins on beats, kinetic captions, lower third
-  const shot = t < 3 ? 0 : t < 5.5 ? 1 : t < 8.5 ? 2 : 3;
-  const local = t - [0, 3, 5.5, 8.5][shot];
-  const zoom = [1.0, 1.28, 1.08, 1.4][shot] + local * 0.012;
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, "#19060b");
-  g.addColorStop(0.55, "#7d1326");
-  g.addColorStop(1, "#08090c");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w / 2, h * 0.5);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-w / 2, -h * 0.5);
-  const win = ctx.createLinearGradient(w * 0.08, 0, w * 0.28, 0);
-  win.addColorStop(0, "rgba(255,170,150,0.35)");
-  win.addColorStop(1, "rgba(255,170,150,0.05)");
-  ctx.fillStyle = win;
-  ctx.fillRect(w * 0.08, h * 0.12, w * 0.2, h * 0.5);
-  ctx.fillStyle = "#0a0405";
-  ctx.fillRect(0, h * 0.78, w, h * 0.22);
-  subject(ctx, w, h, "#040203");
-  ctx.strokeStyle = "rgba(255,120,140,0.85)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.42, h * 0.15, -2.9, -1.3);
-  ctx.stroke();
-  ctx.restore();
-  // vignette
-  const v = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.7);
-  v.addColorStop(0, "rgba(0,0,0,0)");
-  v.addColorStop(1, "rgba(0,0,0,0.55)");
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, w, h);
-  // cut flash
-  if (local < 0.08 && shot > 0) {
-    ctx.fillStyle = `rgba(255,255,255,${0.25 * (1 - local / 0.08)})`;
-    ctx.fillRect(0, 0, w, h);
-  }
-  // kinetic captions
-  let cap = CAPTIONS[0];
-  for (const c of CAPTIONS) if (t >= c.at) cap = c;
-  const ct = t - cap.at;
-  const size = Math.max(18, w * 0.052);
-  ctx.font = `800 ${size}px ${FONT()}`;
-  ctx.textBaseline = "alphabetic";
-  const shown = cap.words.filter((_, i) => ct > i * 0.22);
-  const total = shown.reduce((s, wd) => s + ctx.measureText(wd + " ").width, 0);
-  let x = w / 2 - total / 2;
-  shown.forEach((wd, i) => {
-    const k = Math.min(1, (ct - i * 0.22) / 0.18);
-    const y = h * 0.76 + (1 - k) * size * 0.4;
-    ctx.globalAlpha = k;
-    ctx.fillStyle = i === shown.length - 1 && cap.words.length === shown.length ? "#ff2d4b" : "#ffffff";
-    ctx.fillText(wd, x, y);
-    x += ctx.measureText(wd + " ").width;
-  });
-  ctx.globalAlpha = 1;
-  // lower third
-  const lt = Math.min(1, Math.max(0, (t - 0.6) / 0.5)) * (t < 5 ? 1 : Math.max(0, 1 - (t - 5) / 0.4));
-  if (lt > 0) {
-    const lw = w * 0.3 * lt;
-    ctx.fillStyle = "#e31737";
-    ctx.fillRect(w * 0.05, h * 0.1, 4, h * 0.09);
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(w * 0.05 + 8, h * 0.1, lw, h * 0.09);
-    ctx.clip();
-    ctx.font = `700 ${Math.max(12, w * 0.022)}px ${FONT()}`;
-    ctx.fillText("Speaker name", w * 0.05 + 14, h * 0.1 + h * 0.04);
-    ctx.font = `500 ${Math.max(9, w * 0.014)}px ${MONO()}`;
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    ctx.fillText("LOWER THIRD · MOTION GRAPHIC", w * 0.05 + 14, h * 0.1 + h * 0.078);
-    ctx.restore();
-  }
-  // progress
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
-  ctx.fillRect(0, h - 3, w, 3);
-  ctx.fillStyle = "#e31737";
-  ctx.fillRect(0, h - 3, (w * t) / DURATION, 3);
-}
+const CAPTIONS = [
+  { at: 0.2, words: ["Most", "videos", "lose", "people"] },
+  { at: 1.8, words: ["in", "the", "first", "three", "seconds."] },
+  { at: 3.5, words: ["So", "we", "cut", "straight"] },
+  { at: 4.9, words: ["to", "the", "moment", "that", "matters."] },
+  { at: 6.5, words: ["Every", "frame,", "on", "purpose."] },
+];
+const WORD_GAP = 0.2;
 
-export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
+export function BeforeAfter() {
   const wrap = useRef<HTMLDivElement>(null);
-  const rawC = useRef<HTMLCanvasElement>(null);
-  const editC = useRef<HTMLCanvasElement>(null);
   const beforeV = useRef<HTMLVideoElement>(null);
   const afterV = useRef<HTMLVideoElement>(null);
+  const rawTc = useRef<HTMLSpanElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
+  const lower = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState(50);
   const [playing, setPlaying] = useState(true);
-  const [muted, setMuted] = useState(true);
-  const [hint, setHint] = useState(false);
-  const clock = useRef(0);
+  const [near, setNear] = useState(false);
+  const [cap, setCap] = useState<{ line: number; shown: number }>({ line: -1, shown: 0 });
+  const capKey = useRef("");
   const dragging = useRef(false);
-  const inView = useInView(wrap);
+  const inView = useInView(wrap, "0px");
   const reduced = useReducedMotion();
-  const hasVideo = !!(beforeSrc && afterSrc);
 
   useEffect(() => {
     if (reduced) setPlaying(false);
   }, [reduced]);
 
-  // one shared clock drives both sides
   useEffect(() => {
-    if (hasVideo) return;
-    const a = rawC.current;
-    const b = editC.current;
-    if (!a || !b) return;
-    const ca = a.getContext("2d");
-    const cb = b.getContext("2d");
-    if (!ca || !cb) return;
-    let raf = 0;
-    let last = performance.now();
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (playing && inView) clock.current = (clock.current + dt) % DURATION;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      for (const [c, ctx] of [
-        [a, ca],
-        [b, cb],
-      ] as const) {
-        const w = c.clientWidth;
-        const h = c.clientHeight;
-        if (w < 4 || h < 4) continue;
-        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-          c.width = Math.round(w * dpr);
-          c.height = Math.round(h * dpr);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        try {
-          if (c === a) drawRaw(ctx, w, h, clock.current);
-          else drawEdited(ctx, w, h, clock.current);
-        } catch {
-          /* decorative demo — never break the page */
-        }
-      }
-      if (playing && inView) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, inView, hasVideo]);
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-  // real-video sync: "after" is master, "before" follows
   useEffect(() => {
-    if (!hasVideo) return;
+    if (!near) return;
+    beforeV.current?.load();
+    afterV.current?.load();
+  }, [near]);
+
+  // "after" is the master clock; "before" follows it; overlays are driven from the same clock.
+  useEffect(() => {
     const m = afterV.current;
     const s = beforeV.current;
-    if (!m || !s) return;
+    if (!m || !s || !near) return;
+    let raf = 0;
+    const paint = () => {
+      const t = m.currentTime || 0;
+      const d = m.duration || 8.33;
+      if (Math.abs(s.currentTime - t) > 0.12 && !s.seeking) s.currentTime = t;
+      if (rawTc.current) rawTc.current.textContent = timecode(t);
+      if (progress.current) progress.current.style.transform = `scaleX(${Math.min(1, t / d)})`;
+      let shot = 0;
+      SHOTS.forEach(([at], i) => t >= at && (shot = i));
+      m.style.transform = `scale(${SHOTS[shot][1] + (t - SHOTS[shot][0]) * 0.006})`;
+      if (flash.current) {
+        const since = t - SHOTS[shot][0];
+        flash.current.style.opacity = shot > 0 && since < 0.12 ? String(0.22 * (1 - since / 0.12)) : "0";
+      }
+      if (lower.current) {
+        const on = t > 0.6 && t < 4.8;
+        lower.current.style.opacity = on ? "1" : "0";
+        lower.current.style.transform = on ? "none" : "translateX(10px)";
+      }
+      let line = -1;
+      CAPTIONS.forEach((c, i) => t >= c.at && (line = i));
+      const shown = line < 0 ? 0 : Math.min(CAPTIONS[line].words.length, Math.floor((t - CAPTIONS[line].at) / WORD_GAP) + 1);
+      const key = `${line}:${shown}`;
+      if (key !== capKey.current) {
+        capKey.current = key;
+        setCap({ line, shown });
+      }
+    };
+    const loop = () => {
+      paint();
+      raf = requestAnimationFrame(loop);
+    };
     if (playing && inView) {
-      void m.play().catch(() => setPlaying(false));
-      void s.play().catch(() => {});
+      void m.play().then(
+        () => void s.play().catch(() => {}),
+        () => setPlaying(false),
+      );
+      raf = requestAnimationFrame(loop);
     } else {
       m.pause();
       s.pause();
+      paint();
     }
-    const sync = () => {
-      if (Math.abs(s.currentTime - m.currentTime) > 0.08) s.currentTime = m.currentTime;
+    m.addEventListener("seeked", paint);
+    return () => {
+      cancelAnimationFrame(raf);
+      m.removeEventListener("seeked", paint);
     };
-    m.addEventListener("timeupdate", sync);
-    return () => m.removeEventListener("timeupdate", sync);
-  }, [playing, inView, hasVideo]);
+  }, [playing, inView, near]);
 
   const setFromX = useCallback((clientX: number) => {
     const r = wrap.current?.getBoundingClientRect();
@@ -229,13 +120,14 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
   }, []);
 
   const replay = () => {
-    clock.current = 0;
     if (afterV.current && beforeV.current) {
       afterV.current.currentTime = 0;
       beforeV.current.currentTime = 0;
     }
     setPlaying(true);
   };
+
+  const line = cap.line >= 0 ? CAPTIONS[cap.line] : null;
 
   return (
     <div className="mt-24 md:mt-32">
@@ -253,7 +145,8 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
 
       <div
         ref={wrap}
-        className="relative aspect-[4/3] w-full touch-pan-y select-none overflow-hidden rounded-[28px] bg-char card-shadow sm:aspect-[16/9]"
+        className="relative aspect-[4/5] w-full touch-pan-y select-none overflow-hidden rounded-[28px] bg-char card-shadow sm:aspect-[16/9]"
+        style={{ containerType: "size" }}
         onPointerDown={(e) => {
           dragging.current = true;
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -263,25 +156,83 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
-        {hasVideo ? (
-          <>
-            <video ref={beforeV} src={beforeSrc} muted playsInline loop preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
-            <video ref={afterV} src={afterSrc} muted={muted} playsInline loop preload="metadata" className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} />
-          </>
-        ) : (
-          <>
-            <canvas ref={rawC} className="absolute inset-0 h-full w-full" role="img" aria-label="Raw footage demo: flat colour, camera shake, no captions" />
-            <canvas ref={editC} className="absolute inset-0 h-full w-full" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} role="img" aria-label="Edited demo: graded, punch-in zooms, kinetic captions and lower third" />
-          </>
-        )}
+        {/* RAW — camera original: flat log colour, handheld wobble, camera HUD */}
+        <div className="absolute inset-0 overflow-hidden" role="img" aria-label="Raw camera footage: flat colour, handheld shake, no captions">
+          <video
+            ref={beforeV}
+            poster={POSTER}
+            muted
+            playsInline
+            loop
+            preload={near ? "auto" : "none"}
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{ filter: "saturate(0.32) contrast(0.7) brightness(1.12)", animation: "handheld 2.8s ease-in-out infinite", animationPlayState: playing ? "running" : "paused" }}
+          >
+            {near && <VideoSources src={SRC} />}
+          </video>
+          <div className="absolute inset-0 bg-[rgba(140,140,134,0.12)]" />
+          {/* viewfinder corners */}
+          {["left-[4%] top-[7%] border-l border-t", "right-[4%] top-[7%] border-r border-t", "left-[4%] bottom-[7%] border-l border-b", "right-[4%] bottom-[7%] border-r border-b"].map((c) => (
+            <span key={c} className={`pointer-events-none absolute h-6 w-6 border-white/70 ${c}`} />
+          ))}
+          <div className="pointer-events-none absolute left-[6%] top-[calc(7%+44px)] flex items-center gap-2 font-mono text-[11px] tracking-wider text-white/90 sm:text-[13px]">
+            <span className="h-2 w-2 animate-[pulse-dot_1.2s_ease-in-out_infinite] rounded-full bg-[#ff3b30]" />
+            REC <span ref={rawTc} className="tabular-nums">00:00:00:00</span>
+          </div>
+          <div className="pointer-events-none absolute bottom-[calc(7%+10px)] left-[6%] hidden font-mono text-[11px] uppercase tracking-[0.14em] text-white/75 sm:block">
+            S-Log3 · ISO 800 · 1/50 · 23.976
+          </div>
+        </div>
+
+        {/* EDITED — graded, punched-in on the beat, captioned, with a lower third */}
+        <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} role="img" aria-label="Edited: colour graded, punch-in zooms, kinetic captions and a lower third">
+          <video
+            ref={afterV}
+            poster={POSTER}
+            muted
+            playsInline
+            loop
+            preload={near ? "auto" : "none"}
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full origin-[54%_96%] object-cover"
+            style={{ filter: "contrast(1.14) saturate(1.2) brightness(0.97)" }}
+          >
+            {near && <VideoSources src={SRC} />}
+          </video>
+          <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "radial-gradient(60% 70% at 58% 32%, rgba(255,165,110,0.6), rgba(255,165,110,0) 70%)" }} />
+          <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "linear-gradient(to top, rgba(0,72,92,0.42), rgba(0,72,92,0) 55%)" }} />
+          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 95% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.5) 100%)" }} />
+          <div ref={flash} className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: 0 }} />
+
+          <div ref={lower} className="pointer-events-none absolute right-[5%] top-[13%] flex flex-row-reverse items-stretch gap-3 text-right transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:top-[14%]" style={{ opacity: 0 }}>
+            <span className="w-1 rounded-full bg-crimson" />
+            <span>
+              <span className="block text-[15px] font-semibold tracking-tight text-white sm:text-[20px]">The host</span>
+              <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-white/70 sm:text-[11px]">Episode 24 · Lower third</span>
+            </span>
+          </div>
+
+          {line && (
+            <p className="pointer-events-none absolute right-[4%] top-[80%] text-center font-extrabold leading-none tracking-[-0.02em] text-white [text-shadow:0_3px_0_rgba(0,0,0,0.45),0_0_24px_rgba(0,0,0,0.4)]" style={{ fontSize: "max(18px, 4.6cqw)", left: `calc(${Math.min(pos, 60)}% + 4%)` }}>
+              {line.words.slice(0, cap.shown).map((w, i, arr) => (
+                <span key={`${cap.line}-${i}`} className={`mx-[0.12em] inline-block animate-[cap-pop_0.2s_cubic-bezier(0.34,1.56,0.64,1)] ${i === arr.length - 1 && arr.length === line.words.length ? "text-crimson-soft" : ""}`}>
+                  {w}
+                </span>
+              ))}
+            </p>
+          )}
+
+          <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15">
+            <span ref={progress} className="absolute inset-0 origin-left bg-crimson" style={{ transform: "scaleX(0)" }} />
+          </span>
+        </div>
 
         <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink backdrop-blur">Raw</span>
         <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-crimson px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white">Edited by POWER</span>
-        {!hasVideo && (
-          <span className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/45 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85 backdrop-blur sm:bottom-4">
-            Visual demo — not client footage
-          </span>
-        )}
+        <span className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-black/45 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85 backdrop-blur sm:block">
+          Licensed stock footage · demo edit
+        </span>
 
         {/* divider */}
         <div className="pointer-events-none absolute inset-y-0 w-[2px] bg-white" style={{ left: `${pos}%`, transform: "translateX(-1px)" }} />
@@ -316,29 +267,9 @@ export function BeforeAfter({ beforeSrc, afterSrc }: Props) {
           <button onClick={replay} aria-label="Replay demo from start" className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-ink backdrop-blur transition hover:bg-white">
             <RotateCcw size={16} />
           </button>
-          <div className="relative">
-            <button
-              onClick={() => {
-                setMuted((m) => !m);
-                if (!hasVideo) {
-                  setHint(true);
-                  setTimeout(() => setHint(false), 2200);
-                }
-              }}
-              aria-label={muted ? "Unmute" : "Mute"}
-              aria-describedby={!hasVideo ? "ba-audio-note" : undefined}
-              className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-ink backdrop-blur transition hover:bg-white"
-            >
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-            {!hasVideo && (
-              <span id="ba-audio-note" role="status" className={`absolute bottom-12 left-0 whitespace-nowrap rounded-lg bg-ink px-3 py-1.5 text-[12px] text-white transition-opacity ${hint ? "opacity-100" : "opacity-0"}`}>
-                Demo has no audio
-              </span>
-            )}
-          </div>
         </div>
       </div>
+      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-stone sm:hidden">Licensed stock footage · demo edit</p>
     </div>
   );
 }
