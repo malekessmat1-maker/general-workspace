@@ -159,20 +159,19 @@ export function ProgressGraph({ nodes, editable, onToggle }: Props) {
             <g key={`c-${n.key}-${n.connectedAt ?? ""}`} className="pg-cable">
               <path id={`pg-path-${n.key}`} d={n.path} fill="none" stroke={n.color} strokeWidth="14" strokeOpacity="0.28" filter="url(#pg-glow)" />
               <path d={n.path} fill="none" stroke={n.color} strokeWidth="5" strokeLinecap="round" pathLength={1} className="pg-draw" />
-              {[0, 1, 2, 3].map((i) => (
-                <g key={i} className="pg-ball" style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
-                  <circle r="9" fill={n.color} opacity="0.35">
-                    <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${0.6 + i * 0.65}s`} rotate="auto">
-                      <mpath href={`#pg-path-${n.key}`} />
-                    </animateMotion>
-                  </circle>
-                  <circle r="5.5" fill={n.color} stroke="#fff" strokeWidth="2">
-                    <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${0.6 + i * 0.65}s`}>
-                      <mpath href={`#pg-path-${n.key}`} />
-                    </animateMotion>
-                  </circle>
-                </g>
-              ))}
+              {/* One ball per cable, flowing toward DONE */}
+              <g className="pg-ball" style={{ animationDelay: "0.6s" }}>
+                <circle r="11" fill={n.color} opacity="0.3">
+                  <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.7s" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.55 1">
+                    <mpath href={`#pg-path-${n.key}`} />
+                  </animateMotion>
+                </circle>
+                <circle r="6.5" fill={n.color} stroke="#fff" strokeWidth="2.5">
+                  <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.7s" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.55 1">
+                    <mpath href={`#pg-path-${n.key}`} />
+                  </animateMotion>
+                </circle>
+              </g>
             </g>
           ) : null,
         )}

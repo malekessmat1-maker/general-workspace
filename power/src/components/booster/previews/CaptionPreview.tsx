@@ -376,11 +376,13 @@ export function CaptionPreview({ styleId, playing = true }: { styleId: string; p
   const idx = still ? STATIC_IDX : Math.min(step, WORDS.length - 1);
   const chars = still ? 22 : Math.min(step, LINE.length);
   const { node, pos } = renderStyle(styleId, idx, chars);
-  const top = pos === "center" ? "top-[56%]" : pos === "low" ? "top-[68%]" : "top-[82%]";
+  // The speaker's head spans ~42–61% of the frame height. Captions hang from just below
+  // the chin (never over the face); classic subtitles stay near the bottom edge.
+  const place = pos === "bottom" ? "top-[84%] -translate-y-1/2" : "top-[63%]";
 
   return (
     <Frame seed={seed} still={still} frameRef={ref}>
-      <div aria-hidden className={`absolute inset-x-0 ${top} -translate-y-1/2`}>
+      <div aria-hidden className={`absolute inset-x-0 ${place}`}>
         {node}
       </div>
       <span className="sr-only">Example of the caption style {CAPTION_STYLES.find((s) => s.id === styleId)?.name ?? styleId}</span>
