@@ -7,8 +7,8 @@ import { createClaudeService } from "../src/lib/claude/service.ts";
 import { createSupabaseClaudeStore } from "../src/lib/claude/supabase-store.ts";
 
 /**
- * Storyboard approval, rendering once, footage and export lifetime, preview stills and cost per
- * export, against the test database (scripts/billing-test-db.sh applies 20261022120000_claude_cost.sql).
+ * Preview stills, cost per export and 0.5-credit revisions, against the test database
+ * (scripts/billing-test-db.sh applies 20261023120000_claude_cost.sql).
  */
 
 const URL = process.env.BILLING_TEST_DATABASE_URL;
@@ -54,92 +54,6 @@ function service(saved: Map<string, Uint8Array> = new Map()) {
     },
   });
 }
-
-test("a finished plan waits for approval; approving queues it once; only the latest plan can be approved", { skip }, async () => {
-  await ready();
-  const uid = await newUser();
-  const s = service();
-  const exp = await s.submit({ userId: uid, kind: "other", type: "export", prompt: "cut the dead air" });
-  assert.ok(exp.ok && exp.job.status === "succeeded");
-  assert.equal(exp.job.approval_status, "awaiting", "nothing renders until the customer approves");
-  assert.equal(exp.job.render_status, null);
-
-  const rev = await s.submit({ userId: uid, kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "shorter hook" });
-  assert.ok(rev.ok && rev.job.approval_status === "awaiting");
-  assert.equal((await call("server_claude_approve", { p_job_id: exp.job.id, p_user_id: uid })).code, "superseded", "an older plan can't be approved");
-  assert.equal((await call("server_claude_approve", { p_job_id: rev.job.id, p_user_id: randomUUID() })).code, "not_found", "only the owner approves");
-
-  const ok = await call("server_claude_approve", { p_job_id: rev.job.id, p_user_id: uid });
-  assert.deepEqual([ok.ok, ok.already, ok.job.approval_status, ok.job.render_status], [true, false, "approved", "queued"]);
-  const again = await call("server_claude_approve", { p_job_id: rev.job.id, p_user_id: uid });
-  assert.deepEqual([again.ok, again.already, again.job.render_status], [true, true, "queued"], "approving twice doesn't render twice");
-  await assert.rejects(pool.query("update public.claude_jobs set render_status = 'queued' where id = $1", [exp.job.id]), /render_needs_approval/, "the database refuses a render of an unapproved plan");
-});
-
-test("rendering: only approved plans are claimed; success keeps the export 7 days, deletes the footage once; a failure can be queued again", { skip }, async () => {
-  await ready();
-  const uid = await newUser();
-  const s = service();
-  const media = { key: `uploads/${uid}/2026-10-20/clip.mp4`, name: "clip.mp4" };
-  const exp = await s.submit({ userId: uid, kind: "other", type: "export", prompt: "captions", media });
-  assert.ok(exp.ok && exp.job.status === "succeeded", JSON.stringify(exp));
-  const other = await s.submit({ userId: uid, kind: "other", type: "export", prompt: "not approved" });
-  assert.ok(other.ok);
-  await call("server_claude_approve", { p_job_id: exp.job.id, p_user_id: uid });
-
-  const claimed: J[] = await call("server_claude_render_claim", { p_limit: 20 });
-  const ids = claimed.map((j) => j.id);
-  assert.ok(ids.includes(exp.job.id));
-  assert.ok(!ids.includes(other.job.id), "an unapproved plan is never claimed");
-  assert.equal((await call("server_claude_render_claim", { p_limit: 20 })).filter((j: J) => j.id === exp.job.id).length, 0, "claimed once");
-
-  await assert.rejects(call("server_claude_render_finish", { p_job_id: exp.job.id, p_ok: true, p_render_key: `results/${randomUUID()}/x.mp4`, p_error: null }), /results folder/);
-  const done = await call("server_claude_render_finish", { p_job_id: exp.job.id, p_ok: true, p_render_key: `results/${uid}/claude/${exp.job.id}.mp4`, p_error: null });
-  assert.deepEqual([done.rendered, done.delete_source, done.job.render_status, done.job.has_render], [true, media.key, "rendered", true]);
-  const row = (await pool.query("select export_expires_at - rendered_at as keep, source_deleted_at from public.claude_jobs where id = $1", [exp.job.id])).rows[0];
-  assert.equal(row.keep.days, 7);
-  assert.ok(row.source_deleted_at);
-  assert.equal((await call("server_claude_render_finish", { p_job_id: exp.job.id, p_ok: true, p_render_key: `results/${uid}/again.mp4`, p_error: null })).code, "not_rendering", "a rendered plan isn't rendered again");
-
-  // A failed render.
-  const rev = await s.submit({ userId: uid, kind: "other", type: "revision", parentJobId: exp.job.id, prompt: "yellow captions" });
-  assert.ok(rev.ok);
-  await call("server_claude_approve", { p_job_id: rev.job.id, p_user_id: uid });
-  await call("server_claude_render_claim", { p_limit: 20 });
-  const failed = await call("server_claude_render_finish", { p_job_id: rev.job.id, p_ok: false, p_render_key: null, p_error: "encoder crashed" });
-  assert.equal(failed.rendered, false);
-  assert.equal((await call("server_claude_render_requeue", { p_job_id: rev.job.id, p_actor: "admin:test" })).ok, true);
-  await call("server_claude_render_claim", { p_limit: 20 });
-  const second = await call("server_claude_render_finish", { p_job_id: rev.job.id, p_ok: true, p_render_key: `results/${uid}/claude/${rev.job.id}.mp4`, p_error: null });
-  assert.equal(second.delete_source, null, "the footage was already deleted after the first render");
-});
-
-test("exports: the first download starts a 24-hour countdown; expired exports are listed for deletion once", { skip }, async () => {
-  await ready();
-  const uid = await newUser();
-  const s = service();
-  const exp = await s.submit({ userId: uid, kind: "other", type: "export", prompt: "x" });
-  assert.ok(exp.ok);
-  assert.equal((await call("server_claude_export_download", { p_job_id: exp.job.id, p_user_id: uid })).code, "gone", "nothing to download before it is rendered");
-  await call("server_claude_approve", { p_job_id: exp.job.id, p_user_id: uid });
-  await call("server_claude_render_claim", { p_limit: 20 });
-  await call("server_claude_render_finish", { p_job_id: exp.job.id, p_ok: true, p_render_key: `results/${uid}/claude/${exp.job.id}.mp4`, p_error: null });
-
-  const d1 = await call("server_claude_export_download", { p_job_id: exp.job.id, p_user_id: uid });
-  assert.equal(d1.key, `results/${uid}/claude/${exp.job.id}.mp4`);
-  const hours = (new Date(d1.expires_at).getTime() - Date.now()) / 3_600_000;
-  assert.ok(hours > 23.9 && hours <= 24, `expires in ${hours} h`);
-  const d2 = await call("server_claude_export_download", { p_job_id: exp.job.id, p_user_id: uid });
-  assert.equal(d2.expires_at, d1.expires_at, "later downloads don't extend it");
-  assert.equal((await call("server_claude_export_download", { p_job_id: exp.job.id, p_user_id: randomUUID() })).code, "gone", "only the owner downloads");
-
-  const later = new Date(Date.now() + 25 * 3_600_000).toISOString();
-  const due: J[] = await call("server_claude_exports_expired", { p_now: later, p_limit: 1000 });
-  assert.ok(due.some((e) => e.job_id === exp.job.id && e.key === d1.key));
-  await call("server_claude_export_deleted", { p_job_id: exp.job.id });
-  assert.ok(!(await call("server_claude_exports_expired", { p_now: later, p_limit: 1000 })).some((e: J) => e.job_id === exp.job.id), "deleted once");
-  assert.equal((await call("server_claude_export_download", { p_job_id: exp.job.id, p_user_id: uid })).code, "gone");
-});
 
 test("preview stills from the sandbox are saved and listed on the export", { skip }, async () => {
   await ready();

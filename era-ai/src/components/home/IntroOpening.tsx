@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * Opening sequence, once per browser session: a point of light grows into a ring, the ring turns
- * in 3D into the Era mark, the wordmark resolves letter by letter, then the stage lifts away to
- * reveal the hero. Pure CSS timing (see `.intro-*` in globals.css); this component only handles
- * skipping, cleanup and telling the hero to start.
- *
- * A tiny inline script runs before first paint and hides the overlay when it was already seen this
- * session or the visitor prefers reduced motion, so it never flashes.
+ * Fast non-blocking opening sequence, once per browser session. Unmounts completely as soon as
+ * it finishes (or immediately on client-side navigation / repeat visits) so it never blocks
+ * top header buttons or page interactions.
  */
 export const INTRO_KEY = "era.intro.v1";
 export const INTRO_DONE_EVENT = "era:intro-done";
@@ -22,39 +18,55 @@ export function introPlaying(): boolean {
 
 export function IntroOpening() {
   const root = useRef<HTMLDivElement>(null);
+  const [unmounted, setUnmounted] = useState(false);
 
   useEffect(() => {
     const el = root.current;
     const html = document.documentElement;
-    if (!el || html.dataset.intro !== "play") return;
-    let done = false;
+    let alreadySeen = false;
+    try {
+      alreadySeen = Boolean(sessionStorage.getItem(INTRO_KEY));
+    } catch {
+      alreadySeen = true;
+    }
+    if (alreadySeen || html.dataset.intro === "skip" || html.dataset.intro === "done") {
+      html.dataset.intro = "done";
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- unmount intro overlay when already played in this session
+      setUnmounted(true);
+      return;
+    }
+    html.dataset.intro = "play";
+    let finished = false;
     const finish = () => {
-      if (done) return;
-      done = true;
+      if (finished) return;
+      finished = true;
       try {
         sessionStorage.setItem(INTRO_KEY, "1");
       } catch {}
       html.dataset.intro = "done";
+      setUnmounted(true);
       window.dispatchEvent(new Event(INTRO_DONE_EVENT));
     };
     const skip = () => {
-      el.classList.add("intro-skip");
+      el?.classList.add("intro-skip");
       finish();
     };
     const onEnd = (e: AnimationEvent) => {
       if (e.animationName === "intro-lift") finish();
     };
-    el.addEventListener("animationend", onEnd);
+    el?.addEventListener("animationend", onEnd);
     window.addEventListener("keydown", skip, { once: true });
-    el.addEventListener("pointerdown", skip, { once: true });
-    // Safety net if animation events never fire (e.g. a background tab).
-    const timer = window.setTimeout(finish, 4200);
+    window.addEventListener("pointerdown", skip, { once: true });
+    const timer = window.setTimeout(finish, 950);
     return () => {
-      el.removeEventListener("animationend", onEnd);
+      el?.removeEventListener("animationend", onEnd);
       window.removeEventListener("keydown", skip);
+      window.removeEventListener("pointerdown", skip);
       window.clearTimeout(timer);
     };
   }, []);
+
+  if (unmounted) return null;
 
   return (
     <>
@@ -76,7 +88,7 @@ export function IntroOpening() {
           </div>
           <span className="intro-word">
             {"era".split("").map((c, i) => (
-              <span key={i} className="intro-letter" style={{ animationDelay: `${1.25 + i * 0.09}s` }}>
+              <span key={i} className="intro-letter" style={{ animationDelay: `${0.15 + i * 0.05}s` }}>
                 {c}
               </span>
             ))}

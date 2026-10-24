@@ -37,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
+    "@remotion/google-fonts": "4.0.533",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.5",
     "@types/pg": "^8.23.1",
@@ -46,6 +47,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.0",
     "pg": "^8.23.1",
+    "remotion": "4.0.533",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"
   }

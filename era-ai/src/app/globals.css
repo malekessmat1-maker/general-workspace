@@ -448,21 +448,27 @@
 .intro-root {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 150;
   display: grid;
   place-items: center;
   background: radial-gradient(60% 50% at 50% 50%, #17161a 0%, #0b0b0c 70%);
   box-shadow: 0 30px 80px 10px rgba(255, 90, 31, 0.28);
-  animation: intro-lift 0.75s cubic-bezier(0.76, 0, 0.24, 1) 2.05s forwards;
-  cursor: pointer;
+  animation: intro-lift 0.45s cubic-bezier(0.76, 0, 0.24, 1) 0.55s forwards;
+  pointer-events: none;
 }
 html[data-intro="skip"] .intro-root,
-html[data-intro="done"] .intro-root.intro-skip { display: none; }
-.intro-root.intro-skip { animation: intro-fade 0.25s ease-out forwards; }
+html[data-intro="done"] .intro-root {
+  display: none !important;
+  pointer-events: none !important;
+}
+.intro-root.intro-skip {
+  animation: intro-fade 0.18s ease-out forwards;
+  pointer-events: none !important;
+}
 .intro-stage {
   display: flex;
   align-items: center;
-  animation: intro-stage-out 0.75s cubic-bezier(0.76, 0, 0.24, 1) 2.05s forwards;
+  animation: intro-stage-out 0.45s cubic-bezier(0.76, 0, 0.24, 1) 0.55s forwards;
 }
 .intro-mark-wrap {
   position: relative;
@@ -674,4 +680,10 @@ html[data-intro="done"] .intro-root.intro-skip { display: none; }
   .glow-orb { animation: none; }
   [data-tilt] { transform: none; }
   [data-tilt]::after { display: none; }
+}
+
+/* Decorative layers (glows, 3D stage, parallax) may extend past the viewport; never let them add sideways scroll. */
+html,
+body {
+  overflow-x: clip;
 }

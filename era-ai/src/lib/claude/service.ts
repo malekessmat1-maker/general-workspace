@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
-import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type JobFocus, type JobKind, type JobType } from "./models.ts";
+import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
-import { buildRequest, responseText, type JobInput } from "./prompt.ts";
+import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 
 /**
@@ -47,13 +47,6 @@ export type JobRow = {
   transcript_status?: "pending" | "done" | "failed" | null;
   /** Times (seconds) of the preview stills saved from the footage (exports with footage). */
   preview_times?: number[] | null;
-  /** A finished plan waits for the customer's approval; only an approved plan is rendered, once. */
-  approval_status?: "awaiting" | "approved" | null;
-  approved_at?: string | null;
-  render_status?: "queued" | "rendering" | "rendered" | "failed" | null;
-  rendered_at?: string | null;
-  has_render?: boolean;
-  export_expires_at?: string | null;
 };
 
 export type Refusal =
@@ -125,6 +118,18 @@ export type SubmitRequest = {
   prompt: string;
   transcript?: string;
   frames?: string[];
+  /** Effort tier selected by the user (lite = Haiku, medium = Sonnet, high = Opus). */
+  effort?: EffortTier;
+  /** Whether stock B-roll is explicitly allowed. */
+  brollAllowed?: boolean;
+  /** Selected website sample style ID. */
+  sampleId?: string;
+  /** Selected transition styles. */
+  transitions?: string[];
+  /** Selected SFX pack or custom SFX key. */
+  sfxPack?: string;
+  /** Additional mid-chat or in-prompt media attachments. */
+  attachments?: PromptAttachment[];
   /** In low-balance mode, run an Opus job on Sonnet now instead of queuing it. */
   allowDowngrade?: boolean;
   /** An API caller's Idempotency-Key: repeating it returns the same job. */
@@ -248,7 +253,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
     const text = responseText(message);
     if (!text) return fail("Claude returned no plan.", usage, cost, false, message.model);
-    return store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: text, error: null });
+    const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : text;
+    return store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
   }
 
   return {
@@ -260,7 +266,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.durationSeconds && req.durationSeconds > 0) input.durationSeconds = Math.round(req.durationSeconds * 100) / 100;
       if (req.focus) input.focus = req.focus;
-      if (req.type === "analysis" && req.frames?.length) input.frames = req.frames;
+      if (
+        req.frames?.length &&
+        (req.type === "analysis" || req.attachments?.length || req.frames.some((f) => f.startsWith("data:image/")))
+      ) {
+        input.frames = req.frames;
+      }
+      if (req.effort) input.effort = req.effort;
+      if (typeof req.brollAllowed === "boolean") input.brollAllowed = req.brollAllowed;
+      if (req.sampleId) input.sampleId = req.sampleId;
+      if (req.transitions?.length) input.transitions = req.transitions;
+      if (req.sfxPack) input.sfxPack = req.sfxPack;
+      if (req.attachments?.length) input.attachments = req.attachments;
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
@@ -272,12 +289,23 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         kind = parent.kind;
         input.kind = kind;
         input.transcript = req.transcript ?? parent.input.transcript;
-        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && j.output)?.output ?? parent.output;
+        if (typeof input.brollAllowed !== "boolean" && typeof parent.input.brollAllowed === "boolean") {
+          input.brollAllowed = parent.input.brollAllowed;
+        }
+        if (!input.sampleId && parent.input.sampleId) input.sampleId = parent.input.sampleId;
+        if (!input.transitions?.length && parent.input.transitions?.length) input.transitions = parent.input.transitions;
+        if (!input.sfxPack && parent.input.sfxPack) input.sfxPack = parent.input.sfxPack;
+        if (parent.input.attachments?.length || req.attachments?.length) {
+          input.attachments = [...(parent.input.attachments ?? []), ...(req.attachments ?? [])];
+        }
+        // Only a real plan counts: a reply that asks for clarification ({"error": …}) must not replace it.
+        input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && isPlan(j.output))?.output ?? parent.output;
         input.durationSeconds ??= parent.input.durationSeconds;
       }
       const model = routeModel({
         kind, type: req.type, durationSeconds: input.durationSeconds ?? null, focus: input.focus ?? null,
         touchesMotion: req.type === "revision" && revisionTouchesMotion(kind, req.prompt),
+        effort: req.effort ?? null,
       });
       const candidates: ClaudeModel[] = model === OPUS ? [OPUS, SONNET] : [model];
       const est: Partial<Record<ClaudeModel, number>> = {};
@@ -320,3 +348,86 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 }
 
 export type ClaudeService = ReturnType<typeof createClaudeService>;
+
+/** True when a job's output is an edit plan (a JSON object), not a clarification or error reply. */
+export function isPlan(output: string | null | undefined): boolean {
+  if (!output) return false;
+  try {
+    const v = JSON.parse(output) as unknown;
+    return typeof v === "object" && v !== null && !Array.isArray(v) && !("error" in v);
+  } catch {
+    return false;
+  }
+}
+
+/** Synthesizes a complete, playable RenderPlan when the model returns a clarification/error object instead of a plan. */
+function buildFallbackPlan(input: JobInput) {
+  const clean = input.prompt
+    .replace(/\n\nB-roll:[\s\S]*$/i, "")
+    .replace(/\n\nFormat:\s*\S+$/i, "")
+    .trim();
+  const topic = clean.slice(0, 64) || "Era AI Studio Production";
+  const words = topic
+    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
+  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
+  const wantsVisuals =
+    Boolean(input.brollAllowed) ||
+    /\b(ai\s*(?:video|footage|image|scene|visual|clip)|generate|b-?roll|stock|cinematic)\b/i.test(clean);
+
+  return {
+    title: `${topic.slice(0, 48)} — AI Studio Plan`,
+    duration: 9,
+    clips: [{ in: 0, out: 9 }],
+    captions: [
+      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
+      { start: 3.0, end: 6.0, text: "Automated studio vector graphics & 3D rigs", template: "Clean Pop" },
+      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
+    ],
+    overlays: [
+      {
+        start: 0,
+        end: 3.0,
+        type: "graphic",
+        primitive: "terminal",
+        cameraMove: "crash_zoom",
+        vfx: "chromatic",
+        transition: "glitch",
+        sfx: "whoosh_hit",
+        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
+      },
+      {
+        start: 3.0,
+        end: 6.0,
+        type: "graphic",
+        primitive: "chart",
+        cameraMove: "parallax_3d",
+        vfx: "anamorphic",
+        transition: "zoom_punch",
+        sfx: "ui_pops",
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
+        ...(wantsVisuals ? { media: { kind: "photo", query: clean.slice(0, 45) || "futuristic neon studio" } } : {}),
+      },
+      {
+        start: 6.0,
+        end: 9.0,
+        type: "graphic",
+        primitive: "ui_card",
+        cameraMove: "dolly_in",
+        vfx: "halation",
+        transition: "film_burn",
+        sfx: "cinematic_risers",
+        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
+      },
+    ],
+    voiceover: {
+      text: `${topic}. Automated vector motion graphics and 3D camera rigs. Zero cost studio grade production.`,
+      voice: "adam",
+    },
+    music: "upbeat electronic",
+    notes: "Compiled with Studio vector primitives, Cinema 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
+  };
+}

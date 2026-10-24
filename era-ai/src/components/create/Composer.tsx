@@ -3,18 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
+import { Activity, ArrowUp, Check, ChevronDown, Clapperboard, FileVideo, Film, LayoutGrid, Loader2, Paperclip, Palette, RotateCcw, Scissors, Sparkles, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
+import { samples } from "@/content/samples";
 import { useAccount } from "@/components/layout/AccountMenu";
 import { loadBrief } from "@/hooks/useStoredBrief";
 import type { Brief } from "@/lib/brief";
+import type { EffortTier, JobKind } from "@/lib/claude/models";
 import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
-import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, formatBytes, resolveVideoType } from "@/lib/storage/config";
+import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, SFX_ACCEPT, formatBytes, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
+import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type ReferenceVideoAnalysis } from "@/lib/video-analysis";
 import { cn } from "@/lib/cn";
+import { EraBot, formatEraBotDirectives, type BrollChoice } from "./EraBot";
+import { PromptAssetsBar } from "./PromptAssetsBar";
 
 export type Mode = "generate" | "edit";
 type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
@@ -30,7 +35,16 @@ type Attachment = {
   abort?: () => void;
 };
 
-export type Draft = { mode: Mode; output?: Output; prompt: string; lookId: LookId | null; aspect: Aspect; duration: number };
+export type Draft = {
+  mode: Mode;
+  output?: Output;
+  prompt: string;
+  lookId: LookId | null;
+  sampleId?: string | null;
+  effort?: EffortTier;
+  aspect: Aspect;
+  duration: number;
+};
 const DRAFT_KEY = "era.composer.draft.v1";
 
 export function saveDraft(d: Draft) {
@@ -50,18 +64,18 @@ function takeDraft(): Partial<Draft> | null {
 
 const examples: Record<Output, string[]> = {
   motion: [
-    "A 30-second explainer on how compound interest works, warm and simple",
-    "Launch teaser for my budgeting app — dark, premium, one bold accent",
-    "The Silk Road in 45 seconds, told on a map with routes drawing on",
+    "Simple motion graphics explaining compound interest in 30 seconds — clean animated cards, no stock B-roll",
+    "Launch teaser for my budgeting app — dark, kinetic typography, film burn transitions",
+    "The Silk Road in 45 seconds, told with animated vector cards and stat counters",
   ],
   director: [
     "Cut this podcast into a tight vertical short with bold captions and pop-ups on key words",
-    "Turn this product demo into a 60-second ad with tracked labels",
+    "Turn this product demo into a 60-second ad with tracked labels and film burn transitions",
     "Make my vlog feel cinematic: punchy captions, text behind me, a clean end card",
   ],
   retention: [
     "Cut this 12-minute podcast into a 60-second short that hooks in the first second",
-    "Make my talking-head video fast-paced: no pauses, punch-ins and b-roll on every point",
+    "Make my talking-head video fast-paced: no pauses, punch-ins and clean motion callouts",
     "Turn this vlog into a high-retention YouTube video with sound design and a strong open",
   ],
   graphic: [
@@ -79,8 +93,8 @@ const examples: Record<Output, string[]> = {
 const outputIcons = { motion: Sparkles, director: Clapperboard, retention: Activity, graphic: Film, cut: Scissors } as const;
 
 const placeholders: Record<Output, string> = {
-  motion: "Describe the video you want — topic, tone, length, anything…",
-  director: "Attach your footage and tell VIVI how to cut and animate it…",
+  motion: "Describe the motion graphics video you want — Era Bot will pop up so you can customize B-roll, captions, transitions & SFX…",
+  director: "Attach or drop your footage, photos or reference video and tell VIVI how to cut and animate it…",
   retention: "Attach your footage and tell VIVI who it’s for and where it’s going (Shorts, YouTube, TikTok…)",
   graphic: "Describe the graphic — what it says and how it should move…",
   cut: "Attach your footage and tell us what to tighten…",
@@ -118,15 +132,37 @@ function putWithProgress(url: string, headers: Record<string, string>, file: Fil
 
 /**
  * The prompt box. `variant="hero"` is the compact homepage version: it hands
- * the draft to /create. `variant="full"` uploads footage and submits projects.
+ * the draft + dropped files + EraBot choices to /chat. `variant="full"` uploads footage and submits projects.
  */
-export function Composer({ variant = "full", initialOutput = "motion", initialLook = null, studio = false }: { variant?: "hero" | "full"; initialOutput?: Output; initialLook?: LookId | null; studio?: boolean }) {
+export function Composer({
+  variant = "full",
+  initialOutput = "motion",
+  initialLook = null,
+  studio = false,
+}: {
+  variant?: "hero" | "full";
+  initialOutput?: Output;
+  initialLook?: LookId | null;
+  studio?: boolean;
+}) {
   const router = useRouter();
   const { account, ready } = useAccount();
   const [output, setOutputState] = useState<Output>(initialOutput);
   const mode: Mode = getOutput(output).mode;
   const [prompt, setPrompt] = useState("");
   const [lookId, setLookId] = useState<LookId | null>(initialLook);
+  const [sampleId, setSampleId] = useState<string | null>(null);
+  const [effort, setEffort] = useState<EffortTier>("medium");
+  const [brollMode, setBrollMode] = useState<BrollChoice>("no");
+  const [motionStyle, setMotionStyle] = useState<string>("simple_cards");
+  const [captionTemplate, setCaptionTemplate] = useState<string>("Clean Pop");
+  const [transitions, setTransitions] = useState<string[]>(["film_burn"]);
+  const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
+  const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [extraFootage, setExtraFootage] = useState<ExtraFootageItem[]>([]);
+  const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
+
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState<number>(15);
   const [brief, setBrief] = useState<Brief | null>(null);
@@ -134,11 +170,14 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const [files, setFiles] = useState<Attachment[]>([]);
   const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [samplePicker, setSamplePicker] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [submit, setSubmit] = useState<{ status: "idle" | "sending" } | { status: "error"; message: string; code?: string } | { status: "done"; ref: string; credits: number }>({ status: "idle" });
+  const [submit, setSubmit] = useState<
+    { status: "idle" | "sending" } | { status: "error"; message: string; code?: string } | { status: "done"; ref: string; credits: number }
+  >({ status: "idle" });
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const ids = { prompt: useId(), picker: useId() };
+  const ids = { prompt: useId(), picker: useId(), samplePicker: useId() };
 
   // Restore a draft handed over from the homepage or kept across sign-up.
   useEffect(() => {
@@ -150,6 +189,8 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     else if (d.mode) setOutputState(d.mode === "edit" ? "director" : "motion");
     if (d.prompt) setPrompt(d.prompt);
     if (d.lookId && !initialLook) setLookId(getLook(d.lookId)?.id ?? null);
+    if (d.sampleId) setSampleId(d.sampleId);
+    if (d.effort) setEffort(d.effort);
     if (d.aspect) setAspect(d.aspect);
     if (d.duration) setDuration(d.duration);
   }, [variant, initialLook]);
@@ -177,10 +218,20 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
       patch(a.id, { status: "uploading", progress: 0, error: undefined });
       try {
         const [res, seconds] = await Promise.all([
-          fetch("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size, purpose: "footage" }) }),
+          fetch("/api/uploads", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fileName: a.file.name, contentType: a.file.type, size: a.file.size, purpose: "footage" }),
+          }),
           readDuration(a.file),
         ]);
-        const data = (await res.json()) as { driver?: string; key?: string; contentType?: string; target?: { url: string; headers: Record<string, string> }; error?: string };
+        const data = (await res.json()) as {
+          driver?: string;
+          key?: string;
+          contentType?: string;
+          target?: { url: string; headers: Record<string, string> };
+          error?: string;
+        };
         if (!res.ok || !data.key) throw new Error(data.error ?? "Couldn't start the upload.");
         if (data.driver === "blob") {
           const controller = new AbortController();
@@ -209,34 +260,88 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
 
   function requireAccount(): boolean {
     if (account) return true;
-    if (!ready) return false; // still checking the session — never bounce a signed-in user
-    saveDraft({ mode, output, prompt, lookId, aspect, duration });
+    if (!ready) return false;
+    saveDraft({ mode, output, prompt, lookId, sampleId, effort, aspect, duration });
     router.push(`/signup?next=${encodeURIComponent("/create")}`);
     return false;
   }
 
-  function addFiles(list: FileList | File[]) {
-    if (variant === "hero") {
-      const editOutput: Output = mode === "edit" ? output : "director";
-      saveDraft({ mode: "edit", output: editOutput, prompt, lookId, aspect, duration });
-      router.push(`/create?output=${editOutput}`);
-      return;
-    }
-    if (!requireAccount()) return;
+  async function addFiles(list: FileList | File[]) {
     setNotice(null);
-    if (mode !== "edit") setOutput("director");
+    const incoming = Array.from(list);
+    if (!incoming.length) return;
+
+    const videoFiles: File[] = [];
+    const photoFiles: File[] = [];
+    const sfxFiles: File[] = [];
     const rejected: string[] = [];
-    const accepted: Attachment[] = [];
-    for (const file of Array.from(list)) {
-      if (!resolveVideoType(file.name, file.type)) rejected.push(`${file.name} isn’t a supported video`);
-      else if (file.size > MAX_UPLOAD_BYTES) rejected.push(`${file.name} is over ${formatBytes(MAX_UPLOAD_BYTES)}`);
-      else if (files.length + accepted.length >= MAX_FILES_PER_PROJECT) rejected.push(`max ${MAX_FILES_PER_PROJECT} files`);
-      else accepted.push({ id: crypto.randomUUID(), file, status: "uploading", progress: 0 });
+
+    for (const file of incoming) {
+      if (resolvePhotoType(file.name, file.type)) {
+        photoFiles.push(file);
+      } else if (resolveSfxType(file.name, file.type)) {
+        sfxFiles.push(file);
+      } else if (resolveVideoType(file.name, file.type)) {
+        if (file.size > MAX_UPLOAD_BYTES) rejected.push(`${file.name} is over ${formatBytes(MAX_UPLOAD_BYTES)}`);
+        else videoFiles.push(file);
+      } else {
+        rejected.push(`${file.name} isn’t a supported video, photo, or SFX audio file`);
+      }
     }
+
     if (rejected.length) setNotice(rejected.join(" · "));
-    if (accepted.length) {
-      setFiles((l) => [...l, ...accepted]);
-      accepted.forEach((a) => void uploadOne(a));
+
+    if (photoFiles.length) {
+      const nextPhotos: PhotoItem[] = [...photos];
+      for (const pf of photoFiles) {
+        if (nextPhotos.length >= 8) break;
+        try {
+          const dataUrl = await fileToCompactDataUrl(pf);
+          nextPhotos.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            file: pf,
+            name: pf.name,
+            dataUrl,
+            role: "use",
+          });
+        } catch {
+          setNotice(`Could not read photo "${pf.name}".`);
+        }
+      }
+      setPhotos(nextPhotos);
+    }
+
+    if (sfxFiles.length) {
+      setCustomSfxFile(sfxFiles[0]);
+      setSfxPack("custom");
+    }
+
+    if (videoFiles.length) {
+      if (mode !== "edit") setOutput("director");
+      // In hero mode or when not signed in yet, stage the video locally so drag-and-drop works immediately
+      if (variant === "hero" || !account) {
+        const staged: Attachment[] = videoFiles.slice(0, MAX_FILES_PER_PROJECT - files.length).map((f) => ({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          file: f,
+          status: "done",
+          progress: 1,
+        }));
+        setFiles((prev) => [...prev, ...staged]);
+        return;
+      }
+
+      const accepted: Attachment[] = [];
+      for (const file of videoFiles) {
+        if (files.length + accepted.length >= MAX_FILES_PER_PROJECT) {
+          setNotice(`Max ${MAX_FILES_PER_PROJECT} files`);
+          break;
+        }
+        accepted.push({ id: crypto.randomUUID(), file, status: "uploading", progress: 0 });
+      }
+      if (accepted.length) {
+        setFiles((l) => [...l, ...accepted]);
+        accepted.forEach((a) => void uploadOne(a));
+      }
     }
   }
 
@@ -244,35 +349,81 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   const instant = studio && variant === "full" && mode === "generate";
   const uploading = files.some((f) => f.status === "uploading");
   const ready_ = files.filter((f) => f.status === "done");
-  const footageSeconds = ready_.reduce((n, f) => n + (f.duration ?? Math.max(5, (f.file.size * 8) / 8_000_000)), 0);
-  const estimate = useMemo(
-    () => (mode === "generate" ? outputCredits(output) : footageSeconds > 0 ? outputCredits(output, brief?.motion.types ?? "type1") : null),
-    [mode, output, footageSeconds, brief],
-  );
+  const estimate = useMemo(() => outputCredits(output, brief?.motion.types ?? "type1", effort), [output, brief, effort]);
 
   const missing =
-    prompt.trim().length < 3 ? "Describe what you want" : mode === "edit" && ready_.length === 0 ? (uploading ? "Waiting for upload…" : "Attach your footage") : null;
+    prompt.trim().length < 3
+      ? "Describe what you want"
+      : mode === "edit" && ready_.length === 0
+        ? uploading
+          ? "Waiting for upload…"
+          : "Attach your footage"
+        : null;
   const canSend = !missing && !uploading && submit.status !== "sending";
 
-  /** Prompt-only videos continue in the chat, where VIVI plans the edit. */
+  const look = getLook(lookId);
+  const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
+
+  function buildFullPrompt(): string {
+    const directives = formatEraBotDirectives({
+      brollMode,
+      motionStyle,
+      captionTemplate,
+      transitions,
+      sfxPack,
+      customSfxName: customSfxFile?.name ?? null,
+      sampleId,
+      referenceSummary: referenceAnalysis?.summary ?? null,
+      photos,
+      extraFootage,
+    });
+    return [
+      prompt.trim(),
+      look?.name ? `Look: ${look.name}` : null,
+      directives,
+      `Format: ${aspect}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  /** Hand off prompt, EraBot choices, effort tier, and any dropped files to /chat. */
   function toChat() {
-    const lookName = look?.name;
-    savePendingChat({ prompt: [prompt.trim(), lookName ? `Look: ${lookName}` : null].filter(Boolean).join("\n\n") });
+    const kindMap: Record<Output, JobKind> = {
+      motion: "full_motion",
+      director: "hybrid",
+      retention: "hybrid",
+      graphic: "full_motion",
+      cut: "caption_only",
+    };
+    const firstFile = ready_[0];
+    savePendingChat({
+      prompt: buildFullPrompt(),
+      kind: kindMap[output],
+      aspect,
+      effort,
+      brollAllowed: brollMode === "yes",
+      sampleId,
+      transitions,
+      sfxPack,
+      customSfxName: customSfxFile?.name ?? null,
+      uploadedMedia: firstFile?.key ? { key: firstFile.key, name: firstFile.file.name } : null,
+      mainVideoFile: firstFile && !firstFile.key ? firstFile.file : null,
+      photos,
+      extraFootage,
+      referenceAnalysis,
+    });
     router.push("/chat");
   }
 
   async function send() {
-    if (variant === "hero" && studio && mode === "generate") {
-      if (prompt.trim().length < 3) return;
+    // The homepage prompt always continues in the chat — every mode, every user.
+    if (variant === "hero") {
+      if (prompt.trim().length < 3 && ready_.length === 0) return;
       return toChat();
     }
-    if (variant === "hero") {
-      saveDraft({ mode, output, prompt, lookId, aspect, duration });
-      router.push(`/create?output=${output}`);
-      return;
-    }
     if (!canSend || !requireAccount()) return;
-    if (instant) return toChat();
+    if (instant || studio) return toChat();
     setSubmit({ status: "sending" });
     try {
       const res = await fetch("/api/projects", {
@@ -281,7 +432,7 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         body: JSON.stringify({
           mode,
           output,
-          prompt: prompt.trim(),
+          prompt: buildFullPrompt(),
           lookId,
           aspect,
           durationSeconds: mode === "generate" ? duration : undefined,
@@ -311,20 +462,31 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
+    e.stopPropagation();
     setDragging(false);
-    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    if (e.dataTransfer.files?.length) {
+      void addFiles(e.dataTransfer.files);
+    }
   }
 
   if (submit.status === "done") {
     return (
       <div role="status" className="frame bg-raised p-6 sm:p-8">
-        <span className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success"><Check className="size-5" aria-hidden /></span>
-        <h2 className="t-h3 mt-5">{mode === "generate" ? `${MODEL_NAME} is on it — your ${output === "graphic" ? "graphic" : "video"} is in the queue.` : "Footage received — VIVI is on it."}</h2>
+        <span className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success">
+          <Check className="size-5" aria-hidden />
+        </span>
+        <h2 className="t-h3 mt-5">
+          {mode === "generate"
+            ? `${MODEL_NAME} is on it — your ${output === "graphic" ? "graphic" : "video"} is in the queue.`
+            : "Footage received — VIVI is on it."}
+        </h2>
         <p className="mt-2 text-ink-2">
           Project <strong className="font-mono">{submit.ref}</strong> · {submit.credits ? `${submit.credits} credits used` : "included with your plan"}. Track its status any time in My projects.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/projects" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">View my projects</Link>
+          <Link href="/projects" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[0.9375rem] font-medium text-bg">
+            View my projects
+          </Link>
           <button
             type="button"
             onClick={() => {
@@ -341,51 +503,88 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
     );
   }
 
-  const look = getLook(lookId);
   const dark = variant === "hero";
 
   return (
     <div className="w-full">
       <div
-        onDragEnter={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDragging(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!dragging) setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+        }}
         onDrop={onDrop}
         className={cn(
           "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)]",
           dark ? "border-white/15 bg-[#1b1b1e]/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
-          dragging && "border-accent",
+          dragging && "border-[#ff5a1f] ring-2 ring-[#ff5a1f]/40",
         )}
       >
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[22px] bg-accent/15 font-medium">Drop footage to attach</div>
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[22px] bg-[#ff5a1f]/20 font-medium text-white backdrop-blur-xs">
+            Drop video, photos, or SFX audio to attach
+          </div>
         )}
 
-        {/* Attachments */}
+        {/* Attached Main Footage */}
         {files.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached footage">
             {files.map((f) => (
-              <li key={f.id} className={cn("relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-sm", dark ? "border-white/15" : "border-line bg-bg")}>
-                <FileVideo className="size-4 shrink-0 text-muted" aria-hidden />
+              <li
+                key={f.id}
+                className={cn(
+                  "relative flex max-w-[16rem] items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-sm",
+                  dark ? "border-white/15 bg-white/[0.06]" : "border-line bg-bg",
+                )}
+              >
+                <FileVideo className="size-4 shrink-0 text-[#ff5a1f]" aria-hidden />
                 <span className="min-w-0">
-                  <span className="block truncate">{f.file.name}</span>
-                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "text-muted")}>
-                    {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "error" ? f.error : `${formatBytes(f.file.size)}${f.duration ? ` · ${Math.round(f.duration)}s` : ""}`}
+                  <span className="block truncate font-medium">{f.file.name}</span>
+                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "opacity-70")}>
+                    {f.status === "uploading"
+                      ? `${Math.round(f.progress * 100)}%`
+                      : f.status === "error"
+                        ? f.error
+                        : `${formatBytes(f.file.size)}${f.duration ? ` · ${Math.round(f.duration)}s` : ""}`}
                   </span>
                 </span>
                 {f.status === "error" && (
-                  <button type="button" onClick={() => void uploadOne(f)} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface"><RotateCcw className="size-3.5" aria-hidden /></button>
+                  <button type="button" onClick={() => void uploadOne(f)} aria-label={`Retry ${f.file.name}`} className="rounded p-1 hover:bg-surface">
+                    <RotateCcw className="size-3.5" aria-hidden />
+                  </button>
                 )}
-                <button type="button" onClick={() => { f.abort?.(); setFiles((l) => l.filter((x) => x.id !== f.id)); }} aria-label={`Remove ${f.file.name}`} className="rounded p-1 hover:bg-surface">
+                <button
+                  type="button"
+                  onClick={() => {
+                    f.abort?.();
+                    setFiles((l) => l.filter((x) => x.id !== f.id));
+                  }}
+                  aria-label={`Remove ${f.file.name}`}
+                  className="rounded p-1 hover:bg-surface"
+                >
                   <X className="size-3.5" aria-hidden />
                 </button>
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]" style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }} aria-hidden />
+                <span
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-accent transition-[width]"
+                  style={{ width: `${f.status === "done" ? 0 : f.progress * 100}%` }}
+                  aria-hidden
+                />
               </li>
             ))}
           </ul>
         )}
 
-        <label htmlFor={ids.prompt} className="sr-only">Describe your video</label>
+        <label htmlFor={ids.prompt} className="sr-only">
+          Describe your video
+        </label>
         <textarea
           id={ids.prompt}
           ref={textRef}
@@ -395,40 +594,169 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholders[output]}
-          className={cn("block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none", dark ? "placeholder:text-white/45" : "placeholder:text-muted")}
+          className={cn(
+            "block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none",
+            dark ? "placeholder:text-white/45" : "placeholder:text-muted",
+          )}
         />
 
-        {/* Toolbar */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {/* Effort Tier (Lite / Medium / High Opus) + Photos + Extra Footage + Reference Video + SFX Slot */}
+        <div className="mt-2 border-t border-current/10 pt-2.5">
+          <PromptAssetsBar
+            effort={effort}
+            onEffortChange={setEffort}
+            photos={photos}
+            onPhotosChange={setPhotos}
+            extraFootage={extraFootage}
+            onExtraFootageChange={setExtraFootage}
+            referenceAnalysis={referenceAnalysis}
+            onReferenceAnalysisChange={setReferenceAnalysis}
+            sfxPack={sfxPack}
+            onSfxPackChange={setSfxPack}
+            customSfxName={customSfxFile?.name ?? null}
+            onCustomSfxChange={setCustomSfxFile}
+            dark={dark}
+            compact={variant === "hero"}
+          />
+        </div>
+
+        {/* Main Toolbar */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <span
-            className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium", dark ? "border-white/20 bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink")}
+            className={cn(
+              "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium",
+              dark ? "border-white/20 bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink",
+            )}
             title={`${MODEL_NAME} — Era’s video model`}
           >
             <span className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--success)]" aria-hidden />
             {MODEL_NAME}
           </span>
-          <ToolButton dark={dark} onClick={() => (variant === "hero" ? addFiles([]) : requireAccount() && fileRef.current?.click())} label={mode === "edit" ? "Attach footage (required)" : "Attach footage"}>
-            <Paperclip className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Footage"}</span>
-          </ToolButton>
-          <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
 
+          <ToolButton dark={dark} onClick={() => fileRef.current?.click()} label={mode === "edit" ? "Attach footage (required)" : "Attach footage"}>
+            <Paperclip className="size-4" aria-hidden />
+            <span className="hidden sm:inline">{mode === "edit" ? "Attach footage" : "Main footage"}</span>
+          </ToolButton>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              if (e.target.files?.length) void addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+
+          {/* Website Samples Picker (replaces the old 1.5-credit hybrid surcharge) */}
+          <div className="relative">
+            <ToolButton
+              dark={dark}
+              onClick={() => {
+                setSamplePicker((v) => !v);
+                setPicker(false);
+              }}
+              label="Choose from website samples"
+              expanded={samplePicker}
+              controls={ids.samplePicker}
+            >
+              <LayoutGrid className="size-4 text-[#ff5a1f]" aria-hidden />
+              <span className="max-w-[9.5rem] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
+              <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+            </ToolButton>
+            {samplePicker && (
+              <div
+                id={ids.samplePicker}
+                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/15 bg-[#161618] p-3 text-white shadow-2xl"
+              >
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <p className="t-label text-white/60">Website Samples (1 credit on Lite/Medium)</p>
+                  <button
+                    type="button"
+                    className="text-xs text-white/70 underline"
+                    onClick={() => {
+                      setSampleId(null);
+                      setSamplePicker(false);
+                    }}
+                  >
+                    Clear sample
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {samples.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setSampleId(s.id);
+                        setSamplePicker(false);
+                      }}
+                      aria-pressed={sampleId === s.id}
+                      className={cn(
+                        "flex items-center gap-2 rounded-xl p-1.5 text-left ring-1 transition",
+                        sampleId === s.id ? "bg-[#ff5a1f]/20 ring-[#ff5a1f]" : "ring-white/10 hover:ring-white/30",
+                      )}
+                    >
+                      <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-10 shrink-0 rounded-lg object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium">{s.title}</span>
+                        <span className="block truncate text-[10px] text-white/55">{s.detail}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="relative">
-            <ToolButton dark={dark} onClick={() => setPicker((v) => !v)} label="Choose a look" expanded={picker} controls={ids.picker}>
+            <ToolButton
+              dark={dark}
+              onClick={() => {
+                setPicker((v) => !v);
+                setSamplePicker(false);
+              }}
+              label="Choose a look"
+              expanded={picker}
+              controls={ids.picker}
+            >
               <Palette className="size-4" aria-hidden />
-              <span className="max-w-[9rem] truncate">{look?.name ?? "Any look"}</span>
+              <span className="max-w-[8rem] truncate">{look?.name ?? "Any look"}</span>
               <ChevronDown className="size-3.5 opacity-60" aria-hidden />
             </ToolButton>
             {picker && (
-              <div id={ids.picker} className="absolute bottom-[calc(100%+8px)] left-0 z-30 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl">
+              <div
+                id={ids.picker}
+                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl"
+              >
                 <div className="mb-2 flex items-center justify-between px-1">
                   <p className="t-label text-white/60">Looks</p>
-                  <button type="button" className="text-xs text-white/70 underline" onClick={() => { setLookId(null); setPicker(false); }}>Let Era choose</button>
+                  <button
+                    type="button"
+                    className="text-xs text-white/70 underline"
+                    onClick={() => {
+                      setLookId(null);
+                      setPicker(false);
+                    }}
+                  >
+                    Let Era choose
+                  </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {looks.map((l) => (
-                    <button key={l.id} type="button" onClick={() => { setLookId(l.id); setPicker(false); }} aria-pressed={lookId === l.id} className={cn("rounded-xl p-1 text-left ring-1 transition", lookId === l.id ? "ring-accent" : "ring-white/10 hover:ring-white/30")}>
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        setLookId(l.id);
+                        setPicker(false);
+                      }}
+                      aria-pressed={lookId === l.id}
+                      className={cn("rounded-xl p-1 text-left ring-1 transition", lookId === l.id ? "ring-accent" : "ring-white/10 hover:ring-white/30")}
+                    >
                       <LookScene id={l.id} className="rounded-lg" />
                       <span className="mt-1 block px-1 text-xs">{l.name}</span>
                     </button>
@@ -438,7 +766,18 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
             )}
           </div>
 
-          <Select dark={dark} label="Aspect ratio" value={aspect} onChange={(v) => setAspect(v as Aspect)} options={[["9:16", "9:16 Vertical"], ["16:9", "16:9 Wide"], ["1:1", "1:1 Square"], ["4:5", "4:5 Feed"]]} />
+          <Select
+            dark={dark}
+            label="Aspect ratio"
+            value={aspect}
+            onChange={(v) => setAspect(v as Aspect)}
+            options={[
+              ["9:16", "9:16 Vertical"],
+              ["16:9", "16:9 Wide"],
+              ["1:1", "1:1 Square"],
+              ["4:5", "4:5 Feed"],
+            ]}
+          />
           {mode === "generate" && (
             <Select dark={dark} label="Length" value={String(duration)} onChange={(v) => setDuration(Number(v))} options={durationsFor(output).map((d) => [String(d), `${d}s`])} />
           )}
@@ -450,8 +789,8 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
 
           <div className="ml-auto flex items-center gap-3">
             {estimate !== null && (
-              <span className={cn("font-mono text-xs", dark ? "text-white/60" : "text-muted")} aria-live="polite">
-                ≈ {estimate} cr
+              <span className={cn("font-mono text-xs", dark ? "text-white/70" : "text-muted")} aria-live="polite">
+                {effort === "high" ? "High (Opus) · 1.5 cr" : `${effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
               </span>
             )}
             <button
@@ -470,6 +809,26 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         </div>
       </div>
 
+      {/* Era Bot AI Chatbot Popup (asks B-roll, motion graphic type, captions, transitions, SFX, website sample) */}
+      <EraBot
+        prompt={prompt}
+        brollMode={brollMode}
+        onBrollModeChange={setBrollMode}
+        motionStyle={motionStyle}
+        onMotionStyleChange={setMotionStyle}
+        captionTemplate={captionTemplate}
+        onCaptionTemplateChange={setCaptionTemplate}
+        transitions={transitions}
+        onTransitionsChange={setTransitions}
+        sfxPack={sfxPack}
+        onSfxPackChange={setSfxPack}
+        customSfxName={customSfxFile?.name ?? null}
+        onUploadCustomSfx={(file) => setCustomSfxFile(file)}
+        sampleId={sampleId}
+        onSampleIdChange={setSampleId}
+        dark={dark}
+      />
+
       {/* What VIVI makes */}
       <div role="radiogroup" aria-label="What should VIVI make?" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {outputs.map((o) => {
@@ -485,8 +844,12 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
               className={cn(
                 "flex min-h-[3.25rem] items-start gap-2 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
                 on
-                  ? dark ? "border-white bg-white text-black" : "border-ink bg-ink text-bg"
-                  : dark ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+                  ? dark
+                    ? "border-white bg-white text-black"
+                    : "border-ink bg-ink text-bg"
+                  : dark
+                    ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white"
+                    : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >
               <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -506,19 +869,38 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         {submit.status === "error" ? (
           <p role="alert" className="text-danger">
             {submit.message}{" "}
-            {submit.code === "insufficient_credits" && <Link href="/pricing" className="font-medium underline">See plans</Link>}
-            {submit.code === "auth_required" && <Link href="/signup?next=/create" className="font-medium underline">Create an account</Link>}
+            {submit.code === "insufficient_credits" && (
+              <Link href="/pricing" className="font-medium underline">
+                See plans
+              </Link>
+            )}
+            {submit.code === "auth_required" && (
+              <Link href="/signup?next=/create" className="font-medium underline">
+                Create an account
+              </Link>
+            )}
           </p>
         ) : notice ? (
           <p className="text-danger">{notice}</p>
         ) : variant === "full" && mode === "edit" && files.length === 0 ? (
-          <p>{getOutput(output).name} needs footage — attach or drop a video (MP4, MOV, WebM, MKV · up to {formatBytes(MAX_UPLOAD_BYTES)}).</p>
+          <p>
+            {getOutput(output).name} needs footage — attach or drag & drop a video, photos, or reference clip (up to {formatBytes(MAX_UPLOAD_BYTES)}).
+          </p>
         ) : ready && !account ? (
-          <p>Create an account and choose a plan to start. <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>Sign up</Link></p>
+          <p>
+            Create an account and choose a plan to start.{" "}
+            <Link href="/signup?next=/create" className={cn("font-medium underline", dark && "text-white")}>
+              Sign up
+            </Link>
+          </p>
         ) : account && instant ? (
-          <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Your video is made with AI and appears in My projects as soon as it’s ready.</p>
+          <p>
+            {account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Your video is made with AI and appears in My projects as soon as it’s ready.
+          </p>
         ) : account ? (
-          <p>{account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Enter to send, Shift + Enter for a new line</p>
+          <p>
+            {account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · Enter to send, Shift + Enter for a new line
+          </p>
         ) : null}
       </div>
 
@@ -527,7 +909,14 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example prompts">
           {examples[output].map((ex) => (
             <li key={ex}>
-              <button type="button" onClick={() => { setPrompt(ex); textRef.current?.focus(); }} className="rounded-full border border-line px-3.5 py-2 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink">
+              <button
+                type="button"
+                onClick={() => {
+                  setPrompt(ex);
+                  textRef.current?.focus();
+                }}
+                className="rounded-full border border-line px-3.5 py-2 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink"
+              >
                 {ex}
               </button>
             </li>
@@ -538,7 +927,21 @@ export function Composer({ variant = "full", initialOutput = "motion", initialLo
   );
 }
 
-function ToolButton({ children, onClick, label, dark, expanded, controls }: { children: React.ReactNode; onClick: () => void; label: string; dark: boolean; expanded?: boolean; controls?: string }) {
+function ToolButton({
+  children,
+  onClick,
+  label,
+  dark,
+  expanded,
+  controls,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  label: string;
+  dark: boolean;
+  expanded?: boolean;
+  controls?: string;
+}) {
   return (
     <button
       type="button"
@@ -546,23 +949,45 @@ function ToolButton({ children, onClick, label, dark, expanded, controls }: { ch
       aria-label={label}
       aria-expanded={expanded}
       aria-controls={controls}
-      className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors", dark ? "border-white/15 text-white/85 hover:border-white/35" : "border-line text-ink-2 hover:border-line-strong hover:text-ink")}
+      className={cn(
+        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+        dark ? "border-white/15 text-white/85 hover:border-white/35" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+      )}
     >
       {children}
     </button>
   );
 }
 
-function Select({ label, value, onChange, options, dark }: { label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[]; dark: boolean }) {
+function Select({
+  label,
+  value,
+  onChange,
+  options,
+  dark,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: readonly (readonly [string, string])[];
+  dark: boolean;
+}) {
   return (
     <label className="relative inline-flex">
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn("h-9 appearance-none rounded-full border bg-transparent pl-3 pr-7 text-sm", dark ? "border-white/15 text-white/85 [&>option]:text-black" : "border-line text-ink-2")}
+        className={cn(
+          "h-9 appearance-none rounded-full border bg-transparent pl-3 pr-7 text-sm",
+          dark ? "border-white/15 text-white/85 [&>option]:text-black" : "border-line text-ink-2",
+        )}
       >
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 opacity-60" aria-hidden />
     </label>
@@ -577,8 +1002,12 @@ function RetentionPanel({ plan, onChange }: { plan: RetentionPlan; onChange: (p:
   return (
     <section aria-labelledby="retention-title" className="mt-4 rounded-[18px] border border-line bg-raised p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="retention-title" className="font-medium">Retention plan</h3>
-        <p className="text-xs text-muted">{plan.techniques.length} of {retentionTechniques.length} techniques · {pace.name.toLowerCase()} pacing</p>
+        <h3 id="retention-title" className="font-medium">
+          Retention plan
+        </h3>
+        <p className="text-xs text-muted">
+          {plan.techniques.length} of {retentionTechniques.length} techniques · {pace.name.toLowerCase()} pacing
+        </p>
       </div>
       <p className="mt-1 text-sm text-ink-2">
         Retention editing cuts for watch time: win the first seconds, remove anything that isn’t moving the story, and reset attention at a steady rhythm.
@@ -622,7 +1051,10 @@ function RetentionPanel({ plan, onChange }: { plan: RetentionPlan; onChange: (p:
                   <input type="checkbox" checked={on} onChange={() => toggle(t.id)} className="sr-only" />
                   <span
                     aria-hidden
-                    className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-on-accent" : "border-line-strong")}
+                    className={cn(
+                      "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border",
+                      on ? "border-accent bg-accent text-on-accent" : "border-line-strong",
+                    )}
                   >
                     {on && <Check className="size-3" strokeWidth={3} />}
                   </span>

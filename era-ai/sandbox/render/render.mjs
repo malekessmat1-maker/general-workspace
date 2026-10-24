@@ -1,0 +1,472 @@
+/**
+ * Renders one VIVI plan inside a Vercel Sandbox. Nothing leaves the sandbox except progress reports,
+ * the finished MP4 (uploaded straight to Era's private Blob store with a token scoped to one path)
+ * and the result, which goes back to Era's callback for this render.
+ *
+ *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token)
+ *   2. cut it with ffmpeg: every piece of the cut list at the output size and its punch-in zoom, lightly graded,
+ *      whole frames, exact-length audio with 12 ms fades (no clicks), then joined into one file
+ *   3. download the stock footage, photos and logos Era found for the cutaways (public URLs in the spec;
+ *      AI images Era generated arrive with the spec as files); one that fails falls back to the scene's
+ *      icons and text
+ *   4. draw captions, motion scenes, cutaways and text pops over it with Remotion (Chrome Headless Shell),
+ *      then mix in the sound design (whooshes, hits, pops; synthesised) and level the audio to -14 LUFS
+ *      (the loudness YouTube, TikTok and Instagram play at)
+ *   5. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only)
+ *   6. POST {"ok": true, ...} (or {"ok": false, "error": "..."}) to CALLBACK_URL
+ *
+ * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
+ * BLOB_TOKEN, BLOB_PATHNAME, VCPUS.
+ *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
+ *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
+
+const APP = path.dirname(fileURLToPath(import.meta.url));
+const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
+const env = process.env;
+const VCPUS = Math.max(1, Number(env.VCPUS) || os.cpus().length || 2);
+/** Overall progress from each stage (the same weights as STAGE_WEIGHTS in src/lib/render/status.ts). */
+const STAGES = { download: [0, 0.1], cut: [0.1, 0.25], render: [0.25, 0.95], upload: [0.95, 1] };
+
+class JobError extends Error {}
+
+// ── Reporting ───────────────────────────────────────────────────────────────
+
+let lastSent = { at: 0, value: -1 };
+async function progress(stage, fraction) {
+  if (!env.PROGRESS_URL) return;
+  const [a, b] = STAGES[stage];
+  const value = Math.round((a + (b - a) * Math.max(0, Math.min(1, fraction))) * 1000) / 1000;
+  const now = Date.now();
+  if (value - lastSent.value < 0.02 && now - lastSent.at < 5000) return;
+  lastSent = { at: now, value };
+  await fetch(env.PROGRESS_URL, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.JOB_TOKEN}` },
+    body: JSON.stringify({ progress: value }), signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
+}
+
+async function report(body) {
+  if (!env.CALLBACK_URL) {
+    console.log(JSON.stringify(body));
+    return;
+  }
+  for (let i = 0; i < 6; i++) {
+    try {
+      const res = await fetch(env.CALLBACK_URL, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.JOB_TOKEN}` },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(60_000),
+      });
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
+  }
+}
+
+// ── ffmpeg ──────────────────────────────────────────────────────────────────
+
+async function ffmpegPath() {
+  try {
+    const mod = await import("ffmpeg-static");
+    if (mod.default && existsSync(mod.default)) return mod.default;
+  } catch {
+    // fall through
+  }
+  return "ffmpeg";
+}
+
+function run(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => {
+      err = (err + d).slice(-4000);
+    });
+    p.on("error", reject);
+    p.on("close", (code) => resolve({ code, stderr: err }));
+  });
+}
+
+const even = (n) => Math.ceil(n / 2) * 2;
+
+/** A light grade for the creator's footage: a touch more contrast and colour and a little crispness, the look of a finished edit. */
+const GRADE = "eq=contrast=1.05:saturation=1.1:gamma=0.98,unsharp=5:5:0.35:5:5:0";
+
+/** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
+function segmentArgs(src, seg, i, spec, hasAudio, threads) {
+  const len = seg.frames / spec.fps;
+  const w = even(spec.width * seg.zoom);
+  const h = even(spec.height * seg.zoom);
+  const audioIn = hasAudio ? "[0:a:0]" : "[1:a]";
+  const fade = Math.min(0.012, len / 4);
+  const filter = [
+    `[0:v]fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${GRADE},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
+    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
+  ].join(";");
+  return [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+    "-ss", seg.srcIn.toFixed(6), "-i", src,
+    ...(hasAudio ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
+    "-filter_complex", filter, "-map", "[v]", "-map", "[a]",
+    "-frames:v", String(seg.frames), "-t", len.toFixed(6),
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads),
+    "-c:a", "pcm_s16le",
+    path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`),
+  ];
+}
+
+async function cut(src, spec) {
+  const ffmpeg = await ffmpegPath();
+  const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
+  if (!/Video:/.test(probe.stderr)) throw new JobError("The footage has no video track the renderer can read.");
+  const hasAudio = /Audio:/.test(probe.stderr);
+  const parallel = Math.max(1, Math.floor(VCPUS / 2));
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (next < spec.segments.length) {
+      const i = next++;
+      const r = await run(ffmpeg, segmentArgs(src, spec.segments[i], i, spec, hasAudio, 2));
+      if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
+      done++;
+      await progress("cut", done / (spec.segments.length + 1));
+    }
+  };
+  await Promise.all(Array.from({ length: parallel }, worker));
+  const list = spec.segments.map((_, i) => `file 'seg_${String(i).padStart(4, "0")}.mkv'`).join("\n");
+  await writeFile(path.join(WORK, "list.txt"), list);
+  const out = path.join(WORK, "cut.mp4");
+  const joined = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"),
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]);
+  if (joined.code !== 0) throw new JobError("The cut pieces couldn't be joined.");
+  await progress("cut", 1);
+  return out;
+}
+
+// ── Remotion ────────────────────────────────────────────────────────────────
+
+/** Bundles the composition once per version of its source (the snapshot keeps it). */
+async function bundleDir() {
+  const files = (await readdir(path.join(APP, "src"))).sort();
+  const hash = createHash("sha256");
+  for (const f of files) hash.update(f).update(await readFile(path.join(APP, "src", f)));
+  const dir = path.join(APP, "bundles", hash.digest("hex").slice(0, 16));
+  if (existsSync(path.join(dir, "index.html"))) return dir;
+  const { bundle } = await import("@remotion/bundler");
+  await mkdir(path.join(APP, "public"), { recursive: true });
+  await bundle({ entryPoint: path.join(APP, "src", "index.ts"), outDir: dir, publicDir: path.join(APP, "public") });
+  return dir;
+}
+
+/** Downloads each scene's media into the bundle's public folder; a scene whose download fails loses its media. */
+async function fetchMedia(spec, publicDir) {
+  const byUrl = new Map();
+  let n = 0;
+  for (const scene of spec.scenes ?? []) {
+    const m = scene.media;
+    if (!m?.url) continue;
+    if (!byUrl.has(m.url)) {
+      const ext = m.kind === "logo" ? "svg" : m.kind === "video" ? "mp4" : (/\.(png|webp|jpe?g)(?:\?|$)/i.exec(m.url)?.[1] ?? "jpg").toLowerCase();
+      const file = `media-${process.pid}-${n++}.${ext}`;
+      byUrl.set(m.url, (async () => {
+        try {
+          // An AI image Era generated comes in with the spec, as a local file.
+          if (m.url.startsWith("file://")) {
+            await copyFile(fileURLToPath(m.url), path.join(publicDir, file));
+            return file;
+          }
+          const res = await fetch(m.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
+          if (!res.ok || !res.body) return null;
+          await pipeline(Readable.fromWeb(res.body), createWriteStream(path.join(publicDir, file)));
+          return file;
+        } catch {
+          return null;
+        }
+      })());
+    }
+  }
+  const files = new Map();
+  for (const [url, p] of byUrl) files.set(url, await p);
+  for (const scene of spec.scenes ?? []) {
+    if (!scene.media?.url) continue;
+    const file = files.get(scene.media.url);
+    if (file) scene.media.file = file;
+    else delete scene.media;
+  }
+  return [...files.values()].filter(Boolean);
+}
+
+/**
+ * The sound design, synthesised (no samples, nothing to license). Each starts at its cue: a whoosh of
+ * filtered pink noise that swells into the cut (its peak lands SWELL seconds in, matching the cue's
+ * lead in src/lib/render/spec.ts), a sub-bass hit with a pitch drop, and a short sine pop.
+ */
+const SWELL = 0.18;
+const SOUNDS = {
+  whoosh: `anoisesrc=d=0.5:c=pink:r=48000:a=0.7,highpass=f=350,lowpass=f=5500,afade=t=in:d=${SWELL}:curve=exp,afade=t=out:st=${SWELL}:d=0.32:curve=exp,volume=-3dB`,
+  hit: "aevalsrc=exprs='sin(2*PI*(50+160*exp(-28*t))*t)*exp(-8*t)':c=stereo:s=48000:d=0.45,volume=-9dB",
+  pop: "aevalsrc=exprs='sin(2*PI*(900-500*t)*t)*exp(-38*t)':c=stereo:s=48000:d=0.15,volume=-20dB",
+};
+
+/**
+ * Voice clean-up for the creator's own audio: rumble off, gentle broadband noise reduction that tracks
+ * the room, less mud, more presence, softer "s" sounds and an even level, before the effects go in.
+ */
+const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1:g=2.5,deesser=i=0.4,acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2";
+
+/**
+ * The filter graph for the finished soundtrack, from `base` (an input label: the video's audio, or
+ * silence): the voice clean-up (`voice`), background music from input `music` (levelled well under the
+ * voice, faded in and out, and ducked further while anyone speaks), the cues' sounds (extra inputs
+ * numbered from `first`), all levelled to -14 LUFS (true peak -1.5 dB).
+ */
+function audioGraph({ cues, base, first, voice, music, duration, speech }) {
+  const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
+  const kinds = Object.keys(SOUNDS).filter((k) => cues.some((c) => c.sound === k));
+  const inputs = kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]);
+  const parts = [];
+  // The voice: cleaned up, and at a steady level when music has to sit under it.
+  const prep = ["aformat=channel_layouts=stereo:sample_rates=48000", voice ? VOICE : null, music !== null ? "loudnorm=I=-16:TP=-2" : null].filter(Boolean).join(",");
+  parts.push(`[${base}]${prep}[voice]`);
+  let main = "voice";
+  const labels = [];
+  if (music !== null) {
+    const fadeOut = Math.max(0, duration - 2).toFixed(3);
+    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
+    if (speech) {
+      parts.push(`[${main}]asplit=2[main][key]`, "[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=400[bed]");
+      main = "main";
+    } else {
+      parts.push("[music]anull[bed]");
+    }
+    labels.push("[bed]");
+  }
+  kinds.forEach((k, i) => {
+    const mine = cues.filter((c) => c.sound === k);
+    parts.push(`[${first + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,asplit=${mine.length}${mine.map((_, j) => `[${k}${j}r]`).join("")}`);
+    mine.forEach((c, j) => {
+      parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${k}${j}]`);
+      labels.push(`[${k}${j}]`);
+    });
+  });
+  parts.push(labels.length ? `[${main}]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,${LEVEL}[out]` : `[${main}]${LEVEL}[out]`);
+  return { inputs, graph: parts.join(";") };
+}
+
+/** Downloads the plan's background music (a public Creative Commons track); null if there is none or it fails. */
+async function fetchMusic(spec) {
+  if (!spec.music?.url) return null;
+  const file = path.join(WORK, "music");
+  try {
+    if (spec.music.url.startsWith("file://")) {
+      await copyFile(fileURLToPath(spec.music.url), file);
+      return file;
+    }
+    const res = await fetch(spec.music.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
+    if (!res.ok || !res.body) return null;
+    await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+/** Downloads or synthesises the plan's zero-cost neural voiceover when rendering without footage. */
+async function fetchVoiceover(spec) {
+  if (spec.hasFootage || !spec.voiceover) return null;
+  const file = path.join(WORK, "voiceover.mp3");
+  try {
+    if (spec.voiceover.url?.startsWith("data:audio/")) {
+      const b64 = spec.voiceover.url.split(",")[1];
+      if (!b64) return null;
+      await writeFile(file, Buffer.from(b64, "base64"));
+      return file;
+    }
+    if (spec.voiceover.url?.startsWith("file://")) {
+      await copyFile(fileURLToPath(spec.voiceover.url), file);
+      return file;
+    }
+    const text = (spec.voiceover.text ?? "").trim().slice(0, 200);
+    const url = spec.voiceover.url || (text
+      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`
+      : null);
+    if (!url) return null;
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!res.ok || !res.body) return null;
+    await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finishes the soundtrack: cleans up the creator's voice, lays the background music under it, mixes in
+ * the sound effects and levels it all to -14 LUFS (the loudness YouTube, TikTok and Instagram play at).
+ * The picture is copied as is; the music's credit goes into the file's metadata. Each step that fails
+ * is dropped in turn (clean-up, then music, then effects); if even levelling fails, the video keeps its
+ * audio as it was.
+ */
+async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
+  const ffmpeg = await ffmpegPath();
+  let hasAudio = /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
+  // If we have a synthesized neural voiceover and the video has no footage audio, mux the voiceover in as 0:a first.
+  if (!hasAudio && voiceoverFile) {
+    const muxed = `${file}.vo.mp4`;
+    const rVo = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+      "-i", file, "-i", voiceoverFile,
+      "-filter_complex", `[1:a]aformat=channel_layouts=stereo:sample_rates=48000,apad=whole_dur=${spec.duration}[vo]`,
+      "-map", "0:v", "-map", "[vo]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), muxed,
+    ]);
+    if (rVo.code === 0) {
+      await rename(muxed, file);
+      hasAudio = true;
+    } else {
+      await rm(muxed, { force: true });
+    }
+  }
+  const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
+  const tmp = `${file}.audio.mp4`;
+  const voice = hasAudio && (spec.hasFootage || Boolean(voiceoverFile));
+  // Most to least: everything, then without clean-up, without music, without effects.
+  const all = [[voice, Boolean(musicFile), cues.length > 0], [false, Boolean(musicFile), cues.length > 0], [false, false, cues.length > 0], [false, false, false]];
+  const tries = all.filter((t, i) => all.findIndex((u) => u.join() === t.join()) === i);
+  for (const [withVoice, withMusic, withCues] of tries) {
+    if (!hasAudio && !withCues && !withMusic) return; // silence needs no levelling
+    // Inputs: the video, then silence the video's length when it has no audio track, then the music, then the cues' sounds.
+    const silence = hasAudio ? [] : ["-f", "lavfi", "-t", String(spec.duration), "-i", "anullsrc=r=48000:cl=stereo"];
+    const musicIn = withMusic ? ["-stream_loop", "-1", "-t", String(spec.duration), "-i", musicFile] : [];
+    const musicIndex = withMusic ? (hasAudio ? 1 : 2) : null;
+    const first = 1 + (hasAudio ? 0 : 1) + (withMusic ? 1 : 0);
+    const { inputs, graph } = audioGraph({
+      cues: withCues ? cues : [], base: hasAudio ? "0:a" : "1:a", first, voice: withVoice, music: musicIndex, duration: spec.duration, speech: hasAudio,
+    });
+    const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
+    const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,
+      "-filter_complex", graph, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", ...meta, "-movflags", "+faststart", tmp]);
+    if (r.code === 0) {
+      await rename(tmp, file);
+      return;
+    }
+    await rm(tmp, { force: true });
+  }
+}
+
+async function draw(spec, cutFile, out, { local = false } = {}) {
+  const serveUrl = await bundleDir();
+  await mkdir(path.join(serveUrl, "public"), { recursive: true });
+  const mediaFiles = await fetchMedia(spec, path.join(serveUrl, "public"));
+  let videoFile = null;
+  if (cutFile) {
+    await mkdir(path.join(serveUrl, "public"), { recursive: true });
+    videoFile = `cut-${process.pid}.mp4`;
+    await copyFile(cutFile, path.join(serveUrl, "public", videoFile));
+  }
+  const { renderMedia, selectComposition } = await import("@remotion/renderer");
+  const inputProps = { spec, videoFile };
+  // Local runs behind a TLS-intercepting proxy can't verify fonts.gstatic.com; sandboxes always verify.
+  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
+  const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
+  try {
+    await renderMedia({
+      composition, serveUrl, codec: "h264", outputLocation: out, inputProps,
+      concurrency: VCPUS, crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p", audioCodec: "aac", audioBitrate: "192k",
+      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
+      onProgress: ({ progress: p }) => void progress("render", p),
+    });
+  } finally {
+    if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
+    for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
+  }
+  const [musicFile, voiceoverFile] = await Promise.all([fetchMusic(spec), fetchVoiceover(spec)]);
+  await finishAudio(out, spec, musicFile, voiceoverFile);
+}
+
+// ── The job ─────────────────────────────────────────────────────────────────
+
+async function download(url, token, dest) {
+  let res;
+  try {
+    res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20 * 60_000) });
+  } catch (e) {
+    throw new JobError(`The footage couldn't be downloaded (${e?.name ?? "network error"}).`);
+  }
+  if (!res.ok || !res.body) throw new JobError(`The footage couldn't be downloaded (HTTP ${res.status}).`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  let got = 0;
+  const count = new Transform({
+    transform(chunk, _enc, cb) {
+      got += chunk.length;
+      if (total) void progress("download", got / total);
+      cb(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(res.body), count, createWriteStream(dest));
+}
+
+async function upload(file) {
+  const { put } = await import("@vercel/blob/client");
+  const size = (await stat(file)).size;
+  await progress("upload", 0);
+  const blob = await put(env.BLOB_PATHNAME, createReadStream(file), {
+    access: "private", token: env.BLOB_TOKEN, contentType: "video/mp4", multipart: size > 50 * 1024 * 1024,
+  });
+  await progress("upload", 1);
+  return { key: blob.pathname, bytes: size };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === "--bundle-only") {
+    console.log("bundle", await bundleDir());
+    return;
+  }
+  await rm(WORK, { recursive: true, force: true });
+  await mkdir(WORK, { recursive: true });
+
+  if (args[0] === "--local") {
+    const [specFile, input, output] = args.slice(1);
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    const cutFile = spec.hasFootage ? await cut(input, spec) : null;
+    await draw(spec, cutFile, output, { local: true });
+    console.log("rendered", output);
+    return;
+  }
+
+  const started = Date.now();
+  try {
+    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
+    let cutFile = null;
+    if (spec.hasFootage) {
+      if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
+      const src = path.join(WORK, "source");
+      await download(env.MEDIA_URL, env.JOB_TOKEN, src);
+      await progress("download", 1);
+      cutFile = await cut(src, spec);
+    }
+    const out = path.join(WORK, "out.mp4");
+    await draw(spec, cutFile, out);
+    const { key, bytes } = await upload(out);
+    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
+  } catch (e) {
+    const error = e instanceof JobError ? e.message : `The renderer stopped unexpectedly (${(e?.message ?? String(e)).slice(0, 200)}).`;
+    console.error(e);
+    await report({ ok: false, error });
+    process.exitCode = 1;
+  }
+}
+
+await main();

@@ -6,7 +6,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
-const DURATION = 950;
+const DURATION = 200;
 
 /**
  * The way into Era for Creators. Clicking opens a black iris from the click point with the

@@ -235,6 +235,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 Full details: [docs/claude/README.md](docs/claude/README.md).
 
 - Env (Vercel): `ANTHROPIC_API_KEY` (Sensitive), optional `ANTHROPIC_BASE_URL` (passed to the client as `baseURL`), `MOCK_CLAUDE=true` for simulated calls.
+- **Rendering** (added 2026-10-19, [docs](docs/claude/README.md#rendering)): the chat's Render video button turns a plan into an MP4 in a Vercel Sandbox (ffmpeg + Remotion), kept 24 h in Blob, no extra credits. Needs the migration `20261022120000_claude_renders.sql` (**not applied yet**) and Blob; optional `RENDER_VCPUS` (default 4); /admin/claude → Prepare renderer for fast starts.
 - Router:
   - caption_only → Haiku 5.5
   - full_motion / hybrid → Opus 5.5

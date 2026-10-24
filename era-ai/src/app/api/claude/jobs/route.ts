@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
-import { JOB_FOCUSES, JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
+import { EFFORT_TIERS, JOB_FOCUSES, JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
 import { publicJob, refusalResponse } from "@/lib/claude/public";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
@@ -11,6 +11,19 @@ import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
 
 export const maxDuration = 300;
 
+const frameSchema = z.string().max(500_000).refine(
+  (s) => /^https:\/\/\S+$/i.test(s) || /^data:image\/(?:jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(s),
+  { message: "Frames must be https URLs or base64 image data URLs." },
+);
+
+const attachmentSchema = z.object({
+  kind: z.enum(["video", "photo", "sfx", "reference"]),
+  key: z.string().max(300).optional(),
+  url: z.string().max(600_000).optional(),
+  name: z.string().max(255),
+  role: z.enum(["use", "reference"]).optional(),
+});
+
 const bodySchema = z
   .object({
     kind: z.enum(JOB_KINDS).default("other"),
@@ -18,7 +31,13 @@ const bodySchema = z
     parentJobId: z.uuid().optional(),
     prompt: z.string().trim().min(1, "Describe the edit.").max(20_000),
     transcript: z.string().max(200_000).optional(),
-    frames: z.array(z.url({ protocol: /^https$/ })).max(24).optional(),
+    frames: z.array(frameSchema).max(24).optional(),
+    effort: z.enum(EFFORT_TIERS).optional(),
+    brollAllowed: z.boolean().optional(),
+    sampleId: z.string().max(120).optional(),
+    transitions: z.array(z.string().max(40)).max(10).optional(),
+    sfxPack: z.string().max(120).optional(),
+    attachments: z.array(attachmentSchema).max(12).optional(),
     allowDowngrade: z.boolean().optional(),
     /** Length of the footage or the video asked for, in seconds: long motion work runs on Opus. */
     durationSeconds: z.number().positive().max(36_000).optional(),
@@ -28,7 +47,6 @@ const bodySchema = z
     media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
   })
   .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
-  .refine((b) => !b.frames?.length || b.type === "analysis", { message: "Frames are only used for reference-video analysis." })
   .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." });
 
 /**
@@ -48,7 +66,7 @@ export async function POST(req: Request) {
   if (!service) return jsonError(503, "Editing with VIVI isn't available right now.", { code: "off" });
   let parsed;
   try {
-    parsed = bodySchema.safeParse(await readJson(req, 260_000));
+    parsed = bodySchema.safeParse(await readJson(req, 2_500_000));
   } catch {
     return jsonError(400, "Invalid request body.");
   }

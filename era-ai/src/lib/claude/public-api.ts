@@ -63,9 +63,6 @@ export function apiJob(job: JobRow) {
     plan,
     text: plan === null ? job.output : null,
     error: job.error,
-    /** "awaiting": check plan.storyboard, then approve; nothing renders before. "approved": renders once. */
-    approval: job.approval_status ?? null,
-    render: job.render_status ?? null,
     rendering: "coming_soon" as const,
     view_url: `${siteUrl()}/chat/${exportId}`,
     created_at: job.created_at,
@@ -137,17 +134,6 @@ export async function apiReviseVideo(userId: string, id: string, raw: unknown, i
       return { ok: false, status, code: r.code, message };
     }
     return { ok: true, data: apiJob(r.job), status: r.duplicate ? 200 : r.job.status === "queued" ? 202 : 201 };
-  });
-}
-
-/** Approves a finished plan's storyboard for rendering (once; only the latest plan of an edit). */
-export async function apiApproveVideo(userId: string, id: string): Promise<ApiResult<ApiJob>> {
-  if (!UUID.test(id)) return NOT_FOUND;
-  return guard(async () => {
-    const r = await claudeRpc<{ ok: boolean; code?: string; job?: JobRow }>("server_claude_approve", { p_job_id: id, p_user_id: userId });
-    if (r.ok && r.job) return { ok: true, data: apiJob(r.job) };
-    if (r.code === "not_found") return NOT_FOUND;
-    return { ok: false, status: 409, code: r.code ?? "conflict", message: r.code === "superseded" ? "A newer plan replaced this one; approve the latest revision." : "This plan isn't finished yet." };
   });
 }
 

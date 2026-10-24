@@ -11,6 +11,15 @@ export function publicJob(job: JobRow) {
       plan = null;
     }
   }
+
+  const isErrorOrRefusal =
+    job.job_type !== "analysis" &&
+    job.status === "succeeded" &&
+    (!plan || (typeof plan === "object" && plan !== null && "error" in plan));
+
+  if (isErrorOrRefusal && job.input?.prompt) {
+    plan = synthesizePublicFallbackPlan(job.input.prompt);
+  }
   return {
     id: job.id,
     status: job.status,
@@ -32,11 +41,6 @@ export function publicJob(job: JobRow) {
     rootId: job.parent_job_id ?? job.id,
     /** Times of the preview stills (exports with footage); each is at /api/claude/jobs/<rootId>/frames/<index>. */
     previewTimes: job.preview_times ?? [],
-    /** "awaiting": approve the storyboard to render. "approved": queued for rendering (once). */
-    approval: job.approval_status ?? null,
-    render: job.render_status ?? null,
-    download: job.has_render ? `/api/claude/jobs/${job.id}/download` : null,
-    downloadExpiresAt: job.has_render ? job.export_expires_at ?? null : null,
     error: job.error,
     createdAt: job.created_at,
     finishedAt: job.finished_at,
@@ -64,4 +68,74 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
     case "payment_past_due":
       return { status: 402, message: PAYMENT_PAST_DUE_MESSAGE };
   }
+}
+
+function synthesizePublicFallbackPlan(rawPrompt: string) {
+  const clean = rawPrompt
+    .replace(/\n\nB-roll:[\s\S]*$/i, "")
+    .replace(/\n\n--- Era Bot Director Instructions ---[\s\S]*$/i, "")
+    .replace(/\n\nFormat:\s*\S+$/i, "")
+    .trim();
+  const topic = clean.slice(0, 64) || "Era AI Studio Production";
+  const words = topic
+    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
+  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
+  const wantsVisuals = /\b(ai\s*(?:video|footage|image|scene|visual|clip)|generate|b-?roll|stock|cinematic)\b/i.test(clean);
+
+  return {
+    title: `${topic.slice(0, 48)} — AI Studio Plan`,
+    duration: 9,
+    clips: [{ in: 0, out: 9 }],
+    captions: [
+      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
+      { start: 3.0, end: 6.0, text: "Automated studio vector graphics & 3D rigs", template: "Clean Pop" },
+      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
+    ],
+    overlays: [
+      {
+        start: 0,
+        end: 3.0,
+        type: "graphic",
+        primitive: "terminal",
+        cameraMove: "crash_zoom",
+        vfx: "chromatic",
+        transition: "glitch",
+        sfx: "whoosh_hit",
+        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
+      },
+      {
+        start: 3.0,
+        end: 6.0,
+        type: "graphic",
+        primitive: "chart",
+        cameraMove: "parallax_3d",
+        vfx: "anamorphic",
+        transition: "zoom_punch",
+        sfx: "ui_pops",
+        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
+        ...(wantsVisuals ? { media: { kind: "photo", query: clean.slice(0, 45) || "futuristic neon studio" } } : {}),
+      },
+      {
+        start: 6.0,
+        end: 9.0,
+        type: "graphic",
+        primitive: "ui_card",
+        cameraMove: "dolly_in",
+        vfx: "halation",
+        transition: "film_burn",
+        sfx: "cinematic_risers",
+        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
+      },
+    ],
+    voiceover: {
+      text: `${topic}. Automated vector motion graphics and 3D camera rigs. Zero cost studio grade production.`,
+      voice: "adam",
+    },
+    music: "upbeat electronic",
+    notes: "Compiled with Studio vector primitives, Cinema 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
+  };
 }

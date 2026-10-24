@@ -4,11 +4,11 @@ import { claudeConfig } from "../src/lib/claude/config.ts";
 import { CLAUDE_PLANS, creditsFor, formatCredits } from "../src/lib/claude/credits.ts";
 import { ClaudeCallError } from "../src/lib/claude/errors.ts";
 import { createMockClaude } from "../src/lib/claude/mock.ts";
-import { HAIKU, JOB_KINDS, OPUS, SONNET, revisionTouchesMotion, routeModel } from "../src/lib/claude/models.ts";
+import { HAIKU, JOB_KINDS, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel } from "../src/lib/claude/models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost } from "../src/lib/claude/pricing.ts";
 import { STYLE_SKILLS, SYSTEM_PROMPT, buildRequest, type JobInput } from "../src/lib/claude/prompt.ts";
 import { publicJob, refusalResponse } from "../src/lib/claude/public.ts";
-import { createClaudeService, type ClaudeStore, type FinishArgs, type JobRow, type Refusal, type StartArgs } from "../src/lib/claude/service.ts";
+import { createClaudeService, isPlan, type ClaudeStore, type FinishArgs, type JobRow, type Refusal, type StartArgs } from "../src/lib/claude/service.ts";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -101,7 +101,7 @@ test("prompt: system prompt, style skills and transcript each carry a cache brea
   assert.equal(content.at(-1)?.cache_control, undefined);
   const breakpoints = [...system, ...content].filter((b) => b.cache_control).length;
   assert.ok(breakpoints <= 4);
-  assert.equal(req.max_tokens, 4_000);
+  assert.equal(req.max_tokens, 8_000);
   assert.deepEqual(req.output_config, { effort: "low" });
 });
 
@@ -347,4 +347,18 @@ test("service: a repeated request id returns the existing job without calling Cl
   assert.equal(b.job.id, a.job.id);
   assert.equal(client.calls, 1);
   assert.equal(store.starts[0].clientRequestId, "req-12345678");
+});
+
+test("models: a revision gets the same output room as an export (it rewrites the whole plan)", () => {
+  assert.equal(maxTokensFor(SONNET, "revision"), maxTokensFor(SONNET, "export"));
+  assert.equal(maxTokensFor(HAIKU, "revision"), 8_000);
+  assert.equal(maxTokensFor(OPUS, "export"), 16_000);
+  assert.equal(maxTokensFor(SONNET, "analysis"), 4_000);
+});
+
+test("revisions: a clarification reply is not a plan, so it never replaces the current one", () => {
+  assert.equal(isPlan('{"title":"x","clips":[]}'), true);
+  assert.equal(isPlan('{"error":"say what to change"}'), false);
+  assert.equal(isPlan("not json"), false);
+  assert.equal(isPlan(null), false);
 });

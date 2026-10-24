@@ -1,0 +1,155 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { JobRow } from "../claude/service.ts";
+import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
+import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
+import { startDecision, type RenderRow } from "./status.ts";
+
+/**
+ * Renders a VIVI plan into a video:
+ *
+ *   check the plan is the customer's and finished → build the render spec (pure) →
+ *   begin (database: one render per plan, the customer's and Era's concurrent limits, the daily cap) →
+ *   start a sandbox, which cuts with ffmpeg, draws with Remotion, uploads to Blob and reports back
+ *
+ * Rendering costs no credits: it is part of the export credit. A failed render can be started again.
+ */
+
+export type RenderRefusal = {
+  ok: false;
+  code: "not_found" | "not_ready" | "no_footage" | "invalid_plan" | "busy" | "high_demand" | "daily_limit" | "attempts";
+  reason: string;
+};
+
+export type BeginArgs = {
+  userId: string;
+  planJobId: string;
+  exportId: string;
+  mediaKey: string | null;
+  aspect: string;
+  spec: RenderSpec;
+  tokenHash: string;
+};
+
+export type FinishResult =
+  | { ok: true; key: string; bytes: number; duration: number }
+  | { ok: true; mock: true; duration: number }
+  | { ok: false; error: string };
+
+export type RenderStore = {
+  getJob(id: string, userId: string): Promise<JobRow | null>;
+  /** The export's transcript JSON (word timings), when it was transcribed. */
+  getTranscript(exportId: string, userId: string): Promise<unknown | null>;
+  getRender(id: string, userId: string | null): Promise<RenderRow | null>;
+  forJob(planJobId: string, userId: string): Promise<RenderRow | null>;
+  /** `started`: false when the plan already has a live render (returned untouched). */
+  begin(args: BeginArgs): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal>;
+  setSandbox(id: string, sandbox: string): Promise<void>;
+  progress(id: string, tokenHash: string, progress: number): Promise<boolean>;
+  /** The sandbox's result; null when the token doesn't match a running render. The token works once. */
+  finish(id: string, tokenHash: string, result: FinishResult): Promise<{ render: RenderRow; sandbox: string | null } | null>;
+};
+
+/** Fills in real media (footage, photos, logos, AI images kept in the customer's storage) for the scenes that asked for it. Must not throw. */
+export type MediaFinder = (spec: RenderSpec, userId: string) => Promise<RenderSpec>;
+
+/** Starts the render in a sandbox. `result` is set when it finished on the spot (the mock). */
+export type RenderRunner = (render: RenderRow, token: string, spec: RenderSpec, mediaKey: string | null) => Promise<{ sandbox: string; result?: FinishResult }>;
+
+export const hashRenderToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
+
+type Transcriptish = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[] };
+function asTranscript(raw: unknown): Transcriptish | null {
+  if (!raw || typeof raw !== "object") return null;
+  const t = raw as Transcriptish;
+  return Array.isArray(t.segments) ? t : null;
+}
+
+export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder }) {
+  const { store } = deps;
+
+  /** The spec and footage for a plan job, or why it can't be rendered. */
+  async function prepare(userId: string, jobId: string): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null } | RenderRefusal> {
+    const job = await store.getJob(jobId, userId);
+    if (!job || job.job_type === "analysis") return { ok: false, code: "not_found", reason: "That plan was not found." };
+    if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This plan isn't finished yet." };
+    const exportJob = job.parent_job_id ? await store.getJob(job.parent_job_id, userId) : job;
+    if (!exportJob) return { ok: false, code: "not_found", reason: "That plan was not found." };
+    const plan = parsePlan(job.output);
+    if (!plan.ok) return { ok: false, code: "invalid_plan", reason: plan.reason };
+    const mediaKey = exportJob.input.media?.key ?? null;
+    if (mediaKey && !mediaKey.startsWith(`uploads/${userId}/`)) return { ok: false, code: "not_found", reason: "The footage for this plan was not found." };
+    const rawKind = (KINDS as readonly string[]).includes(job.kind) ? (job.kind as RenderKind) : "other";
+    const kind: RenderKind = !mediaKey && job.id !== "nofoot" ? "full_motion" : rawKind;
+    const transcript = mediaKey ? asTranscript(await store.getTranscript(exportJob.id, userId).catch(() => null)) : null;
+    try {
+      const brollAllowed = job.input.brollAllowed ?? exportJob.input.brollAllowed;
+      const sfxPack = job.input.sfxPack ?? exportJob.input.sfxPack;
+      const combinedPrompt = job.id === exportJob.id ? exportJob.input.prompt : `${exportJob.input.prompt}\n${job.input.prompt}`;
+      const spec = buildRenderSpec({
+        plan: plan.plan,
+        kind,
+        aspect: aspectFromPrompt(exportJob.input.prompt),
+        hasFootage: Boolean(mediaKey),
+        transcript,
+        brollAllowed,
+        prompt: combinedPrompt,
+        sfxPack,
+      });
+      return { ok: true, job, exportJob, spec, mediaKey };
+    } catch (err) {
+      if (err instanceof RenderSpecError) return { ok: false, code: kind === "full_motion" || mediaKey ? "invalid_plan" : "no_footage", reason: err.message };
+      throw err;
+    }
+  }
+
+  return {
+    prepare,
+
+    /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */
+    async start(userId: string, jobId: string): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
+      // Cheap check first, so a repeat click doesn't rebuild the spec.
+      const existing = await store.forJob(jobId, userId);
+      const decision = startDecision(existing);
+      if (existing && decision.action === "reuse") return { ok: true, render: existing, started: false };
+      if (decision.action === "refuse") return { ok: false, code: "attempts", reason: decision.reason };
+
+      const prep = await prepare(userId, jobId);
+      if (!prep.ok) return prep;
+      // Searching for media happens once, before the render is recorded, so a retry renders the same video.
+      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      const token = randomBytes(32).toString("base64url");
+      const begun = await store.begin({
+        userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),
+      });
+      if (!begun.ok || !begun.started) return begun;
+
+      let run;
+      try {
+        run = await deps.runner(begun.render, token, spec, prep.mediaKey);
+      } catch {
+        const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "The render sandbox couldn't start. Try again in a minute." });
+        return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true };
+      }
+      if (run.result) {
+        const done = await store.finish(begun.render.id, hashRenderToken(token), run.result);
+        return { ok: true, render: done?.render ?? begun.render, started: true };
+      }
+      await store.setSandbox(begun.render.id, run.sandbox).catch(() => undefined);
+      return { ok: true, render: { ...begun.render, status: "rendering" }, started: true };
+    },
+
+    /** The sandbox's progress report (0–1). */
+    progress(id: string, token: string, progress: number) {
+      return store.progress(id, hashRenderToken(token), Math.max(0, Math.min(1, progress)));
+    },
+
+    /** The sandbox's result. Returns null when the token doesn't match a running render. */
+    complete(id: string, token: string, result: FinishResult) {
+      return store.finish(id, hashRenderToken(token), result);
+    },
+  };
+}
+
+export type RenderService = ReturnType<typeof createRenderService>;

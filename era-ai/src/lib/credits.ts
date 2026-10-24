@@ -1,17 +1,18 @@
 import type { MotionTypeId } from "../content/motion.ts";
 import { CREDIT_TENTHS } from "./claude/credits.ts";
+import type { EffortTier } from "./claude/models.ts";
 
 /**
  * Studio projects (/create, the API and MCP, made by our team) cost the same credits as VIVI jobs,
- * from the same balance: 1 credit a video, 1.5 for hybrid, full motion and motion graphics from a
- * prompt. Length doesn't change the price. (The old per-minute studio credits are retired.)
+ * from the same balance: 1 credit on Lite or Medium, 1.5 credits on High (Opus).
+ * Length and website sample choice don't change the price.
  */
 export const GENERATE_DURATIONS = [15, 30, 45, 60, 90] as const;
 
 /** One motion type or any combination of them (the style test allows all three). */
 export type MotionTypes = MotionTypeId | readonly MotionTypeId[];
 
-/** Hybrid (type3) or full motion (type2) anywhere in the selection makes it a 1.5-credit video. */
+/** Legacy helper kept for backward compatibility. */
 export function isHeavyMotion(types: MotionTypes): boolean {
   const list: readonly MotionTypeId[] = typeof types === "string" ? [types] : types;
   return list.includes("type2") || list.includes("type3");
@@ -47,15 +48,17 @@ export const getOutput = (id: Output) => outputs.find((o) => o.id === id)!;
 /** Lengths the user can pick for a generated output. */
 export const durationsFor = (output: Output): readonly number[] => (output === "graphic" ? GRAPHIC_DURATIONS : GENERATE_DURATIONS);
 
-/** Credits, in tenths, for one project. The composer, the API preview and the server all use it. */
-export function outputCreditsTenths(output: Output, motionTypes: MotionTypes = "type1"): number {
+/** Credits, in tenths, for one project. Lite & Medium cost 10 tenths (1 credit); High (Opus) costs 15 tenths (1.5 credits). */
+export function outputCreditsTenths(output: Output, motionTypes: MotionTypes = "type1", effort?: EffortTier): number {
+  if (effort) return effort === "high" ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export;
   if (output === "motion") return CREDIT_TENTHS.opusExport;
   if (output === "director") return isHeavyMotion(motionTypes) ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export;
   return CREDIT_TENTHS.export;
 }
 
 /** The same, in credits (1 or 1.5). */
-export const outputCredits = (output: Output, motionTypes: MotionTypes = "type1") => outputCreditsTenths(output, motionTypes) / 10;
+export const outputCredits = (output: Output, motionTypes: MotionTypes = "type1", effort?: EffortTier) =>
+  outputCreditsTenths(output, motionTypes, effort) / 10;
 
 /** What a project cost: new projects store tenths; older ones were in the retired per-minute credits. */
 export function projectCostLabel(p: { credits: number; credits_tenths?: number | null }): string {

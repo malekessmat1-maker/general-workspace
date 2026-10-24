@@ -105,7 +105,22 @@ def read_wav(wav: str):
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def transcribe(wav: str, seconds: float) -> dict:
+def detect_scenes(video_path: str) -> list[dict]:
+    """Detect visual scene boundaries using PySceneDetect (ContentDetector)."""
+    try:
+        from scenedetect import ContentDetector, detect
+
+        scene_list = detect(video_path, ContentDetector(threshold=27.0, min_scene_len=15))
+        return [
+            {"start": round(start.get_seconds(), 2), "end": round(end.get_seconds(), 2)}
+            for start, end in scene_list
+            if end.get_seconds() > start.get_seconds()
+        ][:2000]
+    except Exception:
+        return []
+
+
+def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> dict:
     t0 = time.time()
     audio = read_wav(wav)
     model_name = DEFAULT_MODEL
@@ -122,7 +137,7 @@ def transcribe(wav: str, seconds: float) -> dict:
         words = [{"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip(), "probability": round(w.probability, 3)}
                  for w in (s.words or []) if w.word.strip()]
         out.append({"id": i, "start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip(), "words": words})
-    return {
+    payload = {
         "version": 1,
         "engine": "faster-whisper",
         "model": model_name,
@@ -132,6 +147,9 @@ def transcribe(wav: str, seconds: float) -> dict:
         "segments": out,
         "elapsed_seconds": round(time.time() - t0, 1),
     }
+    if scenes:
+        payload["scenes"] = scenes
+    return payload
 
 
 def post(url: str, token: str, body: dict) -> None:
@@ -155,7 +173,9 @@ def main() -> int:
     if len(sys.argv) == 4 and sys.argv[1] == "--local":
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, "audio.wav")
-            result = transcribe(wav, extract_audio(sys.argv[2], wav))
+            seconds = extract_audio(sys.argv[2], wav)
+            scenes = detect_scenes(sys.argv[2])
+            result = transcribe(wav, seconds, scenes)
         with open(sys.argv[3], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)
         return 0
@@ -167,8 +187,9 @@ def main() -> int:
             download(media, token, src)
             seconds = extract_audio(src, wav)
             stills = thumbnails(src, seconds)
+            scenes = detect_scenes(src)
             os.remove(src)
-            result = transcribe(wav, seconds)
+            result = transcribe(wav, seconds, scenes)
         post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
         return 0
     except JobError as e:

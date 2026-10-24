@@ -5,12 +5,12 @@ import { LogoMark } from "@/components/brand/Logo";
 import { DnaHelix } from "./DnaHelix";
 
 const STEPS = ["Starting Era DNA", "Loading your editing profiles", "Mapping pacing, transitions and type", "Ready"];
-const BOOT_MS = 2600;
-const OUT_MS = 520;
+const BOOT_MS = 500;
+const OUT_MS = 200;
+const DNA_BOOT_KEY = "era.dna.booted.v1";
 
 /**
- * Era DNA's opening: every time DNA opens, the helix spins up around the Era playhead while the
- * profile loads, then the stage dissolves into the studio. Reduced motion shortens it to a beat.
+ * Era DNA's opening: fast spin-up on first visit in a session, instant on repeat visits.
  * Click or press Escape to skip.
  */
 export function DnaBoot({ onReveal, onDone }: { onReveal?: () => void; onDone?: () => void }) {
@@ -23,17 +23,25 @@ export function DnaBoot({ onReveal, onDone }: { onReveal?: () => void; onDone?: 
   });
 
   useEffect(() => {
+    let seen = false;
+    try {
+      seen = Boolean(sessionStorage.getItem(DNA_BOOT_KEY));
+      sessionStorage.setItem(DNA_BOOT_KEY, "1");
+    } catch {}
+    if (seen) {
+      callbacks.current.onReveal?.();
+      callbacks.current.onDone?.();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- skip boot overlay on repeat visit
+      setPhase("done");
+      return;
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const total = reduce ? 900 : BOOT_MS;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- duration depends on a media query
+    const total = reduce ? 250 : BOOT_MS;
     setMs(total);
     const timers = STEPS.map((_, i) => setTimeout(() => setStep(i), (total / STEPS.length) * i));
     timers.push(setTimeout(() => setPhase("out"), total));
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
     return () => {
       timers.forEach(clearTimeout);
-      document.documentElement.style.overflow = prev;
     };
   }, []);
 
