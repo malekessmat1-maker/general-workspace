@@ -81,22 +81,28 @@ export const BACK_PANEL: Pt[] = [
   [-1.32, 1.95, 0.17],
 ];
 
+/** Thickness of the leather boards (front face of the front panel sits at FRONT_FACE_Z in hinge space). */
+const BACK_DEPTH = 0.03;
+const FRONT_DEPTH = 0.022;
+const EDGE = 0.011;
+export const FRONT_FACE_Z = FRONT_DEPTH + EDGE;
+
 export function folderGeometries() {
   const back = new THREE.ExtrudeGeometry(roundedShape(BACK_PANEL), {
-    depth: 0.07,
+    depth: BACK_DEPTH,
     bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.025,
-    bevelSegments: 5,
-    curveSegments: 16,
+    bevelThickness: EDGE,
+    bevelSize: EDGE,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
   const front = new THREE.ExtrudeGeometry(roundedShape(FRONT_PANEL), {
-    depth: 0.045,
+    depth: FRONT_DEPTH,
     bevelEnabled: true,
-    bevelThickness: 0.022,
-    bevelSize: 0.022,
-    bevelSegments: 5,
-    curveSegments: 16,
+    bevelThickness: EDGE,
+    bevelSize: EDGE,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
   // Curved spine joining the panels along the bottom edge.
   const spine = new THREE.CylinderGeometry(0.2, 0.2, 2.6, 32, 1, true, Math.PI, Math.PI);
@@ -148,5 +154,90 @@ export function sheenTexture(size = 512) {
   ctx.fillRect(0, 0, size, size);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Positions/angles for saddle stitches running `inset` inside a panel outline (shape points are CCW). */
+export function stitchLayout(points: Pt[], inset = 0.075, pitch = 0.052) {
+  const outline = roundedShape(points);
+  const len = outline.getLength();
+  const n = Math.floor(len / pitch);
+  const pts = outline.getSpacedPoints(n);
+  const out: { x: number; y: number; a: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[(i + 1) % n];
+    const tx = p1.x - p0.x;
+    const ty = p1.y - p0.y;
+    const l = Math.hypot(tx, ty) || 1;
+    // inward normal of a CCW outline
+    out.push({ x: pts[i].x + (-ty / l) * inset, y: pts[i].y + (tx / l) * inset, a: Math.atan2(ty, tx) });
+  }
+  return out;
+}
+
+/** Seamless leather-grain normal map (periodic value noise → Sobel). */
+export function leatherNormalMap(size = 512, seed = 7) {
+  let s = seed >>> 0;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const height = new Float32Array(size * size);
+  const octaves: [cells: number, weight: number][] = [
+    [8, 0.18],
+    [24, 0.22],
+    [64, 0.38],
+    [128, 0.22],
+  ];
+  for (const [cells, weight] of octaves) {
+    const lattice = new Float32Array(cells * cells).map(() => rnd());
+    const step = size / cells;
+    for (let y = 0; y < size; y++) {
+      const gy = y / step;
+      const y0 = Math.floor(gy) % cells;
+      const y1 = (y0 + 1) % cells;
+      let fy = gy - Math.floor(gy);
+      fy = fy * fy * (3 - 2 * fy);
+      for (let x = 0; x < size; x++) {
+        const gx = x / step;
+        const x0 = Math.floor(gx) % cells;
+        const x1 = (x0 + 1) % cells;
+        let fx = gx - Math.floor(gx);
+        fx = fx * fx * (3 - 2 * fx);
+        const a = lattice[y0 * cells + x0] + (lattice[y0 * cells + x1] - lattice[y0 * cells + x0]) * fx;
+        const b = lattice[y1 * cells + x0] + (lattice[y1 * cells + x1] - lattice[y1 * cells + x0]) * fx;
+        // pebbled grain: soft ridges at the finest octaves
+        const v = a + (b - a) * fy;
+        height[y * size + x] += (cells >= 64 ? 1 - Math.abs(v * 2 - 1) : v) * weight;
+      }
+    }
+  }
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(size, size);
+  const h = (x: number, y: number) => height[((y + size) % size) * size + ((x + size) % size)];
+  const strength = 2.4;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (h(x + 1, y - 1) + 2 * h(x + 1, y) + h(x + 1, y + 1) - h(x - 1, y - 1) - 2 * h(x - 1, y) - h(x - 1, y + 1)) * strength;
+      const dy = (h(x - 1, y + 1) + 2 * h(x, y + 1) + h(x + 1, y + 1) - h(x - 1, y - 1) - 2 * h(x, y - 1) - h(x + 1, y - 1)) * strength;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * size + x) * 4;
+      img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((-dy / l) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
   return t;
 }

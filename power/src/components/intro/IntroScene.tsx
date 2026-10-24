@@ -6,7 +6,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { drawCard, drawMark, CARD_TEX_W, CARD_TEX_H, type CardKind } from "@/lib/artwork";
-import { CARD_W, cardGeometries, folderGeometries, radialTexture, sheenTexture } from "./geometry";
+import { CARD_W, FRONT_FACE_Z, FRONT_PANEL, cardGeometries, folderGeometries, leatherNormalMap, radialTexture, sheenTexture, stitchLayout } from "./geometry";
 
 export type Quality = "high" | "low";
 
@@ -117,53 +117,58 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
       gl,
     );
     const mark = makeTexture((ctx) => drawMark(ctx, 120, "#ffffff", true), 640, 140, gl);
-    const glow = radialTexture("rgba(227,23,55,0.14)", "rgba(227,23,55,0)");
-    const shadow = radialTexture("rgba(40,6,12,0.55)", "rgba(40,6,12,0)");
+    const shadow = radialTexture("rgba(28,10,12,0.42)", "rgba(28,10,12,0)");
+    const contact = radialTexture("rgba(18,6,8,0.75)", "rgba(18,6,8,0)");
+    const leather = leatherNormalMap(quality === "high" ? 512 : 256);
+    leather.repeat.set(3.4, 3.4);
     const sheens = KINDS.map(() => sheenTexture());
-    return { cards, back, mark, glow, shadow, sheens };
-  }, [gl]);
+    return { cards, back, mark, shadow, contact, leather, sheens };
+  }, [gl, quality]);
 
   const mats = useMemo(() => {
-    const front =
-      quality === "high"
-        ? new THREE.MeshPhysicalMaterial({
-            color: "#ff9aa9",
-            transmission: 1,
-            roughness: 0.34,
-            thickness: 0.45,
-            ior: 1.38,
-            attenuationColor: new THREE.Color("#e31737"),
-            attenuationDistance: 0.75,
-            clearcoat: 1,
-            clearcoatRoughness: 0.12,
-            specularIntensity: 1,
-            envMapIntensity: 1.3,
-          })
-        : new THREE.MeshPhysicalMaterial({
-            color: "#ef3a56",
-            transparent: true,
-            opacity: 0.72,
-            roughness: 0.22,
-            clearcoat: 1,
-            clearcoatRoughness: 0.15,
-            envMapIntensity: 1.3,
-            depthWrite: false,
-          });
-    const back = new THREE.MeshPhysicalMaterial({
-      color: "#b80f2b",
-      roughness: 0.3,
-      clearcoat: 1,
-      clearcoatRoughness: 0.18,
-      sheen: 0.6,
-      sheenColor: new THREE.Color("#ff6b81"),
-      envMapIntensity: 1.1,
-    });
+    // Pebbled crimson leather over board: matte, a soft fabric-like sheen, a whisper of coating.
+    const leather = (color: string, roughness: number) =>
+      new THREE.MeshPhysicalMaterial({
+        color,
+        roughness,
+        normalMap: textures.leather,
+        normalScale: new THREE.Vector2(0.2, 0.2),
+        sheen: 0.55,
+        sheenRoughness: 0.55,
+        sheenColor: new THREE.Color("#ff8a98"),
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.55,
+        envMapIntensity: 0.9,
+      });
+    const front = leather("#8e0f25", 0.56);
+    const back = leather("#790c1f", 0.6); // the inside of the folder reads a touch deeper
     const spine = back.clone();
     spine.side = THREE.DoubleSide;
-    spine.color = new THREE.Color("#9e0c25");
+    spine.color = new THREE.Color("#6c0b1c");
+    const thread = new THREE.MeshStandardMaterial({ color: "#efe3da", roughness: 0.75 });
     const body = new THREE.MeshStandardMaterial({ color: "#101013", roughness: 0.35, metalness: 0.2 });
-    return { front, back, spine, body };
-  }, [quality]);
+    const foil = new THREE.MeshStandardMaterial({ color: "#e6e6ea", metalness: 1, roughness: 0.28, alphaMap: textures.mark, transparent: true, depthWrite: false, envMapIntensity: 1.4 });
+    return { front, back, spine, body, thread, foil };
+  }, [textures]);
+
+  // Saddle stitching around the front pocket.
+  const stitches = useMemo(() => {
+    const layout = stitchLayout(FRONT_PANEL);
+    const geom = new THREE.BoxGeometry(0.03, 0.0075, 0.004);
+    const mesh = new THREE.InstancedMesh(geom, mats.thread, layout.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    layout.forEach((p, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), p.a);
+      m.compose(new THREE.Vector3(p.x, p.y, FRONT_FACE_Z + 0.0015), q, one);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.castShadow = quality === "high";
+    return mesh;
+  }, [mats, quality]);
+  useEffect(() => () => stitches.geometry.dispose(), [stitches]);
+  const shadowRefs = useRef<(THREE.ShadowMaterial | null)[]>([]);
 
   const hoverRef = useRef(false);
   // Mutable animation state — tweened by GSAP, applied every frame.
@@ -224,7 +229,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     return () => {
       Object.values(geo).forEach((g) => g.dispose());
       textures.cards.forEach((t) => t.dispose());
-      [textures.back, textures.mark, textures.glow, textures.shadow, ...textures.sheens].forEach((t) => t.dispose());
+      [textures.back, textures.mark, textures.shadow, textures.contact, textures.leather, ...textures.sheens].forEach((t) => t.dispose());
       Object.values(mats).forEach((m) => m.dispose());
     };
   }, [geo, textures, mats]);
@@ -275,6 +280,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
       (window as unknown as { __introTl?: gsap.core.Timeline }).__introTl = tl;
       tl.pause();
     }
+    shadowRefs.current.forEach((m) => m && tl.to(m, { opacity: 0, duration: 0.6, ease: "power1.out" }, 0));
     // Stage 1 — physical response + push-in
     tl.to(s, { parallax: 0, duration: 0.8, ease: "power2.out" }, 0);
     tl.to(s.drag, { yaw: 0, pitch: 0, duration: 0.8, ease: "power3.out" }, 0);
@@ -356,9 +362,9 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     // Folder
     if (outer.current.visible) {
       const press = s.folder.press;
-      outer.current.position.y = Math.sin(t * 0.9) * 0.07 * par + s.folder.y;
-      const sc = s.folder.scale * (1 - press * 0.035);
-      outer.current.scale.set(sc * (1 + press * 0.015), sc, sc);
+      outer.current.position.y = s.folder.y;
+      const sc = s.folder.scale * (1 - press * 0.012);
+      outer.current.scale.set(sc * (1 + press * 0.005), sc, sc);
       inner.current.rotation.set(
         // Near-frontal, level presentation; the pointer adds a gentle, premium sway.
         0.05 + m.y * -0.06 * par + s.drag.pitch + s.folder.tilt,
@@ -379,7 +385,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
         g.position.set(base.pos[0], base.pos[1] + Math.sin(t * 1.3 + i * 1.7) * 0.018 + s.hover * 0.06 * (i === 1 ? 1.4 : 1), base.pos[2]);
         g.rotation.set(0, 0, base.rotZ + Math.sin(t * 0.8 + i) * 0.012);
         if (sheen) {
-          sheen.opacity = 0.18 + s.hover * 0.25;
+          sheen.opacity = 0.08 + s.hover * 0.18;
           sheen.map!.offset.x = -m.x * 0.35 - 0.1;
         }
         return;
@@ -446,26 +452,43 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
 
   return (
     <>
-      <ambientLight intensity={0.55} />
-      <directionalLight position={[-3, 5, 4]} intensity={1.6} />
-      <pointLight position={[0, 0.6, -1.6]} intensity={1.4} distance={5} color="#ff3a55" />
+      <ambientLight intensity={0.14} />
+      {/* soft key light from upper left; casts the card / pocket shadows */}
+      <directionalLight
+        position={[-2.6, 4.2, 4.6]}
+        intensity={2.7}
+        castShadow={quality === "high"}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.015}
+        shadow-radius={6}
+        shadow-camera-left={-2.6}
+        shadow-camera-right={2.6}
+        shadow-camera-top={2.6}
+        shadow-camera-bottom={-2.6}
+        shadow-camera-near={1}
+        shadow-camera-far={14}
+      />
+      <directionalLight position={[3.5, 1.5, 2]} intensity={0.45} color="#fff1ec" />
       <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
+        {/* neutral grey studio surround, so metals (foil stamp) reflect a room rather than a void */}
+        <color attach="background" args={["#7a7a80"]} />
         <Lightformer form="rect" intensity={2.6} position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 4, 1]} />
         <Lightformer form="rect" intensity={1.8} position={[-5, 1, 1]} rotation-y={Math.PI / 2} scale={[3, 6, 1]} />
         <Lightformer form="rect" intensity={1.4} position={[5, 2, -1]} rotation-y={-Math.PI / 2} scale={[2, 8, 1]} />
-        <Lightformer form="ring" intensity={1.2} color="#ff4d63" position={[2, -2, 3]} scale={2} />
+        <Lightformer form="ring" intensity={0.5} color="#ffd9dd" position={[2, -2, 3]} scale={2} />
         <Lightformer form="rect" intensity={0.8} position={[0, 0, -6]} scale={[10, 10, 1]} color="#ffffff" />
       </Environment>
 
       <group ref={outer}>
-        <mesh position={[0, 0.2, -1.1]} renderOrder={-1}>
-          <planeGeometry args={[4.6, 3.8]} />
-          <meshBasicMaterial map={textures.glow} transparent depthWrite={false} toneMapped={false} />
-        </mesh>
-        {/* Baked soft ground shadow — a live ContactShadows pass re-rendered the scene every frame. */}
-        <mesh position={[0, -1.17, 0.12]} rotation-x={-Math.PI / 2} renderOrder={-1}>
-          <planeGeometry args={[4.4, 1.5]} />
+        {/* Baked ground shadow: a wide soft penumbra plus a tight contact line where the folder rests. */}
+        <mesh position={[0.15, -1.13, 0.1]} rotation-x={-Math.PI / 2} renderOrder={-1}>
+          <planeGeometry args={[4.6, 1.6]} />
           <meshBasicMaterial map={textures.shadow} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh position={[0.05, -1.12, 0.14]} rotation-x={-Math.PI / 2} renderOrder={-1}>
+          <planeGeometry args={[3.3, 0.42]} />
+          <meshBasicMaterial map={textures.contact} transparent depthWrite={false} toneMapped={false} />
         </mesh>
 
         <group
@@ -479,9 +502,9 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
           onClick={onFolderClick}
         >
           {/* Back panel */}
-          <mesh geometry={geo.back} material={mats.back} position={[0, -1.05, -0.08]} />
+          <mesh geometry={geo.back} material={mats.back} position={[0, -1.05, -0.08]} receiveShadow />
           {/* Spine joining both panels */}
-          <mesh geometry={geo.spine} material={mats.spine} position={[0, -0.85, 0.15]} rotation={[0, 0, 0]} scale={[1.02, 1, 1.1]} />
+          <mesh geometry={geo.spine} material={mats.spine} position={[0, -0.85, 0.15]} rotation={[0, 0, 0]} scale={[1.02, 1, 1.1]} receiveShadow />
 
           {/* Cards (re-parented to the scene when the folder opens) */}
           {KINDS.map((k, i) => (
@@ -493,9 +516,19 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
               position={CARD_IN_FOLDER[i].pos}
               rotation={[0, 0, CARD_IN_FOLDER[i].rotZ]}
             >
-              <mesh geometry={geo.body} material={mats.body} />
+              <mesh geometry={geo.body} material={mats.body} castShadow />
               <mesh geometry={geo.face} position={[0, 0, 0.0092]}>
                 <meshBasicMaterial map={textures.cards[i]} toneMapped={false} />
+              </mesh>
+              <mesh geometry={geo.face} position={[0, 0, 0.0095]} receiveShadow>
+                <shadowMaterial
+                  ref={(m) => {
+                    shadowRefs.current[i] = m;
+                  }}
+                  transparent
+                  opacity={0.32}
+                  depthWrite={false}
+                />
               </mesh>
               <mesh geometry={geo.face} position={[0, 0, 0.0098]}>
                 <meshBasicMaterial
@@ -504,7 +537,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
                   }}
                   map={textures.sheens[i]}
                   transparent
-                  opacity={0.18}
+                  opacity={0.08}
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
                   toneMapped={false}
@@ -516,10 +549,11 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
 
           {/* Front panel, hinged at the bottom edge */}
           <group ref={hinge} position={[0, -1.05, 0.36]}>
-            <mesh geometry={geo.front} material={mats.front} />
-            <mesh position={[-0.86, 0.26, 0.07]}>
-              <planeGeometry args={[0.92, 0.2]} />
-              <meshBasicMaterial map={textures.mark} transparent opacity={0.92} toneMapped={false} depthWrite={false} />
+            <mesh geometry={geo.front} material={mats.front} castShadow receiveShadow />
+            <primitive object={stitches} />
+            {/* silver foil stamp */}
+            <mesh position={[-0.82, 0.3, FRONT_FACE_Z + 0.001]} material={mats.foil}>
+              <planeGeometry args={[0.8, 0.175]} />
             </mesh>
           </group>
         </group>
@@ -532,6 +566,7 @@ export default function IntroScene(props: IntroSceneProps) {
   return (
     <Canvas
       dpr={props.quality === "high" ? [1, 1.5] : [1, 1.25]}
+      shadows={props.quality === "high"}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: 32, near: 0.1, far: 60, position: [0, 1.45, 7.6] }}
       style={{ position: "absolute", inset: 0, touchAction: "none" }}
@@ -539,9 +574,6 @@ export default function IntroScene(props: IntroSceneProps) {
         gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
-        // The frosted front panel samples a half-resolution copy of the scene: visually identical
-        // (it's blurred anyway) and a large saving on high-DPI screens.
-        gl.transmissionResolutionScale = 0.5;
       }}
     >
       <Scene {...props} />
