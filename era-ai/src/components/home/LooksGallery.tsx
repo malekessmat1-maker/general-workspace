@@ -4,6 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { LookScene } from "@/components/looks/LookScene";
 import { ButtonLink } from "@/components/ui/Button";
+import { Parallax } from "@/components/ui/Parallax";
+import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
+import { TiltGroup } from "@/components/ui/TiltGroup";
 import { type LookCategory, type LookId, lookCategories, looks } from "@/content/looks";
 import { cn } from "@/lib/cn";
 
@@ -39,14 +42,19 @@ export function LooksGallery() {
   return (
     <section id="looks" aria-labelledby="looks-title" className="defer-render relative isolate scroll-mt-16 overflow-hidden bg-[#08080A] text-white">
       {/* Ambient glow picked up from the playing look */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[46rem] w-[90rem] -translate-x-1/2 opacity-40 blur-[120px] transition-[background] duration-1000"
-        style={{ background: `radial-gradient(40% 50% at 35% 40%, ${active.dots[0]}55, transparent 70%), radial-gradient(35% 45% at 70% 45%, ${active.dots[1] ?? active.dots[0]}40, transparent 70%)` }}
-      />
+      <Parallax speed={120} className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[46rem] w-[90rem] -translate-x-1/2">
+        <div
+          className="glow-orb inset-0 size-full rounded-none opacity-40 blur-[120px] transition-[background] duration-1000"
+          style={{ background: `radial-gradient(40% 50% at 35% 40%, ${active.dots[0]}55, transparent 70%), radial-gradient(35% 45% at 70% 45%, ${active.dots[1] ?? active.dots[0]}40, transparent 70%)` }}
+        />
+      </Parallax>
+      {/* Second, slower glow lower down for depth */}
+      <Parallax speed={-90} className="pointer-events-none absolute bottom-[10%] left-[-10%] -z-10 h-[36rem] w-[50rem]">
+        <div className="glow-orb glow-orb-b inset-0 size-full bg-[radial-gradient(closest-side,rgba(255,90,31,0.14),transparent)]" />
+      </Parallax>
 
       <div className="container-era section-y">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+        <Reveal className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="t-label text-white/55">00:03 — Looks</p>
             <h2 id="looks-title" className="t-h2 mt-5">
@@ -58,10 +66,11 @@ export function LooksGallery() {
             {looks.length} editing styles professional editors use: speed ramps, film burns, impact frames, text behind the subject. Each one below is a
             real edit. Pick one for your video, or describe your own.
           </p>
-        </div>
+        </Reveal>
 
         {/* Stage */}
-        <div ref={stage} className="mt-12 grid scroll-mt-24 gap-4 lg:grid-cols-12">
+        <Reveal className="mt-12">
+        <div ref={stage} className="grid scroll-mt-24 gap-4 lg:grid-cols-12">
           <div className="relative lg:col-span-8">
             <div className="relative overflow-hidden rounded-[22px] ring-1 ring-white/12 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
               <LookScene id={active.id} loop={false} onEnded={next} onTime={setProgress} />
@@ -112,6 +121,7 @@ export function LooksGallery() {
             </div>
           </aside>
         </div>
+        </Reveal>
 
         {/* Filters */}
         <div role="radiogroup" aria-label="Filter looks" className="mt-14 flex flex-wrap justify-center gap-2">
@@ -137,16 +147,18 @@ export function LooksGallery() {
         </div>
 
         {/* Live grid */}
-        <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-4">
+        <TiltGroup selector="button[data-tilt]">
+        <RevealGroup className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-4" stagger={0.06}>
           {shown.map((look) => {
             const on = look.id === activeId;
             return (
-              <li key={look.id}>
+              <RevealItem key={look.id}>
                 <button
                   type="button"
                   onClick={() => pick(look.id)}
                   aria-pressed={on}
                   aria-label={`Play ${look.name}`}
+                  data-tilt=""
                   className={cn(
                     "group relative block w-full overflow-hidden rounded-[16px] text-left ring-1 transition-[box-shadow,transform] duration-500 ease-[var(--ease-out-expo)] motion-safe:hover:-translate-y-1",
                     on ? "ring-2 ring-accent shadow-[0_0_0_4px_rgba(255,90,31,0.15)]" : "ring-white/10 hover:ring-white/35",
@@ -164,10 +176,11 @@ export function LooksGallery() {
                   </span>
                   <ArrowUpRight className="mt-1 size-4 shrink-0 text-white/50" aria-hidden />
                 </button>
-              </li>
+              </RevealItem>
             );
           })}
-        </ul>
+        </RevealGroup>
+        </TiltGroup>
 
         <p className="mt-6 text-center text-xs text-white/40">Illustrative edits made for this site from licensed stock footage · <a href="/legal/credits" className="underline underline-offset-2 hover:text-white/70">Credits</a></p>
 

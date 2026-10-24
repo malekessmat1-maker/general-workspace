@@ -19,7 +19,9 @@ type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
 type Turn =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "job"; job: PublicClaudeJob }
-  | { id: string; kind: "error"; text: string; code?: string };
+  | { id: string; kind: "error"; text: string; code?: string }
+  /** A free answer from VIVI (a question, not an edit). */
+  | { id: string; kind: "reply"; text: string; suggestions: string[] };
 
 /** What a new export costs in credits (Opus-planned styles cost 1.5). */
 /** Credits for an export: motion styles run on Opus (1.5) only when the video is longer than 30 seconds. */
@@ -204,9 +206,40 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     }
   }
 
-  function send() {
+  /** Questions are answered for free; only edit requests go to the planner (and spend credits). */
+  async function send() {
     const value = text.trim();
-    if (!value || busy || outOfCredits || !enabled) return;
+    if (!value || busy) return;
+    if (!(footage && !exportId)) {
+      setSending(true);
+      let intent: string = "edit";
+      try {
+        const res = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: value, hasProject: Boolean(exportId) }) });
+        if (res.ok) {
+          const r = (await res.json()) as { intent: string; text: string; suggestions: string[] };
+          intent = r.intent;
+          if (r.intent === "answer") {
+            setText("");
+            setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "reply", text: r.text, suggestions: r.suggestions ?? [] }]);
+            return;
+          }
+        }
+      } catch {
+        // offline for a moment: treat it as an edit request below
+      } finally {
+        setSending(false);
+      }
+      if (intent === "revise" && exportId && !canRevise) {
+        setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "reply", text: "Wait for the current plan to finish, then tell me what to change — or start a new chat for another video.", suggestions: [] }]);
+        setText("");
+        return;
+      }
+    }
+    if (outOfCredits || !enabled) {
+      if (!enabled) setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "reply", text: "Editing with VIVI isn't switched on yet — but ask me anything about Era in the meantime.", suggestions: [] }]);
+      if (!enabled) setText("");
+      return;
+    }
     if (!exportId) {
       const cost = exportCost(style, footage?.seconds);
       if (wallet && wallet.balance < cost) return setOutOfCredits({ need: cost, have: wallet.balance, prompt: value });
@@ -227,7 +260,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      send();
+      void send();
     }
   }
 
@@ -238,11 +271,12 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [text]);
 
-  const inputLocked = !enabled || busy || locked || (Boolean(exportId) && !canRevise);
+  /** The box stays open for questions; edits are gated in send(). */
+  const inputLocked = busy;
   const placeholder = !enabled
-    ? "Editing with VIVI isn't switched on yet."
+    ? "Ask VIVI anything about Era…"
     : locked
-      ? "You're out of credits — add credits to keep going."
+      ? "You're out of credits — you can still ask questions."
       : busy
         ? "VIVI is planning your edit…"
         : exportId
@@ -341,10 +375,10 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                   <span className="flex size-full items-center justify-center rounded-[14px] bg-bg"><Sparkles className="size-6 text-accent-ink" aria-hidden /></span>
                 </span>
                 <h1 className="t-h3 mt-4">What should we edit?</h1>
-                <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Say it however you like — “make it professional”, a full script, or a list of notes. VIVI reads your footage and plans the cuts, captions and motion. Fine-tune it by hand in the editor.</p>
-                {enabled && (
+                <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Ask me anything about Era, or describe an edit however you like — “make it professional”, a full script, a list of notes. I read your footage and plan the cuts, captions and motion; fine-tune it by hand in the editor. Questions are free.</p>
+                {(
                   <ul className="mx-auto mt-6 grid gap-2">
-                    {["Make this professional for LinkedIn", "Fast word-by-word captions, key words in yellow", "Cut the dead air and add punch-in zooms on the key lines", "A punchy 15-second ad with bold kinetic type"].map((ex, i) => (
+                    {["Make this professional for LinkedIn", "Fast word-by-word captions, key words in yellow", "Cut the dead air and add punch-in zooms on the key lines", "How do credits work?"].map((ex, i) => (
                       <li key={ex} className="chat-in" style={{ animationDelay: `${80 + i * 60}ms` }}>
                         <button type="button" onClick={() => { setText(ex); inputRef.current?.focus(); }} className="w-full rounded-xl border border-line bg-raised/70 px-3.5 py-2.5 text-left text-sm text-ink-2 backdrop-blur transition hover:-translate-y-px hover:border-accent/60 hover:text-ink">{ex}</button>
                       </li>
@@ -369,6 +403,19 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                       latest={t.job.id === planJob?.id}
                       onChange={(job) => setTurns((list) => list.map((x) => (x.kind === "job" && x.job.id === job.id ? { ...x, job } : x)))}
                     />
+                  )}
+                  {t.kind === "reply" && (
+                    <Assistant>
+                      <p className="whitespace-pre-wrap">{t.text}</p>
+                      {t.suggestions.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {t.suggestions.map((q) => (
+                            <button key={q} type="button" onClick={() => { setText(q); inputRef.current?.focus(); }}
+                              className="rounded-full border border-line bg-raised/70 px-3 py-1 text-xs text-ink-2 transition hover:border-accent/60 hover:text-ink">{q}</button>
+                          ))}
+                        </div>
+                      )}
+                    </Assistant>
                   )}
                   {t.kind === "error" && (
                     <Assistant>
@@ -459,7 +506,7 @@ export function ChatApp({ initialThread, history, enabled, wallet: initialWallet
                 </span>
               )}
               {exportId && !canRevise && !busy && <Link href="/chat" className="px-2 text-xs font-medium underline">New chat</Link>}
-              <button type="button" onClick={send} disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)} aria-label="Send"
+              <button type="button" onClick={() => void send()} disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)} aria-label="Send"
                 className="chat-user ml-auto flex size-9 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35">
                 {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
               </button>

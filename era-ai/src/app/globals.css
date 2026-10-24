@@ -614,3 +614,64 @@ html[data-intro="done"] .intro-root.intro-skip { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .chat-wash, .chat-ring, .chat-avatar, .chat-user, .chat-in, .chat-dots span { animation: none; }
 }
+
+/* ── Homepage depth & motion (hero glows, tilt cards, reveal helpers) ─────── */
+@layer components {
+.plate-neon {
+  background:
+    radial-gradient(80% 60% at 20% 95%, #6a5cf5 0%, transparent 60%),
+    radial-gradient(60% 50% at 90% 25%, #ff5a1f 0%, transparent 60%),
+    linear-gradient(170deg, #120f2a 0%, #050506 100%);
+}
+/* Large blurred colour fields that drift slowly; static under reduced motion. */
+.glow-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(40px);
+  animation: glow-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.glow-orb-b { animation-duration: 23s; animation-delay: -6s; }
+.glow-orb-c { animation-duration: 27s; animation-delay: -12s; }
+@keyframes glow-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -8%, 0) scale(1.12); }
+  100% { transform: translate3d(-5%, 6%, 0) scale(0.94); }
+}
+}
+
+/* Pointer tilt (TiltGroup sets --tilt-rx/--tilt-ry/--tilt-gx/--tilt-gy and data-tilt on the hovered card). */
+[data-tilt] {
+  transform: perspective(var(--tilt-perspective, 1000px)) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition:
+    transform 0.6s var(--ease-out-expo),
+    translate 0.5s var(--ease-out-expo),
+    box-shadow 0.5s var(--ease-out-expo),
+    border-color 0.5s ease;
+}
+[data-tilt="move"] {
+  transition:
+    transform 0.14s linear,
+    translate 0.5s var(--ease-out-expo),
+    box-shadow 0.5s var(--ease-out-expo),
+    border-color 0.5s ease;
+}
+/* Glare that follows the pointer */
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), rgba(255, 255, 255, 0.13), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+[data-tilt="move"]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-orb { animation: none; }
+  [data-tilt] { transform: none; }
+  [data-tilt]::after { display: none; }
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Flame, Heart, MessageCircle, Pause, Play, Send } from "lucide-react";
+import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { usePrefersReducedMotion } from "@/hooks/useMedia";
 import { outputCredits } from "@/lib/credits";
@@ -342,12 +343,14 @@ export function EditPlan() {
   return (
     <section ref={section} aria-labelledby="edit-plan-title" className="stage-dark defer-render section-y border-t border-white/[0.06] bg-[#0b0b0c] text-ink">
       <div className="container-era">
+        <Reveal>
         <SectionHeader
           id="edit-plan-title"
           eyebrow="AI Director · edit plan"
           title="Every motion type. One edit."
           lead="Pop-ups, full motion and hybrid in one 16-second short: a hook, trackers, a callout, split screen, a screen insert, text behind the subject, a data viz and a logo reveal. An illustrative edit on licensed footage — each step of the plan lights up the moment it lands."
         />
+        </Reveal>
         <div className="mt-12 grid gap-6 md:mt-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
           <figure className="mx-auto w-full max-w-[22rem]">
             <div className="relative aspect-[9/16] overflow-hidden rounded-[20px] bg-black shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">

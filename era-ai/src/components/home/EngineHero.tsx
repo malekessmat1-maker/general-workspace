@@ -4,11 +4,15 @@ import Link from "next/link";
 import { CreatorsLink } from "@/components/creators/CreatorsLink";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { ArrowDown, Clapperboard, Film, MessageSquareText, Palette, Sparkles, Type } from "lucide-react";
+import { m, useScroll } from "motion/react";
+import { useScrollLinked } from "@/components/ui/Parallax";
 import { INTRO_DONE_EVENT, introPlaying } from "./IntroOpening";
+import { HeroScene } from "./hero3d/HeroScene";
 
 /**
- * Homepage hero ("engine"): plays after the opening sequence. A dark stage with an orange light beam,: a dark stage with an orange light beam, a headline that resolves word by word,
- * and a circuit diagram — prompt, footage and brand flow into the Era chip; captions, motion and
+ * Homepage hero ("engine"): plays after the opening sequence. A dark stage with an orange light beam,
+ * a 3D edit suite (floating frames and a timeline ribbon, see hero3d/) around a headline that
+ * resolves word by word, and a circuit diagram — prompt, footage and brand flow into the Era chip; captions, motion and
  * the finished video flow out — with light pulses running along the traces.
  */
 
@@ -55,9 +59,9 @@ const reducedQuery = "(prefers-reduced-motion: reduce)";
 function useReducedMotion() {
   return useSyncExternalStore(
     (on) => {
-      const m = window.matchMedia(reducedQuery);
-      m.addEventListener("change", on);
-      return () => m.removeEventListener("change", on);
+      const mq = window.matchMedia(reducedQuery);
+      mq.addEventListener("change", on);
+      return () => mq.removeEventListener("change", on);
     },
     () => window.matchMedia(reducedQuery).matches,
     () => false,
@@ -68,18 +72,33 @@ export function EngineHero() {
   const [ref, seen] = useInView<HTMLElement>();
   const reduce = useReducedMotion();
   const live = seen || reduce;
+  // Parallax: background layers drift at different speeds as the hero scrolls away.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const gridY = useScrollLinked(scrollYProgress, (p) => Math.round(p * 220));
+  const beamY = useScrollLinked(scrollYProgress, (p) => Math.round(p * -260));
+  const copyY = useScrollLinked(scrollYProgress, (p) => Math.round(Math.min(p, 0.5) * -140));
+  const copyOpacity = useScrollLinked(scrollYProgress, (p) => 1 - Math.min(p / 0.4, 1) * 0.6, 1);
 
   return (
     <section ref={ref} id="engine" aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#0b0b0c] text-white">
       {/* Faint grid, fading out at the edges */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(70%_60%_at_50%_45%,black,transparent)]" />
+      <m.div aria-hidden style={{ y: gridY }} className="pointer-events-none absolute inset-0 -z-20 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(70%_60%_at_50%_45%,black,transparent)]" />
+      {/* Slow colour glows behind the stage */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 overflow-hidden">
+        <div className="glow-orb left-[8%] top-[12%] size-[34rem] bg-[radial-gradient(closest-side,rgba(106,92,245,0.32),transparent)]" />
+        <div className="glow-orb glow-orb-b right-[6%] top-[38%] size-[30rem] bg-[radial-gradient(closest-side,rgba(47,143,137,0.22),transparent)]" />
+        <div className="glow-orb glow-orb-c left-[30%] top-[58%] size-[38rem] bg-[radial-gradient(closest-side,rgba(255,90,31,0.22),transparent)]" />
+      </div>
       {/* Orange light beam from the top corner */}
-      <div aria-hidden className="pointer-events-none absolute -right-[10%] -top-[18%] -z-10 h-[70%] w-[55%] origin-top-right">
+      <m.div aria-hidden style={{ y: beamY }} className="pointer-events-none absolute -right-[10%] -top-[18%] -z-10 h-[70%] w-[55%] origin-top-right">
         <div className="absolute right-0 top-0 h-[22px] w-[120%] origin-right -rotate-[32deg] rounded-full bg-[linear-gradient(270deg,#ffd2b0_0%,#ff7a2e_18%,rgba(255,90,31,0.35)_55%,transparent_100%)] blur-[10px] motion-safe:animate-[beam_7s_ease-in-out_infinite]" />
         <div className="absolute right-0 top-0 h-[160px] w-[110%] origin-right -rotate-[32deg] bg-[linear-gradient(270deg,rgba(255,110,40,0.45),transparent_70%)] blur-[60px]" />
-      </div>
+      </m.div>
 
       <div className="container-era pb-6 pt-14 text-center md:pt-20">
+        {/* Soft dark pool behind the copy so it always reads over the 3D scene */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 -z-[5] hidden h-[720px] w-[900px] -translate-x-1/2 bg-[radial-gradient(50%_46%_at_50%_48%,rgba(11,11,12,0.82),rgba(11,11,12,0.4)_60%,transparent)] md:block" />
+        <m.div style={{ y: copyY, opacity: copyOpacity }}>
         <p className={`mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/75 transition-all duration-700 ${live ? "opacity-100" : "translate-y-2 opacity-0"}`}>
           <span className="size-1.5 rounded-full bg-accent" aria-hidden /> Motion &amp; AI video studio <span className="hidden text-white/45 sm:inline">· powered by VIVI 2.0</span>
         </p>
@@ -111,6 +130,11 @@ export function EngineHero() {
             <span className="relative">Era for Creators</span>
           </CreatorsLink>
         </div>
+        </m.div>
+
+        <HeroScene
+          className={`relative -z-10 mx-auto mt-6 h-[250px] max-w-md transition-opacity duration-1000 md:absolute md:inset-x-0 md:top-0 md:mt-0 md:h-[920px] md:max-w-none md:[mask-image:linear-gradient(to_bottom,black_82%,transparent)] ${live ? "opacity-100" : "opacity-0"}`}
+        />
 
         <Circuit live={live} animate={live && !reduce} />
       </div>
@@ -120,7 +144,7 @@ export function EngineHero() {
 
 function Circuit({ live, animate }: { live: boolean; animate: boolean }) {
   return (
-    <div className={`relative mx-auto mt-14 max-w-5xl transition-opacity delay-500 duration-1000 md:mt-20 ${live ? "opacity-100" : "opacity-0"}`}>
+    <div className={`relative mx-auto mt-6 max-w-5xl transition-opacity delay-500 duration-1000 md:mt-[19rem] ${live ? "opacity-100" : "opacity-0"}`}>
       <svg viewBox="0 0 1000 380" className="h-auto w-full overflow-visible" role="img" aria-label="Prompt, footage and brand flow into Era, which produces captions, motion graphics and your finished video.">
         <defs>
           <linearGradient id="chip-edge" x1="0" y1="0" x2="1" y2="1">

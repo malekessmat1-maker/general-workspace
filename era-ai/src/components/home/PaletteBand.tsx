@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MotionPreview } from "@/components/previews/MotionPreview";
+import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { palettes } from "@/content/palettes";
 import { cn } from "@/lib/cn";
@@ -12,7 +13,7 @@ export function PaletteBand() {
   return (
     <section aria-labelledby="palette-title" className="defer-render section-y border-t border-line bg-surface">
       <div className="container-era grid gap-12 lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-7">
+        <Reveal className="lg:col-span-7">
           <SectionHeader
             id="palette-title"
             code="00:05"
@@ -26,12 +27,12 @@ export function PaletteBand() {
           </p>
           <fieldset className="mt-10">
             <legend className="t-label mb-4 text-muted">Try a palette</legend>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <RevealGroup as="div" className="grid grid-cols-2 gap-3 sm:grid-cols-3" stagger={0.05}>
               {palettes.map((p) => (
+                <RevealItem as="div" key={p.id}>
                 <label
-                  key={p.id}
                   className={cn(
-                    "cursor-pointer rounded-[var(--radius-sm)] border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]",
+                    "block cursor-pointer rounded-[var(--radius-sm)] border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]",
                     p.id === id ? "border-ink bg-raised" : "border-line hover:border-line-strong",
                   )}
                 >
@@ -44,17 +45,18 @@ export function PaletteBand() {
                   <span className="mt-2.5 block text-sm font-medium">{p.name}</span>
                   <span className="block text-xs text-muted">{p.mood}</span>
                 </label>
+                </RevealItem>
               ))}
-            </div>
+            </RevealGroup>
           </fieldset>
-        </div>
-        <div className="grid grid-cols-2 gap-4 lg:col-span-5">
+        </Reveal>
+        <Reveal delay={0.15} className="grid grid-cols-2 gap-4 lg:col-span-5">
           <MotionPreview element="kinetic-type" colors={palette.colors} ratio="9/16" />
           <div className="flex flex-col gap-4">
             <MotionPreview element="stickers" colors={palette.colors} ratio="1/1" />
             <MotionPreview element="data-viz" colors={palette.colors} ratio="1/1" />
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
