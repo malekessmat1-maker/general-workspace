@@ -1,6 +1,6 @@
 -- Kashier: Era-run monthly billing on a saved card.
 --
--- NOT APPLIED. Apply only with the owner's approval (after 20261020120000_stripe_billing.sql).
+-- Applied to Supabase project hwodwdsotsjhkgrwyjno on 2026-10-24 (after 20261020120000_stripe_billing.sql).
 --
 -- Kashier has no subscriptions API: the customer pays the first month on Kashier's hosted page,
 -- which saves the card (a token under a recurring agreement), and Era charges that token each month.

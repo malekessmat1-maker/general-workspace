@@ -172,7 +172,7 @@ A finished video is kept **24 hours** (`expires_at`). After that the file route 
 
 ### Set-up
 
-1. Apply `supabase/migrations/20261022120000_claude_renders.sql` (**not applied yet**). Until then the Render button answers "Rendering isn't set up yet".
+1. `supabase/migrations/20261022120000_claude_renders.sql` is applied to production (without it the Render button answers "Rendering isn't set up yet").
 2. Vercel Blob must be connected (`BLOB_READ_WRITE_TOKEN`); without it rendering is off (503). Sandbox auth is the deployment's OIDC token, as for transcription.
 3. Recommended: /admin/claude → **Prepare renderer**. It builds a sandbox with Chrome's libraries, Remotion, ffmpeg, Chrome Headless Shell and the composition bundle and saves it as a snapshot that never expires (`claude_settings.RENDER_SNAPSHOT_ID`). Without it each render installs everything first (a few minutes). Run it again after changing `sandbox/render/` (a changed composition is rebundled automatically, but slower). If the admin request times out (it can take several minutes), run it again.
 4. Optional env: `RENDER_VCPUS` (default 4, max 8; 2 GB of memory per vCPU; Hobby allows 4). Optional setting: `RENDER_MAX_ACTIVE`.

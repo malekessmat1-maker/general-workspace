@@ -1,7 +1,7 @@
 -- Stripe Billing: the customer's Stripe ids on their profile, failed payments block new jobs,
 -- and a cancelled plan ends with its subscription.
 --
--- NOT APPLIED. Apply only with the owner's approval.
+-- Applied to Supabase project hwodwdsotsjhkgrwyjno on 2026-10-24.
 --
 -- 1. profiles.stripe_customer_id / stripe_subscription_id are kept in step with billing.subscriptions
 --    (where the ledger already records every provider subscription) by a trigger.

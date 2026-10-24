@@ -1,4 +1,5 @@
 -- Cost optimisation for Claude studio jobs.
+-- Applied to Supabase project hwodwdsotsjhkgrwyjno on 2026-10-24.
 --
 -- Applied after 20261020120000_stripe_billing.sql (which moved the admission function to
 -- claude.start_job_admit) and 20261022120000_claude_renders.sql.
