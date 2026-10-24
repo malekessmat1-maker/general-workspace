@@ -20,23 +20,26 @@ test("nav links scroll to sections and pricing carries into the order", async ({
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
-  await expect(page).toHaveURL(/\/order\?package=long-full/);
+  // Buy goes straight to payment (demo sandbox locally, Kashier when configured).
+  await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
   await expect(page.getByText("$1,000").first()).toBeVisible();
 });
 
-test("all six packages are selectable in the order flow", async ({ page }) => {
+test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
     "long-starter": "$500", "long-growth": "$750", "long-full": "$1,000",
     "short-starter": "$100", "short-growth": "$250", "short-full": "$499",
   };
   for (const [id, price] of Object.entries(prices)) {
-    await page.goto(`/order?package=${id}`);
+    await page.goto(`/checkout/${id}`);
+    await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
     await expect(page.getByText(price).first()).toBeVisible();
   }
 });
 
 test("clients cannot reach the admin dashboard", async ({ page }) => {
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Email" }).click();
   await page.fill('input[type="email"]', "client@power.local");
   await page.fill('input[type="password"]', "power-client-demo");
   await page.getByRole("button", { name: /sign in/i }).click();

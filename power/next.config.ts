@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   transpilePackages: ["three"],
   // Migrations are read at runtime; make sure Vercel bundles them with every server function.
-  outputFileTracingIncludes: { "/**": ["./db/migrations/**"] },
+  outputFileTracingIncludes: { "/**": ["./db/migrations/**", "./db/seed/**"] },
   async headers() {
     return [
       {

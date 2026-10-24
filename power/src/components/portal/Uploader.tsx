@@ -74,6 +74,11 @@ export function Uploader({
   maxGb = DEFAULT_MAX_GB,
   label = "Drop footage, audio, images or PDFs",
   compact,
+  fixedFolder,
+  accept = ACCEPT_ATTR,
+  completed,
+  hint,
+  onUploaded,
 }: {
   projectId: string;
   folders: string[];
@@ -81,6 +86,13 @@ export function Uploader({
   maxGb?: number;
   label?: string;
   compact?: boolean;
+  /** Upload into this folder and hide the folder picker. */
+  fixedFolder?: string;
+  accept?: string;
+  /** Staff: each file becomes a COMPLETED video for the client, released on upload. */
+  completed?: boolean;
+  hint?: string;
+  onUploaded?: () => void;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
@@ -105,7 +117,15 @@ export function Uploader({
           const res = await fetch("/api/uploads", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ projectId, filename: item.file.name, mime: item.file.type, size: item.file.size, folder: item.folder, deliverableId }),
+            body: JSON.stringify({
+              projectId,
+              filename: item.file.name,
+              mime: item.file.type,
+              size: item.file.size,
+              folder: item.folder,
+              deliverableId,
+              completed: completed ? { title: item.file.name.replace(/\.[^.]+$/, "").slice(0, 200) || "Completed video" } : undefined,
+            }),
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw Object.assign(new Error(data.error || "Couldn't start upload"), { fatal: true });
@@ -161,17 +181,18 @@ export function Uploader({
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Couldn't finalize upload");
         update(item, { status: "done", loaded: item.file.size });
+        onUploaded?.();
         router.refresh();
       } catch (e) {
         if (item.canceled) return;
         update(item, { status: "error", error: (e as Error).message });
       }
     },
-    [projectId, deliverableId, router, update],
+    [projectId, deliverableId, completed, onUploaded, router, update],
   );
 
   const addFiles = (files: FileList | File[]) => {
-    const target = (newFolder.trim() || folder).slice(0, 60);
+    const target = fixedFolder ?? (newFolder.trim() || folder).slice(0, 60);
     const next: Item[] = [];
     for (const file of Array.from(files)) {
       const err = validateFile(file.name, file.type, file.size, maxBytes);
@@ -227,12 +248,12 @@ export function Uploader({
         </div>
         <p className="text-[14px] font-medium">{drag ? "Release to upload" : label}</p>
         <p className="mt-1 text-[12px] text-stone">
-          Click or drag & drop · up to {maxGb} GB per file · resumable chunked upload
+          {hint ?? <>Click or drag & drop · up to {maxGb} GB per file · resumable chunked upload</>}
         </p>
-        <input ref={inputRef} type="file" multiple accept={ACCEPT_ATTR} className="sr-only" onChange={(e) => e.target.files && (addFiles(e.target.files), (e.target.value = ""))} />
+        <input ref={inputRef} type="file" multiple accept={accept} className="sr-only" onChange={(e) => e.target.files && (addFiles(e.target.files), (e.target.value = ""))} />
       </div>
 
-      {!deliverableId && (
+      {!deliverableId && !fixedFolder && !completed && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
           <span className="text-stone">Upload into</span>
           <select value={folder} onChange={(e) => setFolder(e.target.value)} className="h-8 rounded-full border border-line bg-white px-3" aria-label="Destination folder">

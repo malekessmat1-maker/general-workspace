@@ -5,6 +5,7 @@ import { q } from "@/lib/server/db";
 import { getOrderWithToken, isPaid, orderUrl, siteOrigin } from "@/lib/server/orders";
 import { demoPaymentsAllowed } from "@/lib/server/payments/demo";
 import { kashierConfigured } from "@/lib/server/payments/kashier";
+import { provisionPaidOrder } from "@/lib/server/booster";
 
 export const runtime = "nodejs";
 
@@ -18,5 +19,6 @@ export const POST = handle(async (req: NextRequest) => {
     `update orders set payment_status = $2, payment_provider = 'demo', payment_mode = 'demo', payment_reference = $3, updated_at = now() where id = $1`,
     [order.id, body.outcome === "success" ? "demo_paid" : "failed", `demo_${Date.now()}`],
   );
+  if (body.outcome === "success") await provisionPaidOrder(order.id);
   return NextResponse.json({ redirectUrl: orderUrl(siteOrigin(req.nextUrl.origin), order) });
 });

@@ -34,7 +34,7 @@ export function PortalShell({ user, children, crumbs }: { user: { name: string; 
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-[13px] font-medium leading-tight">{user.name}</p>
-              <p className="text-[11px] text-stone">{user.email}</p>
+              {!user.email.endsWith(".invalid") && <p className="text-[11px] text-stone">{user.email}</p>}
             </div>
             <LogoutButton />
           </div>

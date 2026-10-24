@@ -2,6 +2,8 @@ import "server-only";
 import type { Driver } from "./db";
 import { hashPassword } from "./auth";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 const nid = (p: string) => `${p}_${randomBytes(9).toString("base64url")}`;
 
@@ -29,6 +31,8 @@ export async function seed(db: Driver) {
       ]);
     }
   }
+
+  await seedClientCodes(db);
 
   if (!demoSeedEnabled()) return;
   const any = await db.query(`select 1 from users where email = $1`, ["admin@power.local"]);
@@ -79,5 +83,20 @@ export async function seed(db: Driver) {
         [nid("evt"), projectId, did, s, `Sample event: ${s.replace(/_/g, " ")}`],
       );
     }
+  }
+}
+
+/** Loads db/seed/client-codes.json (lookup + salted hash only — never plaintext codes). */
+async function seedClientCodes(db: Driver) {
+  let rows: { label: string; lookup: string; secretHash: string }[] = [];
+  try {
+    rows = JSON.parse(await readFile(path.join(process.cwd(), "db", "seed", "client-codes.json"), "utf8"));
+  } catch {
+    return;
+  }
+  const have = await db.query<{ n: number }>(`select count(*)::int as n from client_codes`);
+  if ((have[0]?.n ?? 0) >= rows.length) return;
+  for (const r of rows) {
+    await db.query(`insert into client_codes (lookup, label, secret_hash) values ($1,$2,$3) on conflict do nothing`, [r.lookup, r.label, r.secretHash]);
   }
 }

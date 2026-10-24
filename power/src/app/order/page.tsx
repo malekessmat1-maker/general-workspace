@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
-import { OrderFlow } from "@/components/order/OrderFlow";
-import { getPaymentProvider } from "@/lib/server/payments";
+import { redirect } from "next/navigation";
+import { getPackage } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "Start your order", robots: { index: false } };
-export const dynamic = "force-dynamic";
-
-export default async function OrderPage({ searchParams }: { searchParams: Promise<{ package?: string; error?: string }> }) {
-  const sp = await searchParams;
-  return <OrderFlow initialPackageId={sp.package ?? null} paymentMode={getPaymentProvider().mode} errorCode={sp.error} />;
+// The old multi-step order form was replaced by one-click checkout. Keep old links working.
+export default async function OrderRedirect({ searchParams }: { searchParams: Promise<{ package?: string }> }) {
+  const { package: pkg } = await searchParams;
+  redirect(getPackage(pkg) ? `/checkout/${pkg}` : "/#pricing");
 }

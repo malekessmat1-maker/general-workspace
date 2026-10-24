@@ -217,7 +217,8 @@ function PriceCard({ p }: { p: PowerPackage }) {
           <ChevronDown size={14} className={`transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} />
         </button>
         <Link
-          href={`/order?package=${p.id}`}
+          href={`/checkout/${p.id}`}
+          prefetch={false}
           className={`flex h-14 w-full items-center justify-between rounded-full pl-6 pr-2 text-[15px] font-medium transition-colors ${dark ? "bg-crimson text-white hover:bg-[#c8102e]" : "bg-ink text-white hover:bg-char"}`}
           aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatUsd(p.priceUsd)}`}
         >

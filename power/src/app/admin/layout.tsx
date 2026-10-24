@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="mb-3 rounded-xl bg-white/5 p-3">
             <p className="truncate text-[13px] font-medium">{user.name}</p>
             <p className="truncate text-[11px] text-white/50">
-              {user.email} · <span className="uppercase">{user.role}</span>
+              {user.email.endsWith(".invalid") ? "Signed in with admin code" : user.email} · <span className="uppercase">{user.role}</span>
             </p>
           </div>
           <LogoutButton dark />

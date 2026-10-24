@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, KanbanSquare, FolderKanban, Receipt, Users, FileSignature, Film, LifeBuoy, ShieldCheck } from "lucide-react";
+import { LayoutGrid, KanbanSquare, FolderKanban, Receipt, Users, Film, LifeBuoy, ShieldCheck, KeyRound, Bell } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, roles: ["admin", "pm", "editor"] },
@@ -10,7 +10,8 @@ const ITEMS = [
   { href: "/admin/footage", label: "Incoming footage", icon: Film, roles: ["admin", "pm", "editor"] },
   { href: "/admin/orders", label: "Orders & revenue", icon: Receipt, roles: ["admin", "pm"] },
   { href: "/admin/clients", label: "Clients", icon: Users, roles: ["admin", "pm"] },
-  { href: "/admin/agreements", label: "Agreements", icon: FileSignature, roles: ["admin", "pm"] },
+  { href: "/admin/codes", label: "Client codes", icon: KeyRound, roles: ["admin", "pm"] },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell, roles: ["admin", "pm"] },
   { href: "/admin/support", label: "Support", icon: LifeBuoy, roles: ["admin", "pm"] },
   { href: "/admin/team", label: "Team & roles", icon: ShieldCheck, roles: ["admin"] },
 ];

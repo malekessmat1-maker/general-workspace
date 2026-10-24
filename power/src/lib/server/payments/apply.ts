@@ -1,5 +1,6 @@
 import "server-only";
 import { q } from "../db";
+import { provisionPaidOrder } from "../booster";
 import type { VerifiedPayment } from "./types";
 
 /** Applies a provider-verified result. A paid order is never downgraded by a late/failed event. */
@@ -10,4 +11,7 @@ export async function applyVerifiedPayment(v: VerifiedPayment, provider: string)
      where id = $1 and payment_status <> 'paid'`,
     [v.orderId, v.status, provider, v.reference],
   );
+  // Payment confirmed → create the client's portal code and BOOSTER workspace straight away,
+  // even if the customer never returns from the payment page.
+  if (v.status === "paid") await provisionPaidOrder(v.orderId);
 }

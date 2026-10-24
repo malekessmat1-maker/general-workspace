@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "How do revisions work?",
-    a: "Every package includes a structured revision process. The exact revision terms are defined in your service agreement, and you can request revisions — including timecoded notes — directly on delivered previews in your client portal.",
+    a: "Every package includes a structured revision process. You can request revisions — including timecoded notes — directly on delivered previews in your client portal.",
   },
   {
     q: "Which packages include posting to my accounts?",
@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: "How do I pay?",
-    a: "All prices are in USD. Checkout runs through our payment provider, Kashier. Once payment is confirmed, you receive your service agreement to sign, then access to your client portal.",
+    a: "All prices are in USD. Checkout runs through our payment provider, Kashier. The moment payment is confirmed you get your private client portal code and access to BOOSTER, your client portal.",
   },
   {
     q: "How do I send large video files?",

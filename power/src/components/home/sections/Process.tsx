@@ -52,8 +52,8 @@ const STAGES: Stage[] = [
   },
   {
     n: "03",
-    title: "Agreement",
-    body: "Receive and sign the service agreement for your package.",
+    title: "Style test",
+    body: "Pick your captions, motion graphics and references in BOOSTER.",
     Icon: FileSignature,
     Scene: ({ on }) => (
       <div className="mx-auto flex h-full w-[70%] flex-col gap-1.5 rounded-xl bg-white p-3 hairline">

@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="rounded-[28px] bg-white p-8 card-shadow hairline">
           <p className="eyebrow">Client portal · Studio</p>
           <h1 className="display mt-3 text-[40px]">Welcome back.</h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-stone">Sign in to your workspace to upload footage, follow production and download deliveries.</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-stone">Enter your client portal code to open BOOSTER — upload footage, follow progress live and download finished videos.</p>
           <LoginForm next={safeNext} />
         </div>
         {demo && (

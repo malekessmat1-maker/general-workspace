@@ -34,7 +34,8 @@ export const PACKAGES: PowerPackage[] = [
     includes: [
       "Complete professional video editing",
       "Clean pacing and polished storytelling",
-      "Color correction and audio cleanup",
+      "Color grading and audio cleanup",
+      "Captions in the style you pick",
       "Graphics and motion elements as needed",
       "Delivery optimized for your platform",
       "A structured revision process",
@@ -112,6 +113,8 @@ export const PACKAGES: PowerPackage[] = [
     includes: [
       "Professional short-form editing",
       "Repurposing of the content you supply",
+      "Captions and motion graphics in the style you pick",
+      "Color grading",
       "Vertical delivery for Reels, TikTok and YouTube Shorts",
     ],
     details: ["You supply the content. Posting is not included in Starter."],
@@ -150,6 +153,7 @@ export const PACKAGES: PowerPackage[] = [
     positioning: "Our highest-volume short-form package.",
     includes: [
       "Professional short-form editing",
+      "Captions, motion graphics and color grading in the style you pick",
       "More extensive short-form marketing support",
       "Social account creation where required",
       "Posting and scheduling",
@@ -197,3 +201,37 @@ export const STAGE_LABEL: Record<ProductionStage, string> = {
   approved: "Approved",
   delivered: "Delivered",
 };
+
+/* ------------------------------------------------------------------ */
+/* BOOSTER: what each package delivers (drives progress nodes and the */
+/* style test). Edit this one table to change what a tier includes.   */
+/* ------------------------------------------------------------------ */
+
+export const FEATURES = {
+  captions: { label: "Captions", color: "#16a34a" },
+  color_grading: { label: "Color grading", color: "#E31737" },
+  motion_graphics: { label: "Motion graphics", color: "#f97316" },
+  animations: { label: "Animations", color: "#0ea5e9" },
+  scripts: { label: "Scripts", color: "#8b5cf6" },
+  hooks: { label: "Hooks", color: "#d4a20b" },
+  posting: { label: "Posting", color: "#0d9488" },
+} as const;
+export type FeatureKey = keyof typeof FEATURES;
+export const FEATURE_KEYS = Object.keys(FEATURES) as FeatureKey[];
+
+const BASE: FeatureKey[] = ["captions", "color_grading", "motion_graphics"];
+
+export const PACKAGE_FEATURES: Record<string, FeatureKey[]> = {
+  "long-starter": [...BASE],
+  "long-growth": [...BASE, "scripts"],
+  "long-full": [...BASE, "animations", "scripts", "hooks"],
+  "short-starter": [...BASE],
+  "short-growth": [...BASE],
+  "short-full": [...BASE, "posting"],
+};
+
+/** Features included in a package. Unknown packages get nothing extra — never more than they paid for. */
+export const featuresFor = (packageId: string | null | undefined): FeatureKey[] =>
+  (packageId && PACKAGE_FEATURES[packageId]) || [];
+
+export const includesFeature = (packageId: string | null | undefined, f: FeatureKey) => featuresFor(packageId).includes(f);

@@ -22,6 +22,9 @@ export const UPLOAD_TYPES: Record<string, { mimes: string[]; kind: "footage" | "
   tif: { mimes: ["image/tiff"], kind: "reference" },
   tiff: { mimes: ["image/tiff"], kind: "reference" },
   pdf: { mimes: ["application/pdf"], kind: "reference" },
+  zip: { mimes: ["application/zip", "application/x-zip-compressed", "application/x-zip"], kind: "footage" },
+  rar: { mimes: ["application/vnd.rar", "application/x-rar-compressed", "application/x-rar"], kind: "footage" },
+  "7z": { mimes: ["application/x-7z-compressed"], kind: "footage" },
 };
 
 export const ACCEPT_ATTR = Object.keys(UPLOAD_TYPES)
@@ -35,13 +38,15 @@ export const DEFAULT_MAX_GB = 20;
 export function validateFile(name: string, mime: string, size: number, maxBytes: number): string | null {
   const ext = extOf(name);
   const rule = UPLOAD_TYPES[ext];
-  if (!rule) return `“.${ext || "?"}” files aren't supported. Upload video, audio, images or PDF.`;
+  if (!rule) return `“.${ext || "?"}” files aren't supported. Upload video, audio, images, PDF or a .zip — or send a Dropbox / Google Drive link.`;
   // Browsers sometimes report an empty or generic MIME; accept those but reject contradictory ones.
   if (mime && mime !== "application/octet-stream" && !rule.mimes.includes(mime)) return `File type ${mime} doesn't match .${ext}.`;
   if (size <= 0) return "File is empty.";
   if (size > maxBytes) return `File exceeds the ${(maxBytes / 1024 ** 3).toFixed(0)} GB limit.`;
   return null;
 }
+
+export const isImageName = (name: string) => ["jpg", "jpeg", "png", "webp", "gif", "heic"].includes(extOf(name));
 
 export const isVideoName = (name: string) => ["mp4", "mov", "m4v", "webm"].includes(extOf(name));
 

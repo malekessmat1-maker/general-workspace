@@ -114,7 +114,7 @@ function Overview() {
           { t: "Episode 05", s: "Awaiting your feedback", c: "bg-crimson text-white" },
           { t: "Episode 04", s: "Delivered", c: "bg-ink text-white" },
           { t: "Episode 03", s: "Delivered", c: "bg-ink text-white" },
-          { t: "Agreement", s: "Signed", c: "bg-paper text-ink hairline" },
+          { t: "Style test", s: "Done", c: "bg-paper text-ink hairline" },
           { t: "Invoice", s: "Paid", c: "bg-paper text-ink hairline" },
         ].map((r) => (
           <div key={r.t} className="flex items-center justify-between rounded-2xl p-4 hairline">

@@ -11,19 +11,19 @@ export interface OrderRow {
   category: "long" | "short";
   amount_usd: number;
   videos_included: number;
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
   brand: string | null;
   platform: string | null;
   content_type: string | null;
-  has_footage: boolean;
+  has_footage: boolean | null;
   style_notes: string | null;
   reference_links: string | null;
   requirements: string | null;
   script_topic: string | null;
   script_audience: string | null;
   script_goals: string | null;
-  payment_status: "pending" | "demo_paid" | "paid" | "failed";
+  payment_status: "pending" | "demo_paid" | "paid" | "failed" | "offline";
   payment_provider: string | null;
   payment_reference: string | null;
   payment_mode: string;
@@ -38,7 +38,7 @@ export interface OrderRow {
   updated_at: string;
 }
 
-export const isPaid = (o: Pick<OrderRow, "payment_status">) => o.payment_status === "paid" || o.payment_status === "demo_paid";
+export const isPaid = (o: Pick<OrderRow, "payment_status">) => o.payment_status === "paid" || o.payment_status === "demo_paid" || o.payment_status === "offline";
 export const isSigned = (o: Pick<OrderRow, "agreement_status">) => o.agreement_status === "signed" || o.agreement_status === "demo_signed";
 
 export function tokenMatches(expected: string | null, given: string | null | undefined) {
@@ -64,7 +64,7 @@ export async function findOrderWithToken(id: string, token: string | null | unde
 }
 
 export const orderUrl = (origin: string, o: Pick<OrderRow, "id" | "onboarding_token">) =>
-  `${origin}/order/${encodeURIComponent(o.id)}?t=${encodeURIComponent(o.onboarding_token ?? "")}`;
+  `${origin}/welcome/${encodeURIComponent(o.id)}?t=${encodeURIComponent(o.onboarding_token ?? "")}`;
 
 export function siteOrigin(reqOrigin: string) {
   return (process.env.NEXT_PUBLIC_SITE_URL || reqOrigin).replace(/\/$/, "");

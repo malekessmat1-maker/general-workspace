@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { q, one, id } from "./db";
 import { getPackage, STAGE_LABEL, PRODUCTION_STAGES, type ProductionStage } from "@/lib/catalog";
 import { HttpError } from "./http";
+import { notify } from "./notify";
 
 /*
  * BOOST — POWER's internal production coordinator.
@@ -39,15 +40,8 @@ export async function logEvent(e: { projectId: string; deliverableId?: string | 
   );
 }
 
-export async function notifyTeam(text: string) {
-  console.info(`[BOOST notify] ${text}`);
-  const url = process.env.TEAM_NOTIFY_WEBHOOK_URL;
-  if (!url) return;
-  try {
-    await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-  } catch (err) {
-    console.error("TEAM_NOTIFY_WEBHOOK_URL failed", err);
-  }
+export async function notifyTeam(text: string, opts?: Parameters<typeof notify>[1]) {
+  await notify(text, opts ?? { kind: "pipeline" });
 }
 
 function sign(body: string) {
@@ -146,7 +140,7 @@ export async function onUploadReceived(asset: AssetLike) {
       simulated: true,
     });
   }
-  await notifyTeam(`📥 New footage for ${project.title}: ${asset.filename}`);
+  // Phone notification is sent by the upload-complete route (it knows the portal code).
 }
 
 /** Validated stage change used by staff actions and the inbound webhook. */

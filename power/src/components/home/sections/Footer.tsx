@@ -16,7 +16,7 @@ const COLS = [
     links: [
       ["Pricing", "/#pricing"],
       ["How it works", "/#how-it-works"],
-      ["Get started", "/order"],
+      ["Get started", "/#pricing"],
       ["FAQ", "/#faq"],
     ],
   },

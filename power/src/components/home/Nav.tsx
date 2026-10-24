@@ -130,7 +130,7 @@ export function Nav({ revealed }: { revealed: boolean }) {
             <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink md:inline-flex">
               Client login
             </Link>
-            <MagneticButton href="/order" variant="dark" className="!h-11 !px-5 sm:!h-12 sm:!px-6">
+            <MagneticButton href="/#pricing" variant="dark" className="!h-11 !px-5 sm:!h-12 sm:!px-6">
               Get Started
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover:rotate-45" />
             </MagneticButton>
@@ -174,7 +174,7 @@ export function Nav({ revealed }: { revealed: boolean }) {
             ))}
           </ul>
           <div className="mt-auto flex flex-col gap-3">
-            <MagneticButton href="/order" variant="crimson" className="w-full">
+            <MagneticButton href="/#pricing" variant="crimson" className="w-full">
               Get Started
             </MagneticButton>
             <Link href="/login" className="text-center text-[14px] font-medium text-stone" tabIndex={open ? 0 : -1}>

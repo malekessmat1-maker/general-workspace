@@ -9,16 +9,16 @@ export const runtime = "nodejs";
 /** Customer redirect back from Kashier. Signature is verified before anything is recorded. */
 export async function GET(req: NextRequest) {
   const origin = siteOrigin(req.nextUrl.origin);
-  if (!kashierConfigured()) return NextResponse.redirect(`${origin}/order?error=payments_unavailable`);
+  if (!kashierConfigured()) return NextResponse.redirect(`${origin}/checkout?error=payments_unavailable`);
   const params = Object.fromEntries(req.nextUrl.searchParams.entries());
   try {
     const verified = await createKashierProvider().verifyCallback(params);
     await applyVerifiedPayment(verified, "kashier");
     const order = await one<OrderRow>(`select * from orders where id = $1`, [verified.orderId]);
-    if (!order) return NextResponse.redirect(`${origin}/order?error=order_not_found`);
+    if (!order) return NextResponse.redirect(`${origin}/checkout?error=order_not_found`);
     return NextResponse.redirect(orderUrl(origin, order));
   } catch (e) {
     console.error("Kashier callback rejected", e);
-    return NextResponse.redirect(`${origin}/order?error=payment_verification_failed`);
+    return NextResponse.redirect(`${origin}/checkout?error=payment_verification_failed`);
   }
 }
