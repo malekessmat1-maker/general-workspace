@@ -14,11 +14,13 @@ No footage was taken from YouTube, TikTok or Twitch creators.
 | `food-short.*`, `food-short-still.jpg` — TikTok food creator | A young woman captured eating Ramen #51257 · A young woman playfully poses to the mobile camera #51252 |
 | `gaming-montage.*`, `strip-gaming-montage.jpg` — Stream to montage | Group of friends playing together online #43524 · Hands of a man playing on a computer #43527 · Concentrated gamers playing together #43538 · #43599 · Man playing an online video game #43526 |
 | `vlog-street.*` — Raw to cinematic | Recording a blog girl walking down the street #34468 |
+| `stream-bg.*` (stream alerts demo), `facecam.jpg` | #43532 · #43598 |
+| `hook-still.jpg` (hook variations) | #51257 |
 | `phone-dance.jpg`, `phone-cloud.jpg` | Two girls dancing in a colorful spot #42320 · Girl with an umbrella among cotton clouds #42309 |
 | `cards/edit-a.jpg`, `cards/edit-b.jpg`, `cards/edit-c.jpg` (hero cards) | Graded stills from #41272, #43524, #34468 |
 
-`studio-objects.jpg` and `studio-sculpture.jpg` are stills rendered from the site's own real-time
-3D scenes (`src/components/home/sections/media/Studio3DScene.tsx`).
+`studio-intro.jpg` and `studio-intro-dark.jpg` (the 3D channel intro) are stills rendered from the site's own real-time
+3D scene (`src/components/home/sections/media/Studio3DScene.tsx`).
 
 The edits are produced by `scripts/demo-edits/build.py` (ffmpeg + Pillow): segment cuts, ease-out
 punch-in zooms, grades, xfade transitions, word-by-word captions and motion graphics.

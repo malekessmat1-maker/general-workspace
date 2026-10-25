@@ -23,7 +23,7 @@ const IMAGE_SRC = {
   editB: "/media/cards/edit-b.jpg",
   editC: "/media/cards/edit-c.jpg",
   strip: "/media/strip-yt-edit.jpg",
-  sculpture: "/media/studio-sculpture.jpg",
+  sculpture: "/media/studio-intro-dark.jpg",
   phoneA: "/media/phone-dance.jpg",
   phoneB: "/media/stream-short.jpg",
   phoneC: "/media/food-short-still.jpg",
@@ -403,8 +403,13 @@ function drawMotion(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#050405";
   ctx.fillRect(0, 0, w, h);
   if (IMG.sculpture) {
-    // real-time 3D render of the crimson sculpture (same scene as the Selected Work card)
-    drawCover(ctx, IMG.sculpture, 0, 0, w, h, 0.5, 0.35);
+    // real-time 3D render of the creator channel intro (same scene as the Selected Work card)
+    // fit the render to the card width (the scene's backdrop colour fills the rest seamlessly)
+    const im = IMG.sculpture;
+    ctx.fillStyle = "#0b0b0d";
+    ctx.fillRect(0, 0, w, h);
+    const dh = (w * im.naturalHeight) / im.naturalWidth;
+    ctx.drawImage(im, 0, h * 0.1, w, dh);
     const fade = ctx.createLinearGradient(0, h * 0.62, 0, h);
     fade.addColorStop(0, "rgba(5,4,5,0)");
     fade.addColorStop(1, "rgba(5,4,5,0.75)");

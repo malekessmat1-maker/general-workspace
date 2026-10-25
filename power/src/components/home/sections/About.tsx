@@ -1,6 +1,6 @@
 "use client";
 import { SplitReveal, Rise } from "@/components/ui/Reveal";
-import { ArtCanvas } from "./ArtCanvas";
+import { LoopVideo } from "./media/LoopVideo";
 
 // Reference-1 inspired band: two rounded pills joined with concave fillets.
 const BAND_PATH =
@@ -29,14 +29,14 @@ export function About() {
 
         <div className="relative mt-14 md:mt-20">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] sm:aspect-[1200/460] sm:rounded-none" style={{ WebkitMaskImage: MASK, maskImage: MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}>
-            <ArtCanvas kind="ribbons" seed={42} label="Abstract crimson and chrome motion artwork" />
+            <LoopVideo src="/media/gaming-montage.mp4" poster="/media/gaming-montage.jpg" />
           </div>
           {/* text that lives in the negative space of the band, like the reference */}
           <div className="pointer-events-none absolute right-[3%] top-[4%] hidden w-[28%] sm:block">
             <p className="text-[clamp(1.1rem,1.8vw,1.6rem)] font-medium leading-tight tracking-[-0.03em]">Made by a studio obsessed with visual quality.</p>
           </div>
           <div className="pointer-events-none absolute bottom-[6%] left-[3%] hidden w-[36%] sm:block">
-            <p className="text-[14px] leading-relaxed text-stone">Artwork rendered live in your browser — a small demonstration of the craft.</p>
+            <p className="text-[14px] leading-relaxed text-stone">Demo edit — a stream cut into a montage, from licensed footage.</p>
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import { SplitReveal, Rise } from "@/components/ui/Reveal";
 import { scrollToHash } from "@/components/SmoothScroll";
 import { Dialog } from "./Dialog";
 import { LoopVideo } from "./media/LoopVideo";
+import { SubscribeOverlay } from "./media/CreatorMotion";
 
 interface Service {
   n: string;
@@ -83,31 +84,12 @@ function VerticalVisual({ active }: { active: boolean }) {
   );
 }
 
-function ObjectVisual({ active }: { active: boolean }) {
-  const faces = [
-    "rotateY(0deg)",
-    "rotateY(90deg)",
-    "rotateY(180deg)",
-    "rotateY(-90deg)",
-    "rotateX(90deg)",
-    "rotateX(-90deg)",
-  ];
+function MotionVisual({ active }: { active: boolean }) {
+  // creator motion graphics in miniature: the subscribe moment (runs continuously; CSS pauses it off-screen)
+  void active;
   return (
-    <div className="flex h-full items-center justify-center [perspective:600px]">
-      <div className="svc-cube relative h-24 w-24 [transform-style:preserve-3d]" style={{ animationDuration: active ? "4s" : "18s" }}>
-        {faces.map((f, i) => (
-          <span
-            key={i}
-            className="absolute inset-0 rounded-xl border border-white/40"
-            style={{
-              transform: `${f} translateZ(48px)`,
-              background: i % 3 === 0 ? "linear-gradient(135deg,#ff6b81,#e31737 50%,#690e22)" : i % 3 === 1 ? "linear-gradient(135deg,#ffffff,#a8a49d)" : "linear-gradient(135deg,#2a2a31,#0b0b0d)",
-              boxShadow: "inset 0 0 20px rgba(255,255,255,0.25)",
-            }}
-          />
-        ))}
-      </div>
-      <span className="absolute bottom-6 h-3 w-28 rounded-[50%] bg-ink/20 blur-md" />
+    <div className="relative h-full overflow-hidden rounded-2xl">
+      <SubscribeOverlay compact />
     </div>
   );
 }
@@ -208,11 +190,11 @@ const SERVICES: Service[] = [
   {
     n: "03",
     title: "Motion design",
-    line: "Motion graphics, animated illustration, kinetic type and Blender 3D.",
-    body: "Premium motion graphics, animated illustrations, visual explanations, kinetic typography and advanced Blender animation that make ideas easy to see.",
-    points: ["Kinetic typography", "Animated explanations and illustrations", "Advanced Blender 3D animation", "Brand-consistent motion systems"],
+    line: "Subscribe animations, end screens, stream overlays, kinetic captions and 3D intros.",
+    body: "The motion layer of a channel: subscribe and follow moments, end screens that keep viewers watching, stream alerts and overlays, kinetic captions, animated explainers and Blender 3D intros — all in your channel's style.",
+    points: ["Subscribe animations and end screens", "Stream alerts, overlays and facecam frames", "Kinetic captions and animated explainers", "Advanced Blender 3D intros"],
     includedIn: "Graphics and motion elements in every long-form package; advanced Blender 3D in Long-form Full Power.",
-    Visual: ObjectVisual,
+    Visual: MotionVisual,
     span: "md:col-span-4",
   },
   {
@@ -262,8 +244,6 @@ export function Services() {
         .svc-captions { animation: none; }
         @keyframes svc-prog { from { width: 0 } to { width: 100% } }
         .svc-progress { animation: svc-prog 3.6s linear infinite; }
-        @keyframes svc-spin { from { transform: rotateX(-24deg) rotateY(0deg) } to { transform: rotateX(-24deg) rotateY(360deg) } }
-        .svc-cube { animation: svc-spin 18s linear infinite; }
         @keyframes svc-blink { 50% { opacity: 0 } }
         .svc-caret { animation: svc-blink 1s steps(1) infinite; }
       `}</style>

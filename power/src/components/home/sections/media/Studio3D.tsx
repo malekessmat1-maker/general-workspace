@@ -22,6 +22,7 @@ class Quiet extends Component<{ children: ReactNode; fallback: ReactNode }, { fa
 
 /** Live 3D only where it is cheap: a desktop-class device with a real GPU budget. Others get the rendered still. */
 function canRenderLive() {
+  if (new URLSearchParams(location.search).has("live3d")) return webgl(); // QA override
   const nav = navigator as Navigator & { deviceMemory?: number };
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   if (coarse || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4) return false;
@@ -37,12 +38,12 @@ function webgl() {
   }
 }
 
-const STILL: Record<StudioVariant, string> = { objects: "/media/studio-objects.jpg", sculpture: "/media/studio-sculpture.jpg" };
+const STILL: Record<StudioVariant, string> = { intro: "/media/studio-intro.jpg", "intro-dark": "/media/studio-intro-dark.jpg" };
 
 const BACKDROP: Record<StudioVariant, string> = {
   // identical to the scene's seamless backdrop, so the still can letterbox invisibly on any card shape
-  objects: "#e8e7e3",
-  sculpture: "#0b0b0d",
+  intro: "#e8e7e3",
+  "intro-dark": "#0b0b0d",
 };
 
 /** Real-time 3D studio render. Mounted only near the viewport; renders frames only while visible. */
