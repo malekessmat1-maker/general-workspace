@@ -37,6 +37,12 @@ const CARD_IN_FOLDER: { pos: [number, number, number]; rotZ: number }[] = [
 const FLIGHT_ORDER = [1, 0, 2];
 // Lateral spread direction for each card's flight curve.
 const SPREAD = [-1, 0.15, 1];
+// Stacking order of the hero cards (CSS z-index 1 / 3 / 2 → editing behind, motion on top).
+// Every card keeps its own depth layer for the whole flight, so overlapping cards never
+// intersect or z-fight; the final layer offset is compensated so the projection stays exact.
+const LAYER = [0, 2, 1];
+const LAYER_GAP_FINAL = 0.06;
+const LAYER_GAP_FLIGHT = 0.32;
 
 interface CameraRig {
   px: number;
@@ -237,21 +243,33 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
   /** World-space pose for each card so its projection matches its DOM slot exactly at the final camera. */
   const finalTargets = () => {
     const { final } = cameraPresets(size.width / size.height);
-    const depth = final.pz - final.tz;
-    const halfH = Math.tan(THREE.MathUtils.degToRad(final.fov / 2)) * depth;
-    const halfW = halfH * (size.width / size.height);
-    return KINDS.map((k) => {
+    return KINDS.map((k, i) => {
+      const z = final.tz + LAYER[i] * LAYER_GAP_FINAL;
+      const depth = final.pz - z;
+      const halfH = Math.tan(THREE.MathUtils.degToRad(final.fov / 2)) * depth;
+      const halfW = halfH * (size.width / size.height);
       const el = document.querySelector<HTMLElement>(`[data-card-slot="${k}"]`);
       const r = el?.getBoundingClientRect() ?? new DOMRect(size.width / 2 - 100, size.height / 2 - 140, 200, 278);
       const rot = parseFloat(el?.dataset.restRot ?? "0");
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      const pos = new THREE.Vector3(final.px + ((cx / size.width) * 2 - 1) * halfW, final.py + (-(cy / size.height) * 2 + 1) * halfH, final.tz);
+      const pos = new THREE.Vector3(final.px + ((cx / size.width) * 2 - 1) * halfW, final.py + (-(cy / size.height) * 2 + 1) * halfH, z);
       const scale = ((r.width / size.width) * 2 * halfW) / CARD_W;
       const quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, THREE.MathUtils.degToRad(-rot)));
       return { pos, scale, quat };
     });
   };
+
+  const targetCache = useRef<{ at: number; value: ReturnType<typeof finalTargets> } | null>(null);
+  const cachedTargets = (now: number) => {
+    const c = targetCache.current;
+    // re-measure at most 4× a second (the slots only move if the layout changes)
+    if (!c || now - c.at > 0.25) targetCache.current = { at: now, value: finalTargets() };
+    return targetCache.current!.value;
+  };
+  useEffect(() => {
+    targetCache.current = null;
+  }, [size.width, size.height]);
 
   const play = () => {
     const s = st.current;
@@ -296,14 +314,17 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     // Stage 3 — the camera travels up through the scene; the folder falls away below
     tl.to(s.cam, { px: final.px, py: final.py, pz: final.pz, tx: final.tx, ty: final.ty, tz: final.tz, duration: 2.9, ease: "power2.inOut" }, 1.05);
     tl.to(s.folder, { y: -2.6, tilt: 0.55, scale: 0.84, duration: 2.6, ease: "power2.in" }, 1.0);
-    // Stage 4 — cards separate along independent curves and settle into their DOM slots
+    // Stage 4 — cards travel with the camera (same ease, tight stagger) as one fanned set,
+    // so none of them lags behind the camera or swings out past the screen edges.
     FLIGHT_ORDER.forEach((ci, n) => {
-      tl.to(s.cards[ci], { fly: 1, duration: 3.05 - n * 0.08, ease: "power3.inOut" }, 1.1 + n * 0.16);
+      tl.to(s.cards[ci], { fly: 1, duration: 2.95 - n * 0.06, ease: "power2.inOut" }, 1.05 + n * 0.08);
     });
     // Stage 5 — once the folder is out of frame the canvas turns transparent and the page materialises behind the cards
     tl.call(
       () => {
         outer.current.visible = false;
+        // nothing left that receives shadows: stop re-rendering the shadow map for the last stretch
+        gl.shadowMap.autoUpdate = false;
         scene.background = null;
         s.materialized = true;
         onMaterialize();
@@ -375,7 +396,7 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
     }
 
     // Cards
-    const targets = s.phase === "playing" || s.phase === "done" ? finalTargets() : null;
+    const targets = s.phase === "playing" || s.phase === "done" ? cachedTargets(t) : null;
     cardRefs.current.forEach((g, i) => {
       if (!g) return;
       const c = s.cards[i];
@@ -398,14 +419,17 @@ function Scene({ quality, handleRef, onReady, onHover, onOpen, onMaterialize, on
       tmp.p0.y += c.rise * 1.45;
       tmp.p0.z += c.rise * 0.25;
       // Flight curve: spread outward and toward the camera, then glide into the slot.
-      tmp.p1.copy(start.pos).add(new THREE.Vector3(SPREAD[i] * 1.6, 2.9, 1.1));
-      tmp.p2.copy(tgt.pos).add(new THREE.Vector3(SPREAD[i] * 0.35, -1.5, 1.4));
+      const lift = LAYER[i] * LAYER_GAP_FLIGHT;
+      // narrow (portrait) screens get a narrower fan so no card clips the screen edge mid-flight
+      const spread = SPREAD[i] * Math.min(1, size.width / size.height / 0.9);
+      tmp.p1.copy(start.pos).add(new THREE.Vector3(spread * 0.8, 2.6, 0.9 + lift));
+      tmp.p2.copy(tgt.pos).add(new THREE.Vector3(spread * 0.2, -0.9, 1.0 + lift * 0.6));
       tmp.p3.copy(tgt.pos);
       cubic(tmp.p0, tmp.p1, tmp.p2, tmp.p3, c.fly, tmp.out);
       g.position.copy(tmp.out);
       // Orientation: start → expressive mid-flight pose → camera-facing slot pose (quaternion de Casteljau)
       tmp.qa.copy(start.quat);
-      tmp.e.set(-0.25 - c.rise * 0.15, SPREAD[i] * 0.75, SPREAD[i] * -0.35);
+      tmp.e.set(-0.22 - c.rise * 0.12, SPREAD[i] * 0.5, SPREAD[i] * -0.22);
       tmp.qMid.setFromEuler(tmp.e);
       tmp.qa.slerp(tmp.qMid, c.fly);
       tmp.qb.copy(tmp.qMid).slerp(tgt.quat, c.fly);

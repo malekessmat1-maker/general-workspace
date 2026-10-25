@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, MoveHorizontal } from "lucide-react";
 import { useInView, useReducedMotion } from "./hooks";
 import { timecode, VideoSources } from "./media/LoopVideo";
+import { afterIntro } from "@/lib/introGate";
 
 const SRC = "/media/ba-host.mp4";
 const POSTER = "/media/ba-host.jpg";
@@ -48,8 +49,11 @@ export function BeforeAfter() {
     const el = wrap.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "800px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+    const stop = afterIntro(() => io.observe(el));
+    return () => {
+      stop();
+      io.disconnect();
+    };
   }, []);
 
   useEffect(() => {

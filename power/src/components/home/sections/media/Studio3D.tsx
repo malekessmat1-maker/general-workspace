@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "../hooks";
+import { afterIntro } from "@/lib/introGate";
 import type { StudioVariant } from "./Studio3DScene";
 
 const Scene = dynamic(() => import("./Studio3DScene"), { ssr: false });
@@ -59,9 +60,10 @@ export function Studio3D({ variant, active = true, tag = true }: { variant: Stud
     if (!el) return;
     const a = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "500px 0px" });
     const b = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.05 });
-    a.observe(el);
     b.observe(el);
+    const stop = afterIntro(() => a.observe(el));
     return () => {
+      stop();
       a.disconnect();
       b.disconnect();
     };

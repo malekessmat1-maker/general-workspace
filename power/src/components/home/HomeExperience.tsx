@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Nav } from "./Nav";
 import { Hero } from "./Hero";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { releaseIntroGate } from "@/lib/introGate";
 
 const Intro = dynamic(() => import("@/components/intro/Intro").then((m) => m.Intro), { ssr: false });
 
@@ -44,6 +45,10 @@ export function HomeExperience({ children }: { children?: ReactNode }) {
       document.body.classList.remove("intro-lock");
       window.__lenis?.start();
     }
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === "done") releaseIntroGate();
   }, [phase]);
 
   const finish = useCallback(() => {

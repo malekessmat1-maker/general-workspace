@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useReducedMotion } from "../hooks";
+import { afterIntro } from "@/lib/introGate";
 
 /**
  * Muted, looping demo footage that never costs anything off-screen:
@@ -35,9 +36,10 @@ export function LoopVideo({
     if (!el) return;
     const nearIo = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px 0px" });
     const visIo = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
-    nearIo.observe(el);
     visIo.observe(el);
+    const stop = afterIntro(() => nearIo.observe(el));
     return () => {
+      stop();
       nearIo.disconnect();
       visIo.disconnect();
     };
