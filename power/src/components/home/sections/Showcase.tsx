@@ -46,17 +46,17 @@ type Media =
 const M = (name: string) => ({ src: `/media/${name}.mp4`, poster: `/media/${name}.jpg` });
 
 const ITEMS: Item[] = [
-  { id: "w1", cat: "long", title: "Interview cut", format: "16:9 · Long-form", art: "timeline", seed: 7, media: { type: "timeline", ...M("edit-podcast"), strip: "/media/strip-edit-podcast.jpg" }, span: "col-span-2 row-span-4 md:col-span-8 md:row-span-5", blurb: "A long conversation shaped into a story with rhythm: tightened answers, B-roll breathing room and a clean grade.", craft: ["Story structure", "Dialogue pacing", "Color & audio cleanup"] },
-  { id: "w2", cat: "short", title: "Hook-first vertical", format: "9:16 · Short-form", art: "vertical", seed: 9, media: { type: "short", ...M("short-creator"), script: { text: "Your first three seconds decide everything. So we open on the line that hooks.", chin: 0.43, part: 1, parts: 4 } }, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "The strongest moment moved to second one, with kinetic captions that carry the message with sound off.", craft: ["Hook placement", "Kinetic captions", "Vertical reframing"] },
+  { id: "w1", cat: "long", title: "YouTube video edit", format: "16:9 · Long-form", art: "timeline", seed: 7, media: { type: "timeline", ...M("yt-edit"), strip: "/media/strip-yt-edit.jpg" }, span: "col-span-2 row-span-4 md:col-span-8 md:row-span-5", blurb: "A creator's talking-head video cut for retention: the hook up front, B-roll on every beat, punch-ins, kinetic captions and a subscribe moment that lands.", craft: ["Retention editing", "B-roll & punch-ins", "Kinetic captions", "Subscribe moments"] },
+  { id: "w2", cat: "short", title: "TikTok food creator", format: "9:16 · Short-form", art: "vertical", seed: 9, media: { type: "short", ...M("food-short"), script: { part: 1, parts: 4 } }, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "Hook in the first second, fast cuts on the beat and word-by-word captions that work with the sound off — the format TikTok and Reels reward.", craft: ["Hook placement", "Beat-synced cuts", "Word-by-word captions"] },
   { id: "w3", cat: "motion", title: "Chrome ribbon loop", format: "1:1 · Motion", art: "ribbons", seed: 5, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "An abstract brand loop: a chrome-crimson form that moves with weight and intention.", craft: ["Brand motion", "Loopable timing", "Material lighting"] },
   { id: "w4", cat: "blender", title: "Studio object set", format: "4:5 · Blender 3D", art: "spheres", seed: 3, media: { type: "3d", variant: "objects" }, span: "col-span-1 row-span-4 md:col-span-4 md:row-span-5", blurb: "Product-style 3D objects lit in a soft studio — the kind of Blender element that lifts an explainer.", craft: ["Modeling", "Studio lighting", "Physically based materials"] },
-  { id: "w5", cat: "transformation", title: "Raw to graded", format: "16:9 · Transformation", art: "transform", seed: 6, media: { type: "grade", ...M("grade-interview") }, span: "col-span-2 row-span-3 md:col-span-8 md:row-span-4", blurb: "The same frame before and after: exposure, color, framing and type turn flat footage into a scene.", craft: ["Color grading", "Reframing", "Typography"] },
+  { id: "w5", cat: "transformation", title: "Raw to cinematic", format: "16:9 · Transformation", art: "transform", seed: 6, media: { type: "grade", ...M("vlog-street") }, span: "col-span-2 row-span-3 md:col-span-8 md:row-span-4", blurb: "A street vlog straight off the camera versus graded: contrast, skin tones and colour that make a creator's footage look like a film.", craft: ["Cinematic colour grading", "Skin-tone balance", "Look development"] },
   { id: "w6", cat: "strategy", title: "Publishing system", format: "Strategy", art: "grid", seed: 4, span: "col-span-1 row-span-4 md:col-span-4 md:row-span-5", blurb: "A content calendar with intent: what to make, when to post it and how each piece feeds the next.", craft: ["Content calendar", "Topic planning", "Repurposing map"] },
   { id: "w7", cat: "motion", title: "Kinetic type", format: "16:9 · Motion", art: "poster", seed: 2, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "Typography that moves with the voiceover — emphasis exactly where the idea lands.", craft: ["Kinetic typography", "Timing to voice", "Editorial layout"] },
   { id: "w8", cat: "long", title: "Podcast pacing", format: "16:9 · Long-form", art: "waves", seed: 8, span: "col-span-2 row-span-3 md:col-span-4 md:row-span-4", blurb: "Multi-camera podcast edits where dead air disappears and the conversation keeps its energy.", craft: ["Multicam switching", "Audio leveling", "Chapter structure"] },
   { id: "w9", cat: "blender", title: "Crimson sculpture", format: "9:16 · Blender 3D", art: "ribbons", seed: 13, media: { type: "3d", variant: "sculpture" }, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "A vertical 3D piece designed for short-form — a scroll-stopping opener rendered in Blender.", craft: ["Procedural forms", "Vertical composition", "Render pipeline"] },
-  { id: "w10", cat: "short", title: "Series repurposing", format: "9:16 · Short-form", art: "vertical", seed: 21, media: { type: "short", ...M("short-host"), script: { text: "One podcast became twelve shorts. Every clip stands on its own.", chin: 0.4, part: 2, parts: 5 } }, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "One long video split into a series of shorts that each stand on their own.", craft: ["Clip selection", "Series packaging", "Captions"] },
-  { id: "w11", cat: "transformation", title: "Timeline to frame", format: "16:9 · Transformation", art: "timeline", seed: 17, media: { type: "timeline", ...M("edit-studio"), strip: "/media/strip-edit-studio.jpg", compact: true }, span: "col-span-2 row-span-3 md:col-span-4 md:row-span-4", blurb: "Hours of footage reduced to the moments that matter, assembled into a finished frame.", craft: ["Selects", "Assembly", "Finishing"] },
+  { id: "w10", cat: "short", title: "Stream → Shorts", format: "9:16 · Short-form", art: "vertical", seed: 21, media: { type: "short", ...M("stream-short"), script: { part: 2, parts: 5 } }, span: "col-span-1 row-span-5 md:col-span-4 md:row-span-7", blurb: "The best moment of a Twitch or YouTube stream turned into a vertical short: gameplay on top, facecam below, a punch-in on the hype and captions that carry it.", craft: ["Clip selection from VODs", "Gameplay + facecam layout", "Hype captions"] },
+  { id: "w11", cat: "transformation", title: "Stream to montage", format: "16:9 · Transformation", art: "timeline", seed: 17, media: { type: "timeline", ...M("gaming-montage"), strip: "/media/strip-gaming-montage.jpg", compact: true }, span: "col-span-2 row-span-3 md:col-span-4 md:row-span-4", blurb: "Hours of stream VOD reduced to the moments that matter, cut into a montage with glitch transitions, beat zooms and a punchy grade.", craft: ["VOD selects", "Glitch transitions", "Montage pacing"] },
   { id: "w12", cat: "strategy", title: "Hook variations", format: "Strategy", art: "poster", seed: 11, span: "col-span-1 row-span-3 md:col-span-4 md:row-span-4", blurb: "Several openings for the same video, so the strongest first seconds can be tested where applicable.", craft: ["Hook writing", "Variation testing", "Packaging"] },
 ];
 
@@ -164,7 +164,7 @@ export function Showcase() {
             <SplitReveal as="h2" text="Craft you can see in every frame." className="display text-[clamp(2.4rem,6vw,5.2rem)] text-ink" bold={["see"]} />
           </div>
           <p className="max-w-md text-[15px] leading-relaxed text-stone md:justify-self-end">
-            A curated look at the kind of work POWER produces. The pieces below are demo compositions built for this site — our client portfolio will be published here.
+            The kind of work POWER produces for YouTubers, streamers and short-form creators. The pieces below are demo edits we cut from licensed footage — our client portfolio will be published here.
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export function Showcase() {
                     <ArrowUpRight size={16} />
                   </span>
                 </div>
-                <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Demo composition</span>
+                <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Demo edit</span>
               </button>
             );
           })}
@@ -300,7 +300,7 @@ function ShowcaseModal({ item, onClose }: { item: Item; onClose: () => void }) {
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="sc-modal-title" className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-t-[28px] bg-white sm:rounded-[28px]">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-char sm:aspect-[16/8]">
           <ItemMedia item={item} animate label={`${item.title} demo composition`} large />
-          <span className="absolute left-4 top-4 rounded-full bg-black/45 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white backdrop-blur-md">Demo composition</span>
+          <span className="absolute left-4 top-4 rounded-full bg-black/45 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white backdrop-blur-md">Demo edit</span>
         </div>
         <button data-autofocus onClick={onClose} aria-label="Close details" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-lg transition-transform hover:scale-105">
           <X size={18} />

@@ -53,9 +53,9 @@ function TimelineVisual({ active }: { active: boolean }) {
 }
 
 const PHONES = [
-  { poster: "/media/phone-side.jpg", tilt: -1 },
-  { poster: "/media/short-creator.jpg", tilt: 0, src: "/media/short-creator.mp4" },
-  { poster: "/media/short-host.jpg", tilt: 1 },
+  { poster: "/media/phone-dance.jpg", tilt: -1 },
+  { poster: "/media/stream-short.jpg", tilt: 0, src: "/media/stream-short.mp4" },
+  { poster: "/media/phone-cloud.jpg", tilt: 1 },
 ];
 
 function VerticalVisual({ active }: { active: boolean }) {
@@ -74,16 +74,6 @@ function VerticalVisual({ active }: { active: boolean }) {
             <img src={ph.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           )}
           {i !== 1 && <div className="absolute inset-0 bg-black/35" />}
-          {i === 1 && (
-            <div className="svc-captions absolute inset-x-0 top-[47%] h-5 overflow-hidden text-center text-[10px] font-extrabold uppercase leading-5 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]" style={{ animationPlayState: active ? "running" : "paused" }}>
-              <div className="svc-caption-roll">
-                <p className="h-5">Stop</p>
-                <p className="h-5"><span className="rounded-[3px] bg-crimson px-1">scrolling.</span></p>
-                <p className="h-5">Watch</p>
-                <p className="h-5"><span className="rounded-[3px] bg-crimson px-1">this.</span></p>
-              </div>
-            </div>
-          )}
           <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/35">
             <span className="svc-progress block h-full rounded bg-white" style={{ animationPlayState: active && i === 1 ? "running" : "paused" }} />
           </span>

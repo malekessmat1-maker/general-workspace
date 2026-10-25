@@ -4,10 +4,10 @@ import { Bookmark, Heart, MessageCircle, Send } from "lucide-react";
 import { LoopVideo, useVideoClock } from "./LoopVideo";
 
 export interface ShortScript {
-  /** Caption line; words are revealed in groups of `group`, the spoken word highlighted. */
-  text: string;
-  /** Vertical position of the chin as a fraction of the 9:16 frame — captions sit just below it. */
-  chin: number;
+  /** Optional live caption line (words revealed in groups of `group`); omit when captions are burned into the edit. */
+  text?: string;
+  /** Vertical position of the chin as a fraction of the 9:16 frame — live captions sit just below it. */
+  chin?: number;
   part: number;
   parts: number;
   group?: number;
@@ -20,7 +20,7 @@ export interface ShortScript {
 export function VerticalShort({ src, poster, script, active = true }: { src: string; poster: string; script: ShortScript; active?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
-  const words = useMemo(() => script.text.split(/\s+/), [script.text]);
+  const words = useMemo(() => (script.text ? script.text.split(/\s+/) : []), [script.text]);
   const size = script.group ?? 3;
   const [cursor, setCursor] = useState(0);
   const last = useRef(-1);
@@ -30,8 +30,8 @@ export function VerticalShort({ src, poster, script, active = true }: { src: str
     const p = Math.min(0.9999, t / dur);
     if (bar.current) bar.current.style.transform = `scaleX(${p})`;
     // leave a short beat at the end of the loop without captions
-    const w = Math.floor((t / (dur * 0.94)) * words.length);
-    const next = w >= words.length ? -1 : w;
+    const w = words.length ? Math.floor((t / (dur * 0.94)) * words.length) : -1;
+    const next = w < 0 || w >= words.length ? -1 : w;
     if (next !== last.current) {
       last.current = next;
       setCursor(next);
@@ -62,7 +62,7 @@ export function VerticalShort({ src, poster, script, active = true }: { src: str
       </span>
 
       {/* kinetic captions, under the chin */}
-      <div className="pointer-events-none absolute inset-x-[7%] flex justify-center" style={{ top: `calc(50% + ${(script.chin - 0.5).toFixed(3)} * ${frameH})` }}>
+      <div className="pointer-events-none absolute inset-x-[7%] flex justify-center" style={{ top: `calc(50% + ${((script.chin ?? 0.5) - 0.5).toFixed(3)} * ${frameH})` }}>
         {group.length > 0 && (
           <p key={groupStart} className="animate-[cap-pop_0.22s_cubic-bezier(0.34,1.56,0.64,1)] text-center font-extrabold uppercase leading-[1.05] tracking-[-0.01em] text-white [text-shadow:0_2px_0_rgba(0,0,0,0.55),0_0_18px_rgba(0,0,0,0.45)]" style={{ fontSize: "max(13px, 7.4cqw)" }}>
             {group.map((wd, i) => {

@@ -22,11 +22,11 @@ const IMAGE_SRC = {
   editA: "/media/cards/edit-a.jpg",
   editB: "/media/cards/edit-b.jpg",
   editC: "/media/cards/edit-c.jpg",
-  strip: "/media/strip-edit-podcast.jpg",
+  strip: "/media/strip-yt-edit.jpg",
   sculpture: "/media/studio-sculpture.jpg",
-  phoneA: "/media/phone-side.jpg",
-  phoneB: "/media/short-creator.jpg",
-  phoneC: "/media/short-host.jpg",
+  phoneA: "/media/phone-dance.jpg",
+  phoneB: "/media/stream-short.jpg",
+  phoneC: "/media/food-short-still.jpg",
 } as const;
 type ImageKey = keyof typeof IMAGE_SRC;
 const IMG: Partial<Record<ImageKey, HTMLImageElement>> = {};

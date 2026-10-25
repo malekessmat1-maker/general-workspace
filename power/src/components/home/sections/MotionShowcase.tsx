@@ -4,9 +4,11 @@ import { gsap } from "@/lib/gsap";
 import { LoopVideo } from "./media/LoopVideo";
 
 const WORDS = ["Raw.", "Cut.", "Layered.", "Finished."];
-const CLIP_SRC = "/media/motion-host.mp4";
-const CLIP_POSTER = "/media/motion-host.jpg";
-const STRIP = "/media/strip-motion-host.jpg";
+const RAW_SRC = "/media/yt-raw.mp4";
+const RAW_POSTER = "/media/yt-raw.jpg";
+const CLIP_SRC = "/media/yt-clean.mp4";
+const CLIP_POSTER = "/media/yt-clean.jpg";
+const STRIP = "/media/strip-yt-edit.jpg";
 // V2 graphics · V1 footage · A1 dialogue · A2 music
 const TRACK_STYLE: Record<number, CSSProperties> = {
   0: { background: "rgba(227,23,55,0.85)" },
@@ -127,7 +129,7 @@ export function MotionShowcase() {
                   <span>00:12:41:08</span>
                 </div>
                 <div className="relative h-[50%] overflow-hidden rounded-xl bg-char">
-                  <LoopVideo src={CLIP_SRC} poster={CLIP_POSTER} style={{ filter: "saturate(0.3) contrast(0.7) brightness(1.12)" }} />
+                  <LoopVideo src={RAW_SRC} poster={RAW_POSTER} style={{ filter: "saturate(0.3) contrast(0.7) brightness(1.12)" }} />
                   <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Raw · S-Log3</span>
                 </div>
               </div>
@@ -145,7 +147,7 @@ export function MotionShowcase() {
               <div data-frame className="absolute inset-0 opacity-0">
                 <div data-stack className="relative h-full w-full [transform-style:preserve-3d]">
                   <div data-layer={0} className="absolute inset-0 overflow-hidden rounded-[24px] bg-char card-shadow">
-                    <LoopVideo src={CLIP_SRC} poster={CLIP_POSTER} style={{ filter: "contrast(1.12) saturate(1.15) brightness(0.97)" }} />
+                    <LoopVideo src={CLIP_SRC} poster={CLIP_POSTER} />
                   </div>
                   {/* the grade as its own layer: warm key light, crimson edge light, vignette */}
                   <div
@@ -157,8 +159,8 @@ export function MotionShowcase() {
                     <div className="flex items-stretch gap-2">
                       <span className="w-1 rounded bg-crimson" />
                       <div className="rounded-md bg-black/55 px-3 py-1.5">
-                        <p className="text-[12px] font-semibold leading-tight text-white sm:text-[14px]">Guest speaker</p>
-                        <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/65">Episode 24</p>
+                        <p className="text-[12px] font-semibold leading-tight text-white sm:text-[14px]">Your Channel</p>
+                        <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/65">New video every Friday</p>
                       </div>
                     </div>
                   </div>

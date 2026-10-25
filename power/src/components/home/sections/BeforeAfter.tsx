@@ -5,22 +5,19 @@ import { useInView, useReducedMotion } from "./hooks";
 import { timecode, VideoSources } from "./media/LoopVideo";
 import { afterIntro } from "@/lib/introGate";
 
-const SRC = "/media/ba-host.mp4";
-const POSTER = "/media/ba-host.jpg";
-
-/** Punch-ins on the beat: [start, scale]. */
-const SHOTS: [number, number][] = [
-  [0, 1],
-  [2.6, 1.16],
-  [5.4, 1.06],
-];
+// Raw: the creator's unedited take. Edited: the same take cut by us — B-roll, punch-ins, grade.
+const RAW_SRC = "/media/yt-raw.mp4";
+const RAW_POSTER = "/media/yt-raw.jpg";
+const EDIT_SRC = "/media/yt-clean.mp4";
+const EDIT_POSTER = "/media/yt-clean.jpg";
 
 const CAPTIONS = [
-  { at: 0.2, words: ["Most", "videos", "lose", "people"] },
-  { at: 1.8, words: ["in", "the", "first", "three", "seconds."] },
-  { at: 3.5, words: ["So", "we", "cut", "straight"] },
-  { at: 4.9, words: ["to", "the", "moment", "that", "matters."] },
-  { at: 6.5, words: ["Every", "frame,", "on", "purpose."] },
+  { at: 0.2, words: ["Most", "viewers", "decide"] },
+  { at: 1.3, words: ["in", "three", "seconds."] },
+  { at: 2.5, words: ["So", "we", "cut"] },
+  { at: 3.7, words: ["straight", "to", "the", "point"] },
+  { at: 5.4, words: ["and", "make", "every", "second"] },
+  { at: 6.9, words: ["worth", "watching."] },
 ];
 const WORD_GAP = 0.2;
 
@@ -30,7 +27,6 @@ export function BeforeAfter() {
   const afterV = useRef<HTMLVideoElement>(null);
   const rawTc = useRef<HTMLSpanElement>(null);
   const progress = useRef<HTMLSpanElement>(null);
-  const flash = useRef<HTMLDivElement>(null);
   const lower = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState(50);
   const [playing, setPlaying] = useState(true);
@@ -70,19 +66,12 @@ export function BeforeAfter() {
     let raf = 0;
     const paint = () => {
       const t = m.currentTime || 0;
-      const d = m.duration || 8.33;
+      const d = m.duration || 8.74;
       if (Math.abs(s.currentTime - t) > 0.12 && !s.seeking) s.currentTime = t;
       if (rawTc.current) rawTc.current.textContent = timecode(t);
       if (progress.current) progress.current.style.transform = `scaleX(${Math.min(1, t / d)})`;
-      let shot = 0;
-      SHOTS.forEach(([at], i) => t >= at && (shot = i));
-      m.style.transform = `scale(${SHOTS[shot][1] + (t - SHOTS[shot][0]) * 0.006})`;
-      if (flash.current) {
-        const since = t - SHOTS[shot][0];
-        flash.current.style.opacity = shot > 0 && since < 0.12 ? String(0.22 * (1 - since / 0.12)) : "0";
-      }
       if (lower.current) {
-        const on = t > 0.6 && t < 4.8;
+        const on = t > 0.5 && t < 2.3;
         lower.current.style.opacity = on ? "1" : "0";
         lower.current.style.transform = on ? "none" : "translateX(10px)";
       }
@@ -164,7 +153,7 @@ export function BeforeAfter() {
         <div className="absolute inset-0 overflow-hidden" role="img" aria-label="Raw camera footage: flat colour, handheld shake, no captions">
           <video
             ref={beforeV}
-            poster={POSTER}
+            poster={RAW_POSTER}
             muted
             playsInline
             loop
@@ -173,7 +162,7 @@ export function BeforeAfter() {
             className="absolute inset-0 h-full w-full object-cover"
             style={{ filter: "saturate(0.32) contrast(0.7) brightness(1.12)", animation: "handheld 2.8s ease-in-out infinite", animationPlayState: playing ? "running" : "paused" }}
           >
-            {near && <VideoSources src={SRC} />}
+            {near && <VideoSources src={RAW_SRC} />}
           </video>
           <div className="absolute inset-0 bg-[rgba(140,140,134,0.12)]" />
           {/* viewfinder corners */}
@@ -193,27 +182,22 @@ export function BeforeAfter() {
         <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} role="img" aria-label="Edited: colour graded, punch-in zooms, kinetic captions and a lower third">
           <video
             ref={afterV}
-            poster={POSTER}
+            poster={EDIT_POSTER}
             muted
             playsInline
             loop
             preload={near ? "auto" : "none"}
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full origin-[54%_96%] object-cover"
-            style={{ filter: "contrast(1.14) saturate(1.2) brightness(0.97)" }}
+            className="absolute inset-0 h-full w-full object-cover"
           >
-            {near && <VideoSources src={SRC} />}
+            {near && <VideoSources src={EDIT_SRC} />}
           </video>
-          <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "radial-gradient(60% 70% at 58% 32%, rgba(255,165,110,0.6), rgba(255,165,110,0) 70%)" }} />
-          <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "linear-gradient(to top, rgba(0,72,92,0.42), rgba(0,72,92,0) 55%)" }} />
-          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 95% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.5) 100%)" }} />
-          <div ref={flash} className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: 0 }} />
 
           <div ref={lower} className="pointer-events-none absolute right-[5%] top-[13%] flex flex-row-reverse items-stretch gap-3 text-right transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:top-[14%]" style={{ opacity: 0 }}>
             <span className="w-1 rounded-full bg-crimson" />
             <span>
-              <span className="block text-[15px] font-semibold tracking-tight text-white sm:text-[20px]">The host</span>
-              <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-white/70 sm:text-[11px]">Episode 24 · Lower third</span>
+              <span className="block text-[15px] font-semibold tracking-tight text-white sm:text-[20px]">Your Channel</span>
+              <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-white/70 sm:text-[11px]">New video every Friday</span>
             </span>
           </div>
 

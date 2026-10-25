@@ -57,7 +57,6 @@ export function EditorTimeline({
   const video = useRef<HTMLVideoElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const tc = useRef<HTMLSpanElement>(null);
-  const lower = useRef<HTMLDivElement>(null);
   const dialog = useMemo(() => V1.map((_, i) => wavePath(seed * 10 + i)), [seed]);
   const music = useMemo(() => wavePath(seed + 7, 120), [seed]);
 
@@ -65,11 +64,6 @@ export function EditorTimeline({
     const p = Math.min(1, t / (d || 7.4));
     if (head.current) head.current.style.left = `${p * 100}%`;
     if (tc.current) tc.current.textContent = timecode(t);
-    if (lower.current) {
-      const on = V2.some((c) => p >= c.from && p <= c.to);
-      lower.current.style.opacity = on ? "1" : "0";
-      lower.current.style.transform = on ? "translateX(0)" : "translateX(-8px)";
-    }
   });
 
   const tracks: { id: string; kind: "graphics" | "video" | "dialog" | "music" }[] = compact
@@ -99,14 +93,6 @@ export function EditorTimeline({
           <LoopVideo videoRef={video} src={src} poster={poster} active={active} style={{ filter: "contrast(1.06) saturate(1.08)" }} />
           {/* title-safe guide */}
           <div className="pointer-events-none absolute inset-[7%] rounded-[2px] border border-white/[0.08]" />
-          {/* lower third graphic on V2 */}
-          <div ref={lower} className="pointer-events-none absolute bottom-[14%] left-[7%] flex items-stretch gap-2 transition-all duration-300" style={{ opacity: 0 }}>
-            <span className="w-[3px] rounded-full bg-crimson" />
-            <span className="rounded-[3px] bg-black/55 px-2 py-1">
-              <span className="block text-[11px] font-semibold leading-tight tracking-tight">Guest speaker</span>
-              <span className="block font-mono text-[8px] uppercase tracking-[0.16em] text-white/60">Episode 24</span>
-            </span>
-          </div>
           <span ref={tc} className="absolute right-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] tabular-nums tracking-wider text-white/85">
             00:00:00:00
           </span>
@@ -148,7 +134,7 @@ export function EditorTimeline({
                   {tr.kind === "graphics" &&
                     V2.map((c, i) => (
                       <div key={i} className="absolute inset-y-0 rounded-[3px] border border-crimson/60 bg-crimson/35 px-1" style={{ left: `${c.from * 100}%`, width: `${(c.to - c.from) * 100}%` }}>
-                        <span className="block truncate font-mono text-[7px] uppercase leading-[1.9] tracking-wider text-white/80">Lower third</span>
+                        <span className="block truncate font-mono text-[7px] uppercase leading-[1.9] tracking-wider text-white/80">{i === 0 ? "Lower third" : "Subscribe"}</span>
                       </div>
                     ))}
                   {tr.kind === "dialog" &&
