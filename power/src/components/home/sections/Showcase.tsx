@@ -243,9 +243,9 @@ export function Showcase() {
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 md:p-5">
                   <div className="min-w-0">
                     <p className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-white/60">{it.format}</p>
-                    <p className="truncate text-[15px] font-medium tracking-tight text-white md:text-[17px]">{it.title}</p>
+                    <p className="line-clamp-2 text-[15px] font-medium leading-tight tracking-tight text-white md:line-clamp-none md:truncate md:text-[17px] md:leading-normal">{it.title}</p>
                   </div>
-                  <span className="grid h-9 w-9 shrink-0 translate-y-2 place-items-center rounded-full bg-white text-ink opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+                  <span className="hidden h-9 w-9 shrink-0 translate-y-2 place-items-center rounded-full bg-white text-ink opacity-0 md:grid transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
                     <ArrowUpRight size={16} />
                   </span>
                 </div>
