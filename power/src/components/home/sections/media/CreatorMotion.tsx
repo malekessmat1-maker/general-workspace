@@ -61,7 +61,7 @@ export function SubscribeOverlay({ compact = false }: { compact?: boolean }) {
   const D = 5.6;
   return (
     <Stage size={compact ? "min(7.2cqmin, 4.6cqw)" : "min(5.2cqmin, 4.3cqw)"} min={6} max={20}>
-      {!compact && <Backdrop src="/media/yt-clean.jpg" />}
+      {!compact && <Backdrop src="/media/real/iman-luxury.jpg" />}
       {compact && <div className="absolute inset-0 rounded-2xl bg-[radial-gradient(120%_120%_at_30%_20%,#26262c,#0b0b0d)]" />}
       <div className="absolute inset-0 grid place-items-center">
         <div className="relative">
@@ -106,12 +106,12 @@ export function SubscribeOverlay({ compact = false }: { compact?: boolean }) {
 export function EndScreen() {
   const D = 6;
   const tiles = [
-    { src: "/media/gaming-montage.jpg", title: "Ranked night highlights", d: 0.25 },
-    { src: "/media/vlog-street.jpg", title: "A day filming in the city", d: 0.45 },
+    { src: "/media/real/robert-doc.jpg", title: "Real money vs fake money", d: 0.25 },
+    { src: "/media/real/card-edit-c.jpg", title: "My watch collecting journey", d: 0.45 },
   ];
   return (
     <Stage size="min(3.6cqmin, 3.1cqw)" min={5}>
-      <Backdrop src="/media/yt-clean.jpg" dim={0.62} />
+      <Backdrop src="/media/real/iman-luxury.jpg" dim={0.62} />
       <div className="absolute inset-0 flex flex-col px-[6%] pb-[20%] pt-[13%]">
         <p className="font-black uppercase leading-none tracking-[-0.02em]" style={{ fontSize: "2.1em", ...anim("cm-rise", D) }}>
           Watch <span className="text-crimson-soft">next</span>

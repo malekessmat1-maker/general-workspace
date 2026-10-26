@@ -35,9 +35,8 @@ export function TrialReels() {
   ];
   return (
     <Stage className="bg-[#0d0d10] text-white">
-      <div className="absolute inset-x-[7%] top-[17%] flex items-center justify-between">
-        <span className="text-[0.95em] font-semibold tracking-tight">Trial Reels</span>
-        <Tag>Shown to non-followers first</Tag>
+      <div className="absolute inset-x-[7%] top-[10%] flex items-center justify-end">
+                <Tag>Shown to non-followers first</Tag>
       </div>
       <div className="absolute inset-x-[7%] bottom-[18%] top-[30%] grid grid-cols-3 gap-[5%]">
         {variants.map((v, i) => (
@@ -151,9 +150,8 @@ export function TitlePackaging() {
   ];
   return (
     <Stage className="bg-paper text-ink">
-      <div className="absolute inset-x-[6%] top-[17%] flex items-center justify-between">
-        <span className="text-[0.95em] font-semibold tracking-tight">Titles &amp; thumbnails</span>
-        <Tag dark={false}>Packaging</Tag>
+      <div className="absolute inset-x-[6%] top-[10%] flex items-center justify-end">
+                <Tag dark={false}>Packaging</Tag>
       </div>
       <div className="absolute inset-x-[6%] bottom-[6%] top-[30%] grid grid-cols-[1.05fr_1fr] gap-[5%]">
         <div className="relative overflow-hidden rounded-[0.8em] bg-[url(/media/real/mg-thumbnail-design.jpg)] bg-cover bg-center ring-1 ring-line" style={anim("st-pop", D, 0.2)}>
@@ -179,9 +177,8 @@ export function RetentionReview() {
   const D = 8;
   return (
     <Stage className="bg-[#0d0d10] text-white">
-      <div className="absolute inset-x-[7%] top-[17%] flex items-center justify-between">
-        <span className="text-[0.95em] font-semibold tracking-tight">Retention review</span>
-        <Tag>Every upload, every week</Tag>
+      <div className="absolute inset-x-[7%] top-[10%] flex items-center justify-end">
+                <Tag>Every upload, every week</Tag>
       </div>
       <svg className="absolute inset-x-[7%] bottom-[16%] top-[32%] h-[50%] w-[86%]" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
         {[25, 50, 75].map((y) => (
