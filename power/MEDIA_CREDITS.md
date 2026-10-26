@@ -24,3 +24,19 @@ No footage was taken from YouTube, TikTok or Twitch creators.
 
 The edits are produced by `scripts/demo-edits/build.py` (ffmpeg + Pillow): segment cuts, ease-out
 punch-in zooms, grades, xfade transitions, word-by-word captions and motion graphics.
+
+## Real edits (`public/media/real/`)
+
+Finished edits cut by POWER, shown in Selected Work, the before/after slider, About, Services, the portal preview and the hero cards. The talking-head pieces are **spec edits** of publicly available interviews and podcasts — they are labelled on the site as spec edits, never as client work; the footage belongs to its original creators.
+
+| Files | Piece |
+| --- | --- |
+| `iman-luxury.*`, `iman-raw.*`, `iman-edit.*`, `strip-iman.jpg`, `card-edit-a.jpg`, `card-edit-c.jpg` | Luxury talking-head edit (and its raw recording for the before/after) |
+| `robert-doc.*`, `robert-raw.*`, `robert-edit.*`, `card-edit-b.jpg` | Financial documentary edit (B-roll inside it: Mixkit Free License) |
+| `mrbeast-retention.*`, `phone-b.jpg`, `hook-still.jpg` | High-retention short (B-roll: Mixkit Free License) |
+| `luke-podcast.*`, `luke-raw.*`, `luke-edit.*`, `phone-a.jpg` | Podcast clip → Short (B-roll: Mixkit Free License) |
+| `luke-type3.*`, `phone-c.jpg` | Type 3 hybrid edit |
+| `chess-3d.*`, `chess-still.jpg` | Puppeteer — Blender 3D film (POWER original) |
+| `mg-*.mp4/.webm/.jpg` | Five motion-graphics pieces cut from POWER's motion reel |
+
+`*.mp4` / `*.webm` are muted card loops; `*-full.mp4` are the full edits with sound, played in the work modal.

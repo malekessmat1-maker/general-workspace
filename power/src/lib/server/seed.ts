@@ -56,7 +56,7 @@ export async function seed(db: Driver) {
     `insert into orders (id, user_id, package_id, package_name, category, amount_usd, videos_included, name, email, brand,
        platform, content_type, has_footage, payment_status, payment_provider, payment_mode, agreement_status, agreement_provider,
        agreement_signer_name, agreement_signed_at)
-     values ($1,$2,'long-growth','Growth','long',750,8,'Demo Client','client@power.local','Demo Studio (sample data)',
+     values ($1,$2,'long-growth','Growth','long',749,8,'Demo Client','client@power.local','Demo Studio (sample data)',
        'YouTube','Educational videos',true,'demo_paid','demo','demo','demo_signed','demo','Demo Client', now())`,
     [orderId, ids.client],
   );

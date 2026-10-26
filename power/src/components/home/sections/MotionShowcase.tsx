@@ -4,11 +4,11 @@ import { gsap } from "@/lib/gsap";
 import { LoopVideo } from "./media/LoopVideo";
 
 const WORDS = ["Raw.", "Cut.", "Layered.", "Finished."];
-const RAW_SRC = "/media/yt-raw.mp4";
-const RAW_POSTER = "/media/yt-raw.jpg";
-const CLIP_SRC = "/media/yt-clean.mp4";
-const CLIP_POSTER = "/media/yt-clean.jpg";
-const STRIP = "/media/strip-yt-edit.jpg";
+const RAW_SRC = "/media/real/iman-raw.mp4";
+const RAW_POSTER = "/media/real/iman-raw.jpg";
+const CLIP_SRC = "/media/real/iman-edit.mp4";
+const CLIP_POSTER = "/media/real/iman-edit.jpg";
+const STRIP = "/media/real/strip-iman.jpg";
 // V2 graphics · V1 footage · A1 dialogue · A2 music
 const TRACK_STYLE: Record<number, CSSProperties> = {
   0: { background: "rgba(227,23,55,0.85)" },
@@ -129,7 +129,7 @@ export function MotionShowcase() {
                   <span>00:12:41:08</span>
                 </div>
                 <div className="relative h-[50%] overflow-hidden rounded-xl bg-char">
-                  <LoopVideo src={RAW_SRC} poster={RAW_POSTER} style={{ filter: "saturate(0.3) contrast(0.7) brightness(1.12)" }} />
+                  <LoopVideo src={RAW_SRC} poster={RAW_POSTER} />
                   <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85">Raw · S-Log3</span>
                 </div>
               </div>

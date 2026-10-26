@@ -19,14 +19,14 @@ let MONO = `"Geist Mono", ui-monospace, monospace`;
 
 /** Real imagery used on the cards (same-origin, so WebGL textures stay untainted). */
 const IMAGE_SRC = {
-  editA: "/media/cards/edit-a.jpg",
-  editB: "/media/cards/edit-b.jpg",
-  editC: "/media/cards/edit-c.jpg",
-  strip: "/media/strip-yt-edit.jpg",
-  sculpture: "/media/studio-intro-dark.jpg",
-  phoneA: "/media/phone-dance.jpg",
-  phoneB: "/media/stream-short.jpg",
-  phoneC: "/media/food-short-still.jpg",
+  editA: "/media/real/card-edit-a.jpg",
+  editB: "/media/real/card-edit-b.jpg",
+  editC: "/media/real/card-edit-c.jpg",
+  strip: "/media/real/strip-iman.jpg",
+  sculpture: "/media/real/chess-still.jpg",
+  phoneA: "/media/real/phone-a.jpg",
+  phoneB: "/media/real/phone-b.jpg",
+  phoneC: "/media/real/phone-c.jpg",
 } as const;
 type ImageKey = keyof typeof IMAGE_SRC;
 const IMG: Partial<Record<ImageKey, HTMLImageElement>> = {};
@@ -181,29 +181,7 @@ function drawEditing(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.clip();
     if (f.img) {
       drawCover(ctx, f.img, -fw / 2, -fh / 2, fw, fh);
-      if (f.scene === 2) {
-        // finished shot: kinetic caption under the chin
-        ctx.font = `800 ${w * 0.034}px ${FONT}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "alphabetic";
-        const a = "Every frame, ";
-        const b = "on purpose.";
-        const aw = ctx.measureText(a).width;
-        const bw = ctx.measureText(b).width;
-        const x0 = -(aw + bw) / 2;
-        const cy = fh * 0.3;
-        ctx.textAlign = "left";
-        ctx.shadowColor = "rgba(0,0,0,0.6)";
-        ctx.shadowBlur = w * 0.012;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(a, x0, cy);
-        ctx.shadowColor = "transparent";
-        roundRect(ctx, x0 + aw - w * 0.006, cy - w * 0.03, bw + w * 0.012, w * 0.04, w * 0.006);
-        ctx.fillStyle = "#e31737";
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(b, x0 + aw, cy);
-      }
+      // real edit frames already carry their own captions
     } else if (f.scene === 0) {
       // dusk horizon
       const g = ctx.createLinearGradient(0, -fh / 2, 0, fh / 2);

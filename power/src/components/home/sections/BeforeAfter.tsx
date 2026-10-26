@@ -5,20 +5,15 @@ import { useInView, useReducedMotion } from "./hooks";
 import { timecode, VideoSources } from "./media/LoopVideo";
 import { afterIntro } from "@/lib/introGate";
 
-// Raw: the creator's unedited take. Edited: the same take cut by us — B-roll, punch-ins, grade.
-const RAW_SRC = "/media/yt-raw.mp4";
-const RAW_POSTER = "/media/yt-raw.jpg";
-const EDIT_SRC = "/media/yt-clean.mp4";
-const EDIT_POSTER = "/media/yt-clean.jpg";
+// Raw: the interview exactly as recorded. Edited: the same seconds from our finished edit
+// (glitch-in open, grade, captions, overlay graphics), frame-locked, real footage on both sides.
+const RAW_SRC = "/media/real/iman-raw.mp4";
+const RAW_POSTER = "/media/real/iman-raw.jpg";
+const EDIT_SRC = "/media/real/iman-edit.mp4";
+const EDIT_POSTER = "/media/real/iman-edit.jpg";
 
-const CAPTIONS = [
-  { at: 0.2, words: ["Most", "viewers", "decide"] },
-  { at: 1.3, words: ["in", "three", "seconds."] },
-  { at: 2.5, words: ["So", "we", "cut"] },
-  { at: 3.7, words: ["straight", "to", "the", "point"] },
-  { at: 5.4, words: ["and", "make", "every", "second"] },
-  { at: 6.9, words: ["worth", "watching."] },
-];
+// captions are burned into the real edit, so no simulated caption overlay
+const CAPTIONS: { at: number; words: string[] }[] = [];
 const WORD_GAP = 0.2;
 
 export function BeforeAfter() {
@@ -132,8 +127,7 @@ export function BeforeAfter() {
           </h3>
         </div>
         <p className="max-w-sm text-[14px] leading-relaxed text-stone">
-          Drag the divider. Left: raw footage — flat, shaky, slow. Right: the edit — graded, punched-in, captioned, paced.
-        </p>
+          Drag the divider. Left: the interview exactly as it was recorded. Right: the same seconds from our finished edit — opening, grade, captions and graphics.</p>
       </div>
 
       <div
@@ -150,7 +144,7 @@ export function BeforeAfter() {
         onPointerCancel={() => (dragging.current = false)}
       >
         {/* RAW — camera original: flat log colour, handheld wobble, camera HUD */}
-        <div className="absolute inset-0 overflow-hidden" role="img" aria-label="Raw camera footage: flat colour, handheld shake, no captions">
+        <div className="absolute inset-0 overflow-hidden" role="img" aria-label="Raw interview footage as recorded">
           <video
             ref={beforeV}
             poster={RAW_POSTER}
@@ -160,11 +154,9 @@ export function BeforeAfter() {
             preload={near ? "auto" : "none"}
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover"
-            style={{ filter: "saturate(0.32) contrast(0.7) brightness(1.12)", animation: "handheld 2.8s ease-in-out infinite", animationPlayState: playing ? "running" : "paused" }}
           >
             {near && <VideoSources src={RAW_SRC} />}
           </video>
-          <div className="absolute inset-0 bg-[rgba(140,140,134,0.12)]" />
           {/* viewfinder corners */}
           {["left-[4%] top-[7%] border-l border-t", "right-[4%] top-[7%] border-r border-t", "left-[4%] bottom-[7%] border-l border-b", "right-[4%] bottom-[7%] border-r border-b"].map((c) => (
             <span key={c} className={`pointer-events-none absolute h-6 w-6 border-white/70 ${c}`} />
@@ -173,13 +165,10 @@ export function BeforeAfter() {
             <span className="h-2 w-2 animate-[pulse-dot_1.2s_ease-in-out_infinite] rounded-full bg-[#ff3b30]" />
             REC <span ref={rawTc} className="tabular-nums">00:00:00:00</span>
           </div>
-          <div className="pointer-events-none absolute bottom-[calc(7%+10px)] left-[6%] hidden font-mono text-[11px] uppercase tracking-[0.14em] text-white/75 sm:block">
-            S-Log3 · ISO 800 · 1/50 · 23.976
-          </div>
         </div>
 
         {/* EDITED — graded, punched-in on the beat, captioned, with a lower third */}
-        <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} role="img" aria-label="Edited: colour graded, punch-in zooms, kinetic captions and a lower third">
+        <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 0 0 ${pos}%)` }} role="img" aria-label="The same seconds from the finished POWER edit: grade, captions and overlay graphics">
           <video
             ref={afterV}
             poster={EDIT_POSTER}
@@ -193,13 +182,6 @@ export function BeforeAfter() {
             {near && <VideoSources src={EDIT_SRC} />}
           </video>
 
-          <div ref={lower} className="pointer-events-none absolute right-[5%] top-[13%] flex flex-row-reverse items-stretch gap-3 text-right transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:top-[14%]" style={{ opacity: 0 }}>
-            <span className="w-1 rounded-full bg-crimson" />
-            <span>
-              <span className="block text-[15px] font-semibold tracking-tight text-white sm:text-[20px]">Your Channel</span>
-              <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-white/70 sm:text-[11px]">New video every Friday</span>
-            </span>
-          </div>
 
           {line && (
             <p className="pointer-events-none absolute right-[4%] top-[80%] text-center font-extrabold leading-none tracking-[-0.02em] text-white [text-shadow:0_3px_0_rgba(0,0,0,0.45),0_0_24px_rgba(0,0,0,0.4)]" style={{ fontSize: "max(18px, 4.6cqw)", left: `calc(${Math.min(pos, 60)}% + 4%)` }}>
@@ -219,7 +201,7 @@ export function BeforeAfter() {
         <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink backdrop-blur">Raw</span>
         <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-crimson px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white">Edited by POWER</span>
         <span className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-black/45 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/85 backdrop-blur sm:block">
-          Licensed stock footage · demo edit
+          Real footage · spec edit
         </span>
 
         {/* divider */}
@@ -257,7 +239,7 @@ export function BeforeAfter() {
           </button>
         </div>
       </div>
-      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-stone sm:hidden">Licensed stock footage · demo edit</p>
+      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-stone sm:hidden">Real footage · spec edit</p>
     </div>
   );
 }

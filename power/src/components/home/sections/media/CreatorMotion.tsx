@@ -200,9 +200,9 @@ export function StreamAlerts({ active = true }: { active?: boolean }) {
 }
 
 const HOOKS = [
-  { label: "A", text: ["I tried the most", "viral ramen"], hi: 1 },
-  { label: "B", text: ["Is this ramen", "worth the hype?"], hi: 1 },
-  { label: "C", text: ["Don't order ramen", "until you see this"], hi: 0 },
+  { label: "A", text: ["$1.5 million", "per video"], hi: 0 },
+  { label: "B", text: ["5 months", "for one video?"], hi: 0 },
+  { label: "C", text: ["How long a video", "really takes"], hi: 1 },
 ];
 
 /** One clip, three openings — the hooks we write and test for every video. */
@@ -214,7 +214,7 @@ export function HookVariants() {
         {HOOKS.map((h, i) => (
           <div key={h.label} className="relative min-w-0 overflow-hidden rounded-[0.9em] ring-1 ring-white/10" style={anim("cm-hook-pop", D, i * 2 - 6)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/hook-still.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            <img src="/media/real/hook-still.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             <span className="absolute left-[0.5em] top-[0.5em] grid h-[1.6em] w-[1.6em] place-items-center rounded-full bg-black/60 text-[0.75em] font-black">{h.label}</span>
             <div className="absolute inset-x-[5%] top-[50%] text-center text-[0.8em] font-black uppercase leading-[1.15] [text-shadow:0_1px_0_rgba(0,0,0,0.6),0_0_8px_rgba(0,0,0,0.5)]">
               {h.text.map((line, li) => (

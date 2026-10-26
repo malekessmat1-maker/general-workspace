@@ -54,9 +54,9 @@ function TimelineVisual({ active }: { active: boolean }) {
 }
 
 const PHONES = [
-  { poster: "/media/phone-dance.jpg", tilt: -1 },
-  { poster: "/media/stream-short.jpg", tilt: 0, src: "/media/stream-short.mp4" },
-  { poster: "/media/phone-cloud.jpg", tilt: 1 },
+  { poster: "/media/real/phone-a.jpg", tilt: -1 },
+  { poster: "/media/real/mrbeast-retention.jpg", tilt: 0, src: "/media/real/mrbeast-retention.mp4" },
+  { poster: "/media/real/phone-c.jpg", tilt: 1 },
 ];
 
 function VerticalVisual({ active }: { active: boolean }) {
