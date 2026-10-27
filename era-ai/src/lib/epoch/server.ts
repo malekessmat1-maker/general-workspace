@@ -4,7 +4,16 @@ import { serverRpc } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage/read";
 import type { EpochHook } from "@/lib/claude/service";
+import { getAccount } from "@/lib/account";
+import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { createEpochClient } from "./client";
+import { featuresForAccount, parseFeatures, type EpochFeature } from "./features";
+import { createEpochGen } from "./jobs";
+import { EPOCH_PRICES_CONFIRMED } from "./pricing";
+import { createEpochRoutes, type EpochRoutes } from "./routes";
+import { createSupabaseGenStore } from "./store";
+import { webhookSecrets } from "./webhook";
+import { sequentialReader } from "./stream";
 import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile } from "./planner";
 
 /**
@@ -24,40 +33,14 @@ async function footage(key: string): Promise<FootageFile | null> {
   const storage = getStorage();
   const size = storage ? await storage.objectSize(key).catch(() => null) : null;
   if (!size) return null;
-  let opened: Awaited<ReturnType<typeof openStoredFile>> = null;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-  let pos = 0;
-  let pending = new Uint8Array(0);
   return {
     name: key.split("/").pop() ?? "footage.mp4",
     size,
     contentType: "video/mp4",
-    async read(start, end) {
-      if (start !== pos) throw new Error("footage is read in order");
-      if (!reader) {
-        opened = await openStoredFile(key);
-        if (!opened) throw new Error("the footage is no longer stored");
-        reader = opened.stream.getReader() as ReadableStreamDefaultReader<Uint8Array>;
-      }
-      const want = end - start;
-      const chunks: Uint8Array[] = [pending];
-      let have = pending.length;
-      while (have < want) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        have += value.length;
-      }
-      const all = new Uint8Array(have);
-      let o = 0;
-      for (const c of chunks) {
-        all.set(c, o);
-        o += c.length;
-      }
-      pending = all.slice(want);
-      pos = end;
-      return all.slice(0, want);
-    },
+    read: sequentialReader(async () => {
+      const opened = await openStoredFile(key);
+      return opened ? (opened.stream as ReadableStream<Uint8Array>) : null;
+    }),
   };
 }
 
@@ -121,4 +104,89 @@ export async function epochAdminStatus() {
   const healthy = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
   const summary = await serverRpc<Record<string, unknown>>("server_epoch_summary", {}).catch(() => null);
   return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary };
+}
+
+// ── Features: voice, dub, lipsync, languages, export (features.ts) ─────────────
+
+let health: { key: string; at: number; ok: boolean } | null = null;
+
+/** Epoch's health, asked at most every 30 s per server instance. */
+async function epochHealthy(cfg: { url: string; token: string }): Promise<boolean> {
+  if (health && health.key === cfg.url && Date.now() - health.at < 30_000) return health.ok;
+  const ok = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
+  health = { key: cfg.url, at: Date.now(), ok };
+  return ok;
+}
+
+/** EPOCH_FEATURES: everyone's default features (empty = none). */
+export function epochDefaultFeatures(): EpochFeature[] {
+  return parseFeatures(process.env.EPOCH_FEATURES);
+}
+
+/**
+ * The Epoch features this customer can use now. Without EPOCH_API_URL and EPOCH_SERVICE_TOKEN this returns [] at
+ * once: no database call, no network call. Any doubt (Epoch down, the migration not applied) also means [].
+ */
+export async function epochFeaturesFor(account: { id: string; isAdmin: boolean } | null): Promise<EpochFeature[]> {
+  const cfg = epochConfig();
+  return featuresForAccount(account, {
+    config: cfg,
+    defaults: epochDefaultFeatures(),
+    pricesConfirmed: EPOCH_PRICES_CONFIRMED,
+    user: (userId) => serverRpc<{ mode: string | null; features: string[] | null } | null>("server_epoch_user", { p_user_id: userId }),
+    healthy: () => (cfg ? epochHealthy(cfg) : Promise.resolve(false)),
+  });
+}
+
+let routes: { key: string; routes: EpochRoutes } | null = null;
+
+/** The /api/epoch/* handlers, or null when Epoch isn't configured (the routes then answer 404). */
+export function epochRoutes(): EpochRoutes | null {
+  const cfg = epochConfig();
+  if (!cfg) return null;
+  if (routes?.key === cfg.url) return routes.routes;
+  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 30_000 });
+  const store = createSupabaseGenStore(serverRpc);
+  const claude = createSupabaseClaudeStore(serverRpc);
+  const r = createEpochRoutes({
+    account: async () => {
+      const a = await getAccount();
+      return a ? { id: a.id, isAdmin: a.isAdmin } : null;
+    },
+    features: epochFeaturesFor,
+    client,
+    store,
+    gen: createEpochGen({ client, store, footage }),
+    claudeJob: (id, userId) => claude.getJob(id, userId),
+    thread: (id, userId) => claude.getThread(id, userId),
+    run: (jobId) => serverRpc<EpochRun | null>("server_epoch_run", { p_job_id: jobId }),
+    later: (fn) => {
+      const run = () => fn().catch((err) => console.error("[epoch] background step failed:", (err as Error).message));
+      try {
+        after(run);
+      } catch {
+        void run();
+      }
+    },
+    webhookSecrets: () => webhookSecrets(process.env.EPOCH_WEBHOOK_SECRET),
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+  });
+  routes = { key: cfg.url, routes: r };
+  return r;
+}
+
+const NOT_FOUND = () => Response.json({ error: "Not found." }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+
+/** For route.ts files: the handler when Epoch is configured, else a 404 (nothing is called). */
+export function withEpoch<A extends unknown[]>(pick: (r: EpochRoutes) => (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    const r = epochRoutes();
+    return r ? pick(r)(...args) : NOT_FOUND();
+  };
+}
+
+/** For the chat pages: the Epoch features its plans can use (dub, export), or undefined (nothing renders). */
+export async function chatEpochFeatures(account: { id: string; isAdmin: boolean }): Promise<EpochFeature[] | undefined> {
+  const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export");
+  return f.includes("dub") || f.includes("export") ? f : undefined;
 }
