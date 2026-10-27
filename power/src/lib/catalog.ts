@@ -1,4 +1,4 @@
-// Single source of truth for POWER's packages. Prices are USD and are
+// Single source of truth for POWER's packages. Prices are EGP (Egyptian pounds) and are
 // re-validated on the server for every order — never trust a client price.
 
 export type PackageCategory = "long" | "short";
@@ -9,7 +9,7 @@ export interface PowerPackage {
   category: PackageCategory;
   tier: PackageTier;
   name: string;
-  priceUsd: number;
+  priceEgp: number;
   videos: number;
   videoLabel: string;
   positioning: string;
@@ -27,7 +27,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "starter",
     name: "Starter",
-    priceUsd: 499.99,
+    priceEgp: 28099,
     videos: 4,
     videoLabel: "4 long-form videos",
     positioning: "Professional editing without the complexity.",
@@ -54,7 +54,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "growth",
     name: "Growth",
-    priceUsd: 749.99,
+    priceEgp: 42199,
     videos: 8,
     videoLabel: "8 long-form videos",
     positioning: "Editing plus support to grow a stronger content operation.",
@@ -79,7 +79,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "full",
     name: "Full Power",
-    priceUsd: 999.99,
+    priceEgp: 56299,
     videos: 12,
     videoLabel: "12 long-form videos",
     positioning: "Our flagship creative production package.",
@@ -106,7 +106,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "starter",
     name: "Starter",
-    priceUsd: 99.99,
+    priceEgp: 5599,
     videos: 15,
     videoLabel: "15 short-form videos",
     positioning: "Professional short-form editing and repurposing.",
@@ -127,7 +127,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "growth",
     name: "Growth",
-    priceUsd: 249.99,
+    priceEgp: 14099,
     videos: 30,
     videoLabel: "30 short-form videos",
     positioning: "More output with stronger content packaging.",
@@ -147,7 +147,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "full",
     name: "Full Power",
-    priceUsd: 499.99,
+    priceEgp: 28099,
     videos: 60,
     videoLabel: "60 short-form videos",
     positioning: "Our highest-volume short-form package.",
@@ -174,10 +174,16 @@ export const PACKAGES: PowerPackage[] = [
 export const getPackage = (id: string | null | undefined) =>
   PACKAGES.find((p) => p.id === id) ?? null;
 
-export const formatUsd = (n: number) => {
+const egpNumber = (n: number) => {
   const digits = Number.isInteger(n) ? 0 : 2;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 };
+
+/** "EGP 28,099" */
+export const formatEgp = (n: number) => `EGP ${egpNumber(n)}`;
+
+/** "28,099" — for places that print the currency label separately. */
+export const formatEgpNumber = egpNumber;
 
 export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : "Short-form");
 

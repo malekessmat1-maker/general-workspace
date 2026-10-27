@@ -1,6 +1,6 @@
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
-import { formatUsd } from "@/lib/catalog";
+import { formatEgp } from "@/lib/catalog";
 import { fmtDate } from "@/components/portal/ui";
 import { PageHead, Table } from "@/components/admin/Table";
 
@@ -12,8 +12,8 @@ export default async function ClientsPage() {
     `select u.id, u.name, u.email, u.created_at,
        (select count(*)::int from projects p where p.client_id = u.id) as projects,
        (select count(*)::int from orders o where o.user_id = u.id) as orders,
-       coalesce((select sum(amount_usd) from orders o where o.user_id = u.id and o.payment_status = 'paid'), 0)::float8 as paid,
-       coalesce((select sum(amount_usd) from orders o where o.user_id = u.id and o.payment_status = 'demo_paid'), 0)::float8 as demo,
+       coalesce((select sum(amount_egp) from orders o where o.user_id = u.id and o.payment_status = 'paid'), 0)::float8 as paid,
+       coalesce((select sum(amount_egp) from orders o where o.user_id = u.id and o.payment_status = 'demo_paid'), 0)::float8 as demo,
        (select brand from orders o where o.user_id = u.id order by created_at desc limit 1) as brand
      from users u where u.role = 'client' order by u.created_at desc`,
   );
@@ -30,8 +30,8 @@ export default async function ClientsPage() {
             <td>{r.brand ?? "—"}</td>
             <td className="font-mono">{r.projects}</td>
             <td className="font-mono">{r.orders}</td>
-            <td className="font-mono font-semibold">{formatUsd(r.paid)}</td>
-            <td className="font-mono text-stone">{r.demo ? formatUsd(r.demo) : "—"}</td>
+            <td className="font-mono font-semibold">{formatEgp(r.paid)}</td>
+            <td className="font-mono text-stone">{r.demo ? formatEgp(r.demo) : "—"}</td>
             <td className="whitespace-nowrap text-stone">{fmtDate(r.created_at)}</td>
           </tr>
         ))}

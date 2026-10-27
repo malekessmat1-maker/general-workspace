@@ -38,8 +38,8 @@ export function createKashierProvider(): PaymentProvider {
     id: "kashier",
     mode,
     async createCheckout(order, origin) {
-      const amount = order.amount_usd.toFixed(2);
-      const currency = "USD";
+      const amount = order.amount_egp.toFixed(2);
+      const currency = "EGP";
       const hash = hmacHex(apiKey, `/?payment=${mid}.${order.id}.${amount}.${currency}`);
       const url = new URL(CHECKOUT_URL);
       const params: Record<string, string> = {

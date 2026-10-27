@@ -19,9 +19,9 @@ export const POST = handle(async (req: NextRequest) => {
   const orderId = id("ord");
   const token = randomBytes(24).toString("base64url");
   await q(
-    `insert into orders (id, package_id, package_name, category, amount_usd, videos_included, payment_status, payment_provider, payment_mode, onboarding_token)
+    `insert into orders (id, package_id, package_name, category, amount_egp, videos_included, payment_status, payment_provider, payment_mode, onboarding_token)
      values ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9)`,
-    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceUsd, pkg.videos, provider.id, provider.mode, token],
+    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceEgp, pkg.videos, provider.id, provider.mode, token],
   );
   const order = (await one<OrderRow>(`select * from orders where id = $1`, [orderId]))!;
   const origin = siteOrigin(req.nextUrl.origin);

@@ -8,7 +8,7 @@ export interface OrderRow {
   package_id: string;
   package_name: string;
   category: "long" | "short";
-  amount_usd: number;
+  amount_egp: number;
   videos_included: number;
   brand: string | null;
   platform: string | null;

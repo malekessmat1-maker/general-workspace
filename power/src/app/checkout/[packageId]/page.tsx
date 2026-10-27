@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { categoryLabel, formatUsd, getPackage } from "@/lib/catalog";
+import { categoryLabel, formatEgp, getPackage } from "@/lib/catalog";
 import { CheckoutRedirect } from "@/components/checkout/CheckoutRedirect";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -9,5 +9,5 @@ export default async function CheckoutPage({ params }: { params: Promise<{ packa
   const { packageId } = await params;
   const pkg = getPackage(packageId);
   if (!pkg) notFound();
-  return <CheckoutRedirect packageId={pkg.id} label={`${categoryLabel(pkg.category)} ${pkg.name} · ${pkg.videoLabel}`} price={formatUsd(pkg.priceUsd)} />;
+  return <CheckoutRedirect packageId={pkg.id} label={`${categoryLabel(pkg.category)} ${pkg.name} · ${pkg.videoLabel}`} price={formatEgp(pkg.priceEgp)} />;
 }

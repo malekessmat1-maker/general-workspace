@@ -22,13 +22,13 @@ test("nav links scroll to sections and pricing carries into the order", async ({
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
   // Buy goes straight to payment (demo sandbox locally, Kashier when configured).
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
-  await expect(page.getByText("$999.99").first()).toBeVisible();
+  await expect(page.getByText("EGP 56,299").first()).toBeVisible();
 });
 
 test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
-    "long-starter": "$499.99", "long-growth": "$749.99", "long-full": "$999.99",
-    "short-starter": "$99.99", "short-growth": "$249.99", "short-full": "$499.99",
+    "long-starter": "EGP 28,099", "long-growth": "EGP 42,199", "long-full": "EGP 56,299",
+    "short-starter": "EGP 5,599", "short-growth": "EGP 14,099", "short-full": "EGP 28,099",
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);

@@ -5,7 +5,7 @@ import { q, one, id } from "./db";
 import { hashPassword, verifyPassword } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
-import { categoryLabel, featuresFor, formatUsd, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
+import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
 import { CUSTOM, isCaptionChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
 
 /* ------------------------------------------------------------------ */
@@ -60,8 +60,8 @@ export async function ensurePortalCode(projectId: string) {
  * calls converge on the same user and project.
  */
 export async function provisionPaidOrder(orderId: string, opts: { portalCode?: string } = {}) {
-  const order = await one<{ id: string; package_id: string; package_name: string; amount_usd: number; videos_included: number; payment_status: string; user_id: string | null }>(
-    `select id, package_id, package_name, amount_usd, videos_included, payment_status, user_id from orders where id = $1`,
+  const order = await one<{ id: string; package_id: string; package_name: string; amount_egp: number; videos_included: number; payment_status: string; user_id: string | null }>(
+    `select id, package_id, package_name, amount_egp, videos_included, payment_status, user_id from orders where id = $1`,
     [orderId],
   );
   if (!order) throw new HttpError(404, "Order not found");
@@ -107,7 +107,7 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
       [id("evt"), project.id, `Client portal ${project.portal_code} created. Waiting for the style test.`],
     );
     await notify(
-      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatUsd(order.amount_usd)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
+      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatEgp(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
       { kind: "order", projectId: project.id, path: `/portal/projects/${project.id}` },
     );
   }
@@ -304,9 +304,9 @@ export async function resolveClientCode(input: string): Promise<CodeLoginResult>
   // First use of an activated pre-issued code: create its order + workspace.
   const orderId = `ord_c${row.lookup}`;
   await q(
-    `insert into orders (id, package_id, package_name, category, amount_usd, videos_included, payment_status, payment_provider, payment_mode)
+    `insert into orders (id, package_id, package_name, category, amount_egp, videos_included, payment_status, payment_provider, payment_mode)
      values ($1,$2,$3,$4,$5,$6,'offline','manual','offline') on conflict (id) do nothing`,
-    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceUsd, pkg.videos],
+    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceEgp, pkg.videos],
   );
   const prov = await provisionPaidOrder(orderId, { portalCode: code });
   await q(`update client_codes set project_id = $2, claimed_at = coalesce(claimed_at, now()) where lookup = $1`, [row.lookup, prov.projectId]);

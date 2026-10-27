@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 import Link from "next/link";
 import { ArrowUpRight, Check, ChevronDown, Send } from "lucide-react";
 import { gsap } from "@/lib/gsap";
-import { PACKAGES, formatUsd, type PackageCategory, type PowerPackage } from "@/lib/catalog";
+import { PACKAGES, formatEgp, formatEgpNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
 import { SplitReveal } from "@/components/ui/Reveal";
 
 export function Pricing() {
@@ -87,7 +87,7 @@ export function Pricing() {
           <div className="min-w-0">
             <p className="eyebrow mb-5">Pricing · 04</p>
             <SplitReveal as="h2" text="Choose your level of POWER." className="display text-[clamp(2.4rem,6vw,5.2rem)]" bold={["POWER."]} />
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in USD.</p>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in Egyptian pounds (EGP).</p>
           </div>
 
           <div role="radiogroup" aria-label="Package category" className="relative flex w-full rounded-full bg-paper p-1.5 hairline sm:w-auto">
@@ -131,7 +131,7 @@ export function Pricing() {
               <span className="font-medium text-ink">Managed posting</span> — account setup, posting and scheduling — is included only in <span className="font-medium text-ink">Short-form Full Power</span>. Every other package delivers finished files for you to publish.
             </span>
           </p>
-          <p className="md:text-right">All prices are in USD. Payment is processed securely by Kashier; you get your private client portal code right after.</p>
+          <p className="md:text-right">All prices are in Egyptian pounds (EGP). Payment is processed securely by Kashier; you get your private client portal code right after.</p>
         </div>
       </div>
     </section>
@@ -203,8 +203,8 @@ function PriceCard({ p }: { p: PowerPackage }) {
       <p className={`relative mt-1 text-[14px] ${dark ? "text-white/60" : "text-stone"}`}>{p.positioning}</p>
 
       <div className="relative mt-8 flex items-end gap-2">
-        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatUsd(p.priceUsd)}</span>
-        <span className={`mb-1.5 text-[13px] ${dark ? "text-white/50" : "text-stone"}`}>USD</span>
+        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatEgpNumber(p.priceEgp)}</span>
+        <span className={`mb-1.5 text-[13px] ${dark ? "text-white/50" : "text-stone"}`}>EGP</span>
       </div>
       <p className={`relative mt-3 inline-flex w-fit rounded-full px-3 py-1.5 text-[13px] font-medium ${dark ? "bg-white/10" : "bg-white hairline"}`}>{p.videoLabel}</p>
 
@@ -250,7 +250,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
           href={`/checkout/${p.id}`}
           prefetch={false}
           className={`flex h-14 w-full items-center justify-between rounded-full pl-6 pr-2 text-[15px] font-medium transition-colors ${dark ? "bg-crimson text-white hover:bg-[#c8102e]" : "bg-ink text-white hover:bg-char"}`}
-          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatUsd(p.priceUsd)}`}
+          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatEgp(p.priceEgp)}`}
         >
           Choose {p.name}
           <span className={`grid h-10 w-10 place-items-center rounded-full transition-transform duration-500 group-hover:rotate-45 ${dark ? "bg-white text-crimson" : "bg-white text-ink"}`}>

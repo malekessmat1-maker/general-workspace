@@ -62,7 +62,7 @@ export function Footer() {
         </p>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-[12px] text-white/45 sm:flex-row">
           <p>© {new Date().getFullYear()} POWER. All rights reserved.</p>
-          <p>Prices in USD.</p>
+          <p>Prices in EGP.</p>
         </div>
       </div>
     </footer>

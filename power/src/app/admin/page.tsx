@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { q } from "@/lib/server/db";
 import { requireStaffPage, isManager, projectScope } from "@/lib/server/staff";
-import { formatUsd } from "@/lib/catalog";
+import { formatEgp } from "@/lib/catalog";
 import { stageLabel } from "@/lib/portal";
 import { Stat, Panel, Empty, Chip, fmtDate } from "@/components/portal/ui";
 import { PageHead } from "@/components/admin/Table";
@@ -26,8 +26,8 @@ export default async function AdminOverview() {
     ? (
         await q<{ revenue: number; demo: number; clients: number; orders: number; support: number }>(
           `select
-             coalesce((select sum(amount_usd) from orders where payment_status = 'paid'), 0)::float8 as revenue,
-             coalesce((select sum(amount_usd) from orders where payment_status = 'demo_paid'), 0)::float8 as demo,
+             coalesce((select sum(amount_egp) from orders where payment_status = 'paid'), 0)::float8 as revenue,
+             coalesce((select sum(amount_egp) from orders where payment_status = 'demo_paid'), 0)::float8 as demo,
              (select count(*)::int from users where role = 'client') as clients,
              (select count(*)::int from orders) as orders,
              (select count(*)::int from support_requests where status <> 'resolved') as support`,
@@ -53,7 +53,7 @@ export default async function AdminOverview() {
       <PageHead eyebrow={`Studio · ${user.role}`} title={<>Good to see you, <span className="font-bold">{user.name.split(" ")[0]}</span>.</>} />
       {manager && money && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat accent label="Revenue · confirmed payments" value={formatUsd(money.revenue)} hint={money.demo ? `${formatUsd(money.demo)} in demo payments — not revenue` : "Only payments confirmed by the provider count"} />
+          <Stat accent label="Revenue · confirmed payments" value={formatEgp(money.revenue)} hint={money.demo ? `${formatEgp(money.demo)} in demo payments — not revenue` : "Only payments confirmed by the provider count"} />
           <Stat label="Orders" value={money.orders} hint={`${money.clients} client accounts`} />
           <Stat label="Open support" value={money.support} hint={<Link href="/admin/support" className="underline underline-offset-2">View requests</Link>} />
           <Stat label="New footage · 7 days" value={counts.footage} />
