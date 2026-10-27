@@ -472,7 +472,7 @@ export function PromptAssetsBar({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-semibold text-cyan-400">
               <Film className="size-4" />
-              <span>Cinematic AI Short Film Engine (Gemini / Veo-grade)</span>
+              <span>Cinematic AI Short Film Engine</span>
               <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">$0.00 COST</span>
             </div>
             <button

@@ -126,7 +126,7 @@ function generateScreenplay(concept: string, genre: string, aspect: RenderAspect
 }
 
 /**
- * Photorealistic Gemini / Veo 2-grade AI Cinematic Short Film Generator.
+ * Photorealistic AI Cinematic Short Film Generator.
  * $0.00 runtime cost — zero subscriptions, zero paid APIs.
  */
 export async function POST(req: Request) {

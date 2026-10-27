@@ -10,7 +10,7 @@ import { SFX_ACCEPT } from "@/lib/storage/config";
 export type BrollChoice = "no" | "yes" | "uploads_only";
 
 export const MOTION_GRAPHIC_OPTIONS = [
-  { id: "cinema_short_film", label: "Cinematic AI Short Film", detail: "Gemini / Veo-grade 4-shot cinematic screenplay arc with photorealistic visuals & 35mm optical rigs" },
+  { id: "cinema_short_film", label: "Cinematic AI Short Film", detail: "4-shot cinematic screenplay arc with photorealistic visuals & 35mm optical rigs" },
   { id: "simple_cards", label: "3D Glass UI Cards", detail: "3D perspective glassmorphic SaaS & metric cards [primitive:ui_card]" },
   { id: "kinetic_type", label: "Kinetic Word Slam", detail: "Brutalist rhythmic word slams & velocity trails [primitive:kinetic_slam]" },
   { id: "animated_stats", label: "Animated Charts & KPIs", detail: "Spring-physics bar charts, growth curves & counters [primitive:chart]" },

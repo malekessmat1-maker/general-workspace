@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attachMedia, findIcon, iconSlug, pickVideoFile, resetIconIndex, SIMPLE_ICONS } from "../src/lib/render/media.ts";
 import { buildRenderSpec, parsePlan, soundCues, tightenClips, type RenderPlan } from "../src/lib/render/spec.ts";
-import { createImageGenerator, GEMINI_IMAGE_MODEL, GENERATED_CREDIT, generatedKey, MAX_GENERATED } from "../src/lib/render/generate.ts";
+import { createZeroCostImageGenerator, generatedKey, MAX_GENERATED, ZERO_COST_CREDIT } from "../src/lib/render/generate.ts";
 import type { RenderSpec } from "../sandbox/render/src/types.ts";
 
 const plan = (p: Partial<RenderPlan>): RenderPlan => ({ clips: [{ in: 0, out: 20 }], captions: [], overlays: [], ...p });
@@ -211,36 +211,31 @@ function memoryStore() {
   return { saved, store: { exists: async (k: string) => saved.has(k), save: async (k: string, bytes: Buffer, type: string) => void saved.set(k, { bytes, type }) } };
 }
 
-function geminiFetch(reply: unknown = { candidates: [{ content: { parts: [{ text: "here" }, { inlineData: { mimeType: "image/png", data: Buffer.from("PNG!").toString("base64") } }] } }] }) {
-  const calls: { url: string; body: { contents: { parts: { text: string }[] }[]; generationConfig: { imageConfig: { aspectRatio: string } } }; key: string | null }[] = [];
-  const f = (async (input: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(input), body: JSON.parse(String(init?.body)), key: new Headers(init?.headers).get("x-goog-api-key") });
-    return new Response(JSON.stringify(reply), { status: 200 });
-  }) as typeof fetch;
-  return { f, calls };
-}
-
-test("the image generator asks Gemini for a text-free photo in the video's shape, keeps it privately and reuses it", async () => {
-  const { saved, store } = memoryStore();
-  const { f, calls } = geminiFetch();
-  const gen = createImageGenerator({ apiKey: "g-key", store, userId: "u1", fetch: f });
+test("the free image generator returns a text-free Pollinations photo in the video's shape, never a logo", async () => {
+  const gen = createZeroCostImageGenerator();
   const m = await gen({ kind: "video", query: "Rooftop garden at dusk" }, "9:16");
-  const key = generatedKey("u1", GEMINI_IMAGE_MODEL, "9:16", "rooftop garden at dusk");
-  assert.deepEqual(m, { kind: "photo", url: "", key, credit: GENERATED_CREDIT });
-  assert.ok(key.startsWith("results/u1/generated/"));
+  assert.equal(m?.kind, "photo");
+  assert.equal(m?.credit, ZERO_COST_CREDIT);
+  assert.match(m?.url ?? "", /^https:\/\/image\.pollinations\.ai\/p\/.*Rooftop%20garden%20at%20dusk.*width=768&height=1344/);
+  assert.equal(await gen({ kind: "logo", query: "Apple" }, "9:16"), undefined);
+});
+
+test("with Cloudflare configured, the free generator keeps the image privately and reuses it", async () => {
+  const { saved, store } = memoryStore();
+  const calls: string[] = [];
+  const f = (async (input: string | URL | Request) => {
+    calls.push(String(input));
+    return new Response(JSON.stringify({ result: { image: Buffer.from("PNG!").toString("base64") } }), { status: 200 });
+  }) as typeof fetch;
+  const gen = createZeroCostImageGenerator({ cfAccountId: "acct", cfApiToken: "t", store, userId: "u1", fetch: f });
+  const m = await gen({ kind: "photo", query: "rooftop garden at dusk" }, "9:16");
+  const key = generatedKey("u1", "cf-flux-1-schnell", "9:16", "rooftop garden at dusk");
+  assert.equal(m?.key, key);
   assert.equal(saved.get(key)?.bytes.toString(), "PNG!");
   assert.equal(calls.length, 1);
-  assert.ok(calls[0].url.includes(`/models/${GEMINI_IMAGE_MODEL}:generateContent`));
-  assert.equal(calls[0].key, "g-key");
-  assert.equal(calls[0].body.generationConfig.imageConfig.aspectRatio, "9:16");
-  assert.match(calls[0].body.contents[0].parts[0].text, /Rooftop garden at dusk.*No text/);
-  // Same request again: served from storage, no second (paid) call.
-  assert.deepEqual(await gen({ kind: "photo", query: "rooftop garden at dusk " }, "9:16"), m);
+  assert.ok(calls[0].includes("/accounts/acct/ai/run/@cf/black-forest-labs/flux-1-schnell"));
+  assert.equal((await gen({ kind: "photo", query: "Rooftop garden at dusk " }, "9:16"))?.key, key);
   assert.equal(calls.length, 1);
-  // Logos are never generated; a reply without an image gives nothing.
-  assert.equal(await gen({ kind: "logo", query: "Apple" }, "9:16"), undefined);
-  const empty = createImageGenerator({ apiKey: "k", store: memoryStore().store, userId: "u1", fetch: geminiFetch({ candidates: [] }).f });
-  assert.equal(await empty({ kind: "photo", query: "x" }, "16:9"), undefined);
 });
 
 test("attachMedia generates images only for what stock left empty, at most MAX_GENERATED, never logos", async () => {
@@ -249,7 +244,7 @@ test("attachMedia generates images only for what stock left empty, at most MAX_G
   const asked: string[] = [];
   const generate = async (w: { kind: string; query: string }) => {
     asked.push(w.query);
-    return { kind: "photo" as const, url: "", key: `results/u/generated/${w.query}.png`, credit: GENERATED_CREDIT };
+    return { kind: "photo" as const, url: "", key: `results/u/generated/${w.query}.png`, credit: ZERO_COST_CREDIT };
   };
   const scenes = [
     { want: { kind: "logo" as const, query: "NoSuchBrand" } },
