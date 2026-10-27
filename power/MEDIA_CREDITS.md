@@ -36,6 +36,8 @@ Finished edits cut by POWER, shown in Selected Work, the before/after slider, Ab
 | `mrbeast-retention.*`, `phone-b.jpg`, `hook-still.jpg` | High-retention short (B-roll: Mixkit Free License) |
 | `luke-podcast.*`, `luke-raw.*`, `luke-edit.*`, `phone-a.jpg` | Podcast clip → Short (B-roll: Mixkit Free License) |
 | `luke-type3.*`, `phone-c.jpg` | Type 3 hybrid edit |
+| `podcast-neon.*` | Neon podcast story (with sound design) |
+| `eric-edmonds.*` | Masterclass intro — Eric Edmonds (with sound design) |
 | `chess-3d.*`, `chess-still.jpg` | Puppeteer — Blender 3D film (POWER original) |
 | `mg-*.mp4/.webm/.jpg` | Five motion-graphics pieces cut from POWER's motion reel |
 
