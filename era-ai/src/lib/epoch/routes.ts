@@ -8,7 +8,7 @@ import { publicGenJob, type EpochGen, type GenJob, type GenKind, type GenStore, 
 import type { EpochRun } from "./planner.ts";
 import { MAX_DUB_SECONDS, MAX_SPEECH_CHARS, dubTenths, speechTenths } from "./pricing.ts";
 import { capped, sequentialReader } from "./stream.ts";
-import { eventUpdate, verifySignature, type EpochEvent } from "./webhook.ts";
+import { eventUpdate, eventUserId, verifySignature, type EpochEvent } from "./webhook.ts";
 
 /**
  * The /api/epoch/* routes, written against injected dependencies so they can be tested without Next or a database
@@ -391,11 +391,34 @@ export function createEpochRoutes(d: RouteDeps) {
           if (typeof assetId === "string") {
             const a = await d.client.asset(account.id, assetId);
             const links = a.derived ?? {};
-            url = links.proxy ?? links.preview ?? links.audio ?? null;
+            url = a.download_url ?? links.proxy ?? links.preview ?? null;
           }
         }
         if (!url || !/^https?:\/\//.test(url)) return err(409, "There's no preview of this yet.", { code: "no_preview" });
         return new Response(null, { status: 302, headers: { Location: url, ...NO_STORE } });
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /**
+     * Speech in the customer's voice, for the page's <audio> player: a fresh 15-minute link from Epoch on every
+     * request (when they press play), never stored. Only the owner's speech job, only with `voice` available.
+     */
+    async audio(req: Request, id: string): Promise<Response> {
+      const account = await d.account();
+      if (!account) return err(401, "Log in first.", { code: "auth_required" });
+      if (!z.uuid().safeParse(id).success) return notFound();
+      const row = await d.store.get(id, account.id);
+      if (!row || row.kind !== "speech" || row.status !== "succeeded") return notFound();
+      const features = await d.features(account).catch(() => [] as EpochFeature[]);
+      if (!features.includes("voice")) return notFound();
+      const assetId = (row.result as { asset_id?: unknown } | null)?.asset_id;
+      if (typeof assetId !== "string") return notFound();
+      try {
+        const a = await d.client.asset(account.id, assetId);
+        if (!a.download_url || !/^https?:\/\//.test(a.download_url)) return err(409, "This audio isn't ready yet.", { code: "no_audio" });
+        return new Response(null, { status: 302, headers: { Location: a.download_url, ...NO_STORE } });
       } catch (e) {
         return epochFailure(e);
       }
@@ -427,7 +450,9 @@ export function createEpochRoutes(d: RouteDeps) {
       if (headerId && headerId !== event.id) return err(400, "Event id mismatch.");
       const u = eventUpdate(event);
       try {
-        const r = await d.store.event({ eventId: event.id, type: event.type, epochJobId: u?.epochJobId ?? null, status: u?.status ?? null, result: u?.result ?? null, error: u?.error ?? null, progress: u?.progress ?? null });
+        const r = await d.store.event({ eventId: event.id, type: event.type, epochJobId: u?.epochJobId ?? null, status: u?.status ?? null, result: u?.result ?? null,
+                                        error: u?.error ?? null, progress: u?.progress ?? null, userId: eventUserId(event) }); // prettier-ignore
+        if (r.mismatch) console.warn(JSON.stringify({ evt: "epoch_webhook_user_mismatch", event: event.id, type: event.type }));
         return json({ ok: true, duplicate: r.duplicate, matched: r.matched });
       } catch (e) {
         console.error("[epoch/webhook] couldn't record event:", (e as Error).message);

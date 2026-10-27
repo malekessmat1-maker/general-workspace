@@ -230,7 +230,7 @@ sent to Epoch (tests: `tests/epoch-features.test.ts`, "without Epoch configured 
 
 | Feature | What the customer gets | Where |
 | --- | --- | --- |
-| `voice` | Clone their own voice (consent script, ~10 s recording in the browser, verification), list/delete voices, speech in that voice | Settings → Your voice (tab only when available) |
+| `voice` | Clone their own voice (consent script, ~10 s recording in the browser, verification), list/delete voices, speech in that voice with a player | Settings → Your voice (tab only when available) |
 | `dub` | Dub a VIVI edit of uploaded footage into another language in their own voice | Under a finished plan in the chat |
 | `lipsync` | Lip sync on top of a dub; needs the box "This is me on screen, or I have their written consent" (Epoch also enforces `confirm_own_face`) | Same panel |
 | `languages` | Epoch's language list (picker for the consent script and dubs) | Voice page, dub panel |
@@ -255,13 +255,19 @@ assets and jobs. The consent recording is streamed through to Epoch's multipart 
 | `POST /api/epoch/voices/{id}/speech` | Speech in that voice |
 | `POST /api/epoch/dubs` | `{ jobId, voiceId, language, lipsync, confirmOwnFace }`; footage goes to Epoch after the response (reusing the asset Epoch planned from when there is one) |
 | `POST /api/epoch/exports` | `{ jobId }` |
-| `GET /api/epoch/jobs?sourceJobId=`, `GET /api/epoch/jobs/{id}`, `GET /api/epoch/jobs/{id}/download` | Jobs of a plan, one job, a redirect to a fresh signed link (export MP4 / dub preview) |
+| `GET /api/epoch/jobs?sourceJobId=`, `GET /api/epoch/jobs/{id}`, `GET /api/epoch/jobs/{id}/download` | Jobs of a plan, one job, a redirect to a fresh signed link (export MP4 / dubbed video) |
+| `GET /api/epoch/jobs/{id}/audio` | The owner's finished speech: a redirect to a fresh 15-minute link from Epoch, asked for when play is pressed (`<audio preload="none">`), never stored |
 | `POST /api/epoch/webhook` | Epoch's signed events |
 
-**Webhooks** (`src/lib/epoch/webhook.ts`): `Epoch-Signature: t=…,v1=…` checked against the raw body with every secret
-in `EPOCH_WEBHOOK_SECRET` (comma separated; several `v1=` accepted), constant-time, `|now − t| ≤ 300 s`. Each
-`Epoch-Event-Id` is applied once, in the same transaction as the job update (`server_epoch_gen_event`), so a retry
-after a database error is applied and a repeat is ignored. Reading a job asks Epoch only when nothing has updated it
+**Webhooks** (`src/lib/epoch/webhook.ts`): Epoch sends every Era user's events (never an organization's) to one
+Era-wide endpoint when **Epoch** has `EPOCH_SERVICE_WEBHOOK_URL=https://<era-domain>/api/epoch/webhook` and
+`EPOCH_SERVICE_WEBHOOK_SECRET` set (Epoch PR malekessmat1-maker/epoch#9). The secret must be the **same value(s) on
+both sides**: Era's `EPOCH_WEBHOOK_SECRET` = Epoch's `EPOCH_SERVICE_WEBHOOK_SECRET` (32+ characters each; comma
+separated while rotating, newest first on Epoch). `Epoch-Signature: t=…,v1=…` is checked against the raw body with
+every secret, several `v1=` accepted, constant-time, `|now − t| ≤ 300 s`. Each `Epoch-Event-Id` is applied once, in
+the same transaction as the job update (`server_epoch_gen_event`), so a retry after a database error is applied and a
+repeat is ignored. The event's top-level `user_id` never picks a user: the job is found by Epoch's job id, and if
+`user_id` is present and isn't that job's owner nothing is applied (logged as `epoch_webhook_user_mismatch`). Reading a job asks Epoch only when nothing has updated it
 for 15 s (polling fallback); a job that never reached Epoch is failed and refunded after 15 minutes.
 
 **Billing** (`src/lib/epoch/pricing.ts`, OWNER-CONFIRM): Era charges its own credits on the same wallet and ledger as
@@ -275,25 +281,28 @@ admin-only until the owner confirms.
 `server_epoch_set_features`, `server_epoch_gen_*`, `server_epoch_prune_events`, and `server_claude_history` now also
 returns `epoch_job_id`. Tested on a throwaway PostgreSQL: `scripts/billing-test-db.sh` (`tests/epoch-db.test.ts`).
 
-**Known limits**: Epoch's API has no download link for generated audio, so speech shows "ready" without a player; a
-dub's preview is Epoch's proxy rendition. Epoch's `gen_routes` reserves Epoch credits for the service principal on
-speech and dubs (unlike `/v1/edits`), so Epoch must exempt `kind == "service"` there (or hold credits for Era's users)
-before speech and dubs can succeed. Epoch webhook endpoints are per Epoch user with secrets Epoch generates; one
-Era-wide endpoint signed with `EPOCH_WEBHOOK_SECRET` needs a service-level endpoint on Epoch — until then Era polls.
-Captions in other languages aren't built (Era has no caption-language choice yet).
+**Epoch version**: needs Epoch with PR malekessmat1-maker/epoch#9 (commit af49310): Era's service calls for speech and
+dubs aren't billed by Epoch (Era bills its customers), the Era-wide webhook endpoint, and `download_url` on generated
+speech/dub assets (15 minutes; Era never stores it).
+
+**Known limits**: captions in other languages aren't built (Era has no caption-language choice yet).
 
 #### Rollout checklist
 1. Review and apply `20261027180000_epoch_features.sql` on a Supabase **branch/preview** database first, then production.
    (The code is safe to deploy before it: without the env vars nothing reads these objects.)
-2. On Epoch: exempt the service principal from Epoch credit reservations in `gen_routes.reserve` (see Known limits),
-   and decide how Era receives webhooks (a service-level endpoint, or per-user endpoints).
-3. On a **Vercel preview** only: set `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN`, `EPOCH_MODE=off`, leave `EPOCH_FEATURES`
-   empty, and set `EPOCH_WEBHOOK_SECRET` once Epoch can sign for Era.
-4. `/admin/epoch`: put the owner's account on mode `shadow` (or `on` to try exports) and give it the features to try.
+2. Deploy Epoch with PR malekessmat1-maker/epoch#9 (af49310) or later.
+3. Generate one webhook secret (32+ characters, e.g. `openssl rand -hex 32`) and set it on **both** sides:
+   Era `EPOCH_WEBHOOK_SECRET` and Epoch `EPOCH_SERVICE_WEBHOOK_SECRET`; on Epoch also set
+   `EPOCH_SERVICE_WEBHOOK_URL=https://<era preview domain>/api/epoch/webhook`. (Rotation: put the new secret first on
+   Epoch and add it to Era's list, then drop the old one from both.)
+4. On a **Vercel preview** only: set `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN`, `EPOCH_MODE=off`, leave `EPOCH_FEATURES`
+   empty, set `EPOCH_WEBHOOK_SECRET`. Check a delivery arrives (Epoch's delivery history, or a dub finishing without
+   the page asking Epoch).
+5. `/admin/epoch`: put the owner's account on mode `shadow` (or `on` to try exports) and give it the features to try.
    Check: Settings → Your voice, record, verify, delete; dub a short clip; export one Epoch-planned plan; the credit
    history (admins are charged 0 — test charges with a non-admin test account given features).
-5. Owner confirms the prices → set `EPOCH_PRICES_CONFIRMED = true` (or change them) in `pricing.ts`.
-6. Then production: same env vars, features for the owner only; widen with `EPOCH_FEATURES` when happy.
+6. Owner confirms the prices → set `EPOCH_PRICES_CONFIRMED = true` (or change them) in `pricing.ts`.
+7. Then production: same env vars (and Epoch's webhook URL pointing at the production domain), features for the owner only; widen with `EPOCH_FEATURES` when happy.
    Turning everything off again: empty `EPOCH_FEATURES` and the per-customer overrides, or remove `EPOCH_API_URL`.
 
 ## Not built yet

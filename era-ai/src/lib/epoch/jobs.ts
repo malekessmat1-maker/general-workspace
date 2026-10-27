@@ -45,7 +45,8 @@ export type GenStore = {
   get(id: string, userId: string): Promise<GenJob | null>;
   list(userId: string, f: { sourceJobId?: string | null; kind?: GenKind | null }): Promise<GenJob[]>;
   /** A webhook event, applied once per event id (dedupe and update in one transaction). */
-  event(e: { eventId: string; type: string; epochJobId: string | null; status: "succeeded" | "failed" | null; result: unknown; error: string | null; progress: number | null }): Promise<{ duplicate: boolean; matched: boolean }>;
+  /** `userId` is the event's user_id: only a cross-check (a mismatch applies nothing), never used to pick a user. */
+  event(e: { eventId: string; type: string; epochJobId: string | null; status: "succeeded" | "failed" | null; result: unknown; error: string | null; progress: number | null; userId: string | null }): Promise<{ duplicate: boolean; matched: boolean; mismatch?: boolean }>;
 };
 
 /** After this long without news (webhook or poll), reading a job asks Epoch again. */
@@ -172,8 +173,9 @@ export function publicGenJob(j: GenJob) {
     refunded: j.refunded,
     error: j.error,
     /** A preview or download is available through /api/epoch/jobs/<id>/download. */
-    // (Epoch's API has no link for generated audio, so speech has none here)
     hasResult: j.status === "succeeded" && (j.kind === "export" || (j.kind === "dub" && typeof (result as { asset_id?: unknown }).asset_id === "string")),
+    /** Speech to play: the audio is fetched fresh through /api/epoch/jobs/<id>/audio when the customer presses play. */
+    playable: j.status === "succeeded" && j.kind === "speech" && typeof (result as { asset_id?: unknown }).asset_id === "string",
     verified: j.kind === "voice" ? (result as { verified?: unknown }).verified === true : undefined,
     createdAt: j.created_at,
     finishedAt: j.finished_at,

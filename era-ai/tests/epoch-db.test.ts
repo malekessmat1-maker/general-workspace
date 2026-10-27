@@ -145,6 +145,18 @@ test("webhook events: applied once per event id, in the same transaction as the 
   // a different event for a job that's already final changes nothing
   assert.deepEqual(await ev(`evt_${randomUUID()}`, "succeeded"), { duplicate: false, matched: true });
   assert.equal((await call("server_epoch_gen_get", { p_user_id: uid, p_id: j.job.id })).status, "failed");
+  // the event's user_id is only a cross-check: Bob's id on Alice's job applies nothing
+  const bob = await newUser(5);
+  const j2 = await start(uid);
+  const epoch2 = `dub_${randomUUID().slice(0, 12)}`;
+  await call("server_epoch_gen_submitted", { p_id: j2.job.id, p_epoch_job_id: epoch2 });
+  const forged = await call("server_epoch_gen_event", { p_event_id: `evt_${randomUUID()}`, p_type: "job.failed", p_epoch_job_id: epoch2, p_status: "failed", p_result: null, p_error: "x", p_progress: null, p_user_id: bob });
+  assert.deepEqual(forged, { duplicate: false, matched: false, mismatch: true });
+  assert.equal((await call("server_epoch_gen_get", { p_user_id: uid, p_id: j2.job.id })).status, "running");
+  assert.equal(await balance(uid), 38, "no refund from a mismatched event");
+  assert.equal(await balance(bob), 50);
+  assert.deepEqual(await call("server_epoch_gen_event", { p_event_id: `evt_${randomUUID()}`, p_type: "dub.succeeded", p_epoch_job_id: epoch2, p_status: "succeeded", p_result: { asset_id: "as_2" }, p_error: null, p_progress: 1, p_user_id: uid }),
+                   { duplicate: false, matched: true }); // prettier-ignore
   // events about jobs Era didn't start are recorded and ignored
   assert.deepEqual(await call("server_epoch_gen_event", { p_event_id: `evt_${randomUUID()}`, p_type: "job.succeeded", p_epoch_job_id: "other_job", p_status: "succeeded", p_result: null, p_error: null, p_progress: 1 }),
                    { duplicate: false, matched: false }); // prettier-ignore

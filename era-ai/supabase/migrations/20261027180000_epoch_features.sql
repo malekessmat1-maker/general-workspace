@@ -214,19 +214,24 @@ begin
        order by j.created_at desc limit 50) j), '[]'::jsonb);
 end $$;
 
--- A verified webhook event: recorded and applied in one transaction, once per event id.
+-- A verified webhook event: recorded and applied in one transaction, once per event id. The job is found by Epoch's
+-- job id only; the event's user_id (Epoch's Era-wide endpoint sends it) never picks a user: when it's given and isn't
+-- the job's owner, nothing is applied ('mismatch').
 create or replace function public.server_epoch_gen_event(p_token text, p_event_id text, p_type text, p_epoch_job_id text, p_status text,
-                                                         p_result jsonb, p_error text, p_progress real)
+                                                         p_result jsonb, p_error text, p_progress real, p_user_id text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
+declare v_id uuid; v_owner uuid;
 begin
   perform claude.assert_token(p_token);
   insert into public.epoch_webhook_events (event_id, type, epoch_job_id) values (p_event_id, p_type, p_epoch_job_id)
   on conflict (event_id) do nothing;
   if not found then return jsonb_build_object('duplicate', true, 'matched', false); end if;
   if p_epoch_job_id is null or p_status is null then return jsonb_build_object('duplicate', false, 'matched', false); end if;
-  select id into v_id from public.epoch_jobs where epoch_job_id = p_epoch_job_id;
+  select id, user_id into v_id, v_owner from public.epoch_jobs where epoch_job_id = p_epoch_job_id;
   if v_id is null then return jsonb_build_object('duplicate', false, 'matched', false); end if;
+  if p_user_id is not null and v_owner::text <> p_user_id then
+    return jsonb_build_object('duplicate', false, 'matched', false, 'mismatch', true);
+  end if;
   perform claude.epoch_gen_finish(v_id, p_status, p_result, p_error);
   update public.epoch_webhook_events set matched = true where event_id = p_event_id;
   return jsonb_build_object('duplicate', false, 'matched', true);

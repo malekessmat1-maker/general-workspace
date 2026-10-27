@@ -240,6 +240,7 @@ function memStore(seed: GenJob[] = []) {
       events.add(e.eventId);
       const r = [...rows.values()].find((x) => x.epoch_job_id === e.epochJobId);
       if (!r || !e.status) return { duplicate: false, matched: false };
+      if (e.userId !== null && e.userId !== r.user_id) return { duplicate: false, matched: false, mismatch: true };
       await store.finish(r.id, e.status, e.result, e.error);
       return { duplicate: false, matched: true };
     },
@@ -482,4 +483,48 @@ test("webhook route: verified, idempotent on the event id, and off without a sec
   // the database being down makes Epoch retry later (5xx), it isn't swallowed
   const broken = routes({ store: { ...memStore(), event: async () => { throw new Error("db down"); } } as never });
   assert.equal((await broken.r.webhook(req("/api/epoch/webhook", { method: "POST", body: RAW, headers: { "Epoch-Signature": sig() } }))).status, 500);
+});
+
+test("webhook route: the event's user_id is only a cross-check; a mismatch is never applied to another user's job", async () => {
+  const seen: (string | null)[] = [];
+  const store = memStore([genJob()]);
+  const real = store.event.bind(store);
+  store.event = async (e) => (seen.push(e.userId), real(e));
+  const { r } = routes({ store });
+  const send = (body: string) => r.webhook(req("/api/epoch/webhook", { method: "POST", body, headers: { "Epoch-Signature": sig(SECRET, NOW, body) } }));
+  // Epoch says the job is Bob's, but Era's row for dub_1 is Alice's: nothing changes for anyone
+  const forged = JSON.stringify({ id: "evt_m", type: "job.failed", user_id: "bob", data: { id: "dub_1", error: "x" } });
+  assert.deepEqual(await (await send(forged)).json(), { ok: true, duplicate: false, matched: false });
+  assert.equal(store.rows.get(genJob().id)!.status, "running");
+  assert.equal(store.rows.get(genJob().id)!.refunded, false);
+  // the owner's own id applies; a malformed user_id is ignored (not used for anything)
+  const right = JSON.stringify({ id: "evt_ok", type: "dub.succeeded", user_id: "alice", data: { id: "dub_1", result: { asset_id: "as_9" } } });
+  assert.deepEqual(await (await send(right)).json(), { ok: true, duplicate: false, matched: true });
+  await send(JSON.stringify({ id: "evt_odd", type: "asset.ready", user_id: "../../etc", data: { id: "as_1" } }));
+  assert.deepEqual(seen, ["bob", "alice", null]);
+});
+
+test("audio route: only the owner's finished speech, with the voice feature; a fresh link each time, never stored", async () => {
+  const speech = genJob({ kind: "speech", status: "succeeded", epoch_job_id: "spk_1", result: { asset_id: "as_sp" }, finished_at: "x" });
+  let n = 0;
+  const impl = { asset: () => ({ id: "as_sp", status: "ready", download_url: `https://r2.test/speech.wav?sig=${++n}` }) };
+  const alice = routes({ store: memStore([speech]), impl });
+  const first = await alice.r.audio(req("/api/epoch/jobs/x/audio"), speech.id);
+  assert.equal(first.status, 302);
+  assert.equal(first.headers.get("location"), "https://r2.test/speech.wav?sig=1");
+  assert.equal(first.headers.get("cache-control"), "private, no-store");
+  assert.equal((await alice.r.audio(req("/api/epoch/jobs/x/audio"), speech.id)).headers.get("location"), "https://r2.test/speech.wav?sig=2", "asked again on every play");
+  assert.ok(!JSON.stringify([...alice.store.rows.values()]).includes("r2.test"), "the link is never stored");
+
+  const bob = routes({ who: "bob", store: memStore([speech]), impl });
+  assert.equal((await bob.r.audio(req("/api/epoch/jobs/x/audio"), speech.id)).status, 404);
+  assert.deepEqual(bob.calls, []);
+  const off = routes({ store: memStore([speech]), impl, features: ["export"] });
+  assert.equal((await off.r.audio(req("/api/epoch/jobs/x/audio"), speech.id)).status, 404);
+  assert.deepEqual(off.calls, []);
+  const out = routes({ who: null, store: memStore([speech]), impl });
+  assert.equal((await out.r.audio(req("/api/epoch/jobs/x/audio"), speech.id)).status, 401);
+  // a dub job isn't served as audio
+  const dub = routes({ store: memStore([genJob({ status: "succeeded", result: { asset_id: "as_9" }, finished_at: "x" })]), impl });
+  assert.equal((await dub.r.audio(req("/api/epoch/jobs/x/audio"), genJob().id)).status, 404);
 });

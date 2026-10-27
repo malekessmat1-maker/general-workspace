@@ -55,7 +55,14 @@ export function verifySignature(
   return match ? { ok: true, t } : { ok: false, code: "invalid_signature" };
 }
 
-export type EpochEvent = { id: string; type: string; created_at?: string; data: Record<string, unknown> };
+/** `user_id`: whose job it was (Epoch's Era-wide endpoint). A cross-check only, never trusted to pick a user. */
+export type EpochEvent = { id: string; type: string; created_at?: string; user_id?: unknown; data: Record<string, unknown> };
+
+/** The event's user_id when it is a plausible Epoch user id, else null (then nothing is cross-checked). */
+export function eventUserId(e: EpochEvent): string | null {
+  const u = e.user_id;
+  return typeof u === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(u) ? u : null;
+}
 
 /** What an event means for one of Era's Epoch jobs: which Epoch job it is about and the state it reached. */
 export function eventUpdate(e: EpochEvent): { epochJobId: string; status: "succeeded" | "failed"; result: unknown; error: string | null; progress: number | null } | null {

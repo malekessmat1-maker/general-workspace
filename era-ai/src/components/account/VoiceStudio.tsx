@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { speechTenths } from "@/lib/epoch/pricing";
 
 type Voice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; created_at: string; revoked_at?: string | null };
-type Job = { id: string; kind: string; status: string; progress: number | null; error: string | null; hasResult: boolean; verified?: boolean; credits: number; refunded: boolean };
+type Job = { id: string; kind: string; status: string; progress: number | null; error: string | null; hasResult: boolean; playable?: boolean; verified?: boolean; credits: number; refunded: boolean };
 type Language = { code: string; name: string; voice_clone?: boolean };
 type Script = { voiceName: string; language: string; script: string; challenge: string; tips: string | null };
 
@@ -344,6 +344,15 @@ function Speak({ voices }: { voices: Voice[] }) {
 }
 
 export function JobLine({ job, label }: { job: Job; label: string }) {
+  if (job.status === "succeeded" && job.playable) {
+    // preload="none": the browser asks Era for the audio only when play is pressed; Era fetches a fresh link each time
+    return (
+      <div className="space-y-1">
+        <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4 text-success" aria-hidden /> {label} ready.</p>
+        <audio controls preload="none" src={`/api/epoch/jobs/${job.id}/audio`} className="h-10 w-full max-w-md" />
+      </div>
+    );
+  }
   if (job.status === "succeeded") {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm">

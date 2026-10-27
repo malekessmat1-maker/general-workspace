@@ -32,8 +32,9 @@ export function createSupabaseGenStore(rpc: Rpc): GenStore {
       return (r ?? []).map(num);
     },
     async event(e) {
-      return rpc<{ duplicate: boolean; matched: boolean }>("server_epoch_gen_event", {
+      return rpc<{ duplicate: boolean; matched: boolean; mismatch?: boolean }>("server_epoch_gen_event", {
         p_event_id: e.eventId, p_type: e.type, p_epoch_job_id: e.epochJobId, p_status: e.status, p_result: e.result ?? null, p_error: e.error, p_progress: e.progress,
+        p_user_id: e.userId,
       });
     },
   };

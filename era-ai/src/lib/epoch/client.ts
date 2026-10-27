@@ -29,7 +29,8 @@ export type EpochGenJob = { job_id: string; status_url: string; credits: number 
 export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
 export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
-export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string> };
+/** `download_url`: generated speech and dubs only, once ready (presigned, 15 minutes; never stored by Era). */
+export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
 /**
  * Epoch's problem+json errors in words for Era's customers. Epoch's own wording is written for developers and can
