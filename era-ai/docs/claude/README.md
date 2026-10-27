@@ -223,6 +223,79 @@ Epoch (malekessmat1-maker/epoch) can plan exports instead of Claude. `src/lib/ep
 
 To turn it on once Epoch is deployed: set `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN` (same value on Epoch) and `EPOCH_MODE=shadow`.
 
+### Epoch features: voice, dub, lip sync, languages, export (added 2026-10-27, branch `era/epoch-features`)
+
+All off by default. With no new env vars set the site behaves exactly as before: no new UI renders and nothing is
+sent to Epoch (tests: `tests/epoch-features.test.ts`, "without Epoch configured nothing is looked up").
+
+| Feature | What the customer gets | Where |
+| --- | --- | --- |
+| `voice` | Clone their own voice (consent script, ~10 s recording in the browser, verification), list/delete voices, speech in that voice | Settings → Your voice (tab only when available) |
+| `dub` | Dub a VIVI edit of uploaded footage into another language in their own voice | Under a finished plan in the chat |
+| `lipsync` | Lip sync on top of a dub; needs the box "This is me on screen, or I have their written consent" (Epoch also enforces `confirm_own_face`) | Same panel |
+| `languages` | Epoch's language list (picker for the consent script and dubs) | Voice page, dub panel |
+| `export` | "Export with Era's engine" next to Era's render (which stays the default and unchanged). Only for the latest plan of a chat that Epoch itself planned (mode `on`) | Under that plan |
+
+**When a feature is available** (`src/lib/epoch/features.ts`): Epoch configured and healthy (checked at most every
+30 s) · the customer's mode (`profiles.epoch_mode`, else `EPOCH_MODE`) isn't `off` · the feature is enabled in the
+customer's override (`profiles.epoch_features`, `/admin/epoch` → "One customer's features") or else `EPOCH_FEATURES` ·
+what it needs is enabled (`dub` → `voice` + `languages`; `lipsync` → `dub`) · for `voice`, `dub`, `lipsync`: prices
+confirmed or the customer is an admin. Otherwise its UI doesn't render and its routes answer 404 before calling Epoch.
+
+**Server only**: the browser talks to Era's `/api/epoch/*` routes (`src/lib/epoch/routes.ts`); Era calls Epoch with
+`EPOCH_SERVICE_TOKEN` and `X-Epoch-User` = the signed-in customer's id, so a customer can only reach their own voices,
+assets and jobs. The consent recording is streamed through to Epoch's multipart upload (≤ 4 MB, one part in memory).
+
+| Route | Does |
+| --- | --- |
+| `GET /api/epoch/languages` | Epoch's languages |
+| `GET /api/epoch/voices/consent-script?name=&language=` | The script to read and its signed challenge |
+| `GET/POST /api/epoch/voices` | List voices / upload the recording (raw audio body, `X-Voice-Challenge`) and create the voice |
+| `GET/DELETE /api/epoch/voices/{id}` | One voice / delete it (withdraws consent; Epoch deletes the sample) |
+| `POST /api/epoch/voices/{id}/speech` | Speech in that voice |
+| `POST /api/epoch/dubs` | `{ jobId, voiceId, language, lipsync, confirmOwnFace }`; footage goes to Epoch after the response (reusing the asset Epoch planned from when there is one) |
+| `POST /api/epoch/exports` | `{ jobId }` |
+| `GET /api/epoch/jobs?sourceJobId=`, `GET /api/epoch/jobs/{id}`, `GET /api/epoch/jobs/{id}/download` | Jobs of a plan, one job, a redirect to a fresh signed link (export MP4 / dub preview) |
+| `POST /api/epoch/webhook` | Epoch's signed events |
+
+**Webhooks** (`src/lib/epoch/webhook.ts`): `Epoch-Signature: t=…,v1=…` checked against the raw body with every secret
+in `EPOCH_WEBHOOK_SECRET` (comma separated; several `v1=` accepted), constant-time, `|now − t| ≤ 300 s`. Each
+`Epoch-Event-Id` is applied once, in the same transaction as the job update (`server_epoch_gen_event`), so a retry
+after a database error is applied and a repeat is ignored. Reading a job asks Epoch only when nothing has updated it
+for 15 s (polling fallback); a job that never reached Epoch is failed and refunded after 15 minutes.
+
+**Billing** (`src/lib/epoch/pricing.ts`, OWNER-CONFIRM): Era charges its own credits on the same wallet and ledger as
+VIVI jobs (entries `epoch`, `epoch_refund`), when the job is created, and refunds once if it fails. Unlimited (admin)
+accounts pay 0; a blocked payment stops paid jobs. Proposed: speech 0.2 / minute of speech, dub 0.2 / minute, lip sync
++1 / minute (1.2 total), cloning and Epoch exports free. `EPOCH_PRICES_CONFIRMED = false` keeps voice/dub/lipsync
+admin-only until the owner confirms.
+
+**Database**: `supabase/migrations/20261027180000_epoch_features.sql` (**not applied**): `profiles.epoch_features`,
+`public.epoch_jobs`, `public.epoch_webhook_events`, the two ledger entries, `server_epoch_user`,
+`server_epoch_set_features`, `server_epoch_gen_*`, `server_epoch_prune_events`, and `server_claude_history` now also
+returns `epoch_job_id`. Tested on a throwaway PostgreSQL: `scripts/billing-test-db.sh` (`tests/epoch-db.test.ts`).
+
+**Known limits**: Epoch's API has no download link for generated audio, so speech shows "ready" without a player; a
+dub's preview is Epoch's proxy rendition. Epoch's `gen_routes` reserves Epoch credits for the service principal on
+speech and dubs (unlike `/v1/edits`), so Epoch must exempt `kind == "service"` there (or hold credits for Era's users)
+before speech and dubs can succeed. Epoch webhook endpoints are per Epoch user with secrets Epoch generates; one
+Era-wide endpoint signed with `EPOCH_WEBHOOK_SECRET` needs a service-level endpoint on Epoch — until then Era polls.
+Captions in other languages aren't built (Era has no caption-language choice yet).
+
+#### Rollout checklist
+1. Review and apply `20261027180000_epoch_features.sql` on a Supabase **branch/preview** database first, then production.
+   (The code is safe to deploy before it: without the env vars nothing reads these objects.)
+2. On Epoch: exempt the service principal from Epoch credit reservations in `gen_routes.reserve` (see Known limits),
+   and decide how Era receives webhooks (a service-level endpoint, or per-user endpoints).
+3. On a **Vercel preview** only: set `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN`, `EPOCH_MODE=off`, leave `EPOCH_FEATURES`
+   empty, and set `EPOCH_WEBHOOK_SECRET` once Epoch can sign for Era.
+4. `/admin/epoch`: put the owner's account on mode `shadow` (or `on` to try exports) and give it the features to try.
+   Check: Settings → Your voice, record, verify, delete; dub a short clip; export one Epoch-planned plan; the credit
+   history (admins are charged 0 — test charges with a non-admin test account given features).
+5. Owner confirms the prices → set `EPOCH_PRICES_CONFIRMED = true` (or change them) in `pricing.ts`.
+6. Then production: same env vars, features for the owner only; widen with `EPOCH_FEATURES` when happy.
+   Turning everything off again: empty `EPOCH_FEATURES` and the per-customer overrides, or remove `EPOCH_API_URL`.
+
 ## Not built yet
 
 - A payment provider for the five plans (grants are recorded by hand for now).

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminEpochUser } from "@/components/account/AdminEpoch";
+import { AdminEpochFeatures } from "@/components/account/AdminEpochFeatures";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getAccount } from "@/lib/account";
-import { epochAdminStatus } from "@/lib/epoch/server";
+import { EPOCH_PRICES_CONFIRMED } from "@/lib/epoch/pricing";
+import { epochAdminStatus, epochDefaultFeatures } from "@/lib/epoch/server";
 
 export const metadata: Metadata = { title: "Admin · Epoch", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -50,6 +52,12 @@ export default async function AdminEpochPage() {
             <ul className="mt-4 list-disc pl-5 text-sm text-muted">{s.recent_errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
           ) : null}
           <AdminEpochUser />
+          <AdminEpochFeatures defaults={epochDefaultFeatures()} />
+          {!EPOCH_PRICES_CONFIRMED && (
+            <p className="mt-4 text-sm text-muted">
+              Voice, dub and lip sync prices aren’t confirmed yet (src/lib/epoch/pricing.ts), so those features work for admins only.
+            </p>
+          )}
           <p className="mt-6 text-sm text-muted">Blind-review results (Epoch vs. Claude, brain vs. heuristic) are on Epoch: GET /v1/admin/review/stats.</p>
         </>
       )}

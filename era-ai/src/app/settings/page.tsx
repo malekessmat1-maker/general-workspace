@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { EpochLearning } from "@/components/account/EpochLearning";
+import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
@@ -19,6 +20,7 @@ import { CLAUDE_PLANS, formatCredits } from "@/lib/claude/credits";
 import { claudeRpc } from "@/lib/claude/server";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
+import { epochFeaturesFor } from "@/lib/epoch/server";
 import { formatDate } from "@/lib/format";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -32,6 +34,8 @@ const entryLabel: Record<string, string> = {
   adjust: "Adjustment",
   expire: "Unused plan credits expired",
   revoke: "Payment refunded",
+  epoch: "Voice or dub (Era’s engine)",
+  epoch_refund: "Refund (voice or dub failed)",
 };
 const planNames: Record<string, string> = Object.fromEntries(CLAUDE_PLANS.map((p) => [p.id, p.name]));
 type HistoryRow = { id: number; entry: string; delta_tenths: number; plan: string | null; project_ref: string | null; created_at: string };
@@ -53,12 +57,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const account = await getAccount();
   if (!account) redirect("/login?next=/settings");
   const { tab: rawTab } = await searchParams;
+  // [] without Epoch configured (no database or network call); "voice" only for customers it's on for
+  const epochFeatures = await epochFeaturesFor(account);
 
   const tabs = [
     { id: "profile", label: "Profile" },
     { id: "billing", label: "Usage & billing" },
     { id: "security", label: "Security" },
     ...(mcpEnabled() ? [{ id: "api", label: "API & integrations" }] : []),
+    ...(epochFeatures.includes("voice") ? [{ id: "voice", label: "Your voice" }] : []),
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
@@ -185,6 +192,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 </a>
               </Panel>
             </>
+          )}
+
+          {tab === "voice" && (
+            <Panel title="Your voice" lead="Clone your own voice to speak and dub your videos in other languages.">
+              <VoiceStudio languagesAvailable={epochFeatures.includes("languages")} />
+            </Panel>
           )}
 
           {tab === "api" && (

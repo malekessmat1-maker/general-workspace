@@ -42,6 +42,7 @@ import {
 } from "@/lib/video-analysis";
 import { InstantPlanPreview, type PreviewPlan } from "./InstantPlanPreview";
 import { RenderPanel } from "./RenderPanel";
+import { EpochTools } from "./EpochTools";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -91,11 +92,14 @@ export function ChatApp({
   history,
   enabled,
   wallet: initialWallet,
+  epochFeatures,
 }: {
   initialThread: PublicClaudeJob[];
   history: ChatSummary[];
   enabled: boolean;
   wallet: ChatWalletState | null;
+  /** Epoch features (dub, export) available to this customer; absent unless Epoch is configured and on for them. */
+  epochFeatures?: readonly string[];
 }) {
   const router = useRouter();
   const [exportId, setExportId] = useState<string | null>(initialThread[0]?.id ?? null);
@@ -796,7 +800,7 @@ export function ChatApp({
                       <p className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] text-white shadow-[0_10px_30px_-12px_rgba(217,70,239,0.6)]">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} />}
+                  {t.kind === "job" && <JobMessage job={t.job} epochFeatures={epochFeatures} />}
                   {t.kind === "reply" && (
                     <Assistant>
                       <p className="whitespace-pre-wrap">{t.text}</p>
@@ -1277,7 +1281,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
   };
 }
 
-function JobMessage({ job }: { job: PublicClaudeJob }) {
+function JobMessage({ job, epochFeatures }: { job: PublicClaudeJob; epochFeatures?: readonly string[] }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -1389,6 +1393,7 @@ function JobMessage({ job }: { job: PublicClaudeJob }) {
       </div>
       {plan && <InstantPlanPreview plan={plan} />}
       {plan && !rawPlan?.error && !job.id.startsWith("free-") && <RenderPanel jobId={job.id} />}
+      {epochFeatures?.length && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );
