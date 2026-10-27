@@ -202,6 +202,27 @@ Blob storage is negligible (files live 24 hours). Hobby includes 5 CPU-hours and
 - `src/components/chat/RenderPanel.tsx`
 - Tests: `tests/render.test.ts` (spec and cut-list math on the real plan, statuses, the service with a fake store), `tests/render-media.test.ts` (media requests, logo matching, footage choice, fallbacks, the time budget, with a fake internet) and `tests/render-db.test.ts` (the SQL functions on PostgreSQL, via `scripts/billing-test-db.sh`)
 
+## Epoch (Era's own engine)
+
+Epoch (malekessmat1-maker/epoch) can plan exports instead of Claude. `src/lib/epoch/`:
+
+- **Switch** (`planner.ts`): `EPOCH_MODE` is everyone's default, `/admin/epoch` sets one customer to another (`profiles.epoch_mode`).
+  `off` Claude only · `shadow` Claude plans, Epoch plans the same export afterwards (`after()`), and both go to Epoch's blind
+  review as a comparison-only pair (never training data) · `on` Epoch plans, Claude is the fallback when Epoch is down, can't
+  read the footage, or can't do a revision yet. Only exports with uploaded, transcribed footage (and their revisions) reach
+  Epoch; jobs on a customer's own key stay on Claude.
+- **Inside the job runner** (`claude/service.ts`, `EpochHook`): an Epoch plan is stored like Claude's (same credits for the
+  customer, $0 Claude cost); renders, storyboard and the timeline editor don't change.
+- **Converters** (`convert.ts`): Era's transcript text → Epoch words; Epoch's ETS timeline → Era's plan in source seconds.
+- **Client** (`client.ts`): `EPOCH_SERVICE_TOKEN` + `X-Epoch-User` (Epoch ADR-0012), uploads footage straight from storage in
+  parts with Era's transcript. Epoch doesn't charge its own credits on these calls (Era already did).
+- **Learning from customers** (`/api/epoch/training`, Settings → Profile): off by default. When on, an exported edit Epoch
+  drafted is sent to Epoch's `/final` once; Claude's plans never are. Turning it off deletes what was kept.
+- **Records**: `public.epoch_runs` (20261027120000_epoch_switch.sql), scoreboard on `/admin/epoch`; blind-review results on
+  Epoch's `GET /v1/admin/review/stats`.
+
+To turn it on once Epoch is deployed: set `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN` (same value on Epoch) and `EPOCH_MODE=shadow`.
+
 ## Not built yet
 
 - A payment provider for the five plans (grants are recorded by hand for now).

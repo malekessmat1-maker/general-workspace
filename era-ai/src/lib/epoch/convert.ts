@@ -1,0 +1,186 @@
+import type { JobKind } from "../claude/models.ts";
+import type { RenderPlan } from "../render/spec.ts";
+
+/**
+ * Translations between Era and Epoch. Pure, so they're tested without either service.
+ *
+ *   Era transcript text ("[0.00–4.60] This@0.00 is@0.52 …")  →  Epoch's Transcript (words with start/end)
+ *   Epoch's ETS timeline (exact times, timeline-time captions)  →  Era's render plan (source seconds)
+ *
+ * Era's renderer, storyboard and revisions keep working on the plan, whichever planner made it.
+ */
+
+export type EpochWord = { text: string; start: number; end: number; probability: number };
+export type EpochTranscript = {
+  language: string;
+  duration: number;
+  segments: { start: number; end: number; text: string; words: EpochWord[] }[];
+  model: string;
+};
+
+export type EpochStyle = "dynamic_captions" | "full_motion" | "hybrid" | "popup";
+export type EpochPlatform = "tiktok" | "reels" | "shorts" | "youtube" | "custom";
+
+export const STYLE_FOR_KIND: Record<JobKind, EpochStyle> = {
+  caption_only: "dynamic_captions",
+  full_motion: "full_motion",
+  hybrid: "hybrid",
+  other: "popup",
+};
+
+/** The platform a "Format: 16:9" line points at (vertical is TikTok unless the prompt names another). */
+export function platformFor(prompt: string): EpochPlatform {
+  const format = [...prompt.matchAll(/Format:\s*(9:16|16:9|1:1|4:5)\b/g)].at(-1)?.[1] ?? "9:16";
+  if (format === "16:9") return "youtube";
+  if (format !== "9:16") return "custom";
+  if (/\b(reels?|instagram)\b/i.test(prompt)) return "reels";
+  if (/\b(youtube\s+shorts?|shorts)\b/i.test(prompt)) return "shorts";
+  return "tiktok";
+}
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/**
+ * Era's stored transcript text back into words. A word ends where the next one starts (or at its line's end);
+ * a long transcript stored without word times spreads its words evenly over the line.
+ */
+export function transcriptFromText(text: string): EpochTranscript | null {
+  const lines = text.split("\n");
+  const head = lines[0] ?? "";
+  const language = /Language:\s*([a-z]{2,3})\b/.exec(head)?.[1] ?? "und";
+  const duration = Number(/duration\s+([\d.]+)\s*s/.exec(head)?.[1] ?? NaN);
+  const segments: EpochTranscript["segments"] = [];
+  for (const line of lines.slice(1)) {
+    const m = /^\[(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)\]\s+(.*)$/.exec(line.trim());
+    if (!m) continue;
+    const start = Number(m[1]), end = Number(m[2]);
+    if (!(end > start)) continue;
+    const tokens = m[3].split(/\s+/).filter(Boolean);
+    const timed = tokens.map((t) => /^(.*)@(\d+(?:\.\d+)?)$/.exec(t));
+    let words: EpochWord[];
+    if (tokens.length && timed.every(Boolean)) {
+      words = timed.map((x, i) => {
+        const s = Math.max(start, Number(x![2]));
+        const next = i + 1 < timed.length ? Number(timed[i + 1]![2]) : end;
+        return { text: x![1], start: round(s), end: round(Math.max(s + 0.05, Math.min(next, end))), probability: 1 };
+      });
+    } else {
+      const step = (end - start) / Math.max(1, tokens.length);
+      words = tokens.map((t, i) => ({ text: t, start: round(start + i * step), end: round(start + (i + 1) * step), probability: 0.5 }));
+    }
+    words = words.filter((w) => w.text && w.end > w.start);
+    segments.push({ start, end, text: words.map((w) => w.text).join(" "), words });
+  }
+  if (!segments.length) return null;
+  const last = segments.at(-1)!.end;
+  return { language, duration: Number.isFinite(duration) && duration >= last ? duration : last, segments, model: "faster-whisper" };
+}
+
+// ── ETS → Era plan ─────────────────────────────────────────────────────────
+
+type RTime = { value: number; rate: number };
+type EtsItem = {
+  type: string;
+  id?: string;
+  timeline_start: RTime;
+  source_in?: RTime;
+  source_out?: RTime;
+  speed?: number | object;
+  duration?: RTime;
+  text?: string;
+  words?: { text: string; start: RTime; end: RTime }[];
+  preset?: string;
+};
+export type EtsTimeline = {
+  id: string;
+  title?: string;
+  metadata?: { created_by?: string; notes?: string | null };
+  tracks?: { kind: string; enabled?: boolean; items?: EtsItem[] }[];
+};
+
+const sec = (t: RTime | undefined) => (t && t.rate > 0 ? t.value / t.rate : 0);
+
+/** Era caption templates closest to Epoch's presets. */
+const TEMPLATE_FOR_PRESET: Record<string, string> = {
+  pop_bold: "Clean Pop",
+  karaoke: "Karaoke",
+  highlight_keyword: "Vu Yellow",
+  minimal_clean: "Minimal",
+  typewriter: "Minimal",
+  bounce_in: "Clean Pop",
+  emoji_inserts: "Clean Pop",
+};
+
+const MAX_WORDS_PER_LINE = 6;
+const LINE_GAP = 0.6; // a pause this long starts a new caption line
+
+type Piece = { tlStart: number; tlEnd: number; srcIn: number };
+
+/** Where a timeline second came from in the source (null inside a gap, or in a clip that isn't plain speed). */
+function toSource(pieces: Piece[], t: number): number | null {
+  const p = pieces.find((x) => t >= x.tlStart - 1e-6 && t < x.tlEnd - 1e-9); // a boundary belongs to the next clip
+  return p ? p.srcIn + (t - p.tlStart) : null;
+}
+
+/**
+ * An Epoch timeline as an Era render plan: the footage clips in timeline order become the cut; captions and text
+ * layers (timeline time) are mapped back to source seconds, which is what Era's plan uses.
+ */
+export function planFromTimeline(tl: EtsTimeline): RenderPlan {
+  const tracks = (tl.tracks ?? []).filter((t) => t.enabled !== false);
+  const clips = tracks
+    .filter((t) => t.kind === "video")
+    .flatMap((t) => t.items ?? [])
+    .filter((i) => i.type === "clip" && i.source_in && i.source_out)
+    .sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  const pieces: Piece[] = [];
+  const planClips: RenderPlan["clips"] = [];
+  for (const c of clips) {
+    const srcIn = sec(c.source_in), srcOut = sec(c.source_out);
+    if (!(srcOut > srcIn)) continue;
+    planClips.push({ in: round(srcIn), out: round(srcOut) });
+    if (typeof c.speed !== "object" && (c.speed ?? 1) === 1) {
+      const tlStart = sec(c.timeline_start);
+      pieces.push({ tlStart, tlEnd: tlStart + (srcOut - srcIn), srcIn });
+    }
+  }
+
+  const captions: RenderPlan["captions"] = [];
+  for (const item of tracks.filter((t) => t.kind === "captions").flatMap((t) => t.items ?? [])) {
+    if (item.type !== "captions" || !item.words?.length) continue;
+    const template = TEMPLATE_FOR_PRESET[item.preset ?? ""] ?? "Clean Pop";
+    let line: { start: number; end: number; words: string[] } | null = null;
+    const flush = () => {
+      if (line && line.words.length) captions.push({ start: round(line.start), end: round(line.end), text: line.words.join(" "), template });
+      line = null;
+    };
+    for (const w of item.words) {
+      const s = toSource(pieces, sec(w.start)), e = toSource(pieces, sec(w.end) - 1e-3);
+      if (s === null || e === null || e <= s) continue;
+      const cur = line as { start: number; end: number; words: string[] } | null;
+      if (cur && (cur.words.length >= MAX_WORDS_PER_LINE || s - cur.end > LINE_GAP || s < cur.end - 1e-6)) flush();
+      if (!line) line = { start: s, end: e, words: [] };
+      line.words.push(w.text);
+      line.end = Math.max(line.end, e);
+    }
+    flush();
+  }
+
+  const overlays: RenderPlan["overlays"] = [];
+  for (const item of tracks.filter((t) => t.kind === "text").flatMap((t) => t.items ?? [])) {
+    if (item.type !== "text" || !item.text) continue;
+    const start = toSource(pieces, sec(item.timeline_start));
+    const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
+    if (start === null || end === null || end <= start) continue;
+    overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
+  }
+
+  const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
+  return {
+    title: tl.title,
+    clips: planClips,
+    captions: captions.sort((a, b) => a.start - b.start),
+    overlays,
+    notes: `Planned by ${by}.${tl.metadata?.notes ? ` ${tl.metadata.notes}` : ""}`,
+  };
+}

@@ -154,12 +154,26 @@ export function roughTokens(input: JobInput): number {
 /** The customer's own Claude client, null when they have none, or a refusal when a saved key can't be used. */
 export type ByokLookup = (userId: string) => Promise<ClaudeClient | null | { refuse: string }>;
 
+/**
+ * Epoch, Era's own engine (src/lib/epoch/planner.ts). "on": Epoch plans and Claude is the fallback; "shadow":
+ * Claude plans and Epoch plans the same export in the background for blind review. Jobs on the customer's own key
+ * stay on Claude.
+ */
+export type EpochHook = {
+  applies(job: JobRow): boolean;
+  modeFor(userId: string): Promise<"off" | "shadow" | "on">;
+  /** Epoch's plan (Era plan JSON), or null to let Claude plan. */
+  plan(job: JobRow): Promise<string | null>;
+  /** Schedules the shadow run; never throws and never delays the customer's job. */
+  shadow(job: JobRow): void;
+};
+
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const needsTranscript = (job: JobRow) =>
   job.job_type === "export" && Boolean(job.input.media?.key) && !job.input.transcript && !job.transcript_status;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver }) {
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook }) {
   const { store } = deps;
 
   async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
@@ -223,6 +237,13 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
   async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
     if (needsTranscript(job)) return startTranscript(job, client);
+    const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
+    const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
+    if (epoch && mode === "on") {
+      const planned = await epoch.plan(job).catch(() => null);
+      // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
+      if (planned) return store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: planned, error: null });
+    }
     const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
     let message;
@@ -254,7 +275,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     const text = responseText(message);
     if (!text) return fail("Claude returned no plan.", usage, cost, false, message.model);
     const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : text;
-    return store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
+    const done = await store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
+    if (epoch && mode === "shadow" && isPlan(text)) epoch.shadow(done);
+    return done;
   }
 
   return {

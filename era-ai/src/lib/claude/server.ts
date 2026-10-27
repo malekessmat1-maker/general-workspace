@@ -9,6 +9,7 @@ import { startSandboxTranscription } from "./sandbox";
 import { getStorage } from "@/lib/storage";
 import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
+import { epochConfig, epochHook } from "@/lib/epoch/server";
 
 /**
  * The customer's own key, if they saved one and their plan includes it. It goes straight to
@@ -59,11 +60,12 @@ let cached: { key: string; service: ClaudeService } | null = null;
 /** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
 export function getClaudeService(): ClaudeService | null {
   const config = claudeConfig();
-  const key = config.mode === "live" ? `live:${config.baseURL ?? ""}` : config.mode;
+  const epoch = epochConfig();
+  const key = `${config.mode === "live" ? `live:${config.baseURL ?? ""}` : config.mode}|${epoch ? `${epoch.url}|${epoch.mode}` : "no-epoch"}`;
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber, savePreview }) };
+  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook() }) };
   return cached.service;
 }
 

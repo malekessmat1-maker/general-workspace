@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
+import { EpochLearning } from "@/components/account/EpochLearning";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
@@ -100,6 +101,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           {tab === "profile" && (
             <Panel title="Profile" lead="How you appear on projects and receipts.">
               <ProfileForm name={account.name} email={account.email} />
+              <EpochLearning />
               <p className="mt-10 text-sm text-muted">Member since {formatDate(account.createdAt)}.</p>
             </Panel>
           )}
