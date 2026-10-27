@@ -26,8 +26,8 @@ export default async function AdminOverview() {
     ? (
         await q<{ revenue: number; demo: number; clients: number; orders: number; support: number }>(
           `select
-             coalesce((select sum(amount_usd) from orders where payment_status = 'paid'), 0)::int as revenue,
-             coalesce((select sum(amount_usd) from orders where payment_status = 'demo_paid'), 0)::int as demo,
+             coalesce((select sum(amount_usd) from orders where payment_status = 'paid'), 0)::float8 as revenue,
+             coalesce((select sum(amount_usd) from orders where payment_status = 'demo_paid'), 0)::float8 as demo,
              (select count(*)::int from users where role = 'client') as clients,
              (select count(*)::int from orders) as orders,
              (select count(*)::int from support_requests where status <> 'resolved') as support`,
