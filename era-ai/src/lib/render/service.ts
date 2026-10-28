@@ -107,6 +107,17 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
   return {
     prepare,
 
+    /**
+     * What the render will draw, for the chat's player: the same spec (and media) a render would use, without
+     * recording or starting anything. Searching for media is free (stock APIs and the zero-cost image generator).
+     */
+    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null } | RenderRefusal> {
+      const prep = await prepare(userId, jobId);
+      if (!prep.ok) return prep;
+      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey };
+    },
+
     /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */
     async start(userId: string, jobId: string): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
       // Cheap check first, so a repeat click doesn't rebuild the spec.

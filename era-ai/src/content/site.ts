@@ -37,18 +37,17 @@ export const TAX_NOTE = "Prices in USD; any applicable taxes are shown at checko
 /** Shown where the legal name or address is required but not set yet. */
 export const legalPlaceholder = { owner: "[Legal name]", address: "[Business address]" } as const;
 
+/** Three places, in the order people use them: make a video, keep your style, see prices. */
 export const primaryNav = [
+  { href: "/chat", label: "Studio" },
+  { href: "/creators", label: "My DNA" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/style-lab", label: "Style Test" },
-  { href: "/create", label: "Create" },
-  { href: "/chat", label: "Chat" },
-  { href: "/creators", label: "Creators" },
 ] as const;
 
 export const footerNav = {
   Product: [
     { href: "/style-lab", label: "Style Test" },
-    { href: "/chat", label: "Chat with VIVI" },
+    { href: "/chat", label: "Studio (chat with VIVI)" },
     { href: "/create", label: "Create a video" },
     { href: "/create?mode=edit", label: "Upload footage" },
     { href: "/pricing", label: "Pricing & credits" },

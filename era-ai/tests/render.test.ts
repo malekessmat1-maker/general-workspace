@@ -387,3 +387,22 @@ test("service: real media is found once, before the render is recorded, and a fa
   } });
   assert.ok((await failing.start("u1", "exp")).ok);
 });
+
+test("service: preview gives the chat's player the exact spec and media a render would use, and starts nothing", async () => {
+  const { store, renders } = fakeStore([job({}), job({ id: "rev", job_type: "revision", parent_job_id: "exp", input: { kind: "full_motion", type: "revision", prompt: "shorter" } })]);
+  let mediaCalls = 0;
+  const service = createRenderService({
+    store,
+    runner: async () => assert.fail("a preview never starts a render"),
+    media: async (spec) => (mediaCalls++, { ...spec, title: `${spec.title} (with media)` }),
+  });
+  const p = await service.preview("u1", "rev");
+  assert.ok(p.ok);
+  assert.equal(p.exportId, "exp"); // a revision plays the export's footage
+  assert.equal(p.mediaKey, "uploads/u1/2026-10-19/a.mov");
+  assert.equal(p.spec.aspect, "16:9");
+  assert.match(p.spec.title, /with media/);
+  assert.equal(mediaCalls, 1);
+  assert.equal(renders.size, 0);
+  assert.deepEqual(await service.preview("u2", "rev"), { ok: false, code: "not_found", reason: "That plan was not found." });
+});

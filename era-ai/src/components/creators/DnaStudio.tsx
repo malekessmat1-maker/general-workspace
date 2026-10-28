@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, Film, Link2, Loader2, Plus, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Film, Link2, Loader2, MessageSquare, Plus, Upload, Wand2, X } from "lucide-react";
 import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
 import { HoverPlay } from "@/components/previews/CaptionPlayer";
 import { SampleVideo, TemplateViews } from "@/components/previews/TemplateSample";
@@ -737,7 +737,13 @@ function SaveStep({
             <button type="button" onClick={onAgain} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-5 text-sm hover:border-white/50">
               <Download className="size-4" aria-hidden /> Download PDF again
             </button>
-            <Link href="/creators#my-dna" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black">
+            <Link href={`/chat?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black">
+              <MessageSquare className="size-4" aria-hidden /> Chat with this DNA
+            </Link>
+            <Link href={`/create?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#3B6CFF] px-5 text-sm font-medium text-white">
+              <Wand2 className="size-4" aria-hidden /> Create with this DNA
+            </Link>
+            <Link href="/creators#my-dna" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-5 text-sm hover:border-white/50">
               Go to my DNA <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

@@ -16,6 +16,8 @@ import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniqu
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, SFX_ACCEPT, formatBytes, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
+import { dnaBrief } from "@/lib/dna";
+import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type ReferenceVideoAnalysis } from "@/lib/video-analysis";
 import { cn } from "@/lib/cn";
 import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
@@ -147,6 +149,14 @@ export function Composer({
 }) {
   const router = useRouter();
   const { account, ready } = useAccount();
+  /** The creator's DNA in use (/create?dna=<id> selects one); the chat and new projects follow it. */
+  const dnaLib = useDnaLibrary();
+  const dna = dnaLib.entries.find((e) => e.dna.id === dnaLib.activeId)?.dna ?? null;
+  const { setActive: setActiveDna } = dnaLib;
+  const [dnaLink] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("dna")));
+  useEffect(() => {
+    if (dnaLink) setActiveDna(dnaLink);
+  }, [dnaLink, setActiveDna]);
   const [output, setOutputState] = useState<Output>(initialOutput);
   const mode: Mode = getOutput(output).mode;
   const [prompt, setPrompt] = useState("");
@@ -433,7 +443,7 @@ export function Composer({
         body: JSON.stringify({
           mode,
           output,
-          prompt: buildFullPrompt(),
+          prompt: buildFullPrompt() + (dna ? `\n\n${dnaBrief(dna)}` : ""),
           lookId,
           aspect,
           durationSeconds: mode === "generate" ? duration : undefined,
@@ -508,6 +518,13 @@ export function Composer({
 
   return (
     <div className="w-full">
+      {dna && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-full border border-[#3B6CFF]/50 bg-[#3B6CFF]/10 px-4 py-2 text-sm">
+          <span className="size-2 rounded-full bg-[#3B6CFF]" aria-hidden />
+          Creating with your DNA <strong className="font-semibold">“{dna.name}”</strong>
+          <button type="button" onClick={() => setActiveDna(null)} className="ml-auto text-xs text-muted underline underline-offset-4">Don’t use it</button>
+        </p>
+      )}
       <div
         onDragEnter={(e) => {
           e.preventDefault();
