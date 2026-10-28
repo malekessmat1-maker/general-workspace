@@ -131,7 +131,7 @@ export function Pricing() {
               <span className="font-medium text-ink">Managed posting</span> — account setup, posting and scheduling — is included only in <span className="font-medium text-ink">Short-form Full Power</span>. Every other package delivers finished files for you to publish.
             </span>
           </p>
-          <p className="md:text-right">All prices are in Egyptian pounds (EGP). Payment is processed securely by Kashier; you get your private client portal code right after.</p>
+          <p className="md:text-right">All prices are in Egyptian pounds (EGP). Payment is processed securely by Kashier; you get your private client portal code right after. By purchasing you agree to our <Link href="/refund-policy" className="font-medium text-ink underline underline-offset-2">Refund &amp; Cancellation Policy</Link>.</p>
         </div>
       </div>
     </section>
