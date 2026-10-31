@@ -10,12 +10,16 @@ const FAQS = [
     a: "No. If you have footage, you can buy editing on its own — Long-form Starter and every short-form package are editing-only. If you need ideas and scripts before you record, Long-form Growth and Full Power include scripting.",
   },
   {
-    q: "How do revisions work?",
-    a: "Every package includes a structured revision process. You can request revisions — including timecoded notes — directly on delivered previews in your client portal.",
+    q: "What if I don't like the edit?",
+    a: "Every edit comes with 3 set revisions. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind, within those 3 rounds.",
   },
   {
-    q: "Which packages include posting to my accounts?",
-    a: "Only Short-form Full Power includes managed posting: social account creation where required, posting, scheduling and automation of eligible publishing workflows. All other packages deliver finished files for you to publish.",
+    q: "How fast are edits?",
+    a: "Edits can be ready in as little as 5 hours and up to 72 hours, depending on the length of the video and how busy the studio is. You can follow every video's status live in your portal.",
+  },
+  {
+    q: "Do you post for me?",
+    a: "Only on the Short-form Full Power plan. It includes managed posting: social account creation where needed, posting, scheduling and automating eligible publishing workflows. Every other plan (all Long-form plans, and Short-form Starter and Growth) delivers finished files for you to post yourself.",
   },
   {
     q: "How do I pay?",
@@ -24,10 +28,6 @@ const FAQS = [
   {
     q: "How do I send large video files?",
     a: "Upload them directly in your private client workspace. Large files are sent in resumable parts, so an interrupted upload can continue instead of starting over. Only you and the POWER team working on your project can access your files.",
-  },
-  {
-    q: "How long does delivery take?",
-    a: "Timelines depend on your package, the length and complexity of your content and when footage arrives. We agree on a schedule with you at onboarding, and you can follow every video's status in your portal.",
   },
   {
     q: "What does “no preset cap” on Blender elements mean?",

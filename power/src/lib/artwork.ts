@@ -10,7 +10,7 @@ export const CARD_TEX_H = 1200;
 
 export const CARD_META: Record<CardKind, { index: string; title: string; sub: string; href: string }> = {
   editing: { index: "01", title: "EDITING", sub: "Long & short form", href: "#work" },
-  motion: { index: "02", title: "MOTION", sub: "Motion design & Blender 3D", href: "#motion" },
+  motion: { index: "02", title: "MOTION", sub: "Motion design & Blender 3D", href: "#work" },
   growth: { index: "03", title: "GROWTH", sub: "Strategy & distribution", href: "#services" },
 };
 

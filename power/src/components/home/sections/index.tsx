@@ -1,6 +1,5 @@
 "use client";
 import { Showcase } from "./Showcase";
-import { MotionShowcase } from "./MotionShowcase";
 import { Services } from "./Services";
 import { Pricing } from "./Pricing";
 import { Process } from "./Process";
@@ -15,7 +14,6 @@ export function HomeSections() {
   return (
     <>
       <Showcase />
-      <MotionShowcase />
       <Services />
       <Pricing />
       <Process />

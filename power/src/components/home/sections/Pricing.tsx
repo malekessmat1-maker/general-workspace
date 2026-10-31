@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, ChevronDown, Send } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Send } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { PACKAGES, formatEgp, formatEgpNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
 import { SplitReveal } from "@/components/ui/Reveal";
@@ -124,6 +124,18 @@ export function Pricing() {
 
         {/* The border sweep only animates while a card is hovered — an always-on conic gradient repainted every card every frame. */}
         <style>{`@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; } @keyframes price-sweep { to { --angle: 360deg; } } .price-card [data-sweep] { animation: price-sweep 4s linear infinite paused; } .price-card:hover [data-sweep] { animation-play-state: running; } @media (prefers-reduced-motion: reduce) { .price-card [data-sweep] { animation: none; } }`}</style>
+        <ol aria-label="What happens after you pay" className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-full bg-paper px-5 py-3.5 text-[13.5px] text-char hairline">
+          {["Pay securely", "Get your portal code", "Upload your footage", "First edit in 24 hours — unlimited revisions guarantee"].map((step, i, all) => (
+            <li key={step} className="flex items-center gap-3">
+              <span className="flex items-center gap-2">
+                <span className="grid h-5 w-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-white">{i + 1}</span>
+                <span className={i === all.length - 1 ? "font-medium text-ink" : ""}>{step}</span>
+              </span>
+              {i < all.length - 1 && <ArrowRight size={14} className="text-stone" aria-hidden="true" />}
+            </li>
+          ))}
+        </ol>
+
         <div className="mt-8 grid gap-3 text-[13px] leading-relaxed text-stone md:grid-cols-2">
           <p className="flex items-start gap-2">
             <Send size={14} className="mt-0.5 shrink-0 text-crimson" />
@@ -143,6 +155,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
   const ref = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const dark = !!p.featured;
+  const popular = p.tier === "growth";
 
   useEffect(() => {
     const el = detailRef.current;
@@ -173,7 +186,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
       data-price-card
       onPointerMove={tilt}
       onPointerLeave={reset}
-      className={`price-card group relative flex flex-col overflow-hidden rounded-[30px] p-7 md:p-9 ${dark ? "bg-ink text-white" : "bg-paper text-ink hairline"}`}
+      className={`price-card group relative flex flex-col overflow-hidden rounded-[30px] p-7 md:p-9 ${dark ? "bg-ink text-white" : popular ? "bg-white text-ink ring-2 ring-crimson shadow-[0_30px_60px_-30px_rgba(227,23,55,0.45)]" : "bg-paper text-ink hairline"}`}
       style={{ ["--mx" as string]: "50%", ["--my" as string]: "0%" }}
     >
       {/* light that follows the pointer + animated border sweep */}
@@ -198,6 +211,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
       <div className="relative flex items-center justify-between">
         <span className="font-mono text-[11px] uppercase tracking-[0.18em] opacity-60">{p.category === "long" ? "Long-form" : "Short-form"}</span>
         {p.featured && <span className="rounded-full bg-crimson px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">Flagship</span>}
+        {popular && <span className="rounded-full bg-crimson px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">Most popular</span>}
       </div>
       <h3 className="relative mt-6 text-[1.9rem] font-medium tracking-[-0.04em]">{p.name}</h3>
       <p className={`relative mt-1 text-[14px] ${dark ? "text-white/60" : "text-stone"}`}>{p.positioning}</p>
@@ -257,6 +271,9 @@ function PriceCard({ p }: { p: PowerPackage }) {
             <ArrowUpRight size={18} />
           </span>
         </Link>
+        <p className={`mt-3 text-center text-[12.5px] ${dark ? "text-white/55" : "text-stone"}`}>
+          That&apos;s <span className={`font-medium ${dark ? "text-white" : "text-ink"}`}>{formatEgp(Math.round(p.priceEgp / p.videos))}</span> per video
+        </p>
       </div>
     </div>
   );

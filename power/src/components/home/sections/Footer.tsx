@@ -9,7 +9,6 @@ const COLS = [
     h: "Studio",
     links: [
       ["Work", "/#work"],
-      ["Motion", "/#motion"],
       ["Services", "/#services"],
       ["About", "/#about"],
     ],
