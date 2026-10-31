@@ -19,18 +19,26 @@ class Bus:
         s.L[i:i + len(x)] += x * l * 1.414; s.R[i:i + len(x)] += x * r * 1.414
 drums, bass, synth, fx, ambi = Bus(), Bus(), Bus(), Bus(), Bus()
 # ---------- instruments ----------
-def kick(d=.45, f0=170, f1=45, drv=2.):
+def kick(d=.5, f0=115, f1=46, drv=1.25):
     x = tt(d); f = f1 + (f0 - f1) * np.exp(-x * 30); s = np.tanh(drv * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * 6.5))
-    return s + .25 * hp(noise(d), 4000) * np.exp(-x * 160)
+    return lp(s, 2500) + .04 * hp(noise(d), 4000) * np.exp(-x * 160)
 def clap(d=.35):
     x = tt(d); e = sum(np.exp(-np.clip(x - o, 0, None) * 70) * (x >= o) for o in (0, .009, .019, .03))
     return bp(noise(d), 900, 6000) * (e * .4 + .5 * np.exp(-x * 11))
 def hat(d=.07, o=False):
-    d = .3 if o else d; x = tt(d); return hp(noise(d), 7500, 4) * np.exp(-x * (11 if o else 75))
+    d = .25 if o else d; x = tt(d); return bp(noise(d), 4500, 9500) * np.exp(-x * (14 if o else 55)) * (np.minimum(1, x / .006))
+def rim(d=.12):
+    x = tt(d); return (bp(noise(d), 1400, 3200) * np.exp(-x * 60) + .6 * np.sin(2 * np.pi * 1750 * x) * np.exp(-x * 70)) * .8
+def rhodes(ms, d=1.6):
+    x = tt(d); out = np.zeros_like(x)
+    for m in ms:
+        f = mtof(m); idx = 1.6 * np.exp(-x * 5) + .25
+        out += np.sin(2 * np.pi * f * x + idx * np.sin(2 * np.pi * f * x)) * np.exp(-x * 1.4) + .15 * np.sin(2 * np.pi * f * 14 * x) * np.exp(-x * 30)
+    return lp(out / len(ms) * (1 + .18 * np.sin(2 * np.pi * 4.8 * x)), 3200) * np.minimum(1, x / .004)
 def saw(f, x): ph = f * x; return 2 * (ph - np.floor(ph + .5))
 def sub(m, d):
-    x = tt(d); f = mtof(m); s = np.sin(2 * np.pi * f * x) + .35 * np.tanh(3 * np.sin(2 * np.pi * f * x))
-    return s * np.minimum(1, x / .004) * np.clip((d - x) / .02, 0, 1)
+    x = tt(d); f = mtof(m); s = np.sin(2 * np.pi * f * x) + .12 * np.sin(2 * np.pi * 2 * f * x)
+    return s * np.minimum(1, x / .01) * np.clip((d - x) / .06, 0, 1)
 def pluck(m, d=.4, bright=3500):
     x = tt(d); f = mtof(m); mod = np.sin(2 * np.pi * f * 2 * x) * 2.2 * np.exp(-x * 14)
     s = np.sin(2 * np.pi * f * x + mod) * np.exp(-x * 7)
@@ -78,7 +86,7 @@ fx.add(4.6, riser(1.4, 150, 3000), .8); fx.add(5.3, whoosh(.7, 8000, 200, 'rise'
 synth.add(4.62, piano(74, 3) * .5 + piano(69, 3) * .35, .55)                    # "idea" twinkle
 ambi.add(0, np.sin(2 * np.pi * 36.7 * tt(6.0)) * np.minimum(1, tt(6.0) / 2) * .35, .6)
 # ---------- DROP ----------
-fx.add(DROP, impact(3.0), 1.2); fx.add(DROP, crash(2.5), .45)
+fx.add(DROP, impact(3.0, 75, 28), .9); fx.add(DROP, lp(crash(2.5), 6000), .2)
 END_GROOVE = bar(17) + 4 * 2                                                       # groove runs to 56 -> clipped at logo
 def section(t):
     if t < bar(11): return 'main'
@@ -88,35 +96,36 @@ def section(t):
     if t < bar(19): return 'climax'
     return 'end'
 for n16 in range(int((bar(19) - DROP) / (BEAT / 4))):
-    t0 = DROP + n16 * BEAT / 4; sec = section(t0); b = n16 // 16; pos = n16 % 16; ch = (b // (2 if sec in ('aspect', 'stats') else 1)) % 4
+    t0 = DROP + n16 * BEAT / 4 + (.028 if n16 % 2 else 0); sec = section(t0); b = n16 // 16; pos = n16 % 16; ch = (b // (2 if sec in ('aspect', 'stats') else 1)) % 4
     if sec == 'hype': continue
     four = pos % 4 == 0
     if four and sec != 'stats': drums.add(t0, kick(), 1.0)
     if sec == 'stats' and pos in (0, 8): drums.add(t0, kick(.5, 120, 40, 1.4), .7)
-    if pos in (4, 12) and sec in ('main', 'climax'): drums.add(t0, clap(), .6, pan=.05)
+    if pos in (4, 12) and sec in ('main', 'climax'): drums.add(t0, rim(), .45, pan=.12)
     if sec in ('main', 'climax', 'aspect'):
-        drums.add(t0, hat(), (.18 if pos % 2 else .1) * (1.2 if sec == 'climax' else 1), pan=.3)
-        if pos % 4 == 2: drums.add(t0, hat(o=True), .14, pan=-.25)
+        drums.add(t0, hat(), (.12 if pos % 2 else .07) * (1.15 if sec == 'climax' else 1), pan=.3)
+        if pos % 8 == 6: drums.add(t0, hat(o=True), .08, pan=-.25)
     if sec == 'stats' and pos % 2 == 0: drums.add(t0, hat(), .1, pan=.3)
     # rolling sub on 16ths that avoid the kick
-    if sec != 'stats' and pos % 4 != 0: bass.add(t0, sub(ROOT[ch] + (12 if pos % 4 == 3 else 0), BEAT / 4 * .9), .42)
+    if sec != 'stats' and pos in (2, 6, 10, 14): bass.add(t0, sub(ROOT[ch], BEAT * .8), .5)
+    if sec != 'stats' and pos == 15: bass.add(t0, sub(ROOT[ch] + 7, BEAT * .2), .3)
     if sec == 'stats' and pos in (0, 8): bass.add(t0, sub(38, BEAT * 1.8), .5)
     # arp sparkle in the looks montage + climax
     if sec in ('main', 'climax') and t0 >= bar(2):
         seq = CH[ch]; m = seq[[0, 2, 4, 1, 3, 2, 4, 0][pos % 8]] + 12
-        synth.add(t0, pluck(m, .35, 2800 + 1500 * (pos % 3)), .16, pan=[-.4, .4][pos % 2])
+        if pos % 2 == 0: synth.add(t0, pluck(m, .45, 1700 + 500 * (pos % 3)), .1, pan=[-.4, .4][(pos // 2) % 2])
 for b in range(int((bar(19) - DROP) / 2)):
     t0 = DROP + 2 * b; sec = section(t0); ch = b % 4
-    if sec in ('main', 'climax'): synth.add(t0, stab([m + 12 for m in CH[ch][:4]], 1.4), .3)
-    if sec in ('main', 'aspect', 'climax'): synth.add(t0, pad(CH[ch], 2.05, .3, .5, 1400), .22)
+    if sec in ('main', 'climax', 'aspect'): synth.add(t0, rhodes(CH[ch], 1.8), .5); synth.add(t0 + 1.25, rhodes(CH[ch][1:], .7), .3)
+    if sec in ('main', 'aspect', 'climax'): synth.add(t0, pad(CH[ch], 2.05, .4, .6, 1000), .16)
 # ---------- LOOK-by-LOOK sound design ----------
-for n in range(1, 17): fx.add(bar(n) - .18, whoosh(.36, 600, 11000), .42); fx.add(bar(n), impact(.8, 140, 50) * .7, .5)
+for n in range(1, 17): fx.add(bar(n) - .3, whoosh(.6, 400, 6000), .24); fx.add(bar(n), impact(.8, 110, 45) * .5, .22)
 fx.add(bar(2) + .4, whoosh(1.4, 200, 2500), .5, pan=-.5); fx.add(bar(1) + .5, whoosh(1.4, 250, 3000), .4, pan=.5)   # chrome passes
 x = tt(2.0); fx.add(bar(3), bp(noise(2.0), 1000, 4500) * (.55 + .45 * np.sign(np.sin(2 * np.pi * 24 * x))) * .25, .5)  # projector flutter
 for bb in (1, 3): fx.add(bar(3) + bb * BEAT, whoosh(.4, 3000, 400), .4); fx.add(bar(3) + bb * BEAT, crash(.8) * .4, .4)
 x = tt(.45); fx.add(bar(4), (saw(120, x) * .3 + hp(noise(.45), 3000) * .2) * (np.floor(x * 40) % 3 != 0), .35)    # neon ignition buzz
 x = tt(1.5); fx.add(bar(4) + .45, lp(saw(120, x), 900) * .08 * np.minimum(1, x * 4), .5); fx.add(bar(4), bp(noise(2), 4000, 12000) * .12, .5)  # hum + rain
-for k in range(4): fx.add(bar(5) + k * BEAT, impact(.6, 200, 60) + crash(.6) * .6, .55, pan=[-.3, .3][k % 2])  # impact frames
+for k in range(4): fx.add(bar(5) + k * BEAT, impact(.6, 150, 50) + lp(crash(.6), 5000) * .3, .32, pan=[-.3, .3][k % 2])  # impact frames
 fx.add(bar(6), whoosh(.55, 300, 9000, 'rise'), .6); x = tt(.95)
 fx.add(bar(6) + .55, np.sin(2 * np.pi * 55 * x) * (1 + .4 * np.sin(2 * np.pi * 2.5 * x)) * .5 * np.exp(-x * .8), .6)  # slow-mo drone
 fx.add(bar(6) + 1.5, whoosh(.45, 900, 14000), .65, pan=-.6)
@@ -136,20 +145,21 @@ for k in range(4):
 fx.add(bar(15) + 1, riser(1.0, 150, 1200), .3)
 # hype: hits on 8ths + snare roll + riser
 for i in range(8):
-    t0 = bar(16) + i * .25; drums.add(t0, kick(.3, 200, 55, 2.5), .9); fx.add(t0, impact(.35, 260, 80) * .5 + crash(.35) * .3, .45, pan=[-.35, .35][i % 2])
-    synth.add(t0, stab([m + 12 + i for m in CH[0][:3]], .22, 3000 + 600 * i), .3)
-for j in range(32): drums.add(bar(16) + j * 2 / 32, clap(.12), .1 + .4 * j / 32)
-fx.add(bar(16), riser(2.0, 200, 4000), .55)
+    t0 = bar(16) + i * .25; drums.add(t0, kick(.3), .7); synth.add(t0, rhodes([m + 12 + [0, 2, 3, 5, 7, 9, 10, 12][i] for m in CH[0][:3]], .5), .4)
+for j in range(16): drums.add(bar(16) + j * 2 / 16, rim(.1), .1 + .3 * j / 16)
+fx.add(bar(16), lp(riser(2.0, 200, 2500), 5000), .35)
 # climax
-fx.add(bar(17), impact(3.0, 80, 26) * 1.2, 1.0); fx.add(bar(17), crash(3.0), .5)
+fx.add(bar(17), impact(3.0, 70, 26), .7); fx.add(bar(17), lp(crash(3.0), 5000), .18)
 synth.add(bar(18), pad([50, 57, 62, 65, 69, 74], 2.0, .05, 1.0, 3500), .45)
 # logo
 fx.add(bar(19), whoosh(.47, 9000, 300, 'rise'), .7)
 LT = bar(19) + .47
-fx.add(LT, impact(4.0, 70, 24) * 1.1, 1.0); fx.add(LT, crash(4.0) * .6, .35)
+fx.add(LT, impact(4.0, 60, 24), .6)
 for m in (50, 57, 62, 65, 69): synth.add(LT, piano(m, 5.5), .32 if m > 55 else .45)
 synth.add(LT, pad([38, 45, 50, 57, 62], 50 - LT, 1.2, 2.5, 1100), .35)
 x = tt(1.2); fx.add(bar(19) + 1.2, sum(np.sin(2 * np.pi * (5000 + 4000 * rng.random()) * x) * np.exp(-((x - rng.random() * 1.2) ** 2) / .002) for _ in range(30)) * .08, .5)
+crk = np.zeros(N); pos_ = rng.integers(0, N, 2600); crk[pos_] = rng.standard_normal(2600) * (rng.random(2600) ** 3) * 3
+ambi.add(0, bp(crk, 800, 7000) + lp(noise(DUR), 3000) * .015, .35)
 # ---------- mix ----------
 def verb(L, R, secs, mix):
     ir = noise(secs) * np.exp(-tt(secs) * (6.9 / secs)); ir = lp(ir, 7000); ir /= np.sqrt((ir ** 2).sum()); ir2 = np.roll(ir, 211)
@@ -172,7 +182,8 @@ def sweep(x, t0, t1, f0, f1):
 for arr in ('music_L', 'music_R'):
     v = globals()[arr]; v = sweep(v, bar(11), bar(12), 18000, 900); v = sweep(v, bar(12), bar(14) - .5, 900, 2200); v = sweep(v, bar(14) - .5, bar(14), 2200, 18000); globals()[arr] = v
 L = music_L * .85 + fL + ambi.L; R = music_R * .85 + fR + ambi.R
-L = np.tanh(L / np.max(np.abs(L)) * 1.8) ; R = np.tanh(R / np.max(np.abs(R)) * 1.8)
+L = lp(L, 11000); R = lp(R, 11000)
+L = np.tanh(L / np.max(np.abs(L)) * 1.5) ; R = np.tanh(R / np.max(np.abs(R)) * 1.5)
 fo = np.clip((DUR - np.arange(N) / SR) / 1.2, 0, 1); L *= fo; R *= fo
 st = np.stack([L, R], 1) * .9; pcm = (st * 32767).astype(np.int16)
 w = wave.open('build/audio_raw.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes()); w.close(); print('ok')

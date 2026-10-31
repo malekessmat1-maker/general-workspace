@@ -141,7 +141,9 @@ void main(){
   vec3 b = bl(uv,2.5)*.25 + bl(uv,4.)*.35 + bl(uv,5.5)*.4;
   b = max(b - .28, 0.)*1.35;
   c += b*uBloom;
-  c = mix(c, c*vec3(1.06,1.0,.92), uWarm);
+  c = mix(c, c*vec3(1.07,1.0,.9), uWarm);
+  c = c*(1.-.045) + vec3(.045,.036,.028);
+  c = mix(c, smoothstep(0.,1.,c), .18);
   c *= 1. - uVig*r*1.9;
   c = c/(1.+max(c-1.,0.)*.6);
   float n = h(gl_FragCoord.xy + fract(uTime*13.7)*vec2(97.,31.)) - .5;
@@ -336,13 +338,13 @@ function lNeon(c, t) {
 }
 // LOOK 4 — IMPACT FRAME (16 – 18)
 function lImpact(c, t) {
-  const t0 = bar(5), lt = t - t0, beat = Math.floor(lt / BEAT), inv = beat % 2 === 1;
+  const t0 = bar(5), lt = t - t0, beat = Math.floor(lt / BEAT), inv = false;
   const ink = inv ? '#F3F0E8' : '#0D0D0B', paper = inv ? '#0D0D0B' : '#F3F0E8';
   bg(c, paper);
   c.save(); c.strokeStyle = ink; c.lineCap = 'round';
   for (let i = 0; i < 140; i++) { const a = hs(i + beat * 50) * Math.PI * 2, r0 = 330 + hs(i + 2) * 260, r1 = r0 + 600 + hs(i + 3) * 700; c.lineWidth = 2 + hs(i + 4) * 14; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0 * .7); c.lineTo(W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1 * .7); c.stroke(); }
   c.restore();
-  const pk = Math.exp(-((lt % BEAT)) * 9), sh = pk * 16;
+  const pk = Math.exp(-((lt % BEAT)) * 7) * .7, sh = pk * 8;
   c.save(); c.translate(W / 2 + (hs(beat) - .5) * sh * 2, 640 + (hs(beat + 1) - .5) * sh); c.rotate(-.06); c.scale(1 + pk * .08, 1 + pk * .08); c.transform(1, 0, -.18, 1, 0, 0);
   T(c, 'IMPACT', 0, 0, { size: 380, w: 700, ls: -8, col: ink });
   c.restore();
@@ -430,7 +432,7 @@ function lRoute(c, t) {
   label(c, t, t0, t0 + 2, '14', 'Route Map');
 }
 // LOOK 9 — BRAND DNA: palettes swap on every beat (26 – 28)
-const PALS = [['Ember', OBS, EMB, ALB], ['Signal', '#0b0b0b', VOLT, '#f2f2f2'], ['Night Drive', '#0b0a24', '#ff2d55', '#9fa8ff'], ['Mono', '#E4E1DB', '#0D0D0B', '#3d3a37']];
+const PALS = [['Ember', OBS, EMB, ALB], ['Signal', '#0b0b0b', VOLT, '#f2f2f2'], ['Night Drive', '#14123a', '#ff4d6d', '#c9ceff'], ['Mono', '#E4E1DB', '#0D0D0B', '#3d3a37']];
 function lBrand(c, t) {
   const t0 = bar(10), lt = t - t0, i = cl(Math.floor(lt / BEAT), 0, 3), P = PALS[i], wipe = eOE(seg(lt - i * BEAT, 0, .25));
   const prev = PALS[Math.max(0, i - 1)];
@@ -498,9 +500,9 @@ function sStats(c, t) {
 const HYPE = ['CUTS', 'CAPTIONS', 'LOOKS', 'MOTION', 'MUSIC', 'REFRAME', 'COLOR', 'DONE.'];
 function sHype(c, t) {
   const t0 = bar(16), i = cl(Math.floor((t - t0) / .25), 0, 7), lt = t - t0 - i * .25;
-  const inv = i % 2 === 1 && i < 7;
-  bg(c, i === 7 ? EMB : inv ? ALB : OBS);
-  const z = 1 + lt * .5 + i * .04;
+  const inv = false, k = cl(spring(lt, 16, 9), 0, 1.1);
+  bg(c, OBS); if (i === 7) { c.save(); c.globalAlpha = eOE(seg(lt, 0, .25)); bg(c, EMB); c.restore(); }
+  const z = (.9 + .1 * k) * (1 + lt * .12);
   c.save(); c.translate(W / 2, 600); c.scale(z, z);
   T(c, HYPE[i], 0, 0, { size: i === 7 ? 330 : 260, w: 700, ls: -6, col: i === 7 ? OBS : inv ? OBS : ALB, fam: i === 7 ? SERIF : GROT, it: i === 7 });
   c.restore();
@@ -545,40 +547,66 @@ function sLogo(c, t) {
 }
 
 // ---------------- master ----------------
-function scene(c, t) {
-  if (t < DROP) return sRaw(c, t);
-  if (t < bar(1)) return sFootage(c, t);
-  if (t < bar(2)) return sMotion(c, t);
-  const looks = [lTextBehind, lFilm, lNeon, lImpact, lVelocity, lCallouts, lData, lRoute, lBrand];
-  if (t < bar(11)) return looks[Math.floor((t - bar(2)) / 2)](c, t);
-  if (t < bar(14)) return sAspect(c, t);
-  if (t < bar(16)) return sStats(c, t);
-  if (t < bar(17)) return sHype(c, t);
-  if (t < bar(19)) return sClimax(c, t);
-  return sLogo(c, t);
+const LOOKS = [lTextBehind, lFilm, lNeon, lImpact, lVelocity, lCallouts, lData, lRoute, lBrand];
+function pick(tk) {
+  if (tk < DROP) return sRaw;
+  if (tk < bar(1)) return sFootage;
+  if (tk < bar(2)) return sMotion;
+  if (tk < bar(11)) return LOOKS[Math.floor((tk - bar(2)) / 2)];
+  if (tk < bar(14)) return sAspect;
+  if (tk < bar(16)) return sStats;
+  if (tk < bar(17)) return sHype;
+  if (tk < bar(19)) return sClimax;
+  return sLogo;
 }
-const CUTPOINTS = [DROP, ...Array.from({ length: 13 }, (_, i) => bar(i + 1)), bar(16), bar(17), bar(18), bar(19)];
+// soft dissolves at every scene boundary (DROP stays a punch, softened by bloom)
+const BOUNDS = [...Array.from({ length: 16 }, (_, i) => bar(i + 1)), bar(17), bar(19)];
+const TA = mk(), TAX = TA.getContext('2d'), TB = mk(), TBX = TB.getContext('2d'), HALF = .24;
+function drawScaled(c, src, s, a, blur) { c.save(); c.globalAlpha = a; if (blur > .3) c.filter = `blur(${blur.toFixed(1)}px)`; c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2); c.drawImage(src, 0, 0); c.restore(); }
+function scene(c, t) {
+  for (const b of BOUNDS) {
+    if (t > b - HALF && t < b + HALF) {
+      const u = eIOC(seg(t, b - HALF, b + HALF));
+      TAX.save(); pick(b - .001)(TAX, t); TAX.restore();
+      TBX.save(); pick(b + .001)(TBX, t); TBX.restore();
+      bg(c, OBS);
+      drawScaled(c, TA, 1 + u * .035, 1, u * 14);
+      drawScaled(c, TB, 1.035 - u * .035, u, (1 - u) * 14);
+      return;
+    }
+  }
+  pick(t)(c, t);
+}
 function postParams(t) {
-  let flash = 0;
-  flash += Math.max(0, 1 - Math.abs(t - DROP) * 7) * .95;
-  for (const cp of CUTPOINTS) { const d = t - cp; if (d >= 0 && d < .08) flash = Math.max(flash, .35 * (1 - d / .08)); }
-  flash = Math.max(flash, Math.max(0, 1 - Math.abs(t - bar(17)) * 6) * .9, Math.max(0, 1 - Math.abs(t - (bar(19) + .47)) * 5) * .6);
+  let flash = Math.max(0, 1 - Math.abs(t - DROP) * 5) * .42;
+  flash = Math.max(flash, Math.max(0, 1 - Math.abs(t - bar(17)) * 5) * .3, Math.max(0, 1 - Math.abs(t - (bar(19) + .47)) * 4) * .28);
   const film = t >= bar(3) && t < bar(4), impact = t >= bar(5) && t < bar(6);
   const light = t >= bar(10) + 1.5 && t < bar(11);
-  return { grain: film ? .16 : t < DROP ? .07 : .075, bloom: impact || light ? .12 : t < DROP ? .5 : .95, ca: t > DROP ? .012 : .004, vig: impact ? .2 : .7, flash, warm: film ? .8 : 0 };
+  return { grain: film ? .13 : .065, bloom: impact || light ? .12 : t < DROP ? .55 : 1.0, ca: t > DROP ? .008 : .003, vig: impact ? .25 : .75, flash, warm: film ? .9 : .45 };
 }
 function shake(t) {
-  const hits = [[DROP, 26], [bar(17), 30], [bar(19) + .47, 14], ...Array.from({ length: 8 }, (_, i) => [bar(5) + i * BEAT, 10])];
-  let x = 0, y = 0; for (const [h, a] of hits) { const d = t - h; if (d < 0 || d > .6) continue; const e = a * Math.exp(-d * 9); x += e * Math.sin(d * 80); y += e * Math.cos(d * 67); } return [x, y];
+  const hits = [[DROP, 9], [bar(17), 8], [bar(19) + .47, 4]];
+  let x = 0, y = 0; for (const [h, a] of hits) { const d = t - h; if (d < 0 || d > .9) continue; const e = a * Math.exp(-d * 5); x += e * Math.sin(d * 34); y += e * Math.cos(d * 29); } return [x, y];
 }
-function fadeIO(c, t) { const a = Math.max(1 - seg(t, 0, .35), seg(t, DUR - .7, DUR)); if (a > 0) { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); } }
-function render(t) {
+function fadeIO(c, t) { const a = Math.max(1 - eIOC(seg(t, 0, .8)), eIOC(seg(t, DUR - 1.4, DUR))); if (a > 0) { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); } }
+// motion blur: average several sub-frames across a 180° shutter
+const ACC = mk(), AX = ACC.getContext('2d'), SHUTTER = 1 / 60;
+function frame(t) {
   X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none';
   bg(X, '#000');
-  const [sx, sy] = shake(t); X.save(); X.translate(sx, sy);
+  const [sx, sy] = shake(t), drift = 1.012 + .01 * Math.sin(t * .31);
+  X.save(); X.translate(W / 2 + sx + Math.sin(t * .23) * 6, H / 2 + sy + Math.cos(t * .19) * 4); X.scale(drift, drift); X.translate(-W / 2, -H / 2);
   scene(X, t);
   X.restore();
   fadeIO(X, t);
+}
+function render(t) {
+  const SUB = window.__SUB__ || 1;
+  if (SUB === 1) { frame(t); }
+  else {
+    for (let i = 0; i < SUB; i++) { frame(t + (i / (SUB - 1) - .5) * SHUTTER); AX.globalAlpha = 1 / (i + 1); AX.drawImage(comp, 0, 0); }
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.drawImage(ACC, 0, 0);
+  }
   postPass(t, postParams(t));
 }
 window.render = render;

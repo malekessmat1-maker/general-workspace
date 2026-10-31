@@ -6,7 +6,7 @@ const FPS = 30;
   const browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => console.error('PAGEERR', e.message)); page.on('console', m => console.log('CONSOLE', m.text()));
-  await page.addInitScript(() => { window.__RENDER__ = true; });
+  await page.addInitScript(s => { window.__RENDER__ = true; window.__SUB__ = s; }, +(process.env.SUB || 1));
   await page.goto('file://' + path.resolve(__dirname, 'film.html'));
   await page.evaluate(() => window.ready);
   const grab = async t => Buffer.from(await page.evaluate(t => { window.render(t); return document.getElementById('out').toDataURL('image/jpeg', 0.95).split(',')[1]; }, t), 'base64');
