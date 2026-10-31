@@ -55,7 +55,7 @@ test("showcase filters and scrolling never throw a page error", async ({ page })
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#work");
   await page.waitForTimeout(1500);
-  for (const n of ["Motion graphics", "Content strategy", "Short-form editing", "All"]) {
+  for (const n of ["Content Strategy", "Our Work", "Content Strategy", "Our Work"]) {
     await page.getByRole("button", { name: n, exact: true }).first().click();
     await page.waitForTimeout(120);
   }

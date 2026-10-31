@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { CARD_META, CARD_TEX_H, CARD_TEX_W, drawCard, prepareArtworkFonts, type CardKind } from "@/lib/artwork";
 
 const CARDS: { kind: CardKind; rest: number; category: string; label: string }[] = [
-  { kind: "editing", rest: -7, category: "long", label: "Editing — open long-form and short-form work" },
-  { kind: "motion", rest: 2, category: "motion", label: "Motion — open motion design and Blender work" },
+  { kind: "editing", rest: -7, category: "work", label: "Editing — open long-form and short-form work" },
+  { kind: "motion", rest: 2, category: "work", label: "Motion — open motion design and Blender work" },
   { kind: "growth", rest: 8, category: "strategy", label: "Growth — open content strategy work" },
 ];
 

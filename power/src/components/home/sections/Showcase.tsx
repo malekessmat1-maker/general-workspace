@@ -17,19 +17,14 @@ import { LoopVideo } from "./media/LoopVideo";
 import { RepurposeMap, RetentionReview, ScriptDoc, TitlePackaging, TrialReels } from "./media/StrategyCards";
 
 export const SHOWCASE_CATEGORIES = [
-  { id: "all", label: "All" },
-  { id: "long", label: "Long-form editing" },
-  { id: "short", label: "Short-form editing" },
-  { id: "motion", label: "Motion graphics" },
-  { id: "blender", label: "3D Blender animation" },
-  { id: "transformation", label: "Content transformation" },
-  { id: "strategy", label: "Content strategy" },
+  { id: "work", label: "Our Work" },
+  { id: "strategy", label: "Content Strategy" },
 ] as const;
 type Cat = (typeof SHOWCASE_CATEGORIES)[number]["id"];
 
 interface Item {
   id: string;
-  cat: Exclude<Cat, "all">;
+  cat: "long" | "short" | "motion" | "blender" | "transformation" | "strategy";
   title: string;
   format: string;
   art: ArtKind;
@@ -98,12 +93,12 @@ const ITEMS: Item[] = [
 ];
 
 export function Showcase() {
-  const [cat, setCat] = useState<Cat>("all");
+  const [cat, setCat] = useState<Cat>("work");
   const [open, setOpen] = useState<Item | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
-  const catRef = useRef<Cat>("all");
+  const catRef = useRef<Cat>("work");
   const busy = useRef(false);
   const fromHeight = useRef<number | null>(null);
 
@@ -224,7 +219,8 @@ export function Showcase() {
 
         <div ref={gridRef} className="grid grid-flow-dense auto-rows-[64px] grid-cols-2 gap-3 md:auto-rows-[72px] md:grid-cols-12 md:gap-4">
           {ITEMS.map((it) => {
-            const visible = cat === "all" || it.cat === cat;
+            // "Our Work" is every edit, motion and 3D piece; "Content Strategy" is the strategy cards.
+            const visible = cat === "strategy" ? it.cat === "strategy" : it.cat !== "strategy";
             return (
               <button
                 key={it.id}
