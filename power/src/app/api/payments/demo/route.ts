@@ -16,7 +16,7 @@ export const POST = handle(async (req: NextRequest) => {
   const order = await getOrderWithToken(body.orderId, body.token);
   if (isPaid(order)) throw new HttpError(409, "This order is already paid");
   await q(
-    `update orders set payment_status = $2, payment_provider = 'demo', payment_mode = 'demo', payment_reference = $3, updated_at = now() where id = $1`,
+    `update orders set payment_status = $2, payment_provider = 'demo', payment_mode = 'demo', payment_reference = $3, updated_at = now(), paid_at = case when $2 = 'demo_paid' then now() else paid_at end where id = $1`,
     [order.id, body.outcome === "success" ? "demo_paid" : "failed", `demo_${Date.now()}`],
   );
   if (body.outcome === "success") await provisionPaidOrder(order.id);

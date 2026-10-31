@@ -64,3 +64,38 @@ test("showcase filters and scrolling never throw a page error", async ({ page })
   expect(errors).toEqual([]);
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
+
+test("analytics counts visits and plan clicks, and only admins can open it", async ({ browser }) => {
+  // A normal browser identity: headless browsers are ignored as bots.
+  const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });
+  const visitor = await ctx.newPage();
+  await visitor.goto("/#pricing");
+  await visitor.waitForTimeout(1500);
+  await visitor.getByRole("link", { name: /Choose Long-form Growth/ }).first().click();
+  await visitor.waitForTimeout(1500);
+  await ctx.close();
+
+  const signIn = async (email: string, password: string) => {
+    const page = await browser.newPage();
+    await page.goto("/login");
+    await page.getByRole("tab", { name: "Email" }).click();
+    await page.fill('input[type="email"]', email);
+    await page.fill('input[type="password"]', password);
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await page.waitForURL(/admin|portal/);
+    return page;
+  };
+
+  const admin = await signIn("admin@power.local", "power-admin-demo");
+  await admin.goto("/admin/analytics");
+  await expect(admin.getByRole("heading", { name: "Analytics" })).toBeVisible();
+  await expect(admin.getByText("Choose · Long-form Growth").first()).toBeVisible();
+  const visitors = await admin.getByText("Total visitors").locator("..").locator("p").nth(1).innerText();
+  expect(Number(visitors.replace(/,/g, ""))).toBeGreaterThan(0);
+  await admin.close();
+
+  const pm = await signIn("pm@power.local", "power-pm-demo");
+  await pm.goto("/admin/analytics");
+  await expect(pm).toHaveURL(/\/admin$/);
+  await pm.close();
+});
