@@ -4,7 +4,7 @@
 - `power-ad-9x16.mp4`: Reels / TikTok / Shorts cut (1080×1920)
 
 Everything is code: `index.html` draws every frame from time `t`, and `score.py` synthesizes the soundtrack.
-The footage is POWER's own demo edits (Mixkit Free License) and the original Blender film *Puppeteer*.
+The footage is POWER's real portfolio edits from the live site (power/public/media/real): spec edits of public interviews, labelled on screen as spec edits, plus the original Blender film *Puppeteer*.
 It comes from `power/public/media` on the POWER branch.
 
 Rebuild:

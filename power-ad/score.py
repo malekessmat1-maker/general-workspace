@@ -243,6 +243,43 @@ place(bell(hz("A5"), 2.5), LOGO0 + 1.75, 0.05)
 place(tick(600, 0.1), LOGO0 + 2.65, 0.3)
 place(bell(hz("F5"), 3), LOGO0 + 2.7, 0.05)
 
+
+# ---------------- extra SFX layer ----------------
+def shutter():
+    n = int(0.09 * SR)
+    t = np.arange(n) / SR
+    x = np.diff(rng.standard_normal(n), prepend=0)
+    return (x * (np.exp(-t * 90) + 0.8 * np.exp(-np.maximum(t - 0.045, 0) * 140) * (t > 0.045)))
+
+
+def stutter(at, reps=6, step=0.04, g=0.18):
+    for i in range(reps):
+        place(lowpass(rng.standard_normal(int(0.03 * SR)), 3000 + i * 600) * np.exp(-np.arange(int(0.03 * SR)) / SR * 60), at + i * step, g)
+
+
+def reverse_swell(dur, freq):
+    s = bell(freq, dur)[::-1]
+    return s * np.linspace(0, 1, len(s)) ** 1.5
+
+
+def coin():
+    return bell(hz("B6"), 0.5) * 0.7 + np.concatenate([np.zeros(int(0.07 * SR)), bell(hz("E7"), 0.9)])[: int(0.5 * SR)]
+
+
+place(shutter(), 3.55, 0.5)                                        # freeze frame
+stutter(3.68, 7, 0.042, 0.12)                                       # glitch into the slash
+place(reverse_swell(1.0, hz("D5")), DROP - 1.0, 0.18)              # suck-in before the drop
+place(reverse_swell(0.9, hz("A5")), LOGO0 - 0.35, 0.14)
+for i in range(8):                                                  # montage: stamp + sub drop per word
+    at = MONT0 + i * BEAT
+    place(tick(300 + i * 40, 0.12), at, 0.35)
+    place(sub808(hz("D1") * (1 + (i % 4) * 0.12), 0.35), at, 0.25)
+stutter(MONT0 + 8 * BEAT - 0.24, 6, 0.04, 0.14)
+place(coin(), PORTAL0 + 3.4, 0.22)                                  # prices
+place(shutter(), PORTAL0 + 0.4, 0.3)                                # portal code
+for at in (8.2, 11.6, 15.2):
+    place(shutter(), at, 0.25)
+
 # ---------------- mix ----------------
 ir_n = int(2.2 * SR)
 ir_t = np.arange(ir_n) / SR

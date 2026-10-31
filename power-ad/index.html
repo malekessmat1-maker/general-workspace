@@ -184,7 +184,7 @@ function sceneBeforeAfter(t) {
   ctx.save(); ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX, -CY);
   clip('edit', lt, 0, 0, W, H, { fx });
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, div, H); ctx.clip();
-  clip('clean', lt, 0, 0, W, H, { filter: RAWLOOK, fx });
+  clip('clean', lt, 0, 0, W, H, { fx });
   ctx.restore();
   ctx.restore();
   // divider & handle
@@ -327,8 +327,8 @@ function sceneGrowth(t) {
 
 /* ============= SCENE D — beat montage (19.06–23.28) ============= */
 const MONT = [
-  ['m_gaming', ['HOOKS.'], 0], ['m_vlog', ['CUTS.'], 0], ['m_color', ['COLOR.'], 0], ['m_food', ['CAPTIONS.'], 0],
-  ['m_stream', ['SOUND.'], 0], ['m_chess', ['3D.'], 0], ['m_wall', ['THUMBNAILS.'], 0], ['m_gaming2', ['RETENTION.'], 0],
+  ['m_gaming', ['HOOKS.'], 0], ['m_vlog', ['CAPTIONS.'], 0], ['m_color', ['STORY.'], 0], ['m_food', ['MOTION.'], 0],
+  ['m_stream', ['SOUND.'], 0], ['m_chess', ['3D.'], 0], ['m_wall', ['RETENTION.'], 0], ['m_gaming2', ['THUMBNAILS.'], 0],
 ];
 function sceneMontage(t) {
   if (t < MONT0 || t >= PORTAL0) return;
@@ -337,10 +337,11 @@ function sceneMontage(t) {
     const [name, words] = MONT[i];
     const z = lerp(1.16, 1.02, expo(seg(lt, 0, .3)));
     ctx.save(); ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX, -CY);
-    clip(name, lt, 0, 0, W, H, { filter: 'contrast(1.1) saturate(1.15) brightness(.82)' });
+    clip(name, lt, 0, 0, W, H, { filter: 'contrast(1.08) saturate(1.1) brightness(.85)', fx: .5, fy: V ? .5 : .3 });
+    const tg = ctx.createLinearGradient(0, 0, 0, H * .45); tg.addColorStop(0, 'rgba(0,0,0,.55)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H * .45);
     ctx.restore();
     const s = V ? 120 : 170;
-    capLine(words, 0, CX, CY, Math.min(s, (W * .86) / (words[0].length * .62)), 1, lerp(1.25, 1, expo(seg(lt, 0, .18))));
+    capLine(words, 0, CX, V ? H * .2 : H * .22, Math.min(s, (W * .86) / (words[0].length * .62)), 1, lerp(1.25, 1, expo(seg(lt, 0, .18))));
     const fl = 1 - seg(lt, 0, .07); if (fl > 0) { ctx.fillStyle = `rgba(255,255,255,${fl * .55})`; ctx.fillRect(0, 0, W, H); }
     // beat counter
     for (let j = 0; j < MONT.length; j++) { ctx.fillStyle = j <= i ? C.crimson : 'rgba(255,255,255,.3)'; ctx.fillRect(CX - MONT.length * 21 + j * 42, H - (V ? 220 : 110), 34, 5); }
@@ -521,6 +522,13 @@ function post(t) {
   ctx.restore();
 }
 
+// The real edits use other creators' footage: label them, like the site does.
+function specLabel(t) {
+  const on = (t < 4.0 || (t >= DROP && t < PORTAL0 - BEAT)) ? 1 : 0;
+  if (!on) return;
+  text('SPEC EDITS BY POWER · FOOTAGE © ITS ORIGINAL CREATORS', V ? CX : 40, H - (V ? 60 : 34), { size: V ? 18 : 17, weight: 500, font: MONO,
+       align: V ? 'center' : 'left', color: 'rgba(255,255,255,.72)', tracking: 2, shadow: 10 });
+}
 function draw(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
@@ -532,6 +540,7 @@ function draw(t) {
   sceneEditing(t); sceneMotion(t); sceneGrowth(t);
   sceneMontage(t); scenePortal(t); sceneLogo(t);
   ctx.restore();
+  specLabel(t);
   post(t);
 }
 async function renderAt(t) {
