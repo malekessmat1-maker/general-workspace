@@ -5,6 +5,7 @@ import { boosterProject } from "@/lib/server/booster-access";
 import { resetStyleTest, submitStyleTest } from "@/lib/server/booster";
 
 const Body = z.object({
+  editingLevel: z.string().min(1).max(40),
   captions: z.string().min(1).max(40),
   motionGraphics: z.string().min(1).max(40),
   animations: z.boolean().nullable().optional(),

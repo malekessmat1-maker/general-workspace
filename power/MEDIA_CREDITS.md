@@ -38,6 +38,7 @@ Finished edits cut by POWER, shown in Selected Work, the before/after slider, Ab
 | `luke-type3.*`, `phone-c.jpg` | Type 3 hybrid edit |
 | `podcast-neon.*` | Neon podcast story (with sound design) |
 | `eric-edmonds.*` | Masterclass intro — Eric Edmonds (with sound design) |
+| `level-medium.*`, `level-complex.*` | Medium and Complex cuts of the Iman Gadzhi interview (the before/after level picker and the style test; Light is `iman-edit.*`) |
 | `chess-3d.*`, `chess-still.jpg` | Puppeteer — Blender 3D film (POWER original) |
 | `mg-*.mp4/.webm/.jpg` | Five motion-graphics pieces cut from POWER's motion reel |
 

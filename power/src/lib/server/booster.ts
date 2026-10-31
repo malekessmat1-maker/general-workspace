@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword, ADMIN_CODE_USER_ID } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
 import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
-import { CUSTOM, isCaptionChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
+import { CUSTOM, isCaptionChoice, isEditLevelChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
 
 /* ------------------------------------------------------------------ */
 /* Portal codes                                                        */
@@ -204,6 +204,7 @@ export const touchProject = bump;
 
 export interface StyleTestRow {
   project_id: string;
+  editing_level: string | null;
   captions: string | null;
   motion_graphics: string | null;
   animations: boolean | null;
@@ -222,6 +223,7 @@ export async function styleTestComplete(projectId: string) {
 }
 
 export interface StyleTestInput {
+  editingLevel: string;
   captions: string;
   motionGraphics: string;
   animations?: boolean | null;
@@ -230,6 +232,7 @@ export interface StyleTestInput {
 }
 
 export async function submitStyleTest(projectId: string, packageId: string, input: StyleTestInput) {
+  if (!isEditLevelChoice(input.editingLevel)) throw new HttpError(400, "Pick an editing level (or Custom)");
   if (!isCaptionChoice(input.captions)) throw new HttpError(400, "Pick a caption style (or Custom)");
   if (!isMotionChoice(input.motionGraphics)) throw new HttpError(400, "Pick a motion graphics type (or Custom)");
   const hasAnimations = featuresFor(packageId).includes("animations");
@@ -247,18 +250,18 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   }
 
   await q(
-    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, completed_at, updated_at)
-     values ($1,$2,$3,$4,$5,$6,now(),now())
-     on conflict (project_id) do update set captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
+    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, completed_at, updated_at)
+     values ($1,$2,$3,$4,$5,$6,$7,now(),now())
+     on conflict (project_id) do update set editing_level = excluded.editing_level, captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
        reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, completed_at = now(), updated_at = now()`,
-    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null],
+    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel],
   );
   const code = await ensurePortalCode(projectId);
   await q(
     `insert into pipeline_events (id, project_id, stage, message, actor, simulated) values ($1,$2,'style_test','Style test completed — uploads unlocked.','BOOSTER',false)`,
     [id("evt"), projectId],
   );
-  await notify(`🎨 Style test completed — client portal ${code}${input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}`, {
+  await notify(`🎨 Style test completed — client portal ${code}${input.editingLevel === CUSTOM || input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}`, {
     kind: "style_test",
     projectId,
     path: `/portal/projects/${projectId}`,

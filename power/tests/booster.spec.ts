@@ -55,7 +55,7 @@ for (const pkg of Object.keys(EXPECTED)) {
     await expect(page.getByRole("tab", { name: /Style test/ })).toHaveAttribute("aria-selected", "true");
     const steps = page.getByRole("list", { name: "Style test steps" }).getByRole("listitem");
     const wantsAnim = EXPECTED[pkg].includes("animations");
-    await expect(steps).toHaveCount(wantsAnim ? 4 : 3);
+    await expect(steps).toHaveCount(wantsAnim ? 5 : 4);
     // Progress nodes: exactly the package's features, nothing extra.
     expect(await nodesOnPage(page)).toEqual([...EXPECTED[pkg]].sort());
     // API snapshot agrees.
@@ -71,13 +71,15 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   const early = await page.request.post("/api/uploads", { data: { projectId, filename: "a.mp4", mime: "video/mp4", size: 10, folder: "General" } });
   expect(early.status()).toBe(403);
   // Missing the animations answer on an animations package → rejected.
-  expect((await api({ captions: "karaoke", motionGraphics: "type-2", referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
   // Not a YouTube link → rejected.
-  expect((await api({ captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
 
   // Do it through the UI.
   await page.reload();
   await page.getByRole("tab", { name: /Style test/ }).click();
+  await page.getByRole("radio", { name: /Medium — Dynamic/ }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Karaoke Highlight/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Custom/ }).click();
@@ -99,7 +101,7 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
 test("short package rejects an animations answer", async ({ page }) => {
   const { projectId } = await buy(page, "short-starter");
   const r = await page.request.post(`/api/booster/${projectId}/style-test`, {
-    data: { captions: "minimal", motionGraphics: "type-1", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
+    data: { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
   });
   expect(r.status()).toBe(400);
 });

@@ -3,15 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Image as ImageIcon, Loader2, PlayCircle } from "lucide-react";
-import { CAPTION_STYLES, MOTION_TYPES, CUSTOM, isYouTubeUrl, optionName } from "@/lib/styleOptions";
+import { CAPTION_STYLES, EDIT_LEVELS, MOTION_TYPES, CUSTOM, isYouTubeUrl, optionName } from "@/lib/styleOptions";
 import { CaptionPreview } from "./previews/CaptionPreview";
 import { MotionPreview } from "./previews/MotionPreview";
 import { AnimationPreview } from "./previews/AnimationPreview";
 import { Uploader } from "@/components/portal/Uploader";
 
-type Step = "captions" | "motion" | "animations" | "references";
+type Step = "editing" | "captions" | "motion" | "animations" | "references";
 
 interface Draft {
+  editing: string | null;
   captions: string | null;
   motion: string | null;
   animations: boolean | null;
@@ -20,6 +21,7 @@ interface Draft {
 }
 
 const STEP_TITLE: Record<Step, { t: string; s: string }> = {
+  editing: { t: "Pick your editing level", s: "Three cuts of the same interview. Each one loops, so watch them and tap the level you want for your videos." },
   captions: { t: "Pick your captions", s: "Tap the style you like most. None of them right? Choose Custom." },
   motion: { t: "Pick your motion graphics", s: "Three levels of on-screen graphics. Each example loops so you can compare." },
   animations: { t: "Do you want animations?", s: "Your package includes Blender 3D animation. Here's the difference it makes." },
@@ -28,10 +30,10 @@ const STEP_TITLE: Record<Step, { t: string; s: string }> = {
 
 export function StyleTest({ projectId, hasAnimations, refImageCount }: { projectId: string; hasAnimations: boolean; refImageCount: number }) {
   const router = useRouter();
-  const steps: Step[] = ["captions", "motion", ...(hasAnimations ? (["animations"] as Step[]) : []), "references"];
+  const steps: Step[] = ["editing", "captions", "motion", ...(hasAnimations ? (["animations"] as Step[]) : []), "references"];
   const key = `booster-style-${projectId}`;
   const [i, setI] = useState(0);
-  const [d, setD] = useState<Draft>({ captions: null, motion: null, animations: null, refMode: null, links: "" });
+  const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, refMode: null, links: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,7 +54,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
   const links = d.links.split(/\s+/).map((l) => l.trim()).filter(Boolean);
   const badLink = links.find((l) => !isYouTubeUrl(l));
   const canNext =
-    step === "captions" ? !!d.captions : step === "motion" ? !!d.motion : step === "animations" ? d.animations !== null : d.refMode === "images" ? refImageCount > 0 : d.refMode === "links" ? links.length > 0 && !badLink : false;
+    step === "editing" ? !!d.editing : step === "captions" ? !!d.captions : step === "motion" ? !!d.motion : step === "animations" ? d.animations !== null : d.refMode === "images" ? refImageCount > 0 : d.refMode === "links" ? links.length > 0 && !badLink : false;
 
   const submit = async () => {
     setBusy(true);
@@ -61,6 +63,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        editingLevel: d.editing,
         captions: d.captions,
         motionGraphics: d.motion,
         animations: hasAnimations ? d.animations : undefined,
@@ -93,7 +96,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
             >
               <span className={`block h-1.5 rounded-full transition-colors duration-500 ${n < i ? "bg-ink" : n === i ? "bg-crimson" : "bg-mist"}`} />
               <span className={`mt-2 hidden font-mono text-[10px] uppercase tracking-[0.14em] sm:block ${n === i ? "text-ink" : "text-stone"}`}>
-                {String(n + 1).padStart(2, "0")} · {s === "motion" ? "Motion graphics" : s[0].toUpperCase() + s.slice(1)}
+                {String(n + 1).padStart(2, "0")} · {s === "motion" ? "Motion graphics" : s === "editing" ? "Editing level" : s[0].toUpperCase() + s.slice(1)}
               </span>
             </button>
           </li>
@@ -104,6 +107,23 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
         <p className="eyebrow">Style test · step {i + 1} of {steps.length}</p>
         <h2 className="display mt-2 text-[32px] sm:text-[44px]">{STEP_TITLE[step].t}</h2>
         <p className="mt-2 max-w-xl text-[14px] text-stone">{STEP_TITLE[step].s}</p>
+
+        {step === "editing" && (
+          <div role="radiogroup" aria-label="Editing level" className="mt-7 grid gap-4 md:grid-cols-2">
+            {[...EDIT_LEVELS.map((l) => ({ ...l, name: `${l.name} — ${l.tagline}` })), { id: CUSTOM, name: "Custom", note: "None of these — we'll talk", loop: "", poster: "" }].map((o) => (
+              <OptionCard key={o.id} selected={d.editing === o.id} onSelect={() => setD({ ...d, editing: o.id })} name={o.name} note={o.note} large>
+                {o.loop ? (
+                  <video poster={o.poster} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full bg-char object-cover">
+                    <source src={o.loop} type="video/mp4" />
+                    <source src={o.loop.replace(/\.mp4$/, ".webm")} type="video/webm" />
+                  </video>
+                ) : (
+                  <div className="grid aspect-video w-full place-items-center bg-paper text-[13px] text-stone">Tell us what you have in mind</div>
+                )}
+              </OptionCard>
+            ))}
+          </div>
+        )}
 
         {step === "captions" && (
           <div role="radiogroup" aria-label="Caption style" className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -200,7 +220,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
             <div className="mt-6 rounded-2xl bg-paper p-4 text-[13px] text-char">
               <p className="font-medium">Your picks</p>
               <p className="mt-1 text-stone">
-                Captions: {optionName(CAPTION_STYLES, d.captions)} · Motion graphics: {optionName(MOTION_TYPES, d.motion)}
+                Editing level: {optionName(EDIT_LEVELS, d.editing)} · Captions: {optionName(CAPTION_STYLES, d.captions)} · Motion graphics: {optionName(MOTION_TYPES, d.motion)}
                 {hasAnimations && ` · Animations: ${d.animations === null ? "—" : d.animations ? "Yes" : "No"}`}
               </p>
             </div>

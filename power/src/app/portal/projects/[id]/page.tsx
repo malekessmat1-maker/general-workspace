@@ -7,7 +7,7 @@ import { projectWorkspace } from "@/lib/server/portal-data";
 import { maxUploadBytes, storageMode } from "@/lib/server/storage";
 import { ensurePortalCode, getStyleTest, progressSnapshot, syncProgressNodes } from "@/lib/server/booster";
 import { categoryLabel, featuresFor, getPackage, FEATURES } from "@/lib/catalog";
-import { CAPTION_STYLES, MOTION_TYPES, optionName } from "@/lib/styleOptions";
+import { CAPTION_STYLES, EDIT_LEVELS, MOTION_TYPES, optionName } from "@/lib/styleOptions";
 import { PortalShell } from "@/components/portal/Shell";
 import { Empty, Panel, fmtDate } from "@/components/portal/ui";
 import { Uploader } from "@/components/portal/Uploader";
@@ -55,6 +55,7 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
 
   const styleSummary = style && (
     <dl className="grid gap-3 sm:grid-cols-2">
+      <Answer label="Editing level" value={optionName(EDIT_LEVELS, style.editing_level)} />
       <Answer label="Captions" value={optionName(CAPTION_STYLES, style.captions)} />
       <Answer label="Motion graphics" value={optionName(MOTION_TYPES, style.motion_graphics)} />
       {features.includes("animations") && <Answer label="Animations" value={style.animations == null ? "—" : style.animations ? "Yes, wants animations" : "No animations"} />}

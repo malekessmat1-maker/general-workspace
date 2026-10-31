@@ -33,11 +33,50 @@ export const MOTION_TYPES: StyleOption[] = [
   { id: "type-3", name: "Type 3 — Cinematic", note: "Layered depth, 3D-style elements, light leaks and bold transitions" },
 ];
 
+/** Editing levels: three cuts of the same interview (homepage before/after and the style test). */
+export interface EditLevel extends StyleOption {
+  tagline: string;
+  loop: string;
+  poster: string;
+  full: string;
+}
+
+export const EDIT_LEVELS: EditLevel[] = [
+  {
+    id: "light",
+    name: "Light",
+    tagline: "Clean & premium",
+    note: "A glitch-in opening, cinematic grade, highlight captions and minimal graphics. The footage stays the star.",
+    loop: "/media/real/iman-edit.mp4",
+    poster: "/media/real/iman-edit.jpg",
+    full: "/media/real/iman-luxury-full.mp4",
+  },
+  {
+    id: "medium",
+    name: "Medium",
+    tagline: "Dynamic & engaging",
+    note: "Adds punch-in reframes, kinetic captions on key words, animated numbers and B-roll cutaways on every idea.",
+    loop: "/media/real/level-medium.mp4",
+    poster: "/media/real/level-medium.jpg",
+    full: "/media/real/level-medium-full.mp4",
+  },
+  {
+    id: "complex",
+    name: "Complex",
+    tagline: "Full motion design",
+    note: "Everything in Medium plus a framed HUD, layered 3D-style inserts, on-screen lists and graphics on nearly every beat.",
+    loop: "/media/real/level-complex.mp4",
+    poster: "/media/real/level-complex.jpg",
+    full: "/media/real/level-complex-full.mp4",
+  },
+];
+
 /** "Custom" is always offered. It records that none of the presets fit. */
 export const CUSTOM = "custom";
 
 export const isCaptionChoice = (v: string) => v === CUSTOM || CAPTION_STYLES.some((o) => o.id === v);
 export const isMotionChoice = (v: string) => v === CUSTOM || MOTION_TYPES.some((o) => o.id === v);
+export const isEditLevelChoice = (v: string) => v === CUSTOM || EDIT_LEVELS.some((o) => o.id === v);
 
 export const optionName = (list: StyleOption[], v: string | null | undefined) =>
   !v ? "—" : v === CUSTOM ? "Custom (none of the presets)" : list.find((o) => o.id === v)?.name ?? v;
