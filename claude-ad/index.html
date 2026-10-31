@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blank Page — a spec ad for Claude</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0c0b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: Inter, system-ui, sans-serif; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; }
+  #play {
+    position: fixed; inset: 0; display: flex; flex-direction: column; gap: 18px;
+    align-items: center; justify-content: center; cursor: pointer;
+    background: radial-gradient(circle at 50% 50%, rgba(217,119,87,.12), rgba(13,12,11,.92) 60%);
+    color: #f0eee6; letter-spacing: .02em; border: 0; font: inherit; width: 100%;
+  }
+  #play .btn {
+    width: 92px; height: 92px; border-radius: 50%; border: 1px solid rgba(240,238,230,.35);
+    display: grid; place-items: center; transition: transform .2s, border-color .2s;
+  }
+  #play:hover .btn { transform: scale(1.06); border-color: #d97757; }
+  #play .btn::after { content: ""; border-left: 26px solid #f0eee6; border-top: 16px solid transparent; border-bottom: 16px solid transparent; margin-left: 8px; }
+  #play small { color: #8a857c; font-size: 13px; }
+  .render #play { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080" aria-label="Animated advertisement"></canvas>
+<button id="play" type="button"><span class="btn"></span><span>Blank Page — 32s · sound on</span><small>Click to play · Space to replay</small></button>
+<script>
+/* =====================================================================
+   BLANK PAGE — a 32-second spec ad.
+   Every frame is a pure function of time t (seconds), so the film can be
+   played live or rendered frame-by-frame deterministically.
+   ===================================================================== */
+const W = 1920, H = 1080, CX = W / 2, CY = H / 2, DURATION = 32;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const C = {
+  bg: '#0d0c0b', cream: '#f0eee6', muted: '#8a857c', dim: '#4a4640',
+  clay: '#d97757', clayHi: '#f0a07f', green: '#8cc493', blue: '#9cc3e6', gold: '#e8c37a',
+};
+const SANS = '"Inter Display", Inter, system-ui, sans-serif';
+const TEXT = 'Inter, system-ui, sans-serif';
+const SERIF = '"Bitstream Charter", Charter, Georgia, serif';
+const MONO = '"JetBrains Mono", "DejaVu Sans Mono", monospace';
+
+/* ---------- math helpers ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeOutExpo = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);
+const easeBack = k => { const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+// fade in over [a, a+i], hold, fade out over [b-o, b]
+const env = (t, a, b, i = .35, o = .3) => Math.min(seg(t, a, a + i), 1 - seg(t, b - o, b));
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- text helper ---------- */
+function text(str, x, y, o = {}) {
+  const { size = 48, weight = 400, color = C.cream, alpha = 1, align = 'center', font = SANS,
+          style = '', tracking = 0, baseline = 'middle', blur = 0 } = o;
+  if (alpha <= 0.002) return 0;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.font = `${style} ${weight} ${size}px ${font}`;
+  ctx.letterSpacing = tracking + 'px';
+  ctx.textAlign = align; ctx.textBaseline = baseline; ctx.fillStyle = color;
+  if (blur > 0.1) ctx.filter = `blur(${blur}px)`;
+  ctx.fillText(str, x, y);
+  const w = ctx.measureText(str).width;
+  ctx.restore();
+  return w;
+}
+function measure(str, size, weight = 400, font = SANS, tracking = 0) {
+  ctx.save(); ctx.font = `${weight} ${size}px ${font}`; ctx.letterSpacing = tracking + 'px';
+  const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+/* ---------- particles ---------- */
+const N = 1500;
+const P = [];
+{
+  const r = rng(7);
+  for (let i = 0; i < N; i++) {
+    const R = 70 + Math.pow(r(), 0.8) * 980;
+    P.push({
+      a: r() * Math.PI * 2, R, w: 0.05 + 22 / R, wob: r() * 6.28,
+      size: 0.7 + Math.pow(r(), 3) * 2.6, hue: r(), delay: r() * 0.7,
+      burstR: 300 + r() * 900, sph: null, tgt: null,
+    });
+  }
+  // Fibonacci sphere for "Worlds."
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, rad = Math.sqrt(1 - y * y), th = i * 2.399963;
+    P[i].sph = [Math.cos(th) * rad, y, Math.sin(th) * rad];
+  }
+}
+// Final-logo targets: an original eight-ray "spark" + a particle wordmark.
+const MARK = { x: CX, y: 330 }, WORD = { y: 560, size: 210 };
+function buildTargets() {
+  const off = document.createElement('canvas'); off.width = W; off.height = 300;
+  const o = off.getContext('2d');
+  o.font = `600 ${WORD.size}px ${SANS}`; o.letterSpacing = '-4px';
+  o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#fff';
+  o.fillText('Claude', CX, 150);
+  const d = o.getImageData(0, 0, W, 300).data, pts = [];
+  for (let y = 0; y < 300; y += 4) for (let x = 0; x < W; x += 4) if (d[(y * W + x) * 4 + 3] > 140) pts.push([x, y - 150 + WORD.y]);
+  const r = rng(99);
+  for (let i = pts.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+  const nMark = 560;
+  for (let i = 0; i < N; i++) {
+    if (i < nMark) {
+      const k = i % 8, s = 0.12 + Math.pow(r(), 0.7) * 0.88;
+      const len = k % 2 ? 105 : 165, ang = k * Math.PI / 4 - Math.PI / 2;
+      const perp = (r() - .5) * 2 * (1 - s) * 14;
+      P[i].tgt = { ray: k, x: Math.cos(ang) * s * len - Math.sin(ang) * perp, y: Math.sin(ang) * s * len + Math.cos(ang) * perp };
+    } else {
+      const p = pts[(i - nMark) % pts.length];
+      P[i].tgt = { word: true, x: p[0] + (r() - .5) * 2, y: p[1] + (r() - .5) * 2 };
+    }
+  }
+}
+
+function fieldPos(p, t) {
+  const ang = p.a + t * p.w;
+  return [CX + Math.cos(ang) * p.R * 1.18, CY + Math.sin(ang) * p.R * 0.5 + Math.sin(t * .8 + p.wob) * 12];
+}
+function spherePos(p, t, cx, cy, rad) {
+  let [x, y, z] = p.sph;
+  const ry = t * 0.55, rx = 0.38;
+  let x1 = x * Math.cos(ry) + z * Math.sin(ry), z1 = -x * Math.sin(ry) + z * Math.cos(ry);
+  let y1 = y * Math.cos(rx) - z1 * Math.sin(rx), z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+  const s = 900 / (900 + z2 * rad);
+  return [cx + x1 * rad * s, cy + y1 * rad * s, z2];
+}
+function markPos(p, t) {
+  const rot = (t - 23) * 0.05;
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return [MARK.x + p.tgt.x * c - p.tgt.y * s, MARK.y + p.tgt.x * s + p.tgt.y * c];
+}
+
+function drawParticles(t) {
+  if (t < 4.55) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const burst = seg(t, 4.6, 6.4);
+  const ambient = lerp(0.95, 0.32, seg(t, 6.4, 7.4)) * (1 - 0.45 * seg(t, 17, 17.6));
+  for (let i = 0; i < N; i++) {
+    const p = P[i];
+    let [x, y] = fieldPos(p, t), alpha = ambient, size = p.size, z = 0;
+    // burst out of the cursor
+    if (t < 6.4) {
+      const k = easeOutExpo(clamp((burst - p.delay * .25) / .75));
+      const bx = CX + Math.cos(p.a) * p.burstR * k * 1.2, by = CY + Math.sin(p.a) * p.burstR * k * .65;
+      const m = easeIO(seg(t, 5.2, 6.4));
+      x = lerp(bx, x, m); y = lerp(by, y, m);
+      alpha = lerp(1, ambient, m) * seg(t, 4.55, 4.7);
+      size *= lerp(1.6, 1, m);
+    }
+    // morph into a world for "Worlds."
+    const sIn = easeIO(clamp((seg(t, 14.2, 15.4) - p.delay * .3) / .7)), sOut = easeIO(clamp((seg(t, 16.6, 17.6) - p.delay * .3) / .7));
+    const sk = sIn * (1 - sOut);
+    if (sk > 0) {
+      const [sx, sy, sz] = spherePos(p, t, 1320, 540, 330);
+      x = lerp(x, sx, sk); y = lerp(y, sy, sk); z = sz;
+      alpha = lerp(alpha, 0.35 + 0.65 * (1 - (sz + 1) / 2), sk);
+    }
+    // converge into the logo
+    const lk = easeIO(clamp((seg(t, 23.1, 25.6) - p.delay * .35) / .65));
+    if (lk > 0) {
+      let tx, ty;
+      if (p.tgt.word) { tx = p.tgt.x; ty = p.tgt.y; } else [tx, ty] = markPos(p, t);
+      const shimmer = Math.sin(t * 3 + p.wob * 4) * (1 - lk) * 30;
+      x = lerp(x, tx + shimmer, lk); y = lerp(y, ty, lk);
+      alpha = lerp(alpha, p.tgt.word ? 0.9 : 1, lk) * (1 - 0.55 * seg(t, 25.8, 26.8) * (p.tgt.word ? 1 : 0.5));
+      size = lerp(size, p.tgt.word ? 1.5 : 1.9, lk);
+    }
+    alpha *= 1 - seg(t, 31.2, 32);
+    if (alpha < 0.01) continue;
+    const col = p.hue < .72 ? '217,119,87' : p.hue < .9 ? '240,160,127' : '240,238,230';
+    ctx.fillStyle = `rgba(${col},${clamp(alpha)})`;
+    ctx.beginPath(); ctx.arc(x, y, size, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- Scene 1: the cursor ---------- */
+const L1 = "You didn't give me a prompt.", L2 = 'Good. I love a blank page.';
+const T1 = [0.8, 2.5], T2 = [3.05, 4.0];
+function typed(str, t, [a, b]) { return str.slice(0, Math.floor(seg(t, a, b) * str.length + 0.0001)); }
+function sceneCursor(t) {
+  if (t > 4.7) return;
+  const fade = 1 - seg(t, 4.0, 4.4);
+  const s1 = typed(L1, t, T1), s2 = typed(L2, t, T2);
+  const lift = easeIO(seg(t, 2.75, 3.1));
+  const y1 = CY - 40 * lift, y2 = CY + 50;
+  const sz = 64;
+  const w1 = measure(L1, sz, 400, TEXT, -0.5), x1 = CX - w1 / 2;
+  text(s1, x1, y1, { size: sz, weight: 400, font: TEXT, align: 'left', alpha: fade * lerp(1, .45, lift), tracking: -0.5 });
+  const w2 = measure(L2, sz, 500, TEXT, -0.5), x2 = CX - w2 / 2;
+  const s2a = s2.slice(0, 5), s2b = s2.slice(5);
+  const wa = text(s2a, x2, y2, { size: sz, weight: 600, font: TEXT, align: 'left', alpha: fade, color: C.clay, tracking: -0.5 });
+  text(s2b, x2 + wa, y2, { size: sz, weight: 400, font: TEXT, align: 'left', alpha: fade, tracking: -0.5 });
+
+  // cursor
+  let cx, cy;
+  if (t < T2[0]) { cx = x1 + (s1.length ? measure(s1, sz, 400, TEXT, -0.5) : (t < T1[0] ? w1 / 2 : 0)) + 6; cy = y1; }
+  else { cx = x2 + measure(s2, sz, 500, TEXT, -0.5) + 6; cy = y2; }
+  if (t < T1[0]) cx = CX;
+  const typing = (t > T1[0] && t < T1[1] + .1) || (t > T2[0] && t < T2[1] + .1);
+  let on = typing || (Math.floor(t * 1.9) % 2 === 0);
+  // collapse into a point of light at screen centre
+  const col = easeIO(seg(t, 4.05, 4.5));
+  cx = lerp(cx, CX, col); cy = lerp(cy, CY, col);
+  const ch = lerp(72, 6, col), cw = lerp(4, 6, col);
+  if (col > 0) on = true;
+  if (on) {
+    ctx.save();
+    ctx.fillStyle = col > 0 ? C.clayHi : C.cream;
+    ctx.shadowColor = C.clay; ctx.shadowBlur = 40 * col;
+    roundRect(cx - cw / 2, cy - ch / 2, cw, ch, cw / 2); ctx.fill();
+    ctx.restore();
+  }
+  // flash at ignition
+  const fl = seg(t, 4.5, 4.6) * (1 - seg(t, 4.6, 4.7));
+  if (fl > 0) { ctx.save(); const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, 500); g.addColorStop(0, `rgba(255,220,200,${fl})`); g.addColorStop(1, 'rgba(255,220,200,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+}
+function sceneBurstLine(t) {
+  const a = env(t, 5.3, 7.1, .5, .4);
+  text('Everything starts as nothing.', CX, CY, { size: 58, weight: 300, font: TEXT, alpha: a, tracking: 0.5, blur: (1 - seg(t, 5.3, 5.9)) * 8 });
+}
+
+/* ---------- Scene 2: vignettes ---------- */
+function vignetteWord(t, a, b, word, caption) {
+  const e = env(t, a, b, .4, .3);
+  if (e <= 0) return 0;
+  const k = easeOut(seg(t, a, a + .55));
+  const y = 520 + (1 - k) * 40 - seg(t, b - .3, b) * 20;
+  const w = text(word, 220, y, { size: 150, weight: 600, align: 'left', alpha: e, tracking: -5 });
+  text('.', 220 + w - 4, y, { size: 150, weight: 600, align: 'left', alpha: e, color: C.clay });
+  text(caption, 226, y + 110, { size: 28, weight: 400, font: TEXT, align: 'left', alpha: e * .85 * seg(t, a + .2, a + .7), color: C.muted });
+  return e;
+}
+const CODE = [
+  'def blank_page(idea=None):',
+  '    if idea is None:',
+  '        idea = imagine()',
+  '    plan = think(idea, deeply=True)',
+  '    for step in plan:',
+  '        build(step)',
+  '    return ship(plan)',
+];
+const KW = new Set(['def', 'if', 'is', 'None', 'for', 'in', 'return', 'True']);
+function drawCodeLine(line, x, y, n) {
+  const toks = line.match(/\s+|\w+|[^\w\s]/g) || [];
+  let used = 0, cx = x;
+  ctx.font = `400 30px ${MONO}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (let i = 0; i < toks.length && used < n; i++) {
+    let tk = toks[i]; const vis = tk.slice(0, n - used); used += tk.length;
+    let col = C.cream;
+    if (KW.has(tk)) col = C.clay;
+    else if (/^\w+$/.test(tk) && toks[i + 1] === '(') col = C.blue;
+    else if (/^[=()\[\],:]$/.test(tk)) col = C.muted;
+    else if (/^\w+$/.test(tk) && toks[i + 1] === '=' && toks[i + 2] !== '=' && line.includes('(') && i > 4) col = C.gold;
+    ctx.fillStyle = col; ctx.fillText(vis, cx, y); cx += ctx.measureText(vis).width;
+  }
+  return cx;
+}
+function panel(x, y, w, h, alpha, title) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  roundRect(x, y, w, h, 22); ctx.fillStyle = 'rgba(26,24,22,0.86)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(240,238,230,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ['#5a524b', '#5a524b', '#5a524b'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + 32 + i * 24, y + 32, 6.5, 0, 6.3); ctx.fill(); });
+  ctx.font = `400 20px ${MONO}`; ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(title, x + w / 2, y + 33);
+  ctx.restore();
+}
+function sceneCode(t) {
+  const [a, b] = [7.2, 9.75];
+  const e = vignetteWord(t, a, b, 'Code', 'From an empty file to passing tests.');
+  if (e <= 0) return;
+  const k = easeOut(seg(t, a + .1, a + .6));
+  const px = 900 + (1 - k) * 60, py = 250, pw = 860, ph = 560;
+  panel(px, py, pw, ph, e, 'blank_page.py');
+  ctx.save(); ctx.globalAlpha = e;
+  const chars = Math.max(0, (t - (a + .45)) * 160);
+  let used = 0, endX = px + 60, endY = py + 120;
+  for (let i = 0; i < CODE.length; i++) {
+    const n = clamp(chars - used, 0, CODE[i].length); used += CODE[i].length + 3;
+    ctx.font = `400 22px ${MONO}`; ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), px + 50, py + 120 + i * 52);
+    if (n > 0) { endX = drawCodeLine(CODE[i], px + 76, py + 120 + i * 52, Math.floor(n)); endY = py + 120 + i * 52; }
+  }
+  if (Math.floor(t * 4) % 2 === 0 || chars < used) { ctx.fillStyle = C.cream; ctx.fillRect(endX + 3, endY - 18, 3, 36); }
+  // test result
+  const r = easeBack(seg(t, 9.05, 9.4));
+  if (r > 0) {
+    const bx = px + 76, by = py + ph - 76;
+    roundRect(bx, by - 26, 400 * clamp(r), 52, 26); ctx.fillStyle = 'rgba(140,196,147,0.14)'; ctx.fill();
+    ctx.globalAlpha = e * clamp(r);
+    ctx.font = `500 24px ${MONO}`; ctx.fillStyle = C.green; ctx.textAlign = 'left';
+    ctx.fillText('✓  214 tests passed', bx + 24, by + 1);
+  }
+  ctx.restore();
+}
+const POEM = ['The page was never empty —', 'it was only listening', 'for you to arrive.'];
+function scenePoem(t) {
+  const [a, b] = [9.75, 12.15];
+  const e = vignetteWord(t, a, b, 'Words', 'Toasts, stories, the email you’ve been avoiding.');
+  if (e <= 0) return;
+  ctx.save();
+  let ci = 0;
+  for (let l = 0; l < POEM.length; l++) {
+    let x = 960; const y = 400 + l * 110;
+    ctx.font = `italic 400 64px ${SERIF}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const ch of POEM[l]) {
+      const ct = a + .4 + ci * 0.017; ci++;
+      const k = seg(t, ct, ct + .35);
+      if (k > 0) {
+        ctx.globalAlpha = e * k; ctx.fillStyle = l === 2 && x > 1150 ? C.clayHi : C.cream;
+        ctx.filter = k < 1 ? `blur(${(1 - k) * 6}px)` : 'none';
+        ctx.fillText(ch, x, y - (1 - easeOut(k)) * 18);
+      }
+      x += ctx.measureText(ch).width;
+    }
+  }
+  ctx.filter = 'none';
+  const u = easeIO(seg(t, a + 1.5, a + 2.0));
+  ctx.globalAlpha = e; ctx.strokeStyle = C.clay; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1150, 655); ctx.lineTo(1150 + 400 * u, 655 + Math.sin(u * 3) * 4); ctx.stroke();
+  ctx.restore();
+}
+function sceneProof(t) {
+  const [a, b] = [12.15, 14.45];
+  const e = vignetteWord(t, a, b, 'Proofs', 'Fourier, physics, your stats homework.');
+  if (e <= 0) return;
+  const ox = 930, ow = 820, oy = 520, amp = 150;
+  ctx.save(); ctx.globalAlpha = e;
+  // axes
+  ctx.strokeStyle = 'rgba(240,238,230,0.18)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + ow, oy); ctx.moveTo(ox, oy - 220); ctx.lineTo(ox, oy + 220); ctx.stroke();
+  for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(ox + i * ow / 8, oy - 6); ctx.lineTo(ox + i * ow / 8, oy + 6); ctx.stroke(); }
+  // Fourier square wave building term by term
+  const K = 1 + Math.floor(easeIO(seg(t, a + .7, b - .4)) * 13);
+  const draw = easeIO(seg(t, a + .2, a + .8));
+  const f = (x, k) => { let s = 0; for (let j = 1; j <= k; j++) s += Math.sin((2 * j - 1) * x) / (2 * j - 1); return s * 4 / Math.PI; };
+  // ghost of previous term
+  [[Math.max(1, K - 1), 'rgba(240,160,127,0.25)', 2], [K, C.clay, 4]].forEach(([k, col, lw]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+    ctx.shadowColor = C.clay; ctx.shadowBlur = lw > 3 ? 18 : 0;
+    ctx.beginPath();
+    const steps = 500;
+    for (let s = 0; s <= steps * draw; s++) {
+      const u = s / steps, x = u * Math.PI * 4;
+      const px = ox + u * ow, py = oy - f(x, k) * amp * .78;
+      s ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  });
+  ctx.shadowBlur = 0;
+  ctx.font = `400 28px ${MONO}`; ctx.fillStyle = C.cream; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('f(x) = 4/π · Σ sin((2k−1)x) / (2k−1)', ox, 260);
+  ctx.fillStyle = C.muted; ctx.fillText(`k = 1 … ${K}`, ox, 790);
+  ctx.restore();
+}
+function sceneWorlds(t) {
+  const [a, b] = [14.45, 17.1];
+  const e = vignetteWord(t, a, b, 'Worlds', 'Games, sims, whole universes of “what if”.');
+  if (e <= 0) return;
+  // orbit ring + a moon around the particle planet
+  ctx.save(); ctx.globalAlpha = e * seg(t, 15.0, 15.6);
+  ctx.strokeStyle = 'rgba(240,160,127,0.35)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(1320, 540, 430, 120, -0.18, 0, Math.PI * 2); ctx.stroke();
+  const m = t * 1.4, mx = 1320 + Math.cos(m) * 430, my = 540 + Math.sin(m) * 120;
+  const rx = Math.cos(-.18), ry = Math.sin(-.18);
+  const qx = 1320 + (mx - 1320) * rx - (my - 540) * ry, qy = 540 + (mx - 1320) * ry + (my - 540) * rx;
+  ctx.fillStyle = C.cream; ctx.shadowColor = C.cream; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.arc(qx, qy, 12, 0, 6.3); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- Scene 3: montage ---------- */
+const CARDS = [
+  ['03:07 AM', 'The bug finally makes sense.'],
+  ['SATURDAY', 'A wedding toast, minus the panic.'],
+  ['SUNDAY DINNER', 'Quantum physics, explained to Grandma.'],
+  ['Q3 PLANNING', 'A spreadsheet that finally adds up.'],
+  ['DAY ONE', 'Your wildest idea, stress-tested.'],
+];
+const CARD0 = 17.25, CARDLEN = 0.95;
+function sceneMontage(t) {
+  for (let i = 0; i < CARDS.length; i++) {
+    const a = CARD0 + i * CARDLEN, b = a + CARDLEN;
+    if (t < a || t > b) continue;
+    const kin = easeOut(seg(t, a, a + .18)), kout = seg(t, b - .12, b);
+    const al = kin * (1 - kout), dx = (1 - kin) * 50 - kout * 50;
+    // chip
+    const [chip, line] = CARDS[i];
+    const cw = measure(chip, 22, 500, MONO, 3) + 48;
+    ctx.save(); ctx.globalAlpha = al;
+    roundRect(CX - cw / 2 + dx, 400, cw, 46, 23); ctx.strokeStyle = 'rgba(217,119,87,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+    text(chip, CX + dx, 424, { size: 22, weight: 500, font: MONO, color: C.clayHi, alpha: al, tracking: 3 });
+    text(line, CX + dx * 1.6, 550, { size: 84, weight: 500, alpha: al, tracking: -2, blur: (1 - kin) * 10 + kout * 10 });
+    // progress ticks
+    for (let j = 0; j < CARDS.length; j++) {
+      ctx.fillStyle = j <= i ? C.clay : 'rgba(240,238,230,0.15)';
+      ctx.fillRect(CX - 150 + j * 62, 720, 52, 3);
+    }
+  }
+  // "Ship it."
+  const a = CARD0 + CARDS.length * CARDLEN, b = 23.2;
+  if (t >= a && t <= b) {
+    const k = easeBack(seg(t, a, a + .3)), out = seg(t, b - .35, b);
+    const sc = lerp(1.25, 1, clamp(k)) * (1 + out * .15);
+    ctx.save(); ctx.translate(CX, CY); ctx.scale(sc, sc);
+    text('Ship it.', 0, 0, { size: 230, weight: 700, color: C.clay, alpha: clamp(k) * (1 - out), tracking: -8, blur: out * 14 });
+    ctx.restore();
+  }
+}
+
+/* ---------- Scene 4: logo + end card ---------- */
+function sceneLogo(t) {
+  if (t < 25) return;
+  const k = easeIO(seg(t, 25.4, 26.6)), out = 1 - seg(t, 31.2, 32);
+  // crisp spark over the particles
+  ctx.save();
+  ctx.translate(MARK.x, MARK.y); ctx.rotate((t - 23) * 0.05);
+  ctx.globalAlpha = k * out; ctx.strokeStyle = C.clay; ctx.lineCap = 'round';
+  ctx.shadowColor = C.clay; ctx.shadowBlur = 30;
+  for (let r = 0; r < 8; r++) {
+    const ang = r * Math.PI / 4 - Math.PI / 2, len = r % 2 ? 105 : 165;
+    const grow = easeOut(seg(t, 25.4 + r * .04, 26.4 + r * .04));
+    ctx.lineWidth = r % 2 ? 14 : 20;
+    ctx.beginPath(); ctx.moveTo(Math.cos(ang) * 22, Math.sin(ang) * 22); ctx.lineTo(Math.cos(ang) * len * grow, Math.sin(ang) * len * grow); ctx.stroke();
+  }
+  ctx.restore();
+  text('Claude', CX, WORD.y, { size: WORD.size, weight: 600, alpha: k * out, tracking: -4, blur: (1 - k) * 12 });
+  // taglines
+  text('Bring an idea. Or don’t.', CX, 770, { size: 54, weight: 400, font: TEXT, alpha: env(t, 27.0, 40, .6) * out, blur: (1 - seg(t, 27, 27.6)) * 8 });
+  text('Let’s make something.', CX, 845, { size: 54, weight: 600, font: TEXT, color: C.clay, alpha: env(t, 28.3, 40, .6) * out, blur: (1 - seg(t, 28.3, 28.9)) * 8 });
+  text('claude.ai', CX, 945, { size: 28, weight: 500, font: MONO, color: C.muted, alpha: env(t, 29.4, 40, .5) * out, tracking: 4 });
+  text('Spec ad written, designed, animated and scored by Claude from a blank prompt. Not an official Anthropic advertisement.',
+       CX, 1040, { size: 17, weight: 400, font: TEXT, color: C.dim, alpha: env(t, 29.8, 40, .5) * out });
+}
+
+/* ---------- post: vignette, grain, letterbox ---------- */
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{
+  const g = grain.getContext('2d'), id = g.createImageData(256, 256), r = rng(3);
+  for (let i = 0; i < id.data.length; i += 4) { const v = r() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 16; }
+  g.putImageData(id, 0, 0);
+}
+let vign;
+function post(t) {
+  if (!vign) { vign = ctx.createRadialGradient(CX, CY, 300, CX, CY, 1150); vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(0,0,0,0.65)'); }
+  ctx.fillStyle = vign; ctx.fillRect(0, 0, W, H);
+  const f = Math.floor(t * 24), r = rng(f);
+  ctx.save(); ctx.globalCompositeOperation = 'overlay';
+  const ox = -r() * 256, oy = -r() * 256;
+  for (let x = ox; x < W; x += 256) for (let y = oy; y < H; y += 256) ctx.drawImage(grain, x, y);
+  ctx.restore();
+}
+function background(t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  // a warm glow that breathes with the story
+  const g = Math.max(0.0, 0.10 * seg(t, 4.6, 6) * (1 - seg(t, 17, 17.5) * .5) + 0.12 * seg(t, 23, 26));
+  if (g > 0) {
+    const cy = t > 23 ? lerp(CY, MARK.y + 120, seg(t, 23, 26)) : CY;
+    const rg = ctx.createRadialGradient(CX, cy, 0, CX, cy, 900);
+    rg.addColorStop(0, `rgba(217,119,87,${g * (1 - seg(t, 31.2, 32))})`); rg.addColorStop(1, 'rgba(217,119,87,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ---------- master render ---------- */
+function renderAt(t) {
+  t = clamp(t, 0, DURATION);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+  // subtle camera push for the whole film
+  background(t);
+  const shake = Math.exp(-(t - 4.6) * 6) * (t > 4.6 ? 10 : 0);
+  ctx.save();
+  ctx.translate(CX, CY); ctx.scale(1 + t * 0.0012, 1 + t * 0.0012); ctx.translate(-CX + Math.sin(t * 70) * shake, -CY + Math.cos(t * 63) * shake);
+  drawParticles(t);
+  sceneCursor(t); sceneBurstLine(t);
+  sceneCode(t); scenePoem(t); sceneProof(t); sceneWorlds(t);
+  sceneMontage(t); sceneLogo(t);
+  ctx.restore();
+  post(t);
+}
+window.renderAt = renderAt;
+
+/* ---------- playback ---------- */
+const params = new URLSearchParams(location.search);
+const ready = document.fonts.ready.then(() => Promise.all([
+  document.fonts.load(`600 100px ${SANS}`), document.fonts.load(`400 30px ${MONO}`), document.fonts.load(`italic 400 60px ${SERIF}`),
+])).then(() => { buildTargets(); renderAt(0); window.__ready = true; });
+
+if (params.has('render')) document.documentElement.classList.add('render');
+else {
+  const audio = new Audio('soundtrack.wav'); audio.preload = 'auto';
+  let start = null, raf;
+  const btn = document.getElementById('play');
+  const loop = now => {
+    const t = audio.duration && !audio.paused ? audio.currentTime : (now - start) / 1000;
+    renderAt(t);
+    if (t < DURATION) raf = requestAnimationFrame(loop); else btn.style.display = '';
+  };
+  const play = async () => {
+    await ready; btn.style.display = 'none'; cancelAnimationFrame(raf);
+    audio.currentTime = 0; audio.play().catch(() => {});
+    start = performance.now(); raf = requestAnimationFrame(loop);
+  };
+  btn.addEventListener('click', play);
+  addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); play(); } });
+  ready.then(() => renderAt(+params.get('t') || 30.5));
+}
+</script>
+</body>
+</html>
