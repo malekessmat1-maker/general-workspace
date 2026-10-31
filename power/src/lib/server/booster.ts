@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { q, one, id } from "./db";
-import { hashPassword, verifyPassword } from "./auth";
+import { hashPassword, verifyPassword, ADMIN_CODE_USER_ID } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
 import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
@@ -315,7 +315,7 @@ export async function resolveClientCode(input: string): Promise<CodeLoginResult>
 
 /** Admin sign-in with the shared admin access code (ADMIN_ACCESS_CODE). */
 export async function adminCodeUser() {
-  const userId = "usr_admin_code";
+  const userId = ADMIN_CODE_USER_ID;
   await q(
     `insert into users (id, email, name, password_hash, role) values ($1,'admin-code@power.invalid','POWER Admin',$2,'admin') on conflict (id) do nothing`,
     [userId, await hashPassword(randomBytes(24).toString("base64url"))],

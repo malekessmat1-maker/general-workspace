@@ -23,6 +23,9 @@ export class DatabaseNotConfiguredError extends Error {
 
 export const dbMode = () => (process.env.DATABASE_URL ? "postgres" : "pglite");
 
+/** False on Vercel until DATABASE_URL is set (the embedded dev database only runs locally). */
+export const databaseAvailable = () => Boolean(process.env.DATABASE_URL) || !process.env.VERCEL;
+
 async function createDriver(): Promise<Driver> {
   if (process.env.DATABASE_URL) {
     const { default: postgres } = await import("postgres");

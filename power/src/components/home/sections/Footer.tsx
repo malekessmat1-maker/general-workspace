@@ -110,7 +110,7 @@ export function Footer() {
         </div>
         <div className="mt-6 flex justify-center">
           <Link
-            href="/login?next=/admin"
+            href="/admin-login"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-4 text-[12px] font-medium text-white/60 transition-colors hover:border-white/40 hover:text-white"
           >
             <Lock size={13} /> Admin login

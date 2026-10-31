@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { one } from "./db";
+import { one, databaseAvailable } from "./db";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -17,6 +17,9 @@ export interface SessionUser {
 
 export const STAFF_ROLES: Role[] = ["admin", "pm", "editor"];
 const COOKIE = "power_session";
+
+export const ADMIN_CODE_USER_ID = "usr_admin_code";
+const ADMIN_CODE_USER: SessionUser = { id: ADMIN_CODE_USER_ID, email: "admin-code@power.invalid", name: "POWER Admin", role: "admin" };
 
 function secret() {
   const s = process.env.AUTH_SECRET;
@@ -67,6 +70,8 @@ export async function getUser(): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, secret());
     if (!payload.sub) return null;
+    // Before a database is connected, the admin access code still opens the studio.
+    if (payload.sub === ADMIN_CODE_USER_ID && !databaseAvailable()) return ADMIN_CODE_USER;
     return await one<SessionUser>(`select id, email, name, role from users where id = $1`, [payload.sub]);
   } catch {
     return null;

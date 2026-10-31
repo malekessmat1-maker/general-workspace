@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStaffPage } from "@/lib/server/staff";
 import { pipelineConnected } from "@/lib/server/boost";
 import { storageMode } from "@/lib/server/storage";
+import { databaseAvailable } from "@/lib/server/db";
 import { Logo } from "@/components/ui/Logo";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { LogoutButton } from "@/components/portal/LogoutButton";
@@ -49,7 +50,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <LogoutButton dark />
         </div>
       </aside>
-      <main className="min-w-0 px-4 pb-24 pt-8 sm:px-8">{children}</main>
+      <main className="min-w-0 px-4 pb-24 pt-8 sm:px-8">
+        {databaseAvailable() ? (
+          children
+        ) : (
+          <div className="max-w-2xl">
+            <p className="eyebrow mb-2">Studio · admin</p>
+            <h1 className="text-[2rem] font-semibold tracking-[-0.04em]">You&apos;re signed in.</h1>
+            <div className="mt-6 rounded-[24px] bg-white p-6 hairline">
+              <p className="text-[16px] font-semibold">The database isn&apos;t connected yet, so there&apos;s nothing to show here.</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-stone">
+                Orders, revenue, clients, projects and analytics are all saved in the database. Until it&apos;s connected on the live site, checkout and client logins are paused too, and
+                visits aren&apos;t recorded. As soon as a database (free Supabase or Neon) is added to the POWER project as <span className="font-mono text-ink">DATABASE_URL</span>, every page in
+                this studio fills in automatically.
+              </p>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
