@@ -21,10 +21,11 @@ function limited(ip: string) {
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
+// Case-insensitive: the code box capitalises letters on phone keyboards.
 function isAdminCode(input: string) {
-  const expected = process.env.ADMIN_ACCESS_CODE;
+  const expected = process.env.ADMIN_ACCESS_CODE?.trim();
   if (!expected) return false;
-  return timingSafeEqual(digest(input), digest(expected));
+  return timingSafeEqual(digest(input.trim().toLowerCase()), digest(expected.toLowerCase()));
 }
 
 /** One box for every code: client portal codes open BOOSTER, the admin access code opens the studio. */

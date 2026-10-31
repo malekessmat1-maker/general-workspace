@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Lock, MessageCircle, Phone } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { RefundPolicyBody } from "@/components/home/RefundPolicyBody";
 import { REFUND_POLICY, SUPPORT_PHONE, SUPPORT_TEL, SUPPORT_WHATSAPP } from "@/lib/refundPolicy";
@@ -107,6 +107,14 @@ export function Footer() {
             <Link href="/refund-policy" className="hover:text-white">Refund &amp; Cancellation Policy</Link>
             <span>Prices in EGP.</span>
           </p>
+        </div>
+        <div className="mt-6 flex justify-center">
+          <Link
+            href="/login?next=/admin"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-4 text-[12px] font-medium text-white/60 transition-colors hover:border-white/40 hover:text-white"
+          >
+            <Lock size={13} /> Admin login
+          </Link>
         </div>
       </div>
     </footer>
