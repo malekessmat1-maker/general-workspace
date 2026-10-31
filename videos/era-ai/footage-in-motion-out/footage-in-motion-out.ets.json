@@ -1,0 +1,2816 @@
+{
+ "ets_version": "1.0",
+ "id": "era-footage-in-motion-out",
+ "title": "Footage in. Motion out.",
+ "canvas": {
+  "width": 1920,
+  "height": 1080,
+  "fps": {
+   "num": 30,
+   "den": 1
+  },
+  "color_space": "rec709",
+  "bit_depth": 8,
+  "background": "#0D0D0B"
+ },
+ "duration": {
+  "value": 1620,
+  "rate": 30
+ },
+ "platform": "custom",
+ "metadata": {
+  "created_by": "user",
+  "language": "en"
+ },
+ "assets": [
+  {
+   "id": "raw-take",
+   "kind": "video",
+   "uri": "local://raw-take.mp4",
+   "probe": {
+    "duration": {
+     "value": 6500000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 82073169
+   },
+   "name": "raw take"
+  },
+  {
+   "id": "footage-in",
+   "kind": "video",
+   "uri": "local://footage-in.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 38719515
+   },
+   "name": "footage in"
+  },
+  {
+   "id": "motion-out",
+   "kind": "video",
+   "uri": "local://motion-out.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 36265197
+   },
+   "name": "motion out"
+  },
+  {
+   "id": "look-text-behind",
+   "kind": "video",
+   "uri": "local://look-text-behind.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 36066540
+   },
+   "name": "look text behind"
+  },
+  {
+   "id": "look-film-burn",
+   "kind": "video",
+   "uri": "local://look-film-burn.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 42545243
+   },
+   "name": "look film burn"
+  },
+  {
+   "id": "look-neon-noir",
+   "kind": "video",
+   "uri": "local://look-neon-noir.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 37905325
+   },
+   "name": "look neon noir"
+  },
+  {
+   "id": "look-impact-frame",
+   "kind": "video",
+   "uri": "local://look-impact-frame.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 10603445
+   },
+   "name": "look impact frame"
+  },
+  {
+   "id": "look-speed-ramp",
+   "kind": "video",
+   "uri": "local://look-speed-ramp.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 37245186
+   },
+   "name": "look speed ramp"
+  },
+  {
+   "id": "look-callouts",
+   "kind": "video",
+   "uri": "local://look-callouts.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 37118906
+   },
+   "name": "look callouts"
+  },
+  {
+   "id": "look-data-viz",
+   "kind": "video",
+   "uri": "local://look-data-viz.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 35766070
+   },
+   "name": "look data viz"
+  },
+  {
+   "id": "look-route-map",
+   "kind": "video",
+   "uri": "local://look-route-map.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 39008187
+   },
+   "name": "look route map"
+  },
+  {
+   "id": "look-brand-dna",
+   "kind": "video",
+   "uri": "local://look-brand-dna.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 27457932
+   },
+   "name": "look brand dna"
+  },
+  {
+   "id": "one-edit-every-format",
+   "kind": "video",
+   "uri": "local://one-edit-every-format.mp4",
+   "probe": {
+    "duration": {
+     "value": 7000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 88099533
+   },
+   "name": "one edit every format"
+  },
+  {
+   "id": "stats",
+   "kind": "video",
+   "uri": "local://stats.mp4",
+   "probe": {
+    "duration": {
+     "value": 5000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 63775628
+   },
+   "name": "stats"
+  },
+  {
+   "id": "hype",
+   "kind": "video",
+   "uri": "local://hype.mp4",
+   "probe": {
+    "duration": {
+     "value": 3000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 32798252
+   },
+   "name": "hype"
+  },
+  {
+   "id": "stop-start",
+   "kind": "video",
+   "uri": "local://stop-start.mp4",
+   "probe": {
+    "duration": {
+     "value": 5000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 62666206
+   },
+   "name": "stop start"
+  },
+  {
+   "id": "epoch",
+   "kind": "video",
+   "uri": "local://epoch.mp4",
+   "probe": {
+    "duration": {
+     "value": 5000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 62186247
+   },
+   "name": "epoch"
+  },
+  {
+   "id": "logo",
+   "kind": "video",
+   "uri": "local://logo.mp4",
+   "probe": {
+    "duration": {
+     "value": 7000000,
+     "rate": 1000000
+    },
+    "fps": {
+     "num": 30,
+     "den": 1
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "color_matrix": "bt470bg",
+    "color_range": "tv",
+    "has_audio": false,
+    "size_bytes": 86674085
+   },
+   "name": "logo"
+  },
+  {
+   "id": "score",
+   "kind": "audio",
+   "uri": "local://score.wav",
+   "probe": {
+    "duration": {
+     "value": 54000000,
+     "rate": 1000000
+    },
+    "rotation": 0,
+    "variable_frame_rate": false,
+    "audio_channels": 2,
+    "audio_sample_rate": 48000,
+    "audio_codec": "pcm_s16le",
+    "has_audio": true,
+    "size_bytes": 10368078
+   },
+   "name": "Footage in. Motion out. (score)",
+   "license": "Original, synthesised for this film"
+  },
+  {
+   "id": "lut_warm_film",
+   "kind": "lut",
+   "uri": "builtin://luts/warm_film.cube",
+   "name": "Warm film",
+   "license": "Era AI original (generated, epoch.motion.luts)"
+  },
+  {
+   "id": "lut_cairo_night",
+   "kind": "lut",
+   "uri": "builtin://luts/cairo_night.cube",
+   "name": "Cairo night",
+   "license": "Era AI original (generated, epoch.motion.luts)"
+  },
+  {
+   "id": "lut_punchy_social",
+   "kind": "lut",
+   "uri": "builtin://luts/punchy_social.cube",
+   "name": "Punchy social",
+   "license": "Era AI original (generated, epoch.motion.luts)"
+  },
+  {
+   "id": "lut_golden_hour_mena",
+   "kind": "lut",
+   "uri": "builtin://luts/golden_hour_mena.cube",
+   "name": "MENA golden hour",
+   "license": "Era AI original (generated, epoch.motion.luts)"
+  }
+ ],
+ "tracks": [
+  {
+   "id": "picture",
+   "kind": "video",
+   "z_index": 0,
+   "name": "Picture",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": false,
+   "items": [
+    {
+     "id": "shot-00",
+     "timeline_start": {
+      "value": 0,
+      "rate": 30
+     },
+     "name": "raw-take",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "clip",
+     "asset_ref": "raw-take",
+     "source_in": {
+      "value": 0,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 180,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-01",
+     "timeline_start": {
+      "value": 180,
+      "rate": 30
+     },
+     "name": "footage-in",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "shake",
+       "params": {
+        "intensity": 0.012,
+        "frequency_hz": 9,
+        "seed": 3
+       },
+       "enabled": true,
+       "start": {
+        "value": 0,
+        "rate": 30
+       },
+       "duration": {
+        "value": 14,
+        "rate": 30
+       }
+      },
+      {
+       "name": "glow",
+       "params": {
+        "radius": 24,
+        "strength": 0.35,
+        "threshold": 0.75
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "blur_transition",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "radius": 40
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "footage-in",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-02",
+     "timeline_start": {
+      "value": 240,
+      "rate": 30
+     },
+     "name": "motion-out",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "smooth_zoom",
+       "params": {
+        "start_scale": 1.0,
+        "end_scale": 1.06
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "zoom_in",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "amount": 1.3
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "motion-out",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-03",
+     "timeline_start": {
+      "value": 300,
+      "rate": 30
+     },
+     "name": "look-text-behind",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "crossfade",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {},
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-text-behind",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-04",
+     "timeline_start": {
+      "value": 360,
+      "rate": 30
+     },
+     "name": "look-film-burn",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "light_leak",
+       "params": {
+        "intensity": 0.35,
+        "hue_deg": 25
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "luma_wipe",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "softness": 0.35
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-film-burn",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-05",
+     "timeline_start": {
+      "value": 420,
+      "rate": 30
+     },
+     "name": "look-neon-noir",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "glow",
+       "params": {
+        "radius": 30,
+        "strength": 0.6,
+        "threshold": 0.55
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "blur_transition",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "radius": 50
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-neon-noir",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-06",
+     "timeline_start": {
+      "value": 480,
+      "rate": 30
+     },
+     "name": "look-impact-frame",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.06,
+        "attack_ms": 60,
+        "release_ms": 220
+       },
+       "enabled": true,
+       "start": {
+        "value": 0,
+        "rate": 30
+       },
+       "duration": {
+        "value": 9,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.06,
+        "attack_ms": 60,
+        "release_ms": 220
+       },
+       "enabled": true,
+       "start": {
+        "value": 15,
+        "rate": 30
+       },
+       "duration": {
+        "value": 9,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.06,
+        "attack_ms": 60,
+        "release_ms": 220
+       },
+       "enabled": true,
+       "start": {
+        "value": 30,
+        "rate": 30
+       },
+       "duration": {
+        "value": 9,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.06,
+        "attack_ms": 60,
+        "release_ms": 220
+       },
+       "enabled": true,
+       "start": {
+        "value": 45,
+        "rate": 30
+       },
+       "duration": {
+        "value": 9,
+        "rate": 30
+       }
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "zoom_in",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "amount": 1.25
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-impact-frame",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-07",
+     "timeline_start": {
+      "value": 540,
+      "rate": 30
+     },
+     "name": "look-speed-ramp",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.05,
+        "attack_ms": 90,
+        "release_ms": 600
+       },
+       "enabled": true,
+       "start": {
+        "value": 15,
+        "rate": 30
+       },
+       "duration": {
+        "value": 30,
+        "rate": 30
+       }
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "blur_transition",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "radius": 40
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-speed-ramp",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-08",
+     "timeline_start": {
+      "value": 600,
+      "rate": 30
+     },
+     "name": "look-callouts",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "crossfade",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {},
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-callouts",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-09",
+     "timeline_start": {
+      "value": 660,
+      "rate": 30
+     },
+     "name": "look-data-viz",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "push",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "direction": "left"
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-data-viz",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-10",
+     "timeline_start": {
+      "value": 720,
+      "rate": 30
+     },
+     "name": "look-route-map",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "crossfade",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {},
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-route-map",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-11",
+     "timeline_start": {
+      "value": 780,
+      "rate": 30
+     },
+     "name": "look-brand-dna",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "blur_transition",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "radius": 50
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "look-brand-dna",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-12",
+     "timeline_start": {
+      "value": 840,
+      "rate": 30
+     },
+     "name": "one-edit-every-format",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "dip_to_color",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "color": "#0D0D0B"
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "one-edit-every-format",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 195,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-13",
+     "timeline_start": {
+      "value": 1020,
+      "rate": 30
+     },
+     "name": "stats",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "zoom_in",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "amount": 1.2
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "stats",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 135,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-14",
+     "timeline_start": {
+      "value": 1140,
+      "rate": 30
+     },
+     "name": "hype",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 0,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 8,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 15,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 22,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 30,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 38,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      },
+      {
+       "name": "zoom_punch",
+       "params": {
+        "amount": 1.04,
+        "attack_ms": 40,
+        "release_ms": 150
+       },
+       "enabled": true,
+       "start": {
+        "value": 45,
+        "rate": 30
+       },
+       "duration": {
+        "value": 6,
+        "rate": 30
+       }
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "blur_transition",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "radius": 60
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "hype",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 75,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-15",
+     "timeline_start": {
+      "value": 1200,
+      "rate": 30
+     },
+     "name": "stop-start",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "shake",
+       "params": {
+        "intensity": 0.01,
+        "frequency_hz": 8,
+        "seed": 5
+       },
+       "enabled": true,
+       "start": {
+        "value": 0,
+        "rate": 30
+       },
+       "duration": {
+        "value": 15,
+        "rate": 30
+       }
+      }
+     ],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "crossfade",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {},
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "stop-start",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 135,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-16",
+     "timeline_start": {
+      "value": 1320,
+      "rate": 30
+     },
+     "name": "epoch",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "transition_out": {
+      "name": "dip_to_color",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "params": {
+       "color": "#0D0D0B"
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_in_out"
+      }
+     },
+     "type": "clip",
+     "asset_ref": "epoch",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 135,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    },
+    {
+     "id": "shot-17",
+     "timeline_start": {
+      "value": 1440,
+      "rate": 30
+     },
+     "name": "logo",
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "clip",
+     "asset_ref": "logo",
+     "source_in": {
+      "value": 15,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 195,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "finish",
+   "kind": "adjustment",
+   "z_index": 5,
+   "name": "Finish",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": false,
+   "items": [
+    {
+     "id": "grade",
+     "timeline_start": {
+      "value": 0,
+      "rate": 30
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "film_grain",
+       "params": {
+        "amount": 0.025,
+        "size": 1.3,
+        "seed": 7
+       },
+       "enabled": true
+      },
+      {
+       "name": "vignette",
+       "params": {
+        "amount": 0.12,
+        "softness": 0.8
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "type": "adjustment",
+     "duration": {
+      "value": 1620,
+      "rate": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": "titles",
+   "kind": "text",
+   "z_index": 10,
+   "name": "Titles",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": false,
+   "items": [
+    {
+     "id": "credit",
+     "timeline_start": {
+      "value": 1527,
+      "rate": 30
+     },
+     "transform": {
+      "position": {
+       "x": 960.0,
+       "y": 990.0
+      },
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "text",
+     "text": "VIVI 2.0  ·  EDITED BY EPOCH",
+     "duration": {
+      "value": 93,
+      "rate": 30
+     },
+     "style": {
+      "font_family": "JetBrains Mono",
+      "font_size": 19.0,
+      "font_weight": 500,
+      "italic": false,
+      "color": "#F3F0E88C",
+      "gradient_angle": 90.0,
+      "stroke_width": 0.0,
+      "shadow_blur": 0.0,
+      "shadow_offset": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "background_padding": 0.0,
+      "background_radius": 0.0,
+      "letter_spacing": 0.35,
+      "line_height": 1.15,
+      "align": "center",
+      "max_width": 0.86,
+      "uppercase": false
+     },
+     "animation_in": {
+      "preset": "blur_in",
+      "unit": "character",
+      "duration": {
+       "value": 15,
+       "rate": 30
+      },
+      "stagger": {
+       "value": 1,
+       "rate": 30
+      },
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "animation_out": {
+      "preset": "none",
+      "unit": "word",
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "direction": "auto"
+    }
+   ]
+  },
+  {
+   "id": "music",
+   "kind": "music",
+   "z_index": -1,
+   "name": "Score",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": false,
+   "items": [
+    {
+     "id": "score-clip",
+     "timeline_start": {
+      "value": 0,
+      "rate": 30
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "clip",
+     "asset_ref": "score",
+     "source_in": {
+      "value": 0,
+      "rate": 30
+     },
+     "source_out": {
+      "value": 1620,
+      "rate": 30
+     },
+     "speed": 1.0,
+     "reverse": false,
+     "masks": [],
+     "audio": {
+      "gain_db": 0.0,
+      "pan": 0.0,
+      "mute": false,
+      "denoise": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "motion_graphics",
+   "kind": "motion_graphics",
+   "z_index": 40,
+   "name": "Motion pack: graphics",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": true,
+   "items": [
+    {
+     "id": "looksbar_bar",
+     "timeline_start": {
+      "value": 10000,
+      "rate": 1000
+     },
+     "transform": {
+      "position": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "normalized": true,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "graphic",
+     "kind": "progress_bar",
+     "duration": {
+      "value": 18000,
+      "rate": 1000
+     },
+     "params": {
+      "appear": "none",
+      "from": 0,
+      "to": 1,
+      "y": 0.0592,
+      "x": 0.05,
+      "width": 0.9,
+      "height": 9.936,
+      "rounded": true,
+      "track_color": "#FFFFFF38",
+      "color": "#FF5A1F",
+      "gradient": {
+       "colors": [
+        "#FF5A1F",
+        "#F3F0E8"
+       ]
+      }
+     }
+    },
+    {
+     "id": "cta_emoji",
+     "timeline_start": {
+      "value": 51100,
+      "rate": 1000
+     },
+     "transform": {
+      "position": {
+       "x": 0.5,
+       "y": 0.7568
+      },
+      "normalized": true,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [
+      {
+       "property": "opacity",
+       "time": {
+        "value": 0,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_out_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 200,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 2350,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 2700,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "position.y",
+       "time": {
+        "value": 400,
+        "rate": 1000
+       },
+       "value": 817.34,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_out"
+       }
+      },
+      {
+       "property": "position.y",
+       "time": {
+        "value": 900,
+        "rate": 1000
+       },
+       "value": 787.54,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_out"
+       }
+      },
+      {
+       "property": "position.y",
+       "time": {
+        "value": 1400,
+        "rate": 1000
+       },
+       "value": 817.34,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_out"
+       }
+      },
+      {
+       "property": "position.y",
+       "time": {
+        "value": 1900,
+        "rate": 1000
+       },
+       "value": 787.54,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_out"
+       }
+      },
+      {
+       "property": "position.y",
+       "time": {
+        "value": 2400,
+        "rate": 1000
+       },
+       "value": 817.34,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_out"
+       }
+      }
+     ],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "graphic",
+     "kind": "emoji",
+     "duration": {
+      "value": 2700,
+      "rate": 1000
+     },
+     "params": {
+      "appear": "none",
+      "emoji": "↗",
+      "size": 79.488
+     }
+    }
+   ]
+  },
+  {
+   "id": "motion_looks",
+   "kind": "adjustment",
+   "z_index": 6,
+   "name": "Looks",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": true,
+   "items": [
+    {
+     "id": "lookfilm_grade",
+     "timeline_start": {
+      "value": 12000,
+      "rate": 1000
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "lut",
+       "params": {
+        "asset_ref": "lut_warm_film",
+        "intensity": 0.55
+       },
+       "enabled": true
+      },
+      {
+       "name": "film_grain",
+       "params": {
+        "amount": 0.08,
+        "size": 1.4
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "type": "adjustment",
+     "duration": {
+      "value": 2000,
+      "rate": 1000
+     }
+    },
+    {
+     "id": "looknight_grade",
+     "timeline_start": {
+      "value": 14000,
+      "rate": 1000
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "lut",
+       "params": {
+        "asset_ref": "lut_cairo_night",
+        "intensity": 0.45
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "type": "adjustment",
+     "duration": {
+      "value": 2000,
+      "rate": 1000
+     }
+    },
+    {
+     "id": "lookpunch_grade",
+     "timeline_start": {
+      "value": 18000,
+      "rate": 1000
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "lut",
+       "params": {
+        "asset_ref": "lut_punchy_social",
+        "intensity": 0.4
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "type": "adjustment",
+     "duration": {
+      "value": 2000,
+      "rate": 1000
+     }
+    },
+    {
+     "id": "lookgold_grade",
+     "timeline_start": {
+      "value": 28000,
+      "rate": 1000
+     },
+     "transform": {
+      "normalized": false,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [],
+     "effects": [
+      {
+       "name": "lut",
+       "params": {
+        "asset_ref": "lut_golden_hour_mena",
+        "intensity": 0.35
+       },
+       "enabled": true
+      }
+     ],
+     "blend_mode": "normal",
+     "type": "adjustment",
+     "duration": {
+      "value": 6000,
+      "rate": 1000
+     }
+    }
+   ]
+  },
+  {
+   "id": "motion_texts",
+   "kind": "text",
+   "z_index": 42,
+   "name": "Motion pack: text",
+   "enabled": true,
+   "locked": false,
+   "allow_overlap": true,
+   "items": [
+    {
+     "id": "tag_tag",
+     "timeline_start": {
+      "value": 44600,
+      "rate": 1000
+     },
+     "transform": {
+      "position": {
+       "x": 0.05,
+       "y": 0.0684
+      },
+      "normalized": true,
+      "anchor": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [
+      {
+       "property": "opacity",
+       "time": {
+        "value": 0,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_out_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 250,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 2850,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 3200,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "position.x",
+       "time": {
+        "value": 0,
+        "rate": 1000
+       },
+       "value": -202.08,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_out_expo"
+       }
+      },
+      {
+       "property": "position.x",
+       "time": {
+        "value": 550,
+        "rate": 1000
+       },
+       "value": 96.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      }
+     ],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "text",
+     "text": "✦ EDITED BY EPOCH",
+     "duration": {
+      "value": 3200,
+      "rate": 1000
+     },
+     "style": {
+      "font_family": "Space Grotesk Light",
+      "font_size": 33.78,
+      "font_weight": 800,
+      "italic": false,
+      "color": "#000000",
+      "gradient_angle": 90.0,
+      "stroke_width": 0.0,
+      "shadow_blur": 0.0,
+      "shadow_offset": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "background_color": "#F3F0E8",
+      "background_padding": 20.27,
+      "background_radius": 18.24,
+      "letter_spacing": 0.05,
+      "line_height": 1.1,
+      "align": "left",
+      "max_width": 0.9,
+      "uppercase": true
+     },
+     "animation_in": {
+      "preset": "none",
+      "unit": "word",
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "animation_out": {
+      "preset": "none",
+      "unit": "word",
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "direction": "auto",
+     "language": "en"
+    },
+    {
+     "id": "cta_text",
+     "timeline_start": {
+      "value": 50800,
+      "rate": 1000
+     },
+     "transform": {
+      "position": {
+       "x": 0.5,
+       "y": 0.858
+      },
+      "normalized": true,
+      "anchor": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "scale": 1.0,
+      "rotation": 0.0,
+      "opacity": 1.0,
+      "crop": {
+       "left": 0.0,
+       "right": 0.0,
+       "top": 0.0,
+       "bottom": 0.0
+      },
+      "fit": "cover"
+     },
+     "keyframes": [
+      {
+       "property": "opacity",
+       "time": {
+        "value": 0,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_out_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 200,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 2650,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_in_cubic"
+       }
+      },
+      {
+       "property": "opacity",
+       "time": {
+        "value": 3000,
+        "rate": 1000
+       },
+       "value": 0.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      },
+      {
+       "property": "scale",
+       "time": {
+        "value": 0,
+        "rate": 1000
+       },
+       "value": 0.6,
+       "interpolation": {
+        "type": "preset",
+        "name": "ease_out_back"
+       }
+      },
+      {
+       "property": "scale",
+       "time": {
+        "value": 500,
+        "rate": 1000
+       },
+       "value": 1.0,
+       "interpolation": {
+        "type": "linear"
+       }
+      }
+     ],
+     "effects": [],
+     "blend_mode": "normal",
+     "type": "text",
+     "text": "eraaistudio.vercel.app",
+     "duration": {
+      "value": 3000,
+      "rate": 1000
+     },
+     "style": {
+      "font_family": "Space Grotesk Light",
+      "font_size": 49.68,
+      "font_weight": 900,
+      "italic": false,
+      "color": "#000000",
+      "gradient_angle": 90.0,
+      "stroke_width": 0.0,
+      "shadow_blur": 0.0,
+      "shadow_offset": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "background_color": "#F3F0E8",
+      "background_padding": 34.78,
+      "background_radius": 29.81,
+      "letter_spacing": 0.0,
+      "line_height": 1.1,
+      "align": "center",
+      "max_width": 0.9,
+      "uppercase": true
+     },
+     "animation_in": {
+      "preset": "none",
+      "unit": "word",
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "animation_out": {
+      "preset": "none",
+      "unit": "word",
+      "easing": {
+       "type": "preset",
+       "name": "ease_out_cubic"
+      }
+     },
+     "direction": "auto",
+     "language": "en"
+    }
+   ]
+  }
+ ],
+ "audio": {
+  "loudness_lufs": -14.0,
+  "true_peak_dbtp": -1.0,
+  "ducking": {
+   "enabled": false,
+   "duck_track_kinds": [
+    "music"
+   ],
+   "trigger_track_kinds": [
+    "voice"
+   ],
+   "threshold_db": -30.0,
+   "ratio": 4.0,
+   "reduction_db": -12.0,
+   "attack_ms": 80,
+   "release_ms": 400
+  },
+  "voice_enhance": "off"
+ },
+ "exports": [],
+ "revisions": []
+}

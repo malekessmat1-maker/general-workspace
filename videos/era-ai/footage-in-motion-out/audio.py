@@ -1,7 +1,7 @@
 # Score + sound design for "Footage in. Motion out." — synthesised, no samples. 120 BPM, D minor.
 import numpy as np, wave
 from scipy.signal import butter, sosfilt, fftconvolve
-SR = 48000; DUR = 50.0; N = int(SR * DUR); rng = np.random.default_rng(7)
+SR = 48000; DUR = 54.0; N = int(SR * DUR); rng = np.random.default_rng(7)
 BEAT = .5; DROP = 6.0; bar = lambda n: DROP + 2 * n
 tt = lambda d: np.arange(int(d * SR)) / SR
 noise = lambda d: rng.standard_normal(int(d * SR))
@@ -94,15 +94,16 @@ def section(t):
     if t < bar(16): return 'stats'
     if t < bar(17): return 'hype'
     if t < bar(19): return 'climax'
+    if t < bar(21): return 'epoch'
     return 'end'
-for n16 in range(int((bar(19) - DROP) / (BEAT / 4))):
+for n16 in range(int((bar(21) - DROP) / (BEAT / 4))):
     t0 = DROP + n16 * BEAT / 4 + (.028 if n16 % 2 else 0); sec = section(t0); b = n16 // 16; pos = n16 % 16; ch = (b // (2 if sec in ('aspect', 'stats') else 1)) % 4
     if sec == 'hype': continue
     four = pos % 4 == 0
     if four and sec != 'stats': drums.add(t0, kick(), 1.0)
     if sec == 'stats' and pos in (0, 8): drums.add(t0, kick(.5, 120, 40, 1.4), .7)
-    if pos in (4, 12) and sec in ('main', 'climax'): drums.add(t0, rim(), .45, pan=.12)
-    if sec in ('main', 'climax', 'aspect'):
+    if pos in (4, 12) and sec in ('main', 'climax', 'epoch'): drums.add(t0, rim(), .45, pan=.12)
+    if sec in ('main', 'climax', 'aspect', 'epoch'):
         drums.add(t0, hat(), (.12 if pos % 2 else .07) * (1.15 if sec == 'climax' else 1), pan=.3)
         if pos % 8 == 6: drums.add(t0, hat(o=True), .08, pan=-.25)
     if sec == 'stats' and pos % 2 == 0: drums.add(t0, hat(), .1, pan=.3)
@@ -114,10 +115,10 @@ for n16 in range(int((bar(19) - DROP) / (BEAT / 4))):
     if sec in ('main', 'climax') and t0 >= bar(2):
         seq = CH[ch]; m = seq[[0, 2, 4, 1, 3, 2, 4, 0][pos % 8]] + 12
         if pos % 2 == 0: synth.add(t0, pluck(m, .45, 1700 + 500 * (pos % 3)), .1, pan=[-.4, .4][(pos // 2) % 2])
-for b in range(int((bar(19) - DROP) / 2)):
+for b in range(int((bar(21) - DROP) / 2)):
     t0 = DROP + 2 * b; sec = section(t0); ch = b % 4
-    if sec in ('main', 'climax', 'aspect'): synth.add(t0, rhodes(CH[ch], 1.8), .5); synth.add(t0 + 1.25, rhodes(CH[ch][1:], .7), .3)
-    if sec in ('main', 'aspect', 'climax'): synth.add(t0, pad(CH[ch], 2.05, .4, .6, 1000), .16)
+    if sec in ('main', 'climax', 'aspect', 'epoch'): synth.add(t0, rhodes(CH[ch], 1.8), .5); synth.add(t0 + 1.25, rhodes(CH[ch][1:], .7), .3)
+    if sec in ('main', 'aspect', 'climax', 'epoch'): synth.add(t0, pad(CH[ch], 2.05, .4, .6, 1000), .16)
 # ---------- LOOK-by-LOOK sound design ----------
 for n in range(1, 17): fx.add(bar(n) - .3, whoosh(.6, 400, 6000), .24); fx.add(bar(n), impact(.8, 110, 45) * .5, .22)
 fx.add(bar(2) + .4, whoosh(1.4, 200, 2500), .5, pan=-.5); fx.add(bar(1) + .5, whoosh(1.4, 250, 3000), .4, pan=.5)   # chrome passes
@@ -151,13 +152,19 @@ fx.add(bar(16), lp(riser(2.0, 200, 2500), 5000), .35)
 # climax
 fx.add(bar(17), impact(3.0, 70, 26), .7); fx.add(bar(17), lp(crash(3.0), 5000), .18)
 synth.add(bar(18), pad([50, 57, 62, 65, 69, 74], 2.0, .05, 1.0, 3500), .45)
+# epoch chapter: transition swell, clip landings, ETS typing, render-done chime
+fx.add(bar(19) - .3, whoosh(.6, 400, 6000), .24); fx.add(bar(19), impact(.8, 110, 45) * .5, .22)
+for li, n in enumerate((5, 3, 3, 1)):
+    for ci in range(n): fx.add(bar(19) + .45 + li * .12 + ci * BEAT * .5, blip(mtof(74 + [0, 3, 7, 10][li] + ci * 2), .14, 26), .16, pan=-.4 + .2 * ci)
+for k in range(46): fx.add(bar(19) + 1.0 + k * 1.6 / 46 + rng.random() * .01, click(.01), .22, pan=-.3)
+fx.add(bar(19) + 3.5, blip(1568, .7, 5) * .6 + blip(2349, .7, 6) * .4, .3)
 # logo
-fx.add(bar(19), whoosh(.47, 9000, 300, 'rise'), .7)
-LT = bar(19) + .47
+fx.add(bar(21), whoosh(.47, 9000, 300, 'rise'), .7)
+LT = bar(21) + .47
 fx.add(LT, impact(4.0, 60, 24), .6)
 for m in (50, 57, 62, 65, 69): synth.add(LT, piano(m, 5.5), .32 if m > 55 else .45)
 synth.add(LT, pad([38, 45, 50, 57, 62], 50 - LT, 1.2, 2.5, 1100), .35)
-x = tt(1.2); fx.add(bar(19) + 1.2, sum(np.sin(2 * np.pi * (5000 + 4000 * rng.random()) * x) * np.exp(-((x - rng.random() * 1.2) ** 2) / .002) for _ in range(30)) * .08, .5)
+x = tt(1.2); fx.add(bar(21) + 1.2, sum(np.sin(2 * np.pi * (5000 + 4000 * rng.random()) * x) * np.exp(-((x - rng.random() * 1.2) ** 2) / .002) for _ in range(30)) * .08, .5)
 crk = np.zeros(N); pos_ = rng.integers(0, N, 2600); crk[pos_] = rng.standard_normal(2600) * (rng.random(2600) ** 3) * 3
 ambi.add(0, bp(crk, 800, 7000) + lp(noise(DUR), 3000) * .015, .35)
 # ---------- mix ----------
@@ -166,9 +173,9 @@ def verb(L, R, secs, mix):
     return L + mix * fftconvolve(L, ir)[:N], R + mix * fftconvolve(R, ir2)[:N]
 # sidechain from the kick
 kenv = np.zeros(N)
-for n in range(int((bar(19) - DROP) / BEAT)):
+for n in range(int((bar(21) - DROP) / BEAT)):
     t0 = DROP + n * BEAT
-    if section(t0) in ('main', 'aspect', 'climax'):
+    if section(t0) in ('main', 'aspect', 'climax', 'epoch'):
         i = int(t0 * SR); e = 1 - .7 * np.exp(-tt(BEAT) * 14); kenv[i:i + len(e)] = np.minimum(kenv[i:i + len(e)] if kenv[i:i + len(e)].any() else 1, e)
 kenv[kenv == 0] = 1
 sL, sR = verb(synth.L, synth.R, 2.6, .35); fL, fR = verb(fx.L, fx.R, 1.8, .22); dL, dR = verb(drums.L, drums.R, .9, .08)

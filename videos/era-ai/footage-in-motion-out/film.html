@@ -10,7 +10,7 @@ html,body{margin:0;background:#000}#out{display:block;width:100vw;height:56.25vw
 </style></head><body><canvas id="out"></canvas>
 <script>
 // era AI — "Footage in. Motion out."  50s motion-design film. Every frame = f(t).
-const W = 1920, H = 1080, DUR = 50, GW = 1280, GH = 720;
+const W = 1920, H = 1080, DUR = 54, GW = 1280, GH = 720;
 const OBS = '#0D0D0B', EMB = '#FF5A1F', ALB = '#F3F0E8', VOLT = '#E5FF00', BLUE = '#3B82F6';
 const GROT = "'Grot'", SERIF = "'ISerif'", MONO = "'Mono'";
 const BEAT = 0.5, DROP = 6.0, bar = n => DROP + n * 2, bt = n => DROP + n * BEAT;
@@ -524,10 +524,51 @@ function sClimax(c, t) {
     T(c, 'With one sentence.', W / 2, 780, { fam: MONO, w: 500, size: 24, ls: 8, a: seg(t, bar(18) + .6, bar(18) + .9) * (1 - seg(t, bar(19) - .3, bar(19))) * .75 });
   }
 }
-// LOGO (44 – 50)
+// EPOCH — the engine that edited this film (44 – 48)
+const ETS_LINES = ['{ "ets_version": "1.0",', '  "title": "Footage in. Motion out.",', '  "tracks": 7,  "clips": 18,', '  "transition_out": { "name": "blur_transition" },', '  "audio_mix": { "loudness_lufs": -14 } }'];
+const LANES = [['VIDEO', [[0, .16], [.17, .34], [.35, .52], [.53, .71], [.72, 1]], EMB], ['TEXT', [[.05, .3], [.4, .62], [.7, .95]], ALB], ['MOTION', [[.1, .26], [.33, .5], [.58, .88]], '#8f9bff'], ['MUSIC', [[0, 1]], '#C9A35A']];
+function sEpoch(c, t) {
+  const t0 = bar(19), lt = t - t0;
+  bg(c);
+  const gl = c.createRadialGradient(1400, 520, 0, 1400, 520, 1000); gl.addColorStop(0, 'rgba(255,90,31,0.10)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(243,240,232,0.035)'; c.lineWidth = 1; for (let x = 0; x < W; x += 80) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 80) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  T(c, 'THE ENGINE', 140, 250, { fam: MONO, w: 500, size: 22, ls: 6, align: 'left', col: EMB, a: seg(lt, .05, .3) });
+  reveal(c, 'Epoch', 132, 450, t, t0 + .1, { fam: SERIF, it: true, w: 400, size: 230, align: 'left', stagger: .04 });
+  reveal(c, 'The brain decides. Code edits.', 140, 540, t, t0 + .6, { fam: GROT, w: 500, size: 44, align: 'left', stagger: .012 });
+  // the real ETS of this film, typing
+  font(c, MONO, 22, 500); c.textAlign = 'left';
+  const chars = Math.floor(seg(lt, 1.0, 2.6) * ETS_LINES.join('').length); let used = 0;
+  ETS_LINES.forEach((ln, i) => { const n = cl(chars - used, 0, ln.length); used += ln.length; if (n <= 0) return; c.fillStyle = i === 3 ? EMB : 'rgba(243,240,232,0.72)'; c.fillText(ln.slice(0, n), 140, 640 + i * 36); if (n < ln.length || (i === ETS_LINES.length - 1 && n === ln.length)) { if (Math.floor(t * 3) % 2 === 0) c.fillRect(140 + c.measureText(ln.slice(0, n)).width + 4, 640 + i * 36 - 20, 12, 24); } });
+  // timeline panel assembling
+  const px = 1000, pw = 780, py = 300, lh = 92;
+  c.save(); c.globalAlpha = seg(lt, .2, .5); c.strokeStyle = 'rgba(243,240,232,0.18)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(px - 30, py - 70, pw + 60, lh * 4 + 110, 24); c.stroke();
+  T(c, 'footage-in-motion-out.ets.json', px, py - 28, { fam: MONO, w: 500, size: 18, align: 'left', a: .55 });
+  for (let k = 0; k <= 12; k++) { const x = px + 110 + k * (pw - 110) / 12; c.fillStyle = 'rgba(243,240,232,0.25)'; c.fillRect(x, py - 6, 1, k % 4 ? 5 : 10); }
+  c.restore();
+  LANES.forEach(([name, clips, col], li) => {
+    const y = py + 20 + li * lh;
+    T(c, name, px, y + 34, { fam: MONO, w: 500, size: 17, ls: 3, align: 'left', a: seg(lt, .25 + li * .08, .5 + li * .08) * .7 });
+    clips.forEach(([a, b], ci) => {
+      const tb = t0 + .45 + li * .12 + ci * BEAT * .5, k = cl(spring(t - tb, 13, 7), 0, 1.08); if (t < tb) return;
+      const x0 = px + 110 + a * (pw - 110), w = (b - a) * (pw - 110) - 6;
+      c.save(); c.globalAlpha = cl(k); c.translate(0, (1 - cl(k)) * 26);
+      const g = c.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, rgba(col, .95)); g.addColorStop(1, rgba(col, .55));
+      c.fillStyle = name === 'MUSIC' ? rgba(col, .18) : g; c.beginPath(); c.roundRect(x0, y + 6, w * Math.min(1, k), 50, 10); c.fill();
+      if (name === 'MUSIC') { c.fillStyle = rgba(col, .9); for (let i = 0; i < 120; i++) { const h = 6 + 34 * Math.abs(Math.sin(i * .7) * hs(i)); c.fillRect(x0 + 6 + i * (w - 12) / 120, y + 31 - h / 2, 3, h); } }
+      if (name === 'VIDEO' && ci < 4) { c.fillStyle = 'rgba(13,13,11,0.8)'; c.beginPath(); c.moveTo(x0 + w * k - 4, y + 10); c.lineTo(x0 + w * k + 8, y + 31); c.lineTo(x0 + w * k - 4, y + 52); c.fill(); }
+      c.restore();
+    });
+  });
+  // playhead
+  const ph = seg(lt, 1.2, 3.9); if (ph > 0) { const x = px + 110 + ph * (pw - 110); c.fillStyle = EMB; c.fillRect(x - 1, py - 14, 3, lh * 4 + 30); c.beginPath(); c.moveTo(x - 9, py - 22); c.lineTo(x + 9, py - 22); c.lineTo(x, py - 10); c.fill(); }
+  // render progress -> done
+  const rp = eIOC(seg(lt, 1.4, 3.5)); T(c, rp < 1 ? `RENDERING  ${Math.round(rp * 100)}%` : 'RENDERED  ✓', px + pw, py + lh * 4 + 72, { fam: MONO, w: 500, size: 20, ls: 3, align: 'right', col: rp < 1 ? ALB : EMB, a: seg(lt, 1.3, 1.5) * .85 });
+  T(c, "ERA'S OWN ENGINE  ·  NO THIRD-PARTY AI  ·  EVERY EDIT A VALIDATED TIMELINE", W / 2, 1000, { fam: MONO, w: 500, size: 19, ls: 5, a: seg(lt, 2.2, 2.7) * .6 });
+}
+// LOGO (48 – 54)
 const SPARK = Array.from({ length: 160 }, (_, i) => [hs(i) * Math.PI * 2, 300 + hs(i + 9) * 1400, 1 + hs(i + 3) * 3]);
 function sLogo(c, t) {
-  const t0 = bar(19), lt = t - t0;
+  const t0 = bar(21), lt = t - t0;
   bg(c);
   // collapse chrome to a point -> burst
   if (lt < .5) chrome(c, t, 0, 0, lerp(.6, .01, eIC(seg(lt, 0, .45))), 1, 0);
@@ -542,8 +583,6 @@ function sLogo(c, t) {
   // sheen sweep across the mark
   const sw = seg(lt, 1.2, 2.2); if (sw > 0 && sw < 1) { c.save(); c.globalCompositeOperation = 'overlay'; const g = c.createLinearGradient(lerp(500, 1500, sw) - 200, 0, lerp(500, 1500, sw) + 200, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 300, W, 330); c.restore(); }
   reveal(c, 'FOOTAGE IN.  MOTION OUT.', W / 2, 700, t, t0 + 1.4, { fam: MONO, w: 500, size: 30, ls: 10, stagger: .012 });
-  T(c, 'eraaistudio.vercel.app', W / 2, 790, { fam: GROT, w: 500, size: 34, col: EMB, a: seg(lt, 2.3, 2.8) });
-  T(c, 'POWERED BY VIVI 2.0', W / 2, 990, { fam: MONO, w: 500, size: 18, ls: 6, a: seg(lt, 2.9, 3.4) * .5 });
 }
 
 // ---------------- master ----------------
@@ -557,10 +596,11 @@ function pick(tk) {
   if (tk < bar(16)) return sStats;
   if (tk < bar(17)) return sHype;
   if (tk < bar(19)) return sClimax;
+  if (tk < bar(21)) return sEpoch;
   return sLogo;
 }
 // soft dissolves at every scene boundary (DROP stays a punch, softened by bloom)
-const BOUNDS = [...Array.from({ length: 16 }, (_, i) => bar(i + 1)), bar(17), bar(19)];
+const BOUNDS = window.__NOXF__ ? [] : [...Array.from({ length: 16 }, (_, i) => bar(i + 1)), bar(17), bar(19), bar(21)];
 const TA = mk(), TAX = TA.getContext('2d'), TB = mk(), TBX = TB.getContext('2d'), HALF = .24;
 function drawScaled(c, src, s, a, blur) { c.save(); c.globalAlpha = a; if (blur > .3) c.filter = `blur(${blur.toFixed(1)}px)`; c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2); c.drawImage(src, 0, 0); c.restore(); }
 function scene(c, t) {
@@ -575,17 +615,17 @@ function scene(c, t) {
       return;
     }
   }
-  pick(t)(c, t);
+  (window.__FORCE__ != null ? pick(window.__FORCE__) : pick(t))(c, t);
 }
 function postParams(t) {
   let flash = Math.max(0, 1 - Math.abs(t - DROP) * 5) * .42;
-  flash = Math.max(flash, Math.max(0, 1 - Math.abs(t - bar(17)) * 5) * .3, Math.max(0, 1 - Math.abs(t - (bar(19) + .47)) * 4) * .28);
+  flash = Math.max(flash, Math.max(0, 1 - Math.abs(t - bar(17)) * 5) * .3, Math.max(0, 1 - Math.abs(t - (bar(21) + .47)) * 4) * .28);
   const film = t >= bar(3) && t < bar(4), impact = t >= bar(5) && t < bar(6);
   const light = t >= bar(10) + 1.5 && t < bar(11);
   return { grain: film ? .13 : .065, bloom: impact || light ? .12 : t < DROP ? .55 : 1.0, ca: t > DROP ? .008 : .003, vig: impact ? .25 : .75, flash, warm: film ? .9 : .45 };
 }
 function shake(t) {
-  const hits = [[DROP, 9], [bar(17), 8], [bar(19) + .47, 4]];
+  const hits = [[DROP, 9], [bar(17), 8], [bar(21) + .47, 4]];
   let x = 0, y = 0; for (const [h, a] of hits) { const d = t - h; if (d < 0 || d > .9) continue; const e = a * Math.exp(-d * 5); x += e * Math.sin(d * 34); y += e * Math.cos(d * 29); } return [x, y];
 }
 function fadeIO(c, t) { const a = Math.max(1 - eIOC(seg(t, 0, .8)), eIOC(seg(t, DUR - 1.4, DUR))); if (a > 0) { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); } }

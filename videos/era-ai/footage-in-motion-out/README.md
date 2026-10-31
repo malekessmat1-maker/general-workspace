@@ -17,6 +17,20 @@ A motion-design launch film made entirely in code, for $0. There's no stock foot
 Neon Noir, Impact Frame, Speed Ramp, Pop-ups, Data Viz, Route Map, Brand DNA) → 16:9, then 9:16, then 1:1 reframe → stats →
 hype words → "Stop editing. / Start directing." → logo.
 
+
+## Epoch cut (latest): `era-footage-in-motion-out-epoch.mp4`
+Edited and rendered by **Epoch**, Era's own engine. `footage-in-motion-out.ets.json` is the real timeline.
+- My part: 18 shots rendered from `film.html` with motion blur and 0.5s handles (`shots.sh`), plus the score (`audio.py`).
+  The film now has an Epoch chapter: "The brain decides. Code edits."
+- Epoch's part (`epoch_cut.py` builds the ETS timeline): the cut, 16 transitions (blur, zoom, luma wipe, push, crossfade,
+  dip), effects (shake, glow, zoom punches on beats, light leak, smooth zoom, film grain, vignette), motion-pack templates
+  (chapter progress bar, warm-film / Cairo-night / punchy / golden-hour colour looks, "Edited by Epoch" tag, link CTA),
+  the end-card text, and the audio mix normalized to -14 LUFS / -1 dBTP. Then `epoch render`.
+```bash
+uv run --project ../../../../epoch python epoch_cut.py   # needs build/shots + build/score54.wav
+EPOCH_FONT_DIRS=fonts_ttf uv run --project <epoch> epoch render build/epoch/footage-in-motion-out.ets.json out.mp4 --assets build/epoch/media --segments 4
+```
+
 ## Rebuild
 ```bash
 pip install numpy scipy && mkdir -p build
