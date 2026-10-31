@@ -1,0 +1,17 @@
+{
+  "raw":        {"src": "yt-raw.mp4",              "start": 0.2, "dur": 4.0},
+  "clean":      {"src": "yt-clean.mp4",            "start": 0.0, "dur": 3.4},
+  "edit":       {"src": "yt-edit.mp4",             "start": 0.0, "dur": 3.4},
+  "food":       {"src": "food-short.mp4",          "start": 0.0, "dur": 3.6, "landscape": false},
+  "stream":     {"src": "stream-short.mp4",        "start": 1.0, "dur": 3.6, "landscape": false},
+  "chess":      {"src": "real/chess-3d.mp4",       "start": 6.0, "dur": 3.8},
+  "thumb":      {"src": "real/mg-thumbnail-design.mp4", "start": 10.0, "dur": 2.2},
+  "m_gaming":   {"src": "gaming-montage.mp4",      "start": 0.15, "dur": 0.5},
+  "m_vlog":     {"src": "vlog-street.mp4",         "start": 3.0, "dur": 0.5},
+  "m_color":    {"src": "yt-clean.mp4",            "start": 6.4, "dur": 0.5},
+  "m_food":     {"src": "food-short.mp4",          "start": 4.6, "dur": 0.5, "landscape": false},
+  "m_stream":   {"src": "stream-short.mp4",        "start": 5.6, "dur": 0.5, "landscape": false},
+  "m_chess":    {"src": "real/chess-3d.mp4",       "start": 12.5, "dur": 0.5},
+  "m_wall":     {"src": "real/mg-thumbnail-wall.mp4", "start": 9.0, "dur": 0.5},
+  "m_gaming2":  {"src": "gaming-montage.mp4",      "start": 5.0, "dur": 0.5}
+}
