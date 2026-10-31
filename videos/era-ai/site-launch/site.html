@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>era AI — The studio is live</title>
+<style>
+@font-face{font-family:'ISerif';src:url(fonts/iserif.woff2)}
+@font-face{font-family:'ISerif';font-style:italic;src:url(fonts/iserif-i.woff2)}
+@font-face{font-family:'Grot';font-weight:500;src:url(fonts/grot5.woff2)}
+@font-face{font-family:'Grot';font-weight:700;src:url(fonts/grot7.woff2)}
+@font-face{font-family:'Mono';font-weight:500;src:url(fonts/mono.woff2)}
+html,body{margin:0;background:#000}#out{display:block;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;margin:auto}
+</style></head><body><canvas id="out"></canvas>
+<script>
+// era AI — "Footage in. Motion out."  50s motion-design film. Every frame = f(t).
+const W = 1920, H = 1080, DUR = 40, GW = 1280, GH = 720;
+const OBS = '#0D0D0B', EMB = '#FF5A1F', ALB = '#F3F0E8', VOLT = '#E5FF00', BLUE = '#3B82F6';
+const GROT = "'Grot'", SERIF = "'ISerif'", MONO = "'Mono'";
+const BEAT = 0.5, DROP = 6.0, bar = n => DROP + n * 2, bt = n => DROP + n * BEAT;
+
+// ---------------- math ----------------
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => cl((t - a) / (b - a));
+const eOE = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t), eIE = t => t <= 0 ? 0 : Math.pow(2, 10 * t - 10);
+const eIOE = t => t <= 0 ? 0 : t >= 1 ? 1 : t < .5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2;
+const eOC = t => 1 - Math.pow(1 - t, 3), eIC = t => t * t * t, eIOC = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const spring = (t, k = 9, d = 5.5) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(k * t); // damped overshoot, t in seconds
+const hs = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgba = (h, a) => { const [r, g, b] = hexRGB(h); return `rgba(${r},${g},${b},${a})`; };
+const mk = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// ---------------- canvases ----------------
+const out = document.getElementById('out'); out.width = W; out.height = H;
+const comp = mk(), X = comp.getContext('2d');
+const layer = mk(), LX = layer.getContext('2d');
+const layer2 = mk(), LX2 = layer2.getContext('2d');
+
+// ---------------- WebGL: scene shaders (bg / chrome object) ----------------
+const glc = mk(GW, GH), gl = glc.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+const VS = `#version 300 es
+in vec2 p; out vec2 vUV; void main(){ vUV = p*.5+.5; gl_Position = vec4(p,0,1); }`;
+const FS_SCENE = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform int uMode; uniform vec4 uP; uniform vec4 uQ;
+uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3;
+in vec2 vUV; out vec4 o;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=.5, s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<5;i++){ s+=a*vn(p); p=m*p; a*=.5; } return s; }
+float smin(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+float sdf(vec3 p){
+  vec3 c = vec3(uP.xy, 0.); float s = uP.z; p = (p - c)/s; float t = uTime;
+  float d = length(p) - 1.0;
+  vec3 a = vec3(sin(t*1.1)*.75, cos(t*.9)*.45, sin(t*.7)*.4);
+  vec3 b = vec3(cos(t*.8)*-.75, sin(t*1.3)*.45, cos(t*.6)*.35);
+  d = smin(d, length(p-a)-.52, .55*uP.w + .05); d = smin(d, length(p-b)-.44, .55*uP.w + .05);
+  d += .045*uP.w*sin(p.x*5.+t*2.1)*sin(p.y*4.-t*1.6)*sin(p.z*5.+t*1.2);
+  return d*s*.85;
+}
+vec3 nrm(vec3 p){ vec2 e=vec2(.002,-.002); return normalize(e.xyy*sdf(p+e.xyy)+e.yyx*sdf(p+e.yyx)+e.yxy*sdf(p+e.yxy)+e.xxx*sdf(p+e.xxx)); }
+vec3 env(vec3 r){
+  vec3 c = mix(vec3(.012,.011,.01), vec3(.07,.06,.055), smoothstep(-.6,.9,r.y));
+  c += uC3*1.6*smoothstep(.82,.97,r.y);                                         // top softbox
+  c += uC2*2.4*smoothstep(.10,.0,abs(r.x-.62))*smoothstep(-.5,.5,r.y);          // ember strip right
+  c += uC2*1.1*smoothstep(.12,.0,abs(r.x+.75))*smoothstep(-.2,.6,r.y);          // ember strip left
+  c += uC3*.5*smoothstep(.96,1.,dot(r,normalize(vec3(-.4,.3,.86))));            // key kick
+  c += uC2*.35*smoothstep(-.2,-.9,r.y);                                          // floor bounce
+  return c;
+}
+vec3 emberFlow(vec2 uv, float t, float k){
+  vec2 q = vec2(fbm(uv*1.4+vec2(0,t*.12)), fbm(uv*1.4+vec2(5.2,1.3)-t*.1));
+  vec2 r = vec2(fbm(uv*1.4+3.5*q+vec2(1.7,9.2)+.15*t), fbm(uv*1.4+3.5*q+vec2(8.3,2.8)-.12*t));
+  float f = fbm(uv*1.4+3.6*r);
+  vec3 col = mix(uC1, uC2*.75, smoothstep(.35,.95,f*1.1));
+  col = mix(col, uC3, pow(smoothstep(.7,1.05,f*length(r)*1.05),2.5)*.85);
+  col *= .55 + .45*smoothstep(1.4,.0,length(uv));
+  return col*k;
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5*uRes)/uRes.y;
+  if(uMode==1){ o = vec4(emberFlow(uv*uQ.y + uQ.zw, uTime, uQ.x), 1.); return; }
+  // chrome blob: uQ.x = background on (1) or alpha-only layer (0)
+  vec3 ro = vec3(0,0,4.6), rd = normalize(vec3(uv*1.05, -1.6));
+  float t = 0., md = 1e9; bool hit = false;
+  for(int i=0;i<72;i++){ vec3 p = ro+rd*t; float d = sdf(p); md = min(md, d/t); if(d<.0015){hit=true;break;} t += d; if(t>12.) break; }
+  vec3 bg = vec3(0);
+  if(uQ.x > .5){
+    bg = mix(uC1*.6, uC1, smoothstep(.6,-.5,uv.y));
+    bg += uC2*.10*smoothstep(.9,.0,length(uv-vec2(0,-.55))*vec2(1.,3.).x);
+    if(uQ.y > .5) bg = emberFlow(uv, uTime, uQ.y);
+  }
+  float px = 1.6/uRes.y;
+  if(hit){
+    vec3 p = ro+rd*t, n = nrm(p), r = reflect(rd, n);
+    float fr = pow(1.-max(dot(n,-rd),0.), 3.);
+    vec3 col = env(r)*mix(vec3(.75,.72,.68), vec3(1.), fr) + uC2*.12*fr;
+    col += .04*vec3(1.,.9,.8)*max(dot(n,normalize(vec3(.3,.8,.5))),0.);
+    o = vec4(col, 1.);
+  } else {
+    float a = 1. - smoothstep(0., px, md);
+    o = vec4(uQ.x > .5 ? bg : vec3(0), uQ.x > .5 ? 1. : 0.);
+  }
+}`;
+function prog(g, vs, fs) {
+  const mkS = (ty, src) => { const s = g.createShader(ty); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
+  const p = g.createProgram(); g.attachShader(p, mkS(g.VERTEX_SHADER, vs)); g.attachShader(p, mkS(g.FRAGMENT_SHADER, fs)); g.linkProgram(p);
+  if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
+  const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+  const loc = g.getAttribLocation(p, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+  return p;
+}
+const SP = prog(gl, VS, FS_SCENE); gl.useProgram(SP);
+const U = n => gl.getUniformLocation(SP, n);
+const f3 = h => hexRGB(h).map(v => Math.pow(v / 255, 1.0));
+// alpha layer: chrome rendered with alpha, to composite in front of type
+function glDraw(mode, t, P, Q, pal = [OBS, EMB, ALB]) {
+  gl.viewport(0, 0, GW, GH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(U('uRes'), GW, GH); gl.uniform1f(U('uTime'), t); gl.uniform1i(U('uMode'), mode);
+  gl.uniform4f(U('uP'), ...P); gl.uniform4f(U('uQ'), ...Q);
+  gl.uniform3f(U('uC1'), ...f3(pal[0])); gl.uniform3f(U('uC2'), ...f3(pal[1])); gl.uniform3f(U('uC3'), ...f3(pal[2]));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  return glc;
+}
+const ember = (c, t, k = 1, zoom = 1, pal) => { c.drawImage(glDraw(1, t, [0, 0, 1, 1], [k, zoom, 0, 0], pal), 0, 0, W, H); };
+// chrome: x,y in scene units (~±1.6 wide), scale, morph; bg: 0 alpha-only, 1 studio, 2 studio+ember flow
+const chrome = (c, t, x, y, s, m = 1, bg = 0, pal) => { c.drawImage(glDraw(2, t, [x, y, s, m], [bg ? 1 : 0, bg === 2 ? .7 : 0, 0, 0], pal), 0, 0, W, H); };
+const PXU = H * 1.6 / (1.05 * 4.6); // pixels per scene unit at the z=0 plane
+
+// ---------------- WebGL: post (bloom, CA, grain, vignette) ----------------
+const pg = out.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+const FS_POST = `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uTime, uGrain, uBloom, uCA, uVig, uFlash, uWarm;
+in vec2 vUV; out vec4 o;
+float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
+vec3 bl(vec2 uv, float l){ vec2 e = vec2(1.)/uRes*pow(2.,l)*.7; vec3 s = textureLod(uTex,uv,l).rgb*.4;
+  s += textureLod(uTex,uv+vec2(e.x,e.y),l).rgb*.15; s += textureLod(uTex,uv+vec2(-e.x,e.y),l).rgb*.15;
+  s += textureLod(uTex,uv+vec2(e.x,-e.y),l).rgb*.15; s += textureLod(uTex,uv+vec2(-e.x,-e.y),l).rgb*.15; return s; }
+void main(){
+  vec2 uv = vUV, d = uv-.5; float r = dot(d,d);
+  vec3 c; c.r = texture(uTex, uv - d*uCA*r).r; c.g = texture(uTex, uv).g; c.b = texture(uTex, uv + d*uCA*r).b;
+  vec3 b = bl(uv,2.5)*.25 + bl(uv,4.)*.35 + bl(uv,5.5)*.4;
+  b = max(b - .28, 0.)*1.35;
+  c += b*uBloom;
+  c = mix(c, c*vec3(1.07,1.0,.9), uWarm);
+  c = c*(1.-.045) + vec3(.045,.036,.028);
+  c = mix(c, smoothstep(0.,1.,c), .18);
+  c *= 1. - uVig*r*1.9;
+  c = c/(1.+max(c-1.,0.)*.6);
+  float n = h(gl_FragCoord.xy + fract(uTime*13.7)*vec2(97.,31.)) - .5;
+  c += n*uGrain*(1.1 - dot(c,vec3(.33)));
+  c = mix(c, vec3(1.,.97,.93), uFlash);
+  o = vec4(c,1.);
+}`;
+const PP = prog(pg, VS, FS_POST); pg.useProgram(PP);
+const tex = pg.createTexture(); pg.bindTexture(pg.TEXTURE_2D, tex);
+pg.texParameteri(pg.TEXTURE_2D, pg.TEXTURE_MIN_FILTER, pg.LINEAR_MIPMAP_LINEAR); pg.texParameteri(pg.TEXTURE_2D, pg.TEXTURE_MAG_FILTER, pg.LINEAR);
+pg.texParameteri(pg.TEXTURE_2D, pg.TEXTURE_WRAP_S, pg.CLAMP_TO_EDGE); pg.texParameteri(pg.TEXTURE_2D, pg.TEXTURE_WRAP_T, pg.CLAMP_TO_EDGE);
+pg.pixelStorei(pg.UNPACK_FLIP_Y_WEBGL, true);
+const PU = n => pg.getUniformLocation(PP, n);
+function postPass(t, P) {
+  pg.bindTexture(pg.TEXTURE_2D, tex); pg.texImage2D(pg.TEXTURE_2D, 0, pg.RGBA, pg.RGBA, pg.UNSIGNED_BYTE, comp); pg.generateMipmap(pg.TEXTURE_2D);
+  pg.viewport(0, 0, W, H); pg.uniform1i(PU('uTex'), 0); pg.uniform2f(PU('uRes'), W, H); pg.uniform1f(PU('uTime'), t);
+  pg.uniform1f(PU('uGrain'), P.grain); pg.uniform1f(PU('uBloom'), P.bloom); pg.uniform1f(PU('uCA'), P.ca); pg.uniform1f(PU('uVig'), P.vig); pg.uniform1f(PU('uFlash'), P.flash); pg.uniform1f(PU('uWarm'), P.warm || 0);
+  pg.drawArrays(pg.TRIANGLE_STRIP, 0, 4);
+}
+
+// ---------------- typography ----------------
+function font(c, fam, size, w = 700, it = false) { c.font = `${it ? 'italic ' : ''}${w} ${size}px ${fam}`; }
+function T(c, s, x, y, o = {}) {
+  c.save(); font(c, o.fam || GROT, o.size || 60, o.w || 700, o.it); c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'alphabetic';
+  c.letterSpacing = (o.ls || 0) + 'px'; c.globalAlpha = o.a == null ? 1 : o.a;
+  if (o.glow) { c.shadowColor = o.glowC || o.col || ALB; c.shadowBlur = o.glow; }
+  if (o.stroke) { c.lineWidth = o.stroke; c.strokeStyle = o.col || ALB; c.strokeText(s, x, y); }
+  else { c.fillStyle = o.fill || o.col || ALB; c.fillText(s, x, y); }
+  c.restore();
+}
+// mask reveal: characters rise from under a baseline clip, staggered; exit rises out of the top
+function reveal(c, s, x, y, t, t0, o = {}) {
+  const size = o.size || 120; c.save(); font(c, o.fam || GROT, size, o.w || 700, o.it); c.letterSpacing = (o.ls || 0) + 'px';
+  const widths = [...s].map(ch => c.measureText(ch).width + (o.ls || 0)); const tot = widths.reduce((a, b) => a + b, 0) - (o.ls || 0);
+  let cx = o.align === 'left' ? x : o.align === 'right' ? x - tot : x - tot / 2;
+  const asc = size * 1.05, desc = size * .32;
+  c.beginPath(); c.rect(-W, y - asc, W * 3, asc + desc); c.clip();
+  const st = o.stagger == null ? .028 : o.stagger, dur = o.dur || .7;
+  [...s].forEach((ch, i) => {
+    const k = eOE(seg(t, t0 + i * st, t0 + i * st + dur));
+    let dy = (1 - k) * (asc + desc);
+    if (o.out != null) dy -= eIE(seg(t, o.out + i * st * .6, o.out + i * st * .6 + .35)) * (asc + desc);
+    c.globalAlpha = o.a == null ? 1 : o.a; c.fillStyle = typeof o.col === 'function' ? o.col(i) : (o.col || ALB);
+    if (o.glow) { c.shadowColor = o.glowC || c.fillStyle; c.shadowBlur = o.glow; }
+    c.fillText(ch, cx, y + dy); cx += widths[i];
+  });
+  c.restore(); return tot;
+}
+function label(c, t, t0, t1, num, name) {
+  const a = seg(t, t0 + .05, t0 + .25) * (1 - seg(t, t1 - .12, t1));
+  T(c, `LOOK ${num} / 16`, 88, 100, { fam: MONO, w: 500, size: 22, ls: 4, align: 'left', a: a * .7 });
+  T(c, name, 88, 142, { fam: GROT, w: 500, size: 36, ls: 0, align: 'left', a });
+  c.save(); c.globalAlpha = a; c.fillStyle = EMB; c.fillRect(88, 160, 40 * eOE(seg(t, t0 + .1, t0 + .5)), 3); c.restore();
+  T(c, 'era AI', W - 88, H - 80, { fam: GROT, w: 700, size: 26, align: 'right', a: a * .55 });
+}
+function frameMarks(c, x, y, w, h, col = ALB, a = .6, L = 34) {
+  c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x, y + L); c.lineTo(x, y); c.lineTo(x + L, y); c.moveTo(x + w - L, y); c.lineTo(x + w, y); c.lineTo(x + w, y + L);
+  c.moveTo(x + w, y + h - L); c.lineTo(x + w, y + h); c.lineTo(x + w - L, y + h); c.moveTo(x + L, y + h); c.lineTo(x, y + h); c.lineTo(x, y + h - L); c.stroke(); c.restore();
+}
+const bg = (c, col = OBS) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
+
+// ---------------- real product plates (captured from eraaistudio.vercel.app) + 3D screen ----------------
+const PLATES = {}; // key -> Image
+const plateURL = (clip, f) => `plates/${clip}/${String(f).padStart(4, '0')}.jpg`;
+window.prepPlates = async (t) => {
+  const SUB = window.__SUB__ || 1, need = new Set();
+  for (let i = 0; i < SUB; i++) { const tt = t + (SUB > 1 ? (i / (SUB - 1) - .5) / 60 : 0); for (const [clip, f] of platesFor(tt)) need.add(plateURL(clip, f)); }
+  for (const k of Object.keys(PLATES)) if (!need.has(k)) delete PLATES[k];
+  await Promise.all([...need].filter(u => !PLATES[u]).map(u => new Promise(res => { const im = new Image(); im.onload = () => { PLATES[u] = im; res(); }; im.onerror = () => res(); im.src = u; })));
+};
+const PCOUNT = window.PCOUNT_INIT || {};
+function plateAt(clip, sec) { return [clip, Math.max(1, Math.min(PCOUNT[clip], 1 + Math.floor(sec * 30)))]; }
+function platesFor(t) { return (PLATE_PLAN(t) || []).map(([clip, sec]) => plateAt(clip, sec)); }
+function getPlate(clip, sec) { const [c, f] = plateAt(clip, sec); return PLATES[plateURL(c, f)]; }
+// perspective-warp an image onto a rectangle in 3D (yaw ry, pitch rx, roll rz), centred at (cx, cy) on screen
+function screen3d(c, img, o) {
+  const cr0 = o.crop || [0, 0, 1, 1], w = o.w || 1200, h = w * (img ? (img.height * (cr0[3] - cr0[1])) / (img.width * (cr0[2] - cr0[0])) : .625), f = 1800, z0 = o.z || 0;
+  const cr = Math.cos(o.ry || 0), sr = Math.sin(o.ry || 0), cp = Math.cos(o.rx || 0), sp = Math.sin(o.rx || 0), cz = Math.cos(o.rz || 0), sz = Math.sin(o.rz || 0);
+  const P = (u, v) => { let x = (u - .5) * w, y = (v - .5) * h, z = 0; [x, y] = [x * cz - y * sz, x * sz + y * cz]; [x, z] = [x * cr + z * sr, -x * sr + z * cr]; [y, z] = [y * cp - z * sp, y * sp + z * cp]; z += f + z0; return [o.cx + x * f / z, o.cy + y * f / z]; };
+  const quad = (pad) => { const a = P(-pad, -pad), b = P(1 + pad, -pad), d = P(1 + pad, 1 + pad), e = P(-pad, 1 + pad); return [a, b, d, e]; };
+  // shadow + bezel
+  c.save(); const sh = quad(.02); c.filter = 'blur(40px)'; c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); sh.forEach(([x, y], i) => i ? c.lineTo(x + 30, y + 50) : c.moveTo(x + 30, y + 50)); c.fill(); c.restore();
+  const bz = quad(.012); c.save(); c.fillStyle = '#16140f'; c.strokeStyle = 'rgba(243,240,232,0.25)'; c.lineWidth = 1.5; c.beginPath(); bz.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); c.stroke(); c.restore();
+  if (img) {
+    const GX = 14, GY = 9, iw = img.width, ih = img.height;
+    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+      const u0 = i / GX, u1 = (i + 1) / GX, v0 = j / GY, v1 = (j + 1) / GY;
+      const p00 = P(u0, v0), p10 = P(u1, v0), p01 = P(u0, v1), p11 = P(u1, v1);
+      for (const tri of [[[u0, v0, p00], [u1, v0, p10], [u0, v1, p01]], [[u1, v0, p10], [u1, v1, p11], [u0, v1, p01]]]) {
+        const [[ua, va, A], [ub, vb, B], [uc, vc, Cc]] = tri;
+        const X0 = cr0[0] * iw, Y0 = cr0[1] * ih, CW = (cr0[2] - cr0[0]) * iw, CH = (cr0[3] - cr0[1]) * ih;
+        const sx0 = X0 + ua * CW, sy0 = Y0 + va * CH, sx1 = X0 + ub * CW, sy1 = Y0 + vb * CH, sx2 = X0 + uc * CW, sy2 = Y0 + vc * CH;
+        const den = sx0 * (sy1 - sy2) + sx1 * (sy2 - sy0) + sx2 * (sy0 - sy1); if (!den) continue;
+        const a = (A[0] * (sy1 - sy2) + B[0] * (sy2 - sy0) + Cc[0] * (sy0 - sy1)) / den, b = (A[1] * (sy1 - sy2) + B[1] * (sy2 - sy0) + Cc[1] * (sy0 - sy1)) / den;
+        const cc = (A[0] * (sx2 - sx1) + B[0] * (sx0 - sx2) + Cc[0] * (sx1 - sx0)) / den, d = (A[1] * (sx2 - sx1) + B[1] * (sx0 - sx2) + Cc[1] * (sx1 - sx0)) / den;
+        const e = (A[0] * (sx1 * sy2 - sx2 * sy1) + B[0] * (sx2 * sy0 - sx0 * sy2) + Cc[0] * (sx0 * sy1 - sx1 * sy0)) / den, ff = (A[1] * (sx1 * sy2 - sx2 * sy1) + B[1] * (sx2 * sy0 - sx0 * sy2) + Cc[1] * (sx0 * sy1 - sx1 * sy0)) / den;
+        const mx = (A[0] + B[0] + Cc[0]) / 3, my = (A[1] + B[1] + Cc[1]) / 3, grow = 1.035;
+        c.save(); c.beginPath(); c.moveTo(mx + (A[0] - mx) * grow, my + (A[1] - my) * grow); c.lineTo(mx + (B[0] - mx) * grow, my + (B[1] - my) * grow); c.lineTo(mx + (Cc[0] - mx) * grow, my + (Cc[1] - my) * grow); c.closePath(); c.clip();
+        c.setTransform(a, b, cc, d, e, ff);
+        const M = 14, bx = Math.max(X0, Math.min(sx0, sx1, sx2) - M), by = Math.max(Y0, Math.min(sy0, sy1, sy2) - M), bw = Math.min(X0 + CW, Math.max(sx0, sx1, sx2) + M) - bx, bh = Math.min(Y0 + CH, Math.max(sy0, sy1, sy2) + M) - by;
+        c.drawImage(img, bx, by, bw, bh, bx, by, bw, bh); c.restore();
+      }
+    }
+  }
+  // glare
+  const q = quad(0); c.save(); c.beginPath(); q.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+  const gx = q[0][0] + (q[1][0] - q[0][0]) * (o.glare ?? .3); const g = c.createLinearGradient(gx - 300, q[0][1], gx + 300, q[3][1]); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+}
+// ================= SCENES — "The studio is live" (eraaistudio.vercel.app launch) =================
+window.PCOUNT_INIT = { hero: 210, home_tour: 420, captions: 138, looks: 135, motion: 129, stylelab: 150, developers: 150, pricing: 150, create: 165 };
+Object.assign(PCOUNT, window.PCOUNT_INIT);
+const SB = [0, 3, 8, 13, 20, 25.5, 29.5, 33.5, 36, 40];           // scene bounds (on the 120 BPM beat grid)
+const URL_TXT = 'eraaistudio.vercel.app';
+function PLATE_PLAN(t) {
+  const i = sceneIndex(t), lt = t - SB[i];
+  return [null, [['hero', lt + .4]], [['create', lt * .85 + .3]], [['create', 5.4]], null,
+    null, [['developers', lt + .5]], [['pricing', lt * .9 + .6]], null][i];
+}
+function sceneIndex(t) { let i = 0; for (let k = 0; k < SB.length - 1; k++) if (t >= SB[k]) i = k; return i; }
+function stage(c, t, k = .4) {
+  ember(c, t, k, 1.15); c.fillStyle = 'rgba(13,13,11,0.55)'; c.fillRect(0, 0, W, H);
+  c.save(); c.strokeStyle = 'rgba(243,240,232,0.05)'; c.lineWidth = 1; for (let i = -16; i <= 16; i++) { c.beginPath(); c.moveTo(W / 2 + i * 40, 770); c.lineTo(W / 2 + i * 280, H); c.stroke(); } for (let k2 = 0; k2 < 8; k2++) { const y = 770 + Math.pow(k2 / 8, 2) * 320; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.restore();
+}
+const kick = (c, s, x, y, a = 1, align = 'left', col = EMB) => T(c, s, x, y, { fam: MONO, w: 500, size: 22, ls: 6, align, col, a });
+// 0 — the URL types out, "is live."
+function sLive(c, t) {
+  bg(c);
+  const n = Math.round(URL_TXT.length * eOC(seg(t, .25, 1.35)));
+  font(c, MONO, 64, 500); c.textAlign = 'left';
+  const full = c.measureText(URL_TXT).width, x0 = W / 2 - full / 2;
+  c.fillStyle = ALB; c.fillText(URL_TXT.slice(0, n), x0, 520);
+  if (t < 1.6 && Math.floor(t * 3) % 2 === 0 || (t >= .25 && t < 1.35)) { c.fillStyle = EMB; c.fillRect(x0 + c.measureText(URL_TXT.slice(0, n)).width + 6, 470, 30, 60); }
+  const k = seg(t, 1.45, 1.9);
+  if (k > 0) {
+    const g = c.createRadialGradient(W / 2, 600, 0, W / 2, 600, 900); g.addColorStop(0, `rgba(255,90,31,${.3 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    reveal(c, 'is live.', W / 2, 760, t, 1.45, { fam: SERIF, it: true, w: 400, size: 230, stagger: .05, col: EMB, glow: 40 });
+  }
+  T(c, 'NOW LIVE  ·  OCT 2026', W / 2, 960, { fam: MONO, w: 500, size: 20, ls: 8, a: seg(t, 2.0, 2.4) * .6 });
+}
+// 1 — the real hero arrives on a floating screen
+function sHero(c, t) {
+  const lt = t - SB[1]; stage(c, t, .5);
+  const k = eOE(seg(lt, 0, 1.6));
+  screen3d(c, getPlate('hero', lt + .4), { crop: [.26, .12, .74, .6], cx: W / 2, cy: 540 + (1 - k) * 60, w: lerp(800, 1280, k) + lt * 18, z: (1 - k) * 1400, ry: lerp(.6, -.05, k) + Math.sin(lt * .5) * .02, rx: lerp(.3, .05, k), rz: lerp(-.05, 0, k), glare: .1 + lt * .12 });
+  kick(c, 'THE NEW ERA STUDIO', W / 2, 1010, seg(lt, .8, 1.2), 'center');
+}
+// 2 — describe it: typing a real prompt into the composer
+function sCreate(c, t) {
+  const lt = t - SB[2]; stage(c, t, .42);
+  screen3d(c, getPlate('create', lt * .85 + .3), { cx: lerp(1200, 1160, seg(lt, 0, 5)), cy: 520, w: 1160 + lt * 12, ry: lerp(-.42, -.26, eOC(seg(lt, 0, 5))), rx: .05, rz: -.012, glare: .2 + lt * .1 });
+  reveal(c, 'Describe it.', 120, 560, t, SB[2] + .25, { fam: SERIF, it: true, w: 400, size: 150, align: 'left', stagger: .03, out: SB[3] - .45 });
+  kick(c, 'IN ANY LOOK YOU PICK', 128, 640, seg(lt, 1.2, 1.6) * (1 - seg(lt, 4.4, 4.8)));
+}
+// 3 — upload raw clips, get back the edit (the blueprint section scrolling)
+function sBlueprint(c, t) {
+  const lt = t - SB[3]; stage(c, t, .38);
+  screen3d(c, getPlate('create', 5.4), { crop: [.24, .32, .76, .92], cx: lerp(640, 610, seg(lt, 0, 7)), cy: 520, w: 900 + lt * 10, ry: lerp(.42, .22, eOC(seg(lt, 0, 7))), rx: .05, rz: .012, glare: .7 - lt * .06 });
+  reveal(c, 'Upload raw clips.', 1800, 470, t, SB[3] + .3, { fam: SERIF, it: true, w: 400, size: 110, align: 'right', stagger: .025 });
+  reveal(c, 'Get back the edit.', 1800, 600, t, SB[3] + 2.6, { fam: SERIF, it: true, w: 400, size: 110, align: 'right', stagger: .025, col: EMB });
+  T(c, 'CAPTIONS  ·  MOTION GRAPHICS  ·  COLOUR', 1800, 680, { fam: MONO, w: 500, size: 20, ls: 4, align: 'right', a: seg(lt, 3.4, 3.8) * .8 });
+  T(c, 'BUILT AROUND YOUR BRAND', 1800, 716, { fam: MONO, w: 500, size: 20, ls: 4, align: 'right', col: EMB, a: seg(lt, 4.6, 5.0) * .9 });
+}
+// 4 — the numbers (own motion design; no site videos): 13 caption templates · 16 looks · 208 motion styles
+function sTriptych(c, t) {
+  const lt = t - SB[4];
+  chrome(c, t, Math.sin(lt * .5) * .2, .05, .62 + lt * .02, 1, 2);
+  c.fillStyle = 'rgba(13,13,11,0.5)'; c.fillRect(0, 0, W, H);
+  const items = [[13, 'caption templates'], [16, 'looks'], [208, 'motion styles']];
+  items.forEach(([num, lab], i) => {
+    const tb = SB[4] + .15 + i * 1.55, k = eOE(seg(t, tb - .1, tb + .6)); if (k <= 0) return;
+    const x = 360 + i * 600;
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 40);
+    T(c, String(Math.round(num * eOC(seg(t, tb, tb + .9)))), x, 620, { fam: SERIF, it: true, w: 400, size: 230, col: i === 2 ? EMB : ALB, glow: 30, glowC: 'rgba(0,0,0,0.6)' });
+    T(c, lab.toUpperCase(), x, 690, { fam: MONO, w: 500, size: 22, ls: 6, a: .85 }); c.restore();
+  });
+  T(c, 'ON EVERY PLAN', W / 2, 900, { fam: MONO, w: 500, size: 20, ls: 8, col: EMB, a: seg(lt, 4.4, 4.9) * .8 });
+}
+// 5 — the free style test (own motion design)
+function sStyle(c, t) {
+  const lt = t - SB[5];
+  ember(c, t, .55, 1.0); c.fillStyle = 'rgba(13,13,11,0.45)'; c.fillRect(0, 0, W, H);
+  reveal(c, 'Not sure where to start?', W / 2, 380, t, SB[5] + .1, { fam: SERIF, it: true, w: 400, size: 120, stagger: .02 });
+  const chips = ['Captions', 'Animation', 'Colour', 'Motion', 'Look', 'Palette']; font(c, GROT, 30, 500);
+  const ws = chips.map(x => c.measureText(x).width + 60); let x = W / 2 - (ws.reduce((a, b) => a + b, 0) + 16 * 5) / 2;
+  chips.forEach((s2, i) => { const k = cl(spring(t - (SB[5] + .9 + i * .14), 14, 7), 0, 1.06); if (k > 0) { c.save(); c.globalAlpha = cl(k); c.translate(x + ws[i] / 2, 520); c.scale(k, k);
+    c.fillStyle = 'rgba(243,240,232,0.06)'; c.strokeStyle = i === 5 ? EMB : 'rgba(243,240,232,0.45)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-ws[i] / 2, -32, ws[i], 64, 32); c.fill(); c.stroke();
+    T(c, `${i + 1}  ${s2}`, 0, 10, { fam: GROT, w: 500, size: 28, col: i === 5 ? EMB : ALB }); c.restore(); } x += ws[i] + 16; });
+  c.save(); const k = cl(spring(t - (SB[5] + 2.1), 14, 7), 0, 1.06); c.globalAlpha = cl(k); c.translate(W / 2, 680); c.scale(k, k);
+  c.fillStyle = EMB; c.shadowColor = EMB; c.shadowBlur = 30; c.beginPath(); c.roundRect(-250, -40, 500, 80, 40); c.fill(); c.shadowBlur = 0; T(c, 'Take the free style test  →', 0, 11, { fam: GROT, w: 700, size: 30, col: OBS }); c.restore();
+  T(c, 'SIX QUICK CHOICES  ·  YOUR BRIEF', W / 2, 800, { fam: MONO, w: 500, size: 20, ls: 6, a: seg(lt, 2.6, 3.0) * .7 });
+}
+// 6 — developers: from any AI app, or your own code
+function sDev(c, t) {
+  const lt = t - SB[6]; stage(c, t, .4);
+  screen3d(c, getPlate('developers', lt + .5), { cx: lerp(740, 710, seg(lt, 0, 4)), cy: 520, w: 1080, ry: .32, rx: .05, rz: .01, glare: .6 - lt * .1 });
+  reveal(c, 'From any AI app,', 1800, 470, t, SB[6] + .1, { fam: SERIF, it: true, w: 400, size: 104, align: 'right', stagger: .025 });
+  reveal(c, 'or your own code.', 1800, 590, t, SB[6] + .9, { fam: SERIF, it: true, w: 400, size: 104, align: 'right', stagger: .025, col: EMB });
+  { font(c, MONO, 22, 500); const items = ['Claude', 'ChatGPT', 'Cursor', 'MCP', 'REST API'], ws = items.map(x => c.measureText(x).width + 40); let x = 1800 - ws.reduce((a, b) => a + b, 0) - 12 * 4;
+    items.forEach((s2, i) => { const k = cl(spring(t - (SB[6] + 1.6 + i * .18), 14, 7), 0, 1.06); if (k > 0) { c.save(); c.globalAlpha = cl(k); c.translate(x, 660 + (1 - cl(k)) * 20);
+      c.strokeStyle = i > 2 ? EMB : 'rgba(243,240,232,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(0, 0, ws[i], 48, 24); c.stroke(); T(c, s2, ws[i] / 2, 32, { fam: MONO, w: 500, size: 22, col: i > 2 ? EMB : ALB }); c.restore(); } x += ws[i] + 12; }); }
+}
+// 7 — simple monthly plans
+function sPricing(c, t) {
+  const lt = t - SB[7]; stage(c, t, .45);
+  screen3d(c, getPlate('pricing', lt * .9 + .6), { cx: W / 2, cy: 470, w: lerp(1200, 1300, lt / 2.5), ry: Math.sin(lt * .6) * .06, rx: .1, z: 60 - lt * 40, glare: .2 + lt * .2 });
+  reveal(c, 'Simple monthly plans.', W / 2, 930, t, SB[7] + .1, { fam: SERIF, it: true, w: 400, size: 96, stagger: .02 });
+}
+// 8 — logo
+function sEnd(c, t) {
+  const lt = t - SB[8]; bg(c);
+  const g = c.createRadialGradient(W / 2, 520, 0, W / 2, 520, 900); g.addColorStop(0, 'rgba(255,90,31,0.14)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const k = eOE(seg(lt, .05, .8)), sc = lerp(1.15, 1, k);
+  c.save(); c.translate(W / 2, 500); c.scale(sc, sc); font(c, GROT, 260, 700); c.letterSpacing = '-10px'; c.textAlign = 'right'; c.globalAlpha = k;
+  const ti = c.createLinearGradient(0, -200, 0, 20); ti.addColorStop(0, '#FFFFFF'); ti.addColorStop(.38, '#CFCAC2'); ti.addColorStop(.5, '#6E6A64'); ti.addColorStop(.62, '#B8B2A9'); ti.addColorStop(.8, '#FFB58A'); ti.addColorStop(1, '#E9E4DC');
+  c.fillStyle = ti; c.shadowColor = 'rgba(255,90,31,0.35)'; c.shadowBlur = 30; c.fillText('era', 40, 0); c.textAlign = 'left'; c.letterSpacing = '-6px'; c.fillStyle = EMB; c.shadowColor = EMB; c.shadowBlur = 40; c.fillText('AI', 70, 0); c.restore();
+  reveal(c, 'Your idea in. A finished video out.', W / 2, 640, t, SB[8] + .6, { fam: SERIF, it: true, w: 400, size: 64, stagger: .012 });
+  const b = cl(spring(t - (SB[8] + 1.2), 14, 7), 0, 1.06);
+  c.save(); c.globalAlpha = cl(b); c.translate(W / 2, 760); c.scale(b, b); c.fillStyle = EMB; c.shadowColor = EMB; c.shadowBlur = 30; c.beginPath(); c.roundRect(-190, -40, 380, 80, 40); c.fill(); c.shadowBlur = 0; T(c, 'Start creating  →', 0, 11, { fam: GROT, w: 700, size: 32, col: OBS }); c.restore();
+}
+// ---------------- master ----------------
+const SCENES = [sLive, sHero, sCreate, sBlueprint, sTriptych, sStyle, sDev, sPricing, sEnd];
+function pick(tk) { return SCENES[sceneIndex(tk)]; }
+const BOUNDS = window.__NOXF__ ? [] : SB.slice(1, -1);
+const TA = mk(), TAX = TA.getContext('2d'), TB = mk(), TBX = TB.getContext('2d'), HALF = .24;
+function drawScaled(c, src, s, a, blur) { c.save(); c.globalAlpha = a; if (blur > .3) c.filter = `blur(${blur.toFixed(1)}px)`; c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2); c.drawImage(src, 0, 0); c.restore(); }
+function scene(c, t) {
+  for (const b of BOUNDS) if (t > b - HALF && t < b + HALF) { const u = eIOC(seg(t, b - HALF, b + HALF)); TAX.save(); pick(b - .001)(TAX, t); TAX.restore(); TBX.save(); pick(b + .001)(TBX, t); TBX.restore(); bg(c, OBS); drawScaled(c, TA, 1 + u * .03, 1, u * 12); drawScaled(c, TB, 1.03 - u * .03, u, (1 - u) * 12); return; }
+  (window.__FORCE__ != null ? pick(window.__FORCE__) : pick(t))(c, t);
+}
+function postParams(t) { return { grain: .06, bloom: .9, ca: .006, vig: .7, flash: Math.max(0, 1 - Math.abs(t - 1.5) * 6) * .2, warm: .35 }; }
+function shake(t) { return [0, 0]; }
+function fadeIO(c, t) { const a = Math.max(1 - eIOC(seg(t, 0, .4)), eIOC(seg(t, DUR - 1.0, DUR))); if (a > 0) { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); } }
+const ACC = mk(), AX = ACC.getContext('2d');
+function frame(t) {
+  X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none'; bg(X, '#000');
+  const drift = 1.01 + .008 * Math.sin(t * .3); X.save(); X.translate(W / 2 + Math.sin(t * .22) * 5, H / 2 + Math.cos(t * .18) * 3); X.scale(drift, drift); X.translate(-W / 2, -H / 2); scene(X, t); X.restore(); fadeIO(X, t);
+}
+function render(t) {
+  const SUB = window.__SUB__ || 1;
+  if (SUB === 1) frame(t); else { for (let i = 0; i < SUB; i++) { frame(t + (i / (SUB - 1) - .5) / 60); AX.globalAlpha = 1 / (i + 1); AX.drawImage(comp, 0, 0); } X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.drawImage(ACC, 0, 0); }
+  postPass(t, postParams(t));
+}
+window.render = render;
+window.ready = Promise.all([`700 100px Grot`, `500 100px Grot`, `400 100px ISerif`, `italic 400 100px ISerif`, `500 20px Mono`].map(f => document.fonts.load(f)));
+</script></body></html>

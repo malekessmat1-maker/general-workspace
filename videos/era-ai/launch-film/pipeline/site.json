@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "at": 0.9,
+  "text": "It's live.",
+  "dur": 0.896,
+  "file": "vo/site_00.wav"
+ },
+ {
+  "i": 1,
+  "at": 3.2,
+  "text": "The new Era studio. Your idea in, a finished video out.",
+  "dur": 3.456,
+  "file": "vo/site_01.wav"
+ },
+ {
+  "i": 2,
+  "at": 8.4,
+  "text": "Describe a video, and Era generates it in the look you pick.",
+  "dur": 3.413,
+  "file": "vo/site_02.wav"
+ },
+ {
+  "i": 3,
+  "at": 13.4,
+  "text": "Or upload raw clips, and get back an edit with captions, motion graphics, and colour, built around your brand.",
+  "dur": 6.421,
+  "file": "vo/site_03.wav"
+ },
+ {
+  "i": 4,
+  "at": 20.3,
+  "text": "Thirteen caption templates. Sixteen looks. Two hundred and eight motion styles.",
+  "dur": 4.843,
+  "file": "vo/site_04.wav"
+ },
+ {
+  "i": 5,
+  "at": 25.6,
+  "text": "Not sure where to start? Take the free style test.",
+  "dur": 2.752,
+  "file": "vo/site_05.wav"
+ },
+ {
+  "i": 6,
+  "at": 29.4,
+  "text": "Make Era videos from any AI app, or your own code.",
+  "dur": 3.029,
+  "file": "vo/site_06.wav"
+ },
+ {
+  "i": 7,
+  "at": 33.3,
+  "text": "Simple monthly plans.",
+  "dur": 1.387,
+  "file": "vo/site_07.wav"
+ },
+ {
+  "i": 8,
+  "at": 36.0,
+  "text": "Era. Start creating.",
+  "dur": 1.472,
+  "file": "vo/site_08.wav"
+ }
+]
