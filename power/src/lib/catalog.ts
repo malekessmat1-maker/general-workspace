@@ -1,7 +1,7 @@
 // Single source of truth for POWER's packages. Prices are EGP (Egyptian pounds) and are
 // re-validated on the server for every order — never trust a client price.
 
-export type PackageCategory = "long" | "short";
+export type PackageCategory = "long" | "short" | "trial";
 export type PackageTier = "starter" | "growth" | "full";
 
 export interface PowerPackage {
@@ -171,8 +171,25 @@ export const PACKAGES: PowerPackage[] = [
   },
 ];
 
+/** "Try us out" orders: single services priced per order from lib/trial.ts (amount lives on the order). */
+export const TRIAL_PACKAGE: PowerPackage = {
+  id: "trial",
+  category: "trial",
+  tier: "starter",
+  name: "single services",
+  priceEgp: 0,
+  videos: 0,
+  videoLabel: "Single services",
+  positioning: "Try POWER with single videos, graphics or a strategy call.",
+  includes: [],
+  details: [],
+  bestFor: "Trying POWER before committing to a package.",
+  scripting: false,
+  managedPosting: false,
+};
+
 export const getPackage = (id: string | null | undefined) =>
-  PACKAGES.find((p) => p.id === id) ?? null;
+  id === "trial" ? TRIAL_PACKAGE : PACKAGES.find((p) => p.id === id) ?? null;
 
 const egpNumber = (n: number) => {
   const digits = Number.isInteger(n) ? 0 : 2;
@@ -185,7 +202,7 @@ export const formatEgp = (n: number) => `EGP ${egpNumber(n)}`;
 /** "28,099" — for places that print the currency label separately. */
 export const formatEgpNumber = egpNumber;
 
-export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : "Short-form");
+export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : c === "short" ? "Short-form" : "Try POWER");
 
 export const PRODUCTION_STAGES = [
   "upload_received",
@@ -236,6 +253,7 @@ export const PACKAGE_FEATURES: Record<string, FeatureKey[]> = {
   "short-starter": [...BASE],
   "short-growth": [...BASE],
   "short-full": [...BASE, "posting"],
+  trial: [...BASE],
 };
 
 /** Features included in a package. Unknown packages get nothing extra — never more than they paid for. */

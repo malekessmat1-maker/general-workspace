@@ -2,6 +2,7 @@ import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
 import { formatEgp, getPackage, categoryLabel } from "@/lib/catalog";
 import { Stat, Panel, Empty } from "@/components/portal/ui";
+import { getTrialItem } from "@/lib/trial";
 import { PageHead } from "@/components/admin/Table";
 
 export const metadata = { title: "Analytics" };
@@ -20,12 +21,17 @@ function targetLabel(t: string) {
     const p = getPackage(t.slice(7));
     return p ? `Choose · ${categoryLabel(p.category)} ${p.name}` : `Choose · ${t.slice(7)}`;
   }
+  if (t.startsWith("try:add:")) return `Try page · add ${getTrialItem(t.slice(8))?.name.toLowerCase() ?? t.slice(8)}`;
   return (
     {
       "contact:call": "Contact POWER (call)",
       "contact:whatsapp": "WhatsApp",
       "nav:pricing": "Pricing link",
       "nav:contact": "Contact link",
+      "cta:try:nav": "Try us out (top bar)",
+      "cta:try:float": "Try us out (floating button)",
+      "cta:try:menu": "Try us out (phone menu)",
+      "try:checkout": "Try page · continue to payment",
     } as Record<string, string>
   )[t] ?? t;
 }

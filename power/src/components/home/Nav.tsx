@@ -137,8 +137,15 @@ export function Nav({ revealed }: { revealed: boolean }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink md:inline-flex">
+            <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink xl:inline-flex">
               Client login
+            </Link>
+            <Link
+              href="/try"
+              data-track="cta:try:nav"
+              className="hidden h-11 items-center rounded-full border border-crimson/40 bg-white px-5 text-[13.5px] font-medium text-crimson transition hover:bg-crimson hover:text-white sm:h-12 sm:px-6 md:inline-flex"
+            >
+              Try us out
             </Link>
             <MagneticButton href="/#pricing" variant="dark" className="!h-11 !px-5 sm:!h-12 sm:!px-6">
               Get Started
@@ -187,6 +194,9 @@ export function Nav({ revealed }: { revealed: boolean }) {
             <MagneticButton href="/#pricing" variant="crimson" className="w-full">
               Get Started
             </MagneticButton>
+            <Link href="/try" data-track="cta:try:menu" className="grid h-14 place-items-center rounded-full bg-white text-[15px] font-medium text-ink hairline" tabIndex={open ? 0 : -1}>
+              Try us out
+            </Link>
             <Link href="/login" className="text-center text-[14px] font-medium text-stone" tabIndex={open ? 0 : -1}>
               Client login
             </Link>

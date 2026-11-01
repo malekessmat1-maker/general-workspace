@@ -99,3 +99,20 @@ test("analytics counts visits and plan clicks, and only admins can open it", asy
   await expect(pm).toHaveURL(/\/admin$/);
   await pm.close();
 });
+
+test("try us out: pick single services, see the total, and pay that exact amount", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try us out" }).last().click();
+  await expect(page).toHaveURL(/\/try$/);
+  await page.getByRole("button", { name: /Add long-form video/ }).click();
+  await page.getByRole("button", { name: /Add short-form video/ }).click();
+  await page.getByRole("button", { name: /One more Short-form video/ }).click();
+  // 4,499 + 2 × 2,799
+  await expect(page.getByText("EGP 10,097").first()).toBeVisible();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
+  await expect(page.getByText("EGP 10,097").first()).toBeVisible();
+  // The server prices from its own catalog: unknown items are refused.
+  const bad = await page.request.post("/api/checkout/trial", { data: { items: [{ id: "free-stuff", qty: 1 }] } });
+  expect(bad.status()).toBe(400);
+});
