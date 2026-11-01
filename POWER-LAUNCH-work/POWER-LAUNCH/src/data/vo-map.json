@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-01T23:41:12",
+ "generated": "2026-11-01T23:50:53",
  "all_final": false,
  "parts": [
   {
@@ -10,7 +10,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_01a_TEMP.wav",
    "public": "vo/01a.wav",
-   "duration": 1.694,
+   "duration": 1.753,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -22,7 +22,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_01b_TEMP.wav",
    "public": "vo/01b.wav",
-   "duration": 2.5,
+   "duration": 2.383,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -34,7 +34,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_01c_TEMP.wav",
    "public": "vo/01c.wav",
-   "duration": 2.136,
+   "duration": 2.183,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -46,7 +46,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_01d_TEMP.wav",
    "public": "vo/01d.wav",
-   "duration": 3.245,
+   "duration": 3.151,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -58,7 +58,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_02a_TEMP.wav",
    "public": "vo/02a.wav",
-   "duration": 1.055,
+   "duration": 0.903,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -70,7 +70,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_02b_TEMP.wav",
    "public": "vo/02b.wav",
-   "duration": 1.256,
+   "duration": 1.337,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -82,7 +82,31 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_02c_TEMP.wav",
    "public": "vo/02c.wav",
-   "duration": 3.703,
+   "duration": 3.793,
+   "in_offset": 0.0,
+   "out_offset": 0.0
+  },
+  {
+   "id": "02d",
+   "line": "02",
+   "scene": "ACT2",
+   "text": "Small beginnings. Early experiences.",
+   "status": "TEMP",
+   "file": "production/voiceover/temp/VO_02d_TEMP.wav",
+   "public": "vo/02d.wav",
+   "duration": 3.127,
+   "in_offset": 0.0,
+   "out_offset": 0.0
+  },
+  {
+   "id": "02e",
+   "line": "02",
+   "scene": "ACT2",
+   "text": "And a feeling that I wanted to do something more.",
+   "status": "TEMP",
+   "file": "production/voiceover/temp/VO_02e_TEMP.wav",
+   "public": "vo/02e.wav",
+   "duration": 2.309,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -94,7 +118,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_03a_TEMP.wav",
    "public": "vo/03a.wav",
-   "duration": 2.883,
+   "duration": 2.798,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -106,7 +130,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_03b_TEMP.wav",
    "public": "vo/03b.wav",
-   "duration": 2.658,
+   "duration": 2.659,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -118,7 +142,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_03c_TEMP.wav",
    "public": "vo/03c.wav",
-   "duration": 2.566,
+   "duration": 2.482,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -130,7 +154,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_04a_TEMP.wav",
    "public": "vo/04a.wav",
-   "duration": 2.584,
+   "duration": 2.553,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -138,11 +162,11 @@
    "id": "04b",
    "line": "04",
    "scene": "ACT4",
-   "text": "Repetition. Early mornings. Late nights.",
+   "text": "Repetition. Sacrifice. Early mornings. Late nights.",
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_04b_TEMP.wav",
    "public": "vo/04b.wav",
-   "duration": 3.468,
+   "duration": 5.191,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -154,7 +178,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_04c_TEMP.wav",
    "public": "vo/04c.wav",
-   "duration": 1.67,
+   "duration": 1.591,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -166,7 +190,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_05a_TEMP.wav",
    "public": "vo/05a.wav",
-   "duration": 2.101,
+   "duration": 2.205,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -174,11 +198,23 @@
    "id": "05b",
    "line": "05",
    "scene": "ACT5",
-   "text": "But I knew I wasn't finished.",
+   "text": "Moments worth remembering.",
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_05b_TEMP.wav",
    "public": "vo/05b.wav",
-   "duration": 1.463,
+   "duration": 1.554,
+   "in_offset": 0.0,
+   "out_offset": 0.0
+  },
+  {
+   "id": "05c",
+   "line": "05",
+   "scene": "ACT5",
+   "text": "But I knew I wasn't finished.",
+   "status": "TEMP",
+   "file": "production/voiceover/temp/VO_05c_TEMP.wav",
+   "public": "vo/05c.wav",
+   "duration": 1.426,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -190,7 +226,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_06a_TEMP.wav",
    "public": "vo/06a.wav",
-   "duration": 1.742,
+   "duration": 1.788,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -202,7 +238,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_06b_TEMP.wav",
    "public": "vo/06b.wav",
-   "duration": 1.811,
+   "duration": 1.855,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -214,7 +250,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_06c_TEMP.wav",
    "public": "vo/06c.wav",
-   "duration": 2.415,
+   "duration": 2.484,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -226,7 +262,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_06d_TEMP.wav",
    "public": "vo/06d.wav",
-   "duration": 2.113,
+   "duration": 1.968,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -238,7 +274,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_06e_TEMP.wav",
    "public": "vo/06e.wav",
-   "duration": 4.021,
+   "duration": 4.11,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -262,7 +298,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_07a_TEMP.wav",
    "public": "vo/07a.wav",
-   "duration": 0.975,
+   "duration": 0.973,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -270,11 +306,23 @@
    "id": "07b",
    "line": "07",
    "scene": "ACT7",
-   "text": "I stopped waiting.",
+   "text": "I decided to stop waiting.",
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_07b_TEMP.wav",
    "public": "vo/07b.wav",
-   "duration": 1.068,
+   "duration": 1.533,
+   "in_offset": 0.0,
+   "out_offset": 0.0
+  },
+  {
+   "id": "07c",
+   "line": "07",
+   "scene": "ACT7",
+   "text": "And start building.",
+   "status": "TEMP",
+   "file": "production/voiceover/temp/VO_07c_TEMP.wav",
+   "public": "vo/07c.wav",
+   "duration": 1.194,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -286,7 +334,7 @@
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_08a_TEMP.wav",
    "public": "vo/08a.wav",
-   "duration": 2.239,
+   "duration": 2.229,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -294,11 +342,11 @@
    "id": "08b",
    "line": "08",
    "scene": "ACT7",
-   "text": "This time, I'm putting it into the world.",
+   "text": "Not another project waiting for the perfect moment.",
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_08b_TEMP.wav",
    "public": "vo/08b.wav",
-   "duration": 2.239,
+   "duration": 2.682,
    "in_offset": 0.0,
    "out_offset": 0.0
   },
@@ -306,11 +354,23 @@
    "id": "08c",
    "line": "08",
    "scene": "ACT7",
-   "text": "This is POWER.",
+   "text": "This time, I'm putting it into the world.",
    "status": "TEMP",
    "file": "production/voiceover/temp/VO_08c_TEMP.wav",
    "public": "vo/08c.wav",
-   "duration": 0.94,
+   "duration": 2.135,
+   "in_offset": 0.0,
+   "out_offset": 0.0
+  },
+  {
+   "id": "08d",
+   "line": "08",
+   "scene": "ACT7",
+   "text": "This is POWER.",
+   "status": "TEMP",
+   "file": "production/voiceover/temp/VO_08d_TEMP.wav",
+   "public": "vo/08d.wav",
+   "duration": 1.008,
    "in_offset": 0.0,
    "out_offset": 0.0
   }

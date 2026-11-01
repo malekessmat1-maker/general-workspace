@@ -7,7 +7,7 @@
 | Unresolved (OPEN / NOT_IN_PROJECT) | 16 |
 | Risk accepted by owner (founder photos — never "cleared") | 0 |
 | Temp placeholders (must be replaced) | 1 |
-| VO lines still TEMP | 26 of 26 phrases |
+| VO lines still TEMP | 31 of 31 phrases |
 | Stand-in shots not yet swapped | 10 of 10 |
 
 ## Unresolved items

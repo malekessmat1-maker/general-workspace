@@ -1,40 +1,192 @@
 {
-  "_note": "Source of truth for VO text (Appendix A of BRIEF.md). Line IDs match RECORDING_GUIDE.md. Sub-lines (a,b,c…) are the phrases the picture is cut to.",
-  "lines": [
-    {"id": "01", "scene": "ACT1", "delivery": "Thoughtful, slightly mysterious", "parts": [
-      {"id": "01a", "text": "The world remembers the names."},
-      {"id": "01b", "text": "The companies. The success."},
-      {"id": "01c", "text": "But every one of them started somewhere small."},
-      {"id": "01d", "text": "Before the headlines. Before anyone believed."}]},
-    {"id": "02", "scene": "ACT2", "delivery": "Conversational, humble", "parts": [
-      {"id": "02a", "text": "And then there's me."},
-      {"id": "02b", "text": "Just one in a million."},
-      {"id": "02c", "text": "Long before I knew what I wanted to build, there were moments that shaped me."}]},
-    {"id": "03", "scene": "ACT3", "delivery": "Steady, a truth learned the hard way", "parts": [
-      {"id": "03a", "text": "Tennis taught me that progress isn't always visible."},
-      {"id": "03b", "text": "That you can work for years without knowing where it leads."},
-      {"id": "03c", "text": "And that losing a point doesn't mean the match is over."}]},
-    {"id": "04", "scene": "ACT4", "delivery": "Rhythmic, matter-of-fact", "parts": [
-      {"id": "04a", "text": "Most of the work happens when nobody's watching."},
-      {"id": "04b", "text": "Repetition. Early mornings. Late nights."},
-      {"id": "04c", "text": "Learning things I couldn't do yet."}]},
-    {"id": "05", "scene": "ACT5", "delivery": "Warm, then a drop", "parts": [
-      {"id": "05a", "text": "There were moments that told me the effort mattered."},
-      {"id": "05b", "text": "But I knew I wasn't finished."}]},
-    {"id": "06", "scene": "ACT6", "delivery": "Remembering something real. Don't rush.", "parts": [
-      {"id": "06a", "text": "I've started things that didn't work."},
-      {"id": "06b", "text": "Built things nobody ever saw."},
-      {"id": "06c", "text": "Some ideas never made it past the screen."},
-      {"id": "06d", "text": "Some never made it outside my head."},
-      {"id": "06e", "text": "I was afraid people wouldn't understand them. So I never showed them."}]},
-    {"id": "06f", "scene": "ACT6", "delivery": "Quietest line in the film. No acting.", "parts": [
-      {"id": "06f", "text": "Maybe that was the biggest failure of all."}]},
-    {"id": "07", "scene": "ACT7", "delivery": "Near whisper, then a decision", "parts": [
-      {"id": "07a", "text": "But this time..."},
-      {"id": "07b", "text": "I stopped waiting."}]},
-    {"id": "08", "scene": "ACT7", "delivery": "Calm conviction. Don't shout the name.", "parts": [
-      {"id": "08a", "text": "Not another idea I keep to myself."},
-      {"id": "08b", "text": "This time, I'm putting it into the world."},
-      {"id": "08c", "text": "This is POWER."}]}
-  ]
+ "_note": "Source of truth for VO text: Appendix A merged with the owner's script 'Everything has a beginning' (v1.1, Nov 2026). Line IDs match RECORDING_GUIDE.md. Sub-lines (a,b,c\u2026) are the phrases the picture is cut to.",
+ "lines": [
+  {
+   "id": "01",
+   "scene": "ACT1",
+   "delivery": "Thoughtful, slightly mysterious",
+   "parts": [
+    {
+     "id": "01a",
+     "text": "The world remembers the names."
+    },
+    {
+     "id": "01b",
+     "text": "The companies. The success."
+    },
+    {
+     "id": "01c",
+     "text": "But every one of them started somewhere small."
+    },
+    {
+     "id": "01d",
+     "text": "Before the headlines. Before anyone believed."
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "scene": "ACT2",
+   "delivery": "Conversational, humble",
+   "parts": [
+    {
+     "id": "02a",
+     "text": "And then there's me."
+    },
+    {
+     "id": "02b",
+     "text": "Just one in a million."
+    },
+    {
+     "id": "02c",
+     "text": "Long before I knew what I wanted to build, there were moments that shaped me."
+    },
+    {
+     "id": "02d",
+     "text": "Small beginnings. Early experiences."
+    },
+    {
+     "id": "02e",
+     "text": "And a feeling that I wanted to do something more."
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "scene": "ACT3",
+   "delivery": "Steady, a truth learned the hard way",
+   "parts": [
+    {
+     "id": "03a",
+     "text": "Tennis taught me that progress isn't always visible."
+    },
+    {
+     "id": "03b",
+     "text": "That you can work for years without knowing where it leads."
+    },
+    {
+     "id": "03c",
+     "text": "And that losing a point doesn't mean the match is over."
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "scene": "ACT4",
+   "delivery": "Rhythmic, matter-of-fact",
+   "parts": [
+    {
+     "id": "04a",
+     "text": "Most of the work happens when nobody's watching."
+    },
+    {
+     "id": "04b",
+     "text": "Repetition. Sacrifice. Early mornings. Late nights."
+    },
+    {
+     "id": "04c",
+     "text": "Learning things I couldn't do yet."
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "scene": "ACT5",
+   "delivery": "Warm, then a drop",
+   "parts": [
+    {
+     "id": "05a",
+     "text": "There were moments that told me the effort mattered."
+    },
+    {
+     "id": "05b",
+     "text": "Moments worth remembering."
+    },
+    {
+     "id": "05c",
+     "text": "But I knew I wasn't finished."
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "scene": "ACT6",
+   "delivery": "Remembering something real. Don't rush.",
+   "parts": [
+    {
+     "id": "06a",
+     "text": "I've started things that didn't work."
+    },
+    {
+     "id": "06b",
+     "text": "Built things nobody ever saw."
+    },
+    {
+     "id": "06c",
+     "text": "Some ideas never made it past the screen."
+    },
+    {
+     "id": "06d",
+     "text": "Some never made it outside my head."
+    },
+    {
+     "id": "06e",
+     "text": "I was afraid people wouldn't understand them. So I never showed them."
+    }
+   ]
+  },
+  {
+   "id": "06f",
+   "scene": "ACT6",
+   "delivery": "Quietest line in the film. No acting.",
+   "parts": [
+    {
+     "id": "06f",
+     "text": "Maybe that was the biggest failure of all."
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "scene": "ACT7",
+   "delivery": "Near whisper, then a decision",
+   "parts": [
+    {
+     "id": "07a",
+     "text": "But this time..."
+    },
+    {
+     "id": "07b",
+     "text": "I decided to stop waiting."
+    },
+    {
+     "id": "07c",
+     "text": "And start building."
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "scene": "ACT7",
+   "delivery": "Calm conviction. Don't shout the name.",
+   "parts": [
+    {
+     "id": "08a",
+     "text": "Not another idea I keep to myself."
+    },
+    {
+     "id": "08b",
+     "text": "Not another project waiting for the perfect moment."
+    },
+    {
+     "id": "08c",
+     "text": "This time, I'm putting it into the world."
+    },
+    {
+     "id": "08d",
+     "text": "This is POWER."
+    }
+   ]
+  }
+ ]
 }

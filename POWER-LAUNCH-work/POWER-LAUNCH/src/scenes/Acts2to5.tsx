@@ -43,8 +43,14 @@ export const A2Clay: React.FC<{ b: Beat }> = ({ b }) => {
       </AbsoluteFill>
       <AbsoluteFill style={{ opacity: m }}>
         {/* the real clay of the court in IMG_4541, macro */}
-        <Photo src="personal/IMG_4541.jpg" dur={b.dur} from={[3.2, -8, -38]} to={[2.7, -8, -38]} grade="natural" halation={0.15} />
+        <Photo src="personal/IMG_4541.jpg" dur={b.dur} from={[3.2, -8, -30]} to={[2.75, -6, -30]} grade="natural" halation={0.15} />
       </AbsoluteFill>
+      {/* a ball rolls slowly in across the clay and settles — continuity into the court */}
+      {f > b.dur * 0.45 && (() => {
+        const q = interpolate(f, [b.dur * 0.45, b.dur], [0, 1], { ...clamp, easing: silk });
+        const x = -120 + q * 1180;
+        return <TennisBall w={1920} h={1080} x={x} y={760} rot={[0, 0, -x / 70]} r={0.62} shadowY={800} />;
+      })()}
       <Vignette strength={0.6} />
       <Grain opacity={0.16} />
       <Sfx name="ball_bounce" at={Math.round(b.dur * 0.55)} vol={0.25} />

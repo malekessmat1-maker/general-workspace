@@ -1,13 +1,13 @@
 # POWER — The Beginning of Something
 
 Launch film for **POWER** (https://power-studio.vercel.app). Built in code: Remotion + React + Three.js. No AI imagery anywhere.
-The brief is `BRIEF.md`, and its Appendix A (also saved as `production/scripts/FINAL_SCRIPT.md`) is the source of truth.
+The brief is `BRIEF.md`. Picture and sound follow Appendix A (`production/scripts/FINAL_SCRIPT.md`); narration and on-screen text follow the merged script `production/scripts/MERGED_SCRIPT_v1.1.md` (Appendix A + your "Everything has a beginning" lines).
 The live website was **not** touched; it was only read and screen-captured.
 
 ## What's here
 | Path | What |
 |---|---|
-| `exports/preview/POWER_MAINFILM_v1_PREVIEW_TEMPVO.mp4` | Main film preview (1080p, temp VO, stand-ins labelled `[PH]`) |
+| `exports/preview/POWER_MAINFILM_v2_PREVIEW_TEMPVO.mp4` | Main film preview, merged script v1.1 (1080p, temp VO, stand-ins labelled `[PH]`) |
 | `exports/preview/POWER_OPENING_POC_v1_PREVIEW.mp4` | The 6-second opening, proof of concept |
 | `exports/preview/POWER_MAINFILM_PREVIEW.srt` | Captions (re-timed automatically with your VO) |
 | `MISSING_ASSETS.md` | **Start here.** Everything still borrowed, placeholder or waiting on you |

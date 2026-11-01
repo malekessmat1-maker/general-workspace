@@ -16,6 +16,15 @@ export const A7ButThis: React.FC<{ b: Beat }> = ({ b }) => (
   </AbsoluteFill>
 );
 
+/** I DECIDED TO STOP WAITING. — black, one heartbeat (merged script v1.1). */
+export const A7Decide: React.FC<{ b: Beat }> = ({ b }) => (
+  <AbsoluteFill style={{ background: '#000' }}>
+    <StoryText text="I DECIDED TO STOP WAITING." start={8} size={52} spacing={12} />
+    <Grain opacity={0.08} />
+    <Sfx name="heartbeat" at={2} vol={0.8} />
+  </AbsoluteFill>
+);
+
 /** Third time. Cursor over "Deploy". It clicks. The click is the first note of the sonic logo. */
 export const A7Click: React.FC<{ b: Beat; clickAt: number }> = ({ b, clickAt }) => {
   const f = useCurrentFrame();
@@ -31,6 +40,7 @@ export const A7Click: React.FC<{ b: Beat; clickAt: number }> = ({ b, clickAt }) 
       </AbsoluteFill>
       <Cursor x={BTNX + (f < clickAt ? (noise1(f / 4, 9) - 0.5) * 2 : 0)} y={BTNY} pressed={pressed} ring={ring} />
       <AbsoluteFill style={{ background: `rgba(255,255,255,${flash})` }} />
+      <StoryText text="AND START BUILDING." start={clickAt + 4} size={40} y="93%" spacing={12} />
       <Vignette strength={0.7} />
       <Grain opacity={0.1} />
       <Sfx name="click" at={clickAt} vol={1} />

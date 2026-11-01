@@ -9,7 +9,7 @@ import { Opening } from './scenes/Opening';
 import { PlaceCard, NoneFamous, Cairo, Silence } from './scenes/Act1';
 import { A2Child, A2Cert, A2Clay, A3Alone, A3Forehand, A3Practice, A3Wipe, A4Tread, A4Keys, A4Notes, A4Gym, A5RedTie, A5Plaque, A5Reflect } from './scenes/Acts2to5';
 import { A6Scroll, A6Hover, A6Tabs, A6Close } from './scenes/Act6';
-import { A7ButThis, A7Click, A7Shatter, A7Face, A7Type, A7BA, A7Services, A7Work, A7Logo } from './scenes/Act7';
+import { A7ButThis, A7Decide, A7Click, A7Shatter, A7Face, A7Type, A7BA, A7Services, A7Work, A7Logo } from './scenes/Act7';
 import { EndSome, EndWill, EndLogo, EndOurs, EndUrl, EndSlit } from './scenes/End';
 import { TempVOBurnIn } from './effects/Film';
 import { Footage } from './components/Footage';
@@ -48,6 +48,7 @@ const scene = (b: Beat, p: FilmProps): React.ReactNode => {
     case 'A6_close': return <Footage shot="ACT6_close" filter="saturate(0.6) brightness(0.9)"><A6Close b={b} /></Footage>;
     case 'A6_silence': case 'A6_line': return <Silence />;
     case 'A7_butthis': return <A7ButThis b={b} />;
+    case 'A7_decide': return <A7Decide b={b} />;
     case 'A7_click': return <Footage shot="ACT7_click"><A7Click b={b} clickAt={b.vo[0] ? b.vo[0].at + 2 : 8} /></Footage>;
     case 'A7_shatter': return <A7Shatter b={b} />;
     case 'A7_face': return <Footage shot="ACT7_face"><A7Face b={b} /></Footage>;

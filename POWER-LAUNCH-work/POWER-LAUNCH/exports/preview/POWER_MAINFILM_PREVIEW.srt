@@ -1,103 +1,123 @@
 1
-00:00:07,100 --> 00:00:08,800
+00:00:07,100 --> 00:00:08,867
 The world remembers the names.
 
 2
-00:00:10,200 --> 00:00:12,700
+00:00:10,200 --> 00:00:12,567
 The companies. The success.
 
 3
-00:00:13,700 --> 00:00:15,833
+00:00:13,700 --> 00:00:15,867
 But every one of them started somewhere small.
 
 4
-00:00:17,200 --> 00:00:20,433
+00:00:17,200 --> 00:00:20,367
 Before the headlines. Before anyone believed.
 
 5
-00:00:28,433 --> 00:00:29,633
+00:00:27,567 --> 00:00:28,767
 And then there's me.
 
 6
-00:00:31,500 --> 00:00:32,767
+00:00:30,467 --> 00:00:31,800
 Just one in a million.
 
 7
-00:00:33,633 --> 00:00:37,333
+00:00:32,700 --> 00:00:36,500
 Long before I knew what I wanted to build, there were moments that shaped me.
 
 8
-00:00:41,033 --> 00:00:43,900
-Tennis taught me that progress isn't always visible.
+00:00:37,900 --> 00:00:41,033
+Small beginnings. Early experiences.
 
 9
-00:00:44,600 --> 00:00:47,267
-That you can work for years without knowing where it leads.
+00:00:41,633 --> 00:00:43,933
+And a feeling that I wanted to do something more.
 
 10
-00:00:50,067 --> 00:00:52,633
-And that losing a point doesn't mean the match is over.
+00:00:45,533 --> 00:00:48,333
+Tennis taught me that progress isn't always visible.
 
 11
-00:00:55,367 --> 00:00:57,967
-Most of the work happens when nobody's watching.
+00:00:49,033 --> 00:00:51,700
+That you can work for years without knowing where it leads.
 
 12
-00:00:58,767 --> 00:01:02,233
-Repetition. Early mornings. Late nights.
+00:00:54,500 --> 00:00:56,967
+And that losing a point doesn't mean the match is over.
 
 13
-00:01:02,733 --> 00:01:04,400
-Learning things I couldn't do yet.
+00:00:59,800 --> 00:01:02,367
+Most of the work happens when nobody's watching.
 
 14
-00:01:11,233 --> 00:01:13,333
-There were moments that told me the effort mattered.
+00:01:03,200 --> 00:01:08,400
+Repetition. Sacrifice. Early mornings. Late nights.
 
 15
-00:01:15,633 --> 00:01:17,100
-But I knew I wasn't finished.
+00:01:08,900 --> 00:01:10,500
+Learning things I couldn't do yet.
 
 16
-00:01:19,033 --> 00:01:20,767
-I've started things that didn't work.
+00:01:16,600 --> 00:01:18,800
+There were moments that told me the effort mattered.
 
 17
-00:01:22,333 --> 00:01:24,133
-Built things nobody ever saw.
+00:01:19,300 --> 00:01:20,867
+Moments worth remembering.
 
 18
-00:01:26,133 --> 00:01:28,533
-Some ideas never made it past the screen.
+00:01:21,867 --> 00:01:23,300
+But I knew I wasn't finished.
 
 19
-00:01:30,133 --> 00:01:32,233
-Some never made it outside my head.
+00:01:25,267 --> 00:01:27,067
+I've started things that didn't work.
 
 20
-00:01:34,433 --> 00:01:38,467
-I was afraid people wouldn't understand them. So I never showed them.
+00:01:28,567 --> 00:01:30,433
+Built things nobody ever saw.
 
 21
-00:01:41,367 --> 00:01:42,967
-Maybe that was the biggest failure of all.
+00:01:32,367 --> 00:01:34,867
+Some ideas never made it past the screen.
 
 22
-00:01:44,967 --> 00:01:46,167
-But this time…
+00:01:36,367 --> 00:01:38,333
+Some never made it outside my head.
 
 23
-00:01:46,833 --> 00:01:48,033
-I stopped waiting.
+00:01:40,667 --> 00:01:44,767
+I was afraid people wouldn't understand them. So I never showed them.
 
 24
-00:01:52,267 --> 00:01:54,500
-Not another idea I keep to myself.
+00:01:47,667 --> 00:01:49,267
+Maybe that was the biggest failure of all.
 
 25
-00:01:55,267 --> 00:01:57,500
-This time, I'm putting it into the world.
+00:01:51,267 --> 00:01:52,467
+But this time…
 
 26
-00:02:08,667 --> 00:02:09,867
+00:01:53,367 --> 00:01:54,900
+I decided to stop waiting.
+
+27
+00:01:55,567 --> 00:01:56,767
+And start building.
+
+28
+00:02:00,800 --> 00:02:03,033
+Not another idea I keep to myself.
+
+29
+00:02:03,433 --> 00:02:06,100
+Not another project waiting for the perfect moment.
+
+30
+00:02:06,800 --> 00:02:08,933
+This time, I'm putting it into the world.
+
+31
+00:02:18,600 --> 00:02:19,800
 This is POWER.
