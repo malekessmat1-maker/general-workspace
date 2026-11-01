@@ -1,0 +1,14 @@
+POWER LAUNCH FILM — START HERE
+
+1. Unzip this so you have the POWER-LAUNCH folder.
+2. Open Claude Code inside the POWER-LAUNCH folder.
+3. Paste this message:
+
+Read BRIEF.md fully, including Appendix A (the final script), and execute it. My 10 photos are in assets/personal/_originals/. Start by inspecting everything and building the 6-second opening as a proof of concept, show me stills, then build the full preview film. Use placeholder voiceover until I record, and fill missing shots with real stand-ins (Section 14B), never AI. Don't touch the live website repo.
+
+Still to do yourself:
+- Record voiceover (Section 4.4 of BRIEF.md) and drop WAVs into production/voiceover/final/
+- Film the missing shots (Section 14)
+- Consents done (Yussuf, Supa Koto, everyone). Save screenshots of the OKs in production/licensing/documents/
+- When you film a missing shot, drop it in assets/personal/incoming/ and tell Claude Code to run: npm run swap
+- Swap in phone originals of the photos if you have them (better quality)

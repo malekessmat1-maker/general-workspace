@@ -1,0 +1,21 @@
+{
+ "url": "https://power-studio.vercel.app",
+ "captured": "2026-11-01T23:17:17.669Z",
+ "viewport": "1920x1080@2x",
+ "shots": [
+  "intro_folder.png",
+  "hero.png",
+  "work_top.png",
+  "work_chess.png",
+  "work_motion.png",
+  "ba_light.png",
+  "services.png",
+  "services_grid.png",
+  "boost.png",
+  "boost_2.png",
+  "portal.png",
+  "portal_2.png",
+  "media_chess-3d.jpg"
+ ],
+ "video": "site_tour.webm"
+}

@@ -1,0 +1,41 @@
+{
+ "source": "era-ai (local copy, unmodified)",
+ "captured": "2026-11-01T23:22:18.111Z",
+ "pages": [
+  {
+   "name": "era_home",
+   "route": "/",
+   "title": "Era AI — Motion graphics & video editing"
+  },
+  {
+   "name": "era_create",
+   "route": "/create",
+   "title": "Create — generate or edit a video · Era AI"
+  },
+  {
+   "name": "era_pricing",
+   "route": "/pricing",
+   "title": "Pricing — monthly plans from $20 · Era AI"
+  },
+  {
+   "name": "era_creators",
+   "route": "/creators",
+   "title": "Era for Creators — the AI editing system for serious creators · Era AI"
+  },
+  {
+   "name": "era_stylelab",
+   "route": "/style-lab",
+   "title": "Style Test — build your caption and motion style · Era AI"
+  },
+  {
+   "name": "era_earlyaccess",
+   "route": "/early-access",
+   "title": "Early access · Era AI"
+  },
+  {
+   "name": "era_developers",
+   "route": "/developers",
+   "title": "API & MCP — connect Era AI anywhere · Era AI"
+  }
+ ]
+}

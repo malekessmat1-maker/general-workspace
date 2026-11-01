@@ -1,0 +1,51 @@
+{
+  "name": "power-launch-film",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POWER \u2014 The Beginning of Something. Launch film (Remotion + Three.js).",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "analyze": "python3 -I scripts/analyze.py",
+    "photos": "python3 -I scripts/prep_photos.py",
+    "vo:temp": "python3 -I scripts/vo_temp.py",
+    "vo:sync": "python3 -I scripts/vo_sync.py",
+    "sfx": "python3 -I scripts/sfx.py",
+    "audio": "python3 -I scripts/sfx.py",
+    "swap": "python3 -I scripts/swap.py",
+    "clearance": "python3 -I scripts/clearance.py",
+    "render:opening": "node scripts/render.mjs Opening",
+    "preview": "npm run vo:sync && npm run clearance && npm run captions && node scripts/render.mjs MainFilm --out exports/preview/POWER_MAINFILM_PREVIEW_TEMPVO.mp4",
+    "preview:adsafe": "node scripts/render.mjs MainFilmAdSafe --out exports/preview/POWER_MAINFILM_ADSAFE_PREVIEW_TEMPVO.mp4 --props '{\"showFounders\":false,\"burnInTempVO\":true}'",
+    "render:master": "python3 -I scripts/clearance.py --gate && node scripts/render.mjs MainFilm --scale 2 --props '{\"showFounders\":true,\"burnInTempVO\":false}' --out exports/master/POWER_MAINFILM_CLEARED_MASTER_4K.mp4",
+    "render:social": "node scripts/render.mjs Teaser10 --out exports/teasers/POWER_TEASER10_PREVIEW.mp4 && node scripts/render.mjs LogoReveal6 --out exports/teasers/POWER_LOGO6_PREVIEW.mp4 && node scripts/render.mjs Teaser15 --out exports/teasers/POWER_TEASER15_BUTTON_PREVIEW.mp4",
+    "captions": "node scripts/srt.mjs",
+    "capture:site": "node scripts/capture_site.cjs && node scripts/capture_site_elements.cjs",
+    "capture:oldprojects": "node scripts/capture_oldprojects.cjs",
+    "founders": "python3 -I scripts/fetch_founders.py && npm run photos",
+    "stills": "node scripts/stills.mjs"
+  },
+  "dependencies": {
+    "@fontsource/courier-prime": "^5.2.8",
+    "@fontsource/geist-mono": "^5.3.0",
+    "@fontsource/geist-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.3.0",
+    "@react-three/postprocessing": "3.0.4",
+    "@remotion/bundler": "4.0.539",
+    "@remotion/cli": "4.0.539",
+    "@remotion/renderer": "4.0.539",
+    "@remotion/three": "4.0.539",
+    "postprocessing": "6.37.8",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "remotion": "4.0.539",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.12",
+    "@types/three": "0.180.0",
+    "typescript": "5.9.2"
+  }
+}

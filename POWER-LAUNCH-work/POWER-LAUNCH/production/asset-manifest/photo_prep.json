@@ -1,0 +1,132 @@
+{
+ "IMG_4601.jpeg": {
+  "category": "childhood",
+  "trim_box": [
+   0,
+   295,
+   709,
+   1241
+  ],
+  "size": [
+   709,
+   946
+  ]
+ },
+ "IMG_2667.jpeg": {
+  "category": "childhood",
+  "trim_box": [
+   0,
+   295,
+   709,
+   1241
+  ],
+  "size": [
+   709,
+   946
+  ]
+ },
+ "IMG_4541.jpeg": {
+  "category": "tennis",
+  "trim_box": [
+   0,
+   0,
+   1536,
+   864
+  ],
+  "size": [
+   1536,
+   864
+  ]
+ },
+ "IMG_4532.jpeg": {
+  "category": "tennis",
+  "trim_box": [
+   0,
+   0,
+   1536,
+   864
+  ],
+  "size": [
+   1536,
+   864
+  ]
+ },
+ "IMG_6423.jpeg": {
+  "category": "fitness",
+  "trim_box": [
+   0,
+   138,
+   709,
+   1398
+  ],
+  "size": [
+   709,
+   1260
+  ]
+ },
+ "411E0E2A-BA47-49A6-9896-C5FF7D6BE587.jpeg": {
+  "category": "friends",
+  "trim_box": [
+   0,
+   0,
+   1170,
+   1560
+  ],
+  "size": [
+   1170,
+   1560
+  ]
+ },
+ "DSC_6327.jpeg": {
+  "category": "recognition",
+  "trim_box": [
+   0,
+   0,
+   1536,
+   1022
+  ],
+  "size": [
+   1536,
+   1022
+  ]
+ },
+ "present_mirror_redtie.jpg": {
+  "category": "present",
+  "trim_box": [
+   0,
+   0,
+   489,
+   1559
+  ],
+  "size": [
+   489,
+   1559
+  ]
+ },
+ "present_blackshirt_2026-07-18.jpg": {
+  "category": "present",
+  "trim_box": [
+   0,
+   299,
+   721,
+   1545
+  ],
+  "size": [
+   721,
+   1246
+  ]
+ },
+ "partner_elevator.jpg": {
+  "category": "partner",
+  "trim_box": [
+   0,
+   0,
+   976,
+   1560
+  ],
+  "size": [
+   976,
+   1560
+  ]
+ }
+}

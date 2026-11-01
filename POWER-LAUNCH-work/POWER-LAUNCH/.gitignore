@@ -1,0 +1,5 @@
+node_modules/
+.venv/
+.tts/
+production/stills/
+*.raw.wav

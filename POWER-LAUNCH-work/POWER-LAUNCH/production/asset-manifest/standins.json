@@ -1,0 +1,15 @@
+{
+  "_note": "Every stand-in in the preview, and the filename that replaces it. Drop your clip into assets/personal/incoming/ named <shot>.<mov|mp4|m4v> and run: npm run swap",
+  "shots": [
+    {"shot": "ACT3_practice", "beat": "A3_practice", "standin": "Detail crops of IMG_4532/IMG_4541 (your real photos), cut on impacts", "want": "Practice clips: grip, shoes on clay, serve, missed shot, rally (4K, 60fps for slow-mo)", "aliases": ["ACT3_serve", "ACT3_rally", "ACT3_grip"]},
+    {"shot": "ACT4_typing", "beat": "A4_keys", "standin": "Code-built 3D keyboard macro (no stock, no AI)", "want": "Your hands typing, close, at night", "aliases": ["ACT4_keyboard", "ACT4_hands"]},
+    {"shot": "ACT4_notes", "beat": "A4_notes", "standin": "Code-built notebook with maths/physics + German vocabulary", "want": "Writing notes / German vocabulary / desk late at night / closing a book", "aliases": ["ACT4_german", "ACT4_desk"]},
+    {"shot": "ACT6_scroll", "beat": "A6_scroll", "standin": "Real capture of Era AI (your project, run locally from a copy)", "want": "Screen recording scrolling through your old projects", "aliases": []},
+    {"shot": "ACT6_hover_publish", "beat": "A6_hover1", "standin": "Code-built 'Publish project?' dialog over real Era AI capture", "want": "Screen recording: cursor hovering over a real Publish button, NOT clicking", "aliases": ["ACT6_hover1"]},
+    {"shot": "ACT6_tabs", "beat": "A6_tabs", "standin": "Real Era AI pages as browser tabs", "want": "Browser tabs of abandoned projects", "aliases": []},
+    {"shot": "ACT6_hover_deploy", "beat": "A6_hover2", "standin": "Code-built 'Deploy to production?' dialog over real Era AI capture", "want": "Screen recording: cursor hovering over a real Deploy button longer, NOT clicking", "aliases": ["ACT6_hover2"]},
+    {"shot": "ACT6_close", "beat": "A6_close", "standin": "Era AI window closing (real capture + animated close)", "want": "Closing an abandoned project window", "aliases": []},
+    {"shot": "ACT7_click", "beat": "A7_click", "standin": "Code-built Deploy dialog, cursor clicks", "want": "Screen recording: the real click on Deploy/Publish for POWER", "aliases": ["ACT7_deploy"]},
+    {"shot": "ACT7_face", "beat": "A7_face", "standin": "Your real photo present_blackshirt_2026-07-18.jpg", "want": "Standing alone looking into camera, then looking away (first present-day face shot)", "aliases": ["PRESENT_face"]}
+  ]
+}

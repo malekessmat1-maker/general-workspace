@@ -1,0 +1,59 @@
+filename,category,scene,type,resolution,aspect,duration,crop_notes,people_shown,consent_status,status
+assets/personal/_originals/411E0E2A-BA47-49A6-9896-C5FF7D6BE587.jpeg,friends,ACT4 A4_gym,photo,1170x1560,0.750,,"Floating print, warm hold",Malek + two friends,YES (owner-confirmed); proof to file,IN FILM
+assets/personal/_originals/DSC_6327.jpeg,recognition,"ACT5 A5_plaque, A5_reflect; closing slit",photo,1536x1022,1.503,,"Starts tight on plaque (54%,43%), pulls out",Malek + event host,YES Supa Koto (owner-confirmed); photographer licence open,IN FILM
+assets/personal/_originals/IMG_2667.jpeg,childhood,ACT2 A2_cert → A2_clay,photo,709x1536,0.462,,Bars trimmed. Push toward certificates; names unreadable at this resolution (no blur needed).,Malek (child) + another child,YES (owner-confirmed); proof to file,IN FILM
+assets/personal/_originals/IMG_4532.jpeg,tennis,"ACT3 A3_forehand, A3_practice crops, A3_wipe; closing slit",photo,1536x864,1.778,,"Ball at (18%,42%) frozen; micro push",Malek,Self,IN FILM
+assets/personal/_originals/IMG_4541.jpeg,tennis,ACT3 A3_alone; clay macro in A2_clay; crops in A3_practice,photo,1536x864,1.778,,Full-frame 16:9 Ken Burns; clay macro crop,Malek,Self,IN FILM
+assets/personal/_originals/IMG_4601.jpeg,childhood,ACT2 A2_child,photo,709x1536,0.462,,"Letterbox bars trimmed (709x946 usable). Floating print, slow push.",Malek (child) + another child,YES (owner-confirmed); proof to file,IN FILM
+assets/personal/_originals/IMG_6423.jpeg,fitness,ACT4 A4_tread; closing slit,photo,709x1536,0.462,,Bars trimmed; tight crop on legs/belt (upscaled — swap for original video if one exists),Malek,Self,IN FILM
+assets/personal/_originals/partner_elevator.jpg,partner,"END_ours, END_founded",photo,976x1560,0.626,,Floating print in cool void,Malek + Yussuf Tamer,YES (owner-confirmed); proof to file,IN FILM
+assets/personal/_originals/present_blackshirt_2026-07-18.jpg,present,ACT7 A7_face (first face reveal),photo,721x1560,0.462,,Bars trimmed at bottom; date stamp kept + glow,Malek,Self,IN FILM
+assets/personal/_originals/present_mirror_redtie.jpg,present,ACT5 A5_redtie,photo,489x1559,0.314,,Tall print; push tie → collar; face kept out of frame (Device D); phone-case artwork blurred,Malek,Self,IN FILM
+assets/founders/jobs_1984,founders (Device A2),OPENING strobe + ACT1 cards + END credits,photo,,,,,Jobs,N/A public figure — RISK_ACCEPTED_BY_OWNER,MISSING — Wikimedia 429; Places-only fallback in use
+assets/founders/gates_1977,founders (Device A2),OPENING strobe + ACT1 cards + END credits,photo,,,,,Gates,N/A public figure — RISK_ACCEPTED_BY_OWNER,MISSING — Wikimedia 429; Places-only fallback in use
+assets/founders/zuckerberg_2005,founders (Device A2),OPENING strobe + ACT1 cards + END credits,photo,,,,,Zuckerberg,N/A public figure — RISK_ACCEPTED_BY_OWNER,MISSING — Wikimedia 429; Places-only fallback in use
+assets/founders/musk_2006,founders (Device A2),OPENING strobe + ACT1 cards + END credits,photo,,,,,Musk,N/A public figure — RISK_ACCEPTED_BY_OWNER,MISSING — Wikimedia 429; Places-only fallback in use
+assets/website/ba_light.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/boost.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/boost_2.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/hero.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/intro_folder.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,NOT USED — contains third-party faces / reference only
+assets/website/media_chess-3d.jpg,website capture,ACT7,screen capture,1280x720,1.778,,,,,IN FILM
+assets/website/portal.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/portal_2.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/services.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/services_grid.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/site_tour.webm,website capture,"reference (scroll tour, not cut in)",video,1920x1080,1.778,66.200000,,,,REFERENCE
+assets/website/work_chess.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/work_motion.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/work_top.png,website capture,ACT7,screen capture,3840x2160,1.778,,,,,NOT USED — contains third-party faces / reference only
+assets/website/elements/ba_complex.png,website element,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/elements/ba_light.png,website element,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/elements/ba_medium.png,website element,ACT7,screen capture,3840x2160,1.778,,,,,IN FILM
+assets/website/elements/sec_boost.png,website element,ACT7,screen capture,3840x2634,1.458,,,,,IN FILM
+assets/website/elements/sec_portal.png,website element,ACT7,screen capture,3840x2188,1.755,,,,,IN FILM
+assets/website/elements/svc_distribution.png,website element,ACT7,screen capture,2720x514,5.292,,,,,IN FILM
+assets/website/elements/svc_longform.png,website element,ACT7,screen capture,1574x962,1.636,,,,,IN FILM
+assets/website/elements/svc_motion.png,website element,ACT7,screen capture,886x990,0.895,,,,,IN FILM
+assets/website/elements/svc_production.png,website element,ACT7,screen capture,886x990,0.895,,,,,IN FILM
+assets/website/elements/svc_shortform.png,website element,ACT7,screen capture,1116x962,1.160,,,,,IN FILM
+assets/website/elements/svc_strategy.png,website element,ACT7,screen capture,888x990,0.897,,,,,IN FILM
+assets/website/elements/work_chess_card.png,website element,ACT7,screen capture,1804x1026,1.758,,,,,IN FILM
+assets/personal/old-startups/era_create.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_creators.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_developers.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_earlyaccess.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_home.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_home_full.png,old project (Era AI),ACT6 stand-in,screen capture,1920x9000,0.213,,,,,IN FILM
+assets/personal/old-startups/era_pricing.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,IN FILM
+assets/personal/old-startups/era_stylelab.png,old project (Era AI),ACT6 stand-in,screen capture,1920x1080,1.778,,,,,NOT USED — contains third-party faces / reference only
+STANDIN_A3_practice_ACT3_practice,STANDIN,A3_practice,stand-in,,,,"Detail crops of IMG_4532/IMG_4541 (your real photos), cut on impacts",,,"STANDIN — replace with: Practice clips: grip, shoes on clay, serve, missed shot, rally (4K, 60fps for slow-mo)"
+STANDIN_A4_keys_ACT4_typing,STANDIN,A4_keys,stand-in,,,,"Code-built 3D keyboard macro (no stock, no AI)",,,"STANDIN — replace with: Your hands typing, close, at night"
+STANDIN_A4_notes_ACT4_notes,STANDIN,A4_notes,stand-in,,,,Code-built notebook with maths/physics + German vocabulary,,,STANDIN — replace with: Writing notes / German vocabulary / desk late at night / closing a book
+STANDIN_A6_scroll_ACT6_scroll,STANDIN,A6_scroll,stand-in,,,,"Real capture of Era AI (your project, run locally from a copy)",,,STANDIN — replace with: Screen recording scrolling through your old projects
+STANDIN_A6_hover1_ACT6_hover_publish,STANDIN,A6_hover1,stand-in,,,,Code-built 'Publish project?' dialog over real Era AI capture,,,"STANDIN — replace with: Screen recording: cursor hovering over a real Publish button, NOT clicking"
+STANDIN_A6_tabs_ACT6_tabs,STANDIN,A6_tabs,stand-in,,,,Real Era AI pages as browser tabs,,,STANDIN — replace with: Browser tabs of abandoned projects
+STANDIN_A6_hover2_ACT6_hover_deploy,STANDIN,A6_hover2,stand-in,,,,Code-built 'Deploy to production?' dialog over real Era AI capture,,,"STANDIN — replace with: Screen recording: cursor hovering over a real Deploy button longer, NOT clicking"
+STANDIN_A6_close_ACT6_close,STANDIN,A6_close,stand-in,,,,Era AI window closing (real capture + animated close),,,STANDIN — replace with: Closing an abandoned project window
+STANDIN_A7_click_ACT7_click,STANDIN,A7_click,stand-in,,,,"Code-built Deploy dialog, cursor clicks",,,STANDIN — replace with: Screen recording: the real click on Deploy/Publish for POWER
+STANDIN_A7_face_ACT7_face,STANDIN,A7_face,stand-in,,,,Your real photo present_blackshirt_2026-07-18.jpg,,,"STANDIN — replace with: Standing alone looking into camera, then looking away (first present-day face shot)"

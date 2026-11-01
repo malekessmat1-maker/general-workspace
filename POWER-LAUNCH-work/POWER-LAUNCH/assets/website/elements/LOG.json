@@ -1,0 +1,18 @@
+{
+ "captured": "2026-11-01T23:27:32.833Z",
+ "log": [
+  "svc_longform",
+  "svc_shortform",
+  "svc_motion",
+  "svc_strategy",
+  "svc_production",
+  "svc_distribution",
+  "sec_boost",
+  "sec_portal",
+  "work_chess_card",
+  "level buttons: [{\"i\":37,\"t\":\"01 Light Clean & premium\"},{\"i\":38,\"t\":\"02 Medium Dynamic & engaging\"},{\"i\":39,\"t\":\"03 Complex Full motion design\"}]",
+  "ba_light",
+  "ba_medium",
+  "ba_complex"
+ ]
+}

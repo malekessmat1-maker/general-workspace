@@ -1,0 +1,26 @@
+{
+  "source": "https://power-studio.vercel.app — computed CSS custom properties + SVG, captured read-only with Playwright on 2026-11-01",
+  "colors": {
+    "ink": "#0b0b0d", "ink_2": "#17171b", "paper": "#f7f7f7", "white": "#ffffff",
+    "crimson": "#e31737", "crimson_soft": "#ff4d63", "burgundy": "#690e22",
+    "stone": "#8b8a87", "warm": "#a8a49d", "mist": "#efeff0", "line": "#e4e4e6"
+  },
+  "fonts": {
+    "sans": "Geist Sans (SIL OFL 1.1) — headings 500 weight, hero 112px, tight tracking",
+    "mono": "Geist Mono (SIL OFL 1.1) — eyebrow labels, wide tracking",
+    "film_additions": {
+      "editorial_serif": "Instrument Serif (SIL OFL 1.1) — story lines",
+      "typewriter": "Courier Prime (SIL OFL 1.1) — Places cards"
+    }
+  },
+  "logo": {
+    "mark_svg_path": "M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z",
+    "mark": "rounded square with a P cut-out (viewBox 0 0 100 100)",
+    "wordmark": "POWER in Geist Sans bold, beside the mark",
+    "motif": "crimson full stop after headlines (e.g. 'attention.')"
+  },
+  "motion": { "site_easing": "cubic-bezier(.4,0,.2,1)", "film_easing": "cubic-bezier(0.16, 1, 0.3, 1)" },
+  "website_fix_flags": [
+    "Turnaround claims conflict: FAQ 'How fast are edits?' says 5–72 hours; elsewhere the site says 'First edit in 24 hours'. Prices and turnaround are NOT shown in the film."
+  ]
+}
