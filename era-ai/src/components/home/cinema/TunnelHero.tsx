@@ -11,15 +11,18 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Opacity of a copy beat: fades in between a and b, out between c and d. */
 const beat = (p: number, [a, b, c, d]: readonly number[]) => (a === b ? 1 : clamp((p - a) / (b - a))) * (c === d ? 1 : 1 - clamp((p - c) / (d - c)));
 
+/** Share of the section spent diving through the wordmark. */
+const DIVE_END = 0.16;
+
 const BEATS = [
-  { id: "open", at: [0, 0, 0.09, 0.17] },
   { id: "drafts", at: [0.24, 0.31, 0.43, 0.5] },
   { id: "done", at: [0.53, 0.6, 0.71, 0.78] },
   { id: "end", at: [0.87, 0.94, 2, 2] },
 ] as const;
 
 /**
- * Homepage opener. Scrolling flies the camera down a corridor of real sample edits. Falls back to a still poster wall
+ * Homepage opener. A giant wordmark is a window onto a corridor of real sample edits; scrolling dives
+ * through the letters, then flies the camera down the corridor. Falls back to a still poster wall
  * when WebGL is missing or the visitor prefers reduced motion.
  */
 export function TunnelHero() {
@@ -55,6 +58,20 @@ export function TunnelHero() {
         ro.observe(el);
 
         const beatNodes = new Map([...section.querySelectorAll<HTMLElement>("[data-beat]")].map((n) => [n.dataset.beat, n] as const));
+        const word = section.querySelector<HTMLElement>("[data-word]");
+        const copy = section.querySelector<HTMLElement>("[data-copy]");
+        // Dive into the stem of the "r", so the letter's own stroke fills the screen
+        const aimAtStem = () => {
+          const stem = section.querySelector<HTMLElement>("[data-stem]");
+          if (!word || !stem) return;
+          const a = word.getBoundingClientRect();
+          const b = stem.getBoundingClientRect();
+          if (a.width > window.innerWidth * 1.5) return;
+          word.style.transformOrigin = `${b.left - a.left + b.width * 0.2}px ${b.top - a.top + b.height * 0.62}px`;
+        };
+        aimAtStem();
+        document.fonts?.ready.then(aimAtStem);
+        window.addEventListener("resize", aimAtStem);
         let p = 0;
         let mx = 0;
         let my = 0;
@@ -80,17 +97,31 @@ export function TunnelHero() {
           p += (target - p) * (1 - Math.exp(-dt * 6));
           mx += (tx - mx) * (1 - Math.exp(-dt * 3));
           my += (ty - my) * (1 - Math.exp(-dt * 3));
-          t.render(p, mx, my, now);
+          const dive = clamp(p / DIVE_END);
+          const q = clamp((p - DIVE_END) / (1 - DIVE_END));
+          t.render(q, mx, my, now);
+
+          if (word) {
+            const w = dive * dive * dive;
+            word.style.transform = `scale(${1 + w * 90})`;
+            word.style.visibility = dive >= 1 ? "hidden" : "visible";
+            word.style.opacity = String(1 - clamp((dive - 0.9) / 0.1));
+          }
+          if (copy) {
+            const o = 1 - clamp(p / 0.05);
+            copy.style.opacity = String(o);
+            copy.style.visibility = o < 0.02 ? "hidden" : "visible";
+            copy.style.transform = `translateY(${p * 500}px)`;
+          }
 
           for (const b of BEATS) {
             const node = beatNodes.get(b.id);
             if (!node) continue;
-            const o = beat(p, b.at);
+            const o = beat(q, b.at);
             node.style.opacity = String(o);
             node.style.visibility = o < 0.02 ? "hidden" : "visible";
             const mid = (b.at[1] + b.at[2]) / 2;
-            const lift = (mid - p) * 90;
-            node.style.transform = b.id === "open" ? `scale(${1 - p * 0.7}) translateY(${-p * 180}px)` : `translateY(${lift}px)`;
+            node.style.transform = `translateY(${(mid - q) * 90}px)`;
           }
         };
         raf = requestAnimationFrame(frame);
@@ -104,6 +135,7 @@ export function TunnelHero() {
         cleanup = () => {
           cancelAnimationFrame(raf);
           window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("resize", aimAtStem);
           ro.disconnect();
           io.disconnect();
           t.dispose();
@@ -121,11 +153,11 @@ export function TunnelHero() {
     <section
       ref={root}
       aria-labelledby="hero-title"
-      className={`relative -mt-[68px] bg-[#08080a] text-white ${still ? "" : "h-[420svh]"}`}
+      className={`relative -mt-[68px] bg-[#08080a] text-white ${still ? "" : "h-[560svh]"}`}
     >
       <div className={`${still ? "relative min-h-[80svh]" : "sticky top-0 h-svh"} overflow-hidden`}>
         {/* Projector light behind the corridor */}
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,rgba(255,90,31,0.24),transparent_70%),radial-gradient(40%_40%_at_85%_8%,rgba(106,92,245,0.14),transparent_70%)]" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_38%,rgba(255,90,31,0.62),rgba(120,40,20,0.3)_55%,transparent_85%),radial-gradient(40%_40%_at_85%_8%,rgba(106,92,245,0.22),transparent_70%)]" />
 
         {still ? (
           <div aria-hidden className="absolute inset-0 grid grid-cols-3 gap-3 p-3 opacity-30 sm:grid-cols-5 lg:grid-cols-7">
@@ -140,15 +172,22 @@ export function TunnelHero() {
         )}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_85%_at_50%_50%,transparent_62%,rgba(8,8,10,0.7)_100%)]" />
 
-        <div data-beat="open" className="absolute inset-0 flex origin-center bg-[radial-gradient(38%_34%_at_50%_50%,rgba(8,8,10,0.58),transparent_100%)] flex-col items-center justify-center px-4 text-center will-change-transform">
+        {!still && (
+          /* Black everywhere, white letters; multiply makes the letters a window onto the canvas */
+          <div data-word aria-hidden className="absolute inset-0 flex items-start justify-center bg-[#08080a] pt-[9svh] text-white mix-blend-multiply md:pt-[5svh]">
+            <p className="select-none font-display text-[min(52vw,64svh)] font-extrabold leading-[0.86] tracking-[-0.075em] [font-variation-settings:'opsz'_96,'wdth'_100]">
+              e<span data-stem>r</span>a
+            </p>
+          </div>
+        )}
+
+        <div data-copy className={`absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-20 text-center ${still ? "top-0 justify-center" : ""}`}>
           <p className="t-label text-white/70">For the videos you haven’t posted</p>
-          <h1 id="hero-title" className="t-display mt-6 max-w-[12ch] [text-shadow:0_8px_60px_rgba(0,0,0,0.6)]">
+          <h1 id="hero-title" className="mt-3 font-display text-[clamp(2.25rem,5.4vw,5rem)] font-bold leading-none tracking-[-0.04em]">
             Footage in. <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">Motion</span> out.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 [text-shadow:0_2px_24px_rgba(0,0,0,0.8)]">
-            Describe a video and Era generates it in the look you pick. Or upload raw clips and get back an edit with captions, motion graphics and colour built around your brand.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <p className="mt-4 max-w-xl text-white/80 md:text-lg">Describe a video, or upload raw clips, and get back a finished edit with captions and motion graphics built around your brand.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <ButtonLink href="#create" size="lg" arrow>Start creating</ButtonLink>
             <ButtonLink href="#motion" size="lg" variant="outline" className="border-white/30 text-white hover:border-white hover:bg-white/10">See the edits</ButtonLink>
           </div>

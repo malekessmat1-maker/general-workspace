@@ -88,8 +88,8 @@ export function createTunnel(canvas: HTMLCanvasElement, clips: ReelId[], opts: {
       mesh.position.set(0, 0, -pathEnd);
     } else {
       const angle = i * 2.399963; // golden angle, so panels never line up
-      // The first panels sit wider so the headline has clear air
-      const radius = ((opts.mobile ? 1.15 : 1.75) + (i % 3) * 0.28) * (i < 6 ? 1.2 : 1);
+      // The first panels sit close together so they fill the wordmark
+      const radius = ((opts.mobile ? 1.15 : 1.75) + (i % 3) * 0.28) * (i < 6 ? 0.62 : 1);
       const aspectX = opts.mobile ? 0.8 : 1.5;
       mesh.position.set(Math.cos(angle) * radius * aspectX, Math.sin(angle) * radius * 0.72, -i * SPACING);
       mesh.rotation.y = -mesh.position.x * 0.2;
