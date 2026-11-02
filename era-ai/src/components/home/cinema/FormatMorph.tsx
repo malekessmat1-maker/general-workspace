@@ -35,11 +35,9 @@ function Label({ p, i, range }: { p: ReturnType<typeof useScroll>["scrollYProgre
 export function FormatMorph() {
   const root = useRef<HTMLElement>(null);
   const vertical = useRef<HTMLVideoElement>(null);
-  const wide = useRef<HTMLVideoElement>(null);
   const reduced = usePrefersReducedMotion();
   const { scrollYProgress: p } = useScroll({ target: root, offset: ["start start", "end end"] });
   useAutoplay(vertical, !reduced);
-  useAutoplay(wide, !reduced);
 
   // Blend three true shapes. Each is sized in CSS so it holds its ratio on any screen.
   const tall = useTransform(p, [0.08, 0.38], [1, 0]);
@@ -47,7 +45,6 @@ export function FormatMorph() {
   const square = useTransform([tall, wideShape], ([a, b]: number[]) => 1 - a - b);
   const width = useMotionTemplate`calc(37.125svh * ${tall} + min(62svh, 92vw) * ${square} + min(84svh, 92vw) * ${wideShape})`;
   const height = useMotionTemplate`calc(66svh * ${tall} + min(62svh, 92vw) * ${square} + min(84svh, 92vw) * 0.5625 * ${wideShape})`;
-  const wideOpacity = useTransform(p, [0.5, 0.66], [0, 1]);
   const radius = useTransform(p, [0.08, 0.9], [22, 10]);
 
   return (
@@ -60,8 +57,7 @@ export function FormatMorph() {
           style={reduced ? { width: "min(84svh, 92vw)", aspectRatio: "16 / 9", borderRadius: 10 } : { width, height, borderRadius: radius }}
           className="relative max-w-full overflow-hidden bg-black shadow-[0_50px_120px_-40px_rgba(255,90,31,0.45)] ring-1 ring-white/15"
         >
-          <video ref={vertical} src="/reel/yc-v.mp4" poster="/reel/yc-v.jpg" muted loop playsInline preload="none" aria-label="The edit in vertical" className="absolute inset-0 size-full object-cover" />
-          <m.video ref={wide} src="/reel/yc-w.mp4" poster="/reel/yc-w.jpg" muted loop playsInline preload="none" aria-label="The edit in widescreen" style={reduced ? undefined : { opacity: wideOpacity }} className="absolute inset-0 size-full object-cover" />
+          <video ref={vertical} src="/reel/format-edit.mp4" poster="/reel/format-edit.jpg" muted loop playsInline preload="none" aria-label="One edit, reframed from vertical to square to widescreen" className="absolute inset-0 size-full object-cover" />
         </m.div>
         <ul className="flex flex-wrap items-baseline justify-center gap-x-8 gap-y-1">
           <Label p={p} i={0} range={[0, 0.2, 0.3, 1]} />
