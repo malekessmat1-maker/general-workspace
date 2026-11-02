@@ -1,2 +1,12 @@
 .playwright-mcp/
 dist/
+
+# POWER launch film: personal media, raw downloads and renders stay local
+POWER-LAUNCH-FILM/assets/personal/
+POWER-LAUNCH-FILM/assets/historical/
+POWER-LAUNCH-FILM/assets/reference/
+POWER-LAUNCH-FILM/_src/
+POWER-LAUNCH-FILM/renders/
+POWER-LAUNCH-FILM/node_modules/
+POWER-LAUNCH-FILM/.hyperframes/
+POWER-LAUNCH-FILM/exports/**/*.mp4
