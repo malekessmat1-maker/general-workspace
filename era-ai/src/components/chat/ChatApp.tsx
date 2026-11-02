@@ -28,7 +28,7 @@ import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
-import { SONNET, effortCostCredits, type EffortTier } from "@/lib/claude/models";
+import { effortCostCredits, type EffortTier } from "@/lib/claude/models";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
@@ -449,7 +449,7 @@ export function ChatApp({
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
         status: "succeeded",
-        model: SONNET,
+        tier: "medium",
         ownKey: false,
         transcribing: false,
         footage: null,
@@ -479,7 +479,7 @@ export function ChatApp({
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
         status: "succeeded",
-        model: SONNET,
+        tier: "medium",
         ownKey: false,
         transcribing: false,
         footage: null,

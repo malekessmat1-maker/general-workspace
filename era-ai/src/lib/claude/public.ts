@@ -1,7 +1,14 @@
 import { formatCredits } from "./credits.ts";
+import { HAIKU, OPUS } from "./models.ts";
 import type { JobRow, Refusal } from "./service.ts";
 
-/** What a customer sees of a job: no costs, no estimates, no internal ids beyond the job's own. */
+/** The quality tier a customer chose or was given (Lite / Medium / High), never the underlying model's name. */
+export function publicTier(model: string | null | undefined): "lite" | "medium" | "high" | null {
+  if (!model) return null;
+  return model === HAIKU ? "lite" : model === OPUS ? "high" : "medium";
+}
+
+/** What a customer sees of a job: no costs, no estimates, no model names, no internal ids beyond the job's own. */
 export function publicJob(job: JobRow) {
   let plan: unknown = null;
   if (job.output) {
@@ -27,7 +34,7 @@ export function publicJob(job: JobRow) {
     type: job.job_type,
     parentJobId: job.parent_job_id,
     prompt: job.input.prompt,
-    model: job.model,
+    tier: publicTier(job.model),
     credits: formatCredits(job.credits_tenths),
     refunded: job.refunded,
     ownKey: Boolean(job.byok),

@@ -59,7 +59,7 @@ export function createMockClaude(opts: { latencyMs?: number } = {}) {
       const type = /Job type: (\w+)/.exec(text)?.[1] ?? "export";
       const plan = refusal ? "" : JSON.stringify(type === "analysis"
         ? { summary: "Simulated analysis.", pace: "fast", styles: ["Vu Blue"], shots: [{ start: 0, end: 3, description: "Opening shot" }], suggestions: ["Open on the result."] }
-        : { title: "Simulated edit", duration: 15, clips: [{ in: 0, out: 15 }], captions: [{ start: 0, end: 2, text: "Simulated caption", template: "Vu Blue" }], overlays: [], notes: "MOCK_CLAUDE is on: no model was called." });
+        : { title: "Simulated edit", duration: 15, clips: [{ in: 0, out: 15 }], captions: [{ start: 0, end: 2, text: "Simulated caption", template: "Vu Blue" }], overlays: [], notes: "Mock mode is on: no model was called." });
       const output = Math.min(Math.ceil(plan.length / 4) + 40, request.max_tokens);
       return {
         id: `msg_mock_${calls}`,

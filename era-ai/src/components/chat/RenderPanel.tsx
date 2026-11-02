@@ -73,7 +73,7 @@ export function RenderPanel({ jobId }: { jobId: string }) {
         {render.videoUrl ? (
           <video controls playsInline preload="metadata" src={render.videoUrl} className="mx-auto max-h-[70vh] w-auto max-w-full rounded-xl bg-black" style={{ aspectRatio: ratio }} />
         ) : (
-          <p className="px-1 py-2 text-sm text-muted">Simulated render (MOCK_CLAUDE is on): no sandbox ran and no video file was made.</p>
+          <p className="px-1 py-2 text-sm text-muted">Simulated render (mock mode): no sandbox ran and no video file was made.</p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
           {render.downloadUrl && (

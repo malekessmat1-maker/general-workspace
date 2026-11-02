@@ -309,6 +309,10 @@ test("public: customers never see costs or estimates; refusals read clearly", as
   assert.equal("cost_usd" in pub || "costUsd" in pub || "est_cost_usd" in pub || "input" in pub, false);
   assert.equal(pub.credits, "1");
   assert.ok(pub.plan);
+  // no model names reach customers: only the tier they picked
+  assert.equal("model" in pub, false);
+  assert.equal(pub.tier, "medium");
+  assert.doesNotMatch(JSON.stringify(pub), /claude|haiku|sonnet|opus/i);
   assert.equal(refusalResponse({ ok: false, code: "high_demand", reason: "daily_cap" }).status, 503);
   assert.match(refusalResponse({ ok: false, code: "high_demand", reason: "daily_cap" }).message, /high demand/);
   assert.equal(refusalResponse({ ok: false, code: "insufficient_credits", reason: "", needed_tenths: 15, balance_tenths: 3 }).message, "This needs 1.5 credits and you have 0.3.");
