@@ -5,6 +5,7 @@ export const REEL = {
   popUp: ["house", "sleep", "steak", "road-trip", "fitness", "coffee"],
   captions: ["fashion", "dance", "creator-tips"],
   creator: ["latte", "boxing", "small-room"],
+  fields: ["compound", "conference", "podcast", "analytics", "finance", "app-launch", "gym", "home-listing", "barber", "yoga", "wedding", "skincare", "budget", "language", "dog", "interview", "business"],
 } as const;
 
 export type ReelId = (typeof REEL)[keyof typeof REEL][number];
