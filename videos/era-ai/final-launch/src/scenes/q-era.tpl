@@ -17,7 +17,7 @@
     #qe-cm { position: absolute; inset: 0; }
     #qe-ui { position: absolute; opacity: 0; }
     #qe-ui .cap { position: absolute; left: 0; right: 0; top: 54%; display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--p)); }
-    #qe-ui .cw { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: calc(54 * var(--p)); line-height: 1; letter-spacing: -0.03em; color: #fff; text-transform: uppercase; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.45); opacity: 0; }
+    #qe-ui .cw { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: calc(54 * var(--p)); line-height: 1; letter-spacing: -0.03em; color: #fff; text-transform: uppercase; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.55), 0 0 calc(18 * var(--p)) rgba(0,0,0,0.75), 0 0 calc(4 * var(--p)) rgba(0,0,0,0.6); opacity: 0; }
     #qe-ui .cw.hl { color: #12110F; background: #FF5A1F; padding: calc(2 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)); border-radius: calc(10 * var(--p)); text-shadow: none; }
     .qe-tag { position: absolute; opacity: 0; }
     @container (aspect-ratio < 1.2) { #qe-title div { font-size: calc(64 * var(--p)); } }

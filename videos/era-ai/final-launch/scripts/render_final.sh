@@ -13,9 +13,9 @@ case "$F" in
   teaser-v) RES=portrait-4k; OUTN=ERA_Teaser_15s_9x16; DUR=15; DOWN=1080:1920; MAXR=8M ;;
 esac
 HF4K=1 python3 scripts/build_index.py "$F"
-npx hyperframes render --fps 24 --resolution "$RES" --crf 14 --workers 2 --frames-cache-dir /dev/shm/hfc -o "renders/master-$F-4k.mp4" > "renders/render-master-$F.log" 2>&1
+npx hyperframes render --fps 24 --resolution "$RES" --crf 14 --workers 2 --frames-cache-dir /dev/shm/hfc -o "/dev/shm/master-$F-4k.mp4" > "renders/render-master-$F.log" 2>&1
 grep -E "rendered in" "renders/render-master-$F.log"
-scripts/finish.sh "renders/master-$F-4k.mp4" "${OUTN}_4K.mp4" 2 master "$DUR"
-DOWN="$DOWN" CRF=19 MAXR="$MAXR" scripts/finish.sh "renders/master-$F-4k.mp4" "${OUTN}_1080p.mp4" 1 web "$DUR"
-rm -f "renders/master-$F-4k.mp4"
+scripts/finish.sh "/dev/shm/master-$F-4k.mp4" "${OUTN}_4K.mp4" 2 master "$DUR"
+DOWN="$DOWN" CRF=19 MAXR="$MAXR" scripts/finish.sh "/dev/shm/master-$F-4k.mp4" "${OUTN}_1080p.mp4" 1 web "$DUR"
+rm -f "/dev/shm/master-$F-4k.mp4"
 echo "DONE $F"

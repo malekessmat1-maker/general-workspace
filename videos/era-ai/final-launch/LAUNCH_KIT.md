@@ -17,7 +17,7 @@ No user numbers, customers, speed figures or testimonials are claimed. Link ever
 | `ERA_Launch_Square_1x1_4K.mp4` | 2160x2160 | archive / paid social |
 | `ERA_Teaser_15s_9x16_1080p.mp4` (+ `_4K`) | 15 s vertical | TikTok / Reels / Shorts teaser, Instagram Story (add the link sticker) |
 | `ERA_Teaser_15s_16x9_1080p.mp4` (+ `_4K`) | 15 s landscape | X teaser, LinkedIn teaser, YouTube pre-launch community post, Product Hunt gallery |
-| `thumb_youtube_1280x720.png` (2560x1440 actual, 16:9) | 2x resolution | YouTube custom thumbnail (YouTube downsizes; keep under 2 MB, or use the JPG export from your editor if it complains) |
+| `thumb_youtube_1280x720.png` (2560x1440, 2x) | designed frame | YouTube custom thumbnail master. YouTube caps thumbnails at 2 MB, so upload `thumb_youtube_1280x720_upload.jpg` (1280x720, 176 KB, same design) |
 | `poster_9x16.png` (2160x3840) | 2x | Reels / TikTok cover, Instagram Story, Product Hunt gallery (vertical) |
 | `poster_1x1.png` (2160x2160) | 2x | Instagram feed cover, X / LinkedIn image post, Product Hunt thumbnail (crop to 240x240 if needed) |
 
