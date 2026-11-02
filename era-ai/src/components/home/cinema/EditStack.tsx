@@ -82,8 +82,8 @@ export function EditStack() {
 
   return (
     <section ref={root} id="process" aria-labelledby="process-title" className="stage-dark relative h-[560svh] scroll-mt-16 bg-[#08080a] text-white">
-      <div className="sticky top-0 grid h-svh grid-rows-[auto_minmax(0,1fr)] overflow-hidden pt-[84px] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-1 lg:pt-[68px]">
-        <div className="relative z-10 flex flex-col justify-center gap-5 px-4 lg:pl-[max(2.5rem,calc((100vw-1360px)/2+2.5rem))] lg:pr-4">
+      <div className="sticky top-0 mx-auto grid h-svh max-w-[1560px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden pt-[84px] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-1 lg:pt-[68px]">
+        <div className="relative z-10 flex flex-col justify-center gap-5 px-4 lg:pl-10 lg:pr-4">
           <div>
             <Eyebrow>How it works</Eyebrow>
             <h2 id="process-title" className="mt-3 font-display text-[clamp(1.75rem,3.4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
@@ -107,7 +107,7 @@ export function EditStack() {
           <m.div style={{ rotateX, rotateZ, scale }} className="relative aspect-video w-full max-w-[min(980px,142svh)] [transform-style:preserve-3d]">
             <Layer i={0} p={p} label="Footage" className="overflow-visible">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/samples/captions/shot.webp" alt="" className="size-full rounded-[var(--radius-md)] object-cover [filter:saturate(0.55)_contrast(0.86)_brightness(1.05)]" />
+              <img src="/reel/stack-raw.jpg" alt="" className="size-full rounded-[var(--radius-md)] object-cover" />
             </Layer>
             <Layer i={1} p={p} label="The cut" className="flex items-end p-[3%]">
               <div className="flex h-[17%] w-full gap-1 rounded-md bg-black/70 p-1.5 ring-1 ring-white/20 backdrop-blur-sm">
@@ -119,17 +119,17 @@ export function EditStack() {
             <Layer i={2} p={p} label="The grade" className="bg-[linear-gradient(120deg,rgba(0,120,160,0.42),rgba(255,120,40,0.28))] mix-blend-soft-light ring-1 ring-white/30">
               <span />
             </Layer>
-            <Layer i={3} p={p} label="Captions" className="flex items-end justify-center pb-[8%]">
+            <Layer i={3} p={p} label="Captions" className="flex items-start justify-end pr-[8%] pt-[10%]">
               <p className="rounded-lg bg-black/70 px-[3%] py-[1.2%] font-display text-[clamp(1rem,3.4vw,2.75rem)] font-bold tracking-[-0.02em]">
-                what your <span className="text-[#ffd400]">captions</span>
+                So the <span className="text-[#ffd400]">yen</span>
               </p>
             </Layer>
             <Layer i={4} p={p} label="Motion">
-              <span className="absolute left-[5%] top-[8%] rotate-[-4deg] rounded-md bg-accent px-[2%] py-[0.8%] font-display text-[clamp(0.8rem,2.2vw,1.75rem)] font-bold text-on-accent shadow-xl">3 QUICK TIPS</span>
-              <span className="absolute right-[6%] top-[34%] rounded-full bg-white px-[2%] py-[0.8%] text-[clamp(0.65rem,1.4vw,1.1rem)] font-semibold text-black shadow-xl">Key point</span>
+              <span className="absolute left-[5%] top-[8%] rotate-[-4deg] rounded-md bg-accent px-[2%] py-[0.8%] font-display text-[clamp(0.8rem,2.2vw,1.75rem)] font-bold text-on-accent shadow-xl">REAL MONEY</span>
+              <span className="absolute right-[6%] top-[34%] rounded-full bg-white px-[2%] py-[0.8%] text-[clamp(0.65rem,1.4vw,1.1rem)] font-semibold text-black shadow-xl">Yen ✓</span>
             </Layer>
             <m.div style={{ opacity: finalOpacity, z: 1 }} className="absolute inset-0 overflow-hidden rounded-[var(--radius-md)] shadow-[0_50px_120px_-40px_rgba(255,90,31,0.5)] ring-1 ring-white/15">
-              <video ref={finished} src="/samples/captions/blue-shine.mp4" poster="/samples/captions/blue-shine.webp" muted loop playsInline preload="none" aria-label="The finished edit, with captions" className="size-full object-cover" />
+              <video ref={finished} src="/reel/stack-edit.mp4" poster="/reel/stack-edit.jpg" muted loop playsInline preload="none" aria-label="The finished edit, with captions" className="size-full object-cover" />
             </m.div>
           </m.div>
         </div>
