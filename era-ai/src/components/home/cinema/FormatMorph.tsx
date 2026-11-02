@@ -41,11 +41,12 @@ export function FormatMorph() {
   useAutoplay(vertical, !reduced);
   useAutoplay(wide, !reduced);
 
-  // Height stays put in the first two shapes; width opens up, then the frame settles to 16:9.
-  const w = useTransform(p, [0.08, 0.38, 0.62, 0.9], [0.5625, 1, 1, 1.7778]);
-  const h = useTransform(p, [0.62, 0.9], [1, 0.72]);
-  const width = useMotionTemplate`min(calc(66svh * ${w}), 92vw)`;
-  const height = useMotionTemplate`calc(66svh * ${h})`;
+  // Blend three true shapes. Each is sized in CSS so it holds its ratio on any screen.
+  const tall = useTransform(p, [0.08, 0.38], [1, 0]);
+  const wideShape = useTransform(p, [0.62, 0.9], [0, 1]);
+  const square = useTransform([tall, wideShape], ([a, b]: number[]) => 1 - a - b);
+  const width = useMotionTemplate`calc(37.125svh * ${tall} + min(62svh, 92vw) * ${square} + min(84svh, 92vw) * ${wideShape})`;
+  const height = useMotionTemplate`calc(66svh * ${tall} + min(62svh, 92vw) * ${square} + min(84svh, 92vw) * 0.5625 * ${wideShape})`;
   const wideOpacity = useTransform(p, [0.5, 0.66], [0, 1]);
   const radius = useTransform(p, [0.08, 0.9], [22, 10]);
 
@@ -56,7 +57,7 @@ export function FormatMorph() {
           One edit. <span className="font-serif font-normal italic text-accent [font-variation-settings:normal]">Every format.</span>
         </h2>
         <m.div
-          style={reduced ? { width: "min(66svh, 92vw)", height: "66svh", borderRadius: 10 } : { width, height, borderRadius: radius }}
+          style={reduced ? { width: "min(84svh, 92vw)", aspectRatio: "16 / 9", borderRadius: 10 } : { width, height, borderRadius: radius }}
           className="relative max-w-full overflow-hidden bg-black shadow-[0_50px_120px_-40px_rgba(255,90,31,0.45)] ring-1 ring-white/15"
         >
           <video ref={vertical} src="/reel/yc-v.mp4" poster="/reel/yc-v.jpg" muted loop playsInline preload="none" aria-label="The edit in vertical" className="absolute inset-0 size-full object-cover" />

@@ -138,9 +138,9 @@ export function TunnelHero() {
         ) : (
           <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
         )}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(75%_70%_at_50%_50%,transparent_40%,rgba(8,8,10,0.82)_100%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_85%_at_50%_50%,transparent_62%,rgba(8,8,10,0.7)_100%)]" />
 
-        <div data-beat="open" className="absolute inset-0 flex origin-center bg-[radial-gradient(52%_50%_at_50%_50%,rgba(8,8,10,0.7),transparent_100%)] flex-col items-center justify-center px-4 text-center will-change-transform">
+        <div data-beat="open" className="absolute inset-0 flex origin-center bg-[radial-gradient(38%_34%_at_50%_50%,rgba(8,8,10,0.58),transparent_100%)] flex-col items-center justify-center px-4 text-center will-change-transform">
           <p className="t-label text-white/70">For the videos you haven’t posted</p>
           <h1 id="hero-title" className="t-display mt-6 max-w-[12ch] [text-shadow:0_8px_60px_rgba(0,0,0,0.6)]">
             Footage in. <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">Motion</span> out.

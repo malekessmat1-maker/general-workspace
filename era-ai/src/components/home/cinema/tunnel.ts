@@ -89,7 +89,7 @@ export function createTunnel(canvas: HTMLCanvasElement, clips: ReelId[], opts: {
     } else {
       const angle = i * 2.399963; // golden angle, so panels never line up
       // The first panels sit wider so the headline has clear air
-      const radius = ((opts.mobile ? 1.15 : 1.75) + (i % 3) * 0.28) * (i < 6 ? 1.45 : 1);
+      const radius = ((opts.mobile ? 1.15 : 1.75) + (i % 3) * 0.28) * (i < 6 ? 1.2 : 1);
       const aspectX = opts.mobile ? 0.8 : 1.5;
       mesh.position.set(Math.cos(angle) * radius * aspectX, Math.sin(angle) * radius * 0.72, -i * SPACING);
       mesh.rotation.y = -mesh.position.x * 0.2;
@@ -160,7 +160,7 @@ export function createTunnel(canvas: HTMLCanvasElement, clips: ReelId[], opts: {
 
   const render: Tunnel["render"] = (p, mx, my, time) => {
     const eased = p * p * (3 - 2 * p) * 0.35 + p * 0.65;
-    const camZ = THREE.MathUtils.lerp(6, -pathEnd + finishDist, eased);
+    const camZ = THREE.MathUtils.lerp(3.2, -pathEnd + finishDist, eased);
     const settle = THREE.MathUtils.smoothstep(p, 0.82, 1);
     const drift = 1 - settle;
     camera.position.set(
