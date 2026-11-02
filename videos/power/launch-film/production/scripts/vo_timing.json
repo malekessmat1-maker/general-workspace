@@ -1,0 +1,226 @@
+[
+ {
+  "id": "A1-1",
+  "act": 1,
+  "at": 1.6,
+  "text": "Funny how the world remembers the names.",
+  "dur": 2.54
+ },
+ {
+  "id": "A1-2",
+  "act": 1,
+  "at": 4.8,
+  "text": "The companies. The success.",
+  "dur": 1.77
+ },
+ {
+  "id": "A1-3",
+  "act": 1,
+  "at": 8.4,
+  "text": "But there was a time when none of it existed.",
+  "dur": 2.84
+ },
+ {
+  "id": "A1-4",
+  "act": 1,
+  "at": 12.6,
+  "text": "Before the headlines. Before the recognition. Before anyone believed.",
+  "dur": 4.35
+ },
+ {
+  "id": "A2-1",
+  "act": 2,
+  "at": 21.6,
+  "text": "And then there's my story.",
+  "dur": 1.88
+ },
+ {
+  "id": "A2-2",
+  "act": 2,
+  "at": 24.6,
+  "text": "Long before I knew what I wanted to become, there were already moments that shaped me.",
+  "dur": 5.29
+ },
+ {
+  "id": "A2-3",
+  "act": 2,
+  "at": 31.4,
+  "text": "Small beginnings. Early experiences.",
+  "dur": 2.88
+ },
+ {
+  "id": "A2-4",
+  "act": 2,
+  "at": 35.6,
+  "text": "And a feeling that I wanted to do something more.",
+  "dur": 2.97
+ },
+ {
+  "id": "A3-1",
+  "act": 3,
+  "at": 43.6,
+  "text": "Tennis taught me something.",
+  "dur": 1.64
+ },
+ {
+  "id": "A3-2",
+  "act": 3,
+  "at": 47.0,
+  "text": "That progress isn't always visible.",
+  "dur": 2.56
+ },
+ {
+  "id": "A3-3",
+  "act": 3,
+  "at": 51.2,
+  "text": "That you can work for something for years, without knowing exactly where it will take you.",
+  "dur": 5.33
+ },
+ {
+  "id": "A3-4",
+  "act": 3,
+  "at": 58.6,
+  "text": "That losing a point doesn't mean the match is over.",
+  "dur": 3.2
+ },
+ {
+  "id": "A4-1",
+  "act": 4,
+  "at": 69.4,
+  "text": "The work doesn't always happen in front of people.",
+  "dur": 3.01
+ },
+ {
+  "id": "A4-2",
+  "act": 4,
+  "at": 74.4,
+  "text": "Sometimes it's repetition. Sometimes it's sacrifice.",
+  "dur": 3.73
+ },
+ {
+  "id": "A4-3",
+  "act": 4,
+  "at": 80.4,
+  "text": "Sometimes it's showing up when nobody is watching.",
+  "dur": 3.07
+ },
+ {
+  "id": "A5-1",
+  "act": 5,
+  "at": 90.4,
+  "text": "There were moments that reminded me that the effort mattered.",
+  "dur": 3.46
+ },
+ {
+  "id": "A5-2",
+  "act": 5,
+  "at": 95.2,
+  "text": "Moments worth remembering.",
+  "dur": 1.73
+ },
+ {
+  "id": "A5-3",
+  "act": 5,
+  "at": 98.4,
+  "text": "But I knew I wasn't finished.",
+  "dur": 2.01
+ },
+ {
+  "id": "A6-1",
+  "act": 6,
+  "at": 103.4,
+  "text": "I've started things that didn't work.",
+  "dur": 2.33
+ },
+ {
+  "id": "A6-2",
+  "act": 6,
+  "at": 106.6,
+  "text": "Built things that nobody ever saw.",
+  "dur": 2.28
+ },
+ {
+  "id": "A6-3",
+  "act": 6,
+  "at": 110.0,
+  "text": "Some ideas never made it past the screen.",
+  "dur": 2.99
+ },
+ {
+  "id": "A6-4",
+  "act": 6,
+  "at": 113.4,
+  "text": "Some never made it outside my head.",
+  "dur": 2.56
+ },
+ {
+  "id": "A6-5",
+  "act": 6,
+  "at": 116.8,
+  "text": "And sometimes, I was afraid people wouldn't understand what I was trying to create.",
+  "dur": 5.33
+ },
+ {
+  "id": "A6-6",
+  "act": 6,
+  "at": 122.2,
+  "text": "So I never showed them.",
+  "dur": 1.66
+ },
+ {
+  "id": "A6-7",
+  "act": 6,
+  "at": 125.0,
+  "text": "Maybe that was the biggest failure of all.",
+  "dur": 2.71
+ },
+ {
+  "id": "A7-1",
+  "act": 7,
+  "at": 131.0,
+  "text": "But this time...",
+  "dur": 1.34
+ },
+ {
+  "id": "A7-2",
+  "act": 7,
+  "at": 134.0,
+  "text": "I decided to stop waiting.",
+  "dur": 2.09
+ },
+ {
+  "id": "A7-3",
+  "act": 7,
+  "at": 137.0,
+  "text": "And start building.",
+  "dur": 1.47
+ },
+ {
+  "id": "A8-1",
+  "act": 8,
+  "at": 141.2,
+  "text": "Not another idea I'm keeping to myself.",
+  "dur": 3.09
+ },
+ {
+  "id": "A8-2",
+  "act": 8,
+  "at": 144.6,
+  "text": "Not another project waiting for the perfect moment.",
+  "dur": 3.35
+ },
+ {
+  "id": "A8-3",
+  "act": 8,
+  "at": 148.6,
+  "text": "This time, I'm putting it into the world.",
+  "dur": 2.56
+ },
+ {
+  "id": "A8-4",
+  "act": 8,
+  "at": 152.4,
+  "text": "This is POWER.",
+  "dur": 1.28
+ }
+]
