@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Noto_Sans_Arabic, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/layout/Providers";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -13,6 +13,9 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-br
 // size-adjusted fallback is visually near-identical on a first, uncached visit.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "optional" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap", preload: false });
+// Arabic glyphs (prompts, captions, chat) fall back to Noto Sans Arabic instead of a system font. Only
+// downloads where Arabic text actually appears (unicode-range), so English pages pay nothing for it.
+const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic", display: "swap", preload: false });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-instrument", display: "swap", preload: false });
 // Caption faces for the templates and the creators' font picker. Not preloaded: each downloads only
 // where a caption actually uses it.
@@ -35,7 +38,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f0e8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0d0b" },
+    { media: "(prefers-color-scheme: dark)", color: "#08090c" },
   ],
 };
 
@@ -54,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${serif.variable} ${jakarta.variable} ${playfair.variable} ${montserrat.variable} ${oswald.variable}`}
+      className={`${bricolage.variable} ${inter.variable} ${arabic.variable} ${jetbrains.variable} ${serif.variable} ${jakarta.variable} ${playfair.variable} ${montserrat.variable} ${oswald.variable}`}
     >
       <head>
         <ThemeScript />
