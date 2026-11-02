@@ -19,15 +19,12 @@ const BEATS = [
 ] as const;
 
 /**
- * Homepage opener. Scrolling flies the camera down a corridor of real sample edits, and the page's
- * scroll position reads as a timecode on an editor's timeline. Falls back to a still poster wall
+ * Homepage opener. Scrolling flies the camera down a corridor of real sample edits. Falls back to a still poster wall
  * when WebGL is missing or the visitor prefers reduced motion.
  */
 export function TunnelHero() {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const head = useRef<HTMLDivElement>(null);
-  const tc = useRef<HTMLSpanElement>(null);
   const reduced = usePrefersReducedMotion();
   const [failed, setFailed] = useState(false);
   const still = reduced || failed;
@@ -95,12 +92,6 @@ export function TunnelHero() {
             const lift = (mid - p) * 90;
             node.style.transform = b.id === "open" ? `scale(${1 - p * 0.7}) translateY(${-p * 180}px)` : `translateY(${lift}px)`;
           }
-          if (head.current) head.current.style.transform = `translateX(${p * 100}cqw)`;
-          if (tc.current) {
-            const total = p * 8;
-            const frames = Math.floor((total % 1) * 30);
-            tc.current.textContent = `00:00:0${Math.floor(total)}:${String(frames).padStart(2, "0")}`;
-          }
         };
         raf = requestAnimationFrame(frame);
 
@@ -130,7 +121,7 @@ export function TunnelHero() {
     <section
       ref={root}
       aria-labelledby="hero-title"
-      className={`relative bg-[#08080a] text-white ${still ? "" : "h-[420svh]"}`}
+      className={`relative -mt-[68px] bg-[#08080a] text-white ${still ? "" : "h-[420svh]"}`}
     >
       <div className={`${still ? "relative min-h-[80svh]" : "sticky top-0 h-svh"} overflow-hidden`}>
         {/* Projector light behind the corridor */}
@@ -159,7 +150,7 @@ export function TunnelHero() {
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <ButtonLink href="#create" size="lg" arrow>Start creating</ButtonLink>
-            <ButtonLink href="#reel" size="lg" variant="outline" className="border-white/30 text-white hover:border-white hover:bg-white/10">See the edits</ButtonLink>
+            <ButtonLink href="#motion" size="lg" variant="outline" className="border-white/30 text-white hover:border-white hover:bg-white/10">See the edits</ButtonLink>
           </div>
         </div>
 
@@ -174,15 +165,6 @@ export function TunnelHero() {
             <div data-beat="end" style={{ opacity: 0, visibility: "hidden" }} className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 bg-[linear-gradient(0deg,rgba(8,8,10,0.92)_30%,transparent)] px-4 pb-20 pt-32 text-center">
               <p className="t-h2 [text-shadow:0_4px_40px_rgba(0,0,0,0.95)]">Your turn.</p>
               <ButtonLink href="#create" size="lg" arrow>Start creating</ButtonLink>
-            </div>
-
-            {/* The page's scroll position, read as an editor's timeline */}
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-5 md:px-10">
-              <span ref={tc} className="t-label tabular-nums text-white/70">00:00:00:00</span>
-              <div className="relative h-px flex-1 bg-white/20 [container-type:inline-size]">
-                <div ref={head} className="absolute -top-2 left-0 h-[17px] w-0.5 bg-accent shadow-[0_0_12px_#ff5a1f]" />
-              </div>
-              <span className="t-label text-white/70">Scroll</span>
             </div>
           </>
         )}

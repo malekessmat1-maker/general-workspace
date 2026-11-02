@@ -34,9 +34,9 @@
 :root[data-theme="dark"],
 .stage-dark {
   color-scheme: dark;
-  --bg: #0d0d0b;
-  --surface: #161613;
-  --raised: #1e1d19;
+  --bg: #08080a;
+  --surface: #121215;
+  --raised: #1b1b1f;
   --ink: #f3f0e8;
   --ink-2: #d6d1c5;
   --muted: #a39e92;
@@ -528,18 +528,18 @@ html[data-intro="done"] .intro-root {
 /* ── Era for Creators: black, white and Era blue ─────────────────────────── */
 .creators {
   color-scheme: dark;
-  --bg: #050506;
-  --surface: #0c0d11;
-  --raised: #12141a;
+  --bg: #08080a;
+  --surface: #121215;
+  --raised: #1b1b1f;
   --ink: #ffffff;
   --ink-2: #d5d9e4;
   --muted: #8b91a1;
   --line: rgb(255 255 255 / 0.09);
   --line-strong: rgb(255 255 255 / 0.2);
-  --accent: #3b6cff;
-  --accent-ink: #8fb0ff;
-  --on-accent: #ffffff;
-  --focus: #8fb0ff;
+  --accent: #ff5a1f;
+  --accent-ink: #ff8a5c;
+  --on-accent: #12110f;
+  --focus: #ffb08a;
   --screen: #000000;
   background: var(--bg);
   color: var(--ink);
@@ -686,4 +686,45 @@ html[data-intro="done"] .intro-root {
 html,
 body {
   overflow-x: clip;
+}
+
+/* ── Cinema layer: shared by every page ── */
+body::before {
+  /* Projector light from above */
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(60% 42% at 72% -6%, rgb(255 90 31 / 0.14), transparent 70%), radial-gradient(40% 30% at 8% 0%, rgb(106 92 245 / 0.08), transparent 70%);
+}
+:root[data-theme="light"] body::before { background: none; }
+.cut-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  pointer-events: none;
+  background: var(--bg);
+  animation: cut-reveal 0.62s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.cut-wipe i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 24px 4px rgb(255 90 31 / 0.7);
+  animation: cut-head 0.62s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.cut-wipe { clip-path: inset(0 0 0 0); }
+@keyframes cut-reveal { to { clip-path: inset(0 0 0 100%); } }
+@keyframes cut-head { to { left: calc(100% - 3px); } }
+.auth-col { animation: auth-drift 70s linear infinite; }
+.auth-col-rev { animation-direction: reverse; animation-duration: 84s; }
+@keyframes auth-drift { to { transform: translateY(-50%); } }
+.dial { appearance: none; height: 6px; border-radius: 999px; cursor: pointer; }
+.dial::-webkit-slider-thumb { appearance: none; width: 8px; height: 30px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 16px rgb(255 90 31 / 0.8); }
+.dial::-moz-range-thumb { width: 8px; height: 30px; border: 0; border-radius: 4px; background: var(--accent); box-shadow: 0 0 16px rgb(255 90 31 / 0.8); }
+@media (prefers-reduced-motion: reduce) {
+  .cut-wipe { display: none; }
+  .auth-col { animation: none; }
 }

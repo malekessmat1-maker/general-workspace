@@ -103,7 +103,7 @@ export function StyleReel() {
 
   if (pinned) {
     return (
-      <section ref={root} id="reel" aria-label="Edit styles" className="relative scroll-mt-0 bg-[#08080a] text-white" style={{ height: `${CHAPTERS.length * 120}svh` }}>
+      <section ref={root} id="motion" aria-label="Edit styles" className="relative scroll-mt-0 bg-[#08080a] text-white" style={{ height: `${CHAPTERS.length * 120}svh` }}>
         <div className="sticky top-0 h-svh overflow-hidden">
           <m.div style={{ x, width: `${CHAPTERS.length * 100}vw` }} className="flex">
             {CHAPTERS.map((c, i) => (
@@ -116,7 +116,7 @@ export function StyleReel() {
   }
 
   return (
-    <section ref={root} id="reel" aria-label="Edit styles" className="scroll-mt-16 bg-[#08080a] py-16 text-white">
+    <section ref={root} id="motion" aria-label="Edit styles" className="scroll-mt-16 bg-[#08080a] py-16 text-white">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-16">
         {CHAPTERS.map((c, i) => (
           <div key={c.name}>
