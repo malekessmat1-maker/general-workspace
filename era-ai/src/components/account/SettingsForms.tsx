@@ -6,7 +6,7 @@ import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem]";
+const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] transition-colors duration-[var(--dur-fast)] hover:border-ink/40 focus:border-[var(--focus)] aria-[invalid=true]:border-danger";
 
 function useAction() {
   const [state, setState] = useState<{ status: "idle" | "busy" | "ok" | "error"; message?: string }>({ status: "idle" });
@@ -35,7 +35,7 @@ export function ProfileForm({ name, email }: { name: string | null; email: strin
         <p className="text-ink-2">{email}</p>
       </div>
       <Status state={state} />
-      <Button type="submit" variant="ink" disabled={state.status === "busy"} className="w-fit">Save changes</Button>
+      <Button type="submit" variant="primary" disabled={state.status === "busy"} aria-busy={state.status === "busy" || undefined} className="w-fit">Save changes</Button>
     </form>
   );
 }
@@ -56,10 +56,20 @@ export function PasswordForm() {
     <form onSubmit={onSubmit} className="grid gap-5">
       <div>
         <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">New password</label>
-        <input id="new-password" name="password" type="password" minLength={8} autoComplete="new-password" className={inputCls} />
+        <input
+          id="new-password"
+          name="password"
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          aria-describedby="new-password-hint"
+          aria-invalid={state.status === "error" || undefined}
+          className={inputCls}
+        />
+        <p id="new-password-hint" className="field-hint">At least 8 characters.</p>
       </div>
       <Status state={state} />
-      <Button type="submit" variant="ink" disabled={state.status === "busy"} className="w-fit">Update password</Button>
+      <Button type="submit" variant="primary" disabled={state.status === "busy"} aria-busy={state.status === "busy" || undefined} className="w-fit">Update password</Button>
     </form>
   );
 }
@@ -120,7 +130,7 @@ export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: st
       <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <label htmlFor="key-name" className="mb-1.5 block text-sm font-medium">Key name</label>
-          <input id="key-name" name="name" required maxLength={60} placeholder="e.g. Claude Desktop" className={inputCls} />
+          <input id="key-name" name="name" required maxLength={60} placeholder="e.g. My AI assistant" className={inputCls} />
         </div>
         <Button type="submit" variant="ink" disabled={state.status === "busy"}>
           <KeyRound className="size-4" aria-hidden /> Create key

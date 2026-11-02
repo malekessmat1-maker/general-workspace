@@ -710,8 +710,8 @@ export function ChatApp({
       className="relative flex h-[calc(100dvh-69px)] min-h-[32rem]"
     >
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-ink backdrop-blur-xs">
-          <div className="rounded-2xl border border-[#ff5a1f] bg-raised px-6 py-4 shadow-2xl">
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-accent/15 font-medium text-ink backdrop-blur-xs">
+          <div className="rounded-2xl border border-accent bg-raised px-6 py-4 shadow-2xl">
             Drop main video, additional mid-chat footage, photos, or SFX audio to attach
           </div>
         </div>
@@ -802,7 +802,7 @@ export function ChatApp({
                 </span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
+                  Describe the edit, pick from our website samples, and choose Lite, Medium or High. Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
                 </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
@@ -835,13 +835,13 @@ export function ChatApp({
                 <li key={t.id} className="chat-in">
                   {t.kind === "user" && (
                     <div className="flex justify-end">
-                      <p className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] text-white shadow-[0_10px_30px_-12px_rgba(217,70,239,0.6)]">{t.text}</p>
+                      <p dir="auto" className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md px-4 py-2.5 text-[0.9375rem] shadow-[0_10px_30px_-14px_var(--accent)]">{t.text}</p>
                     </div>
                   )}
                   {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} />}
                   {t.kind === "reply" && (
                     <Assistant>
-                      <p className="whitespace-pre-wrap">{t.text}</p>
+                      <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
                       {t.suggestions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {t.suggestions.map((q) => (
@@ -908,7 +908,8 @@ export function ChatApp({
                   maxLength={200_000}
                   rows={3}
                   disabled={inputLocked}
-                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
+                  dir="auto"
+                  className="mt-1 block w-full resize-y rounded-xl border border-line-strong bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
                 />
               </div>
             )}
@@ -927,6 +928,7 @@ export function ChatApp({
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={placeholder}
+                dir="auto"
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
               />
 
@@ -952,7 +954,7 @@ export function ChatApp({
                       onClick={() => setSamplePickerOpen((v) => !v)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
                     >
-                      <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
+                      <LayoutGrid className="size-3.5 text-accent-soft" />
                       <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
                       <ChevronDown className="size-3 opacity-60" />
                     </button>
@@ -983,7 +985,7 @@ export function ChatApp({
                               }}
                               className={cn(
                                 "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
-                                sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
+                                sampleId === s.id ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
                               )}
                             >
                               <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
@@ -1053,7 +1055,7 @@ export function ChatApp({
                     <select
                       value={dna?.id ?? ""}
                       onChange={(e) => dnaLib.setActive(e.target.value || null)}
-                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-[#3B6CFF] bg-[#3B6CFF]/15 text-ink" : "border-line text-muted")}
+                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-accent bg-accent/15 text-ink" : "border-line text-muted")}
                     >
                       <option value="">No DNA</option>
                       {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>DNA · {e.dna.name}</option>)}
@@ -1096,7 +1098,7 @@ export function ChatApp({
                   onClick={() => void send()}
                   disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
                   aria-label="Send"
-                  className="chat-user flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35"
+                  className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
@@ -1116,7 +1118,7 @@ export function ChatApp({
               )}
               {wallet && (
                 <span className="text-muted">
-                  {!exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong>}
+                  {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
                   {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
                 </span>
               )}
@@ -1127,7 +1129,7 @@ export function ChatApp({
 
       {/* Editor, on the right */}
       <section
-        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#0B0B0D] p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
         aria-label="Editor"
       >
         <PaneTabs pane={pane} onChange={setPane} dark />
@@ -1172,7 +1174,7 @@ function PaneTabs({ pane, onChange, dark }: { pane: "chat" | "editor"; onChange:
           role="tab"
           aria-selected={pane === p}
           onClick={() => onChange(p)}
-          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user text-white" : dark ? "text-white/60 hover:bg-white/10" : "text-muted hover:bg-surface")}
+          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user" : dark ? "text-stage-muted hover:bg-white/10" : "text-muted hover:bg-surface")}
         >
           {p}
         </button>
@@ -1359,11 +1361,11 @@ function JobMessage({ job, onPlay }: { job: PublicClaudeJob; onPlay: (id: string
             {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
           </>
         ) : (
-          <p className="whitespace-pre-wrap text-sm">{job.text}</p>
+          <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
       {plan && !isRefusal && (
-        <button type="button" onClick={() => onPlay(job.id)} className="chat-user mt-3 inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-white">
+        <button type="button" onClick={() => onPlay(job.id)} className="chat-user mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-[filter] duration-[var(--dur-fast)] hover:brightness-110">
           <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
         </button>
       )}

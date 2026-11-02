@@ -12,7 +12,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "API & MCP — connect Era AI anywhere",
-  description: "Use Era AI from Claude, ChatGPT, Cursor, VS Code and your own code: an MCP server with one-click sign-in, API keys and a REST API.",
+  description: "Use Era AI from your AI assistant (such as ChatGPT or Cursor), VS Code and your own code: an MCP server with one-click sign-in, API keys and a REST API.",
   alternates: { canonical: "/developers" },
 };
 
@@ -32,21 +32,28 @@ export default async function DevelopersPage() {
     <div className="container-era pb-24 pt-10 md:pt-14">
       <Eyebrow>Developers</Eyebrow>
       <h1 className="t-h1 mt-5 max-w-3xl">Make Era videos from any AI app — or your own code.</h1>
-      <p className="t-lead mt-5 max-w-2xl">
-        Connect Era to Claude, ChatGPT, Cursor and other assistants through our MCP server, or call the REST API with a key. Videos use the credits on your account
+      <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2">
+        {[["#mcp-url", "MCP server"], ["#keys", "API keys"], ["#connect", "Connect your AI assistant"], ["#rest", "REST API"]].map(([href, label]) => (
+          <a key={href} href={href} className="inline-flex h-9 items-center rounded-full border border-line-strong px-4 text-sm text-ink-2 transition-colors duration-[var(--dur-fast)] hover:border-ink hover:text-ink">
+            {label}
+          </a>
+        ))}
+      </nav>
+      <p className="t-lead mt-6 max-w-2xl">
+        Connect Era to your AI assistant — such as ChatGPT or Cursor — through our MCP server, or call the REST API with a key. Videos use the credits on your account
         and appear in your <Link href="/projects" className="underline underline-offset-4">projects</Link> and <Link href="/chat" className="underline underline-offset-4">chat</Link> too.
       </p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
         API access is a one-time {formatUsd(apiAccess.priceCents)} unlock. Accounts that bought a Sequence, Feature or Studio pack already have it.
       </p>
 
-      <section aria-labelledby="mcp-url" className="mt-12 grid gap-4 md:max-w-2xl">
+      <section aria-labelledby="mcp-url" className="mt-12 grid scroll-mt-24 gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-6 md:max-w-2xl">
         <h2 id="mcp-url" className="t-label text-muted">MCP server URL</h2>
         <CopyField value={mcp} />
-        <p className="text-sm text-muted">Apps that support sign-in (Claude, ChatGPT) only need this URL — you’ll be asked to log in to Era and click Allow. Others use an API key.</p>
+        <p className="text-sm text-muted">Assistants that support sign-in (custom connectors) only need this URL — you’ll be asked to log in to Era and click Allow. Others use an API key.</p>
       </section>
 
-      <section aria-labelledby="keys" className="mt-16 border-t border-line-strong pt-10">
+      <section aria-labelledby="keys" className="mt-16 scroll-mt-24 border-t border-line-strong pt-10">
         <h2 id="keys" className="t-h3">Your API keys</h2>
         <p className="mt-2 max-w-xl text-ink-2">A key acts as your account and spends your credits — keep it secret. Apps you connect with sign-in also appear here, and you can disconnect them any time.</p>
         <div className="mt-6 max-w-2xl">
@@ -63,20 +70,20 @@ export default async function DevelopersPage() {
         </div>
       </section>
 
-      <section aria-labelledby="connect" className="mt-16 border-t border-line-strong pt-10">
-        <h2 id="connect" className="t-h3">Connect your app</h2>
+      <section aria-labelledby="connect" className="mt-16 scroll-mt-24 border-t border-line-strong pt-10">
+        <h2 id="connect" className="t-h3">Connect your AI assistant</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted">Menu names change from time to time in these apps; if a step looks different, look for “connectors”, “MCP” or “integrations”.</p>
         <div className="mt-8 grid gap-10 lg:grid-cols-2">
-          <Guide title="Claude (claude.ai and Claude Desktop)">
-            <ol className="list-decimal space-y-1.5 pl-5">
+          <Guide title="Assistants with custom connectors (web and desktop)">
+            <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
               <li>Name it “Era AI” and paste the MCP server URL above.</li>
               <li>Click <b>Connect</b>, log in to Era and click <b>Allow</b>.</li>
             </ol>
-            <p className="mt-2 text-xs text-muted">Custom connectors are available on Claude’s paid plans.</p>
+            <p className="mt-2 text-xs text-muted">Custom connectors are usually on paid plans of your assistant.</p>
           </Guide>
           <Guide title="ChatGPT">
-            <ol className="list-decimal space-y-1.5 pl-5">
+            <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open <b>Settings → Apps &amp; Connectors → Advanced settings</b> and turn on <b>Developer mode</b>.</li>
               <li>Create a connector, paste the MCP server URL and choose <b>OAuth</b>.</li>
               <li>Log in to Era and click <b>Allow</b>, then enable it in a chat.</li>
@@ -87,8 +94,9 @@ export default async function DevelopersPage() {
             <p>Add to <code className="font-mono">~/.cursor/mcp.json</code> (or <code className="font-mono">.cursor/mcp.json</code> in a project):</p>
             <CopyField block className="mt-3" value={json({ mcpServers: { "era-ai": { url: mcp, headers: { Authorization: "Bearer era_sk_YOUR_KEY" } } } })} />
           </Guide>
-          <Guide title="Claude Code">
-            <CopyField block value={`claude mcp add --transport http era-ai ${mcp} \\\n  --header "Authorization: Bearer era_sk_YOUR_KEY"`} />
+          <Guide title="Command-line coding assistants">
+            <p>Add a remote MCP server named <code className="font-mono">era-ai</code> using HTTP transport, with this URL and header:</p>
+            <CopyField block className="mt-3" value={`${mcp}\nAuthorization: Bearer era_sk_YOUR_KEY`} />
           </Guide>
           <Guide title="VS Code (GitHub Copilot agent mode)">
             <p>Add to <code className="font-mono">.vscode/mcp.json</code>:</p>
@@ -106,7 +114,7 @@ export default async function DevelopersPage() {
         </p>
       </section>
 
-      <section aria-labelledby="rest" className="mt-16 border-t border-line-strong pt-10">
+      <section aria-labelledby="rest" className="mt-16 scroll-mt-24 border-t border-line-strong pt-10">
         <h2 id="rest" className="t-h3">REST API</h2>
         <p className="mt-2 max-w-2xl text-ink-2">Base URL <code className="font-mono">{site.url}/api/v1</code>. Send your key as <code className="font-mono">Authorization: Bearer era_sk_…</code>. Errors look like <code className="font-mono">{`{"error":{"code","message"}}`}</code>.</p>
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -144,8 +152,8 @@ export default async function DevelopersPage() {
 
 function Guide({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
-      <h3 className="font-medium">{title}</h3>
+    <div className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <h3 className="font-display text-lg font-semibold tracking-[-0.01em]">{title}</h3>
       <div className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">{children}</div>
     </div>
   );
