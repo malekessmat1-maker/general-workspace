@@ -1,6 +1,6 @@
 /**
- * Six short pieces written entirely as fragment shaders: every pixel is computed from code, with no
- * camera, footage, stock or image model. Each one is a `film(uv, t)` returning a colour.
+ * The AI cinema. Some pieces are clips from an AI video model; the rest are fragment shaders, where
+ * every pixel is computed from code. Each shader is a `film(uv, t)` returning a colour.
  */
 const COMMON = /* glsl */ `#version 300 es
 precision highp float;
@@ -36,110 +36,6 @@ vec3 grade(vec3 c,vec2 uv){
 const MAIN = /* glsl */ `
 void main(){vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;O=vec4(grade(film(uv,T),uv*vec2(R.y/R.x,1.)),1.);}
 `;
-
-const neonRain = /* glsl */ `
-float city(vec3 p){
-  vec2 c=floor(p.xz/5.);if(abs(c.x+.5)<1.)return min(p.y,1e3);
-  float h=5.+h21(c)*22.;vec3 q=p;q.xz=mod(q.xz,5.)-2.5;
-  return min(p.y,box(q-vec3(0,h*.5,0),vec3(1.9,h*.5,1.9)));
-}
-float march(vec3 ro,vec3 rd,float mx){float t=.05;for(int i=0;i<72;i++){float d=city(ro+rd*t);if(d<.004||t>mx)break;t+=d*.8;}return t;}
-vec3 fogC(vec3 rd){return mix(vec3(.45,.13,.1),vec3(.03,.05,.13),smoothstep(-.02,.42,rd.y));}
-vec3 facade(vec3 p,vec3 n){
-  vec2 c=floor(p.xz/5.);vec2 f=abs(n.x)>.5?p.zy:p.xy;vec2 g=floor(f*vec2(2.2,1.6));
-  float on=step(.66,h21(g+c*7.));vec2 w=fract(f*vec2(2.2,1.6));
-  float pane=smoothstep(.1,.16,w.x)*smoothstep(.9,.84,w.x)*smoothstep(.15,.22,w.y)*smoothstep(.85,.78,w.y);
-  vec3 tint=mix(vec3(1.,.42,.14),vec3(.2,.85,.95),step(.62,h21(g+c*3.)));
-  tint=mix(tint,vec3(1.,.15,.45),step(.86,h21(g-c)));
-  return vec3(.012,.015,.03)+tint*on*pane*1.5;
-}
-vec3 shade(vec3 ro,vec3 rd,float t,float mx){
-  if(t>mx)return fogC(rd);
-  vec3 p=ro+rd*t;vec2 e=vec2(.01,0);
-  vec3 n=normalize(vec3(city(p+e.xyy)-city(p-e.xyy),city(p+e.yxy)-city(p-e.yxy),city(p+e.yyx)-city(p-e.yyx)));
-  return mix(facade(p,n),fogC(rd),1.-exp(-t*.028));
-}
-vec3 film(vec2 uv,float t){
-  float z=t*3.2;vec3 ro=vec3(sin(t*.17)*.9,1.15+sin(t*.31)*.1,z);
-  vec3 rd=normalize(vec3(uv.x,uv.y+.14,1.45));rd.xz*=rot(sin(t*.13)*.08);
-  float tt=march(ro,rd,90.);vec3 p=ro+rd*tt;vec3 c;
-  if(tt<90.&&p.y<.02){
-    // Wet street: mirror the city, broken up by ripples
-    vec2 rp=p.xz*5.;vec3 n=normalize(vec3((n2(rp+t*4.)-.5)*.1,1.,(n2(rp.yx-t*3.)-.5)*.1));
-    vec3 rr=reflect(rd,n);float t2=march(p+n*.03,rr,60.);
-    c=shade(p,rr,t2,60.)*.92+vec3(.008,.01,.016);
-    c=mix(c,fogC(rd),1.-exp(-tt*.028));
-  } else c=shade(ro,rd,tt,90.);
-  // Rain
-  for(int i=0;i<3;i++){float s=float(i)+1.;vec2 q=uv*vec2(26.*s,2.2*s)+vec2(sin(float(i))*3.,t*(7.+s*2.));q.x+=q.y*.05;vec2 g=floor(q);vec2 f=fract(q);
-    c+=vec3(.5,.6,.7)*.17*step(.965,h21(g))*smoothstep(.5,.0,abs(f.x-.5))*smoothstep(0.,.3,f.y)*smoothstep(1.,.5,f.y)/s;}
-  // The woman in the red coat
-  vec2 w=uv-vec2(.05+sin(t*.17)*.04,-.33);float a=walker(w,.58,t);
-  vec3 coat=mix(vec3(.62,.06,.05),vec3(.015),smoothstep(.1,.24,w.y));coat+=vec3(.5,.25,.18)*smoothstep(.09,.0,abs(w.x-.03))*.2;
-  c=mix(c,coat,a);
-  // Her reflection
-  vec2 rw=vec2(w.x+sin(uv.y*50.+t*6.)*.006,-w.y-.42);c=mix(c,vec3(.34,.04,.04),walker(rw,.58,t)*.42);
-  return c*(1.+.06*sin(t*19.));
-}`;
-
-const saltMoon = /* glsl */ `
-float dune(vec2 p){float a=fbm(p*.13+vec2(0,4.))*5.4;a+=(1.-abs(sin(p.x*.32+fbm(p*.2)*4.)))*.8;a+=n2(p*vec2(4.,14.))*.03;return a;}
-vec3 sky(vec3 rd,vec3 m){
-  vec3 c=mix(vec3(.85,.34,.16),vec3(.05,.05,.16),smoothstep(-.02,.42,rd.y));
-  float d=length(rd-m);float disc=smoothstep(.235,.23,d);
-  float crater=fbm(rd.xy*24.)*.28+fbm(rd.xy*6.)*.28;
-  c+=vec3(1.,.82,.66)*disc*(.62+crater)+vec3(1.,.45,.2)*exp(-d*3.4)*.42;
-  vec2 g=rd.xy*160.;c+=vec3(1.)*step(.994,h21(floor(g)))*smoothstep(.16,.48,rd.y)*(1.-disc)*.7;
-  return c;
-}
-vec3 film(vec2 uv,float t){
-  vec3 ro=vec3(t*1.3,0.,t*.4);ro.y=dune(ro.xz)+2.1;
-  vec3 rd=normalize(vec3(uv.x,uv.y+.06,1.5));vec3 m=normalize(vec3(.1,.33,1.));
-  vec3 c=sky(rd,m);float s=.1;bool hit=false;
-  for(int i=0;i<90;i++){vec3 p=ro+rd*s;float d=p.y-dune(p.xz);if(d<.006*s){hit=true;break;}s+=d*.5;if(s>70.)break;}
-  if(hit){vec3 p=ro+rd*s;vec2 e=vec2(.03,0);vec3 n=normalize(vec3(dune(p.xz-e.xy)-dune(p.xz+e.xy),.06,dune(p.xz-e.yx)-dune(p.xz+e.yx)));
-    vec3 l=normalize(vec3(-.3,.34,1.));float dif=max(dot(n,l),0.);
-    vec3 g=vec3(.92,.47,.25)*dif*1.3+vec3(.08,.06,.17);g*=.9+n2(p.xz*30.)*.14;
-    c=mix(g,c,1.-exp(-s*.042));}
-  // Dust
-  c+=vec3(1.,.55,.3)*fbm(uv*3.+vec2(t*.25,0.))*.12*smoothstep(.2,-.3,uv.y);
-  // A lone traveller on the ridge
-  vec2 w=uv-vec2(-.52,-.2);float a=walker(w,.26,t*.7);c=mix(c,vec3(.03,.018,.03),a);
-  return c;
-}`;
-
-const theKeeper = /* glsl */ `
-float sea(vec2 p,float t){float h=0.,a=.42,f=.5;for(int i=0;i<6;i++){vec2 d=vec2(cos(float(i)*1.9),sin(float(i)*1.9));float w=dot(d,p)*f+t*(1.1+float(i)*.22);h+=a*(1.-abs(sin(w)))*(1.-abs(sin(w)));a*=.62;f*=1.72;}return h;}
-vec3 film(vec2 uv,float t){
-  float flash=pow(max(0.,sin(t*.71)*sin(t*1.93)*sin(t*.37+1.)),9.)*5.;
-  vec3 rd=normalize(vec3(uv.x,uv.y+.11,1.3));vec3 ro=vec3(0.,1.7+sin(t*.5)*.14,t*.75);
-  rd.xy*=rot(sin(t*.42)*.028);
-  float cl=fbm(rd.xy/max(rd.z,.2)*2.2+vec2(t*.09,t*.03));
-  vec3 c=mix(vec3(.05,.07,.11),vec3(.2,.26,.33),smoothstep(.25,.82,cl))*smoothstep(-.06,.2,rd.y+.1);
-  c+=vec3(.55,.62,.8)*flash*cl;
-  // Sea
-  float s=.5;bool hit=false;for(int i=0;i<70;i++){vec3 p=ro+rd*s;float d=p.y-sea(p.xz,t);if(d<.005*s){hit=true;break;}s+=d*.6;if(s>60.)break;}
-  vec2 lh=vec2(.74,-.03);float ang=t*.8;
-  if(hit){vec3 p=ro+rd*s;vec2 e=vec2(.03,0);vec3 n=normalize(vec3(sea(p.xz-e.xy,t)-sea(p.xz+e.xy,t),.06,sea(p.xz-e.yx,t)-sea(p.xz+e.yx,t)));
-    float fr=pow(1.-max(dot(n,-rd),0.),4.);vec3 w=vec3(.01,.045,.07)+vec3(.13,.2,.27)*fr*1.6;
-    w+=vec3(.75,.9,.95)*smoothstep(.72,1.15,p.y)*(.6+n2(p.xz*6.)*.6)*.5;
-    w+=vec3(.5,.56,.72)*flash*fr;c=mix(w,c,1.-exp(-s*.05));}
-  // Beam
-  vec2 q=uv-lh;float a=atan(q.y,q.x);float sweep=cos(a-(PI+sin(ang)*.62));
-  float beam=smoothstep(.972,.998,sweep)*exp(-length(q)*.72);
-  c+=vec3(1.,.82,.52)*beam*(1.+fbm(uv*5.+t*.4)*.8)*.72;
-  // Tower and rock
-  float tower=max(abs(q.x)-mix(.04,.062,clamp((-q.y)/.42,0.,1.)),max(q.y-.01,-q.y-.42));
-  float rock=uv.y-(-.45+.13*exp(-pow((uv.x-.74)*3.,2.))+fbm(uv*vec2(5.,2.))*.09);
-  vec3 sil=vec3(.012,.016,.024)+vec3(.3,.34,.45)*flash*.2;
-  c=mix(c,sil,smoothstep(.005,-.002,tower));
-  c=mix(c,vec3(.95,.92,.82)*1.3,smoothstep(.024,.012,length(q-vec2(0,.02))));
-  c+=vec3(1.,.76,.42)*exp(-length(q-vec2(0,.02))*12.)*.7;
-  c=mix(c,sil,smoothstep(.01,-.01,rock));
-  // Rain
-  vec2 r=uv*vec2(30.,2.)+vec2(uv.y*5.,t*11.);c+=vec3(.5,.55,.6)*.13*step(.97,h21(floor(r)))*smoothstep(.5,0.,abs(fract(r.x)-.5));
-  return c;
-}`;
 
 const orbit = /* glsl */ `
 vec3 film(vec2 uv,float t){
@@ -227,14 +123,15 @@ vec3 film(vec2 uv,float t){
   return c;
 }`;
 
-export type Film = { id: string; title: string; kind: "Short film" | "Video" | "Ad"; line: string; source: string };
+/** `source` is a shader written in code; `video` is a clip generated by an AI video model. */
+export type Film = { id: string; title: string; kind: "Short film" | "Video" | "Ad"; line: string; source?: string; video?: string; seconds?: number };
 
 const build = (body: string) => COMMON + body + MAIN;
 
 export const FILMS: Film[] = [
-  { id: "neon", title: "Neon Rain", kind: "Short film", line: "A woman in a red coat walks home through a city that never existed.", source: build(neonRain) },
-  { id: "salt", title: "Salt Moon", kind: "Short film", line: "One traveller, an endless desert and a moon far too close.", source: build(saltMoon) },
-  { id: "keeper", title: "The Keeper", kind: "Short film", line: "A storm, a black sea and the last light on the coast.", source: build(theKeeper) },
+  { id: "neon", title: "Neon Rain", kind: "Short film", line: "A woman in a red coat walks home through a city that never existed.", video: "/reel/ai-neon", seconds: 10 },
+  { id: "salt", title: "Salt Moon", kind: "Short film", line: "One traveller, an endless desert and a moon far too close.", video: "/reel/ai-salt", seconds: 10 },
+  { id: "keeper", title: "The Keeper", kind: "Short film", line: "A storm, a black sea and the last light on the coast.", video: "/reel/ai-keeper", seconds: 8.5 },
   { id: "orbit", title: "First Light", kind: "Video", line: "Dawn crosses the planet and the cities switch off, one coast at a time.", source: build(orbit) },
   { id: "noctis", title: "Noctis", kind: "Ad", line: "A perfume ad for a brand we made up. Glass, gold and slow embers.", source: build(noctis) },
   { id: "solara", title: "Solara", kind: "Ad", line: "A drinks ad for a brand we made up. Ice cold, full colour.", source: build(solara) },
