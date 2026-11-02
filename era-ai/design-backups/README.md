@@ -1,5 +1,12 @@
 # Design backups
 
+## Homepage before the 3D reel (saved 2 Nov 2026)
+
+`src/components/home/EngineHero.tsx` was the homepage opener and `EditPlan` lived inside `Hero`.
+The 3D corridor, pinned scenes and sample wall are in `src/components/home/cinema/`.
+
+**To go back:** revert the commit titled "Homepage: 3D reel corridor and scroll scenes".
+
 ## Homepage before the blueprint (saved 14 Oct 2026)
 
 The homepage's "How it works" section was the three-step list in
