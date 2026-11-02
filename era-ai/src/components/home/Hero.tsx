@@ -19,13 +19,13 @@ export function Hero({ studio = false }: { studio?: boolean }) {
   return (
     <>
       <EngineHero />
-      <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-[#0b0b0c] text-white">
+      <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-stage text-white">
         <div className="container-era py-14 md:py-20">
           <div className="mx-auto max-w-3xl">
             <h2 id="create-title" className="font-display text-2xl font-semibold tracking-[-0.03em] md:text-3xl">
               Start creating
             </h2>
-            <p className="mt-2 text-white/65">Type what you want to see, or choose what to make below. Add footage any time.</p>
+            <p className="mt-2 text-stage-muted">Type what you want to see, or choose what to make below. Add footage any time.</p>
             <div className="mt-6">
               <Composer variant="hero" studio={studio} />
             </div>
@@ -37,9 +37,9 @@ export function Hero({ studio = false }: { studio?: boolean }) {
                       <span>
                         <span className="font-mono text-xs text-accent">{a.n}</span>
                         <span className="mt-1 block font-display text-lg font-semibold tracking-[-0.02em]">{a.title}</span>
-                        <span className="block text-sm text-white/65">{a.detail}</span>
+                        <span className="block text-sm text-stage-muted">{a.detail}</span>
                       </span>
-                      <ArrowUpRight aria-hidden className="size-4 shrink-0 text-white/60 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
+                      <ArrowUpRight aria-hidden className="size-4 shrink-0 text-stage-muted transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
                     </Link>
                   </li>
                 ))}

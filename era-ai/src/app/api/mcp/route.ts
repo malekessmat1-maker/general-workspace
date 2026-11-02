@@ -69,7 +69,7 @@ const tools = [
         look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
         motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
         colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
-        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: "Length of the video in seconds. hybrid and full_motion longer than 30 seconds run on Opus (1.5 credits)." },
+        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: "Length of the video in seconds. hybrid and full_motion longer than 30 seconds cost 1.5 credits." },
         focus: { type: "string", enum: ["captions", "cuts", "reframe"], description: "Optional: only captions, cuts or a reframe (fastest model)." },
         request_id: { type: "string", description: "Optional idempotency key (8–80 letters, digits, - or _): repeating it returns the same job instead of a second one." },
       },

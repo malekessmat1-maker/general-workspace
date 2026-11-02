@@ -16,7 +16,7 @@ export type CreditPack = {
   recommended?: boolean;
 };
 
-const CLAUDE = "Make videos from Claude and other AI apps";
+const CLAUDE = "Make videos from AI assistants such as ChatGPT or Cursor";
 const DEV_API = "Developer API and API keys for your own code";
 const BYOK = "Bring your own API keys and those generations cost no credits";
 const STYLES = "Captions, pop-up, full motion, hybrid styles";
@@ -55,7 +55,7 @@ export const apiAccess = {
   name: "API access",
   priceCents: 4900,
   billing: "one-time, lifetime",
-  detail: "Use Era from Claude, ChatGPT, Cursor and your own code: API keys, the MCP server and connected apps, for good.",
+  detail: "Use Era from AI assistants such as ChatGPT or Cursor, and from your own code: API keys, the MCP server and connected apps, for good.",
 };
 
 /** Packs that include API access at no extra cost. */

@@ -1,0 +1,71 @@
+import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame, useVideoConfig, Video } from "remotion";
+import { CaptionView } from "../../../sandbox/render/src/Captions";
+import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "../../../sandbox/render/src/Scenes";
+import type { RenderSpec } from "../../../sandbox/render/src/types";
+
+/**
+ * The chat's live preview of a plan: the renderer's own composition (sandbox/render/src/Main.tsx) with one change.
+ * The renderer gets footage ffmpeg already cut; here each cut plays straight from the uploaded file at its source
+ * times, with its punch-in. Scenes, motion graphics, B-roll, AI images and captions are the renderer's own
+ * components, so what plays here is what the export draws.
+ */
+export type PreviewProps = {
+  spec: RenderSpec;
+  /** The footage (a URL the browser can play), or null for edits without footage (AI-generated, motion only). */
+  footage: string | null;
+};
+
+const f = (seconds: number, fps: number) => Math.round(seconds * fps);
+
+function cameraAt(spec: RenderSpec, frame: number, fps: number): number {
+  const t = frame / fps;
+  const z = (spec.zooms ?? []).find((z) => t >= z.start && t < z.end);
+  if (!z) return 1;
+  const into = frame - f(z.start, fps);
+  return 1 + (z.scale - 1) * interpolate(into, [0, 4], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+}
+
+export function PreviewComposition({ spec, footage }: PreviewProps) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const camera = cameraAt(spec, frame, fps);
+  const span = (start: number, end: number) => ({ from: f(start, fps), durationInFrames: Math.max(1, f(end, fps) - f(start, fps)) });
+  const full = spec.scenes.filter((s) => s.fullFrame || s.media);
+  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#000000" }}>
+      {spec.hasFootage && footage ? (
+        spec.segments.map((seg, i) => (
+          <Sequence key={`v${i}`} from={seg.startFrame} durationInFrames={Math.max(1, seg.frames)} name={`cut ${i + 1}`}>
+            <Video
+              src={footage}
+              trimBefore={f(seg.srcIn, fps)}
+              durationInFrames={Math.max(1, seg.frames)}
+              pauseWhenBuffering
+              style={{ width: "100%", height: "100%", objectFit: "cover", transform: seg.zoom !== 1 ? `scale(${seg.zoom})` : undefined }}
+            />
+          </Sequence>
+        ))
+      ) : (
+        <IdleBackdrop />
+      )}
+      {full.map((s, i) => (
+        <Sequence key={`f${i}`} {...span(s.start, s.end)} name={`scene ${i + 1}`}>
+          {s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
+        </Sequence>
+      ))}
+      {over.map((s, i) => (
+        <Sequence key={`o${i}`} {...span(s.start, s.end)} name={`${s.type} ${i + 1}`}>
+          {s.type === "text" ? <TextPop scene={s} spec={spec} /> : <CardScene scene={s} spec={spec} />}
+        </Sequence>
+      ))}
+      {spec.captions.map((c, i) => (
+        <Sequence key={`c${i}`} {...span(c.start, c.end)} name={`caption ${i + 1}`}>
+          <CaptionView caption={c} spec={spec} />
+        </Sequence>
+      ))}
+      {spec.voiceover?.url && <Audio src={spec.voiceover.url} />}
+      {spec.music?.url && <Audio src={spec.music.url} loop volume={spec.hasFootage || spec.voiceover?.url ? 0.18 : 0.6} />}
+    </AbsoluteFill>
+  );
+}

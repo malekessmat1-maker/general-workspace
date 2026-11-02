@@ -252,10 +252,10 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     } catch (err) {
       const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
       if (job.byok && err instanceof ClaudeCallError && (err.status === 401 || err.status === 403)) {
-        return fail("Your Anthropic API key was rejected. Check it in Settings.", NO_USAGE, 0, false);
+        return fail("Your own AI key was rejected. Check it in Settings.", NO_USAGE, 0, false);
       }
       // A call that may have been processed is booked at its worst case, so the ceiling stays safe.
-      return fail(err instanceof ClaudeCallError ? err.message : "Unexpected error calling Claude.", NO_USAGE, billed === "none" ? 0 : Number(job.est_cost_usd), billed !== "none");
+      return fail(err instanceof ClaudeCallError ? err.message : "Something went wrong while planning your edit.", NO_USAGE, billed === "none" ? 0 : Number(job.est_cost_usd), billed !== "none");
     }
     const usage: TokenUsage = {
       input_tokens: message.usage.input_tokens,
@@ -270,10 +270,10 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       input_tokens: usage.input_tokens, cache_read_input_tokens: usage.cache_read_input_tokens, cache_creation_input_tokens: usage.cache_creation_input_tokens,
       output_tokens: usage.output_tokens, cache_hit_ratio: cacheHitRatio(usage), cost_usd: cost,
     }));
-    if (message.stop_reason === "refusal") return fail("Claude declined this request.", usage, cost, false, message.model);
+    if (message.stop_reason === "refusal") return fail("The AI planner declined this request.", usage, cost, false, message.model);
     if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
     const text = responseText(message);
-    if (!text) return fail("Claude returned no plan.", usage, cost, false, message.model);
+    if (!text) return fail("The AI planner returned no plan.", usage, cost, false, message.model);
     const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : text;
     const done = await store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
     if (epoch && mode === "shadow" && isPlan(text)) epoch.shadow(done);

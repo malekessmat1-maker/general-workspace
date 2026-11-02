@@ -40,11 +40,11 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 
-      <section aria-labelledby="looks-strip" className="bg-[#161618] py-14 text-white">
+      <section aria-labelledby="looks-strip" className="bg-stage-raised py-14 text-white">
         <div className="container-era">
           <div className="flex items-end justify-between gap-4">
             <h2 id="looks-strip" className="t-h3">Need inspiration? Start from a look.</h2>
-            <Link href="/#looks" className="text-sm text-white/70 underline underline-offset-4 hover:text-white">All looks</Link>
+            <Link href="/#looks" className="text-sm text-stage-muted underline underline-offset-4 hover:text-white">All looks</Link>
           </div>
           <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {looks.slice(0, 8).map((l) => (

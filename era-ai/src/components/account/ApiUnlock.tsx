@@ -9,7 +9,7 @@ export function ApiUnlock({ compact = false }: { compact?: boolean }) {
     <div className="rounded-2xl border border-line-strong bg-surface p-5 sm:p-6">
       <p className="flex items-center gap-2 font-medium"><Lock className="size-4 text-accent-ink" aria-hidden /> API access isn’t unlocked yet</p>
       <p className="mt-2 max-w-xl text-sm text-ink-2">
-        Unlock API keys, the MCP server and connected apps (Claude, ChatGPT, Cursor…) once for {formatUsd(apiAccess.priceCents)} — yours for good. Videos still use your
+        Unlock API keys, the MCP server and connected AI assistants (such as ChatGPT or Cursor) once for {formatUsd(apiAccess.priceCents)} — yours for good. Videos still use your
         credits as usual.
       </p>
       <div className={compact ? "mt-4 flex flex-wrap gap-3" : "mt-5 flex flex-wrap items-center gap-3"}>

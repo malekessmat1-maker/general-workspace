@@ -87,15 +87,21 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       <Eyebrow>Account</Eyebrow>
       <h1 className="t-h1 mt-5">Settings</h1>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-12">
-        <nav aria-label="Settings sections" className="lg:col-span-3">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* min-w-0: the scrolling tab row must not widen the page on phones */}
+        <nav aria-label="Settings sections" className="min-w-0 lg:col-span-3">
           <ul className="flex gap-1 overflow-x-auto border-b border-line pb-2 lg:flex-col lg:border-b-0 lg:pb-0">
             {tabs.map((t) => (
               <li key={t.id}>
                 <Link
                   href={`/settings?tab=${t.id}`}
                   aria-current={t.id === tab ? "page" : undefined}
-                  className={cn("block whitespace-nowrap rounded-full px-4 py-2.5 text-[0.9375rem] lg:rounded-[var(--radius-sm)]", t.id === tab ? "bg-ink text-bg" : "text-muted hover:bg-surface hover:text-ink")}
+                  className={cn(
+                    "relative flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-[0.9375rem] transition-colors duration-[var(--dur-fast)] lg:rounded-[var(--radius-md)]",
+                    t.id === tab
+                      ? "bg-accent/12 font-medium text-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_45%,transparent)] lg:before:absolute lg:before:inset-y-2 lg:before:start-0 lg:before:w-[3px] lg:before:rounded-full lg:before:bg-accent"
+                      : "text-muted hover:bg-surface hover:text-ink",
+                  )}
                 >
                   {t.label}
                 </Link>
@@ -127,7 +133,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 />
               </Panel>
 
-              <Panel title="Your own API key" lead="Sequence and above: run jobs on your own Anthropic key for no credits.">
+              <Panel title="Your own API key" lead="Sequence and above: run jobs on your own AI key for no credits.">
                 <OwnKeyPanel state={wallet?.ownKey ?? null} />
               </Panel>
 
@@ -208,7 +214,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 <ApiUnlock />
               )}
               <p className="mt-8 text-sm text-ink-2">
-                Connect Claude, ChatGPT, Cursor and more, or use the REST API — see the{" "}
+                Connect your AI assistant (such as ChatGPT or Cursor), or use the REST API — see the{" "}
                 <Link href="/developers" className="font-medium underline underline-offset-4">setup guide</Link>. Apps you connect by signing in appear in the list above; revoke one to disconnect it.
               </p>
             </Panel>
@@ -221,7 +227,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
 function Panel({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
   return (
-    <section className="border-b border-line pb-10 [&+&]:mt-10">
+    <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-7 [&+&]:mt-6">
       <h2 className="t-h3">{title}</h2>
       {lead && <p className="mt-2 max-w-xl text-ink-2">{lead}</p>}
       <div className="mt-6">{children}</div>
@@ -233,11 +239,11 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[32rem] text-left text-sm">
+      <table className="w-full min-w-[32rem] text-start text-sm">
         <thead>
           <tr className="border-b border-line-strong">
             {head.map((h, i) => (
-              <th key={h} scope="col" className={cn("t-label py-3 font-normal text-muted", i === head.length - 1 && "text-right")}>{h}</th>
+              <th key={h} scope="col" className={cn("t-label py-3 font-normal text-muted", i === head.length - 1 && "text-end")}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -245,7 +251,7 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-line">
               {r.map((c, j) => (
-                <td key={j} className={cn("py-3", j === r.length - 1 && "text-right")}>{c}</td>
+                <td key={j} className={cn("py-3", j === r.length - 1 && "text-end")}>{c}</td>
               ))}
             </tr>
           ))}

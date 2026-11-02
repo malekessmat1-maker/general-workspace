@@ -232,7 +232,7 @@ export async function POST(req: Request) {
       language: "en",
     };
 
-    // UI-compatible Preview Plan format for InstantPlanPreview
+    // the chat plan format (src/components/chat/plan-types.ts)
     const previewPlan = {
       title: `${prompt.slice(0, 48)} — Cinematic Short Film`,
       duration,

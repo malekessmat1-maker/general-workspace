@@ -128,6 +128,19 @@ The system prompt, the style skills and the transcript each carry a cache breakp
 
 `/chat` runs only on these jobs. A new chat is an export (pick a style: Captions, Hybrid, Full motion or Other edit; shape; optional transcript); every follow-up message is a revision of that export, built on the latest plan. A finished plan shows its title, cuts, captions and notes, and a **Render video** button (`RenderPanel`): queued → rendering (with a progress bar) → an inline player and **Download MP4**, or the error and **Try again**. Every plan (the export and each revision) renders on its own, so a revised plan can be rendered again. Out of credits locks the input until credits are added. Older chat links (`/chat/ERA-XXXXXX`) redirect to their project page.
 
+## The editor in the chat
+
+The right-hand pane (`src/components/studio/`) plays every plan exactly as the render will draw it: `@remotion/player`
+runs the renderer's own scene and caption components (`sandbox/render/src`) over the same spec (`buildRenderSpec`).
+`GET /api/claude/preview?jobId=` returns that spec with stock media found and AI images made; footage streams from
+`/api/claude/footage` (byte ranges, owner only) and private AI images from `/api/claude/asset`. Before the server
+answers (and for Free plans) the spec is built in the browser from the plan. Every new plan or change opens there
+automatically; earlier versions are in the version menu, and a timeline item's "Change this with VIVI" puts a request
+about that moment in the chat box. "Trim by hand" opens the footage in the manual timeline editor.
+
+A selected DNA (picker in the composer, `/chat?dna=<id>`, `/create?dna=<id>`) adds its brief (`dnaBrief`) to every
+request while it's selected.
+
 ## Rendering
 
 A plan becomes a video in its own Vercel Sandbox, the same way footage is transcribed. **No credits:** rendering is part of the export credit already charged, and a failed render can be retried for free.

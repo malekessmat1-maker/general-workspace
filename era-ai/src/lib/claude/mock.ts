@@ -35,8 +35,8 @@ export function createMockClaude(opts: { latencyMs?: number } = {}) {
       if (opts.latencyMs) await new Promise((r) => setTimeout(r, opts.latencyMs));
       const all = blocks(request);
       const text = all.map((b) => b.text ?? "").join("\n");
-      if (text.includes("[mock:timeout]")) throw new ClaudeCallError("Couldn't reach Claude.", "unknown");
-      if (text.includes("[mock:bad_request]")) throw new ClaudeCallError("Claude refused the request (400).", "none", 400);
+      if (text.includes("[mock:timeout]")) throw new ClaudeCallError("Couldn't reach the AI planner.", "unknown");
+      if (text.includes("[mock:bad_request]")) throw new ClaudeCallError("The AI planner refused the request (400).", "none", 400);
 
       // Cache: walk the prefix; each breakpoint either reads an entry or writes a new one.
       let key = request.model;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Cloud, Download, HardDrive, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Cloud, Download, HardDrive, Loader2, MessageSquare, Pencil, Plus, Trash2, Wand2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { downloadDnaPdf } from "./downloadDna";
 import type { useDnaLibrary } from "./useDnaLibrary";
@@ -59,6 +59,12 @@ export function DnaLibrary({ library, onEdit }: { library: ReturnType<typeof use
                 <button type="button" onClick={() => library.setActive(active ? null : dna.id)} aria-pressed={active} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium", active ? "bg-white text-black" : "border border-white/20 text-white/85 hover:border-white/50")}>
                   {active && <Check className="size-4" aria-hidden />} {active ? "In use" : "Use this DNA"}
                 </button>
+                <Link href={`/chat?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-black">
+                  <MessageSquare className="size-3.5" aria-hidden /> Chat with it
+                </Link>
+                <Link href={`/create?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#3B6CFF] px-3.5 text-sm font-medium text-white">
+                  <Wand2 className="size-3.5" aria-hidden /> Create with it
+                </Link>
                 <button type="button" onClick={() => onEdit(dna.id)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3.5 text-sm text-white/85 hover:border-white/50">
                   <Pencil className="size-3.5" aria-hidden /> Edit
                 </button>

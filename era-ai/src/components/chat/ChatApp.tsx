@@ -14,9 +14,8 @@ import {
   History,
   LayoutGrid,
   Loader2,
+  Play,
   Plus,
-  Clapperboard,
-  Scissors,
   Sparkles,
   Wallet,
   Wand2,
@@ -25,13 +24,15 @@ import {
 import { formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
 import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { TimelineEditor } from "@/components/projects/TimelineEditor";
+import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
+import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { SONNET, effortCostCredits, type EffortTier } from "@/lib/claude/models";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
-import { editFromPlan, formatTime } from "@/lib/timeline";
+import { editFromPlan } from "@/lib/timeline";
 import { uploadFootage } from "@/lib/upload-footage";
 import {
   buildAttachmentsList,
@@ -40,7 +41,8 @@ import {
   type PhotoItem,
   type ReferenceVideoAnalysis,
 } from "@/lib/video-analysis";
-import { InstantPlanPreview, type PreviewPlan } from "./InstantPlanPreview";
+import type { PreviewPlan } from "./plan-types";
+import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
 
@@ -69,7 +71,7 @@ const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
 
 function cleanPromptText(raw: string | undefined): string {
-  return (raw ?? "").replace(/\n\nFormat: \S+$/, "");
+  return (raw ?? "").replace(/\n\nFormat: \S+$/, "").replace(/\n\nERA DNA — [\s\S]*$/, "");
 }
 
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
@@ -137,6 +139,22 @@ export function ChatApp({
   const [pane, setPane] = useState<"chat" | "editor">("chat");
   /** Footage open in the editor: a local file, never uploaded again or downloaded. */
   const [source, setSource] = useState<{ url: string; name: string } | null>(null);
+  /** The version playing in the editor (null: always the newest), and whether the hand-trim editor is open. */
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [handEdit, setHandEdit] = useState(false);
+  const footageRef = useRef<HTMLInputElement>(null);
+  /** The creator's DNA in use: its brief goes with every request while it's selected. */
+  const dnaLib = useDnaLibrary();
+  const dna = dnaLib.entries.find((e) => e.dna.id === dnaLib.activeId)?.dna ?? null;
+  const dnaText = dna ? `\n\n${dnaBrief(dna)}` : "";
+  // /chat?dna=<id> (from the DNA pages) opens the chat with that DNA selected.
+  const { setActive: setActiveDna } = dnaLib;
+  const [dnaLink] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("dna")));
+  useEffect(() => {
+    if (!dnaLink) return;
+    setActiveDna(dnaLink);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [dnaLink, setActiveDna]);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
     enabled && !initialThread.length && initialWallet && initialWallet.balance < 1 ? { need: 1, have: initialWallet.balance } : null,
@@ -404,7 +422,7 @@ export function ChatApp({
       photos,
       extraFootage,
     });
-    const fullPrompt = `${value}\n\n${directives}\n\nFormat: ${aspect}`;
+    const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
     setText("");
     setOutOfCredits(null);
     setSending(true);
@@ -565,7 +583,7 @@ export function ChatApp({
         : transcript.trim()
           ? { transcript: transcript.trim() }
           : {};
-      const fullPrompt = `${value}\n\n${directives}\n\nFormat: ${aspect}`;
+      const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
       setFootage(null);
       setPhotos([]);
       setExtraFootage([]);
@@ -591,9 +609,9 @@ export function ChatApp({
     if (!canRevise) return;
     setText("");
     const revisionPrompt =
-      photos.length || extraFootage.length || referenceAnalysis
+      (photos.length || extraFootage.length || referenceAnalysis
         ? `${value}\n\n${directives}`
-        : value;
+        : value) + dnaText;
     setPhotos([]);
     setExtraFootage([]);
     void submit(
@@ -645,6 +663,30 @@ export function ChatApp({
   const empty = turns.length === 0;
   const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
   const planJob = [...jobs].reverse().find((j) => j.status === "succeeded" && isPlan(j.plan)) ?? null;
+  const planJobs = jobs.filter((j) => j.status === "succeeded" && isPlan(j.plan));
+  const versions: StudioVersion[] = planJobs.map((j, i) => ({
+    id: j.id,
+    label: i === 0 ? "v1 · First edit" : `v${i + 1} · ${cleanPromptText(j.prompt).slice(0, 48) || "Change"}`,
+    plan: j.plan,
+    kind: j.kind,
+    prompt: planJobs[0]?.prompt ? `${planJobs[0].prompt}\n${j.prompt}` : j.prompt,
+    local: j.id.startsWith("free-"),
+  }));
+  const newestPlanId = planJob?.id ?? null;
+  // A new plan (first edit or a change) opens in the editor straight away.
+  const [shownNewest, setShownNewest] = useState(newestPlanId);
+  if (shownNewest !== newestPlanId) {
+    setShownNewest(newestPlanId);
+    setViewId(null);
+    setHandEdit(false);
+  }
+
+  /** "Play in editor" on a message: show that version (and the editor, on phones). */
+  function playVersion(id: string) {
+    setViewId(id === newestPlanId ? null : id);
+    setHandEdit(false);
+    setPane("editor");
+  }
 
   /** The editor sends its cut list here: it lands in the box, ready to send to VIVI. */
   function fromEditor(instructions: string) {
@@ -672,8 +714,8 @@ export function ChatApp({
       className="relative flex h-[calc(100dvh-69px)] min-h-[32rem]"
     >
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-ink backdrop-blur-xs">
-          <div className="rounded-2xl border border-[#ff5a1f] bg-raised px-6 py-4 shadow-2xl">
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-accent/15 font-medium text-ink backdrop-blur-xs">
+          <div className="rounded-2xl border border-accent bg-raised px-6 py-4 shadow-2xl">
             Drop main video, additional mid-chat footage, photos, or SFX audio to attach
           </div>
         </div>
@@ -764,7 +806,7 @@ export function ChatApp({
                 </span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
+                  Describe the edit, pick from our website samples, and choose Lite, Medium or High. Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
                 </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
@@ -797,13 +839,13 @@ export function ChatApp({
                 <li key={t.id} className="chat-in">
                   {t.kind === "user" && (
                     <div className="flex justify-end">
-                      <p className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] text-white shadow-[0_10px_30px_-12px_rgba(217,70,239,0.6)]">{t.text}</p>
+                      <p dir="auto" className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md px-4 py-2.5 text-[0.9375rem] shadow-[0_10px_30px_-14px_var(--accent)]">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} epochFeatures={epochFeatures} />}
+                  {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} epochFeatures={epochFeatures} />}
                   {t.kind === "reply" && (
                     <Assistant>
-                      <p className="whitespace-pre-wrap">{t.text}</p>
+                      <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
                       {t.suggestions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {t.suggestions.map((q) => (
@@ -870,7 +912,8 @@ export function ChatApp({
                   maxLength={200_000}
                   rows={3}
                   disabled={inputLocked}
-                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
+                  dir="auto"
+                  className="mt-1 block w-full resize-y rounded-xl border border-line-strong bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
                 />
               </div>
             )}
@@ -889,6 +932,7 @@ export function ChatApp({
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={placeholder}
+                dir="auto"
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
               />
 
@@ -914,7 +958,7 @@ export function ChatApp({
                       onClick={() => setSamplePickerOpen((v) => !v)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
                     >
-                      <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
+                      <LayoutGrid className="size-3.5 text-accent-soft" />
                       <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
                       <ChevronDown className="size-3 opacity-60" />
                     </button>
@@ -945,7 +989,7 @@ export function ChatApp({
                               }}
                               className={cn(
                                 "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
-                                sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
+                                sampleId === s.id ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
                               )}
                             >
                               <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
@@ -1009,6 +1053,20 @@ export function ChatApp({
                 </div>
             )}
               <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
+                {dnaLib.entries.length > 0 && (
+                  <label className="relative inline-flex shrink-0" title="Your DNA: VIVI edits in your style while it's selected">
+                    <span className="sr-only">Your DNA</span>
+                    <select
+                      value={dna?.id ?? ""}
+                      onChange={(e) => dnaLib.setActive(e.target.value || null)}
+                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-accent bg-accent/15 text-ink" : "border-line text-muted")}
+                    >
+                      <option value="">No DNA</option>
+                      {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>DNA · {e.dna.name}</option>)}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
+                  </label>
+                )}
                 <div className="min-w-0 flex-1">
                   <PromptAssetsBar
                     effort={effort}
@@ -1044,7 +1102,7 @@ export function ChatApp({
                   onClick={() => void send()}
                   disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
                   aria-label="Send"
-                  className="chat-user flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35"
+                  className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
@@ -1064,7 +1122,7 @@ export function ChatApp({
               )}
               {wallet && (
                 <span className="text-muted">
-                  {!exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong>}
+                  {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
                   {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
                 </span>
               )}
@@ -1075,11 +1133,13 @@ export function ChatApp({
 
       {/* Editor, on the right */}
       <section
-        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#0B0B0D] p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
         aria-label="Editor"
       >
         <PaneTabs pane={pane} onChange={setPane} dark />
-        {source ? (
+        <input ref={footageRef} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openLocal(f); }} />
+        {source && handEdit ? (
           <TimelineEditor
             key={`${source.url}-${planJob?.id ?? "none"}`}
             src={source.url}
@@ -1087,11 +1147,20 @@ export function ChatApp({
             storageKey={`era-chat-edit-${planJob?.id ?? exportId ?? "new"}-${source.name}`}
             initial={(d) => editFromPlan(planJob?.plan as Plan | null, d)}
             onSendToChat={fromEditor}
-            onClose={() => setSource(null)}
+            onClose={() => setHandEdit(false)}
             className="mt-0"
           />
         ) : (
-          <PlanBoard job={planJob} onOpen={openLocal} />
+          <StudioEditor
+            versions={versions}
+            selectedId={viewId}
+            onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
+            localFootage={source?.url ?? null}
+            onOpenFootage={() => footageRef.current?.click()}
+            onAsk={fromEditor}
+            onHandEdit={source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
+            renderSlot={(id) => <RenderPanel jobId={id} />}
+          />
         )}
       </section>
     </div>
@@ -1109,7 +1178,7 @@ function PaneTabs({ pane, onChange, dark }: { pane: "chat" | "editor"; onChange:
           role="tab"
           aria-selected={pane === p}
           onClick={() => onChange(p)}
-          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user text-white" : dark ? "text-white/60 hover:bg-white/10" : "text-muted hover:bg-surface")}
+          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user" : dark ? "text-stage-muted hover:bg-white/10" : "text-muted hover:bg-surface")}
         >
           {p}
         </button>
@@ -1137,81 +1206,6 @@ type Plan = PreviewPlan & {
 function isPlan(plan: unknown): boolean {
   const p = plan as Plan | null;
   return Boolean(p && typeof p === "object" && !p.error && !(p as { reply?: string }).reply && Array.isArray(p.clips));
-}
-
-const TRACKS = [
-  { key: "clips", label: "Video", color: "bg-track-footage" },
-  { key: "captions", label: "Captions", color: "bg-track-caption" },
-  { key: "overlays", label: "Motion", color: "bg-track-motion" },
-] as const;
-
-/**
- * The editor before footage is open: VIVI's latest plan laid out as timeline tracks, and a way to
- * open the footage from this device to cut it by hand (it is read locally, not uploaded again).
- */
-function PlanBoard({ job, onOpen }: { job: PublicClaudeJob | null; onOpen: (file: File) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const plan = (job?.plan ?? null) as (Plan & { reply?: string }) | null;
-  const clips = (plan?.clips ?? []) as { in?: number; out?: number }[];
-  const sourceEnd = Math.max(1, plan?.duration ?? 0, ...clips.map((c) => c.out ?? 0), ...(plan?.captions ?? []).map((c) => c.end ?? 0));
-  const rows: Record<(typeof TRACKS)[number]["key"], { start: number; end: number; label: string }[]> = {
-    clips: clips.flatMap((c, i) => (typeof c.in === "number" && typeof c.out === "number" ? [{ start: c.in, end: c.out, label: `Clip ${i + 1}` }] : [])),
-    captions: (plan?.captions ?? []).map((c) => ({ start: c.start, end: c.end, label: c.text })),
-    overlays: ((plan?.overlays ?? []) as { start?: number; end?: number; type?: string; detail?: string }[]).flatMap((o) =>
-      typeof o.start === "number" && typeof o.end === "number" ? [{ start: o.start, end: o.end, label: o.detail ?? o.type ?? "" }] : []),
-  };
-  const open = (
-    <>
-      <input ref={ref} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden
-        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onOpen(f); }} />
-      <button type="button" onClick={() => ref.current?.click()} className="chat-user inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium text-white">
-        <Scissors className="size-4" aria-hidden /> {job ? "Open footage to cut by hand" : "Open footage in the editor"}
-      </button>
-    </>
-  );
-  if (!plan || !job) {
-    return (
-      <div className="flex h-full min-h-[24rem] flex-col items-center justify-center rounded-[22px] border border-white/10 bg-[#0E0E10] p-8 text-center">
-        <span className="chat-avatar flex size-14 items-center justify-center rounded-2xl p-[2px]"><span className="flex size-full items-center justify-center rounded-[14px] bg-[#0E0E10]"><Clapperboard className="size-6" aria-hidden /></span></span>
-        <h2 className="mt-4 text-lg font-semibold">Your editor</h2>
-        <p className="mt-2 max-w-md text-sm text-white/60">Attach footage in the chat and VIVI’s cut opens here on a timeline. Split, trim, reorder and add text by hand, then send your cut back to VIVI or export it.</p>
-        <div className="mt-6">{open}</div>
-        <p className="mt-3 text-xs text-white/40">Opening a file here only reads it in your browser — it isn’t uploaded or charged.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="rounded-[22px] border border-white/10 bg-[#0E0E10]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <Clapperboard className="size-4 shrink-0 text-accent" aria-hidden />
-          <h2 className="truncate font-medium">{plan.title ?? "Edit plan"}</h2>
-        </div>
-        {open}
-      </div>
-      <div className="p-4 sm:p-5">
-        <div className="mb-2 flex justify-between font-mono text-[11px] text-white/40"><span>0:00.0</span><span>{formatTime(sourceEnd)}</span></div>
-        <div className="grid gap-2">
-          {TRACKS.map((tr) => (
-            <div key={tr.key} className="grid grid-cols-[4.5rem_1fr] items-center gap-3">
-              <span className="text-xs text-white/55">{tr.label}</span>
-              <div className="relative h-9 overflow-hidden rounded-lg bg-white/[0.04]">
-                {rows[tr.key].map((r, i) => (
-                  <span key={i} title={`${formatTime(r.start)}–${formatTime(r.end)} ${r.label}`}
-                    className={cn("chat-in absolute inset-y-1 truncate rounded-md px-1.5 text-[10px] leading-7 text-white/95", tr.color)}
-                    style={{ left: `${(r.start / sourceEnd) * 100}%`, width: `max(4px, ${((r.end - r.start) / sourceEnd) * 100}%)`, animationDelay: `${i * 25}ms` }}>
-                    {r.label}
-                  </span>
-                ))}
-                {!rows[tr.key].length && <span className="absolute inset-0 flex items-center px-3 text-[11px] text-white/30">—</span>}
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-white/45">Times are in the source footage. Open the footage to see this cut on the editable timeline.</p>
-      </div>
-    </div>
-  );
 }
 
 function buildClientZeroCostPlan(rawPrompt: string): Plan {
@@ -1281,7 +1275,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
   };
 }
 
-function JobMessage({ job, epochFeatures }: { job: PublicClaudeJob; epochFeatures?: readonly string[] }) {
+function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPlay: (id: string) => void; epochFeatures?: readonly string[] }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -1353,7 +1347,7 @@ function JobMessage({ job, epochFeatures }: { job: PublicClaudeJob; epochFeature
   const captions = plan?.captions ?? [];
   return (
     <Assistant>
-      <p>{job.type === "revision" ? "Here’s the updated plan." : "Your edit plan is ready."}</p>
+      <p>{job.type === "revision" ? "Done — the change is in the editor." : "Your edit is ready — it’s playing in the editor."}</p>
       <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
         {plan ? (
           <>
@@ -1368,31 +1362,17 @@ function JobMessage({ job, epochFeatures }: { job: PublicClaudeJob; epochFeature
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {captions.length > 0 && (
-              <ul className="mt-3 space-y-1 text-sm">
-                {captions.slice(0, 5).map((c, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="w-20 shrink-0 font-mono text-xs text-muted">
-                      {c.start.toFixed(1)}–{c.end.toFixed(1)}s
-                    </span>
-                    <span>{c.text}</span>
-                  </li>
-                ))}
-                {captions.length > 5 && <li className="text-xs text-muted">+ {captions.length - 5} more</li>}
-              </ul>
-            )}
-            {plan.notes && <p className="mt-3 text-sm text-ink-2">{plan.notes}</p>}
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-muted">Show the full plan</summary>
-              <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-bg p-3 font-mono text-xs">{JSON.stringify(plan, null, 2)}</pre>
-            </details>
+            {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
           </>
         ) : (
-          <p className="whitespace-pre-wrap text-sm">{job.text}</p>
+          <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
-      {plan && <InstantPlanPreview plan={plan} />}
-      {plan && !rawPlan?.error && !job.id.startsWith("free-") && <RenderPanel jobId={job.id} />}
+      {plan && !isRefusal && (
+        <button type="button" onClick={() => onPlay(job.id)} className="chat-user mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-[filter] duration-[var(--dur-fast)] hover:brightness-110">
+          <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
+        </button>
+      )}
       {epochFeatures?.length && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
