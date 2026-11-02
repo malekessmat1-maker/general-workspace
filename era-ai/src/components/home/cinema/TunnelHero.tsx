@@ -155,7 +155,7 @@ export function TunnelHero() {
       aria-labelledby="hero-title"
       className={`relative -mt-[68px] bg-[#08080a] text-white ${still ? "" : "h-[560svh]"}`}
     >
-      <div className={`${still ? "relative min-h-[80svh]" : "sticky top-0 h-svh"} overflow-hidden`}>
+      <div className={`${still ? "relative min-h-[80svh]" : "sticky top-0 h-svh"} overflow-hidden bg-[#08080a]`}>
         {/* Projector light behind the corridor */}
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_38%,rgba(255,90,31,0.62),rgba(120,40,20,0.3)_55%,transparent_85%),radial-gradient(40%_40%_at_85%_8%,rgba(106,92,245,0.22),transparent_70%)]" />
 
