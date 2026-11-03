@@ -26,3 +26,7 @@
 **To use ElevenLabs:** the client needs a paid ElevenLabs plan (Starter or above) on the connected workspace, or a workspace with credits. The tagged script is ready in `production/scripts/VO-V4-TAGGED.md`, and the swap steps are documented there. Paid plans grant commercial-use rights to the output; confirm the plan terms before any public use.
 
 **Current v4 VO:** the local Chatterbox narrator (MIT, a generic synthetic voice, not a clone), as the fallback.
+
+## v7 voiceover (Ezra – Confident & Engaging Conversationalist, eleven_v4)
+- 2026-11-03: 2 takes of the v7 reference-style script at 1,225 credits each, 2,450 credits total. Generated at the client's request ("eleven labs is connected u do it").
+- Master: take 2 (76.7 s). Its transcript matches the script word for word. Take 1 may have dropped "Editing" near the end.
