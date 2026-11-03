@@ -1,7 +1,9 @@
-# Era AI on Convex — migration guide (Phase A: the backend)
+# Era AI on Convex — migration guide
 
-Status: the Convex backend in `era-ai/convex/` is complete and tested against a local backend. The Next.js app still
-runs on Supabase; switching its call sites is Phase B. Nothing here has been deployed to a cloud Convex deployment.
+Status: **Phase A** (the Convex backend in `era-ai/convex/`) and **Phase B** (the Next.js app, behind a switch) are
+complete and tested against a local backend. With the switch unset the app runs on Supabase exactly as before; with
+`ERA_BACKEND=convex` + `NEXT_PUBLIC_ERA_BACKEND=convex` it runs entirely on Convex (§6). Nothing here has been deployed
+to a cloud Convex deployment.
 
 ```
 cd era-ai
@@ -153,64 +155,105 @@ Set with `npx convex env set NAME=value` (the `NAME=value` form; `JWT_PRIVATE_KE
 | `EPOCH_API_URL`, `EPOCH_SERVICE_TOKEN`, `EPOCH_WEBHOOK_SECRET` | Epoch webhook | the endpoint answers 404 until all three are set, as before |
 | `BILLING_MOCK_WEBHOOK_SECRET` | local tests only | |
 
-Next.js gains `NEXT_PUBLIC_CONVEX_URL` (and keeps `ERA_SERVER_TOKEN`); the Supabase variables go away after Phase B.
+Next.js gains `ERA_BACKEND`, `NEXT_PUBLIC_ERA_BACKEND`, `NEXT_PUBLIC_CONVEX_URL` (optionally `CONVEX_SITE_URL`) and keeps
+`ERA_SERVER_TOKEN` (§6); the Supabase variables go away once Supabase is retired. `ERA_AUTH_DEV_CODES` is for a local
+backend only (ignored elsewhere).
 
-## 6. Phase B: what changes in the Next.js app
+## 6. Phase B: the Next.js app on Convex (done, behind a switch)
 
-Counted with `git grep` on this branch: **about 155 call sites in 45 files** (122 `server_*` RPC calls in 34 files,
-14 direct table reads in 12 files, 16 Supabase Auth calls in 7 files, 3 session RPCs in 2 files).
+### The switch
 
-**a. One transport change covers all 122 RPC calls.** `serverRpc` in `src/lib/supabase/server.ts` becomes
-`new ConvexHttpClient(NEXT_PUBLIC_CONVEX_URL).mutation(api.gateway.call, { token: ERA_SERVER_TOKEN, fn, args })`.
-`claudeRpc`, `renderRpc` and every injected `rpc` (billing, Kashier, Claude/render/Epoch stores) already go through it.
-Files that call RPCs by name and need no other change: `src/lib/billing/subscription-events.ts` (17),
-`src/lib/billing/kashier-billing.ts` (11), `src/app/api/admin/billing/route.ts` (10), `src/lib/claude/supabase-store.ts` (9),
-`src/lib/render/supabase-store.ts` (8), `src/lib/epoch/server.ts` (7), `src/lib/epoch/store.ts` (7),
-`src/app/api/admin/claude/route.ts` (6), `src/lib/billing/server.ts` (5), `src/lib/auto-refill.ts` (5),
-`src/app/api/projects/[ref]/route.ts` (3), `src/app/api/stripe/webhook/route.ts` (3), and 1–2 each in
-`src/app/admin/claude/page.tsx`, `src/app/admin/page.tsx`, `src/app/api/admin/epoch/features/route.ts`,
-`src/app/api/admin/epoch/route.ts`, `src/app/api/billing/auto-refill/route.ts`, `src/app/api/claude/byok/route.ts`,
-`src/app/api/claude/credits/route.ts`, `src/app/api/claude/jobs/[id]/frames/[n]/route.ts`,
-`src/app/api/claude/renders/[id]/media/route.ts`, `src/app/api/claude/transcribe/[jobId]/media/route.ts`,
-`src/app/api/keys/route.ts`, `src/app/api/oauth/token/route.ts`, `src/app/settings/page.tsx`, `src/lib/account.ts`,
-`src/lib/api-auth.ts`, `src/lib/chat-data.ts`, `src/lib/claude/public-api.ts`, `src/lib/claude/sandbox.ts`,
-`src/lib/claude/server.ts`, `src/lib/paypal.ts`, `src/lib/projects.ts`, `src/lib/render/sandbox.ts`.
-`billingReady()` (it calls `server_billing_status`) is always true on Convex.
+| Variable | Where | Values |
+|---|---|---|
+| `ERA_BACKEND` | server (route handlers, server components, the proxy) | `supabase` (default) or `convex` |
+| `NEXT_PUBLIC_ERA_BACKEND` | browser (inlined at **build** time); also the server's fallback when `ERA_BACKEND` is unset | same |
+| `NEXT_PUBLIC_CONVEX_URL` | both | `https://<deployment>.convex.cloud` |
+| `CONVEX_SITE_URL` (optional) | server | HTTP-actions origin; derived from the URL above (`.convex.cloud` → `.convex.site`, local `:3210` → `:3211`) |
+| `ERA_SERVER_TOKEN` | server | unchanged; must equal the deployment's `ERA_SERVER_TOKEN` |
 
-**b. Direct table reads (RLS) → `api.account.*`** (with the session's Convex Auth token):
-`src/lib/account.ts` (profiles → `profile`), `src/app/projects/page.tsx` and `src/app/projects/[ref]/page.tsx`
-(projects → `myProjects` / `project`), `src/app/api/files/route.ts` and `src/app/api/projects/[ref]/edit/route.ts`
-(projects → `project`), `src/app/developers/page.tsx` and `src/app/settings/page.tsx` (api_keys → `myApiKeys`, orders →
-`myOrders`), `src/app/admin/page.tsx` (projects queue → `adminProjects`; the profile count needs a small admin query or
-an aggregate), `src/app/api/admin/claude/route.ts`, `src/app/api/admin/epoch/route.ts`,
-`src/app/api/admin/epoch/features/route.ts` (profile by email → `adminUserByEmail`),
-`src/app/api/admin/projects/[ref]/status/route.ts` (projects + `admin_set_project_status` → `adminSetProjectStatus`).
+Anything other than `convex` (unset, empty, a typo) means Supabase (`src/lib/backend.ts`), so production is untouched
+until both are set. Set both to the same value and **build with them** (the browser value is baked into the bundle, and
+on Convex the root layout reads the session cookie, so every page renders per request; on Supabase pages stay static).
 
-**c. Session RPCs:** `src/components/account/SettingsForms.tsx` (`update_profile` → `updateProfile`,
-`revoke_api_key` → `revokeApiKey`).
+### What was converted (counted on this branch after merging the 2026-11 pricing work)
 
-**d. Auth → Convex Auth** (`@convex-dev/auth/react` + `@convex-dev/auth/nextjs`): `src/components/auth/AuthForm.tsx`
-(signInWithPassword → `signIn("password", { flow: "signIn" })`, signUp → `flow: "signUp"`, verifyOtp/resend →
-`flow: "email-verification"` with the emailed code, resetPasswordForEmail/updateUser → `flow: "reset"` /
-`"reset-verification"`), `src/components/account/SettingsForms.tsx` (password change, sign out everywhere),
-`src/components/layout/AccountMenu.tsx` (auth state), `src/app/auth/callback/route.ts` (magic-link/OTP exchange: no
-longer needed, codes are entered in the form), `src/app/auth/signout/route.ts`, `src/lib/supabase/server.ts`
-(`currentUser` → the Convex Auth session; the app's user id becomes `profile.id`, the uuid), `src/proxy.ts`
-(session refresh → `convexAuthNextjsMiddleware`), `src/lib/supabase/client.ts` (removed).
-Confirmation and reset are now 8-digit codes by email instead of links.
+| Category | Count | How |
+|---|---|---|
+| Server RPCs (`server_*`) | **122 call sites in 35 files** (the pricing merge added `lib/plan-access.ts`'s `server_claude_wallet`) | One transport: `serverRpc` (`src/lib/supabase/server.ts`) calls `gatewayRpc` (`src/lib/convex/server.ts` → `src/lib/convex/transport.ts`): `ConvexHttpClient.mutation(gateway:call, { token, fn, args }, { skipQueue: true })`, arguments JSON-encoded as supabase-js sent them, `null` for void, failures thrown as `Error("<fn>: <message>")` (the Supabase form) with the SQLSTATE on `.code`. `claudeRpc`, `renderRpc`, the billing/Kashier/Epoch `rpc` all go through it; no call site changed. |
+| Direct table reads (RLS) | **14 in 12 files** | `src/lib/data.ts`: one function per read, Supabase branch = the old query, Convex branch = `api.account.*` with the session token (`fetchQuery`/`fetchMutation` + `convexAuthNextjsToken`). Files: `lib/account.ts` (`ownProfile`), `app/projects/page.tsx` (`myProjects`), `app/projects/[ref]/page.tsx` + `app/api/files/route.ts` (`readableProject`), `app/api/projects/[ref]/edit/route.ts` (`ownsProject`), `app/settings/page.tsx` (`myOrders`, `myApiKeys`), `app/developers/page.tsx` (`myApiKeys`), `app/admin/page.tsx` (`adminProjectQueue`, `adminAccountCount`), `app/api/admin/{claude,epoch,epoch/features}/route.ts` (`adminUserIdByEmail`), `app/api/admin/projects/[ref]/status/route.ts` (`adminSetProjectStatus`). |
+| Session RPCs | **3 in 2 files** (`SettingsForms.tsx`: `update_profile`, `revoke_api_key`; `api/admin/projects/[ref]/status`: `admin_set_project_status`) | `src/lib/auth/flows.ts` → `account:updateProfile`, `account:revokeApiKey` through the `ConvexReactClient`; the admin one via `lib/data.ts` → `account:adminSetProjectStatus`. |
+| Supabase Auth | **16 calls in 7 files** | see "Auth" below |
+| Job / render / operation id checks | **every one** (13 `api/claude/**` route files, `lib/epoch/routes.ts` ×6, `lib/claude/public-api.ts` ×2, `app/chat/[ref]/page.tsx`, `StudioEditor.tsx`, `lib/saved-edit.ts`, `api/admin/claude` ×2, `api/admin/billing` ×4) | `src/lib/ids.ts`: `isRowId` / `rowId()` (z.uuid semantics) and `isRowIdLoose` (the old regex) accept uuids always and Convex ids (`/^[0-9a-z]{25,40}$/`) **only on Convex**, so Supabase behaviour is identical. Customer ids stay uuids (`z.uuid()` unchanged in admin user lookups and billing `userId`). `Composer.tsx`, `EpochTools.tsx`, `PrecisionPanel.tsx` only *generate* uuids; nothing to change. |
+| Webhooks | 5 routes | see "Webhooks" below |
 
-**e. Ids.** Customer ids stay uuids (the boundary rule above). Ids of rows created on Convex (jobs, renders, Epoch jobs,
-operations, keys) are Convex ids, so uuid checks on those must also accept Convex ids:
-`src/app/chat/[ref]/page.tsx`, `src/lib/claude/public-api.ts`, and the job/render id checks in
-`src/app/api/claude/**` routes and `src/components/studio/StudioEditor.tsx`, `src/components/chat/EpochTools.tsx`,
-`src/components/create/Composer.tsx`, `src/components/projects/PrecisionPanel.tsx`. Imported rows answer to both ids.
-New storage keys should keep using the customer's uuid (`profile.id`).
+Convex functions added for Phase B (`convex/account.ts`, `convex/auth.ts`): `project` also returns the owner's
+`user_id` (uuid); `adminProjects` takes `statuses` and filters before the limit; `adminProfileCount`;
+`changePassword` and `signOutEverywhere` actions; sign-in failures re-thrown as `ConvexError` codes
+(`InvalidCredentials`, `AccountExists`, `InvalidCode`, `TooManyAttempts`, `WeakPassword`) so a cloud deployment
+doesn't hide them as "Server Error"; `ERA_AUTH_DEV_CODES=true` logs codes instead of emailing them, honoured **only**
+on a local backend (`CONVEX_CLOUD_URL` on 127.0.0.1/localhost) without `RESEND_API_KEY`.
 
-**f. Webhooks:** register the Convex URLs (§8), then delete the Next.js webhook routes.
-**g. Crons:** `/api/cron/sweep` and `/api/cron/kashier-renewals` keep working as they are (they only call RPCs);
-moving them to `convex/crons.ts` is optional.
-**h. Remove** `@supabase/ssr`, `@supabase/supabase-js`, `src/lib/supabase/*`, and the Supabase env vars once nothing
-reads them.
+### Auth (Convex Auth, `@convex-dev/auth` 0.0.96)
+
+- `src/proxy.ts`: on Convex, `convexAuthNextjsMiddleware` (with `shouldHandleCode: false`) refreshes the session
+  cookies, proxies `/api/auth` (the matcher now includes `/api/auth`, nothing else under `/api`), and redirects signed-out
+  visitors from `/settings`, `/projects`, `/admin`, `/chat` to `/login?next=…` as before. Canonical-host redirect and
+  the early-access gate run first, unchanged.
+- `src/app/layout.tsx`: on Convex, `ConvexAuthNextjsServerProvider` → `ConvexClientProvider`
+  (`ConvexAuthNextjsProvider` + `ConvexReactClient`).
+- `currentUser()` (all 18 users of it unchanged) → `api.account.profile` with the request's token, cached per request;
+  the app's user id is the account's uuid on both backends.
+- `src/lib/auth/flows.ts` (+ the `useAuthClient()` hook in `client.ts`): the same interface for both backends, used by
+  `AuthForm.tsx` and `SettingsForms.tsx`. Pages and copy are the same; differences on Convex:
+  sign-up / unconfirmed sign-in → 8-digit code (`flow: "email-verification"`); "send a new code" for sign-up re-signs
+  in with the password typed in this form (kept in memory only); **password reset takes the code and the new password
+  on the same screen** (`flow: "reset-verification"`, one extra field) and lands on Settings → Security as
+  `/reset-password` did; password change → `account:changePassword`; "sign out of all devices" →
+  `account:signOutEverywhere` then sign out.
+- `AccountMenu.tsx` refreshes on Convex Auth's token appearing/disappearing (instead of `onAuthStateChange`).
+- `POST /auth/signout`: `auth:signOut` with the session token, then the three Convex Auth cookies are expired
+  (`__Host-` prefix off localhost). `GET /auth/callback`: no links to complete on Convex; an old Supabase link sends the
+  visitor to `next` if signed in, else to log in with a message.
+
+### Webhooks
+
+On Convex each Next.js webhook route (`/api/stripe/webhook`, `/api/paypal/webhook`, `/api/kashier/webhook`,
+`/api/billing/webhook/[provider]`, `/api/epoch/webhook`) **forwards** the delivery unchanged (raw bytes, signature
+headers; hop-by-hop/host headers dropped) to the matching Convex HTTP action and relays its status and body
+(`src/lib/convex/webhooks.ts`): nothing is processed twice, signatures still verify, a 5xx still makes the provider
+retry; 503 if the Convex site URL isn't known, 502 if it can't be reached. This bridge means webhooks keep working the
+moment the switch flips, before the providers are re-pointed. On Supabase the routes run as before. Kashier is given
+the Convex URL (`<site>/kashier/webhook`) for new checkouts and renewals on Convex (`KashierRuntime.webhookUrl`).
+**At cutover the providers are re-pointed to the Convex URLs** (§8 step 5); the Next.js routes can then be deleted.
+
+### Tests
+
+- `tests/convex-backend.test.ts` (19, `npm test`): the switch and its defaults, the site-URL derivation, the transport
+  (function name `gateway:call`, token/fn/args, `skipQueue`, JSON args, null results, error mapping for `ConvexError`
+  with code, plain-string `ConvexError` and framed plain errors), id acceptance per backend and the zod schemas at parse
+  time, webhook forwarding (no-op on Supabase, raw body and signature header, 503/502/413), Convex auth flows with fakes
+  (sign-in, unconfirmed, wrong password copy, sign-up exists, codes, resend, reset with code, profile/key/password/sign
+  out everywhere calls, unconfigured), Supabase flows unchanged, customer copy, sign-out cookie names.
+- `convex/auth.test.ts` (+4, `npm run test:convex`, now 44): error codes through `auth:signIn`, dev-code guard,
+  profile + project owner uuid + `changePassword` + `signOutEverywhere`, admin queue by status and account count.
+- End-to-end on a local backend (`CONVEX_AGENT_MODE=anonymous npx convex dev`, fixtures imported with
+  `run.script.mjs`, `next build && next start` with `ERA_BACKEND=convex NEXT_PUBLIC_ERA_BACKEND=convex
+  MOCK_CLAUDE=true` and dummy tokens, Playwright): sign up with the code from the log, protected page, sign out,
+  redirect when signed out, password reset with code, wrong password copy, imported user signs in with the Supabase
+  bcrypt password, chip shows 340 credits (85 tenths × 4), pricing, a mock export charged 40 credits (340 → 300)
+  through the gateway, the Convex job id opens in `/api/claude/jobs/[id]` and `/chat/[id]`, sign out — 13/13.
+
+### Remaining gaps (not blockers for the switch)
+
+- `src/lib/supabase/*`, `@supabase/ssr`, `@supabase/supabase-js` and the Supabase env vars stay until Supabase is
+  retired (the default branch still needs them). `/api/admin/auth-setup` (Supabase Auth email settings, admin only) has
+  no Convex meaning and is left as is.
+- API routes are not in the proxy's matcher (uploads can be large), so they don't refresh an expired Convex JWT
+  themselves; the browser's Convex Auth client and every page navigation refresh it (JWTs last an hour). A fetch after
+  more than an hour on one page without the client refreshing would get 401 until the next navigation.
+- `billingReady()` on Convex is always true (`server_billing_status` exists).
+- Convex Auth sessions: customers sign in once again after the switch (§7, sessions are not migrated).
+- Crons (`/api/cron/*`) still run in Next.js and work through the gateway; moving them to `convex/crons.ts` is optional.
 
 ## 7. Not ported, inferred, or different (and why)
 
@@ -269,16 +312,20 @@ reads them.
    (also the webhook URL Era passes to Kashier: it comes from `NEXT_PUBLIC_SITE_URL` + the route — Phase B sends the
    Convex URL instead), `/billing/webhook/<provider>`, `/epoch/webhook`; set the new Stripe signing secret and PayPal
    webhook id in Convex.
-6. **Switch** the app (Phase B build) with `NEXT_PUBLIC_CONVEX_URL`, unset `ERA_MIGRATION_TOKEN`, re-enable crons, lift
-   maintenance, re-enable webhook deliveries (missed ones are re-sent and are idempotent).
-7. **Rollback:** until step 6 nothing has changed on Supabase. After it, rolling back means re-pointing webhooks and the
-   app to Supabase; writes made on Convex in between would have to be replayed (provider events are stored in
+6. **Switch** the app: in Vercel set `ERA_BACKEND=convex`, `NEXT_PUBLIC_ERA_BACKEND=convex`,
+   `NEXT_PUBLIC_CONVEX_URL=https://<deployment>.convex.cloud` (and `CONVEX_SITE_URL` only if the site isn't the
+   `.convex.site` twin), keep `ERA_SERVER_TOKEN` equal to the deployment's, then **redeploy** (a new build: the browser
+   value is inlined). Unset `ERA_MIGRATION_TOKEN` on the deployment, re-enable crons, lift maintenance, re-enable
+   webhook deliveries (missed ones are re-sent and are idempotent; until step 5 is done the Next.js routes forward them).
+   Smoke-check: sign in, credits chip, one job, sign out.
+7. **Rollback:** until step 6 nothing has changed on Supabase. After it, rolling back means unsetting the two switch
+   variables and redeploying, and re-pointing webhooks to the Next.js routes; writes made on Convex in between would have to be replayed (provider events are stored in
    `billing_provider_events` and can be re-delivered from the providers' dashboards). Keep Supabase read-only (not
    deleted) for at least a billing cycle.
 
 ## 9. Testing
 
-- `npm run test:convex` — 40 cases in 6 suites (convex-test, in memory):
+- `npm run test:convex` — 44 cases in 6 suites (Phase B's 4 are listed in §6) (convex-test, in memory):
   `credits.test.ts` (reserve / charge / refund, insufficient credits, Idempotency-Key, revisions, plan grants and
   revocations, studio and Epoch charges), `governor.test.ts` (no ceiling, ceiling and daily cap, low-balance queue and
   downgrade, queued jobs starting, operator cancel, BYOK, daily export limits per plan and at midnight UTC, the
