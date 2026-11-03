@@ -28,3 +28,32 @@ Clips go in `assets/v7/client/`. Any resolution works: 720p or better plays full
 ## Notes
 - The slot clips are graded in the reference style (B&W to warm). The finishing pass adds grain, a vignette and halation.
 - Slot timings come from the VO word timings (`src/v7/words.json`). If the VO changes, re-run `src/v7/align_v7.py` first.
+
+## v7.2 update (2026-11-03): MrBeast and Hormozi slots filled
+The client uploaded two MrBeast clips and two Alex Hormozi clips. In v7.2 (`PV=v72`, `src/v7/plan_v7.py`, "v7.2" block) the silhouette name cards are gone and both lines are cut on the words from real footage.
+
+**MrBeast line (21.95–31.95 s)**
+
+| Clip | Window | Words |
+|---|---|---|
+| `mb1` | 21.95–23.70 | "MrBeast's leaked production guide" |
+| `mbh` (as a card) | 23.70–24.54 | "tells his team" |
+| Production-guide page with the highlighter | 24.54–26.82 | "the first minute is the most important part" |
+| `mb2` | 26.82–27.78 | "of the whole video" |
+| Reference fire | 27.78–29.30 | "Not the stunt" |
+| `mb3` | 29.30–30.30 | "Not the budget" |
+| `mbh` | 30.30–31.95 | "The first minute" (huge words) |
+
+**Hormozi line (54.95–58.38 s)**
+
+| Clip | Window | Words |
+|---|---|---|
+| `hz1` | 54.95–55.78 | "Alex Hormozi" |
+| `hm1` | 55.78–57.33 | "films one long video" |
+| `hz2` | 57.33–57.98 | "and his team cuts" |
+| `hm2` | 57.98–58.38 | "it into" |
+
+**Crops**
+- Every crop excludes the source's burned-in captions, URL, titles and lower thirds; see `src/v7/creators_v72.sh`.
+- The FBI-scene window was rejected because its "FBI AGENT" label appears mid-window.
+- The first ~4 s of the MrBeast podcast clip show a different man and are skipped.

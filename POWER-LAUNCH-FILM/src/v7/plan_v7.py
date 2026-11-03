@@ -133,7 +133,7 @@ G(75.80, DUR, "endcard", "flash", cap="end", on=wt(223))
 O(16.10, 71.62, "hud", flips=[wt(53), wt(99), wt(151)])
 
 # ---------------- v7.1 (PV=v71): second pass, many more lifted reference shots (src/v7/ref_pool71.json, assets/v7/client/r71-*) ----------------
-V71 = os.environ.get("PV") == "v71"
+V71 = os.environ.get("PV") in ("v71", "v72")
 if V71:
     R1 = "assets/v7/client/r71-"
     def drop(lst, t0): 
@@ -174,6 +174,48 @@ if V71:
     drop(shots, wt(210)); V(wt(210), 71.62, R1 + "113.mp4", 0.2, "warm2bw", "push", "50% 50%", "cut", layout="card", tag="ref", rot=2)
     shots.sort(key=lambda x: x["t0"]); scenes.sort(key=lambda x: x["t0"])
 
+# ---------------- v7.2 (PV=v72): real MrBeast / Hormozi footage + "exact copy of the references" look ----------------
+V72 = os.environ.get("PV") == "v72"
+if V72:
+    CR = "assets/v7/client/"
+    def dropk(lst, kind=None, t0=None):
+        for x in list(lst):
+            if (kind is None or x.get("kind") == kind) and (t0 is None or abs(x["t0"] - fq(t0)) < 0.01): lst.remove(x); return x
+        raise SystemExit(f"v72: nothing to drop {kind} {t0}")
+    overlays[:] = [o for o in overlays if o["kind"] not in ("hud", "clock", "longbar", "panelglow")]   # no persistent UI widgets
+    for x in shots:
+        if x["grade"] == "cool": x["grade"] = "warm"                                                  # no blue/teal tech grade
+        if x["src"] and "mk-41273" in x["src"]: x["grade"] = "bw"                                     # neon-blue editor shot -> B&W archival look
+    # MrBeast line 21.95-31.95: mostly real MrBeast, cut on the words, intercut with the production-guide page
+    dropk(scenes, "namecard", 21.95); dropk(scenes, "doc"); dropk(scenes, "budget"); dropk(scenes, "minute"); dropk(shots, None, 27.72)
+    V(21.95, wt(73), CR + "mb1.mp4", 0.3, "bw2warm", "push", "50% 40%", "flash", tag="slot:mrbeast_a")          # MrBeast's leaked production guide
+    V(wt(73), wt(76), CR + "mbh.mp4", 0.4, "warm", "push", "50% 45%", "cut", layout="card", rot=-2, tag="slot:mrbeast_a")   # tells his team
+    G(wt(76), wt(84), "doc", "smear", cap="mid", ink=True, hl=[wt(i) for i in range(76, 88)] + [WORDS[87]["t1"]])   # the first minute is the most important part
+    V(wt(84), wt(88), CR + "mb2.mp4", 0.6, "bw", "push", "50% 40%", "cut", tag="slot:mrbeast_a")              # of the whole video
+    V(wt(88), wt(91), "assets/v7/client/r71-013.mp4", 0.0, "warm2bw", "push", "50% 50%", "flash", punch=[wt(90)], tag="ref")   # Not the stunt
+    V(wt(91), wt(94), CR + "mb3.mp4", 0.5, "warm", "push", "50% 40%", "whip", tag="slot:mrbeast_a")           # Not the budget
+    V(wt(94), 31.95, CR + "mbh.mp4", 3.2, "bw", "push", "50% 45%", "flash", tag="slot:mrbeast_a")             # The first minute (huge words)
+    # "silence" over real footage (a mic going quiet) instead of a black waveform panel
+    sl = dropk(scenes, "silence"); V(sl["t0"], sl["t1"], "assets/v7/client/r71-092.mp4", 0.0, "bw", "push", "50% 50%", "cut", tag="ref")   # "silence" over a quiet face (reference)
+    dropk(shots, None, 2.20); V(2.20, 2.76, "assets/v7/client/r71-084.mp4", 0.0, "warm", "push", "50% 50%", "cut", layout="card", rot=2, tag="ref")   # "try to make" (screen)
+    tlx = [x for x in scenes if x["kind"] == "timeline"][0]; tlx["t1"] = fq(wt(106)); tlx["cuts"] = [wt(104)]
+    V(wt(106), 36.10, "assets/v7/client/r71-090.mp4", 0.0, "bw", "push", "50% 50%", "cut", layout="card", rot=-2, tag="ref")   # "earn its place" (hands on keys)
+    # Hormozi line 54.95-58.38: real Hormozi, cut on the words
+    dropk(scenes, "namecard", 54.95); dropk(shots, None, 56.35); dropk(shots, None, 57.30)
+    V(54.95, wt(164), CR + "hz1.mp4", 0.5, "warm", "push", "50% 45%", "flash", tag="slot:hormozi_a")         # Alex Hormozi
+    V(wt(164), wt(166), CR + "hm1.mp4", 0.3, "bw", "push", "50% 50%", "cut", tag="slot:hormozi_b")           # films one
+    V(wt(166), wt(168), CR + "hm1.mp4", 4.0, "bw", "pull", "50% 50%", "cut", tag="slot:hormozi_b")           # long video
+    V(wt(168), wt(172), CR + "hz2.mp4", 1.0, "warm", "push", "50% 45%", "whip", tag="slot:hormozi_a")        # and his team cuts
+    V(wt(172), wt(174), CR + "hm2.mp4", 0.5, "bw", "push", "50% 50%", "cut", tag="slot:hormozi_b")           # it into
+    [x for x in scenes if x["kind"] == "split"][0]["t0"] = fq(wt(174))
+    # twist: the switch object full-frame, all three flip on ("Notice all three"), then the camera
+    dropk(shots, None, 63.70); G(63.70, wt(189), "panel", "flash", on=[], appear=63.70, flips=[wt(187), wt(188), wt(188) + 0.14])
+    # captions centred like the references everywhere (ink on paper surfaces)
+    for x in scenes:
+        x["cap"] = "end" if x["kind"] == "endcard" else "mid"
+        if x["kind"] in ("chapter", "panel", "retention", "timeline", "doc", "collage"): x["ink"] = True
+    shots.sort(key=lambda x: x["t0"]); scenes.sort(key=lambda x: x["t0"])
+
 # ---------------- captions ----------------
 # chunk = (first, last, {idx: role}); roles: n small sans, s small serif-italic emphasis, B huge sans, S huge serif, N name (large serif)
 C = [(0, 1, {1: "S"}), (2, 5, {}), (6, 9, {}), (10, 12, {}), (13, 14, {13: "S"}), (15, 17, {16: "s"}), (18, 20, {}), (21, 23, {22: "B", 23: "B"}),
@@ -188,6 +230,16 @@ C = [(0, 1, {1: "S"}), (2, 5, {}), (6, 9, {}), (10, 12, {}), (13, 14, {13: "S"})
      (162, 163, {162: "N", 163: "N"}), (164, 167, {}), (168, 171, {}), (172, 174, {}), (175, 177, {}), (178, 180, {}), (181, 182, {}), (183, 185, {183: "S"}),
      (186, 188, {}), (189, 191, {}), (192, 195, {195: "s"}), (196, 198, {}), (199, 199, {199: "B"}), (200, 203, {}), (204, 206, {}), (207, 209, {}), (210, 211, {211: "s"}),
      (212, 216, {}), (217, 217, {217: "B"}), (218, 218, {218: "S"}), (219, 219, {219: "S"}), (220, 220, {220: "S"}), (221, 223, {})]
+if V72:
+    C2 = []
+    for a, b, roles in C:
+        n = b - a + 1
+        if n > 3 and not any(r in "BSN" for r in roles.values()):
+            cuts = [a, a + (n + 1) // 2] if n <= 5 else [a, a + 3]
+            cuts.append(b + 1)
+            for u, v in zip(cuts, cuts[1:]): C2.append((u, v - 1, {k: r for k, r in roles.items() if u <= k < v}))
+        else: C2.append((a, b, roles))
+    C = C2
 idx = [i for a, b, _ in C for i in range(a, b + 1)]
 assert idx == list(range(len(WORDS))), "caption chunks must cover every word exactly once, in order"
 def disp(w):
@@ -206,7 +258,7 @@ for k, (a, b, roles) in enumerate(C):
     if any(r in "BSN" for r in roles.values()): pos = "mid" if pos != "end" else pos
     chunks.append(dict(t0=t0, t1=round(t1, 3), pos=pos, ink=ink and not any(r in "BS" for r in roles.values()),
                        words=[dict(i=i, w=disp(WORDS[i]["w"]), t0=wt(i), role=roles.get(i, "n")) for i in range(a, b + 1)]))
-chunks[4]["strike"] = wt(14)    # "better" gets struck through on "content"
+[c for c in chunks if c["words"][0]["i"] == 13][0]["strike"] = wt(14)    # "better" gets struck through on "content"
 
 # ---------------- SFX cue list (picture-locked) ----------------
 sfx = []
@@ -245,7 +297,8 @@ sfx.sort(key=lambda x: x["t"])
 
 plan = dict(dur=DUR, fps=24, vo="production/voiceover/elevenlabs-ezra-v7/POWER-VO-v7-ezra-MASTER.mp3", vo_offset=0.0,
             shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, slots=SLOTS)
-json.dump(plan, open(P("src/v7/plan71.json" if V71 else "src/v7/plan.json"), "w"), indent=1)
+plan["dot"] = ["#9E0E25", "#0B0B0D"] if V72 else ["#3a0b13", "#E31737"]
+json.dump(plan, open(P("src/v7/plan72.json" if V72 else "src/v7/plan71.json" if V71 else "src/v7/plan.json"), "w"), indent=1)
 print(f"plan: {len(shots)} video shots, {len(scenes)} graphic scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; "
       f"slots on: {[k for k in SLOTS if slot_on(k)] or 'none (fallbacks)'}")
 cuts = sorted(set([round(s['t0'], 2) for s in shots + scenes]))

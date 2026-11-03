@@ -5,7 +5,7 @@
 set -euo pipefail
 IN="$1"; OUT="$2"; AUD="$3"; MODE="${4:-web}"; AOFF="${5:-0}"; DUR="${6:-}"
 W=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$IN")
-S=$(( W >= 3000 ? 2 : 1 )); SIG=$((12 * S)); GR=$(( W >= 3000 ? 3 : 4 ))
+S=$(( W >= 3000 ? 2 : 1 )); SIG=$((12 * S)); GR=$(( W >= 3000 ? 3 : 4 )); GR=${FINISH_GRAIN:-$GR}   # v7.2 passes FINISH_GRAIN=7 (softer film texture)
 VF="format=gbrp,split[a][b];[b]lutrgb=r='clip((val-190)*3\,0\,255)':g='clip((val-190)*3\,0\,255)*0.55':b='clip((val-190)*3\,0\,255)*0.25',gblur=sigma=${SIG}[h];[a][h]blend=all_mode=screen:all_opacity=0.16,vignette=angle=PI/7,format=yuv420p,noise=c0s=${GR}:c0f=t,lutyuv=y='clip(val\,16\,235)':u='clip(val\,16\,240)':v='clip(val\,16\,240)'"
 case "$MODE" in
   master2)  V=(-c:v libx264 -preset slow -profile:v high -level:v 5.1 -crf 15 -maxrate 30M -bufsize 60M -tune film) ;;

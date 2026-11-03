@@ -7,8 +7,8 @@ riser into "edit", full on "POWER", swells under the end card. Ducking: -13 dB u
 Master: two-pass loudnorm to -14 LUFS, true-peak limiter so the AAC in the MP4 stays <= -1 dBTP."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SUF = "v71" if os.environ.get("PV") == "v71" else "v7"
-PLAN = json.load(open(os.path.join(ROOT, "src/v7/plan71.json" if SUF == "v71" else "src/v7/plan.json")))
+SUF = os.environ.get("PV", "v7") if os.environ.get("PV") in ("v71", "v72") else "v7"
+PLAN = json.load(open(os.path.join(ROOT, {"v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(SUF, "src/v7/plan.json"))))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.6)
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

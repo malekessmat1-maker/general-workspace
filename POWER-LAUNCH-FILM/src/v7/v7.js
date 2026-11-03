@@ -60,6 +60,7 @@
           push(1.25, 1.5, "50% 50%");
           tl.fromTo(g("w"), { opacity: 0.6, y: 50, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "power3.out" }, S(s.appear));
           [0, 1, 2].forEach((j) => tl.fromTo(`#g${k}pn-l${j}`, { opacity: 0.3 }, { opacity: 1, duration: 0.06, ...IR }, S(s.appear) + 0.25 + j * 0.12));
+          (s.flips || []).forEach((t, j) => flip(`g${k}pn`, j, t));
           break;
         case "wall":
           push(1.0, 1.1);
@@ -131,7 +132,7 @@
           tl.fromTo(o, { v: 14 * 24 + 6 }, { v: 21 * 24 + 2, duration: d, ease: "none", ...IR, onUpdate: () => { const f = Math.round(o.v); tc.textContent = "00:00:" + String(Math.floor(f / 24)).padStart(2, "0") + ":" + String(f % 24).padStart(2, "0"); } }, a);
           ["v", "a"].forEach((r) => {
             const segs = [0, 1, 2, 3, 4, 5].map((j) => g(r + j)), wpx = segs.map((e) => e.offsetWidth + 4);
-            [[1, s.cuts[0]], [3, s.cuts[1]]].forEach(([j, t]) => {
+            [[1, s.cuts[0]], [3, s.cuts[1]]].filter((x) => x[1] !== undefined).forEach(([j, t]) => {
               tl.fromTo(segs[j], { opacity: 1 }, { opacity: 0.25, duration: 0.05, yoyo: true, repeat: 1, ...IR }, S(t) - 0.12);
               tl.set(segs[j], { transformOrigin: "0% 50%" }, 0);
               tl.to(segs[j], { scaleX: 0, duration: 0.22, ease: "power3.inOut" }, S(t));
@@ -180,8 +181,9 @@
           tl.set(pm, { opacity: 0 }, 0);
           seq.forEach((o, j) => tl.set(pm, { opacity: o }, a + 0.22 + j * F));
           tl.fromTo(pm, { scale: 0.9 }, { scale: 1.0, duration: d, ease: "power2.out", ...IR }, a);
-          tl.set(g("dot"), { attr: { fill: "#3a0b13" } }, 0);
-          tl.set(g("dot"), { attr: { fill: "#E31737" } }, S(s.on));
+          const DOT = PLAN.dot || ["#3a0b13", "#E31737"];
+          tl.set(g("dot"), { attr: { fill: DOT[0] } }, 0);
+          tl.set(g("dot"), { attr: { fill: DOT[1] } }, S(s.on));
           tl.fromTo(g("dot"), { filter: "drop-shadow(0 0 0px #E31737)" }, { filter: "drop-shadow(0 0 6px #FF2A47)", duration: 0.3, ...IR }, S(s.on));
           tl.fromTo(g("eg"), { opacity: 0 }, { opacity: 1, duration: 0.6, ...IR }, S(s.on));
           tl.fromTo(g("wm"), { opacity: 0, scale: 1.12, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.7, ease: "power3.out" }, a + 0.4);

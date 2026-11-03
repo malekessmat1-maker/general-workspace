@@ -1,8 +1,26 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v7.1 PREVIEW** (v7, v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v7.2 PREVIEW** (v7.1, v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v7.2: real MrBeast and Hormozi footage, plus a "copy of the references" look, PREVIEW ONLY
+**File:** `exports/preview/POWER-V7.2-PREVIEW.mp4`
+- **Build:** `PV=v72 python3 src/v7/plan_v7.py && PV=v72 python3 src/audio/make_mix_v7.py && bash render-master.sh preview72`.
+- **Look:** CSS overrides in `src/v7/v72.css`.
+- **Comparison:** `production/contact-sheets/v7.2-compare/ref-vs-v7.1.jpg`.
+- **Creator footage:** MrBeast and Hormozi lines cut from real footage (see `V7-CLIP-SLOTS.md`); the silhouette name cards are removed.
+- **Look changes:**
+  - footage-first, with paper and white surfaces instead of dark UI panels
+  - the HUD and other UI overlays removed
+  - the switch panel shown as a real object on paper
+  - chapter titles in big serif on paper
+  - screenshots on white
+  - captions matched to measured reference values (60 px, wide word gaps, 1–3 words, centred)
+  - warm and B&W grade, more film grain
+  - end card: the P-mark on POWER red
+- **Reference share:** 24 of 77 shots (31.2%, 34% of runtime).
+- **Removed:** the v7 preview MP4, deleted for disk space with the coordinator's OK. Rebuild it with `bash render-master.sh preview7`.
 
 ### v7.1: v7 + many more lifted reference shots, PREVIEW ONLY
 **File:** `exports/preview/POWER-V7.1-PREVIEW.mp4`
