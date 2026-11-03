@@ -21,7 +21,8 @@ hits = {e["t"]: e["kind"] for e in P["sfx"]}
 STRESSED = {"v4_06", "v4_13", "v4_16", "v4_20"}   # the client's stressed words (ATTENTION / POWER / MOVE / FINAL) carry hits
 for k, m in P["vo_meta"].items():
     if not m.get("keyAt") or k not in STRESSED: continue
-    t = m["keyAt"]; mo = measured_onset(t); near = min(hits, key=lambda h: abs(h - t)); d_hit = near - t
+    t = m["keyAt"]; mo0 = measured_onset(t + P.get("hookOffset", 0)); mo = round(mo0 - P.get("hookOffset", 0), 3) if mo0 else None   # v5.2+: the VO stem carries the hook pre-roll
+    near = min(hits, key=lambda h: abs(h - t)); d_hit = near - t
     beat = round(t / P["beat"], 3)
     good = mo is not None and abs(mo - t) <= F + 0.01 and abs(d_hit) <= F
     ok &= good; rows.append(f"| {k} | {m['key']['word']} | {t:.3f} (beat {beat}) | {mo if mo else '-'} | {hits[near]} @ {near:.3f} ({d_hit * 1000:+.0f} ms) | {'PASS' if good else 'CHECK'} |")
