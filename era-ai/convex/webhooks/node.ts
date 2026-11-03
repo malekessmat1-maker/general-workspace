@@ -1,6 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
+import { sendMail, smtpConfigured } from "../mailer";
 import { internal } from "../_generated/api";
 import { internalAction, type ActionCtx } from "../_generated/server";
 // The app's own provider code, unchanged: the same signature checks, event normalisation and ledger decisions.
@@ -34,37 +35,21 @@ function rpcFor(ctx: ActionCtx) {
 }
 
 async function notifyOps(subject: string, text: string, ref: string): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
   const to = process.env.OPS_EMAIL || "eraaistudios1@gmail.com";
-  const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
-  if (!key || !to) {
+  if (!process.env.RESEND_API_KEY && !smtpConfigured()) {
     console.info(`[notify] ${subject} (${ref}) — email not configured`);
     return;
   }
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, text }),
-    });
-    if (!res.ok) console.error(`[notify] Resend responded ${res.status} for ${ref}`);
+    if (!(await sendMail({ to, subject, text }))) console.error(`[notify] the email provider refused ${ref}`);
   } catch (err) {
     console.error(`[notify] failed for ${ref}:`, (err as Error).message);
   }
 }
 
 async function sendCustomerEmail(to: string, subject: string, text: string): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
-  if (!key) return false;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, text }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    return res.ok;
+    return await sendMail({ to, subject, text });
   } catch {
     return false;
   }

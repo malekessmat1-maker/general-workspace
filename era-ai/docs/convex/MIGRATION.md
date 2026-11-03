@@ -146,7 +146,8 @@ Set with `npx convex env set NAME=value` (the `NAME=value` form; `JWT_PRIVATE_KE
 | `ERA_MIGRATION_TOKEN` | `migrate/import:importRowsWithToken`, `countPage` | only during the import; **unset it afterwards** (the import door is closed while it is unset). 24+ characters. |
 | `JWT_PRIVATE_KEY`, `JWKS` | Convex Auth | generate once (RS256, see the convex-auth docs). `CONVEX_SITE_URL` is provided by Convex. |
 | `SITE_URL` | Convex Auth | the site's origin (redirects) |
-| `RESEND_API_KEY`, `EMAIL_FROM`, `OPS_EMAIL` | sign-up / reset codes, billing emails, ops notices | as in Vercel |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `OPS_EMAIL` | sign-up / reset codes, billing emails, ops notices | Resend is optional: without `RESEND_API_KEY`, `convex/mailer.ts` sends through SMTP |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER_NAME` | same emails, when no Resend key | the Gmail account the site already uses; `SMTP_PASS` is its app password |
 | `NEXT_PUBLIC_SITE_URL` | billing email links, Kashier return / webhook URLs (`src/content/site.ts`) | as in Vercel |
 | `PAYMENT_PROVIDER` (or `BILLING_PAYMENT_PROVIDER`), `BILLING_ACCEPT_TEST_PAYMENTS`, `BILLING_RENEWAL_NOTICE_DAYS` | billing events | as in Vercel. Never set `PAYMENT_PROVIDER=mock` on a real deployment: `VERCEL_ENV` doesn't exist on Convex, so the simulator's guard is only `BILLING_MOCK_WEBHOOK_SECRET` being unset. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_TAKE`, `STRIPE_PRICE_SCENE`, `STRIPE_PRICE_SEQUENCE`, `STRIPE_PRICE_FEATURE`, `STRIPE_PRICE_STUDIO` | Stripe webhook | a new webhook endpoint at the Convex URL gets its **own** signing secret: set `STRIPE_WEBHOOK_SECRET` to that one |
@@ -504,3 +505,23 @@ the Convex URL (`<site>/kashier/webhook`) for new checkouts and renewals on Conv
 | `server_project_live` | `internal.rpc.legacy.server_project_live` | internalQuery | 20261012120000 | no (kept) |
 | `server_api_entitled` | `internal.rpc.legacy.server_api_entitled` | internalQuery | 20261012180000 | yes |
 | `server_auto_refill_status` | `internal.rpc.legacy.server_auto_refill_status` | internalQuery | 20261012200000 | no (kept) |
+
+## 9. Status on prod `giant-salamander-111` (2026-11-03)
+
+- **Data: done and verified.** Supabase's API gateway was blocked (egress quota), so the database pushed each table as
+  JSONL to `POST /migrate/stage` (open only while `ERA_STAGING_OPEN=1`, now unset) and `migrate/staging:importStaged`
+  imported only files whose SHA-256 matched the digest computed inside Supabase. Every table with rows is in Convex:
+  row counts and money totals match (wallet tenths 16504, ledger tenths 16504). Tables no feature reads yet
+  (`hub_folders`, `hub_secret`, `private.settings`, `epoch.node_moves`, `storage.buckets`, `auth.identities`) are kept
+  verbatim in `legacyArchive`. Storage had 0 objects. Staged files were deleted (`migrate/staging:clear`).
+- **Env set:** `JWT_PRIVATE_KEY`, `JWKS` (new RS256 pair), `ERA_SERVER_TOKEN` (new; the Vercel value is a
+  write-only "sensitive" variable), `SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `OPS_EMAIL`, `PAYPAL_ENV=sandbox`, `SMTP_HOST`,
+  `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER_NAME`.
+- **Needs the owner** (write-only in Vercel, so they can't be copied): `SMTP_PASS`, `PAYPAL_CLIENT_ID`,
+  `PAYPAL_CLIENT_SECRET`, and `PAYPAL_WEBHOOK_ID` of a webhook registered at
+  `https://giant-salamander-111.convex.site/webhooks/paypal`. Stripe, Kashier and Epoch aren't configured on the live
+  site, so nothing to move.
+- **Cutover (live site, owner's go-ahead):** in Vercel set `ERA_BACKEND=convex`, `NEXT_PUBLIC_ERA_BACKEND=convex`,
+  `NEXT_PUBLIC_CONVEX_URL=https://giant-salamander-111.convex.cloud` and `ERA_SERVER_TOKEN` to the new Convex value,
+  then deploy this branch. A new `ERA_SERVER_TOKEN` also changes the derived OAuth signing secret, so connected API/MCP
+  clients sign in again once.

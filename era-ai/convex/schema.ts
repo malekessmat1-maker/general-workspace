@@ -42,6 +42,12 @@ export default defineSchema({
     receivedAt: v.number(),
   }).index("by_table_sha", ["table", "sha256"]),
 
+  // Rows from Supabase tables no Era feature reads yet (hub folders, Epoch node moves, old settings), kept verbatim.
+  legacyArchive: defineTable({
+    source: v.string(),
+    row: v.any(),
+  }).index("by_source", ["source"]),
+
   // ── accounts (Supabase auth.users + public.profiles) ────────────────────────
   users: defineTable({
     // Convex Auth fields

@@ -6,7 +6,8 @@ import { Scrypt } from "lucia";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalQuery, type MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { DataModel, Id } from "./_generated/dataModel";
+import type { GenericActionCtx } from "convex/server";
 import { nowIso } from "./lib/util";
 
 /**
@@ -29,7 +30,7 @@ export const passwordCrypto = {
   },
 };
 
-/** One-time codes by email (sign-up confirmation and password reset), sent through Resend like the app's other emails. */
+/** One-time codes by email (sign-up confirmation and password reset), sent through Resend, or SMTP when no Resend key is set. */
 function emailCode(id: string, subject: string, intro: string) {
   return Email({
     id,
@@ -38,7 +39,7 @@ function emailCode(id: string, subject: string, intro: string) {
       const digits = crypto.getRandomValues(new Uint32Array(8));
       return Array.from(digits, (d) => String(d % 10)).join("");
     },
-    async sendVerificationRequest({ identifier: to, token }: { identifier: string; token: string }) {
+    async sendVerificationRequest({ identifier: to, token }: { identifier: string; token: string }, ctx?: GenericActionCtx<DataModel>) {
       const key = process.env.RESEND_API_KEY;
       const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
       if (!key && devCodesAllowed()) {
@@ -46,7 +47,14 @@ function emailCode(id: string, subject: string, intro: string) {
         console.log(`[dev auth code] ${id} ${to} ${token}`);
         return;
       }
-      if (!key) throw new Error("Email isn't configured (RESEND_API_KEY)");
+      if (!key && ctx && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+        // No Resend key: send through SMTP (the Gmail account the site already uses), in a Node action.
+        // Convex Auth passes its action ctx as the second argument (signIn.js), though @auth/core's type omits it.
+        const ok = await ctx.runAction(internal.mailer.send, { to, subject, text: `${intro}\n\n${token}\n\nThe code works for one hour.` });
+        if (!ok) throw new Error("Could not send the email (SMTP)");
+        return;
+      }
+      if (!key) throw new Error("Email isn't configured (RESEND_API_KEY or SMTP_*)");
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

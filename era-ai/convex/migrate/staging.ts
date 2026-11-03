@@ -128,6 +128,42 @@ export const importStaged = internalAction({
   },
 });
 
+/** Archive rows of one verified staged table verbatim into legacyArchive (idempotent: replaces that source's rows). */
+export const archiveRows = internalMutation({
+  args: { source: v.string(), rows: v.array(v.any()), replace: v.boolean() },
+  returns: v.number(),
+  handler: async (ctx, a) => {
+    if (a.replace) {
+      for (const d of await ctx.db.query("legacyArchive").withIndex("by_source", (q) => q.eq("source", a.source)).take(1000)) {
+        await ctx.db.delete(d._id);
+      }
+    }
+    for (const row of a.rows) await ctx.db.insert("legacyArchive", { source: a.source, row });
+    return a.rows.length;
+  },
+});
+
+export const archiveStaged = internalAction({
+  args: { expected: v.record(v.string(), v.string()) },
+  returns: v.object({ archived: v.record(v.string(), v.number()), missing: v.array(v.string()) }),
+  handler: async (ctx, a) => {
+    const archived: Record<string, number> = {};
+    const missing: string[] = [];
+    for (const [source, sha] of Object.entries(a.expected)) {
+      const storageId = await ctx.runQuery(internal.migrate.staging.findVerified, { table: source, sha256: sha });
+      const blob = storageId ? await ctx.storage.get(storageId) : null;
+      const text = blob ? await blob.text() : "";
+      if (!blob || hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))) !== sha) {
+        missing.push(source);
+        continue;
+      }
+      const rows = text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as Row);
+      archived[source] = await ctx.runMutation(internal.migrate.staging.archiveRows, { source, rows, replace: true });
+    }
+    return { archived, missing };
+  },
+});
+
 /** Deletes every staged file and record (run after a successful import). */
 export const clear = internalMutation({
   args: {},
