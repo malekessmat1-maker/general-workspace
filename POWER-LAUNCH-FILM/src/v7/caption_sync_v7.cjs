@@ -7,18 +7,17 @@ const ROOT = path.resolve(__dirname, '../..');
 const words = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/v7/words.json')));
 const scriptMd = fs.readFileSync(path.join(ROOT, 'production/scripts/SCRIPT-V7-REFERENCE-STYLE.md'), 'utf8');
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+  const browser = await chromium.launch({ executablePath: '/root/.cache/hyperframes/chrome/chrome-headless-shell/linux-152.0.7977.30/chrome-headless-shell-linux64/chrome-headless-shell', args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.addInitScript(() => { window.__timelines = {}; }); page.on('pageerror', (e) => console.log('PAGEERROR', e.message)); page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
-  await page.route(/\.(mp4|jpg|png)$/, (r) => r.abort());   // media not needed for caption timing
-  fs.copyFileSync(path.join(ROOT, 'formats/v7.html'), path.join(ROOT, '.v7-qc.html')); await page.goto('file://' + path.join(ROOT, '.v7-qc.html')); fs.unlinkSync(path.join(ROOT, '.v7-qc.html'));
-  await page.waitForFunction(() => window.__timelines && window.__timelines.main, null, { timeout: 20000 });
+  fs.writeFileSync(path.join(ROOT, '.v7-qc.html'), fs.readFileSync(path.join(ROOT, 'formats/v7.html'), 'utf8').replace(/ src="[^"]*\.(mp4|jpg)"/g, '')); await page.goto('file://' + path.join(ROOT, '.v7-qc.html')); fs.unlinkSync(path.join(ROOT, '.v7-qc.html'));
+  await page.waitForTimeout(6000); await page.waitForFunction(() => !!(window.__timelines && window.__timelines.main), null, { timeout: 60000, polling: 500 });
   const res = await page.evaluate((W) => {
     const tl = window.__timelines.main; const out = [];
     const vis = (i) => { const e = document.getElementById('w' + i); let n = e, o = 1; while (n && n.id !== 'root') { const s = getComputedStyle(n); o *= parseFloat(s.opacity); if (s.visibility === 'hidden' || s.display === 'none') o = 0; n = n.parentElement; } return o > 0.5; };
     for (const w of W) {
       const f0 = Math.round(w.t0 * 24); let first = null;
-      for (let f = f0 - 4; f <= f0 + 4; f++) { tl.seek(Math.max(0, f / 24), false); if (vis(w.i)) { first = f; break; } }
+      for (let f = Math.max(0, f0 - 4); f <= f0 + 4; f++) { tl.seek(f / 24, false); if (vis(w.i)) { first = f; break; } }
       tl.seek((first ?? f0) / 24 + 0.001, false);
       const r = document.getElementById('w' + w.i).getBoundingClientRect();
       out.push({ i: w.i, w: document.getElementById('w' + w.i).textContent, t0: w.t0, first, off_frames: first === null ? null : +(first - w.t0 * 24).toFixed(3),

@@ -39,11 +39,14 @@ def picks_shots(k, cuts, grades=("bw", "warm")):
 # ---------------- base picture: V = video shot, G = graphic scene ----------------
 # V: src, media start, grade (bw|warm|cool|raw|dim|bw2warm|warm2bw), move (push|pull|panl|panr|none), object-position, transition in (cut|whip|flash|smear|vwhip)
 shots, scenes, overlays = [], [], []
+def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)   # frame-exact boundary (HyperFrames floors clip windows to frames)
 def V(t0, t1, src, ms, grade="warm", move="push", pos="50% 50%", tr="cut", punch=(), layout="full", tag=None, cells=None, rot=0):
+    t0, t1 = fq(t0), fq(t1); cells = [(c, fq(ct)) for c, ct in (cells or [])]
     shots.append(dict(t0=t0, t1=t1, src=src, ms=ms, grade=grade, move=move, pos=pos, tr=tr, punch=list(punch), layout=layout, tag=tag, cells=cells or [], rot=rot))
 def G(t0, t1, kind, tr="cut", cap="mid", ink=False, **kw):
+    t0, t1 = fq(t0), fq(t1)
     scenes.append(dict(t0=t0, t1=t1, kind=kind, tr=tr, cap=cap, ink=ink, **kw))
-def O(t0, t1, kind, **kw): overlays.append(dict(t0=t0, t1=t1, kind=kind, **kw))
+def O(t0, t1, kind, **kw): overlays.append(dict(t0=fq(t0), t1=fq(t1), kind=kind, **kw))
 
 # 1 HOOK
 V(0.00, 0.54, F + "v3/mk-34469-street-vlog.mp4", 1.0, "bw", "push", "50% 40%")
@@ -57,10 +60,10 @@ V(5.22, 6.48, F + "v52/mk-21364.mp4", 4.0, "warm", "push", "50% 45%", "cut", pun
 V(6.48, 7.58, F + "v52/mk-48305.mp4", 0.6, "raw", "push", "50% 50%", "flash")
 O(6.48, 7.58, "counter")
 # 2 AUTHORITY + THREE MOVES
-V(7.58, 9.10, None, 0, "bw", "push", tr="whip", layout="grid4", tag="ref", cells=[(R + "ref-029.mp4", 7.58), (R + "ref-096.mp4", wt(25)), (R + "ref-125.mp4", wt(26)), (R + "ref-128.mp4", wt(29))])
+V(7.58, 9.10, None, 0, "bw", "push", tr="whip", layout="grid4", tag="ref", cells=[(R + "ref-029.mp4", 7.58), (R + "ref-096.mp4", 7.70), (R + "ref-125.mp4", wt(25)), (R + "ref-128.mp4", 7.95)])
 G(9.10, 10.95, "collage", "smear", ink=True, pics=["st07", "st08", "st09", "st04"], times=[9.1, 9.44, 9.68, 9.92], tape=True)
 V(10.95, wt(38), R + "ref-103.mp4", 0.0, "raw", "push", "50% 50%", "flash", layout="card", tag="ref", rot=2)
-G(wt(38), 13.42, "panel", "cut", cap="low", on=[], appear=wt(38) + 0.02, title=None)
+G(wt(38), 13.42, "panel", "cut", cap="low", on=[], appear=wt(38), title=None)
 G(13.42, 16.10, "wall", "whip", pics=["st01", "st07", "st02", "st09", "st05", "st11", "st03", "st08", "st06", "st10", "st04", "st14", "st20", "st22", "st23"],
   flips=[wt(i) for i in range(43, 50)])
 # 3 MOVE 1: HOOK
@@ -122,7 +125,7 @@ O(67.95, 71.62, "clock")
 V(71.62, 71.96, F + "v31/robert-edit.mp4", 5.0, "raw", "push", "50% 40%", "flash")
 V(71.96, 72.20, F + "v31/luke-edit.mp4", 2.0, "raw", "push", "50% 30%", "cut")
 V(72.20, 72.44, F + "v31/iman-edit.mp4", 4.0, "raw", "push", "50% 35%", "cut")
-V(72.44, 73.26, F + "v31/iman-luxury.mp4", 3.0, "dim", "push", "50% 35%", "flash")
+V(72.44, 73.26, F + "v31/chess-3d.mp4", 4.0, "dim", "push", "50% 50%", "flash")
 V(73.26, 74.14, F + "v31/level-complex.mp4", 4.0, "raw", "push", "50% 40%", "whip")
 V(74.14, 75.12, F + "v31/mg-youtube-3d.mp4", 2.0, "raw", "push", "50% 50%", "whip")
 V(75.12, 75.80, F + "v31/podcast-neon.mp4", 3.0, "raw", "push", "50% 35%", "whip")

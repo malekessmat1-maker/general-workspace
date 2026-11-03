@@ -1,8 +1,21 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v5.1 PREVIEW**, waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v7 PREVIEW** (v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v7: reference-style "founder lesson" edit (Metro Media House style), PREVIEW ONLY
+**File:** `exports/preview/POWER-V7-PREVIEW.mp4`, 1920×1080, 24 fps, 78.25 s (VO 76.75 s + end card).
+- **Sources:** `src/v7/` holds the aligner, the cue sheet `plan.json`, the builder, the CSS and JS, and the QC. The creator clip slots live in `src/v7/slots.json` and are described in `production/reports/V7-CLIP-SLOTS.md`. The mix script is `src/audio/make_mix_v7.py`.
+- **Render:** `bash render-master.sh preview7`.
+- **Captions:** word-by-word captions synced to the ElevenLabs "Ezra" VO, aligned to the script's spelling. Max offset is 0.48 frames (`production/reports/V7-CAPTION-SYNC.md`).
+- **Footage:** Casey Neistat vlog footage (client-supplied), lifted reference shots (client-supplied, caption-free crops only), POWER portfolio, Mixkit stock, and the power-switch / chapter motif.
+- **Rights:** third-party client material is private-reference only. See `UNRESOLVED-RIGHTS.md` (v7 section).
+- **QC:**
+  - −13.8 LUFS, −2.7 dBTP, LRA 2.5.
+  - No black frames (including single frames) and no freeze of 2 s or more.
+  - Caption max offset 0.48 frames; 224/224 words within ±1 frame, inside title-safe, spelled as in the script.
+  - Contact sheets: `production/contact-sheets/v7-preview/`.
 
 ### v5.1 — creator empathy + juicy pass (on top of v5) — PREVIEW ONLY
 **File:** `exports/preview/POWER-LAUNCH-PREVIEW-v5.1.mp4` + `.srt`

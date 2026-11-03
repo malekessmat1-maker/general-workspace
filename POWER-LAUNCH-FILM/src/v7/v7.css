@@ -163,10 +163,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 /* end card */
 .endcard .in { background: #050506; }
 .eglow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(227,23,55,0.30), rgba(0,0,0,0) 45%); }
-.pm { position: absolute; left: 50%; top: 40%; width: 230px; height: 230px; margin: -115px 0 0 -115px; }
+.pm { position: absolute; left: 50%; top: 37%; width: 300px; height: 300px; margin: -150px 0 0 -150px; }
 .pm svg { width: 100%; height: 100%; overflow: visible; }
-.wm { position: absolute; left: 0; right: 0; top: 56%; text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: 64px; letter-spacing: 0.42em; padding-left: 0.42em; color: #F7F7F7; }
-.svc { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-size: 18px; letter-spacing: 0.45em; color: rgba(255,255,255,0.45); }
+.wm { position: absolute; left: 0; right: 0; top: 55%; text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: 92px; letter-spacing: 0.42em; padding-left: 0.42em; color: #F7F7F7; }
+.svc { position: absolute; left: 0; right: 0; top: 66.5%; text-align: center; font-size: 18px; letter-spacing: 0.45em; color: rgba(255,255,255,0.45); }
 /* overlays */
 .views { position: absolute; left: 0; right: 0; top: 40%; text-align: center; }
 .vrow { display: inline-flex; align-items: center; font-family: "Geist Mono", monospace; font-weight: 600; font-size: 150px; color: #fff; text-shadow: 0 0 40px rgba(255,120,40,0.7); }
@@ -195,14 +195,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 /* ---------- captions ---------- */
 .ch { position: absolute; left: 96px; right: 96px; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; text-align: center; }
 .ch.low { justify-content: flex-end; padding-bottom: 92px; }
-.ch.end { justify-content: flex-start; padding-top: 770px; }
+.ch.end { justify-content: flex-start; padding-top: 800px; }
 .ch .row { display: flex; align-items: baseline; justify-content: center; flex-wrap: nowrap; white-space: nowrap; position: relative; }
 .ch .w { display: inline-block; opacity: 0; margin: 0 0.24em; font-family: "Geist", sans-serif; font-weight: 600; font-size: 58px; letter-spacing: -0.01em; color: #fff;
   text-shadow: 0 2px 18px rgba(0,0,0,0.65), 0 0 3px rgba(0,0,0,0.4); }
 .ch .w.em { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 76px; letter-spacing: 0; }
 .ch .w.nm { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 150px; letter-spacing: -0.01em; text-shadow: 0 6px 40px rgba(0,0,0,0.8); }
 .ch.ink .w { color: #111; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
-.ch.end .w { font-weight: 500; font-size: 64px; }
+.ch.end .w { font-weight: 500; font-size: 76px; }
 .ch .bigrow { line-height: 0.86; margin: 0.06em 0; }
 .ch .w.bigs { font-family: "Geist", sans-serif; font-weight: 800; letter-spacing: -0.05em; font-size: 300px; margin: 0 0.08em; text-shadow: 0 10px 60px rgba(0,0,0,0.55); }
 .ch .w.bigf { font-family: "Instrument Serif Upright", serif; font-weight: 400; letter-spacing: -0.02em; font-size: 300px; margin: 0 0.1em; text-shadow: 0 10px 60px rgba(0,0,0,0.55); }

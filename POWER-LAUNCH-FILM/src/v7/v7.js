@@ -26,8 +26,8 @@
     // ---------- video shots: camera moves, punch-ins, grade swings ----------
     PLAN.shots.forEach((s, n) => {
       const cam = $("cam" + n), sh = $("sh" + n), v = $("v" + n) || $("v" + n + "_0"), a = S(s.t0), d = s.t1 - s.t0;
-      tl.set(sh, { autoAlpha: 0 }, 0); tl.set(sh, { autoAlpha: 1 }, a - 4 * F); tl.set(sh, { autoAlpha: 0 }, S(s.t1));   // wrapper only paints in its window
-      if (s.layout === "grid4") s.cells.forEach((c, j) => tl.fromTo("#sh" + n + "c" + j, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "power3.out" }, S(c[1])));
+      if (s.t0 > 0.01) { tl.set(sh, { autoAlpha: 0 }, 0); tl.set(sh, { autoAlpha: 1 }, a); } tl.set(sh, { autoAlpha: 0 }, S(s.t1));   // wrapper only paints in its window
+      if (s.layout === "grid4") s.cells.forEach((c, j) => j > 0 && tl.fromTo("#sh" + n + "c" + j, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "power3.out" }, S(c[1])));
       if (s.layout === "card") tl.fromTo("#sh" + n + " .tilt", { y: 60, scale: 0.94, rotation: s.rot * 2 }, { y: 0, scale: 1, rotation: s.rot, duration: 0.3, ease: "power3.out" }, a);
       const mv = { push: [1.0, 1.09, 0, 0], pull: [1.12, 1.0, 0, 0], panl: [1.12, 1.12, 2.5, -2.5], panr: [1.12, 1.12, -2.5, 2.5], none: [1.05, 1.05, 0, 0] }[s.move];
       tl.fromTo(cam, { scale: mv[0], xPercent: mv[2] }, { scale: mv[1], xPercent: mv[3], duration: d, ease: "none", ...IR }, a);
@@ -57,8 +57,8 @@
           });
           break;
         case "panel":
-          push(1.0, 1.22, "50% 50%");
-          tl.fromTo(g("w"), { opacity: 0, y: 90, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power3.out" }, S(s.appear));
+          push(1.25, 1.5, "50% 50%");
+          tl.fromTo(g("w"), { opacity: 0.6, y: 50, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "power3.out" }, S(s.appear));
           [0, 1, 2].forEach((j) => tl.fromTo(`#g${k}pn-l${j}`, { opacity: 0.3 }, { opacity: 1, duration: 0.06, ...IR }, S(s.appear) + 0.25 + j * 0.12));
           break;
         case "wall":
@@ -243,7 +243,7 @@
 
     // ---------- captions: every word on the frame nearest its VO start ----------
     document.querySelectorAll(".ch .bigrow").forEach((row) => {
-      const w = row.scrollWidth, maxW = 1660;
+      const w = row.scrollWidth, maxW = 1560;
       const ws = row.querySelectorAll(".w"); const fs0 = parseFloat(getComputedStyle(ws[0]).fontSize);
       const fs = Math.min(560, fs0 * maxW / Math.max(1, w));
       ws.forEach((x) => { x.style.fontSize = fs.toFixed(1) + "px"; });
@@ -254,7 +254,7 @@
       c.words.forEach((w) => {
         const e = $("w" + w.i), big = w.role === "B" || w.role === "S";
         tl.set(e, { opacity: 1 }, S(w.t0));
-        tl.fromTo(e, { scale: big ? 1.16 : 1.1 }, { scale: 1, duration: (big ? 5 : 3) * F, ease: "power2.out", ...IR }, S(w.t0));
+        tl.fromTo(e, { scale: big ? 1.07 : 1.1 }, { scale: 1, duration: (big ? 5 : 3) * F, ease: "power2.out", ...IR }, S(w.t0));
       });
       if (c.strike !== undefined) { tl.set("#x" + ci, { scaleX: 0 }, 0); tl.fromTo("#x" + ci, { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: "power3.out", ...IR }, S(c.strike)); }
     });

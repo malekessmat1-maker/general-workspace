@@ -72,7 +72,7 @@ do_one() {
               npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc7 -o /dev/shm/out/hero7-raw.mp4 > renders/logs/render-v7.log 2>&1
               grep -E "rendered in|Render complete|error" renders/logs/render-v7.log | tail -2 || true
               src/utilities/finish.sh /dev/shm/out/hero7-raw.mp4 /dev/shm/out/p7.mp4 assets/music/power-film-mix-v7.flac web2
-              ffmpeg -v error -y -i /dev/shm/out/p7.mp4 -i assets/music/power-film-mix-v7.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-V7-PREVIEW.mp4
+              ffmpeg -v error -y -i /dev/shm/out/p7.mp4 -i assets/music/power-film-mix-v7.flac -map 0:v -map 1:a -c:v copy -af "volume=0.35dB,lowpass=f=15500:poles=2,alimiter=limit=0.70:attack=0.3:release=30:level=false:asc=1" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-V7-PREVIEW.mp4
               rm -f /dev/shm/out/p7.mp4; echo "wrote exports/preview/POWER-V7-PREVIEW.mp4 (raw kept at /dev/shm/out/hero7-raw.mp4 for patching)" ;;
     # ---------------- v6 ( the trailer pass; cue sheet src/v6/plan.json; final audio remux -0.2 dB keeps <= -1 dBTP after AAC) ----------------
     preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
