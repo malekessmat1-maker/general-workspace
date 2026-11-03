@@ -5,8 +5,11 @@ import { business, footerNav, legalPlaceholder, site, TAX_NOTE } from "@/content
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-bg">
-      <div className="container-era grid gap-12 py-16 md:grid-cols-12">
+    <footer className="relative overflow-hidden border-t border-line bg-bg">
+      <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[-0.24em] select-none text-center font-display text-[38vw] font-bold leading-none tracking-[-0.07em] text-transparent [-webkit-text-stroke:1px_rgb(243_240_232_/_0.07)]">
+        era
+      </p>
+      <div className="container-era relative grid gap-12 py-16 md:grid-cols-12">
         <div className="md:col-span-5">
           <Logo />
           <p className="mt-5 max-w-sm text-[0.9375rem] leading-relaxed text-muted">
@@ -35,7 +38,7 @@ export function SiteFooter() {
           ))}
         </nav>
       </div>
-      <div className="container-era flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <div className="container-era relative flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <p>© {new Date().getFullYear()} Era AI. All rights reserved.</p>
           {/* The seller's identity, as payment providers and consumer law require. */}

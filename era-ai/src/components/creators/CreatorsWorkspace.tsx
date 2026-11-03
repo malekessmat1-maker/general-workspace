@@ -194,12 +194,12 @@ export function CreatorsWorkspace({
   }
 
   return (
-    <div id="creator-workspace" className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[#090B10] p-6 shadow-[0_40px_120px_-40px_rgba(59,108,255,0.45)] md:p-8">
+    <div id="creator-workspace" className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[#090B10] p-6 shadow-[0_40px_120px_-40px_rgba(255,90,31,0.45)] md:p-8">
       {/* Header + Active DNA Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#8FB0FF]">
-            <Sparkles className="size-3.5 text-[#3B6CFF]" /> 04 · CREATOR WORKSPACE
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#FF8A5C]">
+            <Sparkles className="size-3.5 text-[#FF5A1F]" /> 04 · CREATOR WORKSPACE
           </p>
           <h2 id="next-title" className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.02em] text-white md:text-3xl">
             Prompt, Clip Long Videos, or Clone Reference Edits
@@ -210,10 +210,10 @@ export function CreatorsWorkspace({
         </div>
 
         {/* Active DNA Pill */}
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#3B6CFF]/35 bg-[#3B6CFF]/10 px-3.5 py-2">
-          <DnaIcon className="size-4 text-[#8FB0FF]" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#FF5A1F]/35 bg-[#FF5A1F]/10 px-3.5 py-2">
+          <DnaIcon className="size-4 text-[#FF8A5C]" />
           <div className="text-left">
-            <span className="block font-mono text-[9px] uppercase tracking-[0.16em] text-[#8FB0FF]">
+            <span className="block font-mono text-[9px] uppercase tracking-[0.16em] text-[#FF8A5C]">
               {activeDna ? "Active Era DNA" : "Default Era DNA"}
             </span>
             {allDnas.length > 1 && onSelectDna ? (
@@ -237,7 +237,7 @@ export function CreatorsWorkspace({
             onClick={() => setUseDna((v) => !v)}
             className={cn(
               "ml-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium transition-colors",
-              useDna ? "bg-[#3B6CFF] text-white" : "bg-white/10 text-white/55",
+              useDna ? "bg-[#FF5A1F] text-[#12110F]" : "bg-white/10 text-white/55",
             )}
           >
             {useDna ? "DNA ON" : "DNA OFF"}
@@ -282,14 +282,14 @@ export function CreatorsWorkspace({
               className={cn(
                 "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
                 active
-                  ? "border-[#3B6CFF] bg-[#3B6CFF]/15 text-white shadow-[0_12px_36px_-16px_rgba(59,108,255,0.6)]"
+                  ? "border-[#FF5A1F] bg-[#FF5A1F]/15 text-[#12110F] shadow-[0_12px_36px_-16px_rgba(255,90,31,0.6)]"
                   : "border-white/10 bg-white/[0.02] text-white/70 hover:border-white/25 hover:text-white",
               )}
             >
               <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-xl",
-                  active ? "bg-[#3B6CFF] text-white" : "bg-white/[0.06] text-[#8FB0FF]",
+                  active ? "bg-[#FF5A1F] text-[#12110F]" : "bg-white/[0.06] text-[#FF8A5C]",
                 )}
               >
                 <Icon className="size-4" />
@@ -306,7 +306,7 @@ export function CreatorsWorkspace({
       {/* Main Footage Dropzone (shared across all 3 modes) */}
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#8FB0FF]">
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF8A5C]">
             {tab === "clipping" ? "1. Upload Long-Form Source Video" : "1. Main Raw Footage (Optional for pure motion)"}
           </p>
           <div
@@ -336,10 +336,10 @@ export function CreatorsWorkspace({
             className={cn(
               "group flex min-h-[168px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center transition-colors",
               mainDragging
-                ? "border-[#3B6CFF] bg-[#3B6CFF]/15"
+                ? "border-[#FF5A1F] bg-[#FF5A1F]/15"
                 : mainVideo
                   ? "border-emerald-400/40 bg-emerald-500/[0.07]"
-                  : "border-white/15 bg-white/[0.02] hover:border-[#3B6CFF]/60 hover:bg-white/[0.04]",
+                  : "border-white/15 bg-white/[0.02] hover:border-[#FF5A1F]/60 hover:bg-white/[0.04]",
             )}
           >
             <input
@@ -374,7 +374,7 @@ export function CreatorsWorkspace({
               </div>
             ) : (
               <>
-                <span className="flex size-10 items-center justify-center rounded-full bg-[#3B6CFF]/15 text-[#8FB0FF] transition-transform group-hover:scale-105">
+                <span className="flex size-10 items-center justify-center rounded-full bg-[#FF5A1F]/15 text-[#FF8A5C] transition-transform group-hover:scale-105">
                   <Upload className="size-5" />
                 </span>
                 <p className="mt-3 text-sm font-medium text-white">
@@ -392,7 +392,7 @@ export function CreatorsWorkspace({
               <select
                 value={sampleId}
                 onChange={(e) => setSampleId(e.target.value)}
-                className="max-w-[200px] rounded-lg border border-white/15 bg-[#0B0C10] px-2.5 py-1 text-xs text-white focus:border-[#3B6CFF] focus:outline-none"
+                className="max-w-[200px] rounded-lg border border-white/15 bg-[#0B0C10] px-2.5 py-1 text-xs text-white focus:border-[#FF5A1F] focus:outline-none"
               >
                 <option value="">Use my Era DNA only</option>
                 {samples.map((s) => (
@@ -411,7 +411,7 @@ export function CreatorsWorkspace({
                   onClick={() => setBrollAllowed(false)}
                   className={cn(
                     "rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors",
-                    !brollAllowed ? "bg-[#3B6CFF] text-white" : "bg-white/[0.06] text-white/60 hover:text-white",
+                    !brollAllowed ? "bg-[#FF5A1F] text-[#12110F]" : "bg-white/[0.06] text-white/60 hover:text-white",
                   )}
                 >
                   Pure Motion Graphics
@@ -421,7 +421,7 @@ export function CreatorsWorkspace({
                   onClick={() => setBrollAllowed(true)}
                   className={cn(
                     "rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors",
-                    brollAllowed ? "bg-[#3B6CFF] text-white" : "bg-white/[0.06] text-white/60 hover:text-white",
+                    brollAllowed ? "bg-[#FF5A1F] text-[#12110F]" : "bg-white/[0.06] text-white/60 hover:text-white",
                   )}
                 >
                   Include B-Roll
@@ -436,7 +436,7 @@ export function CreatorsWorkspace({
           {tab === "prompt" && (
             <div className="space-y-4">
               <div>
-                <label htmlFor="creator-prompt-input" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#8FB0FF]">
+                <label htmlFor="creator-prompt-input" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF8A5C]">
                   2. Creator Prompt (Your Era DNA is applied automatically)
                 </label>
                 <textarea
@@ -445,7 +445,7 @@ export function CreatorsWorkspace({
                   value={promptText}
                   onChange={(e) => setPromptText(e.target.value)}
                   placeholder="Describe the edit you want — e.g. 'Tighten the hook, add a kinetic KPI card at 0:08, punch in on key lines, and use film burn transitions between chapters...'"
-                  className="w-full rounded-2xl border border-white/15 bg-white/[0.03] p-4 text-sm text-white placeholder:text-white/35 focus:border-[#3B6CFF] focus:outline-none"
+                  className="w-full rounded-2xl border border-white/15 bg-white/[0.03] p-4 text-sm text-white placeholder:text-white/35 focus:border-[#FF5A1F] focus:outline-none"
                 />
               </div>
 
@@ -465,11 +465,11 @@ export function CreatorsWorkspace({
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                           active
-                            ? "border-[#3B6CFF] bg-[#3B6CFF]/20 text-white"
+                            ? "border-[#FF5A1F] bg-[#FF5A1F]/20 text-[#12110F]"
                             : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white",
                         )}
                       >
-                        <Flame className="size-3 text-[#8FB0FF]" />
+                        <Flame className="size-3 text-[#FF8A5C]" />
                         {t.label}
                       </button>
                     );
@@ -482,10 +482,10 @@ export function CreatorsWorkspace({
           {tab === "clipping" && (
             <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8FB0FF]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF8A5C]">
                   2. AI Viral Clipping Settings (With Your Era DNA)
                 </span>
-                <span className="rounded-full bg-[#3B6CFF]/20 px-2.5 py-0.5 font-mono text-[10px] text-[#8FB0FF]">
+                <span className="rounded-full bg-[#FF5A1F]/20 px-2.5 py-0.5 font-mono text-[10px] text-[#FF8A5C]">
                   PySceneDetect + Hook Ranker
                 </span>
               </div>
@@ -502,7 +502,7 @@ export function CreatorsWorkspace({
                         className={cn(
                           "rounded-xl border py-2 text-xs font-semibold transition-colors",
                           clipCount === n
-                            ? "border-[#3B6CFF] bg-[#3B6CFF] text-white"
+                            ? "border-[#FF5A1F] bg-[#FF5A1F] text-[#12110F]"
                             : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25",
                         )}
                       >
@@ -523,7 +523,7 @@ export function CreatorsWorkspace({
                         className={cn(
                           "rounded-xl border py-2 text-xs font-semibold transition-colors",
                           clipDuration === dur
-                            ? "border-[#3B6CFF] bg-[#3B6CFF] text-white"
+                            ? "border-[#FF5A1F] bg-[#FF5A1F] text-[#12110F]"
                             : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25",
                         )}
                       >
@@ -550,12 +550,12 @@ export function CreatorsWorkspace({
                       className={cn(
                         "flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors",
                         clipFocus === f.id
-                          ? "border-[#3B6CFF] bg-[#3B6CFF]/20 text-white"
+                          ? "border-[#FF5A1F] bg-[#FF5A1F]/20 text-[#12110F]"
                           : "border-white/10 bg-white/[0.02] text-white/65 hover:border-white/25",
                       )}
                     >
                       <span>{f.label}</span>
-                      {clipFocus === f.id && <Check className="size-3.5 text-[#8FB0FF]" />}
+                      {clipFocus === f.id && <Check className="size-3.5 text-[#FF8A5C]" />}
                     </button>
                   ))}
                 </div>
@@ -568,7 +568,7 @@ export function CreatorsWorkspace({
                   value={clipNotes}
                   onChange={(e) => setClipNotes(e.target.value)}
                   placeholder="e.g. Focus on the pricing breakdown around minute 12 and the founder story..."
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:border-[#3B6CFF] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:border-[#FF5A1F] focus:outline-none"
                 />
               </div>
             </div>
@@ -577,10 +577,10 @@ export function CreatorsWorkspace({
           {tab === "reference" && (
             <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8FB0FF]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FF8A5C]">
                   2. Drop Reference Video to Clone its Edits
                 </span>
-                <span className="rounded-full bg-[#3B6CFF]/20 px-2.5 py-0.5 font-mono text-[10px] text-[#8FB0FF]">
+                <span className="rounded-full bg-[#FF5A1F]/20 px-2.5 py-0.5 font-mono text-[10px] text-[#FF8A5C]">
                   Cut Rhythm + Keyframe Vision
                 </span>
               </div>
@@ -613,10 +613,10 @@ export function CreatorsWorkspace({
                 className={cn(
                   "flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center transition-colors",
                   refDragging
-                    ? "border-[#3B6CFF] bg-[#3B6CFF]/15"
+                    ? "border-[#FF5A1F] bg-[#FF5A1F]/15"
                     : referenceAnalysis
-                      ? "border-[#3B6CFF]/50 bg-[#3B6CFF]/10"
-                      : "border-white/15 bg-white/[0.02] hover:border-[#3B6CFF]/50",
+                      ? "border-[#FF5A1F]/50 bg-[#FF5A1F]/10"
+                      : "border-white/15 bg-white/[0.02] hover:border-[#FF5A1F]/50",
                 )}
               >
                 <input
@@ -631,7 +631,7 @@ export function CreatorsWorkspace({
                   }}
                 />
                 {analyzingRef ? (
-                  <div className="flex items-center gap-2 py-3 text-xs text-[#8FB0FF]">
+                  <div className="flex items-center gap-2 py-3 text-xs text-[#FF8A5C]">
                     <Loader2 className="size-4 animate-spin" /> Detecting scene cuts, pacing & extracting reference frames...
                   </div>
                 ) : referenceAnalysis ? (
@@ -651,7 +651,7 @@ export function CreatorsWorkspace({
                         Replace
                       </button>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-[#8FB0FF]">
+                    <p className="mt-1 font-mono text-[11px] text-[#FF8A5C]">
                       {referenceAnalysis.cuts.length} scene cuts · {referenceAnalysis.avgShotSec}s avg shot · {referenceAnalysis.pace.toUpperCase()} pace
                     </p>
                     {referenceAnalysis.frames.length > 0 && (
@@ -693,7 +693,7 @@ export function CreatorsWorkspace({
                     className={cn(
                       "rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-colors",
                       refMode === m.id
-                        ? "border-[#3B6CFF] bg-[#3B6CFF] text-white"
+                        ? "border-[#FF5A1F] bg-[#FF5A1F] text-[#12110F]"
                         : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25",
                     )}
                   >
@@ -707,7 +707,7 @@ export function CreatorsWorkspace({
                 value={refNotes}
                 onChange={(e) => setRefNotes(e.target.value)}
                 placeholder="What do you love most about this reference video? (e.g. 'Copy the fast intro hook and split-screen comparisons')"
-                className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:border-[#3B6CFF] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:border-[#FF5A1F] focus:outline-none"
               />
             </div>
           )}
@@ -745,7 +745,7 @@ export function CreatorsWorkspace({
             <button
               type="button"
               onClick={launchToStudio}
-              className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#3B6CFF] px-7 text-sm font-semibold text-white shadow-[0_12px_40px_-12px_#3B6CFF] transition-transform hover:-translate-y-0.5"
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#FF5A1F] px-7 text-sm font-semibold text-[#12110F] shadow-[0_12px_40px_-12px_#FF5A1F] transition-transform hover:-translate-y-0.5"
             >
               {tab === "clipping"
                 ? `Extract & Edit ${clipCount} Clips with DNA`

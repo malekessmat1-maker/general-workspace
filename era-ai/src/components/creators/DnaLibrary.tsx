@@ -39,12 +39,12 @@ export function DnaLibrary({ library, onEdit }: { library: ReturnType<typeof use
         {library.entries.map(({ dna, savedAt, where }) => {
           const active = library.activeId === dna.id;
           return (
-            <li key={dna.id} className={cn("rounded-[20px] border p-4 transition-colors sm:p-5", active ? "border-[#3B6CFF] bg-[#3B6CFF]/[0.08]" : "border-white/10 bg-white/[0.02]")}>
+            <li key={dna.id} className={cn("rounded-[20px] border p-4 transition-colors sm:p-5", active ? "border-[#FF5A1F] bg-[#FF5A1F]/[0.08]" : "border-white/10 bg-white/[0.02]")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate font-medium">
                     {dna.name}
-                    {active && <span className="rounded-full bg-[#3B6CFF] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">Active</span>}
+                    {active && <span className="rounded-full bg-[#FF5A1F] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#12110F]">Active</span>}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-white/45">
                     {where === "account" ? <Cloud className="size-3.5" aria-hidden /> : <HardDrive className="size-3.5" aria-hidden />}
@@ -62,7 +62,7 @@ export function DnaLibrary({ library, onEdit }: { library: ReturnType<typeof use
                 <Link href={`/chat?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-black">
                   <MessageSquare className="size-3.5" aria-hidden /> Chat with it
                 </Link>
-                <Link href={`/create?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#3B6CFF] px-3.5 text-sm font-medium text-white">
+                <Link href={`/create?dna=${encodeURIComponent(dna.id)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#FF5A1F] px-3.5 text-sm font-medium text-[#12110F]">
                   <Wand2 className="size-3.5" aria-hidden /> Create with it
                 </Link>
                 <button type="button" onClick={() => onEdit(dna.id)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3.5 text-sm text-white/85 hover:border-white/50">

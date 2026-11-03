@@ -15,17 +15,11 @@ import { ThemeToggle } from "./ThemeToggle";
 export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  // On the homepage the header joins the dark hero stage until you scroll past it.
-  const darkPage = (p: string) => p === "/" || p === "/creators" || p.startsWith("/creators/") || p === "/early-access";
-  const [overStage, setOverStage] = useState(darkPage(pathname));
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
-      // The dark stage runs from the hero through the "Start creating" band.
-      const stage = document.querySelector<HTMLElement>("[data-dark-stage]") ?? document.getElementById("create") ?? document.getElementById("engine");
-      setOverStage(Boolean(stage) && stage!.getBoundingClientRect().bottom > 68);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -41,15 +35,13 @@ export function SiteHeader() {
 
   return (
     <header
-      className={cn(
-        "pointer-events-auto sticky top-0 z-[250] border-b transition-[background-color,border-color,color] duration-300",
-        overStage ? "stage-dark border-white/[0.06] bg-[#0b0b0c]/90 text-ink supports-[backdrop-filter]:backdrop-blur-md" : scrolled ? "border-line bg-bg/95 supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-bg",
-      )}
+      className="stage-dark pointer-events-none sticky top-0 z-[250] text-ink"
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">
         Skip to content
       </a>
-      <div className="container-era flex h-[68px] items-center justify-between gap-6">
+      <div className="container-era pt-2.5">
+      <div className={cn("pointer-events-auto flex h-[56px] items-center justify-between gap-6 rounded-full border pl-5 pr-2 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300", scrolled ? "border-white/15 bg-[#0b0b0d]/75 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)]" : "border-white/[0.08] bg-[#0b0b0d]/35")}>
         <Link href="/" className="rounded-sm">
           <Logo />
           <span className="sr-only"> home</span>
@@ -91,11 +83,12 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+      </div>
 
       <dialog
         ref={dialogRef}
         aria-label="Menu"
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-ink backdrop:bg-transparent open:flex open:flex-col"
+        className="pointer-events-auto m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-ink backdrop:bg-transparent open:flex open:flex-col"
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) dialogRef.current?.close();
         }}

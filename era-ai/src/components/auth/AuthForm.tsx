@@ -200,6 +200,8 @@ function Field({ id, label, optional, aside, children }: { id: string; label: st
 }
 
 function friendly(message: string): string {
+  // The backend reports hosting limits in raw terms; visitors only need to know it is temporary.
+  if (/exceed_|restricted|spend cap/i.test(message)) return "Accounts are temporarily unavailable. Please try again soon.";
   if (/invalid login credentials/i.test(message)) return "That email and password don’t match. Try again or reset your password.";
   if (/email not confirmed/i.test(message)) return "Confirm your email first — enter the code we emailed you.";
   if (/already registered/i.test(message)) return "That email already has an account. Log in instead.";
