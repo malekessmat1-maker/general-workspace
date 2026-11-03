@@ -2,6 +2,7 @@ import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { auth } from "./auth";
+import { stage } from "./migrate/staging";
 
 /**
  * HTTP endpoints at https://<deployment>.convex.site:
@@ -81,5 +82,8 @@ http.route({
     return respond(await ctx.runAction(internal.webhooks.node.epoch, { raw, headers: headersOf(req) }));
   }),
 });
+
+// One-off Supabase → Convex copy: open only while ERA_STAGING_OPEN=1 (see convex/migrate/staging.ts).
+http.route({ path: "/migrate/stage", method: "POST", handler: stage });
 
 export default http;

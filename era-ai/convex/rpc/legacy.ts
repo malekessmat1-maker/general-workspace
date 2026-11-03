@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { A, addMinutes, byRef, fail, left, N, normTime, nowIso, oA, oB, oN, oS, rowJson, S, userByRef, requireUser } from "../lib/util";
+import { A, addMinutes, byRef, fail, left, N, normTime, nowIso, oA, oB, oN, oS, rowJson, S, userByRef, requireUser, ownerKey } from "../lib/util";
 
 /**
  * Pre-billing RPCs: video jobs (20261011150000; the provider was removed on 2026-10-19 but the functions stay), project
@@ -308,8 +308,7 @@ export const server_create_api_key = internalMutation({
   handler: async (ctx, a) => {
     const u = await requireUser(ctx, a.p_user_id);
     const keys = await ctx.db.query("api_keys").withIndex("by_user_created", (q) => q.eq("user_id", u._id)).take(1000);
-    if (keys.filter((k) => k.revoked_at === null).length >= 10) fail("too many active keys", "23514");
-    if (a.p_name.trim().length < 1 || a.p_name.length > 60) fail("invalid key name", "23514");
+    if (keys.filter((k) => k.revoked_at === null).length >= 10) fail("too many keys", "P0001");
     if (await ctx.db.query("api_keys").withIndex("by_hash", (q) => q.eq("hash", a.p_hash)).first()) fail("duplicate key", "23505");
     const id = await ctx.db.insert("api_keys", { user_id: u._id, name: a.p_name, prefix: a.p_prefix, hash: a.p_hash, created_at: nowIso(), last_used_at: null, revoked_at: null, legacy_id: null });
     return id;
@@ -323,7 +322,8 @@ export const server_resolve_api_key = internalMutation({
     const k = await ctx.db.query("api_keys").withIndex("by_hash", (q) => q.eq("hash", a.p_hash)).first();
     if (!k || k.revoked_at !== null) return null;
     await ctx.db.patch("api_keys", k._id, { last_used_at: nowIso() });
-    return k.user_id;
+    const owner = await ctx.db.get(k.user_id);
+    return owner ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
   },
 });
 
@@ -331,7 +331,7 @@ export const server_resolve_api_key = internalMutation({
 export const server_record_purchase = internalMutation({
   args: { p_session_id: S, p_user_id: oS, p_product_id: S, p_credits: oN, p_amount_total: oN, p_currency: oS, p_email: oS },
   handler: async (ctx, a) => {
-    if (await ctx.db.query("orders").withIndex("by_session_id", (q) => q.eq("session_id", a.p_session_id)).first()) return { ok: true, duplicate: true };
+    if (await ctx.db.query("orders").withIndex("by_session_id", (q) => q.eq("session_id", a.p_session_id)).first()) return false;
     const u = a.p_user_id != null ? await userByRef(ctx, a.p_user_id) : null;
     const credits = Math.max(Math.trunc(a.p_credits ?? 0), 0);
     await ctx.db.insert("orders", {
@@ -340,7 +340,7 @@ export const server_record_purchase = internalMutation({
     });
     if (u && credits > 0) await oldLedger(ctx, u._id, credits, "purchase", a.p_session_id, a.p_product_id);
     if (u && a.p_product_id === "priority") await ctx.db.patch("users", u._id, { priority: true });
-    return { ok: true, duplicate: false };
+    return true; // like server_record_purchase: true when this payment id was new, false for a repeat
   },
 });
 

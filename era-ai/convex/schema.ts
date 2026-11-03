@@ -33,6 +33,14 @@ const unit = lit(...UNITS);
 
 export default defineSchema({
   ...authTables,
+  // One-off Supabase → Convex copy (convex/migrate/staging.ts); emptied with migrate/staging:clear after the import.
+  migrationStaging: defineTable({
+    table: v.string(),
+    sha256: v.string(),
+    bytes: v.number(),
+    storageId: v.id("_storage"),
+    receivedAt: v.number(),
+  }).index("by_table_sha", ["table", "sha256"]),
 
   // ── accounts (Supabase auth.users + public.profiles) ────────────────────────
   users: defineTable({

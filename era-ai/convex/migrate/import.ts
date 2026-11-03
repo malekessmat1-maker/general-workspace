@@ -37,7 +37,7 @@ export const SOURCES: Record<string, Spec> = {
   "private.admin_emails": { table: "admin_emails", key: { natural: ["email"], index: "by_email" }, transform: (r) => ({ email: String(r.email).toLowerCase() }) },
   "public.projects": { table: "projects", key: { natural: ["ref"], index: "by_ref" }, refs: { user_id: U }, defaults: { credits_tenths: null, look_id: null, brief: null, delivery_url: null, deleted_at: null, files: [], priority: false } },
   "public.orders": { table: "orders", key: { natural: ["session_id"], index: "by_session_id" }, refs: { user_id: U }, defaults: { credits: 0, amount_total: null, currency: null, email: null } },
-  "public.api_keys": { table: "api_keys", key: { legacy: "id" }, refs: { user_id: U }, defaults: { last_used_at: null, revoked_at: null } },
+  "public.api_keys": { table: "api_keys", key: { legacy: "id" }, refs: { user_id: U }, defaults: { last_used_at: null, revoked_at: null }, transform: (r) => ({ ...r, hash: r.hash ?? r.key_hash }) },
   "public.credit_ledger": { table: "credit_ledger", key: { legacy: "id" }, refs: { user_id: U }, defaults: { ref: null, note: null } },
   "public.video_jobs": { table: "video_jobs", key: { legacy: "id" }, refs: { user_id: U, parent_job_id: "video_jobs" }, defaults: { provider: null, provider_job_id: null } },
   "private.video_job_links": { table: "video_jobs", key: { legacy: "job_id" } },

@@ -188,9 +188,10 @@ export const adminSetProjectStatus = mutation({
     if (!["queued", "in_production", "delivered", "cancelled"].includes(a.status)) fail("invalid status", "22023");
     const p = await ctx.db.query("projects").withIndex("by_ref", (q) => q.eq("ref", a.ref)).unique();
     if (!p) fail("project not found", "P0002");
-    await ctx.db.patch("projects", p._id, { status: a.status, delivery_url: a.delivery_url ?? p.delivery_url, updated_at: nowIso() });
+    const delivery = a.delivery_url ? a.delivery_url : p.delivery_url; // coalesce(nullif(p_delivery_url, ''), delivery_url)
+    await ctx.db.patch("projects", p._id, { status: a.status, delivery_url: delivery, updated_at: nowIso() });
     const owner = await ctx.db.get(p.user_id);
-    return { user_id: owner?.legacy_id ?? p.user_id, files: p.files, delivery_url: a.delivery_url ?? p.delivery_url };
+    return { user_id: owner?.legacy_id ?? p.user_id, files: p.files, delivery_url: delivery };
   },
 });
 

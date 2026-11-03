@@ -16,6 +16,7 @@ import type * as lib_billing from "../lib/billing.js";
 import type * as lib_claude from "../lib/claude.js";
 import type * as lib_util from "../lib/util.js";
 import type * as migrate_import from "../migrate/import.js";
+import type * as migrate_staging from "../migrate/staging.js";
 import type * as rpc_billing from "../rpc/billing.js";
 import type * as rpc_claude from "../rpc/claude.js";
 import type * as rpc_epoch from "../rpc/epoch.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   "lib/claude": typeof lib_claude;
   "lib/util": typeof lib_util;
   "migrate/import": typeof migrate_import;
+  "migrate/staging": typeof migrate_staging;
   "rpc/billing": typeof rpc_billing;
   "rpc/claude": typeof rpc_claude;
   "rpc/epoch": typeof rpc_epoch;
