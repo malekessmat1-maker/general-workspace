@@ -30,3 +30,7 @@
 ## v7 voiceover (Ezra – Confident & Engaging Conversationalist, eleven_v4)
 - 2026-11-03: 2 takes of the v7 reference-style script at 1,225 credits each, 2,450 credits total. Generated at the client's request ("eleven labs is connected u do it").
 - Master: take 2 (76.7 s). Its transcript matches the script word for word. Take 1 may have dropped "Editing" near the end.
+
+## v8 voiceover (Ezra, eleven_v4), 2026-11-03
+- 2 takes of the "Same face. Different cut." script at 1,074 credits each, 2,148 credits total. Generated with the client's full consent.
+- Master: take 1 (71.5 s). Its transcript matches the script; the only differences are number and spelling normalisation.
