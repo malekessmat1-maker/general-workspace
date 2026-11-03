@@ -17,6 +17,7 @@ import type * as lib_claude from "../lib/claude.js";
 import type * as lib_util from "../lib/util.js";
 import type * as mailer from "../mailer.js";
 import type * as migrate_import from "../migrate/import.js";
+import type * as migrate_smoke from "../migrate/smoke.js";
 import type * as migrate_staging from "../migrate/staging.js";
 import type * as rpc_billing from "../rpc/billing.js";
 import type * as rpc_claude from "../rpc/claude.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   "lib/util": typeof lib_util;
   mailer: typeof mailer;
   "migrate/import": typeof migrate_import;
+  "migrate/smoke": typeof migrate_smoke;
   "migrate/staging": typeof migrate_staging;
   "rpc/billing": typeof rpc_billing;
   "rpc/claude": typeof rpc_claude;
