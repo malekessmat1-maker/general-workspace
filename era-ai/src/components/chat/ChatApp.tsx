@@ -28,7 +28,8 @@ import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
-import { SONNET, effortCostCredits, type EffortTier } from "@/lib/claude/models";
+import { effortCostCredits, type EffortTier } from "@/lib/claude/models";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCreditsFromStored } from "@/lib/claude/credits";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
@@ -44,6 +45,7 @@ import {
 import type { PreviewPlan } from "./plan-types";
 import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
+import { EpochTools } from "./EpochTools";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -93,11 +95,14 @@ export function ChatApp({
   history,
   enabled,
   wallet: initialWallet,
+  epochFeatures,
 }: {
   initialThread: PublicClaudeJob[];
   history: ChatSummary[];
   enabled: boolean;
   wallet: ChatWalletState | null;
+  /** Epoch features (dub, export) available to this customer; absent unless Epoch is configured and on for them. */
+  epochFeatures?: readonly string[];
 }) {
   const router = useRouter();
   const [exportId, setExportId] = useState<string | null>(initialThread[0]?.id ?? null);
@@ -153,7 +158,7 @@ export function ChatApp({
   }, [dnaLink, setActiveDna]);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
-    enabled && !initialThread.length && initialWallet && initialWallet.balance < 1 ? { need: 1, have: initialWallet.balance } : null,
+    enabled && !initialThread.length && initialWallet && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
   );
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -163,7 +168,8 @@ export function ChatApp({
   const waiting = jobs.some((j) => j.status === "queued" || j.status === "running");
   const busy = sending || waiting;
   const canRevise = Boolean(exportJob && exportJob.status === "succeeded");
-  const exportCost = effortCostCredits(effort);
+  // Everything credit-shaped in the chat is in display credits (lib/claude/credits.ts: 10 stored tenths = 40).
+  const exportCost = displayCreditsFromStored(effortCostCredits(effort));
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -217,7 +223,7 @@ export function ChatApp({
     try {
       const res = await fetch("/api/claude/credits", { cache: "no-store" });
       if (!res.ok) return;
-      const c = (await res.json()) as { balance: string; exportsToday: number; exportLimit: number };
+      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number };
       const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit };
       setWallet(w);
       setOutOfCredits((o) => {
@@ -379,8 +385,9 @@ export function ChatApp({
       const data = (await res.json()) as { job?: PublicClaudeJob; error?: string; code?: string };
       if (!res.ok || !data.job) {
         if (data.code === "insufficient_credits") {
-          const m = /needs ([\d.]+) credits and you have ([\d.]+)/.exec(data.error ?? "");
-          setOutOfCredits({ need: m ? Number(m[1]) : exportCost, have: m ? Number(m[2]) : 0, prompt: displayPrompt });
+          const m = /needs ([\d.,]+) credits? and you have ([\d.,]+)/.exec(data.error ?? "");
+          const num = (v: string) => Number(v.replace(/,/g, ""));
+          setOutOfCredits({ need: m ? num(m[1]) : exportCost, have: m ? num(m[2]) : 0, prompt: displayPrompt });
           setTurns((list) => list.slice(0, -1));
         } else {
           setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
@@ -445,7 +452,7 @@ export function ChatApp({
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
         status: "succeeded",
-        model: SONNET,
+        tier: "medium",
         ownKey: false,
         transcribing: false,
         footage: null,
@@ -475,7 +482,7 @@ export function ChatApp({
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
         status: "succeeded",
-        model: SONNET,
+        tier: "medium",
         ownKey: false,
         transcribing: false,
         footage: null,
@@ -710,8 +717,8 @@ export function ChatApp({
       className="relative flex h-[calc(100dvh-69px)] min-h-[32rem]"
     >
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#ff5a1f]/15 font-medium text-ink backdrop-blur-xs">
-          <div className="rounded-2xl border border-[#ff5a1f] bg-raised px-6 py-4 shadow-2xl">
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-accent/15 font-medium text-ink backdrop-blur-xs">
+          <div className="rounded-2xl border border-accent bg-raised px-6 py-4 shadow-2xl">
             Drop main video, additional mid-chat footage, photos, or SFX audio to attach
           </div>
         </div>
@@ -802,7 +809,7 @@ export function ChatApp({
                 </span>
                 <h1 className="t-h2 mt-5">What should we edit?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High (Opus). Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
+                  Describe the edit, pick from our website samples, and choose Lite, Medium or High. Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
                 </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
@@ -835,13 +842,13 @@ export function ChatApp({
                 <li key={t.id} className="chat-in">
                   {t.kind === "user" && (
                     <div className="flex justify-end">
-                      <p className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] text-white shadow-[0_10px_30px_-12px_rgba(217,70,239,0.6)]">{t.text}</p>
+                      <p dir="auto" className="chat-user max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md px-4 py-2.5 text-[0.9375rem] shadow-[0_10px_30px_-14px_var(--accent)]">{t.text}</p>
                     </div>
                   )}
-                  {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} />}
+                  {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} epochFeatures={epochFeatures} />}
                   {t.kind === "reply" && (
                     <Assistant>
-                      <p className="whitespace-pre-wrap">{t.text}</p>
+                      <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
                       {t.suggestions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {t.suggestions.map((q) => (
@@ -908,7 +915,8 @@ export function ChatApp({
                   maxLength={200_000}
                   rows={3}
                   disabled={inputLocked}
-                  className="mt-1 block w-full resize-y rounded-xl border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
+                  dir="auto"
+                  className="mt-1 block w-full resize-y rounded-xl border border-line-strong bg-raised px-3 py-2 text-sm outline-none focus:border-[var(--focus)]"
                 />
               </div>
             )}
@@ -927,6 +935,7 @@ export function ChatApp({
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={placeholder}
+                dir="auto"
                 className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
               />
 
@@ -952,7 +961,7 @@ export function ChatApp({
                       onClick={() => setSamplePickerOpen((v) => !v)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
                     >
-                      <LayoutGrid className="size-3.5 text-[#ff5a1f]" />
+                      <LayoutGrid className="size-3.5 text-accent-soft" />
                       <span className="max-w-[110px] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
                       <ChevronDown className="size-3 opacity-60" />
                     </button>
@@ -983,7 +992,7 @@ export function ChatApp({
                               }}
                               className={cn(
                                 "flex items-center gap-1.5 rounded-lg border p-1 text-left text-xs",
-                                sampleId === s.id ? "border-[#ff5a1f] bg-[#ff5a1f]/10" : "border-line hover:border-line-strong",
+                                sampleId === s.id ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
                               )}
                             >
                               <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-7 shrink-0 rounded object-cover" />
@@ -1053,7 +1062,7 @@ export function ChatApp({
                     <select
                       value={dna?.id ?? ""}
                       onChange={(e) => dnaLib.setActive(e.target.value || null)}
-                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-[#3B6CFF] bg-[#3B6CFF]/15 text-ink" : "border-line text-muted")}
+                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-accent bg-accent/15 text-ink" : "border-line text-muted")}
                     >
                       <option value="">No DNA</option>
                       {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>DNA · {e.dna.name}</option>)}
@@ -1096,7 +1105,7 @@ export function ChatApp({
                   onClick={() => void send()}
                   disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
                   aria-label="Send"
-                  className="chat-user flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_24px_-8px_rgba(217,70,239,0.7)] transition-transform active:scale-90 disabled:opacity-35"
+                  className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
                 </button>
@@ -1106,7 +1115,7 @@ export function ChatApp({
               {exportId && canRevise && (
                 <span className="inline-flex items-center gap-1.5">
                   <Wand2 className="size-3.5" aria-hidden />{" "}
-                  {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
+                  {revisionsUsed < FREE_REVISIONS_PER_EXPORT ? `${FREE_REVISIONS_PER_EXPORT - revisionsUsed} free change${FREE_REVISIONS_PER_EXPORT - revisionsUsed === 1 ? "" : "s"} left, then ${displayCredits(CREDIT_TENTHS.revision)} credits each` : `Changes cost ${displayCredits(CREDIT_TENTHS.revision)} credits`}
                 </span>
               )}
               {exportId && !canRevise && !busy && (
@@ -1116,8 +1125,8 @@ export function ChatApp({
               )}
               {wallet && (
                 <span className="text-muted">
-                  {!exportId && <strong className="mr-1.5 text-ink">{exportCost} cr ·</strong>}
-                  {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                  {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
+                  {wallet.balance.toLocaleString("en-US")} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
                 </span>
               )}
             </div>
@@ -1127,7 +1136,7 @@ export function ChatApp({
 
       {/* Editor, on the right */}
       <section
-        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#0B0B0D] p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
         aria-label="Editor"
       >
         <PaneTabs pane={pane} onChange={setPane} dark />
@@ -1172,7 +1181,7 @@ function PaneTabs({ pane, onChange, dark }: { pane: "chat" | "editor"; onChange:
           role="tab"
           aria-selected={pane === p}
           onClick={() => onChange(p)}
-          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user text-white" : dark ? "text-white/60 hover:bg-white/10" : "text-muted hover:bg-surface")}
+          className={cn("h-9 flex-1 rounded-lg text-sm font-medium capitalize", pane === p ? "chat-user" : dark ? "text-stage-muted hover:bg-white/10" : "text-muted hover:bg-surface")}
         >
           {p}
         </button>
@@ -1269,7 +1278,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
   };
 }
 
-function JobMessage({ job, onPlay }: { job: PublicClaudeJob; onPlay: (id: string) => void }) {
+function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPlay: (id: string) => void; epochFeatures?: readonly string[] }) {
   if (job.transcribing) {
     return (
       <Assistant>
@@ -1359,14 +1368,15 @@ function JobMessage({ job, onPlay }: { job: PublicClaudeJob; onPlay: (id: string
             {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
           </>
         ) : (
-          <p className="whitespace-pre-wrap text-sm">{job.text}</p>
+          <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
         )}
       </div>
       {plan && !isRefusal && (
-        <button type="button" onClick={() => onPlay(job.id)} className="chat-user mt-3 inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-white">
+        <button type="button" onClick={() => onPlay(job.id)} className="chat-user mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-[filter] duration-[var(--dur-fast)] hover:brightness-110">
           <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
         </button>
       )}
+      {epochFeatures?.length && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );

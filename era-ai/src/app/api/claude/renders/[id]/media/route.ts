@@ -1,8 +1,8 @@
-import { z } from "zod";
 import { jsonError } from "@/lib/http";
 import { renderRpc } from "@/lib/render/server";
 import { hashRenderToken } from "@/lib/render/service";
 import { openStoredFile } from "@/lib/storage/read";
+import { isRowId } from "@/lib/ids";
 
 export const maxDuration = 300;
 
@@ -13,7 +13,7 @@ export const maxDuration = 300;
 export async function GET(req: Request, ctx: RouteContext<"/api/claude/renders/[id]/media">) {
   const { id } = await ctx.params;
   const token = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/)?.[1];
-  if (!z.uuid().safeParse(id).success || !token) return jsonError(404, "Not found.");
+  if (!isRowId(id) || !token) return jsonError(404, "Not found.");
   const media = await renderRpc<{ user_id: string; key: string } | null>("server_claude_render_media", { p_render_id: id, p_token_hash: hashRenderToken(token) }).catch(() => null);
   if (!media || !media.key?.startsWith(`uploads/${media.user_id}/`)) return jsonError(404, "Not found.");
   const file = await openStoredFile(media.key);

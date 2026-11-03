@@ -6,11 +6,12 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "ink" | "outline" | "ghost";
 type Size = "md" | "lg";
 
+/** Sizes meet the 44px touch target; focus uses the global ring; feedback is 150–220ms (see DESIGN_SYSTEM.md). */
 const base =
-  "group relative inline-flex select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-medium tracking-[-0.01em] transition-[background-color,color,border-color,transform] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "group relative inline-flex cursor-pointer select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-medium tracking-[-0.01em] transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--dur-base)] ease-out focus-visible:outline-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--accent)_88%,white)]",
+  primary: "bg-accent text-on-accent shadow-[0_8px_24px_-12px_var(--accent)] hover:bg-[color-mix(in_oklab,var(--accent)_88%,white)]",
   ink: "bg-ink text-bg hover:bg-ink-2",
   outline: "border border-line-strong text-ink hover:border-ink hover:bg-surface",
   ghost: "text-ink hover:bg-surface",
@@ -30,7 +31,7 @@ function Inner({ children, arrow }: { children: ReactNode; arrow?: boolean }) {
       {arrow && (
         <ArrowRight
           aria-hidden
-          className="size-4 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1"
+          className="size-4 transition-transform duration-[var(--dur-slow)] ease-[var(--ease-out-expo)] group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
         />
       )}
     </>

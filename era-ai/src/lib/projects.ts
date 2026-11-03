@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { looks, resolveLookId } from "@/content/looks";
 import { briefForSubmit, briefSchema } from "@/lib/brief";
-import { formatCredits } from "@/lib/claude/credits";
+import { creditsLabel, displayCredits, formatDisplayCredits } from "@/lib/claude/credits";
 import { OUTPUT_IDS, durationsFor, getOutput, outputCreditsTenths, type Output } from "@/lib/credits";
 import { defaultRetention, retentionSchema, retentionSummary } from "@/lib/retention";
 import { notifyOps } from "@/lib/notify";
@@ -111,8 +111,9 @@ export async function createProject(user: { id: string; email?: string | null },
   if (!result.ok) {
     const need = result.required_tenths ?? tenths;
     const have = result.balance_tenths ?? 0;
-    return { ok: false, status: 402, error: `This project needs ${formatCredits(need)} credits and you have ${formatCredits(have)}.`, code: "insufficient_credits", balance: have / 10, required: need / 10 };
+    return { ok: false, status: 402, error: `This project needs ${creditsLabel(need)} and you have ${formatDisplayCredits(have)}.`, code: "insufficient_credits", balance: displayCredits(have), required: displayCredits(need) };
   }
-  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}${retention ? `\n\n${retentionSummary(retention)}` : ""}\n\n${formatCredits(result.charged_tenths ?? tenths)} credits`, ref);
-  return { ok: true, ref, credits: (result.charged_tenths ?? tenths) / 10, balance: result.balance_tenths == null ? null : result.balance_tenths / 10 };
+  await notifyOps(`New ${getOutput(output).name} project ${ref}`, `${user.email ?? user.id}\n${title}\n\n${data.prompt}${retention ? `\n\n${retentionSummary(retention)}` : ""}\n\n${creditsLabel(result.charged_tenths ?? tenths)}`, ref);
+  // Display credits (lib/claude/credits.ts): this is the web app's own route, so it answers in what the customer sees.
+  return { ok: true, ref, credits: displayCredits(result.charged_tenths ?? tenths), balance: result.balance_tenths == null ? null : displayCredits(result.balance_tenths) };
 }

@@ -11,7 +11,8 @@ import { retentionSchema, retentionSummary } from "@/lib/retention";
 import { formatBytes } from "@/lib/storage/config";
 import { formatDate, formatDuration } from "@/lib/format";
 import { billingPlans, billingReady } from "@/lib/billing/server";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { adminAccountCount, adminProjectQueue } from "@/lib/data";
+import { serverRpc } from "@/lib/supabase/server";
 import { projectCostLabel } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
@@ -26,25 +27,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const account = await getAccount();
   if (!account?.isAdmin) notFound();
   const { status } = await searchParams;
-  const supabase = await supabaseServer();
-  let query = supabase
-    .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, priority, status, delivery_url, created_at, files, brief, profiles(email)")
-    .is("deleted_at", null)
-    .order("priority", { ascending: false })
-    .order("created_at", { ascending: true })
-    .limit(200);
-  if (typeof status === "string" && status) query = query.eq("status", status);
-  else query = query.in("status", ["queued", "in_production"]);
-  const { data } = await query;
-  let rows = (data ?? []) as unknown as Row[];
+  let rows = (await adminProjectQueue(typeof status === "string" && status ? [status] : ["queued", "in_production"])) as unknown as Row[];
   // Videos made on plan credits aren't manual work.
   if (!(typeof status === "string" && status) && rows.length) {
     const chat = await serverRpc<{ ref: string }[]>("server_billing_project_refs", { p_refs: rows.map((r) => r.ref) }).catch(() => []);
     const skip = new Set((chat ?? []).map((c) => c.ref));
     rows = rows.filter((r) => !skip.has(r.ref));
   }
-  const { count: users } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+  const users = await adminAccountCount();
   const ledger = await billingReady();
   const overview = ledger ? await serverRpc<AdminOverview>("server_billing_admin_overview", { p_limit: 100 }).catch(() => null) : null;
   const plans = billingPlans();

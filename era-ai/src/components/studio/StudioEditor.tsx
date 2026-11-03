@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { aspectFromPrompt, buildRenderSpec, RenderSpecError } from "@/lib/render/spec";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types";
 import { PreviewComposition, type PreviewProps } from "./PreviewComposition";
+import { isRowIdLoose } from "@/lib/ids";
 
 /**
  * The chat's editor: the latest plan (or any earlier version) playing exactly as it will render — footage cuts,
@@ -27,7 +28,8 @@ export type StudioVersion = {
 type Loaded = { spec: RenderSpec; footage: string | null; note?: string } | { error: string; needsFootage?: boolean };
 
 const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
-const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+/** A saved (server) version id: a uuid, or a Convex id on NEXT_PUBLIC_ERA_BACKEND=convex. */
+const isUuid = (s: string) => isRowIdLoose(s);
 
 function tc(seconds: number, fps = 30): string {
   const s = Math.max(0, seconds);
@@ -96,10 +98,12 @@ export function StudioEditor({
 
   if (!version) {
     return (
-      <div className="flex h-full min-h-[24rem] flex-col items-center justify-center rounded-xl border border-white/10 bg-[#111113] p-8 text-center">
-        <Scissors className="size-7 text-white/50" aria-hidden />
-        <h2 className="mt-4 text-lg font-semibold">Your edit plays here</h2>
-        <p className="mt-2 max-w-sm text-sm text-white/55">Describe the video in the chat. Each plan VIVI makes — and every change you ask for — opens here, ready to play.</p>
+      <div className="flex h-full min-h-[24rem] flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-stage-line-strong bg-stage-raised p-8 text-center">
+        <span className="flex size-14 items-center justify-center rounded-2xl border border-stage-line bg-stage-overlay">
+          <Scissors className="size-6 text-stage-accent" aria-hidden />
+        </span>
+        <h2 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em]">Your edit plays here</h2>
+        <p className="mt-2 max-w-sm text-sm text-stage-muted">Describe the video in the chat. Each plan VIVI makes — and every change you ask for — opens here, ready to play.</p>
       </div>
     );
   }
@@ -111,7 +115,7 @@ export function StudioEditor({
           value={version.id}
           onChange={(e) => onSelect(e.target.value)}
           aria-label="Version"
-          className="h-8 max-w-[60%] truncate rounded-md border border-white/10 bg-[#1A1A1D] px-2 text-xs text-white/85"
+          className="h-9 max-w-[60%] truncate rounded-lg border border-stage-line-strong bg-stage-overlay px-2.5 text-xs text-stage-ink"
         >
           {versions.map((v) => (
             <option key={v.id} value={v.id}>
@@ -119,10 +123,10 @@ export function StudioEditor({
             </option>
           ))}
         </select>
-        <span className="hidden text-[11px] text-white/40 sm:inline">{version.id === versions.at(-1)?.id ? "Latest" : "Earlier version"}</span>
-        <div className="ml-auto flex items-center gap-1.5">
+        <span className="hidden text-[11px] text-stage-muted sm:inline">{version.id === versions.at(-1)?.id ? "Latest" : "Earlier version"}</span>
+        <div className="ms-auto flex items-center gap-1.5">
           {onHandEdit && (
-            <button type="button" onClick={onHandEdit} className="h-8 whitespace-nowrap rounded-md border border-white/10 px-2.5 text-xs text-white/75 hover:bg-white/10">
+            <button type="button" onClick={onHandEdit} className="h-9 whitespace-nowrap rounded-lg border border-stage-line-strong px-3 text-xs text-stage-ink transition-colors duration-[var(--dur-fast)] hover:bg-white/10">
               Trim by hand
             </button>
           )}
@@ -130,12 +134,15 @@ export function StudioEditor({
       </div>
 
       {!loaded ? (
-        <div className="flex flex-1 items-center justify-center text-white/50"><Loader2 className="size-5 animate-spin" aria-hidden /></div>
+        <div role="status" aria-busy="true" className="flex min-h-[260px] flex-1 flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-stage-line bg-stage-raised text-stage-muted">
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+          <span className="text-sm">Loading the preview…</span>
+        </div>
       ) : "error" in loaded ? (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-white/10 bg-[#111113] p-8 text-center">
-          <p className="max-w-sm text-sm text-white/70">{loaded.needsFootage ? "This edit cuts your footage. Open the video file to play it here." : loaded.error}</p>
+        <div className="flex flex-1 flex-col items-center justify-center rounded-[var(--radius-lg)] border border-stage-line bg-stage-raised p-8 text-center">
+          <p className="max-w-sm text-sm text-stage-muted">{loaded.needsFootage ? "This edit cuts your footage. Open the video file to play it here." : loaded.error}</p>
           {loaded.needsFootage && onOpenFootage && (
-            <button type="button" onClick={onOpenFootage} className="chat-user mt-4 inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-white">
+            <button type="button" onClick={onOpenFootage} className="chat-user mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium">
               Open footage
             </button>
           )}
@@ -262,7 +269,7 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Video preview and timeline">
       {/* Stage */}
-      <div className="relative flex min-h-[260px] flex-1 items-center justify-center rounded-xl bg-[#08080A] p-2 [container-type:size]">
+      <div className="relative flex min-h-[260px] flex-1 items-center justify-center rounded-xl bg-stage p-2 [container-type:size]">
         <div
           className="relative overflow-hidden rounded-md shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
           style={{ aspectRatio: `${spec.width} / ${spec.height}`, width: `min(100cqw, calc(100cqh * ${spec.width} / ${spec.height}))` }}
@@ -283,20 +290,20 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
             spaceKeyToPlayOrPause={false}
             acknowledgeRemotionLicense
             initiallyMuted={muted}
-            renderLoading={() => <div className="flex size-full items-center justify-center bg-black"><Loader2 className="size-5 animate-spin text-white/60" aria-hidden /></div>}
+            renderLoading={() => <div className="flex size-full items-center justify-center bg-black"><Loader2 className="size-5 animate-spin text-stage-muted" aria-hidden /></div>}
           />
         </div>
       </div>
 
       {/* Transport */}
-      <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#141416] px-2 py-1.5">
+      <div className="flex shrink-0 items-center gap-1 rounded-lg border border-stage-line bg-stage-raised px-2 py-1.5">
         <IconBtn label="Previous frame (←)" onClick={() => seek(frame - 1)}><ChevronLeft className="size-4" /></IconBtn>
-        <button type="button" onClick={() => player.current?.toggle()} aria-label={playing ? "Pause (space)" : "Play (space)"} className="flex size-9 items-center justify-center rounded-full bg-white text-black hover:bg-white/90">
+        <button type="button" onClick={() => player.current?.toggle()} aria-label={playing ? "Pause (space)" : "Play (space)"} className="flex size-10 items-center justify-center rounded-full bg-white text-black transition-colors duration-[var(--dur-fast)] hover:bg-white/90">
           {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="size-4 translate-x-px" fill="currentColor" />}
         </button>
         <IconBtn label="Next frame (→)" onClick={() => seek(frame + 1)}><ChevronRight className="size-4" /></IconBtn>
-        <span className="ml-2 whitespace-nowrap font-mono text-[11px] tabular-nums text-white/85 sm:text-xs">{tc(t, fps)}<span className="text-white/35"> / {tc(spec.duration, fps)}</span></span>
-        <span className="ml-2 hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/50 sm:inline">{spec.aspect} · {spec.width}×{spec.height} · {fps} fps</span>
+        <span className="ms-2 whitespace-nowrap font-mono text-[11px] tabular-nums text-stage-ink sm:text-xs">{tc(t, fps)}<span className="text-stage-muted"> / {tc(spec.duration, fps)}</span></span>
+        <span className="ms-2 hidden rounded border border-stage-line px-1.5 py-0.5 text-[11px] text-stage-muted sm:inline">{spec.aspect} · {spec.width}×{spec.height} · {fps} fps</span>
         <div className="ml-auto flex items-center gap-1">
           <IconBtn label={loop ? "Loop on" : "Loop off"} active={loop} onClick={() => setLoop((l) => !l)}><Repeat className="size-4" /></IconBtn>
           <IconBtn label={muted ? "Unmute" : "Mute"} onClick={() => { const m = !muted; setMuted(m); if (m) player.current?.mute(); else player.current?.unmute(); }}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</IconBtn>
@@ -307,19 +314,19 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
       </div>
 
       {/* Timeline */}
-      <div className="shrink-0 rounded-lg border border-white/10 bg-[#111113]">
+      <div className="shrink-0 rounded-lg border border-stage-line bg-stage-raised">
         <div className="grid grid-cols-[3.75rem_1fr]">
-          <div className="border-r border-white/10">
-            <div className="h-6 border-b border-white/10" />
+          <div className="border-r border-stage-line">
+            <div className="h-6 border-b border-stage-line" />
             {TRACKS.map((tr) => (
-              <div key={tr.key} className="flex h-9 items-center px-2 text-[11px] font-medium text-white/50">{tr.label}</div>
+              <div key={tr.key} className="flex h-9 items-center px-2 text-[11px] font-medium text-stage-muted">{tr.label}</div>
             ))}
           </div>
           <div ref={lane} className="relative overflow-x-auto overscroll-x-contain" onPointerDown={startScrub}>
             <div className="relative" style={{ width: Math.max(width, 200) }}>
-              <div className="relative h-6 border-b border-white/10">
+              <div className="relative h-6 border-b border-stage-line">
                 {ticks.map((s) => (
-                  <span key={s} className="absolute top-0 h-full border-l border-white/15 pl-1 font-mono text-[9px] leading-6 text-white/40" style={{ left: s * pxPerSec }}>
+                  <span key={s} className="absolute top-0 h-full border-l border-stage-line-strong pl-1 font-mono text-[9px] leading-6 text-stage-muted" style={{ left: s * pxPerSec }}>
                     {Math.floor(s / 60)}:{String(Math.floor(s % 60)).padStart(2, "0")}
                   </span>
                 ))}
@@ -358,13 +365,13 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
           </div>
         </div>
         {selected && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-3 py-2 text-xs">
-            <span className="font-mono text-white/45">{tc(selected.start)}–{tc(selected.end)}</span>
-            <span className="min-w-0 flex-1 truncate text-white/85">{selected.label}{selected.detail ? <span className="text-white/45"> · {selected.detail}</span> : null}</span>
+          <div className="flex flex-wrap items-center gap-2 border-t border-stage-line px-3 py-2 text-xs">
+            <span className="font-mono text-stage-muted">{tc(selected.start)}–{tc(selected.end)}</span>
+            <span className="min-w-0 flex-1 truncate text-white/85">{selected.label}{selected.detail ? <span className="text-stage-muted"> · {selected.detail}</span> : null}</span>
             <button
               type="button"
               onClick={() => onAsk(`At ${tc(selected.start).slice(0, 5)}–${tc(selected.end).slice(0, 5)} (${selected.track === "captions" ? `the caption “${selected.label}”` : selected.label}): `)}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2.5 font-medium text-black hover:bg-white/90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-on-accent transition-colors duration-[var(--dur-fast)] hover:bg-[color-mix(in_oklab,var(--accent)_88%,white)]"
             >
               <MessageSquarePlus className="size-3.5" aria-hidden /> Change this with VIVI
             </button>
@@ -377,7 +384,7 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
 
 function IconBtn({ label, onClick, children, active }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("flex size-8 items-center justify-center rounded-md hover:bg-white/10", active ? "text-white" : "text-white/60")}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("flex size-9 items-center justify-center rounded-lg transition-colors duration-[var(--dur-fast)] hover:bg-white/10 hover:text-white", active ? "bg-white/10 text-white" : "text-stage-muted")}>
       {children}
     </button>
   );

@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Era AI design tokens
-   Light = "Paper" (editorial off-white), Dark = "Grade" (colour-suite black).
-   Every colour in the UI resolves to one of these variables. See DESIGN_SYSTEM.md.
+   Era AI design tokens — the single source of truth (see DESIGN_SYSTEM.md).
+   Direction: "Dark Mode (OLED)" from the UI UX Pro Max design system, evolved
+   from Era's own identity: a cool blue-black studio, Era blue (#3B6CFF family)
+   for every interactive accent, and Ember kept as the *signal* colour (the
+   logo's playhead, "live" and recording cues). Light = "Paper", Dark = "Grade".
+   Components use these through Tailwind (`bg-surface`, `text-muted`,
+   `bg-stage`, `ring-focus` …); never hard-code UI colours in components.
    ────────────────────────────────────────────────────────────────────────── */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -15,20 +19,46 @@
   --raised: #fbfaf6;
   --ink: #12110f;
   --ink-2: #3a3731;
-  --muted: #5e5a52;
+  --muted: #5e5a52; /* 6.0:1 on --bg */
   --line: rgb(18 17 15 / 0.12);
   --line-strong: rgb(18 17 15 / 0.24);
-  --accent: #ff5a1f;
-  --accent-ink: #b8340a; /* accent used as text on paper — AA at body size */
-  --on-accent: #12110f;
+  --accent: #2f5bea; /* Era blue, fills: white text 5.5:1 */
+  --accent-ink: #1f45c7; /* accent used as text on paper: 6.7:1 */
+  --accent-soft: #3563f0;
+  --on-accent: #ffffff;
+  --signal: #ff5a1f; /* Ember: logo playhead, live/recording cues only */
+  --signal-ink: #b8340a;
   --track-footage: #2f8f89;
   --track-caption: #ff5a1f;
   --track-motion: #6a5cf5;
   --screen: #0d0d0b; /* monitors are always dark, like a real viewer */
   --screen-ink: #f3f0e8;
-  --focus: #6a5cf5;
+  --focus: #2f5bea;
   --success: #1f7a4d;
+  --warning: #8a5a00;
   --danger: #b42318;
+
+  /* Stage: the always-dark surfaces (hero, pricing, studio editor) in both themes. */
+  --stage: #07080b;
+  --stage-raised: #12141b;
+  --stage-overlay: #191c25;
+  --stage-ink: #f5f7fb;
+  --stage-muted: #a3abbd; /* 7.6:1 on --stage-raised */
+  --stage-line: rgb(255 255 255 / 0.1);
+  --stage-line-strong: rgb(255 255 255 / 0.2);
+  --stage-accent: #8fb0ff; /* Era blue as text/icons on the stage: 9.3:1 */
+  --stage-danger: #ff8a7a;
+  --stage-success: #4ccb8a;
+
+  /* Motion: short for feedback, longer for entrances; exits are faster than entrances. */
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-reveal: 800ms;
+
+  /* Interaction sizes (web: WCAG 2.2 target size ≥ 24px; Era uses 44px for primary controls). */
+  --tap-min: 44px;
+  --tap-compact: 36px;
 }
 
 :root[data-theme="dark"],
@@ -48,6 +78,7 @@
   --screen: #050504;
   --focus: #a59cff;
   --success: #4ccb8a;
+  --warning: #f5b84b;
   --danger: #ff8a7a;
 }
 
@@ -62,26 +93,44 @@
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-focus: var(--focus);
   --color-screen: var(--screen);
   --color-screen-ink: var(--screen-ink);
   --color-track-footage: var(--track-footage);
   --color-track-caption: var(--track-caption);
   --color-track-motion: var(--track-motion);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-stage: var(--stage);
+  --color-stage-raised: var(--stage-raised);
+  --color-stage-overlay: var(--stage-overlay);
+  --color-stage-ink: var(--stage-ink);
+  --color-stage-muted: var(--stage-muted);
+  --color-stage-line: var(--stage-line);
+  --color-stage-line-strong: var(--stage-line-strong);
+  --color-stage-accent: var(--stage-accent);
+  --color-stage-danger: var(--stage-danger);
+  --color-stage-success: var(--stage-success);
 
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
 
   --radius-xs: 3px;
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @layer base {
@@ -102,10 +151,24 @@
     background: var(--accent);
     color: var(--on-accent);
   }
+  /* One focus style everywhere: a 2px ring with a gap, visible on paper, grade and stage. */
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
     border-radius: 2px;
+  }
+  .stage :focus-visible,
+  [data-stage] :focus-visible {
+    outline-color: #8fb0ff;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="radio"],
+  select,
+  summary,
+  label:has(> input[type="checkbox"], > input[type="radio"]) {
+    cursor: pointer;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -113,6 +176,24 @@
   }
   p {
     text-wrap: pretty;
+  }
+
+  /* Arabic and other right-to-left text: no negative tracking, no forced capitals, roomier lines.
+     Inputs and messages carry dir="auto" so an Arabic prompt reads right-to-left in an English page. */
+  :lang(ar),
+  [dir="rtl"] {
+    letter-spacing: normal;
+    line-height: 1.7;
+  }
+  :lang(ar) .t-label,
+  [dir="rtl"] .t-label {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  textarea[dir="auto"],
+  input[dir="auto"] {
+    text-align: start;
+    unicode-bidi: plaintext;
   }
 }
 
@@ -175,6 +256,42 @@
   }
   .section-y {
     padding-block: clamp(4.5rem, 2.5rem + 8vw, 9rem);
+  }
+
+  /* Always-dark stage (hero, pricing, studio editor) — same in both themes. */
+  .stage {
+    background: var(--stage);
+    color: var(--stage-ink);
+  }
+
+  /* Loading placeholder that keeps the layout stable (pair with aria-busy on the region). */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink) 8%, transparent), transparent);
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+  }
+
+  /* Form feedback: errors sit under their field and are referenced with aria-describedby. */
+  .field-error {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--danger);
+  }
+  .field-hint {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--muted);
   }
 
   /* Hairline frame used across the site in place of heavy cards */
@@ -316,6 +433,9 @@
 @keyframes mo-blink {
   50% { opacity: 0; }
 }
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
+}
 @keyframes playhead {
   from { transform: translateX(0%); }
   to { transform: translateX(100%); }
@@ -425,7 +545,7 @@
 .pricing-ring {
   border: 2px solid transparent;
   background:
-    linear-gradient(#121214, #121214) padding-box,
+    linear-gradient(var(--stage-raised), var(--stage-raised)) padding-box,
     conic-gradient(from var(--ring-angle), var(--accent), var(--track-motion), var(--track-footage), var(--accent)) border-box;
   animation: ring-turn 6s linear infinite;
 }
@@ -576,34 +696,29 @@ html[data-intro="done"] .intro-root {
   to { top: 100%; opacity: 0; }
 }
 
-/* Chat workspace (ChatApp): the colourful, animated chat column beside the editor. */
+/* Chat workspace (ChatApp). One moving element per view (UX: "Excessive Motion"): the composer's
+   ring turns only while it has focus; the wash, avatar and user bubbles are still. */
 .chat-wash {
   background:
-    radial-gradient(60% 40% at 0% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(50% 35% at 100% 30%, color-mix(in oklab, var(--track-motion) 22%, transparent), transparent 70%),
-    radial-gradient(60% 40% at 30% 100%, color-mix(in oklab, var(--track-footage) 20%, transparent), transparent 70%);
-  background-size: 160% 160%;
-  animation: chat-wash 18s ease-in-out infinite alternate;
-}
-@keyframes chat-wash {
-  0% { background-position: 0% 0%; }
-  100% { background-position: 100% 100%; }
+    radial-gradient(60% 40% at 0% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(50% 35% at 100% 30%, color-mix(in oklab, var(--track-motion) 14%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 30% 100%, color-mix(in oklab, var(--track-footage) 12%, transparent), transparent 70%);
 }
 .chat-ring {
   border: 1.5px solid transparent;
   background:
     linear-gradient(var(--raised), var(--raised)) padding-box,
-    conic-gradient(from var(--ring-angle), var(--accent), #d946ef, var(--track-motion), var(--track-footage), var(--accent)) border-box;
+    conic-gradient(from var(--ring-angle), var(--accent), var(--track-motion), var(--track-footage), var(--accent)) border-box;
+}
+.chat-ring:focus-within {
   animation: ring-turn 5s linear infinite;
 }
 .chat-avatar {
-  background: conic-gradient(from var(--ring-angle), var(--accent), #d946ef, var(--track-motion), var(--track-footage), var(--accent));
-  animation: ring-turn 4s linear infinite;
+  background: conic-gradient(from 210deg, var(--accent), var(--track-motion), var(--track-footage), var(--accent));
 }
 .chat-user {
-  background: linear-gradient(135deg, var(--accent), #d946ef 55%, var(--track-motion));
-  background-size: 180% 180%;
-  animation: chat-wash 9s ease-in-out infinite alternate;
+  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 55%, var(--track-motion)));
+  color: var(--on-accent);
 }
 .chat-in { animation: chat-in 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes chat-in {
@@ -618,7 +733,7 @@ html[data-intro="done"] .intro-root {
   50% { transform: translateY(-4px); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-wash, .chat-ring, .chat-avatar, .chat-user, .chat-in, .chat-dots span { animation: none; }
+  .chat-ring:focus-within, .chat-in, .chat-dots span, .skeleton::after { animation: none; }
 }
 
 /* ── Homepage depth & motion (hero glows, tilt cards, reveal helpers) ─────── */

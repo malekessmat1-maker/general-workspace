@@ -1,12 +1,40 @@
+import { convexAuthNextjsMiddleware } from "@convex-dev/auth/nextjs/server";
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { convexUrl, onConvex } from "@/lib/backend";
 import { EARLY_ACCESS_COOKIE, accessToken, earlyAccessCode, earlyAccessGateOn, gateExempt } from "@/lib/early-access";
 
+const isProtected = (path: string) => /^\/(settings|projects|admin|chat)(\/|$)/.test(path);
+const isAuthApi = (path: string) => /^\/api\/auth(\/|$)/.test(path);
+
+const loginRedirect = (request: NextRequest) => {
+  const login = request.nextUrl.clone();
+  login.pathname = "/login";
+  login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
+  return NextResponse.redirect(login);
+};
+
 /**
- * Refreshes the Supabase session cookie on navigation so Server Components see
- * a valid session, and sends signed-out visitors away from account pages.
+ * Convex Auth (ERA_BACKEND=convex): proxies the browser's sign-in / sign-out calls on /api/auth to the deployment,
+ * keeps the session in httpOnly cookies, refreshes the token on navigation, and sends signed-out visitors away from
+ * account pages, like the Supabase branch below. shouldHandleCode=false: Era never signs in from ?code= links.
  */
-export async function proxy(request: NextRequest) {
+const convexAuth = convexAuthNextjsMiddleware(
+  async (request, { convexAuth }) => {
+    if (isProtected(request.nextUrl.pathname) && !(await convexAuth.isAuthenticated())) return loginRedirect(request);
+  },
+  { shouldHandleCode: false },
+);
+
+/**
+ * Refreshes the session cookie on navigation so Server Components see a valid session, and sends signed-out visitors
+ * away from account pages. Supabase by default; Convex Auth with ERA_BACKEND=convex (lib/backend.ts).
+ */
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  // /api/auth is matched only for Convex Auth's proxy; every other API route authenticates itself.
+  const convex = onConvex() && Boolean(convexUrl());
+  if (isAuthApi(request.nextUrl.pathname)) return convex ? convexAuth(request, event) : NextResponse.next();
+
   // Send visitors on Vercel's auto-generated team URLs to the brand address.
   const canonical = process.env.NEXT_PUBLIC_SITE_URL;
   const host = request.headers.get("host") ?? "";
@@ -25,6 +53,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  if (convex) return convexAuth(request, event);
+  if (onConvex()) return NextResponse.next(); // Convex selected but not configured (no NEXT_PUBLIC_CONVEX_URL): nothing to refresh
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next();
@@ -42,17 +73,11 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
 
-  const protectedPath = /^\/(settings|projects|admin|chat)(\/|$)/.test(request.nextUrl.pathname);
-  if (protectedPath && !data.user) {
-    const login = request.nextUrl.clone();
-    login.pathname = "/login";
-    login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
-    return NextResponse.redirect(login);
-  }
+  if (isProtected(request.nextUrl.pathname) && !data.user) return loginRedirect(request);
   return response;
 }
 
 export const config = {
-  // Skip static assets, images and API routes (they authenticate themselves).
-  matcher: ["/((?!_next/static|_next/image|api/|icon.svg|opengraph-image|robots.txt|sitemap.xml|manifest.webmanifest).*)"],
+  // Skip static assets, images and API routes (they authenticate themselves), except Convex Auth's /api/auth.
+  matcher: ["/((?!_next/static|_next/image|api/|icon.svg|opengraph-image|robots.txt|sitemap.xml|manifest.webmanifest).*)", "/api/auth", "/api/auth/:path*"],
 };

@@ -10,7 +10,7 @@ import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
 import { listRecords, recordsAvailable } from "@/lib/storage/records";
-import { supabaseServer } from "@/lib/supabase/server";
+import { myProjects } from "@/lib/data";
 import { chatHistory } from "@/lib/chat-data";
 import { projectCostLabel } from "@/lib/credits";
 
@@ -24,15 +24,7 @@ type Row = {
 export default async function ProjectsPage() {
   const account = await getAccount();
   if (!account) redirect("/login?next=/projects");
-  const supabase = await supabaseServer();
-  const { data } = await supabase
-    .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, status, delivery_url, files, created_at")
-    .eq("user_id", account.id)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .limit(100);
-  const projects = (data ?? []) as Row[];
+  const projects = (await myProjects(account.id)) as unknown as Row[];
   // Edits planned by VIVI live in the chat.
   const edits = await chatHistory(account.id);
   // Projects with a timeline cut saved via “Save in projects”.

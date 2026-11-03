@@ -6,7 +6,8 @@ import { prepareTranscriberSnapshot } from "@/lib/claude/sandbox";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
 import { prepareRendererSnapshot } from "@/lib/render/sandbox";
-import { supabaseServer } from "@/lib/supabase/server";
+import { adminUserIdByEmail } from "@/lib/data";
+import { rowId } from "@/lib/ids";
 
 export const maxDuration = 300;
 
@@ -18,8 +19,8 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("grant_plan"), customer, plan: planId, kind: z.enum(["initial", "renewal", "upgrade"]), fromPlan: planId.optional(),
     paymentRef: z.string().trim().min(3).max(200) }).refine((b) => b.kind !== "upgrade" || b.fromPlan, { message: "An upgrade needs the plan it upgrades from." }),
   z.object({ action: z.literal("adjust"), customer, credits: z.number().refine((n) => n !== 0 && Number.isInteger(n * 10), "Use steps of 0.1 credits."), reason }),
-  z.object({ action: z.literal("cancel_job"), jobId: z.uuid(), reason }),
-  z.object({ action: z.literal("fail_stuck"), jobId: z.uuid(), reason }),
+  z.object({ action: z.literal("cancel_job"), jobId: rowId(), reason }),
+  z.object({ action: z.literal("fail_stuck"), jobId: rowId(), reason }),
   z.object({ action: z.literal("run_queue") }),
   z.object({ action: z.literal("prepare_transcriber") }),
   z.object({ action: z.literal("prepare_renderer") }),
@@ -28,9 +29,7 @@ const bodySchema = z.discriminatedUnion("action", [
 /** A customer by account id or email (admins can read every profile). */
 async function customerId(value: string): Promise<string | null> {
   if (z.uuid().safeParse(value).success) return value;
-  const supabase = await supabaseServer();
-  const { data } = await supabase.from("profiles").select("id").ilike("email", value.replace(/[\\%_]/g, (c) => `\\${c}`)).maybeSingle();
-  return (data?.id as string | undefined) ?? null;
+  return adminUserIdByEmail(value);
 }
 
 /** Operator tools for Claude (see /admin/claude). Admins only; changes record who made them. */

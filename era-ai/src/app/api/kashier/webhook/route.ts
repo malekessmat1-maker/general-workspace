@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CONVEX_WEBHOOK_PATHS, forwardWebhookToConvex } from "@/lib/convex/webhooks";
 import { billingReady, kashierProvider } from "@/lib/billing/server";
 
 /**
@@ -8,6 +9,9 @@ import { billingReady, kashierProvider } from "@/lib/billing/server";
  * can't be applied yet answers 503.
  */
 export async function POST(req: Request) {
+  // ERA_BACKEND=convex: the Convex HTTP action handles it (lib/convex/webhooks.ts); nothing changes on Supabase.
+  const forwarded = await forwardWebhookToConvex(req, CONVEX_WEBHOOK_PATHS.kashier);
+  if (forwarded) return forwarded;
   const kashier = kashierProvider();
   if (!kashier) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const raw = await req.text();

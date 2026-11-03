@@ -1,11 +1,13 @@
 import "server-only";
-import { currentUser, serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { ownProfile } from "@/lib/data";
+import { currentUser, serverRpc } from "@/lib/supabase/server";
+import { displayCredits } from "@/lib/claude/credits";
 
 export type Account = {
   id: string;
   email: string;
   name: string | null;
-  /** Credits (one balance for VIVI jobs and studio projects), e.g. 12.5. */
+  /** Credits as the customer sees them (display credits, lib/claude/credits.ts: 10 stored tenths = 40), e.g. 500. One balance for VIVI jobs and studio projects. Display only. */
   balance: number;
   unlimited: boolean;
   priority: boolean;
@@ -17,7 +19,7 @@ export type Account = {
 async function walletBalance(userId: string): Promise<number> {
   try {
     const w = await serverRpc<{ balance_tenths: number }>("server_claude_wallet", { p_user_id: userId });
-    return Number(w.balance_tenths ?? 0) / 10;
+    return displayCredits(Number(w.balance_tenths ?? 0));
   } catch {
     return 0;
   }
@@ -26,11 +28,7 @@ async function walletBalance(userId: string): Promise<number> {
 export async function getAccount(): Promise<Account | null> {
   const user = await currentUser();
   if (!user) return null;
-  const supabase = await supabaseServer();
-  const [{ data: profile }, balance] = await Promise.all([
-    supabase.from("profiles").select("email, full_name, unlimited, priority, is_admin, created_at").eq("id", user.id).single(),
-    walletBalance(user.id),
-  ]);
+  const [profile, balance] = await Promise.all([ownProfile(user.id), walletBalance(user.id)]);
   if (!profile) return null;
   return {
     id: user.id,

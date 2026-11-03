@@ -14,13 +14,13 @@ export type ClaudeClient = {
 
 function classify(err: unknown): ClaudeCallError {
   if (err instanceof ClaudeCallError) return err;
-  if (err instanceof Anthropic.APIConnectionError) return new ClaudeCallError("Couldn't reach Claude.", "unknown");
+  if (err instanceof Anthropic.APIConnectionError) return new ClaudeCallError("Couldn't reach the AI planner.", "unknown");
   if (err instanceof Anthropic.APIError) {
     const status = typeof err.status === "number" ? err.status : undefined;
-    if (status !== undefined && status < 500) return new ClaudeCallError(`Claude refused the request (${status}).`, "none", status);
-    return new ClaudeCallError(`Claude had an error (${status ?? "unknown"}).`, "unknown", status);
+    if (status !== undefined && status < 500) return new ClaudeCallError(`The AI planner refused the request (${status}).`, "none", status);
+    return new ClaudeCallError(`The AI planner had an error (${status ?? "unknown"}).`, "unknown", status);
   }
-  return new ClaudeCallError("Unexpected error calling Claude.", "unknown");
+  return new ClaudeCallError("Something went wrong while planning your edit.", "unknown");
 }
 
 export function createLiveClaude(apiKey: string, baseURL: string | undefined): ClaudeClient {

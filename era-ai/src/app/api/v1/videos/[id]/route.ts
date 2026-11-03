@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { apiEntitled, apiUser, corsHeaders, preflight } from "@/lib/api-auth";
+import { apiUser, corsHeaders, preflight } from "@/lib/api-auth";
+import { apiFeatureAllowed } from "@/lib/plan-access";
 import { limit } from "@/lib/http";
 import { apiGetVideo } from "@/lib/claude/public-api";
 import { failure, locked, unauthorized } from "@/lib/api-responses";
@@ -10,7 +11,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/v1/videos/[id]">
   if (limited) return limited;
   const userId = await apiUser(req);
   if (!userId) return unauthorized();
-  if (!(await apiEntitled(userId))) return locked();
+  if (!(await apiFeatureAllowed(userId, "api"))) return locked("api");
   const { id } = await ctx.params;
   const r = await apiGetVideo(userId, id);
   if (!r.ok) return failure(r.status, r.code, r.message);

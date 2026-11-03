@@ -1,0 +1,1 @@
+{"order_id": "era-s-abcdefgh12", "kind": "subscribe", "user_id": "22222222-2222-4222-8222-222222222222", "plan_id": "scene", "amount_cents": 2400, "currency": "EGP", "subscription_ref": "ksub_abcdefghijklmnop", "period_end": null, "status": "open", "created_at": "2026-10-08T10:00:00.123456+00:00", "paid_at": null}

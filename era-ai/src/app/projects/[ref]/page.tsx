@@ -8,7 +8,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { getLook } from "@/content/looks";
 import { getAccount } from "@/lib/account";
 import { formatDate, formatDuration } from "@/lib/format";
-import { supabaseServer } from "@/lib/supabase/server";
+import { readableProject } from "@/lib/data";
 import { projectCostLabel } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Project", robots: { index: false } };
@@ -21,15 +21,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[ref]
   if (!account) redirect(`/login?next=/projects/${encodeURIComponent(ref)}`);
   if (!/^ERA-[A-Z0-9]{6}$/.test(ref)) notFound();
 
-  // RLS: owners see their own projects, admins see all.
-  const supabase = await supabaseServer();
-  const { data } = await supabase
-    .from("projects")
-    .select("ref, mode, title, prompt, look_id, aspect, duration_seconds, credits, credits_tenths, status, delivery_url, created_at, user_id")
-    .eq("ref", ref)
-    .is("deleted_at", null)
-    .maybeSingle();
-  const project = data as Row | null;
+  // Owners see their own projects, admins see all (RLS on Supabase, convex/account.ts on Convex).
+  const project = (await readableProject(ref)) as Row | null;
   if (!project) notFound();
   const owner = project.user_id === account.id;
 

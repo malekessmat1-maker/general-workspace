@@ -1,6 +1,6 @@
 import { plans } from "../content/plans.ts";
 import { formatUsd, priority } from "../content/pricing.ts";
-import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "./claude/credits.ts";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCreditsFromStored } from "./claude/credits.ts";
 import { MAX_FILES_PER_PROJECT } from "./storage/config.ts";
 
 /**
@@ -16,7 +16,7 @@ export type AssistantReply = { intent: Intent; text: string; topics: string[]; s
 const usd = (cents: number | null) => (cents === null ? "" : `$${(cents / 100).toLocaleString("en-US")}`);
 const planLine = plans
   .filter((p) => p.priceCents !== null && p.credits !== null)
-  .map((p) => `${p.name} ${usd(p.priceCents)}/month (${p.credits} credits)`)
+  .map((p) => `${p.name} ${usd(p.priceCents)}/month (${displayCreditsFromStored(p.credits!).toLocaleString("en-US")} credits)`)
   .join(", ");
 
 type Entry = { topic: string; keys: readonly string[]; answer: string };
@@ -31,12 +31,12 @@ export const KNOWLEDGE: readonly Entry[] = [
   {
     topic: "credits",
     keys: ["credit", "credits", "رصيد", "كريدت", "كريديت", "نقاط"],
-    answer: `Each video you export costs ${formatCredits(CREDIT_TENTHS.export)} credit, or ${formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${formatCredits(CREDIT_TENTHS.revision)} a change. Questions like this one are free, and a video that fails is refunded.`,
+    answer: `Each video you export costs ${displayCredits(CREDIT_TENTHS.export)} credits, or ${displayCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change. Questions like this one are free, and a video that fails is refunded.`,
   },
   {
     topic: "revisions",
     keys: ["revision", "revisions", "change", "changes", "edit again", "redo", "تعديل", "تعديلات", "غير", "عدل"],
-    answer: `Just tell me what to change — for example “make the captions yellow” or “cut the pause at 0:12”. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${formatCredits(CREDIT_TENTHS.revision)} credits a change. You can also cut it yourself in the editor next to this chat.`,
+    answer: `Just tell me what to change — for example “make the captions yellow” or “cut the pause at 0:12”. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change. You can also cut it yourself in the editor next to this chat.`,
   },
   {
     topic: "styles",
@@ -70,7 +70,7 @@ export const KNOWLEDGE: readonly Entry[] = [
     answer: "Yes — write to me in Arabic or English. Captions keep the language spoken in your video, and Arabic captions read right to left.",
   },
   { topic: "brand", keys: ["brand", "colour", "color", "colours", "colors", "hex", "font", "ألوان", "الوان", "براند", "خط"], answer: "Yes. Tell me your hex colours (e.g. “captions in #FF5A1F”) and I'll use them; the style test also lets you set four brand colours and preview them." },
-  { topic: "billing", keys: ["cancel", "refund", "billing", "card", "invoice", "الغي", "إلغاء", "استرجاع", "فلوسي"], answer: "Plans are billed monthly and each paid month adds your plan's credits (unused plan credits don't roll over). Cancel any time from Settings — your plan stays active until the end of the month you've paid for. See the refund policy for money-back details." },
+  { topic: "billing", keys: ["cancel", "refund", "billing", "card", "invoice", "الغي", "إلغاء", "استرجاع", "فلوسي"], answer: "Plans are billed monthly and each paid month adds your plan's credits, and monthly credits reset at renewal (rolling unused Studio credits over for a month is coming soon). Cancel any time from Settings — your plan stays active until the end of the month you've paid for. See the refund policy for money-back details." },
   {
     topic: "privacy",
     keys: ["private", "privacy", "delete", "data", "safe", "secure", "خصوصية", "امسح", "احذف", "أمان"],

@@ -7,11 +7,13 @@ import { AlertTriangle, Loader2, PauseCircle } from "lucide-react";
 import { PlanButton } from "@/components/pricing/PlanButton";
 import { Button } from "@/components/ui/Button";
 import { formatUsd, videosPerPack } from "@/content/pricing";
+import { displayCreditsFromStored } from "@/lib/claude/credits";
 import { cn } from "@/lib/cn";
 import type { OwnKeyState } from "./OwnKeyPanel";
 
 export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; credits: number | null; ready: boolean };
 /** The customer's VIVI credits (the Claude wallet), already formatted; null when they can't be read. */
+/** balance and plan are display credits, already formatted ("2,560"). */
 export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number; ownKey: OwnKeyState };
 type Balance = { remaining: number; reserved: number; available: number; shortfall: number };
 export type PanelSummary = {
@@ -144,7 +146,7 @@ export function PlanPanel({
         <Stat
           label="Credits"
           value={wallet ? wallet.balance : "—"}
-          sub={wallet ? (Number(wallet.plan) > 0 ? `${wallet.plan} from your plan, which expire at renewal` : "Credits are the only limit") : "Can’t be read right now"}
+          sub={wallet ? (wallet.plan !== "0" ? `${wallet.plan} from your plan, which expire at renewal` : "Credits are the only limit") : "Can’t be read right now"}
         />
         <Stat
           label="Exports today"
@@ -152,7 +154,7 @@ export function PlanPanel({
           sub="Your plan’s daily limit; it resets at midnight UTC. Jobs on your own key don’t count."
         />
         {g.shortfall ? (
-          <Stat label="Unresolved balance" value={`${g.shortfall.toLocaleString("en-US")} cr`} sub="Our team will contact you" tone="danger" />
+          <Stat label="Unresolved balance" value={`${displayCreditsFromStored(g.shortfall).toLocaleString("en-US")} cr`} sub="Our team will contact you" tone="danger" />
         ) : (
           <Stat
             label="Plan"
@@ -238,7 +240,7 @@ function PlanChoices({ plans, mode }: { plans: PanelPlan[]; mode: "subscribe" | 
             <span className="text-sm font-normal text-muted">{p.interval === "year" ? "/year" : "/month"}</span>
           </p>
           <p className="font-mono text-xs text-muted">
-            {p.credits!.toLocaleString("en-US")} credits a month · ~{videosPerPack(p.credits!)[0]}–{videosPerPack(p.credits!)[1]} videos
+            {displayCreditsFromStored(p.credits!).toLocaleString("en-US")} credits a month · ~{videosPerPack(p.credits!)[0]}–{videosPerPack(p.credits!)[1]} videos
           </p>
           <PlanButton plan={p.id} mode={mode} label={mode === "upgrade" ? `Upgrade to ${p.name}` : `Choose ${p.name}`} variant="primary" className="mt-4" />
         </div>

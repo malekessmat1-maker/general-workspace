@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { publicJob } from "@/lib/claude/public";
 import { claudeRpc } from "@/lib/claude/server";
 import { createSupabaseClaudeStore, notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError } from "@/lib/http";
+import { isRowId } from "@/lib/ids";
 
 /** One of the signed-in customer's Claude jobs (or its full thread when ?thread=1). */
 export async function GET(req: Request, ctx: RouteContext<"/api/claude/jobs/[id]">) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   const { id } = await ctx.params;
-  if (!z.uuid().safeParse(id).success) return jsonError(404, "Not found.");
+  if (!isRowId(id)) return jsonError(404, "Not found.");
   const url = new URL(req.url);
   const wantThread = url.searchParams.get("thread") === "1";
   try {

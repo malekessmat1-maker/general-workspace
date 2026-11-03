@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { jsonError } from "@/lib/http";
 import { getRenderService } from "@/lib/render/server";
 import { renderNotInstalled } from "@/lib/render/supabase-store";
 import type { RenderSpec } from "../../../../../sandbox/render/src/types";
+import { isRowId } from "@/lib/ids";
 
 export const maxDuration = 60;
 
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   const jobId = new URL(req.url).searchParams.get("jobId");
-  if (!z.uuid().safeParse(jobId).success) return jsonError(400, "Say which plan.");
+  if (!isRowId(jobId)) return jsonError(400, "Say which plan.");
   try {
     const r = await getRenderService().preview(account.id, jobId!);
     if (!r.ok) return jsonError(r.code === "not_found" ? 404 : 409, r.reason, { code: r.code });

@@ -2,6 +2,7 @@ import { paymentFailedNotice, paymentMethodNeeded, planCancelled, renewalReminde
 import { SUBSCRIPTION_STATUSES, type BillingEvent } from "./payments/types.ts";
 import { planById, planForPrice, type PlanTerms, type ResolvedPlan } from "./plans.ts";
 import type { Rpc } from "./rpc.ts";
+import { displayCredits } from "../claude/credits.ts";
 
 /**
  * Turns verified, normalized payment events (from whichever provider is
@@ -366,7 +367,7 @@ async function execute(deps: EventDeps, provider: string, d: Decision): Promise<
           return { status: "pending_retry", detail: `credits not granted yet: ${(err as Error).message.slice(0, 120)}` };
         }
         if (!r.duplicate || !wallet.duplicate) {
-          await deps.notify?.(`Plan payment (${d.kind}): ${d.terms.id}`, `User ${d.userId} paid ${d.paymentRef} at ${provider}. Granted ${Number(wallet.granted_tenths ?? 0) / 10} credits${Number(wallet.expired_tenths ?? 0) ? `; ${Number(wallet.expired_tenths) / 10} unused plan credits expired` : ""}.`).catch(() => undefined);
+          await deps.notify?.(`Plan payment (${d.kind}): ${d.terms.id}`, `User ${d.userId} paid ${d.paymentRef} at ${provider}. Granted ${displayCredits(Number(wallet.granted_tenths ?? 0)).toLocaleString("en-US")} credits${Number(wallet.expired_tenths ?? 0) ? `; ${displayCredits(Number(wallet.expired_tenths)).toLocaleString("en-US")} unused plan credits expired` : ""} (display credits, as the customer sees them).`).catch(() => undefined);
         }
         return { status: "processed", detail: r.duplicate && wallet.duplicate ? "already applied" : `${d.kind} applied` };
       }

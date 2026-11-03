@@ -8,6 +8,7 @@ import { notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
+import { rowId } from "@/lib/ids";
 
 export const maxDuration = 300;
 
@@ -28,7 +29,7 @@ const bodySchema = z
   .object({
     kind: z.enum(JOB_KINDS).default("other"),
     type: z.enum(JOB_TYPES),
-    parentJobId: z.uuid().optional(),
+    parentJobId: rowId().optional(),
     prompt: z.string().trim().min(1, "Describe the edit.").max(20_000),
     transcript: z.string().max(200_000).optional(),
     frames: z.array(frameSchema).max(24).optional(),

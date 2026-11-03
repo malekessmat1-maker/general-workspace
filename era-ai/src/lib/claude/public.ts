@@ -1,7 +1,14 @@
-import { formatCredits } from "./credits.ts";
+import { creditsLabel, formatDisplayCredits } from "./credits.ts";
+import { HAIKU, OPUS } from "./models.ts";
 import type { JobRow, Refusal } from "./service.ts";
 
-/** What a customer sees of a job: no costs, no estimates, no internal ids beyond the job's own. */
+/** The quality tier a customer chose or was given (Lite / Medium / High), never the underlying model's name. */
+export function publicTier(model: string | null | undefined): "lite" | "medium" | "high" | null {
+  if (!model) return null;
+  return model === HAIKU ? "lite" : model === OPUS ? "high" : "medium";
+}
+
+/** What a customer sees of a job: no costs, no estimates, no model names, no internal ids beyond the job's own. */
 export function publicJob(job: JobRow) {
   let plan: unknown = null;
   if (job.output) {
@@ -27,8 +34,9 @@ export function publicJob(job: JobRow) {
     type: job.job_type,
     parentJobId: job.parent_job_id,
     prompt: job.input.prompt,
-    model: job.model,
-    credits: formatCredits(job.credits_tenths),
+    tier: publicTier(job.model),
+    /** Display credits ("40", "60", "0"): the web app's own API, so it carries what the customer sees. */
+    credits: formatDisplayCredits(job.credits_tenths).replace(/,/g, ""),
     refunded: job.refunded,
     ownKey: Boolean(job.byok),
     queued: job.status === "queued" ? "Era is busy right now. This job is in the queue and will start automatically." : null,
@@ -58,7 +66,7 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
     case "high_demand":
       return { status: 503, message: "Era is seeing high demand right now. Please try again a little later." };
     case "insufficient_credits":
-      return { status: 402, message: `This needs ${formatCredits(r.needed_tenths)} credits and you have ${formatCredits(r.balance_tenths)}.` };
+      return { status: 402, message: `This needs ${creditsLabel(r.needed_tenths)} and you have ${formatDisplayCredits(r.balance_tenths)}.` };
     case "daily_export_limit":
       return { status: 429, message: `You've reached today's limit of ${r.limit} exports. It resets at midnight UTC.` };
     case "invalid_parent":

@@ -5,8 +5,8 @@ import { answer, classify } from "../src/lib/assistant.ts";
 test("questions are answered from Era's own plans and credit rules", () => {
   const a = answer("How much is the Studio plan?");
   assert.equal(a.intent, "answer");
-  assert.match(a.text, /Studio \$800\/month \(540 credits\)/);
-  assert.match(answer("how do credits work?").text, /1\.5 for hybrid and full motion over 30 seconds/);
+  assert.match(a.text, /Studio \$800\/month \(21,600 credits\)/);
+  assert.match(answer("how do credits work?").text, /costs 40 credits, or 60 for hybrid and full motion over 30 seconds/);
   assert.equal(answer("بكام الباقات؟").intent, "answer");
   assert.match(answer("بكام الباقات؟").text, /Take \$20/);
   assert.match(answer("can I upload mov files?").text, /MP4, MOV/);

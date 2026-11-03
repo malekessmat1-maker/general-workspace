@@ -1,5 +1,6 @@
 import "server-only";
 import { site } from "@/content/site";
+import { convexSiteUrl, onConvex } from "@/lib/backend";
 import { notifyOps } from "@/lib/notify";
 import { serverRpc } from "@/lib/supabase/server";
 import { sendCustomerEmail } from "./customer-email";
@@ -22,7 +23,14 @@ const rpc: Rpc = (fn, args) => serverRpc(fn, args);
 export const billingPlans = (): ResolvedPlan[] => resolvePlans(process.env);
 
 /** The payment provider plans are sold through, or why there is none. */
-const runtime: ProviderRuntime = { kashier: () => ({ deps: billingEventDeps(), siteUrl: site.url }) };
+const runtime: ProviderRuntime = {
+  kashier: () => ({
+    deps: billingEventDeps(),
+    siteUrl: site.url,
+    // On Convex, Kashier reports straight to the deployment's HTTP action (the Next.js route would only forward it).
+    webhookUrl: onConvex() && convexSiteUrl() ? `${convexSiteUrl()}/kashier/webhook` : undefined,
+  }),
+};
 
 export const paymentSelection = (): ProviderSelection => selectPaymentProvider(process.env, runtime);
 

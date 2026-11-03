@@ -14,6 +14,7 @@ import type { Brief } from "@/lib/brief";
 import type { EffortTier, JobKind } from "@/lib/claude/models";
 import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
+import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, SFX_ACCEPT, formatBytes, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
 import { dnaBrief } from "@/lib/dna";
@@ -519,8 +520,8 @@ export function Composer({
   return (
     <div className="w-full">
       {dna && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-full border border-[#3B6CFF]/50 bg-[#3B6CFF]/10 px-4 py-2 text-sm">
-          <span className="size-2 rounded-full bg-[#3B6CFF]" aria-hidden />
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-4 py-2 text-sm">
+          <span className="size-2 rounded-full bg-accent" aria-hidden />
           Creating with your DNA <strong className="font-semibold">“{dna.name}”</strong>
           <button type="button" onClick={() => setActiveDna(null)} className="ml-auto text-xs text-muted underline underline-offset-4">Don’t use it</button>
         </p>
@@ -542,12 +543,12 @@ export function Composer({
         onDrop={onDrop}
         className={cn(
           "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)]",
-          dark ? "border-white/15 bg-[#1b1b1e]/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
-          dragging && "border-[#ff5a1f] ring-2 ring-[#ff5a1f]/40",
+          dark ? "border-stage-line-strong bg-stage-overlay/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
+          dragging && "border-accent ring-2 ring-accent/40",
         )}
       >
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[22px] bg-[#ff5a1f]/20 font-medium text-white backdrop-blur-xs">
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[22px] bg-accent/20 font-medium text-white backdrop-blur-xs">
             Drop video, photos, or SFX audio to attach
           </div>
         )}
@@ -560,13 +561,13 @@ export function Composer({
                 key={f.id}
                 className={cn(
                   "relative flex max-w-[16rem] items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-sm",
-                  dark ? "border-white/15 bg-white/[0.06]" : "border-line bg-bg",
+                  dark ? "border-stage-line-strong bg-white/[0.06]" : "border-line bg-bg",
                 )}
               >
-                <FileVideo className="size-4 shrink-0 text-[#ff5a1f]" aria-hidden />
+                <FileVideo className="size-4 shrink-0 text-accent-soft" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{f.file.name}</span>
-                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? "text-danger" : "opacity-70")}>
+                  <span className={cn("block font-mono text-[11px]", f.status === "error" ? (dark ? "text-stage-danger" : "text-danger") : "opacity-80")}>
                     {f.status === "uploading"
                       ? `${Math.round(f.progress * 100)}%`
                       : f.status === "error"
@@ -612,9 +613,11 @@ export function Composer({
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholders[output]}
+          dir="auto"
+          aria-describedby={`${ids.prompt}-status`}
           className={cn(
             "block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none",
-            dark ? "placeholder:text-white/45" : "placeholder:text-muted",
+            dark ? "placeholder:text-stage-muted" : "placeholder:text-muted",
           )}
         />
 
@@ -643,7 +646,7 @@ export function Composer({
           <span
             className={cn(
               "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium",
-              dark ? "border-white/20 bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink",
+              dark ? "border-stage-line-strong bg-white/[0.07] text-white" : "border-line-strong bg-surface text-ink",
             )}
             title={`${MODEL_NAME} — Era’s video model`}
           >
@@ -669,7 +672,7 @@ export function Composer({
             }}
           />
 
-          {/* Website Samples Picker (replaces the old 1.5-credit hybrid surcharge) */}
+          {/* Website Samples Picker (replaces the old hybrid surcharge) */}
           <div className="relative">
             <ToolButton
               dark={dark}
@@ -681,20 +684,20 @@ export function Composer({
               expanded={samplePicker}
               controls={ids.samplePicker}
             >
-              <LayoutGrid className="size-4 text-[#ff5a1f]" aria-hidden />
+              <LayoutGrid className="size-4 text-accent-soft" aria-hidden />
               <span className="max-w-[9.5rem] truncate">{selectedSample ? selectedSample.title : "Website samples"}</span>
               <ChevronDown className="size-3.5 opacity-60" aria-hidden />
             </ToolButton>
             {samplePicker && (
               <div
                 id={ids.samplePicker}
-                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/15 bg-[#161618] p-3 text-white shadow-2xl"
+                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-stage-line-strong bg-stage-raised p-3 text-white shadow-2xl"
               >
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <p className="t-label text-white/60">Website Samples (1 credit on Lite/Medium)</p>
+                  <p className="t-label text-stage-muted">Website Samples ({displayCredits(CREDIT_TENTHS.export)} credits on Lite/Medium)</p>
                   <button
                     type="button"
-                    className="text-xs text-white/70 underline"
+                    className="text-xs text-stage-muted underline"
                     onClick={() => {
                       setSampleId(null);
                       setSamplePicker(false);
@@ -715,13 +718,13 @@ export function Composer({
                       aria-pressed={sampleId === s.id}
                       className={cn(
                         "flex items-center gap-2 rounded-xl p-1.5 text-left ring-1 transition",
-                        sampleId === s.id ? "bg-[#ff5a1f]/20 ring-[#ff5a1f]" : "ring-white/10 hover:ring-white/30",
+                        sampleId === s.id ? "bg-accent/20 ring-accent" : "ring-white/10 hover:ring-white/30",
                       )}
                     >
                       <img src={`/samples/${s.id}.jpg`} alt={s.title} loading="lazy" className="size-10 shrink-0 rounded-lg object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-medium">{s.title}</span>
-                        <span className="block truncate text-[10px] text-white/55">{s.detail}</span>
+                        <span className="block truncate text-[10px] text-stage-muted">{s.detail}</span>
                       </span>
                     </button>
                   ))}
@@ -748,13 +751,13 @@ export function Composer({
             {picker && (
               <div
                 id={ids.picker}
-                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-3 text-white shadow-2xl"
+                className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(36rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-stage-line bg-stage-raised p-3 text-white shadow-2xl"
               >
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <p className="t-label text-white/60">Looks</p>
+                  <p className="t-label text-stage-muted">Looks</p>
                   <button
                     type="button"
-                    className="text-xs text-white/70 underline"
+                    className="text-xs text-stage-muted underline"
                     onClick={() => {
                       setLookId(null);
                       setPicker(false);
@@ -805,10 +808,10 @@ export function Composer({
             </Link>
           )}
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ms-auto flex items-center gap-3">
             {estimate !== null && (
-              <span className={cn("font-mono text-xs", dark ? "text-white/70" : "text-muted")} aria-live="polite">
-                {effort === "high" ? "High (Opus) · 1.5 cr" : `${effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
+              <span className={cn("font-mono text-xs", dark ? "text-stage-muted" : "text-muted")} aria-live="polite">
+                {`${effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
               </span>
             )}
             <button
@@ -816,9 +819,10 @@ export function Composer({
               onClick={() => void send()}
               disabled={variant === "full" && !canSend}
               aria-label={missing ?? "Send"}
+              aria-busy={submit.status === "sending" || undefined}
               title={missing ?? "Send (Enter)"}
               className={cn(
-                "flex size-10 items-center justify-center rounded-full bg-accent text-on-accent transition-[opacity,transform] active:scale-95 disabled:opacity-35",
+                "flex size-11 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-10px_var(--accent)] transition-[opacity,transform,background-color] duration-[var(--dur-fast)] hover:bg-[color-mix(in_oklab,var(--accent)_88%,white)] active:scale-95 disabled:opacity-40",
               )}
             >
               {submit.status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
@@ -841,13 +845,13 @@ export function Composer({
               aria-checked={on}
               onClick={() => setOutput(o.id)}
               className={cn(
-                "flex min-h-[3.25rem] items-start gap-2 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                "flex min-h-[3.25rem] items-start gap-2 rounded-2xl border px-3 py-2.5 text-start transition-colors duration-[var(--dur-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
                 on
                   ? dark
-                    ? "border-white bg-white text-black"
-                    : "border-ink bg-ink text-bg"
+                    ? "border-accent bg-accent/20 text-white shadow-[inset_0_0_0_1px_var(--accent)]"
+                    : "border-accent bg-accent/10 text-ink shadow-[inset_0_0_0_1px_var(--accent)]"
                   : dark
-                    ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white"
+                    ? "border-stage-line-strong bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white"
                     : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >
@@ -864,9 +868,9 @@ export function Composer({
       {output === "retention" && variant === "full" && <RetentionPanel plan={retention} onChange={setRetention} />}
 
       {/* Status line */}
-      <div className={cn("mt-3 min-h-5 text-sm", dark ? "text-white/65" : "text-muted")} aria-live="polite">
+      <div id={`${ids.prompt}-status`} className={cn("mt-3 min-h-5 text-sm", dark ? "text-stage-muted" : "text-muted")} aria-live="polite">
         {submit.status === "error" ? (
-          <p role="alert" className="text-danger">
+          <p role="alert" className={dark ? "text-stage-danger" : "text-danger"}>
             {submit.message}{" "}
             {submit.code === "insufficient_credits" && (
               <Link href="/pricing" className="font-medium underline">
@@ -880,7 +884,7 @@ export function Composer({
             )}
           </p>
         ) : notice ? (
-          <p className="text-danger">{notice}</p>
+          <p className={dark ? "text-stage-danger" : "text-danger"}>{notice}</p>
         ) : variant === "full" && mode === "edit" && files.length === 0 ? (
           <p>
             {getOutput(output).name} needs footage — attach or drag & drop a video, photos, or reference clip (up to {formatBytes(MAX_UPLOAD_BYTES)}).
@@ -950,7 +954,7 @@ function ToolButton({
       aria-controls={controls}
       className={cn(
         "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
-        dark ? "border-white/15 text-white/85 hover:border-white/35" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+        dark ? "border-stage-line-strong text-white/85 hover:border-white/35" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
       )}
     >
       {children}
@@ -979,7 +983,7 @@ function Select({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           "h-9 appearance-none rounded-full border bg-transparent pl-3 pr-7 text-sm",
-          dark ? "border-white/15 text-white/85 [&>option]:text-black" : "border-line text-ink-2",
+          dark ? "border-stage-line-strong text-white/85 [&>option]:text-black" : "border-line text-ink-2",
         )}
       >
         {options.map(([v, l]) => (

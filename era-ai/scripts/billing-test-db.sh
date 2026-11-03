@@ -4,7 +4,8 @@
 # tables the migration uses (profiles, projects, private.server_secret), applies
 # supabase/migrations/20261015120000_billing_ledger.sql, 20261019120000_claude_studio.sql, 20261019150000_claude_plans.sql and
 # 20261019170000_claude_byok_caps_studio.sql, 20261019190000_claude_transcripts.sql, 20261020120000_stripe_billing.sql, 20261021120000_kashier_billing.sql,
-# 20261022120000_claude_renders.sql and 20261023120000_claude_cost.sql,
+# 20261022120000_claude_renders.sql, 20261023120000_claude_cost.sql, 20261027120000_epoch_switch.sql and
+# 20261027180000_epoch_features.sql,
 # then runs the tests.
 #
 # Usage: scripts/billing-test-db.sh
@@ -55,10 +56,12 @@ cp supabase/migrations/20261020120000_stripe_billing.sql "$PG_DIR/stripe_billing
 cp supabase/migrations/20261021120000_kashier_billing.sql "$PG_DIR/kashier_billing.sql"
 cp supabase/migrations/20261022120000_claude_renders.sql "$PG_DIR/claude_renders.sql"
 cp supabase/migrations/20261023120000_claude_cost.sql "$PG_DIR/claude_cost.sql"
+cp supabase/migrations/20261027120000_epoch_switch.sql "$PG_DIR/epoch_switch.sql"
+cp supabase/migrations/20261027180000_epoch_features.sql "$PG_DIR/epoch_features.sql"
 chmod 644 "$PG_DIR"/*.sql
 PSQL="$PG_BIN/psql -h $PG_DIR -p $PG_PORT -U postgres -v ON_ERROR_STOP=1 -q"
 run "$PSQL -c 'drop database if exists billing_test' -c 'drop role if exists anon' -c 'drop role if exists authenticated' -c 'create database billing_test'"
-run "$PSQL -d billing_test -f $PG_DIR/stub.sql -f $PG_DIR/billing.sql -f $PG_DIR/claude.sql -f $PG_DIR/claude_plans.sql -f $PG_DIR/claude_byok.sql -f $PG_DIR/claude_transcripts.sql -f $PG_DIR/stripe_billing.sql -f $PG_DIR/kashier_billing.sql -f $PG_DIR/claude_renders.sql -f $PG_DIR/claude_cost.sql"
+run "$PSQL -d billing_test -f $PG_DIR/stub.sql -f $PG_DIR/billing.sql -f $PG_DIR/claude.sql -f $PG_DIR/claude_plans.sql -f $PG_DIR/claude_byok.sql -f $PG_DIR/claude_transcripts.sql -f $PG_DIR/stripe_billing.sql -f $PG_DIR/kashier_billing.sql -f $PG_DIR/claude_renders.sql -f $PG_DIR/claude_cost.sql -f $PG_DIR/epoch_switch.sql -f $PG_DIR/epoch_features.sql"
 
 BILLING_TEST_DATABASE_URL="postgresql://postgres@/billing_test?host=$PG_DIR&port=$PG_PORT" \
-  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-payments.test.ts tests/claude-db.test.ts tests/render-db.test.ts tests/stripe-billing.test.ts tests/kashier-billing.test.ts tests/claude-cost-db.test.ts
+  node --test --test-concurrency=1 --experimental-strip-types tests/billing-db.test.ts tests/billing-payments.test.ts tests/claude-db.test.ts tests/render-db.test.ts tests/stripe-billing.test.ts tests/kashier-billing.test.ts tests/claude-cost-db.test.ts tests/epoch-db.test.ts

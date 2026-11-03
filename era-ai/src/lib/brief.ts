@@ -6,6 +6,7 @@ import { palettes } from "@/content/palettes";
 import { looks, resolveLookId } from "@/content/looks";
 import { motionStyleIds } from "@/content/motionLibrary";
 import { isHeavyMotion } from "@/lib/credits";
+import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
   list.map((x) => x.id) as [T["id"], ...T["id"][]];
@@ -110,9 +111,9 @@ export function motionIssue(brief: Pick<Brief, "motion">): string | null {
   return empty ? `Pick at least one ${empty.type.code} — ${empty.type.name} element, or switch that type off.` : null;
 }
 
-/** Credits for one video in this style: 1, or 1.5 with hybrid or full motion. */
+/** Display credits for one video in this style: 40, or 60 with hybrid or full motion (lib/claude/credits.ts). */
 export function videoCredits(brief: Pick<Brief, "motion">): number {
-  return isHeavyMotion(brief.motion.types) ? 1.5 : 1;
+  return displayCredits(isHeavyMotion(brief.motion.types) ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export);
 }
 
 /** A plain-text summary of the brief for editors and the review screen. */

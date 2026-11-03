@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CONVEX_WEBHOOK_PATHS, forwardWebhookToConvex } from "@/lib/convex/webhooks";
 import { billingEventDeps, billingReady, paymentSelection } from "@/lib/billing/server";
 import { receiveEvents } from "@/lib/billing/subscription-events";
 
@@ -14,6 +15,9 @@ import { receiveEvents } from "@/lib/billing/subscription-events";
  */
 export async function POST(req: Request, ctx: RouteContext<"/api/billing/webhook/[provider]">) {
   const { provider: name } = await ctx.params;
+  // ERA_BACKEND=convex: the Convex HTTP action handles it (lib/convex/webhooks.ts); nothing changes on Supabase.
+  const forwarded = await forwardWebhookToConvex(req, CONVEX_WEBHOOK_PATHS.billing(name));
+  if (forwarded) return forwarded;
   const { provider } = paymentSelection();
   if (!provider || provider.name !== name || name === "stripe") return NextResponse.json({ error: "Not found" }, { status: 404 });
   const raw = await req.text();

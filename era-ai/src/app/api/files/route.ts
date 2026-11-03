@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
 import { jsonError } from "@/lib/http";
 import { openStoredFile } from "@/lib/storage/read";
-import { supabaseServer } from "@/lib/supabase/server";
+import { readableProject } from "@/lib/data";
 
 /**
  * Streams an uploaded file to its owner or an admin. Storage stays private;
@@ -15,8 +15,7 @@ export async function GET(req: Request) {
   const ref = url.searchParams.get("project") ?? "";
   const key = url.searchParams.get("key") ?? "";
 
-  const supabase = await supabaseServer();
-  const { data: project } = await supabase.from("projects").select("files").eq("ref", ref).is("deleted_at", null).maybeSingle();
+  const project = ref ? await readableProject(ref) : null;
   const file = (project?.files as { key: string; name: string }[] | undefined)?.find((f) => f.key === key);
   if (!file) return jsonError(404, "File not found.");
 

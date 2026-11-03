@@ -6,6 +6,10 @@ import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
 import { OUTPUT_IDS, MODEL_NAME, type Output } from "@/lib/credits";
 import { claudeHealth } from "@/lib/claude/server";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
+
+const LITE = displayCredits(CREDIT_TENTHS.export);
+const HIGH = displayCredits(CREDIT_TENTHS.opusExport);
 
 export const metadata: Metadata = {
   title: "Create — generate or edit a video",
@@ -35,16 +39,16 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
 
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
-        <Note title="Website samples included" body="1 credit on Lite or Medium for any website sample style — captions, pop-ups, motion graphics, retention edits, and transitions." />
-        <Note title="Lite, Medium & High (Pro)" body="Choose Lite or Medium for 1 credit, or High (VIVI Pro) for complex multi-layered tasks at 1.5 credits. The first 2 changes to each video are free, then 0.5 a change." />
+        <Note title="Website samples included" body={`${LITE} credits on Lite or Medium for any website sample style — captions, pop-ups, motion graphics, retention edits, and transitions.`} />
+        <Note title="Lite, Medium & High (Pro)" body={`Choose Lite or Medium for ${LITE} credits, or High (VIVI Pro) for complex multi-layered tasks at ${HIGH} credits. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change.`} />
         <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 
-      <section aria-labelledby="looks-strip" className="bg-[#161618] py-14 text-white">
+      <section aria-labelledby="looks-strip" className="bg-stage-raised py-14 text-white">
         <div className="container-era">
           <div className="flex items-end justify-between gap-4">
             <h2 id="looks-strip" className="t-h3">Need inspiration? Start from a look.</h2>
-            <Link href="/#looks" className="text-sm text-white/70 underline underline-offset-4 hover:text-white">All looks</Link>
+            <Link href="/#looks" className="text-sm text-stage-muted underline underline-offset-4 hover:text-white">All looks</Link>
           </div>
           <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {looks.slice(0, 8).map((l) => (

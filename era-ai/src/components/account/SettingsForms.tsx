@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { friendlyAuthError, useAuthClient } from "@/lib/auth/client";
+import { includedWith } from "@/lib/plan-features";
 
-const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem]";
+const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] transition-colors duration-[var(--dur-fast)] hover:border-ink/40 focus:border-[var(--focus)] aria-[invalid=true]:border-danger";
 
 function useAction() {
   const [state, setState] = useState<{ status: "idle" | "busy" | "ok" | "error"; message?: string }>({ status: "idle" });
@@ -16,12 +18,13 @@ function useAction() {
 export function ProfileForm({ name, email }: { name: string | null; email: string }) {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setState({ status: "busy" });
     const value = String(new FormData(e.currentTarget).get("name") ?? "");
-    const { error } = await supabaseBrowser().rpc("update_profile", { p_full_name: value });
-    setState(error ? { status: "error", message: error.message } : { status: "ok", message: "Saved." });
+    const error = await auth.updateProfile(value).then(() => null, (err: Error) => err);
+    setState(error ? { status: "error", message: auth.backend === "convex" ? friendlyAuthError(error.message) : error.message } : { status: "ok", message: "Saved." });
     router.refresh();
   }
   return (
@@ -35,31 +38,42 @@ export function ProfileForm({ name, email }: { name: string | null; email: strin
         <p className="text-ink-2">{email}</p>
       </div>
       <Status state={state} />
-      <Button type="submit" variant="ink" disabled={state.status === "busy"} className="w-fit">Save changes</Button>
+      <Button type="submit" variant="primary" disabled={state.status === "busy"} aria-busy={state.status === "busy" || undefined} className="w-fit">Save changes</Button>
     </form>
   );
 }
 
 export function PasswordForm() {
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const password = String(new FormData(form).get("password") ?? "");
     if (password.length < 8) return setState({ status: "error", message: "Use at least 8 characters." });
     setState({ status: "busy" });
-    const { error } = await supabaseBrowser().auth.updateUser({ password });
+    const error = await auth.updatePassword(password).then(() => null, (err: Error) => err);
     if (!error) form.reset();
-    setState(error ? { status: "error", message: error.message } : { status: "ok", message: "Password updated." });
+    setState(error ? { status: "error", message: auth.backend === "convex" ? friendlyAuthError(error.message) : error.message } : { status: "ok", message: "Password updated." });
   }
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
       <div>
         <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">New password</label>
-        <input id="new-password" name="password" type="password" minLength={8} autoComplete="new-password" className={inputCls} />
+        <input
+          id="new-password"
+          name="password"
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          aria-describedby="new-password-hint"
+          aria-invalid={state.status === "error" || undefined}
+          className={inputCls}
+        />
+        <p id="new-password-hint" className="field-hint">At least 8 characters.</p>
       </div>
       <Status state={state} />
-      <Button type="submit" variant="ink" disabled={state.status === "busy"} className="w-fit">Update password</Button>
+      <Button type="submit" variant="primary" disabled={state.status === "busy"} aria-busy={state.status === "busy" || undefined} className="w-fit">Update password</Button>
     </form>
   );
 }
@@ -67,6 +81,7 @@ export function PasswordForm() {
 export function SignOutEverywhere() {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   return (
     <div>
       <Button
@@ -74,7 +89,7 @@ export function SignOutEverywhere() {
         disabled={state.status === "busy"}
         onClick={async () => {
           setState({ status: "busy" });
-          await supabaseBrowser().auth.signOut({ scope: "global" });
+          await auth.signOutEverywhere();
           router.replace("/login");
           router.refresh();
         }}
@@ -85,9 +100,14 @@ export function SignOutEverywhere() {
   );
 }
 
-export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] }) {
+/**
+ * Keys and connected apps. `canCreate` is false on Sequence: assistants that sign in (connected apps) work there, but
+ * creating API keys for your own code comes with Feature (lib/plan-features.ts); existing keys can still be revoked.
+ */
+export function ApiKeys({ keys, canCreate = true }: { keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]; canCreate?: boolean }) {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -117,15 +137,20 @@ export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: st
           </div>
         </div>
       )}
-      <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      {!canCreate && (
+        <p className="text-sm text-ink-2">
+          {includedWith("api")} Assistants that connect by signing in work on your plan now. <Link href="/pricing" className="font-medium underline underline-offset-4">See plans</Link>
+        </p>
+      )}
+      {canCreate && <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <label htmlFor="key-name" className="mb-1.5 block text-sm font-medium">Key name</label>
-          <input id="key-name" name="name" required maxLength={60} placeholder="e.g. Claude Desktop" className={inputCls} />
+          <input id="key-name" name="name" required maxLength={60} placeholder="e.g. My AI assistant" className={inputCls} />
         </div>
         <Button type="submit" variant="ink" disabled={state.status === "busy"}>
           <KeyRound className="size-4" aria-hidden /> Create key
         </Button>
-      </form>
+      </form>}
       <Status state={state} />
       {keys.length > 0 && (
         <ul className="border-t border-line">
@@ -138,7 +163,7 @@ export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: st
               <Button
                 variant="ghost"
                 onClick={async () => {
-                  await supabaseBrowser().rpc("revoke_api_key", { p_id: k.id });
+                  await auth.revokeApiKey(k.id).catch(() => undefined);
                   router.refresh();
                 }}
               >

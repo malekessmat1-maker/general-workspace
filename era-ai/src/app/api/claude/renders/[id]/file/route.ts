@@ -1,9 +1,9 @@
 import { get } from "@vercel/blob";
-import { z } from "zod";
 import { jsonError } from "@/lib/http";
 import { renderStore } from "@/lib/render/server";
 import { effectiveStatus } from "@/lib/render/status";
 import { currentUser } from "@/lib/supabase/server";
+import { isRowId } from "@/lib/ids";
 
 export const maxDuration = 300;
 
@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/claude/renders/[
   const account = await currentUser();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   const { id } = await ctx.params;
-  if (!z.uuid().safeParse(id).success) return jsonError(404, "Not found.");
+  if (!isRowId(id)) return jsonError(404, "Not found.");
   const row = await renderStore().getRender(id, account.id).catch(() => null);
   if (!row || !row.output_key || row.mock) return jsonError(404, "Not found.");
   if (effectiveStatus(row) !== "done") return jsonError(410, "This video has expired. Render it again from the chat — it's free.");

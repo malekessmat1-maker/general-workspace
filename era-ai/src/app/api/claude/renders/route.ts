@@ -7,6 +7,7 @@ import { getRenderService, renderStore, renderUnavailable } from "@/lib/render/s
 import type { RenderRefusal } from "@/lib/render/service";
 import { publicRender } from "@/lib/render/status";
 import { renderNotInstalled } from "@/lib/render/supabase-store";
+import { isRowId, rowId } from "@/lib/ids";
 
 export const maxDuration = 120;
 
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (off) return jsonError(503, "Rendering isn't available right now.", { code: "off" });
   let parsed;
   try {
-    parsed = z.object({ jobId: z.uuid() }).safeParse(await readJson(req, 2_000));
+    parsed = z.object({ jobId: rowId() }).safeParse(await readJson(req, 2_000));
   } catch {
     return jsonError(400, "Invalid request body.");
   }
@@ -53,7 +54,7 @@ export async function GET(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   const jobId = new URL(req.url).searchParams.get("jobId");
-  if (!z.uuid().safeParse(jobId).success) return jsonError(400, "Say which plan.");
+  if (!isRowId(jobId)) return jsonError(400, "Say which plan.");
   try {
     const row = await renderStore().forJob(jobId!, account.id);
     return NextResponse.json({ render: row ? publicRender(row) : null }, { headers: { "Cache-Control": "private, no-store" } });

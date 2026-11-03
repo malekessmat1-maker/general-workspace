@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
+import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
 import { samples } from "@/content/samples";
 import { savePendingChat } from "@/lib/chat-handoff";
 import type { EffortTier } from "@/lib/claude/models";
@@ -740,7 +741,7 @@ export function CreatorsWorkspace({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-[11px] text-white/50">
               Model tier: <strong className="uppercase text-white">{effort}</strong>{" "}
-              {effort === "high" ? "(VIVI Pro 4.7 · 1.5 credits)" : "(1 credit)"}
+              {effort === "high" ? `(VIVI Pro · ${displayCredits(CREDIT_TENTHS.opusExport)} credits)` : `(${displayCredits(CREDIT_TENTHS.export)} credits)`}
             </p>
             <button
               type="button"

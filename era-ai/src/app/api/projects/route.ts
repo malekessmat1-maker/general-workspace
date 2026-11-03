@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { OUTPUT_IDS, outputCredits, type Output } from "@/lib/credits";
+import { OUTPUT_IDS, outputCreditsTenths, type Output } from "@/lib/credits";
+import { displayCredits } from "@/lib/claude/credits";
 import type { MotionTypeId } from "@/content/motion";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { createProject, projectInputSchema } from "@/lib/projects";
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
   // ?type=type1,type2 — any combination of motion types (or one, as before).
   const types = (url.searchParams.get("type") ?? "type1").split(",").filter((t): t is MotionTypeId => t === "type1" || t === "type2" || t === "type3");
   if (!Number.isFinite(seconds) || seconds <= 0) return jsonError(400, "seconds required");
-  const credits = outputCredits(output, types.length ? types : "type1");
+  // Display credits (10 stored tenths = 40), as the composer shows them.
+  const credits = displayCredits(outputCreditsTenths(output, types.length ? types : "type1"));
   return NextResponse.json({ credits });
 }

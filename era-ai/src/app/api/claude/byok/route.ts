@@ -26,14 +26,14 @@ export async function POST(req: Request) {
   } catch {
     return jsonError(400, "Invalid request body.");
   }
-  if (!parsed.success || !isAnthropicKey(parsed.data.key)) return jsonError(400, "That doesn't look like an Anthropic API key (it starts with sk-ant-).");
+  if (!parsed.success || !isAnthropicKey(parsed.data.key)) return jsonError(400, "That doesn't look like a supported AI key (it starts with sk-ant-).");
   const key = parsed.data.key;
   // A token count is free and proves the key works, without spending anything on it.
   if (claudeConfig().mode !== "mock") {
     try {
       await createLiveClaude(key, undefined).countTokens({ model: HAIKU, max_tokens: 1, messages: [{ role: "user", content: "hi" }] });
     } catch {
-      return jsonError(400, "Anthropic didn't accept that key. Check it and try again.", { code: "key_rejected" });
+      return jsonError(400, "Your AI provider didn't accept that key. Check it and try again.", { code: "key_rejected" });
     }
   }
   try {

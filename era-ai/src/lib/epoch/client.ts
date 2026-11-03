@@ -22,6 +22,57 @@ export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: 
 type Asset = { id: string; status: string; error?: string | null };
 type UploadInit = { asset_id: string; upload_id: string; part_size: number; part_count: number; parts: { number: number; url: string }[] };
 
+export type EpochLanguage = { code: string; name: string; script?: string; rtl?: boolean; transcribe?: boolean; captions?: boolean; edit?: boolean; voice_clone?: boolean; dub?: boolean; lip_sync?: boolean };
+export type EpochConsentScript = { voice_name: string; language: string; script: string; challenge: string; expires_at: string | number; tips?: string };
+export type EpochVoice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; sample_seconds?: number | null; created_at: string; revoked_at?: string | null };
+export type EpochGenJob = { job_id: string; status_url: string; credits: number };
+export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
+export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
+/** `download_url`: generated speech and dubs only, once ready (presigned, 15 minutes; never stored by Era). */
+export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
+
+/**
+ * Epoch's problem+json errors in words for Era's customers. Epoch's own wording is written for developers and can
+ * mention credits Era's customers don't have (Era bills them itself), so only known codes get through.
+ */
+export function friendlyEpochError(err: unknown): string {
+  if (!(err instanceof EpochError)) return "Era's engine is unavailable right now. Please try again in a moment.";
+  const byCode: Record<string, string> = {
+    voice_not_found: "That voice doesn't exist (or was deleted).",
+    voice_not_ready: "That voice isn't verified yet, or it was deleted.",
+    bad_challenge: "The script expired or doesn't match. Get a new script and record it again.",
+    recording_not_ready: "The recording couldn't be read. Please record it again.",
+    voice_consent_required: "Only a voice you've recorded the consent script for can be used.",
+    voice_consent_unverified: "That voice hasn't passed verification.",
+    language_not_supported: "That language isn't available for your voice yet.",
+    confirm_own_face: "Lip sync is only for footage of yourself, or of someone whose written consent you have. Tick the box to confirm.",
+    too_long: "Dub up to 10 minutes at a time. Cut the video first.",
+    needs_brain: "Translating this footage isn't available yet. Try a language the video is already in.",
+    no_transcript: "This video has no transcript yet, so it can't be dubbed.",
+    asset_not_ready: "The video is still being processed. Try again in a minute.",
+    asset_failed: "Era's engine couldn't read this video.",
+    asset_timeout: "Processing the video took too long. Please try again.",
+    not_video: "Dubbing works on videos only.",
+    content_refused: "This can't be made: it goes against our content rules.",
+    moderation_unavailable: "Our content check is unavailable right now. Please try again shortly.",
+    rate_limited: "Too many requests. Please wait a moment and try again.",
+    daily_export_limit: "You've reached today's export limit. More tomorrow.",
+    exports_paused: "Exports are paused for now. Your edit is saved; try again later.",
+    file_too_large: "That file is too large.",
+    insufficient_credits: "Era's engine couldn't take this job right now. Your credits were not used.",
+    job_not_found: "That job doesn't exist.",
+    export_not_found: "That export doesn't exist.",
+    timeline_not_found: "That edit isn't available on Era's engine.",
+  };
+  if (byCode[err.code]) return byCode[err.code];
+  if (err.status === 401 || err.status === 403) return "Era's engine isn't available right now.";
+  if (err.status === 404) return "That isn't available any more.";
+  if (err.status === 429) return byCode.rate_limited;
+  if (err.status >= 500) return "Era's engine is unavailable right now. Please try again in a moment.";
+  return "Era's engine couldn't do that. Please check and try again.";
+}
+
 export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = globalThis.fetch) {
   const base = cfg.url.replace(/\/+$/, "");
 
@@ -58,7 +109,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      * Uploads footage in parts straight from Era's storage to Epoch's presigned URLs (nothing is held in memory
      * beyond one part), then completes it with Era's transcript so Epoch doesn't transcribe it again.
      */
-    async upload(userId: string, file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> }, transcript: EpochTranscript): Promise<Asset> {
+    async upload(userId: string, file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> }, transcript?: EpochTranscript): Promise<Asset> {
       const init = await call<UploadInit>(userId, "/v1/assets/uploads", { body: { filename: file.name.slice(0, 500) || "footage.mp4", size: file.size, content_type: file.contentType } });
       const urls = new Map(init.parts.map((p) => [p.number, p.url]));
       const done: { number: number; etag: string }[] = [];
@@ -74,7 +125,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
         if (!put.ok) throw new EpochError(put.status, "part_upload_failed", `Part ${n} of the footage didn't upload.`);
         done.push({ number: n, etag: (put.headers.get("etag") ?? "").replace(/"/g, "") || `part-${n}` });
       }
-      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, { body: { upload_id: init.upload_id, parts: done, transcript } });
+      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, { body: { upload_id: init.upload_id, parts: done, ...(transcript ? { transcript } : {}) } });
     },
 
     /** Waits until Epoch has probed the footage (its own analysis keeps running in the background). */
@@ -115,6 +166,47 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       call<{ id: string }>(userId, "/v1/review/pairs", {
         body: { candidates: [{ system: "claude", model_version: p.model, plan: p.claudePlan }], epoch_timeline_id: p.timelineId, prompt: p.prompt.slice(0, 20_000), platform: p.platform, style: p.style },
       }),
+
+    // ── voices, speech, dubs, languages, exports, jobs (Epoch gen_routes / app.py) ──
+
+    /** The languages Epoch can transcribe, caption, clone and dub (no user scope needed, sent as the user anyway). */
+    languages: (userId: string) => call<{ languages: EpochLanguage[] }>(userId, "/v1/languages").then((r) => r.languages ?? []),
+
+    /** Step 1 of cloning: the script to read aloud (~10 s) and the signed challenge that proves the recording is fresh. */
+    consentScript: (userId: string, p: { voiceName: string; language?: string }) =>
+      call<EpochConsentScript>(userId, `/v1/voices/consent-script?${new URLSearchParams({ voice_name: p.voiceName.slice(0, 80), language: (p.language ?? "en").slice(0, 16) })}`),
+
+    asset: (userId: string, assetId: string) => call<EpochAsset>(userId, `/v1/assets/${encodeURIComponent(assetId)}`),
+
+    /** Step 2: the uploaded recording becomes the consent and the voice sample once verification passes. */
+    createVoice: (userId: string, p: { challenge: string; recordingAssetId: string }) =>
+      call<EpochVoice & { job_id: string }>(userId, "/v1/voices", { body: { challenge: p.challenge, recording_asset_id: p.recordingAssetId } }),
+    voices: (userId: string) => call<{ voices: EpochVoice[] }>(userId, "/v1/voices").then((r) => r.voices ?? []),
+    voice: (userId: string, voiceId: number) => call<EpochVoice>(userId, `/v1/voices/${voiceId}`),
+    /** Withdraws consent: the voice can't be used again and its sample is deleted. */
+    deleteVoice: (userId: string, voiceId: number) => call<void>(userId, `/v1/voices/${voiceId}`, { method: "DELETE" }),
+
+    speech: (userId: string, voiceId: number, p: { text: string; language: string; idempotencyKey?: string }) =>
+      call<EpochGenJob>(userId, `/v1/voices/${voiceId}/speech`, { body: { text: p.text, language: p.language, ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}) } }),
+
+    dub: (userId: string, assetId: string, p: { voiceId: number; language: string; lipsync: boolean; confirmOwnFace: boolean; keepBackground?: boolean; idempotencyKey?: string }) =>
+      call<EpochGenJob>(userId, `/v1/assets/${encodeURIComponent(assetId)}/dubs`, {
+        body: {
+          voice_id: p.voiceId, language: p.language, lipsync: p.lipsync, confirm_own_face: p.confirmOwnFace, keep_background: p.keepBackground ?? true,
+          ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}),
+        },
+      }),
+
+    createExport: (userId: string, timelineId: string, p: { idempotencyKey?: string } = {}) =>
+      call<EpochExport>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/exports`, { body: p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {} }),
+    getExport: (userId: string, exportId: string) => call<EpochExport>(userId, `/v1/exports/${encodeURIComponent(exportId)}`),
+    /** A fresh signed link to the exported MP4 (valid about an hour), or null while it isn't done. */
+    async exportDownloadUrl(userId: string, exportId: string): Promise<string | null> {
+      const e = await call<EpochExport>(userId, `/v1/exports/${encodeURIComponent(exportId)}`);
+      return e.state === "succeeded" && typeof e.download_url === "string" ? e.download_url : null;
+    },
+
+    job: (userId: string, jobId: string) => call<EpochJob>(userId, `/v1/jobs/${encodeURIComponent(jobId)}`),
 
     training: (userId: string) => call<{ allowed: boolean; terms_version: string | null }>(userId, "/v1/me/training"),
     setTraining: (userId: string, allowed: boolean, termsVersion: string) =>

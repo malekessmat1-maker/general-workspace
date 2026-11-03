@@ -12,23 +12,30 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "test:billing-db": "scripts/billing-test-db.sh"
+    "test:billing-db": "scripts/billing-test-db.sh",
+    "typecheck:convex": "tsc -p convex",
+    "test:convex": "vitest run --config convex/vitest.config.ts"
   },
   "engines": {
     "node": ">=20.9"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
+    "@auth/core": "^0.41.3",
     "@aws-sdk/client-s3": "^3.1149.0",
     "@aws-sdk/s3-request-presigner": "^3.1149.0",
+    "@convex-dev/auth": "^0.0.96",
     "@remotion/player": "4.0.533",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "@vercel/blob": "^2.8.1",
     "@vercel/sandbox": "3.8.0",
+    "bcryptjs": "^3.0.3",
+    "convex": "^1.49.0",
     "lucide-react": "^1.55.0",
     "motion": "^14.1.0",
     "next": "^16.4.3",
+    "nodemailer": "^7.0.7",
     "pdf-lib": "^1.17.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -37,19 +44,23 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@eslint/eslintrc": "^3.3.7",
     "@remotion/google-fonts": "4.0.533",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.5",
+    "@types/nodemailer": "^6.4.17",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "0.186.0",
+    "convex-test": "^0.0.67",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.3",
     "pg": "^8.23.1",
     "remotion": "4.0.533",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   }
 }
