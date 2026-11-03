@@ -159,7 +159,7 @@
           tl.set(id, { visibility: "visible" }, s.t0); tl.set(id, { visibility: "hidden" }, s.t1);
           if (slow) tl.fromTo(id + " .m", { scale: 1.12 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0);
           else tl.fromTo(id + " .m", { scale: 1.16, x: (r() - 0.5) * 40 * P }, { scale: 1.04, x: 0, duration: s.t1 - s.t0, ease: "power3.out", immediateRender: false }, s.t0);
-          if (s.stamp) { tl.fromTo("#st" + i, { opacity: 0, x: -12 * P }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.12); tl.to("#st" + i, { opacity: 0, duration: 0.2 }, s.t1 - 0.2); }
+          if (s.stamp) { tl.fromTo("#st" + i, { opacity: 0, x: -12 * P }, { opacity: 1, x: 0, duration: Math.min(0.3, Math.max(0.08, s.t1 - s.t0 - 0.2)), ease: "power3.out", immediateRender: false }, s.t0 + Math.min(0.12, (s.t1 - s.t0) * 0.15)); tl.to("#st" + i, { opacity: 0, duration: 0.2 }, Math.max(s.t0 + 0.42, s.t1 - 0.2)); tl.set("#st" + i, { opacity: 0 }, s.t1); }
         });
         // gate weave + exposure flicker (archival feel), cold open only
         for (let t = 0; t < C.title; t += F) { tl.set("#gate", { x: (r() - 0.5) * 3 * P, y: (r() - 0.5) * 4 * P, filter: "brightness(" + (0.93 + r() * 0.07).toFixed(3) + ")" }, t); }
