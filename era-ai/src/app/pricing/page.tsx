@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Faq } from "@/components/home/Faq";
 import { CheckoutNotice } from "@/components/pricing/CheckoutNotice";
+import { PlanDial } from "@/components/pricing/PlanDial";
 import { PlanPricing } from "@/components/pricing/PlanPricing";
+import { TiltGroup } from "@/components/ui/TiltGroup";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { creditPacks, displayPlanCredits, priority } from "@/content/pricing";
 import { site } from "@/content/site";
@@ -32,24 +34,27 @@ export default function PricingPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
       <div className="container-era pb-20 pt-10 md:pt-14">
-        <header className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-7">
-            <Eyebrow code="01">Pricing</Eyebrow>
-            <h1 className="t-h1 mt-5">Simple monthly plans.</h1>
-          </div>
-          <p className="t-lead lg:col-span-5">
+        <header className="mb-10">
+          <Eyebrow code="01">Pricing</Eyebrow>
+          <h1 className="t-display mt-5 max-w-[11ch]">
+            Pay for <span className="font-serif font-normal italic tracking-[-0.03em] text-accent [font-variation-settings:normal]">finished</span> videos.
+          </h1>
+          <p className="t-lead mt-6 max-w-2xl">
             Every plan edits your footage with captions. Bigger plans add motion styles, your own voice, dubbing and more, cost less per credit, and you
             can upgrade or cancel at any time.
           </p>
         </header>
+        <PlanDial />
         <Suspense>
           <CheckoutNotice />
         </Suspense>
-        <PlanPricing
-          headingId="plans-title"
-          heading="Choose a plan."
-          lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
-        />
+        <TiltGroup selector="li.group" max={5}>
+          <PlanPricing
+            headingId="plans-title"
+            heading="Choose a plan."
+            lead="Every plan works for every output: motion graphics, AI Director edits, single graphics and straight cuts."
+          />
+        </TiltGroup>
         <p className="mt-6 text-sm text-muted">
           Prices in US dollars. Payments are processed securely by {({ stripe: "Stripe", kashier: "Kashier", mock: "our payment provider" } as const)[activeProviderName(process.env) ?? "mock"]}; we never see your card details.
         </p>

@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { REEL_MIXED, reelPoster } from "@/components/home/cinema/reel";
 import { ButtonLink } from "@/components/ui/Button";
 import { Parallax } from "@/components/ui/Parallax";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
@@ -8,6 +10,14 @@ export function FinalCta() {
       <Parallax speed={90} className="absolute -inset-y-24 inset-x-0 -z-10">
         <div className="plate-dusk absolute inset-0 opacity-70" />
       </Parallax>
+      {/* Real edits, tilted back into the dark behind the headline */}
+      <div aria-hidden className="absolute inset-y-[-10%] right-[-12%] -z-10 grid w-[70%] rotate-[-6deg] grid-cols-4 gap-3 opacity-35 [mask-image:linear-gradient(90deg,transparent,#000_45%)]">
+        {REEL_MIXED.slice(4, 16).map((id) => (
+          <div key={id} className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-md)]">
+            <Image src={reelPoster(id)} alt="" fill sizes="18vw" className="object-cover" />
+          </div>
+        ))}
+      </div>
       {/* Drifting light behind the headline */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="glow-orb right-[-8%] top-[-20%] size-[36rem] bg-[radial-gradient(closest-side,rgba(255,90,31,0.35),transparent)]" />
