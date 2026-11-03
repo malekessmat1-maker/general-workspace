@@ -1,0 +1,209 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v4-a4 at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v4-a4 { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v4-a4 * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v4-a4 .layer { position: absolute; inset: 0; }
+#v4-a4 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-a4 .ph { position: absolute; inset: 0; overflow: hidden; }
+#v4-a4 .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v4-a4 .ph .bgf { filter: none; transform: scale(1.08); }
+#v4-a4 .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v4-a4 .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-a4 .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v4-a4 .blackout { position: absolute; inset: 0; background: #000; }
+#v4-a4 .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v4-a4 .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v4-a4 .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v4-a4 .w { display: inline-block; white-space: pre; }
+#v4-a4 .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v4-a4 .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v4-a4 .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v4-a4 .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v4-a4 .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v4-a4 .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v4-a4 .chap .t { font-size: calc(24 * var(--p)); } #v4-a4 .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v4-a4 .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3.1 ACT 4 — LEVEL 1: EDITING (28-44 s). Footage: POWER's own portfolio (raw -> edit transformations, spec edits of public interviews, private use approved). A raw clip is edited live: dead air snapped out (jump cuts), captions, B-roll, colour returns,
+       then the same moment splits into long-form 16:9 and short-form 9:16. */
+    #v4-a4 { background: #0B0B0D; }
+    #v4-a4 .frame { position: absolute; inset: 0; overflow: hidden; }
+    #v4-a4 .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #v4-a4 .frame .pbg { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(calc(38 * var(--p))) brightness(0.32) saturate(0.8); }
+    #v4-a4 .frame .pbg.grey { filter: blur(calc(38 * var(--p))) grayscale(1) brightness(0.3); }
+    #v4-a4 .frame .pbox { position: absolute; top: 0; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; transform: translateX(-50%); overflow: hidden; box-shadow: 0 0 calc(60 * var(--p)) rgba(0,0,0,0.7); }
+    #v4-a4 .grey { filter: grayscale(1) brightness(0.68) contrast(0.85); }
+    #v4-a4 .col { filter: saturate(1.12) contrast(1.08) brightness(1.02); }
+    #v4-a4 .cut { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #v4-a4 .cap { position: absolute; left: 8cqw; right: 8cqw; bottom: 21cqh; text-align: center; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(64 * var(--p)); letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.05;
+      color: #fff; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.85), 0 0 calc(24 * var(--p)) rgba(0,0,0,0.6); }
+    #v4-a4 .cap .w { opacity: 0; margin: 0 calc(8 * var(--p)); }
+    #v4-a4 .cap .w.hot { color: #FF2A47; }
+    @container (aspect-ratio < 0.8) { #v4-a4 .cap { bottom: 30cqh; font-size: calc(74 * var(--p)); } }
+    /* the edit timeline */
+    #v4-a4 .tlbar { position: absolute; left: 6cqw; right: 6cqw; bottom: 6cqh; height: calc(64 * var(--p)); border-radius: calc(10 * var(--p)); background: rgba(11,11,13,0.82); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+    #v4-a4 .seg { position: absolute; top: calc(12 * var(--p)); height: calc(40 * var(--p)); border-radius: calc(5 * var(--p)); background: #3a3a42; }
+    #v4-a4 .seg.dead { background: repeating-linear-gradient(45deg, #26262c 0 calc(6 * var(--p)), #1a1a1f calc(6 * var(--p)) calc(12 * var(--p))); }
+    #v4-a4 .seg.keep { background: #E31737; }
+    #v4-a4 .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0; }
+    #v4-a4 .tag { position: absolute; left: 6cqw; top: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; opacity: 0; }
+    #v4-a4 .tag b { color: #E31737; font-weight: 500; }
+    #v4-a4 .sub { position: absolute; left: 6cqw; top: calc(8cqh + 40 * var(--p)); font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; opacity: 0; }
+    /* split */
+    #v4-a4 .long { position: absolute; left: 6cqw; top: 23cqh; width: 48cqw; aspect-ratio: 16 / 9; border-radius: calc(12 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #v4-a4 .short { position: absolute; left: 57cqw; top: 18cqh; height: 58cqh; aspect-ratio: 9 / 16; border-radius: calc(16 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #v4-a4 .short.s2 { left: 76.8cqw; }
+    #v4-a4 .long video, #v4-a4 .short video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #v4-a4 .fmt { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(247,247,247,0.85); opacity: 0; }
+    #v4-a4 #fm1 { left: 6cqw; top: calc(23cqh - 34 * var(--p)); } #v4-a4 #fm2 { left: 57cqw; top: calc(18cqh - 34 * var(--p)); }
+    @container (aspect-ratio < 0.8) { #v4-a4 .long { left: 6cqw; top: 18cqh; width: 88cqw; } #v4-a4 .short { left: 6cqw; top: 50cqh; height: 41cqh; } #v4-a4 .short.s2 { left: 52cqw; }
+      #v4-a4 #fm1 { top: calc(18cqh - 34 * var(--p)); } #v4-a4 #fm2 { left: 6cqw; top: calc(50cqh - 34 * var(--p)); } }
+      #v4-a4 { perspective: 1400px; }
+  </style>
+  <div id="v4-a4" data-composition-id="v4-a4" data-width="1920" data-height="1080">
+    <!-- TRANSFORMATION 1 - Raw podcast -> documentary (POWER spec edit): the raw side, cut live (grey) -->
+    <div class="frame" id="fA"><video id="v4-a4-v1" class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="0.0000" data-duration="1.5833" data-media-start="0.4" data-track-index="0"></video></div>
+    <div class="frame" id="fB" style="visibility:hidden"><video id="v4-a4-v2" class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="1.5833" data-duration="1.2084" data-media-start="3.4" data-track-index="1"></video></div>
+    <div class="frame" id="fC" style="visibility:hidden"><video id="v4-a4-v3" class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="2.7917" data-duration="1.2083" data-media-start="5.9" data-track-index="2"></video></div>
+    <!-- B-roll insert taken from POWER's finished documentary edit -->
+    <div class="frame" id="fR1" style="visibility:hidden"><video id="v4-a4-v4" class="clip col" src="assets/footage/v31/robert-edit.mp4" muted playsinline data-start="4.0000" data-duration="0.7917" data-media-start="10.6" data-track-index="3"></video></div>
+    <!-- TRANSFORMATION 2 - Raw clip -> finished Short: raw (grey) then the same moment, edited -->
+    <div class="frame" id="fD" style="visibility:hidden"><img class="pbg grey" src="assets/portfolio/luke-raw.jpg" alt="" /><div class="pbox"><video id="v4-a4-v5" class="clip grey" src="assets/footage/v31/luke-raw.mp4" muted playsinline data-start="4.7917" data-duration="1.2083" data-media-start="2.0" data-track-index="4"></video></div></div>
+    <div class="frame" id="fR2" style="visibility:hidden"><img class="pbg col" src="assets/portfolio/luke-edit.jpg" alt="" /><div class="pbox"><video id="v4-a4-v6" class="clip col" src="assets/footage/v31/luke-edit.mp4" muted playsinline data-start="6.0000" data-duration="0.4167" data-media-start="3.5" data-track-index="5"></video></div></div>
+    <!-- colour returns: the raw documentary moment (grey) wiped away to reveal POWER's edit of the same moment -->
+    <div class="frame" id="fEc" style="visibility:hidden"><video id="v4-a4-v7" class="clip col" src="assets/footage/v31/robert-edit.mp4" muted playsinline data-start="6.4167" data-duration="2.5350" data-media-start="1.2" data-track-index="6"></video></div>
+    <div class="frame" id="fEg" style="visibility:hidden"><video id="v4-a4-v8" class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="6.4167" data-duration="2.5350" data-media-start="1.2" data-track-index="7"></video></div>
+    <div class="cut" id="cut"></div>
+    <div class="cap" id="cap"></div>
+    <div class="tlbar" id="tlbar"><div class="seg keep" style="left:2%;width:14%"></div><div class="seg dead" style="left:16%;width:7%"></div><div class="seg keep" style="left:23%;width:12%"></div><div class="seg dead" style="left:35%;width:6%"></div><div class="seg keep" style="left:41%;width:10%"></div><div class="seg dead" style="left:51%;width:8%"></div><div class="seg keep" style="left:59%;width:14%"></div><div class="seg dead" style="left:73%;width:6%"></div><div class="seg keep" style="left:79%;width:18%"></div><div class="ph" id="ph"></div></div>
+    <!-- the split: long-form + short-form -->
+    <div class="long" id="long"><video id="v4-a4-v9" class="clip col" src="assets/footage/v31/iman-luxury.mp4" muted playsinline data-start="8.7917" data-duration="4.0000" data-media-start="3.0" data-track-index="8"></video></div>
+    <div class="short" id="short"><video id="v4-a4-v10" class="clip col" src="assets/footage/v31/mrbeast-retention.mp4" muted playsinline data-start="8.7917" data-duration="4.0000" data-media-start="2.0" data-track-index="9"></video></div>
+    <!-- TRANSFORMATION 3 - Podcast clip -> Short (POWER spec edit) -->
+    <div class="short s2" id="short2"><video id="v4-a4-v11" class="clip col" src="assets/footage/v31/luke-podcast.mp4" muted playsinline data-start="8.7917" data-duration="4.0000" data-media-start="2.0" data-track-index="10"></video></div>
+    <div class="fmt" id="fm1">16:9 · LONG-FORM</div><div class="fmt" id="fm2">9:16 · SHORT-FORM</div>
+    <div class="tag" id="tag"><b>01</b> — EDITING</div>
+    <div class="sub" id="sub">Long-form. Short-form.</div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v4-a4";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function __remapTL(T, A) {
+        const seg = (x) => { for (let i = 1; i < A.length; i++) if (x <= A[i][0] || i === A.length - 1) return i; return A.length - 1; };
+        const f = (x) => { if (typeof x !== "number") return x; const i = seg(x), a0 = A[i - 1][0], b0 = A[i - 1][1], a1 = A[i][0], b1 = A[i][1]; return b0 + (b1 - b0) * (x - a0) / (a1 - a0); };
+        const sl = (x) => { const i = seg(x); return (A[i][1] - A[i - 1][1]) / (A[i][0] - A[i - 1][0]); };
+        const dv = (v, p) => (v && typeof v === "object" && typeof v.duration === "number" && typeof p === "number") ? Object.assign({}, v, { duration: v.duration * Math.min(1, sl(p)) }) : v;
+        const P = { __raw: T, to: (a, v, p) => { T.to(a, dv(v, p), f(p)); return P; }, from: (a, v, p) => { T.from(a, dv(v, p), f(p)); return P; },
+          fromTo: (a, v0, v1, p) => { T.fromTo(a, v0, dv(v1, p), f(p)); return P; }, set: (a, v, p) => { T.set(a, v, f(p)); return P; },
+          call: (fn, args, p) => { T.call(fn, args, f(p)); return P; }, add: (x, p) => { T.add(x, f(p)); return P; } };
+        return P;
+      }
+      const VO = {"v3_07": [29.6789, 0.984, "We cut the noise."], "v3_08": [33.0, 3.12, "Long-form. Short-form. Every second earns its place."]};
+      function build() {
+        measure();
+        const tl = __remapTL(gsap.timeline({ paused: true }), [[0, 0.0], [2.2, 1.5833], [3.6, 2.7917], [5.0, 4.0], [5.9, 4.7917], [7.4, 6.0], [8.1, 6.4167], [11.0, 8.7917], [16.0, 12.7917]]); const O = -28.0, L = (t) => t + O, F = 1 / 24;
+        tl.fromTo("#tag", { opacity: 0, x: -14 * P }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, 0.15);
+        // jump cuts: each new segment appears on a hard cut with a punch-in alternation and a 1-frame white "snip"
+        const segs = [["#fA", 0, 1.0], ["#fB", 2.2, 1.13], ["#fC", 3.6, 1.0], ["#fR1", 5.0, 1.05], ["#fD", 5.9, 1.16], ["#fR2", 7.4, 1.05], ["#fEc", 8.1, 1.0], ["#fEg", 8.1, 1.0]];
+        segs.forEach(([id, t, s], k) => { tl.set(id, { visibility: "visible" }, t); tl.fromTo(id + " video", { scale: s * 1.04 }, { scale: s, duration: 0.5, ease: "power3.out", immediateRender: false }, t);
+          if (k > 0 && k < 7) tl.fromTo("#cut", { opacity: 0.55 }, { opacity: 0, duration: 2 * F, immediateRender: false }, t); });
+        [["#fA", 2.2], ["#fB", 3.6], ["#fC", 5.0], ["#fR1", 5.9], ["#fD", 7.4], ["#fR2", 8.1]].forEach(([id, t]) => tl.set(id, { visibility: "hidden" }, t));
+        // colour returns: a diagonal wipe removes the grey copy
+        tl.fromTo("#fEg", { clipPath: "polygon(0% 0%, 140% 0%, 100% 100%, -40% 100%)" }, { clipPath: "polygon(140% 0%, 140% 0%, 100% 100%, 100% 100%)", duration: 0.9, ease: "power2.inOut", immediateRender: false }, 8.6);
+        // the timeline strip: dead air (hatched) collapses, red keepers remain, the playhead runs
+        tl.fromTo("#tlbar", { opacity: 0, y: 20 * P }, { opacity: 1, y: 0, duration: 0.4, immediateRender: false }, 0.4);
+        qa(".seg.dead").forEach((el, k) => { tl.to(el, { scaleX: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "power3.in" }, 2.15 + k * 1.45); });
+        qa(".seg.keep").forEach((el, k) => { tl.to(el, { x: -k * 60 * P, duration: 0.3, ease: "power3.out" }, 2.3 + k * 1.45); });
+        tl.fromTo("#ph", { x: 0 }, { x: 0.86 * W, duration: 10.8, ease: "none", immediateRender: false }, 0.2);
+        tl.to("#tlbar", { opacity: 0, y: 20 * P, duration: 0.35 }, 10.7);
+        // captions: the narration, word by word, active word in red
+        const cap = q("#cap"); let k0 = 0;
+        ["v3_07", "v3_08"].forEach((id) => { const [st, du, text] = VO[id]; const words = text.replace(/\.\.\./g, "").split(/\s+/);
+          const holder = document.createElement("div"); holder.id = "cap-" + id; holder.style.position = "absolute"; holder.style.left = "0"; holder.style.right = "0"; holder.style.bottom = "0"; cap.appendChild(holder);
+          words.forEach((w, i) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; holder.appendChild(s); holder.appendChild(document.createTextNode(" "));
+            const t = L(st) + du * (i / words.length) * 0.92;
+            tl.fromTo(s, { opacity: 0, y: 18 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "back.out(2.5)", immediateRender: false }, t);
+            tl.set(s, { color: "#FF2A47" }, t); tl.set(s, { color: "#FFFFFF" }, t + du / words.length * 0.92); });
+          tl.to(holder, { opacity: 0, duration: 0.2 }, L(st + du + 0.25)); });
+        // over the 9:16 raw/short pillar, lift our caption clear of the Short's own burned-in captions
+        tl.fromTo("#cap", { y: 0 }, { y: -(VERT ? 250 : 190) * P, duration: 0.2, ease: "power2.out", immediateRender: false }, 5.85);
+        tl.to("#cap", { y: 0, duration: 0.2, ease: "power2.out" }, 8.1);
+        // the split into long-form and short-form
+        tl.set(["#fEc", "#fEg"], { visibility: "hidden" }, 11.2);
+        tl.fromTo("#long", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, 11.0);
+        tl.fromTo("#short", { opacity: 0, y: 60 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.25);
+        tl.fromTo("#short2", { opacity: 0, y: 60 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.45);
+                tl.fromTo(["#fm1", "#fm2"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.2, immediateRender: false }, 11.6);
+        tl.fromTo("#sub", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, 11.5);
+        if (VERT) tl.set("#sub", { top: "calc(8cqh + 40px)" }, 0);
+        tl.to(["#long", "#short", "#short2", "#fm1", "#fm2", "#sub", "#tag"], { opacity: 0, duration: 0.3 }, 15.65);
+        tl.set({}, {}, 16.0);
+        gsap.set("#tlbar", { rotationX: 32, transformPerspective: 900, transformOrigin: "50% 100%" });
+        tl.fromTo("#long", { rotationY: -38, z: -260 }, { rotationY: 10, z: 0, duration: 0.9, ease: "expo.out", immediateRender: false }, 11.0);
+        tl.fromTo("#short", { rotationY: 40, z: -260 }, { rotationY: -10, z: 0, duration: 0.9, ease: "expo.out", immediateRender: false }, 11.25);
+        tl.fromTo("#short2", { rotationY: 46, z: -300 }, { rotationY: -14, z: 0, duration: 0.9, ease: "expo.out", immediateRender: false }, 11.45);
+
+        window.__timelines["v4-a4"] = tl.__raw;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

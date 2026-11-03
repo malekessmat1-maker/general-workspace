@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #t-ball at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#t-ball { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#t-ball * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#t-ball .layer { position: absolute; inset: 0; }
+#t-ball .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#t-ball .ph { position: absolute; inset: 0; overflow: hidden; }
+#t-ball .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#t-ball .ph .bgf { filter: none; transform: scale(1.08); }
+#t-ball .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#t-ball .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#t-ball .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#t-ball .blackout { position: absolute; inset: 0; background: #000; }
+#t-ball .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#t-ball .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#t-ball .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#t-ball .w { display: inline-block; white-space: pre; }
+#t-ball .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#t-ball .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#t-ball .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#t-ball .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#t-ball .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #t-ball .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #t-ball .chap .t { font-size: calc(24 * var(--p)); } #t-ball .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#t-ball .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* TRANSITION 3 -> 4: a tennis ball crosses the frame; its wake carries the dark into the next act (graphic, not a fake trajectory in the photo) */
+    #t-ball { background: transparent; }
+    #t-ball .wake { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: linear-gradient(90deg, #000 0%, #000 82%, rgba(0,0,0,0) 100%); }
+    #t-ball .ball { position: absolute; left: 0; top: 0; width: calc(150 * var(--p)); height: calc(150 * var(--p)); margin: calc(-75 * var(--p)) 0 0 calc(-75 * var(--p)); border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #F3FF9A 0%, #D7EE3C 30%, #A9C21C 62%, #5E700A 100%); box-shadow: inset calc(-12 * var(--p)) calc(-16 * var(--p)) calc(30 * var(--p)) rgba(40,50,0,0.55); opacity: 0; }
+    #t-ball .ball svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #t-ball .ghost { opacity: 0; filter: blur(calc(6 * var(--p))); }
+  </style>
+  <div id="t-ball" data-composition-id="t-ball" data-width="1920" data-height="1080">
+    <div class="wake" id="tb-wake"></div>
+    <div class="ball ghost" id="tb-g3"></div><div class="ball ghost" id="tb-g2"></div><div class="ball ghost" id="tb-g1"></div>
+    <div class="ball" id="tb-ball"><svg viewBox="0 0 100 100"><path d="M18 14 C 44 34, 44 66, 18 86" fill="none" stroke="rgba(255,255,240,0.9)" stroke-width="3.2"/><path d="M82 14 C 56 34, 56 66, 82 86" fill="none" stroke="rgba(255,255,240,0.9)" stroke-width="3.2"/></svg></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "t-ball";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        // the ball flies left -> right, slightly toward camera (scale up), spinning; the wake follows it
+        const y0 = H * 0.62, y1 = H * 0.42;
+        const path = (el, lag, op) => {
+          tl.set(el, { opacity: op }, 0.0 + lag);
+          tl.fromTo(el, { x: -0.08 * W, y: y0, scale: 0.55, rotation: 0 }, { x: 1.1 * W, y: y1, scale: 1.25, rotation: 540, duration: 1.0, ease: "power1.in", immediateRender: false }, 0.0 + lag);
+          tl.set(el, { opacity: 0 }, 1.0 + lag);
+        };
+        path("#tb-g3", 0.06, 0.18); path("#tb-g2", 0.04, 0.28); path("#tb-g1", 0.02, 0.4); path("#tb-ball", 0, 1);
+        tl.fromTo("#tb-wake", { width: 0 }, { width: 1.25 * W, duration: 1.0, ease: "power1.in", immediateRender: false }, 0.02);
+        tl.to("#tb-wake", { opacity: 0, duration: 0.6, ease: "power2.out" }, 1.08);
+        tl.set({}, {}, 2.0);
+        window.__timelines["t-ball"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v4 COLD OPEN (0 - 17.6 s): "What do they all have in common?" A premium archival montage of the legends (Commons / NASA media, logged in
+       LICENSE-REGISTER.csv) on the 75 BPM grid from src/v4/plan.json. Historical context only: nobody here endorses or uses POWER. */
+    #__ID { background: #000; overflow: hidden; }
+    #__ID .gate { position: absolute; inset: -2%; }
+    #__ID .sh { position: absolute; inset: 0; visibility: hidden; overflow: hidden; background: #000; }
+    #__ID .sh img, #__ID .sh video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(0.42) saturate(0.6) contrast(1.16) brightness(0.9); }
+    #__ID .sh.fast img, #__ID .sh.fast video { filter: sepia(0.25) saturate(0.85) contrast(1.22) brightness(0.95); }
+    #__ID .sh.fire video { filter: saturate(1.15) contrast(1.15) brightness(1.0); }
+    #__ID .stamp { position: absolute; left: 6cqw; bottom: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.26em; color: #F3EDE4; opacity: 0;
+      text-shadow: 0 0 calc(12 * var(--p)) rgba(0,0,0,0.8); z-index: 6; }
+    #__ID .stamp i { display: inline-block; width: calc(8 * var(--p)); height: calc(8 * var(--p)); border-radius: 50%; background: #E31737; margin-right: calc(12 * var(--p)); vertical-align: middle; font-style: normal; }
+    #__ID .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%); z-index: 5; pointer-events: none; }
+    #__ID .flash { position: absolute; inset: 0; background: #FFF6EA; opacity: 0; z-index: 7; }
+    #__ID .q { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(26 * var(--p)); padding: 0 8cqw; z-index: 8; }
+    #__ID .q span { font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(118 * var(--p)); letter-spacing: -0.045em; line-height: 1.02; color: #F7F7F7; opacity: 0; text-transform: uppercase; }
+    #__ID .q span.r { color: #E31737; }
+    @container (aspect-ratio < 0.8) { #__ID .q span { font-size: calc(124 * var(--p)); } }
+    #__ID .qbg { position: absolute; inset: 0; background: #050506; opacity: 0; z-index: 7; }
+    #__ID .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9; opacity: 0; background: #000; }
+    #__ID .title div { font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(150 * var(--p)); letter-spacing: -0.05em; line-height: 0.92; color: #F7F7F7; text-transform: uppercase; }
+    #__ID .title div.r { color: #E31737; }
+    @container (aspect-ratio < 0.8) { #__ID .title div { font-size: calc(150 * var(--p)); } }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="gate" id="gate">
+{{OPEN_SHOTS}}
+    </div>
+    <div class="vig"></div>
+{{OPEN_STAMPS}}
+    <div class="flash" id="flash"></div>
+    <div class="qbg" id="qbg"></div>
+    <div class="q" id="q">{{OPEN_WORDS}}</div>
+    <div class="title" id="title"><div class="r">Attention</div><div>built</div><div>empires.</div></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const C = {{OPEN_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const r = seeded(404); const F = 1 / 24;
+        C.shots.forEach((s, i) => {
+          const id = "#s" + i, slow = s.t1 - s.t0 > 1.0;
+          tl.set(id, { visibility: "visible" }, s.t0); tl.set(id, { visibility: "hidden" }, s.t1);
+          if (slow) tl.fromTo(id + " .m", { scale: 1.12 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0);
+          else tl.fromTo(id + " .m", { scale: 1.16, x: (r() - 0.5) * 40 * P }, { scale: 1.04, x: 0, duration: s.t1 - s.t0, ease: "power3.out", immediateRender: false }, s.t0);
+          if (s.stamp) { tl.fromTo("#st" + i, { opacity: 0, x: -12 * P }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.12); tl.to("#st" + i, { opacity: 0, duration: 0.2 }, s.t1 - 0.2); }
+        });
+        // gate weave + exposure flicker (archival feel), cold open only
+        for (let t = 0; t < C.title; t += F) { tl.set("#gate", { x: (r() - 0.5) * 3 * P, y: (r() - 0.5) * 4 * P, filter: "brightness(" + (0.93 + r() * 0.07).toFixed(3) + ")" }, t); }
+        // the question on black, word by word on the 8th notes; out on the drop
+        tl.set("#qbg", { opacity: 1 }, C.q[0][1]); tl.set("#qbg", { opacity: 0 }, C.qout);
+        C.q.forEach(([w, t], i) => tl.fromTo("#qw" + i, { opacity: 0, y: 40 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "back.out(2.2)", immediateRender: false }, t));
+        tl.set("#q", { opacity: 0 }, C.qout);
+        // flash frames on the bar lines of the montage
+        (C.flashes || []).forEach((t) => tl.fromTo("#flash", { opacity: 0.75 }, { opacity: 0, duration: 2 * F, immediateRender: false }, t));
+        tl.fromTo("#flash", { opacity: 1 }, { opacity: 0, duration: 3 * F, immediateRender: false }, C.drop);
+        // hard stop -> ATTENTION BUILT EMPIRES.
+        tl.set("#title", { opacity: 1 }, C.title);
+        tl.fromTo("#title div", { opacity: 0, scale: 1.35, y: 30 * P }, { opacity: 1, scale: 1, y: 0, duration: 0.18, ease: "expo.out", stagger: 0.1, immediateRender: false }, C.title);
+        tl.to("#title", { scale: 1.04, duration: C.titleOut - C.title, ease: "none" }, C.title);
+        tl.set("#title", { opacity: 0 }, C.titleOut);
+        tl.set({}, {}, {{OPEN_DUR}});
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

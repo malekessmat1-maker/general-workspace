@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v3 LOGO REVEAL (6 s) — derived from Act 8: red flood -> white-hot -> the P-mark forms, red dot lands last; POWER; URL.
+       Spark: a ~1.25 s subliminal strobe of the founder's photos (2 frames each, never named), then the single red dot.
+       Full power: every clip from Act 1 re-ignites in colour, the wall floods POWER red, white-hot flash, the P-mark forms (red dot lands last). */
+    #__ID { background: #000; }
+    #__ID .ph { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+    #__ID .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(0.12) contrast(1.08); }
+    #__ID .wf { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #__ID .rdot { position: absolute; left: 50%; top: 50%; width: calc(22 * var(--p)); height: calc(22 * var(--p)); margin: calc(-11 * var(--p)) 0 0 calc(-11 * var(--p)); border-radius: 50%; background: #E31737; box-shadow: 0 0 calc(26 * var(--p)) rgba(227,23,55,0.9); opacity: 0; }
+    #__ID .persp { position: absolute; inset: 0; perspective: calc(1500 * var(--p)); perspective-origin: 50% 46%; opacity: 0; }
+    #__ID .wall { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+    #__ID .tile { position: absolute; width: calc(470 * var(--p)); aspect-ratio: 16 / 9; margin: calc(-132 * var(--p)) 0 0 calc(-235 * var(--p)); background: #000; overflow: hidden; border-radius: calc(6 * var(--p)); box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 0 calc(40 * var(--p)) rgba(227,23,55,0.25); }
+    #__ID .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.15) contrast(1.08); }
+    #__ID .tile .lb { position: absolute; left: calc(10 * var(--p)); bottom: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.12em; color: #fff; white-space: nowrap; }
+    #__ID .tile .sh { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #__ID .red { position: absolute; inset: 0; background: #E31737; opacity: 0; mix-blend-mode: multiply; }
+    #__ID .redfull { position: absolute; inset: 0; background: #E31737; opacity: 0; }
+    #__ID .hot { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #fff, #FFE3E7 40%, #FF8A9A 80%); opacity: 0; }
+    #__ID .ink { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, #17171b, #0B0B0D 70%); opacity: 0; }
+    #__ID .mark { position: absolute; left: 50%; top: 40%; width: calc(190 * var(--p)); height: calc(190 * var(--p)); margin: calc(-95 * var(--p)) 0 0 calc(-95 * var(--p)); opacity: 0; }
+    #__ID .mark svg { width: 100%; height: 100%; overflow: visible; }
+    #__ID .glow { position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(circle, rgba(227,23,55,0.55), rgba(227,23,55,0) 62%); opacity: 0; }
+    #__ID .ln { position: absolute; left: 6cqw; right: 6cqw; top: 66%; text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(72 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; opacity: 0; line-height: 1.05; }
+    #__ID .ln i { font-style: normal; color: #E31737; }
+    #__ID .end { position: absolute; left: 0; right: 0; top: 62%; text-align: center; }
+    #__ID .end div { font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: 0.06em; color: #F3EDE4; opacity: 0; line-height: 1.35; }
+    #__ID .end div.b { color: #FF4D63; }
+    #__ID .end .url { margin-top: calc(34 * var(--p)); font-family: "Geist Mono", monospace; font-weight: 400; font-size: calc(24 * var(--p)); letter-spacing: 0.22em; color: rgba(243,237,228,0.75); }
+    #__ID .wm { position: absolute; left: 0; right: 0; top: calc(40% + 120 * var(--p)); text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(96 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; opacity: 0; }
+    @container (aspect-ratio < 0.8) { #__ID .ln { font-size: calc(78 * var(--p)); } #__ID .end div { font-size: calc(50 * var(--p)); } }
+    #__ID .fo { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+
+    <div class="wf" id="wf"></div>
+    <div class="rdot" id="rdot"></div>
+    <div class="red" id="red"></div><div class="redfull" id="redfull"></div>
+    <div class="hot" id="hot"></div>
+    <div class="ink" id="ink"></div>
+    <div class="mark" id="mark"><div class="glow" id="glow"></div><svg viewBox="0 0 100 100" aria-label="POWER">
+      <path id="mk" fill="#F7F7F7" fill-rule="evenodd" d="M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z"/>
+      <circle id="mdot" cx="82" cy="82" r="9" fill="#E31737"/></svg></div>
+    <div class="wm" id="wm">POWER</div>
+    <div class="ln" id="l1">Content that <i>commands attention.</i></div>
+    <div class="ln" id="l2">Choose your level of <i>POWER.</i></div>
+    <div class="end" id="end"><div id="e3" class="url">power-studio.vercel.app</div></div>
+    <div class="fo" id="fo"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const T8 = { flood: 0.0, mark: 0.9, dotland: 2.2 };
+        tl.set("#redfull", { opacity: 1 }, 0); tl.fromTo("#hot", { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 0.2);
+        tl.set(["#redfull"], { opacity: 0 }, 0.4); tl.set("#ink", { opacity: 1 }, 0.4); tl.to("#hot", { opacity: 0, duration: 0.35 }, 0.4);
+        tl.fromTo("#mark", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.7, ease: "expo.out", immediateRender: false }, T8.mark);
+        tl.fromTo("#mk", { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, T8.mark);
+        tl.set("#mdot", { attr: { cy: -60 }, opacity: 0 }, 0);
+        tl.to("#mdot", { attr: { cy: 82 }, opacity: 1, duration: 0.42, ease: "bounce.out" }, T8.dotland - 0.42);
+        tl.fromTo("#glow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.4, duration: 0.12, immediateRender: false }, T8.dotland).to("#glow", { opacity: 0.25, scale: 1, duration: 1.4, ease: "power2.out" }, T8.dotland + 0.12);
+        tl.fromTo("#wm", { opacity: 0, y: 14 * P, filter: "blur(" + 8 * P + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power3.out", immediateRender: false }, T8.dotland + 0.15);
+        tl.fromTo("#e3", { opacity: 0 }, { opacity: 1, duration: 0.7, immediateRender: false }, 3.2);
+        tl.to("#fo", { opacity: 1, duration: 0.6, ease: "power1.in" }, 5.4);
+        tl.set({}, {}, 6.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v51-overlay at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v51-overlay { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v51-overlay * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v51-overlay .layer { position: absolute; inset: 0; }
+#v51-overlay .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v51-overlay .ph { position: absolute; inset: 0; overflow: hidden; }
+#v51-overlay .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v51-overlay .ph .bgf { filter: none; transform: scale(1.08); }
+#v51-overlay .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v51-overlay .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v51-overlay .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v51-overlay .blackout { position: absolute; inset: 0; background: #000; }
+#v51-overlay .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v51-overlay .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v51-overlay .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v51-overlay .w { display: inline-block; white-space: pre; }
+#v51-overlay .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v51-overlay .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v51-overlay .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v51-overlay .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v51-overlay .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v51-overlay .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v51-overlay .chap .t { font-size: calc(24 * var(--p)); } #v51-overlay .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v51-overlay .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v5.1 overlays: streamer-pack alert pops over the stream-overlay piece (clearly illustrative) + the "they get it" creator lines in GROWTH. */
+    #v51-overlay { background: transparent; pointer-events: none; }
+    #v51-overlay .al { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); visibility: hidden; padding: calc(16 * var(--p)) calc(30 * var(--p)); border-radius: calc(14 * var(--p));
+      background: linear-gradient(135deg, #E31737, #ff5a72); color: #fff; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(46 * var(--p)); letter-spacing: -0.01em;
+      box-shadow: 0 0 calc(60 * var(--p)) rgba(227,23,55,0.6), 0 calc(14 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.5); white-space: nowrap; }
+    #v51-overlay .al small { display: block; font-family: "Geist Mono", monospace; font-weight: 400; font-size: calc(15 * var(--p)); letter-spacing: 0.18em; opacity: 0.85; margin-top: calc(4 * var(--p)); }
+    #v51-overlay .ill { position: absolute; right: 3cqw; bottom: 4cqh; font-family: "Geist Mono", monospace; font-size: calc(14 * var(--p)); letter-spacing: 0.16em; color: rgba(255,255,255,0.6); visibility: hidden; }
+    #v51-overlay .ln { position: absolute; left: 6cqw; bottom: 10cqh; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(72 * var(--p)); letter-spacing: -0.035em; color: #F7F7F7; visibility: hidden;
+      text-shadow: 0 calc(6 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.75); line-height: 1.0; }
+    #v51-overlay .ln i { font-style: normal; color: #FF2A47; }
+    @container (aspect-ratio < 0.8) { #v51-overlay .ln { font-size: calc(64 * var(--p)); right: 6cqw; } #v51-overlay .al { font-size: calc(40 * var(--p)); } }
+    #v51-overlay .aud { position: absolute; right: 5cqw; bottom: 8cqh; height: 46cqh; aspect-ratio: 9 / 16; border-radius: calc(16 * var(--p)); overflow: hidden; visibility: hidden;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 calc(20 * var(--p)) calc(60 * var(--p)) rgba(0,0,0,0.6); }
+    #v51-overlay .aud video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #v51-overlay .aud span { position: absolute; left: calc(10 * var(--p)); top: calc(10 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(14 * var(--p)); letter-spacing: 0.18em; color: #fff; background: rgba(11,11,13,0.7); padding: calc(4 * var(--p)) calc(8 * var(--p)); border-radius: 4px; z-index: 2; }
+    #v51-overlay .vc { position: absolute; right: 4cqw; bottom: 9cqh; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(54 * var(--p)); color: #fff; visibility: hidden; text-shadow: 0 0 calc(20 * var(--p)) rgba(0,0,0,0.8); }
+    #v51-overlay .vc .mono { font-family: "Geist Mono", monospace; font-weight: 400; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: #FF2A47; vertical-align: middle; }
+  </style>
+  <div id="v51-overlay" data-composition-id="v51-overlay" data-width="1920" data-height="1080">
+    <div class="al" id="a0">⚡ NEW SUB<small>STREAM ALERT</small></div>
+    <div class="al" id="a1" style="top:38%">+500 FOLLOWERS<small>STREAM ALERT</small></div>
+    <div class="al" id="a2" style="top:54%">🚀 RAID INCOMING<small>STREAM ALERT</small></div>
+    <div class="ill" id="ill">STREAMER PACK · ILLUSTRATIVE ALERTS</div>
+    <div class="ln" id="p0">You film it.</div>
+    <div class="ln" id="p1">We make it <i>hit.</i></div>
+    <div class="ln" id="p2">Long streams → <i>short clips.</i></div>
+    <div class="ln" id="p3">Raw footage → <i>retention edits.</i></div>
+    <div class="ln" id="p4">Built for <i>creators. streamers. brands.</i></div>
+    <div class="aud" id="au0"><span>THE AUDIENCE</span><video id="v51-overlay-v1" class="clip" src="assets/footage/v52/mk-21364.mp4" muted playsinline data-start="8.375" data-duration="2.0" data-media-start="3.0" data-track-index="30"></video></div>
+    <div class="aud" id="au1"><span>THE AUDIENCE</span><video id="v51-overlay-v2" class="clip" src="assets/footage/v52/mk-13168.mp4" muted playsinline data-start="10.375" data-duration="2.0" data-media-start="4.0" data-track-index="31"></video></div>
+    <div class="aud" id="au2"><span>THE AUDIENCE</span><video id="v51-overlay-v3" class="clip" src="assets/footage/v52/mk-4911.mp4" muted playsinline data-start="12.375" data-duration="1.625" data-media-start="2.0" data-track-index="32"></video></div>
+    <div class="vc" id="vc"><span class="mono">VIEWS</span> <b id="vcn">0</b></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v51-overlay";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      const C = {"start": 55.625, "dur": 14.7917, "alerts": [0.375, 0.5833, 0.7917], "alertsEnd": 1.125, "lines": [[8.375, 9.2083], [9.2083, 10.7917], [10.7917, 12.0], [12.0, 13.2083], [13.2083, 14.0]], "html": ["You film it.", "We make it <i>hit.</i>", "Long streams \u2192 <i>short clips.</i>", "Raw footage \u2192 <i>retention edits.</i>", "Built for <i>creators. streamers. brands.</i>"], "aud": [{"t0": 8.375, "t1": 10.375}, {"t0": 10.375, "t1": 12.375}, {"t0": 12.375, "t1": 14.0}]};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        C.alerts.forEach((t, i) => { tl.set("#a" + i, { visibility: "visible" }, t); tl.set("#a" + i, { visibility: "hidden" }, C.alertsEnd);
+          tl.fromTo("#a" + i, { scale: 0.4, y: 30 * P, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.18, ease: "back.out(3)", immediateRender: false }, t); });
+        tl.set("#ill", { visibility: "visible" }, C.alerts[0]); tl.set("#ill", { visibility: "hidden" }, C.alertsEnd);
+        C.lines.forEach(([t0, t1], i) => { tl.set("#p" + i, { visibility: "visible" }, t0); tl.set("#p" + i, { visibility: "hidden" }, t1);
+          tl.fromTo("#p" + i, { y: 40 * P, opacity: 0, scale: 1.08 }, { y: 0, opacity: 1, scale: 1, duration: 0.2, ease: "expo.out", immediateRender: false }, t0); });
+        (C.aud || []).forEach((a, k) => { tl.set("#au" + k, { visibility: "visible" }, a.t0); tl.set("#au" + k, { visibility: "hidden" }, a.t1);
+          tl.fromTo("#au" + k, { y: 40 * P, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "expo.out", immediateRender: false }, a.t0); });
+        tl.set({}, {}, C.dur);
+        window.__timelines["v51-overlay"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

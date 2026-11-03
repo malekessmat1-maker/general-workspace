@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v3 — the POWER LEVEL meter (hero motif, 0-90 s): a thin bar + a percentage in Geist Mono, in the corner and sometimes full-screen. */
+    #__ID { background: transparent; pointer-events: none; }
+    #__ID .corner { position: absolute; right: 5cqw; top: 7cqh; width: calc(300 * var(--p)); opacity: 0; }
+    #__ID .corner .row { display: flex; justify-content: space-between; align-items: baseline; font-family: "Geist Mono", monospace; letter-spacing: 0.2em; }
+    #__ID .corner .lab { font-size: calc(15 * var(--p)); color: rgba(247,247,247,0.7); }
+    #__ID .corner .pct { font-size: calc(26 * var(--p)); color: #F7F7F7; letter-spacing: 0.04em; }
+    #__ID .corner .trk { margin-top: calc(10 * var(--p)); height: calc(4 * var(--p)); background: rgba(247,247,247,0.16); border-radius: 2px; overflow: hidden; }
+    #__ID .corner .fill, #__ID .big .fill { height: 100%; width: 100%; background: #E31737; transform-origin: 0 50%; transform: scaleX(0.03); box-shadow: 0 0 calc(10 * var(--p)) rgba(227,23,55,0.8); }
+    #__ID .corner .ticks { display: flex; justify-content: space-between; margin-top: calc(6 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.16em; color: rgba(247,247,247,0.45); }
+    #__ID .corner .ticks span.on { color: #FF4D63; }
+    @container (aspect-ratio < 0.8) { #__ID .corner { right: 6cqw; top: 5cqh; width: calc(360 * var(--p)); } }
+    #__ID .big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; }
+    #__ID .big .num { font-family: "Geist Mono", monospace; font-weight: 500; font-size: calc(220 * var(--p)); letter-spacing: -0.04em; color: #F7F7F7; line-height: 1; }
+    #__ID .big .num.low { color: #E31737; }
+    #__ID .big .state { margin-top: calc(18 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(24 * var(--p)); letter-spacing: 0.4em; color: rgba(247,247,247,0.8); }
+    #__ID .big .trk { margin: calc(26 * var(--p)) auto 0; width: calc(520 * var(--p)); height: calc(6 * var(--p)); background: rgba(247,247,247,0.15); border-radius: 3px; overflow: hidden; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="corner" id="corner"><div class="row"><span class="lab" id="clab">POWER LEVEL</span><span class="pct" id="cpct">3%</span></div>
+      <div class="trk"><div class="fill" id="cfill"></div></div>
+      <div class="ticks"><span id="tk1">01 EDIT</span><span id="tk2">02 MOTION</span><span id="tk3">03 GROWTH</span></div></div>
+    <div class="big" id="big"><div class="num low" id="bnum">3%</div><div class="state" id="bstate">LOW POWER</div><div class="trk"><div class="fill" id="bfill"></div></div></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const M = {{METER_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        const v = { p: M.keys[0][1] };
+        const draw = () => { const p = Math.round(v.p); q("#cpct").textContent = p + "%"; q("#bnum").textContent = p + "%";
+          q("#cfill").style.transform = `scaleX(${Math.max(0.02, v.p / 100)})`; q("#bfill").style.transform = `scaleX(${Math.max(0.02, v.p / 100)})`;
+          q("#bnum").classList.toggle("low", p < 15); q("#bstate").textContent = p >= 100 ? "FULL POWER" : (p < 15 ? "LOW POWER" : "CHARGING"); };
+        // percentage keyframes (stepped segments are given as two keys at the same value)
+        for (let i = 1; i < M.keys.length; i++) { const [t0, p0] = M.keys[i - 1], [t1, p1] = M.keys[i];
+          tl.fromTo(v, { p: p0 }, { p: p1, duration: Math.max(0.001, t1 - t0), ease: M.eases[i - 1] || "none", onUpdate: draw, immediateRender: false }, t0); }
+        tl.call(draw, null, 0);
+        // visibility windows
+        M.big.forEach(([a, b]) => { tl.fromTo("#big", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out", immediateRender: false }, a); tl.to("#big", { opacity: 0, duration: 0.25 }, b - 0.25); });
+        M.corner.forEach(([a, b]) => { tl.fromTo("#corner", { opacity: 0 }, { opacity: 1, duration: 0.35, immediateRender: false }, a); tl.to("#corner", { opacity: 0, duration: 0.3 }, b - 0.3); });
+        // low-power blink (red, 1 Hz) while at 3 %
+        for (let t = M.lowBlink[0]; t < M.lowBlink[1]; t += 1.0) { tl.to(["#cfill", "#cpct"], { opacity: 0.25, duration: 0.12 }, t + 0.5); tl.to(["#cfill", "#cpct"], { opacity: 1, duration: 0.12 }, t + 0.85); }
+        // level ticks light up
+        M.ticks.forEach((t, i) => tl.call(() => {}, null, t) && tl.set("#tk" + (i + 1), { className: "on" }, t));
+        tl.set({}, {}, M.end);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

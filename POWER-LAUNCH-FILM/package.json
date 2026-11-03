@@ -1,0 +1,12 @@
+{
+  "name": "power-launch-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 src/utilities/build.py hero",
+    "dev": "npx --yes hyperframes@0.8.230 preview",
+    "check": "npx --yes hyperframes@0.8.230 check",
+    "lint": "npx --yes hyperframes@0.8.230 lint",
+    "render": "npx --yes hyperframes@0.8.230 render"
+  }
+}

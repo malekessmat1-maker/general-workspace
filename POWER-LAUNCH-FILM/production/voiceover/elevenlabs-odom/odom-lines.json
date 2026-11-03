@@ -1,0 +1,303 @@
+{
+ "v4_01": {
+  "src_clip": [
+   0.0,
+   2.47
+  ],
+  "onset": 0.16,
+  "speech": 2.17,
+  "dur": 2.47,
+  "whisper": true,
+  "key": null
+ },
+ "v4_02": {
+  "src_clip": [
+   2.71,
+   4.96
+  ],
+  "onset": 0.25,
+  "speech": 1.86,
+  "dur": 2.25,
+  "whisper": true,
+  "key": null
+ },
+ "v4_03": {
+  "src_clip": [
+   5.12,
+   8.37
+  ],
+  "onset": 0.25,
+  "speech": 2.86,
+  "dur": 3.25,
+  "whisper": false,
+  "key": null
+ },
+ "v4_04": {
+  "src_clip": [
+   8.98,
+   11.84
+  ],
+  "onset": 0.6,
+  "speech": 2.12,
+  "dur": 2.86,
+  "whisper": false,
+  "key": null,
+  "words": [
+   [
+    "WHAT",
+    0.62
+   ],
+   [
+    "DO",
+    0.78
+   ],
+   [
+    "THEY",
+    0.92
+   ],
+   [
+    "ALL",
+    1.08
+   ],
+   [
+    "HAVE",
+    1.86
+   ],
+   [
+    "IN",
+    2.0
+   ],
+   [
+    "COMMON?",
+    2.14
+   ]
+  ]
+ },
+ "v4_05": {
+  "src_clip": [
+   11.93,
+   14.18
+  ],
+  "onset": 0.25,
+  "speech": 1.86,
+  "dur": 2.25,
+  "whisper": false,
+  "key": null
+ },
+ "v4_06": {
+  "src_clip": [
+   14.07,
+   17.04
+  ],
+  "onset": 0.24,
+  "speech": 2.59,
+  "dur": 2.97,
+  "whisper": false,
+  "key": {
+   "word": "ATTENTION",
+   "at": 1.95
+  }
+ },
+ "v4_07": {
+  "src_clip": [
+   17.16,
+   19.96
+  ],
+  "onset": 0.25,
+  "speech": 2.41,
+  "dur": 2.8,
+  "whisper": false,
+  "key": {
+   "word": "Attention",
+   "at": 0.25
+  }
+ },
+ "v4_08": {
+  "src_clip": [
+   19.95,
+   22.88
+  ],
+  "onset": 0.25,
+  "speech": 2.54,
+  "dur": 2.93,
+  "whisper": false,
+  "key": null
+ },
+ "v4_09": {
+  "src_clip": [
+   22.89,
+   24.63
+  ],
+  "onset": 0.25,
+  "speech": 1.35,
+  "dur": 1.74,
+  "whisper": false,
+  "key": null
+ },
+ "v4_10": {
+  "src_clip": [
+   24.59,
+   26.92
+  ],
+  "onset": 0.25,
+  "speech": 1.94,
+  "dur": 2.33,
+  "whisper": false,
+  "key": null
+ },
+ "v4_11": {
+  "src_clip": [
+   26.89,
+   29.04
+  ],
+  "onset": 0.25,
+  "speech": 1.76,
+  "dur": 2.15,
+  "whisper": false,
+  "key": null
+ },
+ "v4_12": {
+  "src_clip": [
+   29.09,
+   31.28
+  ],
+  "onset": 0.25,
+  "speech": 1.8,
+  "dur": 2.19,
+  "whisper": true,
+  "key": null
+ },
+ "v4_13": {
+  "src_clip": [
+   31.3,
+   33.44
+  ],
+  "onset": 0.25,
+  "speech": 1.75,
+  "dur": 2.14,
+  "whisper": false,
+  "key": {
+   "word": "POWER",
+   "at": 1.45
+  }
+ },
+ "v4_14": {
+  "src_clip": [
+   33.34,
+   34.96
+  ],
+  "onset": 0.25,
+  "speech": 1.23,
+  "dur": 1.62,
+  "whisper": false,
+  "key": null
+ },
+ "v4_15": {
+  "src_clip": [
+   34.86,
+   39.15
+  ],
+  "onset": 0.25,
+  "speech": 3.9,
+  "dur": 4.29,
+  "whisper": false,
+  "key": null
+ },
+ "v4_16": {
+  "src_clip": [
+   39.04,
+   41.07
+  ],
+  "onset": 0.17,
+  "speech": 1.72,
+  "dur": 2.03,
+  "whisper": false,
+  "key": {
+   "word": "MOVE",
+   "at": 1.39
+  }
+ },
+ "v4_17": {
+  "src_clip": [
+   40.96,
+   46.12
+  ],
+  "onset": 0.17,
+  "speech": 4.85,
+  "dur": 5.16,
+  "whisper": false,
+  "key": null
+ },
+ "v4_18": {
+  "src_clip": [
+   46.01,
+   47.87
+  ],
+  "onset": 0.25,
+  "speech": 1.49,
+  "dur": 1.86,
+  "whisper": false,
+  "key": null
+ },
+ "v4_19": {
+  "src_clip": [
+   47.78,
+   49.87
+  ],
+  "onset": 0.14,
+  "speech": 1.81,
+  "dur": 2.09,
+  "whisper": false,
+  "key": null
+ },
+ "v4_20": {
+  "src_clip": [
+   49.76,
+   52.83
+  ],
+  "onset": 0.16,
+  "speech": 2.77,
+  "dur": 3.07,
+  "whisper": false,
+  "key": {
+   "word": "FINAL",
+   "at": 2.04
+  }
+ },
+ "v4_21": {
+  "src_clip": [
+   53.03,
+   56.85
+  ],
+  "onset": 0.6,
+  "speech": 3.08,
+  "dur": 3.82,
+  "whisper": true,
+  "key": null
+ },
+ "v4_22": {
+  "src_clip": [
+   56.82,
+   59.49
+  ],
+  "onset": 0.25,
+  "speech": 2.28,
+  "dur": 2.67,
+  "whisper": false,
+  "key": {
+   "word": "attention",
+   "at": 1.08
+  }
+ },
+ "v4_23": {
+  "src_clip": [
+   59.38,
+   61.388
+  ],
+  "onset": 0.23,
+  "speech": 1.65,
+  "dur": 2.008,
+  "whisper": false,
+  "key": null
+ }
+}

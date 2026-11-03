@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* TRANSITION 3 -> 4: a tennis ball crosses the frame; its wake carries the dark into the next act (graphic, not a fake trajectory in the photo) */
+    #__ID { background: transparent; }
+    #__ID .wake { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: linear-gradient(90deg, #000 0%, #000 82%, rgba(0,0,0,0) 100%); }
+    #__ID .ball { position: absolute; left: 0; top: 0; width: calc(150 * var(--p)); height: calc(150 * var(--p)); margin: calc(-75 * var(--p)) 0 0 calc(-75 * var(--p)); border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #F3FF9A 0%, #D7EE3C 30%, #A9C21C 62%, #5E700A 100%); box-shadow: inset calc(-12 * var(--p)) calc(-16 * var(--p)) calc(30 * var(--p)) rgba(40,50,0,0.55); opacity: 0; }
+    #__ID .ball svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #__ID .ghost { opacity: 0; filter: blur(calc(6 * var(--p))); }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="wake" id="tb-wake"></div>
+    <div class="ball ghost" id="tb-g3"></div><div class="ball ghost" id="tb-g2"></div><div class="ball ghost" id="tb-g1"></div>
+    <div class="ball" id="tb-ball"><svg viewBox="0 0 100 100"><path d="M18 14 C 44 34, 44 66, 18 86" fill="none" stroke="rgba(255,255,240,0.9)" stroke-width="3.2"/><path d="M82 14 C 56 34, 56 66, 82 86" fill="none" stroke="rgba(255,255,240,0.9)" stroke-width="3.2"/></svg></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        // the ball flies left -> right, slightly toward camera (scale up), spinning; the wake follows it
+        const y0 = H * 0.62, y1 = H * 0.42;
+        const path = (el, lag, op) => {
+          tl.set(el, { opacity: op }, 0.0 + lag);
+          tl.fromTo(el, { x: -0.08 * W, y: y0, scale: 0.55, rotation: 0 }, { x: 1.1 * W, y: y1, scale: 1.25, rotation: 540, duration: 1.0, ease: "power1.in", immediateRender: false }, 0.0 + lag);
+          tl.set(el, { opacity: 0 }, 1.0 + lag);
+        };
+        path("#tb-g3", 0.06, 0.18); path("#tb-g2", 0.04, 0.28); path("#tb-g1", 0.02, 0.4); path("#tb-ball", 0, 1);
+        tl.fromTo("#tb-wake", { width: 0 }, { width: 1.25 * W, duration: 1.0, ease: "power1.in", immediateRender: false }, 0.02);
+        tl.to("#tb-wake", { opacity: 0, duration: 0.6, ease: "power2.out" }, 1.08);
+        tl.set({}, {}, 2.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

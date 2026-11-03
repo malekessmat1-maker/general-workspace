@@ -1,0 +1,152 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #c4-work at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#c4-work { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#c4-work * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#c4-work .layer { position: absolute; inset: 0; }
+#c4-work .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#c4-work .ph { position: absolute; inset: 0; overflow: hidden; }
+#c4-work .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#c4-work .ph .bgf { filter: none; transform: scale(1.08); }
+#c4-work .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#c4-work .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#c4-work .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#c4-work .blackout { position: absolute; inset: 0; background: #000; }
+#c4-work .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#c4-work .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#c4-work .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#c4-work .w { display: inline-block; white-space: pre; }
+#c4-work .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#c4-work .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#c4-work .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#c4-work .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#c4-work .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #c4-work .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #c4-work .chap .t { font-size: calc(24 * var(--p)); } #c4-work .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#c4-work .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* ACT 4 — THE WORK NOBODY SEES: night desk, the gym, alone */
+    #c4-work .shot { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+    #c4-work .shot video, #c4-work .shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #c4-work .night { filter: brightness(0.5) contrast(1.15) saturate(0.7) sepia(0.15); }
+    #c4-work .bgf { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; }
+    #c4-work .print { left: calc(50cqw - 37.5cqh); width: 75cqh; height: 100cqh; top: 0; box-shadow: 0 0 calc(80 * var(--p)) rgba(0,0,0,0.75); }
+    #c4-work .print.narrow { left: calc(50cqw - 28.6cqh); width: 57.2cqh; }
+    @container (aspect-ratio < 0.8) { #c4-work .print, #c4-work .print.narrow { left: 0; width: 100cqw; } }
+    #c4-work .print img { filter: contrast(1.05) saturate(0.95); }
+    #c4-work .cool { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,24,30,0.25), rgba(0,0,0,0.35)); pointer-events: none; }
+    #c4-work .lamp { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 30% 20%, rgba(255,190,120,0.2), rgba(0,0,0,0) 70%); mix-blend-mode: screen; }
+  </style>
+  <div id="c4-work" data-composition-id="c4-work" data-width="1920" data-height="1080">
+    <!-- generic b-roll (Mixkit Free licence, verified): hands typing at night — not presented as the client -->
+    <div class="shot" id="sh-type1">
+      <video id="v-type1" class="clip night" src="assets/footage/mixkit/mixkit-1781-typing-laptop.mp4" muted playsinline data-start="0" data-duration="3.4" data-media-start="0.2" data-track-index="0"></video>
+      <div class="lamp"></div>
+    </div>
+    <div class="shot" id="sh-type2">
+      <video id="v-type2" class="clip night" src="assets/footage/mixkit/mixkit-1781-typing-laptop.mp4" muted playsinline data-start="3.2" data-duration="3.4" data-media-start="5.6" data-track-index="1"></video>
+    </div>
+    <!-- IMAGE 01 — gym with two friends: tight on him, then a slow reveal of all three; bg parallax -->
+    <div class="shot" id="sh-gym">
+      <img class="bgf" id="bg-gym" src="assets/img/p01-gym-bg.jpg" alt="" />
+      <div class="print"><img id="im-gym" src="assets/img/p01-gym.jpg" alt="" /></div>
+    </div>
+    <!-- IMAGE 02 SLOT — treadmill clip (11.4 MB file not transferable by the connector). Stand-in: the real dark-room portrait -->
+    <div class="shot" id="sh-alone">
+      <img class="bgf" src="assets/img/x-portrait-dark-bg.jpg" alt="" />
+      <div class="print narrow"><img id="im-alone" src="assets/img/x-portrait-dark.jpg" alt="" /></div>
+      <div class="cool"></div>
+    </div>
+    <div class="vig"></div>
+    <div class="chap"><span class="n">04</span><span class="bar"></span><span class="t">The work nobody sees</span></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "c4-work";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        chapter(tl, 1.0, 2.6);
+        tl.set("#sh-type1", { opacity: 1 }, 0.0);
+        cam(tl, "#v-type1", 0.0, 3.4, [50, 50], [1.04, 0, 0], [1.12, 0, 0], "none");
+        tl.fromTo("#sh-type2", { opacity: 0 }, { opacity: 1, duration: 0.35 }, 3.2);
+        tl.set("#sh-type1", { opacity: 0 }, 3.6);
+        tl.set("#v-type2", { transformOrigin: "55% 60%" }, 0);
+        tl.fromTo("#v-type2", { scale: 1.7, filter: "blur(" + 6 * P + "px) brightness(0.5) contrast(1.15) saturate(0.7) sepia(0.15)" }, { scale: 1.55, filter: "blur(0px) brightness(0.5) contrast(1.15) saturate(0.7) sepia(0.15)", duration: 1.2, ease: "power2.out", immediateRender: false }, 3.2);
+        tl.to("#v-type2", { scale: 1.48, duration: 2.2, ease: "none" }, 4.4);
+        // gym (6.4 - 13.2): tight on him -> reveal all three, background drifts the other way (parallax)
+        tl.fromTo("#sh-gym", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.inOut" }, 6.4);
+        tl.set("#sh-type2", { opacity: 0 }, 7.1);
+        cam(tl, "#im-gym", 6.4, 5.4, [50, 24], VERT ? [1.9, 0, 4] : [2.1, 0, 6], [1.0, 0, 0], "power2.inOut");
+        tl.to("#im-gym", { scale: 1.04, duration: 1.4, ease: "none" }, 11.8);
+        tl.fromTo("#bg-gym", { xPercent: 2, scale: 1.12 }, { xPercent: -2, scale: 1.04, duration: 6.8, ease: "sine.inOut", immediateRender: false }, 6.4);
+        // alone (13.0 - 20.0): slow tilt from the floor up to his face
+        tl.fromTo("#sh-alone", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power1.inOut" }, 12.9);
+        tl.set("#sh-gym", { opacity: 0 }, 13.9);
+        tl.set("#im-alone", { transformOrigin: "50% 50%" }, 0);
+        tl.fromTo("#im-alone", { objectPosition: "50% 90%", scale: 1.35 }, { objectPosition: "50% 18%", scale: 1.18, duration: 6.4, ease: "sine.inOut", immediateRender: false }, 12.9);
+        tl.to("#sh-alone", { opacity: 0, duration: 0.8, ease: "power1.in" }, 19.2);
+        tl.set({}, {}, 20.0);
+        window.__timelines["c4-work"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

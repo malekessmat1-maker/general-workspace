@@ -1,0 +1,136 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v3-meter at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v3-meter { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v3-meter * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v3-meter .layer { position: absolute; inset: 0; }
+#v3-meter .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-meter .ph { position: absolute; inset: 0; overflow: hidden; }
+#v3-meter .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v3-meter .ph .bgf { filter: none; transform: scale(1.08); }
+#v3-meter .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v3-meter .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-meter .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v3-meter .blackout { position: absolute; inset: 0; background: #000; }
+#v3-meter .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v3-meter .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v3-meter .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v3-meter .w { display: inline-block; white-space: pre; }
+#v3-meter .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v3-meter .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v3-meter .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v3-meter .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v3-meter .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v3-meter .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v3-meter .chap .t { font-size: calc(24 * var(--p)); } #v3-meter .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v3-meter .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3 — the POWER LEVEL meter (hero motif, 0-90 s): a thin bar + a percentage in Geist Mono, in the corner and sometimes full-screen. */
+    #v3-meter { background: transparent; pointer-events: none; }
+    #v3-meter .corner { position: absolute; right: 5cqw; top: 7cqh; width: calc(300 * var(--p)); opacity: 0; }
+    #v3-meter .corner .row { display: flex; justify-content: space-between; align-items: baseline; font-family: "Geist Mono", monospace; letter-spacing: 0.2em; }
+    #v3-meter .corner .lab { font-size: calc(15 * var(--p)); color: rgba(247,247,247,0.7); }
+    #v3-meter .corner .pct { font-size: calc(26 * var(--p)); color: #F7F7F7; letter-spacing: 0.04em; }
+    #v3-meter .corner .trk { margin-top: calc(10 * var(--p)); height: calc(4 * var(--p)); background: rgba(247,247,247,0.16); border-radius: 2px; overflow: hidden; }
+    #v3-meter .corner .fill, #v3-meter .big .fill { height: 100%; width: 100%; background: #E31737; transform-origin: 0 50%; transform: scaleX(0.03); box-shadow: 0 0 calc(10 * var(--p)) rgba(227,23,55,0.8); }
+    #v3-meter .corner .ticks { display: flex; justify-content: space-between; margin-top: calc(6 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.16em; color: rgba(247,247,247,0.45); }
+    #v3-meter .corner .ticks span.on { color: #FF4D63; }
+    @container (aspect-ratio < 0.8) { #v3-meter .corner { right: 6cqw; top: 5cqh; width: calc(360 * var(--p)); } }
+    #v3-meter .big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; }
+    #v3-meter .big .num { font-family: "Geist Mono", monospace; font-weight: 500; font-size: calc(220 * var(--p)); letter-spacing: -0.04em; color: #F7F7F7; line-height: 1; }
+    #v3-meter .big .num.low { color: #E31737; }
+    #v3-meter .big .state { margin-top: calc(18 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(24 * var(--p)); letter-spacing: 0.4em; color: rgba(247,247,247,0.8); }
+    #v3-meter .big .trk { margin: calc(26 * var(--p)) auto 0; width: calc(520 * var(--p)); height: calc(6 * var(--p)); background: rgba(247,247,247,0.15); border-radius: 3px; overflow: hidden; }
+  </style>
+  <div id="v3-meter" data-composition-id="v3-meter" data-width="1920" data-height="1080">
+    <div class="corner" id="corner"><div class="row"><span class="lab" id="clab">POWER LEVEL</span><span class="pct" id="cpct">3%</span></div>
+      <div class="trk"><div class="fill" id="cfill"></div></div>
+      <div class="ticks"><span id="tk1">01 EDIT</span><span id="tk2">02 MOTION</span><span id="tk3">03 GROWTH</span></div></div>
+    <div class="big" id="big"><div class="num low" id="bnum">3%</div><div class="state" id="bstate">LOW POWER</div><div class="trk"><div class="fill" id="bfill"></div></div></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v3-meter";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      const M = {"keys": [[0.0, 3], [20.7917, 3], [34.417, 3], [34.539, 12], [38.705, 12], [40.0, 16], [41.208, 21], [42.417, 25], [44.417, 30], [45.243, 34], [47.208, 37], [50.888, 40], [51.99, 46], [54.417, 52], [56.792, 58], [59.214, 64], [63.75, 70], [64.711, 76], [66.766, 83], [68.51, 89], [72.949, 95], [75.625, 95], [76.75, 100], [91.2083, 100]], "eases": ["none", "none", "expo.out", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "none", "power3.in", "none", "none"], "big": [[21.625, 23.225], [75.417, 77.137]], "corner": [[23.225, 73.583]], "lowBlink": [21.625, 34.1], "ticks": [38.705, 51.99, 64.284], "end": 91.2083};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        const v = { p: M.keys[0][1] };
+        const draw = () => { const p = Math.round(v.p); q("#cpct").textContent = p + "%"; q("#bnum").textContent = p + "%";
+          q("#cfill").style.transform = `scaleX(${Math.max(0.02, v.p / 100)})`; q("#bfill").style.transform = `scaleX(${Math.max(0.02, v.p / 100)})`;
+          q("#bnum").classList.toggle("low", p < 15); q("#bstate").textContent = p >= 100 ? "FULL POWER" : (p < 15 ? "LOW POWER" : "CHARGING"); };
+        // percentage keyframes (stepped segments are given as two keys at the same value)
+        for (let i = 1; i < M.keys.length; i++) { const [t0, p0] = M.keys[i - 1], [t1, p1] = M.keys[i];
+          tl.fromTo(v, { p: p0 }, { p: p1, duration: Math.max(0.001, t1 - t0), ease: M.eases[i - 1] || "none", onUpdate: draw, immediateRender: false }, t0); }
+        tl.call(draw, null, 0);
+        // visibility windows
+        M.big.forEach(([a, b]) => { tl.fromTo("#big", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out", immediateRender: false }, a); tl.to("#big", { opacity: 0, duration: 0.25 }, b - 0.25); });
+        M.corner.forEach(([a, b]) => { tl.fromTo("#corner", { opacity: 0 }, { opacity: 1, duration: 0.35, immediateRender: false }, a); tl.to("#corner", { opacity: 0, duration: 0.3 }, b - 0.3); });
+        // low-power blink (red, 1 Hz) while at 3 %
+        for (let t = M.lowBlink[0]; t < M.lowBlink[1]; t += 1.0) { tl.to(["#cfill", "#cpct"], { opacity: 0.25, duration: 0.12 }, t + 0.5); tl.to(["#cfill", "#cpct"], { opacity: 1, duration: 0.12 }, t + 0.85); }
+        // level ticks light up
+        M.ticks.forEach((t, i) => tl.call(() => {}, null, t) && tl.set("#tk" + (i + 1), { className: "on" }, t));
+        tl.set({}, {}, M.end);
+        window.__timelines["v3-meter"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

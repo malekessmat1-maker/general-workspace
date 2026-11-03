@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v3.1 ACTS 1-2 (footage: POWER's own raw sides + Light level, from power-studio.vercel.app) — LOW POWER / THE PROBLEM (0-22 s): a wall of raw, grey, unwatched footage at 3%; then it shuts off, clip by clip. */
+    #__ID { background: #050506; }
+    #__ID .persp { position: absolute; inset: 0; perspective: calc(1500 * var(--p)); perspective-origin: 50% 46%; }
+    #__ID .wall { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+    #__ID .tile { position: absolute; width: calc(470 * var(--p)); aspect-ratio: 16 / 9; margin: calc(-132 * var(--p)) 0 0 calc(-235 * var(--p)); background: #000; overflow: hidden; border-radius: calc(6 * var(--p)); box-shadow: 0 0 0 1px rgba(255,255,255,0.07); }
+    #__ID .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.62) contrast(0.82); }
+    #__ID .tile .lb { position: absolute; left: calc(10 * var(--p)); bottom: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.12em; color: rgba(230,230,230,0.7); white-space: nowrap; }
+    #__ID .tile .lp { position: absolute; right: calc(10 * var(--p)); top: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(10 * var(--p)); letter-spacing: 0.14em; color: #E31737; display: flex; align-items: center; gap: calc(6 * var(--p)); }
+    #__ID .tile .lp i { width: calc(6 * var(--p)); height: calc(6 * var(--p)); border-radius: 50%; background: #E31737; display: block; }
+    #__ID .tile .sh { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #__ID .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 46%, rgba(5,5,6,0) 35%, rgba(5,5,6,0.92) 85%); pointer-events: none; }
+    #__ID .macro { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+    #__ID .macro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.7) contrast(0.95); }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="persp"><div class="wall" id="wall">
+{{WALL_TILES}}
+    </div></div>
+    <div class="fog"></div>
+    <div class="macro" id="macro"><video id="v-off" class="clip" src="assets/footage/v31/robert-raw-loop.mp4" muted playsinline data-start="13.9" data-duration="2.2" data-media-start="2.0" data-track-index="20"></video></div>
+    <div class="vig"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const N = {{N_TILES}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const r = seeded(31);
+        // wall layout (16:9: 4 x 3 receding rows; 9:16: 2 x 6)
+        const cols = VERT ? 2 : 4, gx = 500 * P, gy = 290 * P;
+        for (let i = 0; i < N; i++) { const c = i % cols, row = Math.floor(i / cols); const z = -row * 260 * P - (c % 2) * 80 * P;
+          gsap.set("#t" + i, { x: (c - (cols - 1) / 2) * gx, y: (row - (VERT ? 2.5 : 1)) * gy * (VERT ? 0.95 : 1), z: z, rotationY: (c - (cols - 1) / 2) * -6 }); }
+        gsap.set("#wall", { rotationX: 4, rotationY: VERT ? -8 : -14 });
+        // clips flicker on, one by one (CRT turn-on: a line that opens, a white flash)
+        for (let i = 0; i < N; i++) { const t = 1.9 + i * 0.32 + r() * 0.2;
+          tl.fromTo("#t" + i, { scaleY: 0.012, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.16, ease: "power3.out", immediateRender: false }, t);
+          tl.fromTo("#t" + i + " .sh", { opacity: 0.7 }, { opacity: 0, duration: 0.18, immediateRender: false }, t);
+          gsap.set("#t" + i, { opacity: 0 }); }
+        // a slow push into the wall, with a low-power flicker
+        tl.fromTo("#wall", { z: -200 * P }, { z: 260 * P, duration: 12.0, ease: "none", immediateRender: false }, 1.9);
+        for (let t = 4.0; t < 13.8; t += 1 / 24) { if (r() > 0.94) tl.set("#wall", { opacity: 0.72 }, t), tl.set("#wall", { opacity: 1 }, t + 1 / 24); }
+        // ACT 2 — the off switch (macro), then the wall dies clip by clip
+        tl.set("#macro", { opacity: 1 }, 13.9); tl.set("#macro", { opacity: 0 }, 16.1);
+        tl.fromTo("#v-off", { scale: 1.0 }, { scale: 1.07, duration: 2.0, ease: "none", immediateRender: false }, 13.9);
+        // the raw clip loses power: CRT shut-off (collapse to a line, then to nothing)
+        tl.fromTo("#v-off", { filter: "grayscale(1) brightness(0.7) contrast(0.95)" }, { filter: "grayscale(1) brightness(0.42) contrast(0.9)", duration: 0.6, ease: "power1.in", immediateRender: false }, 15.2);
+        tl.fromTo("#macro", { scaleY: 1 }, { scaleY: 0.012, duration: 0.11, ease: "power3.in", immediateRender: false }, 15.82);
+        tl.fromTo("#macro", { scaleX: 1 }, { scaleX: 0.0, duration: 0.12, ease: "power3.in", immediateRender: false }, 15.95);
+        const order = [...Array(N).keys()].sort((a, b) => ((a * 7) % N) - ((b * 7) % N));
+        order.forEach((i, k) => { const t = 16.2 + k * (3.6 / N);
+          tl.to("#t" + i + " .sh", { opacity: 0.85, duration: 0.04 }, t);
+          tl.to("#t" + i, { scaleY: 0.015, duration: 0.09, ease: "power3.in" }, t + 0.03);
+          tl.to("#t" + i, { scaleX: 0.0, opacity: 0, duration: 0.12, ease: "power3.in" }, t + 0.12); });
+        tl.set({}, {}, 22.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

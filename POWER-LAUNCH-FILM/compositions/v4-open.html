@@ -1,0 +1,186 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v4-open at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v4-open { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v4-open * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v4-open .layer { position: absolute; inset: 0; }
+#v4-open .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-open .ph { position: absolute; inset: 0; overflow: hidden; }
+#v4-open .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v4-open .ph .bgf { filter: none; transform: scale(1.08); }
+#v4-open .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v4-open .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-open .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v4-open .blackout { position: absolute; inset: 0; background: #000; }
+#v4-open .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v4-open .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v4-open .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v4-open .w { display: inline-block; white-space: pre; }
+#v4-open .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v4-open .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v4-open .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v4-open .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v4-open .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v4-open .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v4-open .chap .t { font-size: calc(24 * var(--p)); } #v4-open .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v4-open .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v4 COLD OPEN (0 - 17.6 s): "What do they all have in common?" A premium archival montage of the legends (Commons / NASA media, logged in
+       LICENSE-REGISTER.csv) on the 75 BPM grid from src/v4/plan.json. Historical context only: nobody here endorses or uses POWER. */
+    #v4-open { background: #000; overflow: hidden; }
+    #v4-open .gate { position: absolute; inset: -2%; }
+    #v4-open .sh { position: absolute; inset: 0; visibility: hidden; overflow: hidden; background: #000; }
+    #v4-open .sh img, #v4-open .sh video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(0.42) saturate(0.6) contrast(1.16) brightness(0.9); }
+    #v4-open .sh.fast img, #v4-open .sh.fast video { filter: sepia(0.25) saturate(0.85) contrast(1.22) brightness(0.95); }
+    #v4-open .sh.fire video { filter: saturate(1.15) contrast(1.15) brightness(1.0); }
+    #v4-open .stamp { position: absolute; left: 6cqw; bottom: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.26em; color: #F3EDE4; opacity: 0;
+      text-shadow: 0 0 calc(12 * var(--p)) rgba(0,0,0,0.8); z-index: 6; }
+    #v4-open .stamp i { display: inline-block; width: calc(8 * var(--p)); height: calc(8 * var(--p)); border-radius: 50%; background: #E31737; margin-right: calc(12 * var(--p)); vertical-align: middle; font-style: normal; }
+    #v4-open .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%); z-index: 5; pointer-events: none; }
+    #v4-open .flash { position: absolute; inset: 0; background: #FFF6EA; opacity: 0; z-index: 7; }
+    #v4-open .q { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(26 * var(--p)); padding: 0 8cqw; z-index: 8; }
+    #v4-open .q span { font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(118 * var(--p)); letter-spacing: -0.045em; line-height: 1.02; color: #F7F7F7; opacity: 0; text-transform: uppercase; }
+    #v4-open .q span.r { color: #E31737; }
+    @container (aspect-ratio < 0.8) { #v4-open .q span { font-size: calc(124 * var(--p)); } }
+    #v4-open .qbg { position: absolute; inset: 0; background: #050506; opacity: 0; z-index: 7; }
+    #v4-open .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9; opacity: 0; background: #000; }
+    #v4-open .title div { font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(150 * var(--p)); letter-spacing: -0.05em; line-height: 0.92; color: #F7F7F7; text-transform: uppercase; }
+    #v4-open .title div.r { color: #E31737; }
+    @container (aspect-ratio < 0.8) { #v4-open .title div { font-size: calc(150 * var(--p)); } }
+      #v4-open { background: transparent !important; } #v4-open .sh.img, #v4-open #q, #v4-open #qbg, #v4-open #title { display: none !important; } #v4-open .sh.bgv { background: transparent !important; } #v4-open .stamp { bottom: 16cqh !important; font-size: calc(26 * var(--p)) !important; } #v4-open .sh.bgv video { filter: saturate(0.9) brightness(0.55) contrast(1.1) !important; }
+  </style>
+  <div id="v4-open" data-composition-id="v4-open" data-width="1920" data-height="1080">
+    <div class="gate" id="gate">
+      <div class="sh img" id="s0"><img class="m" src="assets/founders/img/apple-garage.jpg" style="object-position:50% 55%" alt="" /></div>
+      <div class="sh img fast" id="s1"><img class="m" src="assets/historical/commons/apple-1-1976-chm-CCBYSA4.jpg" style="object-position:50% 50%" alt="" /></div>
+      <div class="sh fast" id="s2"><video id="v4o-v2" class="m clip" src="assets/footage/v52/mk-48010.mp4" style="object-position:50% 45%" muted playsinline data-start="3.2083" data-duration="0.7917" data-media-start="3.0" data-track-index="2"></video></div>
+      <div class="sh img" id="s3"><img class="m" src="assets/founders/img/zuck-2005.jpg" style="object-position:50% 30%" alt="" /></div>
+      <div class="sh img" id="s4"><img class="m" src="assets/historical/commons/falcon1-flight4-2008-CCBYSA3.jpg" style="object-position:50% 50%" alt="" /></div>
+      <div class="sh fast fire" id="s5"><video id="v4o-v5" class="m clip" src="assets/footage/v52/mk-48288.mp4" style="object-position:50% 50%" muted playsinline data-start="7.2083" data-duration="0.375" data-media-start="1.0" data-track-index="5"></video></div>
+      <div class="sh fast fire" id="s6"><video id="v4o-v6" class="m clip" src="assets/footage/v52/mk-48305.mp4" style="object-position:50% 50%" muted playsinline data-start="7.5833" data-duration="0.4167" data-media-start="0.45" data-track-index="6"></video></div>
+      <div class="sh fast fire" id="s7"><video id="v4o-v7" class="m clip" src="assets/footage/v52/mk-38818.mp4" style="object-position:50% 50%" muted playsinline data-start="8.0" data-duration="0.4167" data-media-start="1.05" data-track-index="7"></video></div>
+      <div class="sh fast fire" id="s8"><video id="v4o-v8" class="m clip" src="assets/founders/video/nasa-pace-liftoff.mp4" style="object-position:50% 60%" muted playsinline data-start="8.4167" data-duration="0.375" data-media-start="4.6" data-track-index="8"></video></div>
+      <div class="sh fast fire" id="s9"><video id="v4o-v9" class="m clip" src="assets/founders/video/nasa-pace-liftoff.mp4" style="object-position:50% 60%" muted playsinline data-start="11.2083" data-duration="0.375" data-media-start="3.2" data-track-index="9"></video></div>
+      <div class="sh img fast" id="s10"><img class="m" src="assets/founders/img/jobs-iphone-2007-b.jpg" style="object-position:50% 35%" alt="" /></div>
+      <div class="sh img fast" id="s11"><img class="m" src="assets/founders/img/gates-2014.jpg" style="object-position:50% 25%" alt="" /></div>
+      <div class="sh img fast" id="s12"><img class="m" src="assets/founders/img/zuck-f8-2008-a.jpg" style="object-position:50% 35%" alt="" /></div>
+      <div class="sh img fast" id="s13"><img class="m" src="assets/founders/img/bezos-2005.jpg" style="object-position:50% 30%" alt="" /></div>
+      <div class="sh img fast" id="s14"><img class="m" src="assets/founders/img/musk-press.jpg" style="object-position:50% 35%" alt="" /></div>
+      <div class="sh fast" id="s15"><video id="v4o-v15" class="m clip" src="assets/footage/v52/mk-32590.mp4" style="object-position:50% 50%" muted playsinline data-start="13.5833" data-duration="0.4167" data-media-start="6.0" data-track-index="15"></video></div>
+      <div class="sh fast" id="s16"><video id="v4o-v16" class="m clip" src="assets/footage/v52/mk-22427.mp4" style="object-position:50% 50%" muted playsinline data-start="14.0" data-duration="0.4167" data-media-start="2.0" data-track-index="16"></video></div>
+      <div class="sh img fast" id="s17"><img class="m" src="assets/founders/img/jobs-leopard-2008.jpg" style="object-position:50% 35%" alt="" /></div>
+      <div class="sh fast" id="s18"><video id="v4o-v18" class="m clip" src="assets/footage/v52/mk-13192.mp4" style="object-position:50% 50%" muted playsinline data-start="14.7917" data-duration="0.4166" data-media-start="6.0" data-track-index="18"></video></div>
+      <div class="sh img fast" id="s19"><img class="m" src="assets/founders/img/bezos-robotcoop-2005.jpg" style="object-position:50% 35%" alt="" /></div>
+      <div class="sh fast" id="s20"><video id="v4o-v20" class="m clip" src="assets/footage/v52/mk-14771.mp4" style="object-position:50% 50%" muted playsinline data-start="15.5833" data-duration="0.4167" data-media-start="1.5" data-track-index="20"></video></div>
+      <div class="sh fast" id="s21"><video id="v4o-v21" class="m clip" src="assets/footage/v52/mk-47911.mp4" style="object-position:50% 50%" muted playsinline data-start="16.0" data-duration="0.4167" data-media-start="4.0" data-track-index="21"></video></div>
+      <div class="sh fast" id="s22"><video id="v4o-v22" class="m clip" src="assets/footage/v52/mk-4401.mp4" style="object-position:50% 50%" muted playsinline data-start="16.4167" data-duration="0.375" data-media-start="6.0" data-track-index="22"></video></div>
+      <div class="sh img fast" id="s23"><img class="m" src="assets/founders/img/jobs-gates-2007.jpg" style="object-position:50% 40%" alt="" /></div>
+      <div class="sh fire" id="s24"><video id="v4o-v24" class="m clip" src="assets/founders/video/landing.mp4" style="object-position:50% 55%" muted playsinline data-start="17.2083" data-duration="1.5834" data-media-start="15.6" data-track-index="24"></video></div>
+      <div class="sh fast" id="s25"><video id="v4o-v25" class="m clip" src="assets/footage/v52/mk-14084.mp4" style="object-position:50% 50%" muted playsinline data-start="18.7917" data-duration="0.4166" data-media-start="4.0" data-track-index="25"></video></div>
+      <div class="sh bgv" id="s26"><video id="v4o-v26" class="m clip" src="assets/footage/v52/mk-40654.mp4" style="object-position:50% 60%" muted playsinline data-start="19.2083" data-duration="1.5834" data-media-start="3.0" data-track-index="26"></video></div>
+    </div>
+    <div class="vig"></div>
+    <div class="stamp" id="st0"><i></i>LOS ALTOS · 1976</div>
+    <div class="stamp" id="st3"><i></i>CAMBRIDGE · 2004</div>
+    <div class="stamp" id="st4"><i></i>FALCON 1 · 2006–2008</div>
+    <div class="stamp" id="st5"><i></i>FAIL · 01</div>
+    <div class="stamp" id="st6"><i></i>FAIL · 02</div>
+    <div class="stamp" id="st7"><i></i>FAIL · 03</div>
+    <div class="stamp" id="st8"><i></i>LIFTOFF</div>
+    <div class="flash" id="flash"></div>
+    <div class="qbg" id="qbg"></div>
+    <div class="q" id="q"><span id="qw0">WHAT</span><span id="qw1">DO</span><span id="qw2">THEY</span><span id="qw3">ALL</span><span id="qw4">HAVE</span><span id="qw5">IN</span><span id="qw6" class="r">COMMON?</span></div>
+    <div class="title" id="title"><div class="r">Attention</div><div>built</div><div>empires.</div></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v4-open";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      const C = {"shots": [{"t0": 0.0, "t1": 2.4167, "kind": "img", "src": "assets/founders/img/apple-garage.jpg", "ms": 0, "pos": "50% 55%", "vpos": "28% 55%", "stamp": "LOS ALTOS \u00b7 1976"}, {"t0": 2.4167, "t1": 3.2083, "kind": "img", "src": "assets/historical/commons/apple-1-1976-chm-CCBYSA4.jpg", "ms": 0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 3.2083, "t1": 4.0, "kind": "vid", "src": "assets/footage/v52/mk-48010.mp4", "ms": 3.0, "pos": "50% 45%", "vpos": "50% 45%", "stamp": ""}, {"t0": 4.0, "t1": 5.5833, "kind": "img", "src": "assets/founders/img/zuck-2005.jpg", "ms": 0, "pos": "50% 30%", "vpos": "50% 30%", "stamp": "CAMBRIDGE \u00b7 2004"}, {"t0": 5.5833, "t1": 7.2083, "kind": "img", "src": "assets/historical/commons/falcon1-flight4-2008-CCBYSA3.jpg", "ms": 0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": "FALCON 1 \u00b7 2006\u20132008"}, {"t0": 7.2083, "t1": 7.5833, "kind": "vid", "src": "assets/footage/v52/mk-48288.mp4", "ms": 1.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": "FAIL \u00b7 01"}, {"t0": 7.5833, "t1": 8.0, "kind": "vid", "src": "assets/footage/v52/mk-48305.mp4", "ms": 0.45, "pos": "50% 50%", "vpos": "50% 50%", "stamp": "FAIL \u00b7 02"}, {"t0": 8.0, "t1": 8.4167, "kind": "vid", "src": "assets/footage/v52/mk-38818.mp4", "ms": 1.05, "pos": "50% 50%", "vpos": "50% 50%", "stamp": "FAIL \u00b7 03"}, {"t0": 8.4167, "t1": 8.7917, "kind": "vid", "src": "assets/founders/video/nasa-pace-liftoff.mp4", "ms": 4.6, "pos": "50% 60%", "vpos": "50% 60%", "stamp": "LIFTOFF"}, {"t0": 11.2083, "t1": 11.5833, "kind": "vid", "src": "assets/founders/video/nasa-pace-liftoff.mp4", "ms": 3.2, "pos": "50% 60%", "vpos": "50% 60%", "stamp": ""}, {"t0": 11.5833, "t1": 12.0, "kind": "img", "src": "assets/founders/img/jobs-iphone-2007-b.jpg", "ms": 0, "pos": "50% 35%", "vpos": "36% 40%", "stamp": ""}, {"t0": 12.0, "t1": 12.4167, "kind": "img", "src": "assets/founders/img/gates-2014.jpg", "ms": 0, "pos": "50% 25%", "vpos": "50% 25%", "stamp": ""}, {"t0": 12.4167, "t1": 12.7917, "kind": "img", "src": "assets/founders/img/zuck-f8-2008-a.jpg", "ms": 0, "pos": "50% 35%", "vpos": "88% 45%", "stamp": ""}, {"t0": 12.7917, "t1": 13.2083, "kind": "img", "src": "assets/founders/img/bezos-2005.jpg", "ms": 0, "pos": "50% 30%", "vpos": "50% 30%", "stamp": ""}, {"t0": 13.2083, "t1": 13.5833, "kind": "img", "src": "assets/founders/img/musk-press.jpg", "ms": 0, "pos": "50% 35%", "vpos": "50% 40%", "stamp": ""}, {"t0": 13.5833, "t1": 14.0, "kind": "vid", "src": "assets/footage/v52/mk-32590.mp4", "ms": 6.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 14.0, "t1": 14.4167, "kind": "vid", "src": "assets/footage/v52/mk-22427.mp4", "ms": 2.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 14.4167, "t1": 14.7917, "kind": "img", "src": "assets/founders/img/jobs-leopard-2008.jpg", "ms": 0, "pos": "50% 35%", "vpos": "44% 40%", "stamp": ""}, {"t0": 14.7917, "t1": 15.2083, "kind": "vid", "src": "assets/footage/v52/mk-13192.mp4", "ms": 6.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 15.2083, "t1": 15.5833, "kind": "img", "src": "assets/founders/img/bezos-robotcoop-2005.jpg", "ms": 0, "pos": "50% 35%", "vpos": "45% 40%", "stamp": ""}, {"t0": 15.5833, "t1": 16.0, "kind": "vid", "src": "assets/footage/v52/mk-14771.mp4", "ms": 1.5, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 16.0, "t1": 16.4167, "kind": "vid", "src": "assets/footage/v52/mk-47911.mp4", "ms": 4.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 16.4167, "t1": 16.7917, "kind": "vid", "src": "assets/footage/v52/mk-4401.mp4", "ms": 6.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 16.7917, "t1": 17.2083, "kind": "img", "src": "assets/founders/img/jobs-gates-2007.jpg", "ms": 0, "pos": "50% 40%", "vpos": "58% 40%", "stamp": ""}, {"t0": 17.2083, "t1": 18.7917, "kind": "vid", "src": "assets/founders/video/landing.mp4", "ms": 15.6, "pos": "50% 55%", "vpos": "50% 55%", "stamp": ""}, {"t0": 18.7917, "t1": 19.2083, "kind": "vid", "src": "assets/footage/v52/mk-14084.mp4", "ms": 4.0, "pos": "50% 50%", "vpos": "50% 50%", "stamp": ""}, {"t0": 19.2083, "t1": 20.7917, "kind": "bgvid", "src": "assets/footage/v52/mk-40654.mp4", "ms": 3.0, "pos": "50% 60%", "vpos": "50% 60%", "stamp": ""}], "q": [["WHAT", 8.7917], ["DO", 8.9583], ["THEY", 9.125], ["ALL", 9.2917], ["HAVE", 10.0417], ["IN", 10.2083], ["COMMON?", 10.3333]], "qout": 11.2083, "title": 19.2083, "titleOut": 20.741699999999998, "drop": 11.2083, "stop": 19.2083, "flashes": [12.7917, 14.4167, 16.0, 17.625]};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const r = seeded(404); const F = 1 / 24;
+        C.shots.forEach((s, i) => {
+          const id = "#s" + i, slow = s.t1 - s.t0 > 1.0;
+          tl.set(id, { visibility: "visible" }, s.t0); tl.set(id, { visibility: "hidden" }, s.t1);
+          if (slow) tl.fromTo(id + " .m", { scale: 1.12 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0);
+          else tl.fromTo(id + " .m", { scale: 1.16, x: (r() - 0.5) * 40 * P }, { scale: 1.04, x: 0, duration: s.t1 - s.t0, ease: "power3.out", immediateRender: false }, s.t0);
+          if (s.stamp) { tl.fromTo("#st" + i, { opacity: 0, x: -12 * P }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.12); tl.to("#st" + i, { opacity: 0, duration: 0.2 }, s.t1 - 0.2); }
+        });
+        // gate weave + exposure flicker (archival feel), cold open only
+        for (let t = 0; t < C.title; t += F) { tl.set("#gate", { x: (r() - 0.5) * 3 * P, y: (r() - 0.5) * 4 * P, filter: "brightness(" + (0.93 + r() * 0.07).toFixed(3) + ")" }, t); }
+        // the question on black, word by word on the 8th notes; out on the drop
+        tl.set("#qbg", { opacity: 1 }, C.q[0][1]); tl.set("#qbg", { opacity: 0 }, C.qout);
+        C.q.forEach(([w, t], i) => tl.fromTo("#qw" + i, { opacity: 0, y: 40 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "back.out(2.2)", immediateRender: false }, t));
+        tl.set("#q", { opacity: 0 }, C.qout);
+        // flash frames on the bar lines of the montage
+        (C.flashes || []).forEach((t) => tl.fromTo("#flash", { opacity: 0.75 }, { opacity: 0, duration: 2 * F, immediateRender: false }, t));
+        tl.fromTo("#flash", { opacity: 1 }, { opacity: 0, duration: 3 * F, immediateRender: false }, C.drop);
+        // hard stop -> ATTENTION BUILT EMPIRES.
+        tl.set("#title", { opacity: 1 }, C.title);
+        tl.fromTo("#title div", { opacity: 0, scale: 1.35, y: 30 * P }, { opacity: 1, scale: 1, y: 0, duration: 0.18, ease: "expo.out", stagger: 0.1, immediateRender: false }, C.title);
+        tl.to("#title", { scale: 1.04, duration: C.titleOut - C.title, ease: "none" }, C.title);
+        tl.set("#title", { opacity: 0 }, C.titleOut);
+        tl.set({}, {}, 20.7917);
+        window.__timelines["v4-open"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

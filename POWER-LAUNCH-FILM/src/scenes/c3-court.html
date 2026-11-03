@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* ACT 3 — THE COURT: warm night, rich clay, the ball, the forehand */
+    #__ID .shot { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+    #__ID .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #__ID #im-night { filter: sepia(0.18) saturate(1.05) brightness(1.08) contrast(1.02); object-position: 46% 44%; }
+    #__ID #im-clay { filter: saturate(1.08) contrast(1.05) brightness(0.97); }
+    #__ID .fh img { filter: saturate(1.06) contrast(1.06); }
+    #__ID .nightglow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 50% at 70% 10%, rgba(255,190,110,0.28), rgba(0,0,0,0) 70%); mix-blend-mode: screen; }
+    #__ID .claywarm { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,200,150,0.06), rgba(182,90,53,0.16)); mix-blend-mode: soft-light; }
+    #__ID .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
+    #__ID .flash { position: absolute; inset: 0; background: #FFF4E0; opacity: 0; mix-blend-mode: screen; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <!-- IMAGE 04 — night tennis (older photo): warm night light, slow push, gentle exposure fix, grain; let it breathe -->
+    <div class="shot" id="sh-night"><img id="im-night" src="assets/img/p04-night-tennis.jpg" alt="" /><div class="nightglow"></div></div>
+    <!-- extra tennis: the open clay court by day (stands in for the missing IMAGE 06 wide court) -->
+    <div class="shot" id="sh-clay"><img id="im-clay" src="assets/img/x-clay-court-trophy.jpg" alt="" /><div class="claywarm"></div></div>
+    <!-- IMAGE 07 — forehand on clay: ball macro (the real ball in the frame), cut on impact, then two framings -->
+    <div class="shot fh" id="sh-ball"><img id="im-ball" src="assets/img/p07-forehand.jpg" alt="" /></div>
+    <div class="shot fh" id="sh-fh"><img id="im-fh" src="assets/img/p07-forehand.jpg" alt="" /><div class="claywarm"></div></div>
+    <div class="shot fh" id="sh-fh2"><img id="im-fh2" src="assets/img/p07-forehand.jpg" alt="" /><div class="claywarm"></div></div>
+    <div class="flash" id="c3-flash"></div>
+    <div class="dark" id="c3-dark"></div>
+    <div class="vig"></div>
+    <div class="chap"><span class="n">03</span><span class="bar"></span><span class="t">The court</span></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        chapter(tl, 0.8, 2.8);
+        // night (0 - 4.9)
+        tl.fromTo("#sh-night", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power1.out" }, 0.0);
+        cam(tl, "#im-night", 0.0, 5.4, [44, 46], [1.0, 0, 0], [1.09, 0, 0], "sine.inOut");
+        // clay court, wide -> slow push toward him (4.6 - 11.0)
+        tl.fromTo("#sh-clay", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power1.inOut" }, 4.5);
+        tl.set("#sh-night", { opacity: 0 }, 5.6);
+        cam(tl, "#im-clay", 4.5, 6.6, [33, 42], [1.0, 0, 0], VERT ? [1.12, 4, 0] : [1.22, 0, 0], "sine.inOut");
+        // the ball, close (11.0 - 12.0): rack focus onto the real ball in the frame
+        tl.set("#sh-ball", { opacity: 1 }, 11.0); tl.set("#sh-clay", { opacity: 0 }, 11.0);
+        if (VERT) tl.set("#im-ball", { objectPosition: "10% 50%", transformOrigin: "33.5% 42.6%" }, 0); else tl.set("#im-ball", { transformOrigin: "17.4% 42.6%" }, 0);
+        if (VERT) tl.set("#im-clay", { objectPosition: "30% 50%" }, 0);
+        tl.fromTo("#im-ball", { scale: 4.2, filter: "blur(" + 7 * P + "px) saturate(1.06) contrast(1.06)" }, { scale: 3.7, filter: "blur(0px) saturate(1.06) contrast(1.06)", duration: 0.85, ease: "power2.out", immediateRender: false }, 11.0);
+        // CUT ON IMPACT (12.0 local = 53.0 global): the forehand, then a slow pull-out
+        tl.set("#sh-fh", { opacity: 1 }, 12.0); tl.set("#sh-ball", { opacity: 0 }, 12.0);
+        tl.fromTo("#c3-flash", { opacity: 0.32 }, { opacity: 0, duration: 0.14, immediateRender: false }, 12.0);
+        cam(tl, "#im-fh", 12.0, 5.3, [60, 45], VERT ? [1.0, 0, 0] : [1.18, 0, 0], VERT ? [1.0, 0, 0] : [1.02, 0, 0], "power2.out");
+        if (VERT) { tl.set("#im-fh", { objectPosition: "65% 50%" }, 0); }
+        // a closer, quieter framing for "losing a point doesn't mean the match is over" (17.2 - 23.8)
+        tl.fromTo("#sh-fh2", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power1.inOut" }, 17.0);
+        tl.set("#sh-fh", { opacity: 0 }, 17.9);
+        if (VERT) tl.set("#im-fh2", { objectPosition: "65% 50%" }, 0);
+        cam(tl, "#im-fh2", 17.0, 6.8, [60, 38], VERT ? [1.35, 0, 0] : [1.95, 0, 0], VERT ? [1.22, 0, 0] : [1.72, 0, 0], "sine.inOut");
+        tl.fromTo("#im-fh2", { filter: "saturate(1.06) contrast(1.06) brightness(1)" }, { filter: "saturate(0.85) contrast(1.06) brightness(0.8)", duration: 2.0, immediateRender: false }, 21.4);
+        tl.to("#c3-dark", { opacity: 0.55, duration: 1.0, ease: "power1.in" }, 23.0);
+        tl.set({}, {}, 25.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

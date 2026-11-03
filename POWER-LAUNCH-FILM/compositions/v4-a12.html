@@ -1,0 +1,167 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v4-a12 at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v4-a12 { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v4-a12 * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v4-a12 .layer { position: absolute; inset: 0; }
+#v4-a12 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-a12 .ph { position: absolute; inset: 0; overflow: hidden; }
+#v4-a12 .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v4-a12 .ph .bgf { filter: none; transform: scale(1.08); }
+#v4-a12 .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v4-a12 .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v4-a12 .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v4-a12 .blackout { position: absolute; inset: 0; background: #000; }
+#v4-a12 .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v4-a12 .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v4-a12 .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v4-a12 .w { display: inline-block; white-space: pre; }
+#v4-a12 .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v4-a12 .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v4-a12 .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v4-a12 .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v4-a12 .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v4-a12 .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v4-a12 .chap .t { font-size: calc(24 * var(--p)); } #v4-a12 .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v4-a12 .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3.1 ACTS 1-2 (footage: POWER's own raw sides + Light level, from power-studio.vercel.app) — LOW POWER / THE PROBLEM (0-22 s): a wall of raw, grey, unwatched footage at 3%; then it shuts off, clip by clip. */
+    #v4-a12 { background: #050506; }
+    #v4-a12 .persp { position: absolute; inset: 0; perspective: calc(1500 * var(--p)); perspective-origin: 50% 46%; }
+    #v4-a12 .wall { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+    #v4-a12 .tile { position: absolute; width: calc(470 * var(--p)); aspect-ratio: 16 / 9; margin: calc(-132 * var(--p)) 0 0 calc(-235 * var(--p)); background: #000; overflow: hidden; border-radius: calc(6 * var(--p)); box-shadow: 0 0 0 1px rgba(255,255,255,0.07); }
+    #v4-a12 .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.62) contrast(0.82); }
+    #v4-a12 .tile .lb { position: absolute; left: calc(10 * var(--p)); bottom: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.12em; color: rgba(230,230,230,0.7); white-space: nowrap; }
+    #v4-a12 .tile .lp { position: absolute; right: calc(10 * var(--p)); top: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(10 * var(--p)); letter-spacing: 0.14em; color: #E31737; display: flex; align-items: center; gap: calc(6 * var(--p)); }
+    #v4-a12 .tile .lp i { width: calc(6 * var(--p)); height: calc(6 * var(--p)); border-radius: 50%; background: #E31737; display: block; }
+    #v4-a12 .tile .sh { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #v4-a12 .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 46%, rgba(5,5,6,0) 35%, rgba(5,5,6,0.92) 85%); pointer-events: none; }
+    #v4-a12 .macro { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+    #v4-a12 .macro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.7) contrast(0.95); }
+  </style>
+  <div id="v4-a12" data-composition-id="v4-a12" data-width="1920" data-height="1080">
+    <div class="persp"><div class="wall" id="wall">
+      <div class="tile" id="t0"><video id="v4-a12-v1" class="clip" src="assets/footage/v31/robert-raw-loop.mp4" style="object-position:50% 40%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="0.5" data-track-index="10"></video><span class="lb">RAW_FOOTAGE_0400.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t1"><video id="v4-a12-v2" class="clip" src="assets/footage/v31/luke-raw-loop.mp4" style="object-position:50% 30%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="1.0" data-track-index="11"></video><span class="lb">RAW_FOOTAGE_0437.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t2"><video id="v4-a12-v3" class="clip" src="assets/footage/v31/iman-raw-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="0.8" data-track-index="12"></video><span class="lb">RAW_FOOTAGE_0474.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t3"><video id="v4-a12-v4" class="clip" src="assets/footage/v31/iman-edit-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="3.0" data-track-index="13"></video><span class="lb">RAW_FOOTAGE_0511.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t4"><video id="v4-a12-v5" class="clip" src="assets/footage/v31/robert-raw-loop.mp4" style="object-position:50% 40%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="6.0" data-track-index="14"></video><span class="lb">RAW_FOOTAGE_0548.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t5"><video id="v4-a12-v6" class="clip" src="assets/footage/v31/luke-raw-loop.mp4" style="object-position:50% 30%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="6.5" data-track-index="15"></video><span class="lb">RAW_FOOTAGE_0585.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t6"><video id="v4-a12-v7" class="clip" src="assets/footage/v31/iman-raw-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="6.0" data-track-index="16"></video><span class="lb">RAW_FOOTAGE_0622.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t7"><video id="v4-a12-v8" class="clip" src="assets/footage/v31/iman-edit-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="8.5" data-track-index="17"></video><span class="lb">RAW_FOOTAGE_0659.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t8"><video id="v4-a12-v9" class="clip" src="assets/footage/v31/robert-raw-loop.mp4" style="object-position:50% 40%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="9.5" data-track-index="18"></video><span class="lb">RAW_FOOTAGE_0696.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t9"><video id="v4-a12-v10" class="clip" src="assets/footage/v31/luke-raw-loop.mp4" style="object-position:50% 30%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="3.5" data-track-index="19"></video><span class="lb">RAW_FOOTAGE_0733.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t10"><video id="v4-a12-v11" class="clip" src="assets/footage/v31/iman-raw-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="3.4" data-track-index="20"></video><span class="lb">RAW_FOOTAGE_0770.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+      <div class="tile" id="t11"><video id="v4-a12-v12" class="clip" src="assets/footage/v31/iman-edit-loop.mp4" style="object-position:50% 35%" muted playsinline data-start="1.5833" data-duration="10.1099" data-media-start="0.6" data-track-index="21"></video><span class="lb">RAW_FOOTAGE_0807.MP4 · UNEDITED</span><span class="lp"><i></i>LOW POWER</span><div class="sh"></div></div>
+    </div></div>
+    <div class="fog"></div>
+    <div class="macro" id="macro"><video id="v-off" class="clip" src="assets/footage/v31/robert-raw-loop.mp4" muted playsinline data-start="7.5833" data-duration="1.6250" data-media-start="2.0" data-track-index="20"></video></div>
+    <div class="vig"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v4-a12";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function __remapTL(T, A) {
+        const seg = (x) => { for (let i = 1; i < A.length; i++) if (x <= A[i][0] || i === A.length - 1) return i; return A.length - 1; };
+        const f = (x) => { if (typeof x !== "number") return x; const i = seg(x), a0 = A[i - 1][0], b0 = A[i - 1][1], a1 = A[i][0], b1 = A[i][1]; return b0 + (b1 - b0) * (x - a0) / (a1 - a0); };
+        const sl = (x) => { const i = seg(x); return (A[i][1] - A[i - 1][1]) / (A[i][0] - A[i - 1][0]); };
+        const dv = (v, p) => (v && typeof v === "object" && typeof v.duration === "number" && typeof p === "number") ? Object.assign({}, v, { duration: v.duration * Math.min(1, sl(p)) }) : v;
+        const P = { __raw: T, to: (a, v, p) => { T.to(a, dv(v, p), f(p)); return P; }, from: (a, v, p) => { T.from(a, dv(v, p), f(p)); return P; },
+          fromTo: (a, v0, v1, p) => { T.fromTo(a, v0, dv(v1, p), f(p)); return P; }, set: (a, v, p) => { T.set(a, v, f(p)); return P; },
+          call: (fn, args, p) => { T.call(fn, args, f(p)); return P; }, add: (x, p) => { T.add(x, f(p)); return P; } };
+        return P;
+      }
+      const N = 12;
+      function build() {
+        measure();
+        const tl = __remapTL(gsap.timeline({ paused: true }), [[0, 0.0], [1.9, 1.5833], [13.9, 7.5833], [16.1, 9.2083], [16.2, 9.25], [19.8, 11.5833], [22.0, 12.7917]]); const r = seeded(31);
+        // wall layout (16:9: 4 x 3 receding rows; 9:16: 2 x 6)
+        const cols = VERT ? 2 : 4, gx = 500 * P, gy = 290 * P;
+        for (let i = 0; i < N; i++) { const c = i % cols, row = Math.floor(i / cols); const z = -row * 260 * P - (c % 2) * 80 * P;
+          gsap.set("#t" + i, { x: (c - (cols - 1) / 2) * gx, y: (row - (VERT ? 2.5 : 1)) * gy * (VERT ? 0.95 : 1), z: z, rotationY: (c - (cols - 1) / 2) * -6 }); }
+        gsap.set("#wall", { rotationX: 4, rotationY: VERT ? -8 : -14 });
+        // clips flicker on, one by one (CRT turn-on: a line that opens, a white flash)
+        for (let i = 0; i < N; i++) { const t = 1.9 + i * 0.32 + r() * 0.2;
+          tl.fromTo("#t" + i, { scaleY: 0.012, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.16, ease: "power3.out", immediateRender: false }, t);
+          tl.fromTo("#t" + i + " .sh", { opacity: 0.7 }, { opacity: 0, duration: 0.18, immediateRender: false }, t);
+          gsap.set("#t" + i, { opacity: 0 }); }
+        // a slow push into the wall, with a low-power flicker
+        tl.fromTo("#wall", { z: -200 * P }, { z: 260 * P, duration: 12.0, ease: "none", immediateRender: false }, 1.9);
+        for (let t = 4.0; t < 13.8; t += 1 / 24) { if (r() > 0.94) tl.set("#wall", { opacity: 0.72 }, t), tl.set("#wall", { opacity: 1 }, t + 1 / 24); }
+        // ACT 2 — the off switch (macro), then the wall dies clip by clip
+        tl.set("#macro", { opacity: 1 }, 13.9); tl.set("#macro", { opacity: 0 }, 16.1);
+        tl.fromTo("#v-off", { scale: 1.0 }, { scale: 1.07, duration: 2.0, ease: "none", immediateRender: false }, 13.9);
+        // the raw clip loses power: CRT shut-off (collapse to a line, then to nothing)
+        tl.fromTo("#v-off", { filter: "grayscale(1) brightness(0.7) contrast(0.95)" }, { filter: "grayscale(1) brightness(0.42) contrast(0.9)", duration: 0.6, ease: "power1.in", immediateRender: false }, 15.2);
+        tl.fromTo("#macro", { scaleY: 1 }, { scaleY: 0.012, duration: 0.11, ease: "power3.in", immediateRender: false }, 15.82);
+        tl.fromTo("#macro", { scaleX: 1 }, { scaleX: 0.0, duration: 0.12, ease: "power3.in", immediateRender: false }, 15.95);
+        const order = [...Array(N).keys()].sort((a, b) => ((a * 7) % N) - ((b * 7) % N));
+        order.forEach((i, k) => { const t = 16.2 + k * (3.6 / N);
+          tl.to("#t" + i + " .sh", { opacity: 0.85, duration: 0.04 }, t);
+          tl.to("#t" + i, { scaleY: 0.015, duration: 0.09, ease: "power3.in" }, t + 0.03);
+          tl.to("#t" + i, { scaleX: 0.0, opacity: 0, duration: 0.12, ease: "power3.in" }, t + 0.12); });
+        tl.set({}, {}, 22.0);
+        tl.to("#wall", { rotationY: VERT ? -2 : -6, rotationX: 7, duration: 14.0, ease: "none" }, 1.9);
+        window.__timelines["v4-a12"] = tl.__raw;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

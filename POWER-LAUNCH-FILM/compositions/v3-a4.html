@@ -1,0 +1,181 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v3-a4 at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v3-a4 { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v3-a4 * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v3-a4 .layer { position: absolute; inset: 0; }
+#v3-a4 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-a4 .ph { position: absolute; inset: 0; overflow: hidden; }
+#v3-a4 .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v3-a4 .ph .bgf { filter: none; transform: scale(1.08); }
+#v3-a4 .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v3-a4 .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-a4 .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v3-a4 .blackout { position: absolute; inset: 0; background: #000; }
+#v3-a4 .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v3-a4 .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v3-a4 .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v3-a4 .w { display: inline-block; white-space: pre; }
+#v3-a4 .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v3-a4 .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v3-a4 .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v3-a4 .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v3-a4 .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v3-a4 .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v3-a4 .chap .t { font-size: calc(24 * var(--p)); } #v3-a4 .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v3-a4 .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3 ACT 4 — LEVEL 1: EDITING (28-44 s). A raw clip is edited live: dead air snapped out (jump cuts), captions, B-roll, colour returns,
+       then the same moment splits into long-form 16:9 and short-form 9:16. Footage: Mixkit Free licence (verified). */
+    #v3-a4 { background: #0B0B0D; }
+    #v3-a4 .frame { position: absolute; inset: 0; overflow: hidden; }
+    #v3-a4 .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #v3-a4 .grey { filter: grayscale(1) brightness(0.68) contrast(0.85); }
+    #v3-a4 .col { filter: saturate(1.12) contrast(1.08) brightness(1.02); }
+    #v3-a4 .cut { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #v3-a4 .cap { position: absolute; left: 8cqw; right: 8cqw; bottom: 21cqh; text-align: center; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(64 * var(--p)); letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.05;
+      color: #fff; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.85), 0 0 calc(24 * var(--p)) rgba(0,0,0,0.6); }
+    #v3-a4 .cap .w { opacity: 0; margin: 0 calc(8 * var(--p)); }
+    #v3-a4 .cap .w.hot { color: #FF2A47; }
+    @container (aspect-ratio < 0.8) { #v3-a4 .cap { bottom: 30cqh; font-size: calc(74 * var(--p)); } }
+    /* the edit timeline */
+    #v3-a4 .tlbar { position: absolute; left: 6cqw; right: 6cqw; bottom: 6cqh; height: calc(64 * var(--p)); border-radius: calc(10 * var(--p)); background: rgba(11,11,13,0.82); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+    #v3-a4 .seg { position: absolute; top: calc(12 * var(--p)); height: calc(40 * var(--p)); border-radius: calc(5 * var(--p)); background: #3a3a42; }
+    #v3-a4 .seg.dead { background: repeating-linear-gradient(45deg, #26262c 0 calc(6 * var(--p)), #1a1a1f calc(6 * var(--p)) calc(12 * var(--p))); }
+    #v3-a4 .seg.keep { background: #E31737; }
+    #v3-a4 .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0; }
+    #v3-a4 .tag { position: absolute; left: 6cqw; top: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; opacity: 0; }
+    #v3-a4 .tag b { color: #E31737; font-weight: 500; }
+    #v3-a4 .sub { position: absolute; left: 6cqw; top: calc(8cqh + 40 * var(--p)); font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; opacity: 0; }
+    /* split */
+    #v3-a4 .long { position: absolute; left: 6cqw; top: 22cqh; width: 58cqw; aspect-ratio: 16 / 9; border-radius: calc(12 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #v3-a4 .short { position: absolute; right: 8cqw; top: 14cqh; height: 72cqh; aspect-ratio: 9 / 16; border-radius: calc(16 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #v3-a4 .long video, #v3-a4 .short video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #v3-a4 .fmt { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(247,247,247,0.85); opacity: 0; }
+    @container (aspect-ratio < 0.8) { #v3-a4 .long { left: 6cqw; top: 14cqh; width: 88cqw; } #v3-a4 .short { right: auto; left: 25cqw; top: 42cqh; height: 46cqh; } }
+  </style>
+  <div id="v3-a4" data-composition-id="v3-a4" data-width="1920" data-height="1080">
+    <!-- the raw clip, cut live (grey) -->
+    <div class="frame" id="fA"><video id="v3-a4-v1" class="clip grey" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="0" data-duration="2.2" data-media-start="0.4" data-track-index="0"></video></div>
+    <div class="frame" id="fB" style="visibility:hidden"><video id="v3-a4-v2" class="clip grey" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="2.2" data-duration="1.4" data-media-start="3.4" data-track-index="1"></video></div>
+    <div class="frame" id="fC" style="visibility:hidden"><video id="v3-a4-v3" class="clip grey" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="3.6" data-duration="1.4" data-media-start="5.9" data-track-index="2"></video></div>
+    <div class="frame" id="fR1" style="visibility:hidden"><video id="v3-a4-v4" class="clip col" src="assets/footage/v3/mk-44049-broll-mic.mp4" muted playsinline data-start="5.0" data-duration="0.9" data-media-start="1.0" data-track-index="3"></video></div>
+    <div class="frame" id="fD" style="visibility:hidden"><video id="v3-a4-v5" class="clip grey" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="5.9" data-duration="1.5" data-media-start="7.6" data-track-index="4"></video></div>
+    <div class="frame" id="fR2" style="visibility:hidden"><video id="v3-a4-v6" class="clip col" src="assets/footage/v3/mk-44047-broll-console.mp4" muted playsinline data-start="7.4" data-duration="0.7" data-media-start="1.2" data-track-index="5"></video></div>
+    <!-- colour returns: a grey copy over a colour copy, wiped away -->
+    <div class="frame" id="fEc" style="visibility:hidden"><video id="v3-a4-v7" class="clip col" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="8.1" data-duration="3.1" data-media-start="8.9" data-track-index="6"></video></div>
+    <div class="frame" id="fEg" style="visibility:hidden"><video id="v3-a4-v8" class="clip grey" src="assets/footage/v3/mk-44048-podcast-talk.mp4" muted playsinline data-start="8.1" data-duration="3.1" data-media-start="8.9" data-track-index="7"></video></div>
+    <div class="cut" id="cut"></div>
+    <div class="cap" id="cap"></div>
+    <div class="tlbar" id="tlbar"><div class="seg keep" style="left:2%;width:14%"></div><div class="seg dead" style="left:16%;width:7%"></div><div class="seg keep" style="left:23%;width:12%"></div><div class="seg dead" style="left:35%;width:6%"></div><div class="seg keep" style="left:41%;width:10%"></div><div class="seg dead" style="left:51%;width:8%"></div><div class="seg keep" style="left:59%;width:14%"></div><div class="seg dead" style="left:73%;width:6%"></div><div class="seg keep" style="left:79%;width:18%"></div><div class="ph" id="ph"></div></div>
+    <!-- the split: long-form + short-form -->
+    <div class="long" id="long"><video id="v3-a4-v9" class="clip col" src="assets/footage/v3/mk-44028-podcast-2.mp4" muted playsinline data-start="11.0" data-duration="5.0" data-media-start="1.0" data-track-index="8"></video></div>
+    <div class="short" id="short"><video id="v3-a4-v10" class="clip col" src="assets/footage/v3/mk-42323-influencer-vertical.mp4" muted playsinline data-start="11.0" data-duration="5.0" data-media-start="1.5" data-track-index="9"></video></div>
+    <div class="fmt" id="fm1">16:9 · LONG-FORM</div><div class="fmt" id="fm2">9:16 · SHORT-FORM</div>
+    <div class="tag" id="tag"><b>01</b> — EDITING</div>
+    <div class="sub" id="sub">Long-form. Short-form.</div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v3-a4";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      const VO = {"v3_07": [29.6789, 0.984, "We cut the noise."], "v3_08": [33.0, 3.12, "Long-form. Short-form. Every second earns its place."]};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const O = -28.0, L = (t) => t + O, F = 1 / 24;
+        tl.fromTo("#tag", { opacity: 0, x: -14 * P }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, 0.15);
+        // jump cuts: each new segment appears on a hard cut with a punch-in alternation and a 1-frame white "snip"
+        const segs = [["#fA", 0, 1.0], ["#fB", 2.2, 1.13], ["#fC", 3.6, 1.0], ["#fR1", 5.0, 1.05], ["#fD", 5.9, 1.16], ["#fR2", 7.4, 1.05], ["#fEc", 8.1, 1.0], ["#fEg", 8.1, 1.0]];
+        segs.forEach(([id, t, s], k) => { tl.set(id, { visibility: "visible" }, t); tl.fromTo(id + " video", { scale: s * 1.04 }, { scale: s, duration: 0.5, ease: "power3.out", immediateRender: false }, t);
+          if (k > 0 && k < 7) tl.fromTo("#cut", { opacity: 0.55 }, { opacity: 0, duration: 2 * F, immediateRender: false }, t); });
+        [["#fA", 2.2], ["#fB", 3.6], ["#fC", 5.0], ["#fR1", 5.9], ["#fD", 7.4], ["#fR2", 8.1]].forEach(([id, t]) => tl.set(id, { visibility: "hidden" }, t));
+        // colour returns: a diagonal wipe removes the grey copy
+        tl.fromTo("#fEg", { clipPath: "polygon(0% 0%, 140% 0%, 100% 100%, -40% 100%)" }, { clipPath: "polygon(140% 0%, 140% 0%, 100% 100%, 100% 100%)", duration: 0.9, ease: "power2.inOut", immediateRender: false }, 8.6);
+        // the timeline strip: dead air (hatched) collapses, red keepers remain, the playhead runs
+        tl.fromTo("#tlbar", { opacity: 0, y: 20 * P }, { opacity: 1, y: 0, duration: 0.4, immediateRender: false }, 0.4);
+        qa(".seg.dead").forEach((el, k) => { tl.to(el, { scaleX: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "power3.in" }, 2.15 + k * 1.45); });
+        qa(".seg.keep").forEach((el, k) => { tl.to(el, { x: -k * 60 * P, duration: 0.3, ease: "power3.out" }, 2.3 + k * 1.45); });
+        tl.fromTo("#ph", { x: 0 }, { x: 0.86 * W, duration: 10.8, ease: "none", immediateRender: false }, 0.2);
+        tl.to("#tlbar", { opacity: 0, y: 20 * P, duration: 0.35 }, 10.7);
+        // captions: the narration, word by word, active word in red
+        const cap = q("#cap"); let k0 = 0;
+        ["v3_07", "v3_08"].forEach((id) => { const [st, du, text] = VO[id]; const words = text.replace(/\.\.\./g, "").split(/\s+/);
+          const holder = document.createElement("div"); holder.id = "cap-" + id; holder.style.position = "absolute"; holder.style.left = "0"; holder.style.right = "0"; holder.style.bottom = "0"; cap.appendChild(holder);
+          words.forEach((w, i) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; holder.appendChild(s); holder.appendChild(document.createTextNode(" "));
+            const t = L(st) + du * (i / words.length) * 0.92;
+            tl.fromTo(s, { opacity: 0, y: 18 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "back.out(2.5)", immediateRender: false }, t);
+            tl.set(s, { color: "#FF2A47" }, t); tl.set(s, { color: "#FFFFFF" }, t + du / words.length * 0.92); });
+          tl.to(holder, { opacity: 0, duration: 0.2 }, L(st + du + 0.25)); });
+        // the split into long-form and short-form
+        tl.set(["#fEc", "#fEg"], { visibility: "hidden" }, 11.2);
+        tl.fromTo("#long", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, 11.0);
+        tl.fromTo("#short", { opacity: 0, y: 60 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.25);
+        const lb = q("#long").getBoundingClientRect();
+        tl.set("#fm1", { left: VERT ? "6cqw" : "6cqw", top: VERT ? "calc(14cqh - 34px)" : "calc(22cqh - 34px)" }, 0); tl.set("#fm2", { left: VERT ? "25cqw" : "auto", right: VERT ? "auto" : "8cqw", top: VERT ? "calc(42cqh - 34px)" : "calc(14cqh - 34px)" }, 0);
+        tl.fromTo(["#fm1", "#fm2"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.2, immediateRender: false }, 11.6);
+        tl.fromTo("#sub", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, 11.5);
+        if (VERT) tl.set("#sub", { top: "calc(8cqh + 40px)" }, 0);
+        tl.to(["#long", "#short", "#fm1", "#fm2", "#sub", "#tag"], { opacity: 0, duration: 0.3 }, 15.65);
+        tl.set({}, {}, 16.0);
+        window.__timelines["v3-a4"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

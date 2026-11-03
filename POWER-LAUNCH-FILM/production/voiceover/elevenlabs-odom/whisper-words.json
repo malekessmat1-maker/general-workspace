@@ -1,0 +1,744 @@
+[
+{
+"text": " A",
+"timestamp": [
+0.0,
+0.24
+]
+},
+{
+"text": " garage",
+"timestamp": [
+0.24,
+0.5
+]
+},
+{
+"text": " in",
+"timestamp": [
+0.5,
+1.32
+]
+},
+{
+"text": " Los",
+"timestamp": [
+1.32,
+1.5
+]
+},
+{
+"text": " Altos.",
+"timestamp": [
+1.5,
+2.74
+]
+},
+{
+"text": " A",
+"timestamp": [
+3.02,
+3.02
+]
+},
+{
+"text": " dorm",
+"timestamp": [
+3.02,
+3.22
+]
+},
+{
+"text": " room",
+"timestamp": [
+3.22,
+3.64
+]
+},
+{
+"text": " at",
+"timestamp": [
+3.64,
+4.26
+]
+},
+{
+"text": " Harvard.",
+"timestamp": [
+4.26,
+5.28
+]
+},
+{
+"text": " A",
+"timestamp": [
+5.42,
+5.44
+]
+},
+{
+"text": " rocket",
+"timestamp": [
+5.44,
+5.78
+]
+},
+{
+"text": " that",
+"timestamp": [
+5.78,
+6.06
+]
+},
+{
+"text": " failed",
+"timestamp": [
+6.06,
+6.4
+]
+},
+{
+"text": " three",
+"timestamp": [
+6.4,
+7.42
+]
+},
+{
+"text": " times.",
+"timestamp": [
+7.42,
+9.2
+]
+},
+{
+"text": " What",
+"timestamp": [
+9.56,
+9.76
+]
+},
+{
+"text": " do",
+"timestamp": [
+9.76,
+9.9
+]
+},
+{
+"text": " they",
+"timestamp": [
+9.9,
+10.06
+]
+},
+{
+"text": " all",
+"timestamp": [
+10.06,
+10.34
+]
+},
+{
+"text": " have",
+"timestamp": [
+10.34,
+10.96
+]
+},
+{
+"text": " in",
+"timestamp": [
+10.96,
+11.12
+]
+},
+{
+"text": " common?",
+"timestamp": [
+11.12,
+12.1
+]
+},
+{
+"text": " They",
+"timestamp": [
+12.18,
+12.32
+]
+},
+{
+"text": " didn't",
+"timestamp": [
+12.32,
+12.62
+]
+},
+{
+"text": " just",
+"timestamp": [
+12.62,
+12.78
+]
+},
+{
+"text": " build",
+"timestamp": [
+12.78,
+13.12
+]
+},
+{
+"text": " products.",
+"timestamp": [
+13.12,
+14.26
+]
+},
+{
+"text": " They",
+"timestamp": [
+14.32,
+14.5
+]
+},
+{
+"text": " made",
+"timestamp": [
+14.5,
+14.72
+]
+},
+{
+"text": " the",
+"timestamp": [
+14.72,
+14.92
+]
+},
+{
+"text": " world",
+"timestamp": [
+14.92,
+15.36
+]
+},
+{
+"text": " pay",
+"timestamp": [
+15.36,
+16.1
+]
+},
+{
+"text": " attention.",
+"timestamp": [
+16.1,
+17.3
+]
+},
+{
+"text": " Attention",
+"timestamp": [
+17.86,
+17.86
+]
+},
+{
+"text": " built",
+"timestamp": [
+17.86,
+18.68
+]
+},
+{
+"text": " empires.",
+"timestamp": [
+18.68,
+20.24
+]
+},
+{
+"text": " Today,",
+"timestamp": [
+20.54,
+20.88
+]
+},
+{
+"text": " attention",
+"timestamp": [
+20.88,
+21.44
+]
+},
+{
+"text": " is",
+"timestamp": [
+21.44,
+21.92
+]
+},
+{
+"text": " content.",
+"timestamp": [
+21.92,
+23.2
+]
+},
+{
+"text": " Everyone",
+"timestamp": [
+23.54,
+23.54
+]
+},
+{
+"text": " hits",
+"timestamp": [
+23.54,
+23.76
+]
+},
+{
+"text": " Because",
+"timestamp": [
+29.34,
+29.54
+]
+},
+{
+"text": " it",
+"timestamp": [
+29.54,
+29.7
+]
+},
+{
+"text": " had",
+"timestamp": [
+29.7,
+29.94
+]
+},
+{
+"text": " no",
+"timestamp": [
+29.94,
+30.52
+]
+},
+{
+"text": " power",
+"timestamp": [
+30.52,
+31.02
+]
+},
+{
+"text": " This",
+"timestamp": [
+31.74,
+31.94
+]
+},
+{
+"text": " is",
+"timestamp": [
+31.94,
+32.5
+]
+},
+{
+"text": " power.",
+"timestamp": [
+32.5,
+33.42
+]
+},
+{
+"text": " We",
+"timestamp": [
+33.42,
+33.74
+]
+},
+{
+"text": " cut",
+"timestamp": [
+33.74,
+34.02
+]
+},
+{
+"text": " the",
+"timestamp": [
+34.02,
+34.22
+]
+},
+{
+"text": " noise",
+"timestamp": [
+34.22,
+34.52
+]
+},
+{
+"text": " long",
+"timestamp": [
+34.52,
+35.26
+]
+},
+{
+"text": " form",
+"timestamp": [
+35.26,
+35.7
+]
+},
+{
+"text": " short",
+"timestamp": [
+35.7,
+36.26
+]
+},
+{
+"text": " form",
+"timestamp": [
+36.26,
+36.64
+]
+},
+{
+"text": " every",
+"timestamp": [
+36.64,
+37.06
+]
+},
+{
+"text": " second",
+"timestamp": [
+37.06,
+37.72
+]
+},
+{
+"text": " earns",
+"timestamp": [
+37.72,
+38.12
+]
+},
+{
+"text": " its",
+"timestamp": [
+38.12,
+38.38
+]
+},
+{
+"text": " place",
+"timestamp": [
+38.38,
+38.7
+]
+},
+{
+"text": " Then",
+"timestamp": [
+39.42,
+39.48
+]
+},
+{
+"text": " we",
+"timestamp": [
+39.48,
+39.88
+]
+},
+{
+"text": " make",
+"timestamp": [
+39.88,
+40.22
+]
+},
+{
+"text": " it",
+"timestamp": [
+40.22,
+40.38
+]
+},
+{
+"text": " move",
+"timestamp": [
+40.38,
+40.64
+]
+},
+{
+"text": " motion",
+"timestamp": [
+40.64,
+41.64
+]
+},
+{
+"text": " 3.",
+"timestamp": [
+42.32,
+43.22
+]
+},
+{
+"text": " Detail",
+"timestamp": [
+43.7,
+43.7
+]
+},
+{
+"text": " you",
+"timestamp": [
+43.7,
+43.98
+]
+},
+{
+"text": " feel",
+"timestamp": [
+43.98,
+44.32
+]
+},
+{
+"text": " before",
+"timestamp": [
+44.32,
+45.0
+]
+},
+{
+"text": " you",
+"timestamp": [
+45.0,
+45.38
+]
+},
+{
+"text": " notice.",
+"timestamp": [
+45.38,
+46.14
+]
+},
+{
+"text": " And",
+"timestamp": [
+46.28,
+46.5
+]
+},
+{
+"text": " we",
+"timestamp": [
+46.5,
+46.7
+]
+},
+{
+"text": " take",
+"timestamp": [
+46.7,
+46.96
+]
+},
+{
+"text": " it",
+"timestamp": [
+46.96,
+47.12
+]
+},
+{
+"text": " further,",
+"timestamp": [
+47.12,
+47.84
+]
+},
+{
+"text": " strategy,",
+"timestamp": [
+47.84,
+49.26
+]
+},
+{
+"text": " distribution,",
+"timestamp": [
+49.26,
+49.86
+]
+},
+{
+"text": " from",
+"timestamp": [
+49.92,
+50.04
+]
+},
+{
+"text": " the",
+"timestamp": [
+50.04,
+50.18
+]
+},
+{
+"text": " first",
+"timestamp": [
+50.18,
+50.5
+]
+},
+{
+"text": " frame",
+"timestamp": [
+50.5,
+50.9
+]
+},
+{
+"text": " to",
+"timestamp": [
+50.9,
+51.44
+]
+},
+{
+"text": " the",
+"timestamp": [
+51.44,
+51.58
+]
+},
+{
+"text": " final",
+"timestamp": [
+51.58,
+52.02
+]
+},
+{
+"text": " post.",
+"timestamp": [
+52.02,
+53.48
+]
+},
+{
+"text": " Every",
+"timestamp": [
+53.6,
+53.88
+]
+},
+{
+"text": " empire",
+"timestamp": [
+53.88,
+54.16
+]
+},
+{
+"text": " started",
+"timestamp": [
+54.16,
+54.96
+]
+},
+{
+"text": " at",
+"timestamp": [
+54.96,
+55.64
+]
+},
+{
+"text": " 3%.",
+"timestamp": [
+55.64,
+56.76
+]
+},
+{
+"text": " Content",
+"timestamp": [
+57.5,
+57.5
+]
+},
+{
+"text": " that",
+"timestamp": [
+57.5,
+57.9
+]
+},
+{
+"text": " commands",
+"timestamp": [
+57.9,
+58.3
+]
+},
+{
+"text": " attention.",
+"timestamp": [
+58.3,
+59.5
+]
+},
+{
+"text": " Choose",
+"timestamp": [
+59.9,
+59.9
+]
+},
+{
+"text": " your",
+"timestamp": [
+59.9,
+60.14
+]
+},
+{
+"text": " level",
+"timestamp": [
+60.14,
+60.5
+]
+},
+{
+"text": " of",
+"timestamp": [
+60.5,
+60.68
+]
+},
+{
+"text": " power.",
+"timestamp": [
+60.68,
+61.36
+]
+}
+]

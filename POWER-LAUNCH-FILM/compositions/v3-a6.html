@@ -1,0 +1,161 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v3-a6 at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v3-a6 { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v3-a6 * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v3-a6 .layer { position: absolute; inset: 0; }
+#v3-a6 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-a6 .ph { position: absolute; inset: 0; overflow: hidden; }
+#v3-a6 .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v3-a6 .ph .bgf { filter: none; transform: scale(1.08); }
+#v3-a6 .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v3-a6 .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v3-a6 .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v3-a6 .blackout { position: absolute; inset: 0; background: #000; }
+#v3-a6 .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v3-a6 .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v3-a6 .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v3-a6 .w { display: inline-block; white-space: pre; }
+#v3-a6 .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v3-a6 .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v3-a6 .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v3-a6 .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v3-a6 .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v3-a6 .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v3-a6 .chap .t { font-size: calc(24 * var(--p)); } #v3-a6 .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v3-a6 .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3 ACT 6 — LEVEL 3: GROWTH (58-70 s): the finished piece multiplies into formats (16:9, 9:16, 1:1) and fires along red light paths to
+       abstract platform frames (generic shapes, no real logos). Clean lines rise. NO numbers, NO metrics, NO client names. */
+    #v3-a6 { background: radial-gradient(ellipse 70% 60% at 50% 50%, #141418, #0B0B0D 70%); }
+    #v3-a6 .t { position: absolute; left: 50%; top: 50%; overflow: hidden; border-radius: calc(10 * var(--p)); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 calc(20 * var(--p)) calc(60 * var(--p)) rgba(0,0,0,0.6); opacity: 0; }
+    #v3-a6 .t video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.1) contrast(1.06); }
+    #v3-a6 .t .f { position: absolute; left: calc(8 * var(--p)); top: calc(6 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(13 * var(--p)); letter-spacing: 0.16em; color: #fff; background: rgba(11,11,13,0.7); padding: calc(3 * var(--p)) calc(7 * var(--p)); border-radius: calc(4 * var(--p)); }
+    #v3-a6 .w169 { width: calc(560 * var(--p)); aspect-ratio: 16 / 9; } #v3-a6 .w916 { width: calc(200 * var(--p)); aspect-ratio: 9 / 16; } #v3-a6 .w11 { width: calc(250 * var(--p)); aspect-ratio: 1; }
+    #v3-a6 svg.paths { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #v3-a6 svg.paths .lp { fill: none; stroke: #E31737; stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(227,23,55,0.9)); }
+    #v3-a6 svg.paths .sp { fill: #FFD9DF; filter: drop-shadow(0 0 8px #E31737); }
+    #v3-a6 svg.paths .rise { fill: none; stroke: #F7F7F7; stroke-width: 3; opacity: 0.9; }
+    #v3-a6 .pf { position: absolute; width: calc(96 * var(--p)); height: calc(96 * var(--p)); border-radius: calc(24 * var(--p)); border: 2px solid rgba(247,247,247,0.85); display: flex; align-items: center; justify-content: center; opacity: 0; background: rgba(11,11,13,0.7); }
+    #v3-a6 .pf svg { width: 46%; height: 46%; }
+    #v3-a6 .tag { position: absolute; left: 6cqw; top: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; opacity: 0; }
+    #v3-a6 .tag b { color: #E31737; font-weight: 500; }
+    #v3-a6 .sub { position: absolute; left: 6cqw; bottom: 9cqh; font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; opacity: 0; }
+    #v3-a6 .sub2 { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(84 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; opacity: 0; }
+    #v3-a6 .sub2 i { font-style: normal; color: #E31737; }
+    @container (aspect-ratio < 0.8) { #v3-a6 .sub2 { font-size: calc(70 * var(--p)); padding: 0 6cqw; line-height: 1.1; } }
+  </style>
+  <div id="v3-a6" data-composition-id="v3-a6" data-width="1920" data-height="1080">
+    <svg class="paths" id="paths" viewBox="0 0 1920 1080" preserveAspectRatio="none"><g id="pg"></g><polyline class="rise" id="rise" points=""/></svg>
+    <div class="t w169" id="m"><video id="v3-a6-v1" class="clip" src="assets/footage/v3/mk-44028-podcast-2.mp4" muted playsinline data-start="0" data-duration="10.4" data-media-start="6.0" data-track-index="0"></video><span class="f">16:9</span></div>
+    <div class="t w916" id="v1"><video id="v3-a6-v2" class="clip" src="assets/footage/v3/mk-42323-influencer-vertical.mp4" muted playsinline data-start="0.9" data-duration="9.5" data-media-start="3.0" data-track-index="1"></video><span class="f">9:16</span></div>
+    <div class="t w916" id="v2"><video id="v3-a6-v3" class="clip" src="assets/footage/v3/mk-41290-vlogger-vertical.mp4" muted playsinline data-start="1.1" data-duration="9.3" data-media-start="2.0" data-track-index="2"></video><span class="f">9:16</span></div>
+    <div class="t w11" id="s1"><video id="v3-a6-v4" class="clip" src="assets/footage/v3/mk-34469-street-vlog.mp4" muted playsinline data-start="1.3" data-duration="9.1" data-media-start="1.0" data-track-index="3"></video><span class="f">1:1</span></div>
+    <div class="t w11" id="s2"><video id="v3-a6-v5" class="clip" src="assets/footage/v3/mk-46352-outdoor-vlog.mp4" muted playsinline data-start="1.5" data-duration="8.9" data-media-start="1.0" data-track-index="4"></video><span class="f">1:1</span></div>
+    <div class="pf"><svg viewBox="0 0 100 100"><path d="M35 25 L75 50 L35 75 Z" fill="#F7F7F7"/></svg></div><div class="pf"><svg viewBox="0 0 100 100"><rect x="27" y="27" width="46" height="46" rx="10" fill="none" stroke="#F7F7F7" stroke-width="7"/></svg></div><div class="pf"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="24" fill="none" stroke="#F7F7F7" stroke-width="7"/></svg></div><div class="pf"><svg viewBox="0 0 100 100"><path d="M20 70 L45 45 L58 58 L80 30" fill="none" stroke="#F7F7F7" stroke-width="7"/></svg></div><div class="pf"><svg viewBox="0 0 100 100"><path d="M28 30 H72 M28 50 H72 M28 70 H56" stroke="#F7F7F7" stroke-width="7"/></svg></div><div class="pf"><svg viewBox="0 0 100 100"><path d="M50 22 L58 42 L80 44 L63 58 L68 80 L50 68 L32 80 L37 58 L20 44 L42 42 Z" fill="#F7F7F7"/></svg></div>
+    <div class="tag" id="tag"><b>03</b> — GROWTH</div>
+    <div class="sub" id="sub">Strategy. Distribution.</div>
+    <div class="sub2" id="sub2">From the first frame <i>to the final post.</i></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v3-a6";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#tag", { opacity: 0, x: -14 * P }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, 0.1);
+        // the piece multiplies: tiles fly out of the master frame into a constellation (positions in px around centre)
+        const S = VERT ? [[0, -520], [-300, 60], [300, 60], [-230, 560], [230, 560]] : [[0, -40], [-560, -10], [560, -10], [-330, 300], [330, 300]];
+        const ids = ["#m", "#v1", "#v2", "#s1", "#s2"];
+        ids.forEach((id, k) => { const el = q(id); const w = el.offsetWidth || 1, h = el.offsetHeight || 1;
+          gsap.set(id, { xPercent: -50, yPercent: -50 });
+          if (k === 0) { tl.fromTo(id, { opacity: 0, scale: 1.6, x: 0, y: 0 }, { opacity: 1, scale: 1.0, x: S[0][0] * P, y: S[0][1] * P, duration: 0.9, ease: "expo.out", immediateRender: false }, 0.1); }
+          else tl.fromTo(id, { opacity: 0, scale: 0.4, x: S[0][0] * P, y: S[0][1] * P }, { opacity: 1, scale: 1.0, x: S[k][0] * P, y: S[k][1] * P, duration: 0.8, ease: "expo.out", immediateRender: false }, 0.7 + k * 0.18); });
+        tl.to(ids, { y: "-=" + 26 * P, duration: 7.0, ease: "sine.inOut" }, 1.8);
+        // red light paths out to abstract platform frames, with a spark travelling each path
+        const g = q("#pg"), NS = "http://www.w3.org/2000/svg";
+        q("#paths").setAttribute("viewBox", `0 0 ${W} ${H}`);
+        const PFS = qa(".pf"); const cx = W / 2, cy = H / 2;
+        PFS.forEach((pf, k) => { const ang = -Math.PI / 2 + (k - (PFS.length - 1) / 2) * (VERT ? 0.55 : 0.62) + (k % 2 ? 0.08 : -0.08); const rad = (VERT ? 420 : 470) * P;
+          const px = cx + Math.cos(ang) * rad * (VERT ? 0.9 : 1.6), py = cy + Math.sin(ang) * rad * (VERT ? 1.5 : 0.78) - 10 * P;
+          gsap.set(pf, { left: (px / W * 100) + "%", top: (py / H * 100) + "%", xPercent: -50, yPercent: -50 });
+          const p = document.createElementNS(NS, "path"); const mx = (cx + px) / 2 + (k % 2 ? 60 : -60) * P, my = (cy + py) / 2 - 80 * P;
+          p.setAttribute("d", `M${cx} ${cy} Q ${mx} ${my} ${px} ${py}`); p.setAttribute("class", "lp"); g.appendChild(p);
+          const sp = document.createElementNS(NS, "circle"); sp.setAttribute("r", String(6 * P)); sp.setAttribute("class", "sp"); sp.setAttribute("opacity", "0"); g.appendChild(sp);
+          const len = p.getTotalLength(); tl.set(p, { strokeDasharray: len, strokeDashoffset: len }, 0);
+          const t0 = 2.4 + k * 0.32; tl.to(p, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" }, t0);
+          const o = { u: 0 }; tl.to(o, { u: 1, duration: 0.7, ease: "power2.inOut", onUpdate: () => { const pt = p.getPointAtLength(o.u * len); sp.setAttribute("cx", pt.x); sp.setAttribute("cy", pt.y); sp.setAttribute("opacity", o.u > 0.001 && o.u < 0.999 ? 1 : 0); } }, t0);
+          tl.fromTo(pf, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false }, t0 + 0.6); });
+        // clean lines rise (no axis, no numbers)
+        const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push([W * (0.19 + u * 0.62), H * (0.83 - (u * u * 0.48 + Math.sin(u * 9) * 0.017))]); }
+        const rise = q("#rise"); rise.setAttribute("points", pts.map((p) => p.join(",")).join(" ")); const rl = 2.0 * Math.max(W, H);
+        tl.set(rise, { strokeDasharray: rl, strokeDashoffset: rl, opacity: 0.9 }, 0); tl.to(rise, { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut" }, 5.0);
+        tl.fromTo("#sub", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, 3.4);
+        // "From the first frame... to the final post." — everything recedes, the line lands centre
+        tl.to([...ids, ".pf", "#paths", "#sub"], { opacity: 0, duration: 0.6, ease: "power2.in" }, 8.2);
+        tl.fromTo("#sub2", { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.8, ease: "expo.out", immediateRender: false }, 8.8);
+        tl.to(["#sub2", "#tag"], { opacity: 0, duration: 0.3 }, 11.6);
+        tl.set({}, {}, 12.0);
+        window.__timelines["v3-a6"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

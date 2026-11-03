@@ -1,0 +1,8 @@
+Wikimedia Commons per-file licence verification (API: action=query&prop=imageinfo&iiprop=extmetadata, fields LicenseShortName/Artist/DateTimeOriginal), 2026-11-02.
+Script: src/utilities/commons_search.py
+File:Altair 8800 - Nov 1975 Byte "Santa" advert 01.jpg | Public domain | Micro Instrumentation and Telemetry Systems | 1975-11
+File:Apple-1, 1976, Computer History Museum.jpg | CC BY-SA 4.0 | The wub | 2023-07-15
+File:Steve Jobs and Macintosh computer, January 1984, by Bernard Gotfryd - edited (cropped).jpg | Public domain | Photo: Bernard Gotfryd | 1984-01
+File:MarkZuckerberg.jpg | CC BY 2.5 | Elaine Chan and Priscilla Chan | 2005-11-23 | restriction flag: personality
+File:Falcon 1 Flight 4 liftoff.jpg | CC BY-SA 3.0 | SpaceX | 2008-09-29
+Rejected: File:Bill Gates mugshot.png (Public domain but a police booking photo - an unfair/derogatory portrayal for a launch film; personality-rights flag).

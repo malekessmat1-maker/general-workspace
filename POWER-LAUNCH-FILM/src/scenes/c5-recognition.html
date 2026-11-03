@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* ACT 5 — A MOMENT OF RECOGNITION: plaque first, then the full stage; stage branding preserved; nothing claimed about the award */
+    #__ID .shot { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+    #__ID .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.04) saturate(1.0); }
+    #__ID .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="shot" id="sh-award"><img id="im-award" src="assets/img/p03-award.jpg" alt="" /></div>
+    <div class="dark" id="c5-dark"></div>
+    <div class="vig"></div>
+    <div class="chap"><span class="n">05</span><span class="bar"></span><span class="t">A moment of recognition</span></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        chapter(tl, 1.4, 2.6);
+        tl.fromTo("#sh-award", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power1.out" }, 0.0);
+        // plaque macro with a rack-focus, hold, then the long pull-back to the full stage
+        tl.set("#im-award", { transformOrigin: VERT ? "59.6% 43.4%" : "53.6% 43.4%" }, 0);
+        tl.fromTo("#im-award", { scale: VERT ? 2.4 : 3.3, filter: "blur(" + 6 * P + "px) contrast(1.04) saturate(1) brightness(1)" }, { scale: VERT ? 2.25 : 3.1, filter: "blur(0px) contrast(1.04) saturate(1) brightness(1)", duration: 1.6, ease: "power2.out", immediateRender: false }, 0.0);
+        tl.to("#im-award", { scale: 1.0, duration: 7.0, ease: "power2.inOut" }, 2.2);
+        tl.to("#im-award", { scale: 1.05, duration: 3.6, ease: "none" }, 9.2);
+        // the music turns darker: so does the picture
+        tl.fromTo("#im-award", { filter: "blur(0px) contrast(1.04) saturate(1) brightness(1)" }, { filter: "blur(0px) contrast(1.08) saturate(0.72) brightness(0.74)", duration: 3.0, ease: "power1.inOut", immediateRender: false }, 9.6);
+        tl.to("#c5-dark", { opacity: 1, duration: 0.9, ease: "power1.in" }, 12.1);
+        tl.set({}, {}, 13.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

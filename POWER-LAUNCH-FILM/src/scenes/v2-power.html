@@ -1,0 +1,96 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v2 ACT 8 — POWER (132-155 s): the floodlights slam on (WebGL court, below); the light pours into the centre and becomes the
+       REAL P-mark (path from power-studio.vercel.app/icon.svg) in brand red #E31737 on ink, Geist type. No website is shown. */
+    #__ID { background: transparent; pointer-events: none; }
+    #__ID .white { position: absolute; inset: 0; background: #FFF9F0; opacity: 0; }
+    #__ID .ink { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, #17171b, #0B0B0D 70%); opacity: 0; }
+    #__ID .stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
+    #__ID .lock { display: flex; align-items: center; gap: calc(30 * var(--p)); }
+    #__ID .mark { position: relative; width: calc(150 * var(--p)); height: calc(150 * var(--p)); }
+    #__ID .mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #__ID .mark .glow { position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(circle, rgba(227,23,55,0.55), rgba(227,23,55,0) 62%); opacity: 0; }
+    #__ID .wm { font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(132 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; line-height: 1; opacity: 0; }
+    #__ID .words { margin-top: calc(60 * var(--p)); display: flex; gap: calc(34 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(31 * var(--p)); letter-spacing: 0.32em; color: rgba(243,237,228,0.9); }
+    #__ID .words span { opacity: 0; } #__ID .words i { font-style: normal; color: #E31737; opacity: 0; }
+    #__ID .end { position: absolute; left: 0; right: 0; top: 58%; text-align: center; }
+    #__ID .end div { font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(48 * var(--p)); letter-spacing: 0.06em; color: #F3EDE4; opacity: 0; line-height: 1.35; }
+    #__ID .end div.b { color: #FF4D63; }
+    #__ID .url { margin-top: calc(40 * var(--p)); font-family: "Geist Mono", monospace !important; font-weight: 400 !important; font-size: calc(24 * var(--p)) !important; letter-spacing: 0.22em !important; color: rgba(243,237,228,0.72) !important; }
+    @container (aspect-ratio < 0.8) { #__ID .wm { font-size: calc(118 * var(--p)); } #__ID .words { font-size: calc(30 * var(--p)); gap: calc(26 * var(--p)); } #__ID .end { top: 60%; } #__ID .end div { font-size: calc(52 * var(--p)); } }
+    #__ID .fo { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="white" id="w"></div>
+    <div class="ink" id="ink"></div>
+    <div class="stage" id="stage">
+      <div class="lock" id="lock">
+        <div class="mark" id="mark"><div class="glow" id="glow"></div>
+          <svg viewBox="0 0 100 100" aria-label="POWER">
+            <path id="mk-fill" fill="#E31737" fill-rule="evenodd" opacity="0" d="M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z"/>
+            <path id="mk-line" fill="none" stroke="#FFF4EC" stroke-width="1.6" d="M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Z"/>
+            <circle id="mk-dot" cx="82" cy="82" r="9" fill="#F7F7F7" opacity="0"/>
+          </svg></div>
+        <span class="wm" id="wm">POWER</span>
+      </div>
+      <div class="words" id="words"><span id="w1">EDITING</span><i id="d1">·</i><span id="w2">MOTION</span><i id="d2">·</i><span id="w3">GROWTH</span></div>
+    </div>
+    <div class="end" id="end"><div id="e1">EVERYTHING HAS A BEGINNING.</div><div id="e2" class="b">THIS IS OURS.</div><div id="e3" class="url">power-studio.vercel.app</div></div>
+    <div class="fo" id="fo"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const PW = {{POWER_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        const mode = sceneMode(); const O = mode === "logo" ? 0 : -132.0;   // local time = global + O (logo mode: PW times are already local)
+        const L = (t) => t + O;
+        if (mode === "logo") { tl.set("#ink", { opacity: 1 }, 0); }
+        else {
+          // the light pours in: white out, then ink
+          tl.fromTo("#w", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.in", immediateRender: false }, L(PW.logo - 0.35));
+          tl.set("#ink", { opacity: 1 }, L(PW.logo));
+          tl.to("#w", { opacity: 0, duration: 0.9, ease: "power2.out" }, L(PW.logo));
+        }
+        tl.set("#stage", { opacity: 1 }, L(PW.logo));
+        // the outline of the mark is traced by the light, then fills red
+        const ln = q("#mk-line"); const len = ln.getTotalLength ? ln.getTotalLength() : 360;
+        tl.set(ln, { strokeDasharray: len, strokeDashoffset: len, opacity: 1 }, 0);
+        tl.to(ln, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, L(PW.logo + 0.1));
+        tl.fromTo("#mk-fill", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, L(PW.logo + 0.8));
+        tl.to(ln, { opacity: 0, duration: 0.4 }, L(PW.logo + 1.0));
+        tl.fromTo("#mk-dot", { opacity: 0, scale: 0.3, transformOrigin: "82px 82px" }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, L(PW.logo + 1.05));
+        tl.fromTo("#mark", { scale: 1.12 }, { scale: 1.0, duration: 1.4, ease: "expo.out", immediateRender: false }, L(PW.logo));
+        tl.fromTo("#glow", { opacity: 0 }, { opacity: 0.9, duration: 0.3, immediateRender: false }, L(PW.logo + 0.8)).to("#glow", { opacity: 0.25, duration: 1.2 }, L(PW.logo + 1.1));
+        tl.fromTo("#wm", { opacity: 0, x: -20 * P, filter: "blur(" + 8 * P + "px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.8, ease: "power3.out", immediateRender: false }, L(PW.logo + 1.0));
+        // EDITING · MOTION · GROWTH (what POWER actually offers)
+        [["#w1", 0], ["#d1", 0.4], ["#w2", 1], ["#d2", 1.4], ["#w3", 2]].forEach(([id, k]) => {
+          const at = id.startsWith("#w") ? PW.words[Math.round(k)] : PW.words[0] + k * 0.8;
+          tl.fromTo(id, { opacity: 0, y: 10 * P }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", immediateRender: false }, L(at)); });
+        // end card
+        tl.to("#words", { opacity: 0, duration: 0.5 }, L(PW.endcard - 0.4));
+        tl.to("#lock", { y: -150 * P, scale: 0.78, duration: 1.0, ease: "power3.inOut" }, L(PW.endcard - 0.4));
+        tl.fromTo("#e1", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, L(PW.endcard + 0.2));
+        tl.fromTo("#e2", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, L(PW.endcard + 0.9));
+        tl.fromTo("#e3", { opacity: 0 }, { opacity: 1, duration: 0.8, immediateRender: false }, L(PW.endcard + 1.5));
+        // sonic logo: the breaker clunk + rising chord -> the mark "switches on" brighter
+        tl.fromTo("#mark", { filter: "brightness(1)" }, { filter: "brightness(1.7)", duration: 0.06, immediateRender: false }, L(PW.sonic)).to("#mark", { filter: "brightness(1)", duration: 1.2, ease: "power2.out" }, L(PW.sonic + 0.06));
+        tl.fromTo("#glow", { opacity: 0.25, scale: 1 }, { opacity: 1, scale: 1.5, duration: 0.1, immediateRender: false }, L(PW.sonic)).to("#glow", { opacity: 0.3, scale: 1, duration: 1.6, ease: "power2.out" }, L(PW.sonic + 0.1));
+        tl.to("#fo", { opacity: 1, duration: 0.6, ease: "power1.in" }, L(PW.fade));
+        tl.set({}, {}, L(PW.end));
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

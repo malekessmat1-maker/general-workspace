@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v5.1 JUICE (end of 01 EDITING): satisfying snaps on POWER's own before/after footage — 16:9 -> 9:16, BEFORE -> AFTER,
+       and the site's "Same moment. Three levels." Light -> Medium -> Complex (punch zoom on the last). Every snap = whoosh-pop-thump. */
+    #__ID { background: #0B0B0D; overflow: hidden; }
+    #__ID .f { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+    #__ID .f video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #__ID .grey { filter: grayscale(1) brightness(0.7) contrast(0.85); }
+    #__ID .crop { position: absolute; inset: 0; }
+    #__ID .tag { position: absolute; left: 6cqw; top: 9cqh; font-family: "Geist Mono", monospace; font-size: calc(24 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; padding: calc(8 * var(--p)) calc(14 * var(--p));
+      background: rgba(11,11,13,0.78); border-radius: calc(6 * var(--p)); visibility: hidden; z-index: 5; }
+    #__ID .tag b { color: #FF2A47; font-weight: 500; }
+    #__ID .lvl { position: absolute; left: 0; right: 0; bottom: 9cqh; display: flex; justify-content: center; gap: calc(18 * var(--p)); z-index: 5; visibility: hidden; }
+    #__ID .lvl span { font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(34 * var(--p)); color: rgba(247,247,247,0.35); padding: calc(10 * var(--p)) calc(24 * var(--p)); border-radius: 99px; border: 2px solid rgba(247,247,247,0.18); }
+    #__ID .lvl span.on { color: #fff; background: #E31737; border-color: #E31737; }
+    #__ID .head { position: absolute; left: 6cqw; top: 9cqh; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(54 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; z-index: 5; visibility: hidden;
+      text-shadow: 0 calc(4 * var(--p)) calc(24 * var(--p)) rgba(0,0,0,0.6); }
+    #__ID .head i { font-style: normal; color: #FF2A47; }
+    #__ID .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 6; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+{{JUICE_FRAMES}}
+    <div class="tag" id="tg0"><b>16:9</b> → 9:16 · CLIP → SHORT</div>
+    <div class="tag" id="tg1">BEFORE</div><div class="tag" id="tg2"><b>AFTER</b> · POWER EDIT</div>
+    <div class="head" id="hd">Same moment. <i>Three levels.</i></div>
+    <div class="lvl" id="lv"><span id="l0">LIGHT</span><span id="l1">MEDIUM</span><span id="l2">COMPLEX</span></div>
+    <div class="flash" id="fl"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const C = {{JUICE_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const F = 1 / 24;
+        const show = (id, a, b) => { tl.set(id, { visibility: "visible" }, a); tl.set(id, { visibility: "hidden" }, b); };
+        const snap = (t) => { tl.fromTo("#fl", { opacity: 0.55 }, { opacity: 0, duration: 3 * F, immediateRender: false }, t); };
+        const S = C.s;   // [t0 16:9, tSnap 9:16, tBefore, tAfter, tLight, tMedium, tComplex, end]
+        // 1) 16:9 -> 9:16 snap
+        show("#j0", S[0], S[2]); show("#tg0", S[0], S[2]);
+        tl.fromTo("#j0 .crop", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: VERT ? "inset(0% 0% 0% 0%)" : "inset(0% 34.18% 0% 34.18% round 18px)", duration: 0.16, ease: "expo.out", immediateRender: false }, S[1]);
+        tl.fromTo("#j0 .crop", { scale: 1 }, { scale: 1.06, duration: 0.5, ease: "power2.out", immediateRender: false }, S[1]); snap(S[1]);
+        // 2) BEFORE -> AFTER
+        show("#j1", S[2], S[3]); show("#tg1", S[2], S[3]); show("#j2", S[3], S[4]); show("#tg2", S[3], S[4]); snap(S[2]); snap(S[3]);
+        tl.fromTo("#j2 video", { scale: 1.12 }, { scale: 1.0, duration: 0.35, ease: "expo.out", immediateRender: false }, S[3]);
+        // 3) Light -> Medium -> Complex (punch zoom on Complex)
+        show("#hd", S[4], S[7]); show("#lv", S[4], S[7]);
+        ["#j3", "#j4", "#j5"].forEach((id, k) => { show(id, S[4 + k], k < 2 ? S[5 + k] : S[7]); snap(S[4 + k]);
+          tl.set("#l" + k, { className: "on" }, S[4 + k]); if (k < 2) tl.set("#l" + k, { className: "" }, S[5 + k]);
+          tl.fromTo("#l" + k, { scale: 1.3 }, { scale: 1, duration: 0.2, ease: "back.out(3)", immediateRender: false }, S[4 + k]); });
+        tl.fromTo("#j5 video", { scale: 1.0 }, { scale: 1.32, duration: 0.42, ease: "power3.in", immediateRender: false }, S[6] + 0.08);
+        tl.to("#j5 video", { scale: 1.18, duration: 0.5, ease: "expo.out" }, S[6] + 0.5);
+        tl.fromTo("#hd", { opacity: 0, y: 16 * P }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, S[4]);
+        tl.set({}, {}, C.dur);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

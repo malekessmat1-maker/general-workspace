@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v3.1 ACT 4 — LEVEL 1: EDITING (28-44 s). Footage: POWER's own portfolio (raw -> edit transformations, spec edits of public interviews, private use approved). A raw clip is edited live: dead air snapped out (jump cuts), captions, B-roll, colour returns,
+       then the same moment splits into long-form 16:9 and short-form 9:16. */
+    #__ID { background: #0B0B0D; }
+    #__ID .frame { position: absolute; inset: 0; overflow: hidden; }
+    #__ID .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #__ID .frame .pbg { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(calc(38 * var(--p))) brightness(0.32) saturate(0.8); }
+    #__ID .frame .pbg.grey { filter: blur(calc(38 * var(--p))) grayscale(1) brightness(0.3); }
+    #__ID .frame .pbox { position: absolute; top: 0; bottom: 0; left: 50%; height: 100%; aspect-ratio: 9 / 16; transform: translateX(-50%); overflow: hidden; box-shadow: 0 0 calc(60 * var(--p)) rgba(0,0,0,0.7); }
+    #__ID .grey { filter: grayscale(1) brightness(0.68) contrast(0.85); }
+    #__ID .col { filter: saturate(1.12) contrast(1.08) brightness(1.02); }
+    #__ID .cut { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #__ID .cap { position: absolute; left: 8cqw; right: 8cqw; bottom: 21cqh; text-align: center; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(64 * var(--p)); letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.05;
+      color: #fff; text-shadow: 0 calc(4 * var(--p)) 0 rgba(0,0,0,0.85), 0 0 calc(24 * var(--p)) rgba(0,0,0,0.6); }
+    #__ID .cap .w { opacity: 0; margin: 0 calc(8 * var(--p)); }
+    #__ID .cap .w.hot { color: #FF2A47; }
+    @container (aspect-ratio < 0.8) { #__ID .cap { bottom: 30cqh; font-size: calc(74 * var(--p)); } }
+    /* the edit timeline */
+    #__ID .tlbar { position: absolute; left: 6cqw; right: 6cqw; bottom: 6cqh; height: calc(64 * var(--p)); border-radius: calc(10 * var(--p)); background: rgba(11,11,13,0.82); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+    #__ID .seg { position: absolute; top: calc(12 * var(--p)); height: calc(40 * var(--p)); border-radius: calc(5 * var(--p)); background: #3a3a42; }
+    #__ID .seg.dead { background: repeating-linear-gradient(45deg, #26262c 0 calc(6 * var(--p)), #1a1a1f calc(6 * var(--p)) calc(12 * var(--p))); }
+    #__ID .seg.keep { background: #E31737; }
+    #__ID .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0; }
+    #__ID .tag { position: absolute; left: 6cqw; top: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; opacity: 0; }
+    #__ID .tag b { color: #E31737; font-weight: 500; }
+    #__ID .sub { position: absolute; left: 6cqw; top: calc(8cqh + 40 * var(--p)); font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; opacity: 0; }
+    /* split */
+    #__ID .long { position: absolute; left: 6cqw; top: 23cqh; width: 48cqw; aspect-ratio: 16 / 9; border-radius: calc(12 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #__ID .short { position: absolute; left: 57cqw; top: 18cqh; height: 58cqh; aspect-ratio: 9 / 16; border-radius: calc(16 * var(--p)); overflow: hidden; opacity: 0; box-shadow: 0 calc(30 * var(--p)) calc(80 * var(--p)) rgba(0,0,0,0.6); }
+    #__ID .short.s2 { left: 76.8cqw; }
+    #__ID .long video, #__ID .short video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #__ID .fmt { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(247,247,247,0.85); opacity: 0; }
+    #__ID #fm1 { left: 6cqw; top: calc(23cqh - 34 * var(--p)); } #__ID #fm2 { left: 57cqw; top: calc(18cqh - 34 * var(--p)); }
+    @container (aspect-ratio < 0.8) { #__ID .long { left: 6cqw; top: 18cqh; width: 88cqw; } #__ID .short { left: 6cqw; top: 50cqh; height: 41cqh; } #__ID .short.s2 { left: 52cqw; }
+      #__ID #fm1 { top: calc(18cqh - 34 * var(--p)); } #__ID #fm2 { left: 6cqw; top: calc(50cqh - 34 * var(--p)); } }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <!-- TRANSFORMATION 1 - Raw podcast -> documentary (POWER spec edit): the raw side, cut live (grey) -->
+    <div class="frame" id="fA"><video class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="0" data-duration="2.2" data-media-start="0.4" data-track-index="0"></video></div>
+    <div class="frame" id="fB" style="visibility:hidden"><video class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="2.2" data-duration="1.4" data-media-start="3.4" data-track-index="1"></video></div>
+    <div class="frame" id="fC" style="visibility:hidden"><video class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="3.6" data-duration="1.4" data-media-start="5.9" data-track-index="2"></video></div>
+    <!-- B-roll insert taken from POWER's finished documentary edit -->
+    <div class="frame" id="fR1" style="visibility:hidden"><video class="clip col" src="assets/footage/v31/robert-edit.mp4" muted playsinline data-start="5.0" data-duration="0.9" data-media-start="10.6" data-track-index="3"></video></div>
+    <!-- TRANSFORMATION 2 - Raw clip -> finished Short: raw (grey) then the same moment, edited -->
+    <div class="frame" id="fD" style="visibility:hidden"><img class="pbg grey" src="assets/portfolio/luke-raw.jpg" alt="" /><div class="pbox"><video class="clip grey" src="assets/footage/v31/luke-raw.mp4" muted playsinline data-start="5.9" data-duration="1.5" data-media-start="2.0" data-track-index="4"></video></div></div>
+    <div class="frame" id="fR2" style="visibility:hidden"><img class="pbg col" src="assets/portfolio/luke-edit.jpg" alt="" /><div class="pbox"><video class="clip col" src="assets/footage/v31/luke-edit.mp4" muted playsinline data-start="7.4" data-duration="0.7" data-media-start="3.5" data-track-index="5"></video></div></div>
+    <!-- colour returns: the raw documentary moment (grey) wiped away to reveal POWER's edit of the same moment -->
+    <div class="frame" id="fEc" style="visibility:hidden"><video class="clip col" src="assets/footage/v31/robert-edit.mp4" muted playsinline data-start="8.1" data-duration="3.1" data-media-start="1.2" data-track-index="6"></video></div>
+    <div class="frame" id="fEg" style="visibility:hidden"><video class="clip grey" src="assets/footage/v31/robert-raw.mp4" muted playsinline data-start="8.1" data-duration="3.1" data-media-start="1.2" data-track-index="7"></video></div>
+    <div class="cut" id="cut"></div>
+    <div class="cap" id="cap"></div>
+    <div class="tlbar" id="tlbar">{{EDIT_SEGS}}<div class="ph" id="ph"></div></div>
+    <!-- the split: long-form + short-form -->
+    <div class="long" id="long"><video class="clip col" src="assets/footage/v31/iman-luxury.mp4" muted playsinline data-start="11.0" data-duration="5.0" data-media-start="3.0" data-track-index="8"></video></div>
+    <div class="short" id="short"><video class="clip col" src="assets/footage/v31/mrbeast-retention.mp4" muted playsinline data-start="11.0" data-duration="5.0" data-media-start="2.0" data-track-index="9"></video></div>
+    <!-- TRANSFORMATION 3 - Podcast clip -> Short (POWER spec edit) -->
+    <div class="short s2" id="short2"><video class="clip col" src="assets/footage/v31/luke-podcast.mp4" muted playsinline data-start="11.0" data-duration="5.0" data-media-start="2.0" data-track-index="10"></video></div>
+    <div class="fmt" id="fm1">16:9 · LONG-FORM</div><div class="fmt" id="fm2">9:16 · SHORT-FORM</div>
+    <div class="tag" id="tag"><b>01</b> — EDITING</div>
+    <div class="sub" id="sub">Long-form. Short-form.</div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const VO = {{VO_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const O = -28.0, L = (t) => t + O, F = 1 / 24;
+        tl.fromTo("#tag", { opacity: 0, x: -14 * P }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, 0.15);
+        // jump cuts: each new segment appears on a hard cut with a punch-in alternation and a 1-frame white "snip"
+        const segs = [["#fA", 0, 1.0], ["#fB", 2.2, 1.13], ["#fC", 3.6, 1.0], ["#fR1", 5.0, 1.05], ["#fD", 5.9, 1.16], ["#fR2", 7.4, 1.05], ["#fEc", 8.1, 1.0], ["#fEg", 8.1, 1.0]];
+        segs.forEach(([id, t, s], k) => { tl.set(id, { visibility: "visible" }, t); tl.fromTo(id + " video", { scale: s * 1.04 }, { scale: s, duration: 0.5, ease: "power3.out", immediateRender: false }, t);
+          if (k > 0 && k < 7) tl.fromTo("#cut", { opacity: 0.55 }, { opacity: 0, duration: 2 * F, immediateRender: false }, t); });
+        [["#fA", 2.2], ["#fB", 3.6], ["#fC", 5.0], ["#fR1", 5.9], ["#fD", 7.4], ["#fR2", 8.1]].forEach(([id, t]) => tl.set(id, { visibility: "hidden" }, t));
+        // colour returns: a diagonal wipe removes the grey copy
+        tl.fromTo("#fEg", { clipPath: "polygon(0% 0%, 140% 0%, 100% 100%, -40% 100%)" }, { clipPath: "polygon(140% 0%, 140% 0%, 100% 100%, 100% 100%)", duration: 0.9, ease: "power2.inOut", immediateRender: false }, 8.6);
+        // the timeline strip: dead air (hatched) collapses, red keepers remain, the playhead runs
+        tl.fromTo("#tlbar", { opacity: 0, y: 20 * P }, { opacity: 1, y: 0, duration: 0.4, immediateRender: false }, 0.4);
+        qa(".seg.dead").forEach((el, k) => { tl.to(el, { scaleX: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "power3.in" }, 2.15 + k * 1.45); });
+        qa(".seg.keep").forEach((el, k) => { tl.to(el, { x: -k * 60 * P, duration: 0.3, ease: "power3.out" }, 2.3 + k * 1.45); });
+        tl.fromTo("#ph", { x: 0 }, { x: 0.86 * W, duration: 10.8, ease: "none", immediateRender: false }, 0.2);
+        tl.to("#tlbar", { opacity: 0, y: 20 * P, duration: 0.35 }, 10.7);
+        // captions: the narration, word by word, active word in red
+        const cap = q("#cap"); let k0 = 0;
+        ["v3_07", "v3_08"].forEach((id) => { const [st, du, text] = VO[id]; const words = text.replace(/\.\.\./g, "").split(/\s+/);
+          const holder = document.createElement("div"); holder.id = "cap-" + id; holder.style.position = "absolute"; holder.style.left = "0"; holder.style.right = "0"; holder.style.bottom = "0"; cap.appendChild(holder);
+          words.forEach((w, i) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w; holder.appendChild(s); holder.appendChild(document.createTextNode(" "));
+            const t = L(st) + du * (i / words.length) * 0.92;
+            tl.fromTo(s, { opacity: 0, y: 18 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "back.out(2.5)", immediateRender: false }, t);
+            tl.set(s, { color: "#FF2A47" }, t); tl.set(s, { color: "#FFFFFF" }, t + du / words.length * 0.92); });
+          tl.to(holder, { opacity: 0, duration: 0.2 }, L(st + du + 0.25)); });
+        // over the 9:16 raw/short pillar, lift our caption clear of the Short's own burned-in captions
+        tl.fromTo("#cap", { y: 0 }, { y: -(VERT ? 250 : 190) * P, duration: 0.2, ease: "power2.out", immediateRender: false }, 5.85);
+        tl.to("#cap", { y: 0, duration: 0.2, ease: "power2.out" }, 8.1);
+        // the split into long-form and short-form
+        tl.set(["#fEc", "#fEg"], { visibility: "hidden" }, 11.2);
+        tl.fromTo("#long", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, 11.0);
+        tl.fromTo("#short", { opacity: 0, y: 60 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.25);
+        tl.fromTo("#short2", { opacity: 0, y: 60 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.45);
+                tl.fromTo(["#fm1", "#fm2"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.2, immediateRender: false }, 11.6);
+        tl.fromTo("#sub", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, 11.5);
+        if (VERT) tl.set("#sub", { top: "calc(8cqh + 40px)" }, 0);
+        tl.to(["#long", "#short", "#short2", "#fm1", "#fm2", "#sub", "#tag"], { opacity: 0, duration: 0.3 }, 15.65);
+        tl.set({}, {}, 16.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

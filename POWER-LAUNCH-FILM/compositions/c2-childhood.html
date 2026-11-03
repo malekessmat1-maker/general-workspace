@@ -1,0 +1,150 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #c2-childhood at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#c2-childhood { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#c2-childhood * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#c2-childhood .layer { position: absolute; inset: 0; }
+#c2-childhood .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#c2-childhood .ph { position: absolute; inset: 0; overflow: hidden; }
+#c2-childhood .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#c2-childhood .ph .bgf { filter: none; transform: scale(1.08); }
+#c2-childhood .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#c2-childhood .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#c2-childhood .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#c2-childhood .blackout { position: absolute; inset: 0; background: #000; }
+#c2-childhood .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#c2-childhood .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#c2-childhood .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#c2-childhood .w { display: inline-block; white-space: pre; }
+#c2-childhood .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#c2-childhood .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#c2-childhood .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#c2-childhood .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#c2-childhood .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #c2-childhood .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #c2-childhood .chap .t { font-size: calc(24 * var(--p)); } #c2-childhood .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#c2-childhood .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* ACT 2 — BEFORE I KNEW WHERE I WAS GOING: warm, intimate, home-movie light */
+    #c2-childhood .bgf { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; opacity: 0.9; }
+    #c2-childhood .print { left: calc(50cqw - 37.5cqh); width: 75cqh; height: 100cqh; top: 0; box-shadow: 0 0 calc(80 * var(--p)) rgba(0,0,0,0.7); }
+    @container (aspect-ratio < 0.8) { #c2-childhood .print { left: 0; width: 100cqw; } }
+    #c2-childhood .warm img { filter: sepia(0.22) saturate(0.92) contrast(1.04) brightness(0.96); }
+    #c2-childhood .shot { position: absolute; inset: 0; opacity: 0; }
+    #c2-childhood .tint { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(232,182,106,0.22), rgba(120,60,20,0.18)); mix-blend-mode: soft-light; pointer-events: none; }
+    #c2-childhood .leak { position: absolute; inset: -20%; background: radial-gradient(ellipse 40% 55% at 50% 50%, rgba(255,214,150,0.95), rgba(255,150,70,0.55) 40%, rgba(255,120,40,0) 70%); mix-blend-mode: screen; opacity: 0; }
+    #c2-childhood .flk { position: absolute; inset: 0; background: #000; opacity: 0; }
+    #c2-childhood .pass { position: absolute; top: -10%; bottom: -10%; width: 30%; left: -40%; background: linear-gradient(90deg, rgba(255,240,215,0), rgba(255,236,205,0.85), rgba(255,240,215,0)); mix-blend-mode: screen; transform: skewX(-12deg); }
+  </style>
+  <div id="c2-childhood" data-composition-id="c2-childhood" data-width="1920" data-height="1080">
+    <!-- IMAGE 05 — childhood with twin: symmetric push centred BETWEEN the two children (identity unconfirmed: neither child is singled out) -->
+    <div class="shot" id="sh-twin">
+      <img class="bgf" src="assets/img/p05-twins-bg.jpg" alt="" />
+      <div class="print warm"><img id="im-twin" src="assets/img/p05-twins.jpg" alt="" /></div>
+    </div>
+    <!-- additional tennis (sorted extra): academy photo with coach and trophy -->
+    <div class="shot" id="sh-acad">
+      <img class="bgf" src="assets/img/x-academy-trophy-bg.jpg" alt="" />
+      <div class="print warm"><img id="im-acad" src="assets/img/x-academy-trophy.jpg" alt="" /></div>
+    </div>
+    <!-- additional tennis: medal selfie, macro on the medal then tilt to the eyes -->
+    <div class="shot warm" id="sh-medal"><div class="ph"><img id="im-medal" src="assets/img/x-medal-selfie.jpg" alt="" /></div></div>
+    <div class="tint"></div>
+    <div class="leak" id="c2-leak"></div>
+    <div class="flk" id="c2-flk"></div>
+    <div class="pass" id="c2-pass"></div>
+    <div class="vig"></div>
+    <div class="chap"><span class="n">02</span><span class="bar"></span><span class="t">Before I knew where I was going</span></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "c2-childhood";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });
+        chapter(tl, 0.9, 2.8);
+        // twins (0.6 - 11.6): fade up from black, slow symmetric push
+        tl.fromTo("#sh-twin", { opacity: 0 }, { opacity: 1, duration: 1.6, ease: "power1.inOut" }, 0.4);
+        cam(tl, "#im-twin", 0.4, 11.2, [42, 38], [1.0, 0, 0], [1.11, 0, 0], "sine.inOut");
+        // childhood -> present: film-burn match dissolve, aligned on the trophy (twins 73/48 -> academy 67/52)
+        tl.fromTo("#c2-leak", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.4, duration: 0.9, ease: "power2.in" }, 9.6);
+        tl.to("#c2-leak", { opacity: 0, duration: 1.2, ease: "power2.out" }, 10.5);
+        tl.fromTo("#sh-acad", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power1.inOut" }, 10.1);
+        tl.to("#sh-twin", { opacity: 0, duration: 0.6 }, 10.9);
+        cam(tl, "#im-acad", 10.1, 5.6, [67, 52], VERT ? [1.35, 5, -4] : [1.3, 5, -4], [1.04, 0, 0], "power2.out");
+        // medal macro (15.0 - 20.6)
+        tl.fromTo("#sh-medal", { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power1.inOut" }, 15.0);
+        tl.to("#sh-acad", { opacity: 0, duration: 0.6 }, 15.5);
+        if (VERT) cam(tl, "#im-medal", 15.0, 5.6, [55, 55], [1.3, 0, 0], [1.08, 0, -2], "sine.inOut");
+        else { // 9:16 photo in a 16:9 frame: pan the crop (object-position) from the medal up to the eyes — no edge ever shows
+          tl.set("#im-medal", { transformOrigin: "55% 50%" }, 0);
+          tl.fromTo("#im-medal", { objectPosition: "50% 66%", scale: 1.12 }, { objectPosition: "50% 30%", scale: 1.0, duration: 5.6, ease: "sine.inOut", immediateRender: false }, 15.0);
+        }
+        flicker(tl, "#c2-flk", 0.4, 20.2, 0, 0.05, 41);
+        // light pass into the court
+        tl.fromTo("#c2-pass", { xPercent: 0 }, { xPercent: 540, duration: 0.9, ease: "power2.inOut" }, 20.0);
+        tl.to("#sh-medal", { opacity: 0, duration: 0.5 }, 20.45);
+        tl.set({}, {}, 21.0);
+        window.__timelines["c2-childhood"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

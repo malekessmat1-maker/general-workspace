@@ -1,0 +1,858 @@
+{
+ "a1_1": [
+  {
+   "take": "a1_1_t1.wav",
+   "dur": 2.56,
+   "asr": "Funny how the world remembers the names.",
+   "wer": 0.0,
+   "wps": 2.73,
+   "f0": 88,
+   "pitch_sd_st": 2.36,
+   "max_sil": 0.05,
+   "score": -0.828
+  },
+  {
+   "take": "a1_1_t2.wav",
+   "dur": 3.04,
+   "asr": "Funny how the world remembers the names.",
+   "wer": 0.0,
+   "wps": 2.3,
+   "f0": 90,
+   "pitch_sd_st": 2.36,
+   "max_sil": 0.05,
+   "score": -0.824
+  },
+  {
+   "take": "a1_1_t0.wav",
+   "dur": 2.68,
+   "asr": "Funny how the world remembers the names.",
+   "wer": 0.0,
+   "wps": 2.61,
+   "f0": 84,
+   "pitch_sd_st": 1.98,
+   "max_sil": 0.05,
+   "score": -0.694
+  }
+ ],
+ "a1_2": [
+  {
+   "take": "a1_2_t0.wav",
+   "dur": 2.28,
+   "asr": "The companies. The success.",
+   "wer": 0.0,
+   "wps": 1.75,
+   "f0": 91,
+   "pitch_sd_st": 2.56,
+   "max_sil": 0.38,
+   "score": -0.405
+  },
+  {
+   "take": "a1_2_t1.wav",
+   "dur": 2.52,
+   "asr": "The companies. The success.",
+   "wer": 0.0,
+   "wps": 1.59,
+   "f0": 96,
+   "pitch_sd_st": 3.34,
+   "max_sil": 0.44,
+   "score": -0.225
+  },
+  {
+   "take": "a1_2_t2.wav",
+   "dur": 2.4,
+   "asr": "The companies. The success.",
+   "wer": 0.0,
+   "wps": 1.67,
+   "f0": 94,
+   "pitch_sd_st": 1.43,
+   "max_sil": 0.31,
+   "score": 0.168
+  }
+ ],
+ "a1_3": [
+  {
+   "take": "a1_3_t1.wav",
+   "dur": 3.2,
+   "asr": "But there was a time when none of it existed.",
+   "wer": 0.0,
+   "wps": 3.12,
+   "f0": 86,
+   "pitch_sd_st": 2.74,
+   "max_sil": 0.08,
+   "score": -0.51
+  },
+  {
+   "take": "a1_3_t0.wav",
+   "dur": 2.68,
+   "asr": "But there was a time when none of it existed.",
+   "wer": 0.0,
+   "wps": 3.73,
+   "f0": 95,
+   "pitch_sd_st": 1.9,
+   "max_sil": 0.07,
+   "score": 0.997
+  },
+  {
+   "take": "a1_3_t2.wav",
+   "dur": 2.52,
+   "asr": "But there was a time when none of it existed.",
+   "wer": 0.0,
+   "wps": 3.97,
+   "f0": 92,
+   "pitch_sd_st": 1.78,
+   "max_sil": 0.04,
+   "score": 1.514
+  }
+ ],
+ "a1_4": [
+  {
+   "take": "a1_4_t2.wav",
+   "dur": 5.08,
+   "asr": "before the headlines, before the recognition, before anyone believed.",
+   "wer": 0.0,
+   "wps": 1.77,
+   "f0": 90,
+   "pitch_sd_st": 2.45,
+   "max_sil": 0.22,
+   "score": -0.402
+  },
+  {
+   "take": "a1_4_t0.wav",
+   "dur": 5.16,
+   "asr": "before the headlines, before the recognition, before anyone believed.",
+   "wer": 0.0,
+   "wps": 1.74,
+   "f0": 90,
+   "pitch_sd_st": 2.58,
+   "max_sil": 0.32,
+   "score": -0.392
+  },
+  {
+   "take": "a1_4_t1.wav",
+   "dur": 5.68,
+   "asr": "before the headlines, before the recognition, before anyone believed.",
+   "wer": 0.0,
+   "wps": 1.58,
+   "f0": 98,
+   "pitch_sd_st": 3.2,
+   "max_sil": 0.37,
+   "score": -0.219
+  }
+ ],
+ "a2_1": [
+  {
+   "take": "a2_1_t0.wav",
+   "dur": 2.32,
+   "asr": "And then, there's my story.",
+   "wer": 0.0,
+   "wps": 2.16,
+   "f0": 85,
+   "pitch_sd_st": 2.74,
+   "max_sil": 0.42,
+   "score": -0.961
+  },
+  {
+   "take": "a2_1_t1.wav",
+   "dur": 2.36,
+   "asr": "And then, there's my story.",
+   "wer": 0.0,
+   "wps": 2.12,
+   "f0": 83,
+   "pitch_sd_st": 2.42,
+   "max_sil": 0.31,
+   "score": -0.846
+  }
+ ],
+ "a2_2": [
+  {
+   "take": "a2_2_t0.wav",
+   "dur": 6.0,
+   "asr": "Long before I knew what I wanted to become, there were already moments that shaped me.",
+   "wer": 0.0,
+   "wps": 2.67,
+   "f0": 92,
+   "pitch_sd_st": 2.34,
+   "max_sil": 0.33,
+   "score": -0.82
+  },
+  {
+   "take": "a2_2_t1.wav",
+   "dur": 5.68,
+   "asr": "Long before I knew what I wanted to become, there were already moments that shaped me.",
+   "wer": 0.0,
+   "wps": 2.82,
+   "f0": 94,
+   "pitch_sd_st": 1.91,
+   "max_sil": 0.34,
+   "score": -0.669
+  }
+ ],
+ "a2_3": [
+  {
+   "take": "a2_3_t0.wav",
+   "dur": 3.0,
+   "asr": "small beginnings, early experiences.",
+   "wer": 0.0,
+   "wps": 1.33,
+   "f0": 88,
+   "pitch_sd_st": 2.32,
+   "max_sil": 0.33,
+   "score": 0.522
+  },
+  {
+   "take": "a2_3_t1.wav",
+   "dur": 3.0,
+   "asr": "small beginnings, early experiences.",
+   "wer": 0.0,
+   "wps": 1.33,
+   "f0": 96,
+   "pitch_sd_st": 2.16,
+   "max_sil": 0.32,
+   "score": 0.577
+  }
+ ],
+ "a2_4": [
+  {
+   "take": "a2_4_t1.wav",
+   "dur": 3.44,
+   "asr": "and a feeling that I wanted to do something more.",
+   "wer": 0.0,
+   "wps": 2.91,
+   "f0": 89,
+   "pitch_sd_st": 2.27,
+   "max_sil": 0.53,
+   "score": -0.78
+  },
+  {
+   "take": "a2_4_t0.wav",
+   "dur": 3.48,
+   "asr": "and a feeling that I wanted to do something more.",
+   "wer": 0.0,
+   "wps": 2.87,
+   "f0": 90,
+   "pitch_sd_st": 1.91,
+   "max_sil": 0.23,
+   "score": -0.667
+  }
+ ],
+ "a3_1": [
+  {
+   "take": "a3_1_t1.wav",
+   "dur": 1.88,
+   "asr": "Tennis taught me something.",
+   "wer": 0.0,
+   "wps": 2.13,
+   "f0": 84,
+   "pitch_sd_st": 2.81,
+   "max_sil": 0.06,
+   "score": -0.984
+  },
+  {
+   "take": "a3_1_t0.wav",
+   "dur": 1.56,
+   "asr": "Tennis taught me something.",
+   "wer": 0.0,
+   "wps": 2.56,
+   "f0": 93,
+   "pitch_sd_st": 2.7,
+   "max_sil": 0.06,
+   "score": -0.943
+  }
+ ],
+ "a3_2": [
+  {
+   "take": "a3_2_t1.wav",
+   "dur": 2.76,
+   "asr": "That progress isn't always visible.",
+   "wer": 0.0,
+   "wps": 1.81,
+   "f0": 97,
+   "pitch_sd_st": 1.77,
+   "max_sil": 0.09,
+   "score": -0.241
+  },
+  {
+   "take": "a3_2_t0.wav",
+   "dur": 2.76,
+   "asr": "That progress isn't always visible.",
+   "wer": 0.0,
+   "wps": 1.81,
+   "f0": 94,
+   "pitch_sd_st": 1.7,
+   "max_sil": 0.12,
+   "score": -0.217
+  }
+ ],
+ "a3_3": [
+  {
+   "take": "a3_3_t1.wav",
+   "dur": 5.48,
+   "asr": "that you can work for something for years without knowing exactly where it will take you.",
+   "wer": 0.0,
+   "wps": 2.92,
+   "f0": 92,
+   "pitch_sd_st": 2.06,
+   "max_sil": 0.25,
+   "score": -0.681
+  },
+  {
+   "take": "a3_3_t0.wav",
+   "dur": 5.44,
+   "asr": "that you can work for something for years without knowing exactly where will take you.",
+   "wer": 0.062,
+   "wps": 2.94,
+   "f0": 89,
+   "pitch_sd_st": 2.03,
+   "max_sil": 0.15,
+   "score": -0.005
+  }
+ ],
+ "a3_4": [
+  {
+   "take": "a3_4_t0.wav",
+   "dur": 3.12,
+   "asr": "That losing a point doesn't mean the match is over.",
+   "wer": 0.0,
+   "wps": 3.21,
+   "f0": 86,
+   "pitch_sd_st": 2.06,
+   "max_sil": 0.08,
+   "score": -0.112
+  },
+  {
+   "take": "a3_4_t1.wav",
+   "dur": 2.68,
+   "asr": "that losing a point doesn't mean the match is over.",
+   "wer": 0.0,
+   "wps": 3.73,
+   "f0": 95,
+   "pitch_sd_st": 2.02,
+   "max_sil": 0.07,
+   "score": 0.954
+  }
+ ],
+ "a4_1": [
+  {
+   "take": "a4_1_t0.wav",
+   "dur": 3.0,
+   "asr": "The work doesn't always happen in front of people.",
+   "wer": 0.0,
+   "wps": 3.0,
+   "f0": 92,
+   "pitch_sd_st": 2.26,
+   "max_sil": 0.1,
+   "score": -0.59
+  },
+  {
+   "take": "a4_1_t1.wav",
+   "dur": 2.8,
+   "asr": "The work doesn't always happen in front of people.",
+   "wer": 0.0,
+   "wps": 3.21,
+   "f0": 94,
+   "pitch_sd_st": 2.45,
+   "max_sil": 0.1,
+   "score": -0.228
+  }
+ ],
+ "a4_2": [
+  {
+   "take": "a4_2_t1.wav",
+   "dur": 4.52,
+   "asr": "Sometimes it's repetition. Sometimes it's sacrifice.",
+   "wer": 0.0,
+   "wps": 1.33,
+   "f0": 103,
+   "pitch_sd_st": 2.82,
+   "max_sil": 0.26,
+   "score": 0.36
+  },
+  {
+   "take": "a4_2_t0.wav",
+   "dur": 4.12,
+   "asr": "Sometimes it's repetition. Sometimes it's sacrifice.",
+   "wer": 0.0,
+   "wps": 1.46,
+   "f0": 103,
+   "pitch_sd_st": 1.94,
+   "max_sil": 0.26,
+   "score": 0.409
+  }
+ ],
+ "a4_3": [
+  {
+   "take": "a4_3_t1.wav",
+   "dur": 3.64,
+   "asr": "Sometimes it's showing up when nobody is watching.",
+   "wer": 0.0,
+   "wps": 2.2,
+   "f0": 87,
+   "pitch_sd_st": 2.3,
+   "max_sil": 0.21,
+   "score": -0.807
+  },
+  {
+   "take": "a4_3_t0.wav",
+   "dur": 3.76,
+   "asr": "Sometimes it's showing up when nobody is watching.",
+   "wer": 0.0,
+   "wps": 2.13,
+   "f0": 91,
+   "pitch_sd_st": 1.87,
+   "max_sil": 0.32,
+   "score": -0.656
+  }
+ ],
+ "a5_1": [
+  {
+   "take": "a5_1_t0.wav",
+   "dur": 3.88,
+   "asr": "There were moments that reminded me that the effort mattered.",
+   "wer": 0.0,
+   "wps": 2.58,
+   "f0": 90,
+   "pitch_sd_st": 2.26,
+   "max_sil": 0.24,
+   "score": -0.79
+  },
+  {
+   "take": "a5_1_t1.wav",
+   "dur": 3.72,
+   "asr": "There were moments that reminded me that the effort mattered.",
+   "wer": 0.0,
+   "wps": 2.69,
+   "f0": 87,
+   "pitch_sd_st": 2.0,
+   "max_sil": 0.25,
+   "score": -0.699
+  }
+ ],
+ "a5_2": [
+  {
+   "take": "a5_2_t0.wav",
+   "dur": 1.48,
+   "asr": "moments worth remembering.",
+   "wer": 0.0,
+   "wps": 2.03,
+   "f0": 88,
+   "pitch_sd_st": 1.24,
+   "max_sil": 0.02,
+   "score": -0.433
+  },
+  {
+   "take": "a5_2_t1.wav",
+   "dur": 2.16,
+   "asr": "moments worth remembering.",
+   "wer": 0.0,
+   "wps": 1.39,
+   "f0": 87,
+   "pitch_sd_st": 1.85,
+   "max_sil": 0.03,
+   "score": 0.574
+  }
+ ],
+ "a5_3": [
+  {
+   "take": "a5_3_t1.wav",
+   "dur": 2.28,
+   "asr": "But I knew I wasn't finished.",
+   "wer": 0.0,
+   "wps": 2.63,
+   "f0": 89,
+   "pitch_sd_st": 1.77,
+   "max_sil": 0.13,
+   "score": -0.619
+  },
+  {
+   "take": "a5_3_t0.wav",
+   "dur": 1.64,
+   "asr": "But I knew I wasn't finished.",
+   "wer": 0.0,
+   "wps": 3.66,
+   "f0": 82,
+   "pitch_sd_st": 2.2,
+   "max_sil": 0.03,
+   "score": 0.749
+  }
+ ],
+ "a6_1": [
+  {
+   "take": "a6_1_t0.wav",
+   "dur": 2.28,
+   "asr": "I've started things that didn't work.",
+   "wer": 0.0,
+   "wps": 2.63,
+   "f0": 89,
+   "pitch_sd_st": 2.11,
+   "max_sil": 0.1,
+   "score": -0.738
+  },
+  {
+   "take": "a6_1_t1.wav",
+   "dur": 2.32,
+   "asr": "I've started things that didn't work.",
+   "wer": 0.0,
+   "wps": 2.59,
+   "f0": 86,
+   "pitch_sd_st": 1.75,
+   "max_sil": 0.11,
+   "score": -0.611
+  }
+ ],
+ "a6_2": [
+  {
+   "take": "a6_2_t0.wav",
+   "dur": 2.6,
+   "asr": "built things that nobody ever saw.",
+   "wer": 0.0,
+   "wps": 2.31,
+   "f0": 90,
+   "pitch_sd_st": 2.16,
+   "max_sil": 0.15,
+   "score": -0.757
+  },
+  {
+   "take": "a6_2_t1.wav",
+   "dur": 2.36,
+   "asr": "built things that nobody ever saw.",
+   "wer": 0.0,
+   "wps": 2.54,
+   "f0": 86,
+   "pitch_sd_st": 1.95,
+   "max_sil": 0.14,
+   "score": -0.682
+  }
+ ],
+ "a6_3": [
+  {
+   "take": "a6_3_t0.wav",
+   "dur": 2.84,
+   "asr": "Some ideas never made it past the screen.",
+   "wer": 0.0,
+   "wps": 2.82,
+   "f0": 84,
+   "pitch_sd_st": 1.97,
+   "max_sil": 0.07,
+   "score": -0.69
+  },
+  {
+   "take": "a6_3_t1.wav",
+   "dur": 2.72,
+   "asr": "Some ideas never made it past the screen.",
+   "wer": 0.0,
+   "wps": 2.94,
+   "f0": 85,
+   "pitch_sd_st": 2.01,
+   "max_sil": 0.07,
+   "score": -0.62
+  }
+ ],
+ "a6_4": [
+  {
+   "take": "a6_4_t0.wav",
+   "dur": 2.68,
+   "asr": "Some never made it outside my head.",
+   "wer": 0.0,
+   "wps": 2.61,
+   "f0": 86,
+   "pitch_sd_st": 2.05,
+   "max_sil": 0.03,
+   "score": -0.719
+  },
+  {
+   "take": "a6_4_t1.wav",
+   "dur": 2.48,
+   "asr": "Some never made it outside my head.",
+   "wer": 0.0,
+   "wps": 2.82,
+   "f0": 91,
+   "pitch_sd_st": 1.95,
+   "max_sil": 0.03,
+   "score": -0.682
+  }
+ ],
+ "a6_5": [
+  {
+   "take": "a6_5_t0.wav",
+   "dur": 4.64,
+   "asr": "And sometimes, I was afraid people wouldn't understand what I was trying to create.",
+   "wer": 0.0,
+   "wps": 3.02,
+   "f0": 89,
+   "pitch_sd_st": 2.18,
+   "max_sil": 0.36,
+   "score": -0.528
+  },
+  {
+   "take": "a6_5_t1.wav",
+   "dur": 3.76,
+   "asr": "And sometimes, I was afraid people wouldn't understand what I was trying to create.",
+   "wer": 0.0,
+   "wps": 3.72,
+   "f0": 90,
+   "pitch_sd_st": 2.07,
+   "max_sil": 0.26,
+   "score": 0.921
+  }
+ ],
+ "a6_6": [
+  {
+   "take": "a6_6_t1.wav",
+   "dur": 1.8,
+   "asr": "So I never showed them.",
+   "wer": 0.0,
+   "wps": 2.78,
+   "f0": 83,
+   "pitch_sd_st": 2.19,
+   "max_sil": 0.0,
+   "score": -0.766
+  },
+  {
+   "take": "a6_6_t0.wav",
+   "dur": 1.56,
+   "asr": "so I never showed them.",
+   "wer": 0.0,
+   "wps": 3.21,
+   "f0": 88,
+   "pitch_sd_st": 2.05,
+   "max_sil": 0.03,
+   "score": -0.108
+  }
+ ],
+ "a6_7": [
+  {
+   "take": "a6_7_t1.wav",
+   "dur": 3.04,
+   "asr": "Maybe that was the biggest failure of all.",
+   "wer": 0.0,
+   "wps": 2.63,
+   "f0": 86,
+   "pitch_sd_st": 2.66,
+   "max_sil": 0.3,
+   "score": -0.93
+  },
+  {
+   "take": "a6_7_t0.wav",
+   "dur": 2.08,
+   "asr": "Maybe that was the biggest failure of all.",
+   "wer": 0.0,
+   "wps": 3.85,
+   "f0": 88,
+   "pitch_sd_st": 1.63,
+   "max_sil": 0.06,
+   "score": 1.321
+  }
+ ],
+ "a7_1": [
+  {
+   "take": "a7_1_t3.wav",
+   "dur": 1.12,
+   "asr": "but this time.",
+   "wer": 0.0,
+   "wps": 2.68,
+   "f0": 84,
+   "pitch_sd_st": 2.87,
+   "max_sil": 0.05,
+   "score": -1.005
+  },
+  {
+   "take": "a7_1_t2.wav",
+   "dur": 1.04,
+   "asr": "but this time.",
+   "wer": 0.0,
+   "wps": 2.88,
+   "f0": 74,
+   "pitch_sd_st": 0.57,
+   "max_sil": 0.08,
+   "score": -0.199
+  },
+  {
+   "take": "a7_1_t1.wav",
+   "dur": 1.88,
+   "asr": "Hoa, but this time...",
+   "wer": 0.333,
+   "wps": 1.6,
+   "f0": 98,
+   "pitch_sd_st": 1.99,
+   "max_sil": 0.22,
+   "score": 3.444
+  },
+  {
+   "take": "a7_1_t0.wav",
+   "dur": 2.56,
+   "asr": "But this time, but this time...",
+   "wer": 1.0,
+   "wps": 1.17,
+   "f0": 96,
+   "pitch_sd_st": 2.57,
+   "max_sil": 0.41,
+   "score": 10.757
+  }
+ ],
+ "a7_2": [
+  {
+   "take": "a7_2_t1.wav",
+   "dur": 2.08,
+   "asr": "I decided to stop waiting.",
+   "wer": 0.0,
+   "wps": 2.4,
+   "f0": 85,
+   "pitch_sd_st": 1.92,
+   "max_sil": 0.09,
+   "score": -0.674
+  },
+  {
+   "take": "a7_2_t0.wav",
+   "dur": 2.28,
+   "asr": "I decided to stop waiting.",
+   "wer": 0.0,
+   "wps": 2.19,
+   "f0": 85,
+   "pitch_sd_st": 1.79,
+   "max_sil": 0.1,
+   "score": -0.625
+  }
+ ],
+ "a7_3": [
+  {
+   "take": "a7_3_t0.wav",
+   "dur": 1.24,
+   "asr": "and start building.",
+   "wer": 0.0,
+   "wps": 2.42,
+   "f0": 81,
+   "pitch_sd_st": 1.95,
+   "max_sil": 0.04,
+   "score": -0.681
+  },
+  {
+   "take": "a7_3_t1.wav",
+   "dur": 1.64,
+   "asr": "and start building.",
+   "wer": 0.0,
+   "wps": 1.83,
+   "f0": 90,
+   "pitch_sd_st": 2.25,
+   "max_sil": 0.23,
+   "score": -0.447
+  }
+ ],
+ "a8_1": [
+  {
+   "take": "a8_1_t0.wav",
+   "dur": 2.92,
+   "asr": "Not another idea I'm keeping to myself.",
+   "wer": 0.0,
+   "wps": 2.4,
+   "f0": 84,
+   "pitch_sd_st": 1.88,
+   "max_sil": 0.07,
+   "score": -0.656
+  },
+  {
+   "take": "a8_1_t1.wav",
+   "dur": 2.88,
+   "asr": "Not another idea I'm keeping to myself.",
+   "wer": 0.0,
+   "wps": 2.43,
+   "f0": 89,
+   "pitch_sd_st": 1.63,
+   "max_sil": 0.05,
+   "score": -0.569
+  }
+ ],
+ "a8_2": [
+  {
+   "take": "a8_2_t0.wav",
+   "dur": 3.48,
+   "asr": "Not another project waiting for the perfect moment.",
+   "wer": 0.0,
+   "wps": 2.3,
+   "f0": 89,
+   "pitch_sd_st": 1.71,
+   "max_sil": 0.14,
+   "score": -0.599
+  },
+  {
+   "take": "a8_2_t1.wav",
+   "dur": 3.16,
+   "asr": "Not another project waiting for the perfect moment.",
+   "wer": 0.0,
+   "wps": 2.53,
+   "f0": 86,
+   "pitch_sd_st": 1.66,
+   "max_sil": 0.12,
+   "score": -0.581
+  }
+ ],
+ "a8_3": [
+  {
+   "take": "a8_3_t1.wav",
+   "dur": 2.92,
+   "asr": "This time, I'm putting it into the world.",
+   "wer": 0.0,
+   "wps": 2.74,
+   "f0": 90,
+   "pitch_sd_st": 2.48,
+   "max_sil": 0.33,
+   "score": -0.87
+  },
+  {
+   "take": "a8_3_t0.wav",
+   "dur": 2.6,
+   "asr": "This time, I'm putting it into the world.",
+   "wer": 0.0,
+   "wps": 3.08,
+   "f0": 87,
+   "pitch_sd_st": 2.29,
+   "max_sil": 0.11,
+   "score": -0.446
+  }
+ ],
+ "a8_4": [
+  {
+   "take": "a8_4_t1.wav",
+   "dur": 1.64,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.83,
+   "f0": 98,
+   "pitch_sd_st": 2.26,
+   "max_sil": 0.09,
+   "score": -0.449
+  },
+  {
+   "take": "a8_4_t0.wav",
+   "dur": 1.76,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.7,
+   "f0": 83,
+   "pitch_sd_st": 2.39,
+   "max_sil": 0.27,
+   "score": -0.246
+  },
+  {
+   "take": "a8_4_t3.wav",
+   "dur": 1.72,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.74,
+   "f0": 92,
+   "pitch_sd_st": 2.03,
+   "max_sil": 0.27,
+   "score": -0.198
+  },
+  {
+   "take": "a8_4_t2.wav",
+   "dur": 1.92,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.56,
+   "f0": 88,
+   "pitch_sd_st": 2.69,
+   "max_sil": 0.11,
+   "score": -0.067
+  }
+ ]
+}

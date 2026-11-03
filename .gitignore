@@ -10,3 +10,17 @@ POWER-LAUNCH-FILM/renders/
 POWER-LAUNCH-FILM/node_modules/
 POWER-LAUNCH-FILM/.hyperframes/
 POWER-LAUNCH-FILM/exports/**/*.mp4
+# POWER: no personal images, no third-party/large media
+POWER-LAUNCH-FILM/assets/img/
+POWER-LAUNCH-FILM/assets/founders/
+POWER-LAUNCH-FILM/assets/footage/
+POWER-LAUNCH-FILM/assets/portfolio/
+POWER-LAUNCH-FILM/assets/music/
+POWER-LAUNCH-FILM/assets/website/video/
+POWER-LAUNCH-FILM/production/contact-sheets/
+POWER-LAUNCH-FILM/production/storyboard/frames/
+POWER-LAUNCH-FILM/production/voiceover/**/*.wav
+POWER-LAUNCH-FILM/production/voiceover/**/*.mp3
+POWER-LAUNCH-FILM/production/voiceover/**/*.flac
+POWER-LAUNCH-FILM/production/voiceover/**/*.m4a
+POWER-LAUNCH-FILM/**/__pycache__/

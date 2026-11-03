@@ -1,0 +1,1060 @@
+{
+ "v4_01": [
+  {
+   "take": "v4_01_t1.wav",
+   "dur": 1.92,
+   "asr": "A garage in Los Altos.",
+   "wer": 0.0,
+   "wps": 2.6,
+   "f0": 99,
+   "pitch_sd_st": 2.22,
+   "max_sil": 0.05,
+   "score": -0.775
+  },
+  {
+   "take": "v4_01_t2.wav",
+   "dur": 2.04,
+   "asr": "a garage in Los Altos.",
+   "wer": 0.0,
+   "wps": 2.45,
+   "f0": 100,
+   "pitch_sd_st": 1.81,
+   "max_sil": 0.06,
+   "score": -0.63
+  },
+  {
+   "take": "v4_01_t3.wav",
+   "dur": 1.96,
+   "asr": "A garage in Los Altos.",
+   "wer": 0.0,
+   "wps": 2.55,
+   "f0": 98,
+   "pitch_sd_st": 1.6,
+   "max_sil": 0.05,
+   "score": -0.559
+  },
+  {
+   "take": "v4_01_t0.wav",
+   "dur": 2.04,
+   "asr": "garage in Los Altos.",
+   "wer": 0.2,
+   "wps": 2.45,
+   "f0": 90,
+   "pitch_sd_st": 3.0,
+   "max_sil": 0.08,
+   "score": 0.952
+  }
+ ],
+ "v4_02": [
+  {
+   "take": "v4_02_t1.wav",
+   "dur": 1.88,
+   "asr": "A dorm room at Harvard.",
+   "wer": 0.0,
+   "wps": 2.66,
+   "f0": 89,
+   "pitch_sd_st": 3.11,
+   "max_sil": 0.11,
+   "score": -1.05
+  },
+  {
+   "take": "v4_02_t2.wav",
+   "dur": 1.88,
+   "asr": "A dorm room at Harvard.",
+   "wer": 0.0,
+   "wps": 2.66,
+   "f0": 99,
+   "pitch_sd_st": 1.92,
+   "max_sil": 0.0,
+   "score": -0.672
+  },
+  {
+   "take": "v4_02_t0.wav",
+   "dur": 1.56,
+   "asr": "A dorm room at Harvard.",
+   "wer": 0.0,
+   "wps": 3.21,
+   "f0": 102,
+   "pitch_sd_st": 1.89,
+   "max_sil": 0.01,
+   "score": -0.052
+  },
+  {
+   "take": "v4_02_t3.wav",
+   "dur": 2.28,
+   "asr": "A dorm room at Harvard. Hey!",
+   "wer": 0.2,
+   "wps": 2.19,
+   "f0": 98,
+   "pitch_sd_st": 3.17,
+   "max_sil": 0.22,
+   "score": 1.008
+  }
+ ],
+ "v4_03": [
+  {
+   "take": "v4_03_t1.wav",
+   "dur": 2.6,
+   "asr": "A rocket that failed three times.",
+   "wer": 0.0,
+   "wps": 2.31,
+   "f0": 98,
+   "pitch_sd_st": 3.08,
+   "max_sil": 0.3,
+   "score": -1.05
+  },
+  {
+   "take": "v4_03_t3.wav",
+   "dur": 2.72,
+   "asr": "a rocket that failed three times.",
+   "wer": 0.0,
+   "wps": 2.21,
+   "f0": 102,
+   "pitch_sd_st": 3.11,
+   "max_sil": 0.36,
+   "score": -1.05
+  },
+  {
+   "take": "v4_03_t2.wav",
+   "dur": 2.76,
+   "asr": "A rocket that failed three times.",
+   "wer": 0.0,
+   "wps": 2.17,
+   "f0": 99,
+   "pitch_sd_st": 1.66,
+   "max_sil": 0.27,
+   "score": -0.578
+  },
+  {
+   "take": "v4_03_t0.wav",
+   "dur": 2.6,
+   "asr": "or rocket that failed three times.",
+   "wer": 0.167,
+   "wps": 2.31,
+   "f0": 92,
+   "pitch_sd_st": 2.47,
+   "max_sil": 0.29,
+   "score": 0.804
+  }
+ ],
+ "v4_04": [
+  {
+   "take": "v4_04_t3.wav",
+   "dur": 2.24,
+   "asr": "What do they all have in common?",
+   "wer": 0.0,
+   "wps": 3.12,
+   "f0": 100,
+   "pitch_sd_st": 3.51,
+   "max_sil": 0.08,
+   "score": -0.568
+  },
+  {
+   "take": "v4_04_t2.wav",
+   "dur": 2.0,
+   "asr": "What do they all have in common?",
+   "wer": 0.0,
+   "wps": 3.5,
+   "f0": 99,
+   "pitch_sd_st": 3.08,
+   "max_sil": 0.06,
+   "score": 0.15
+  },
+  {
+   "take": "v4_04_t1.wav",
+   "dur": 1.8,
+   "asr": "What do they all have in common?",
+   "wer": 0.0,
+   "wps": 3.89,
+   "f0": 95,
+   "pitch_sd_st": 2.25,
+   "max_sil": 0.08,
+   "score": 1.19
+  },
+  {
+   "take": "v4_04_t0.wav",
+   "dur": 1.64,
+   "asr": "What do they all have in common?",
+   "wer": 0.0,
+   "wps": 4.27,
+   "f0": 101,
+   "pitch_sd_st": 1.92,
+   "max_sil": 0.04,
+   "score": 2.066
+  }
+ ],
+ "v4_05": [
+  {
+   "take": "v4_05_t3.wav",
+   "dur": 2.16,
+   "asr": "They didn't just build products.",
+   "wer": 0.0,
+   "wps": 2.31,
+   "f0": 109,
+   "pitch_sd_st": 2.4,
+   "max_sil": 0.1,
+   "score": -0.83
+  },
+  {
+   "take": "v4_05_t0.wav",
+   "dur": 1.72,
+   "asr": "They didn't just build products.",
+   "wer": 0.0,
+   "wps": 2.91,
+   "f0": 102,
+   "pitch_sd_st": 2.04,
+   "max_sil": 0.11,
+   "score": -0.7
+  },
+  {
+   "take": "v4_05_t2.wav",
+   "dur": 2.16,
+   "asr": "They didn't just build products.",
+   "wer": 0.0,
+   "wps": 2.31,
+   "f0": 102,
+   "pitch_sd_st": 1.98,
+   "max_sil": 0.08,
+   "score": -0.693
+  },
+  {
+   "take": "v4_05_t1.wav",
+   "dur": 6.08,
+   "asr": "They didn't just build products and, you know, they didn't just build products.",
+   "wer": 1.6,
+   "wps": 0.82,
+   "f0": 106,
+   "pitch_sd_st": 3.44,
+   "max_sil": 0.4,
+   "score": 17.378
+  }
+ ],
+ "v4_06": [
+  {
+   "take": "v4_06_t3.wav",
+   "dur": 2.04,
+   "asr": "They made the world pay attention.",
+   "wer": 0.0,
+   "wps": 2.94,
+   "f0": 103,
+   "pitch_sd_st": 3.49,
+   "max_sil": 0.1,
+   "score": -0.968
+  },
+  {
+   "take": "v4_06_t2.wav",
+   "dur": 2.28,
+   "asr": "They made the world pay attention.",
+   "wer": 0.0,
+   "wps": 2.63,
+   "f0": 99,
+   "pitch_sd_st": 2.58,
+   "max_sil": 0.16,
+   "score": -0.904
+  },
+  {
+   "take": "v4_06_t0.wav",
+   "dur": 2.04,
+   "asr": "They made the world. Pay attention.",
+   "wer": 0.0,
+   "wps": 2.94,
+   "f0": 98,
+   "pitch_sd_st": 2.77,
+   "max_sil": 0.26,
+   "score": -0.886
+  },
+  {
+   "take": "v4_06_t1.wav",
+   "dur": 3.16,
+   "asr": "They made the world pay attention.",
+   "wer": 0.0,
+   "wps": 1.9,
+   "f0": 99,
+   "pitch_sd_st": 2.79,
+   "max_sil": 0.28,
+   "score": -0.775
+  }
+ ],
+ "v4_07": [
+  {
+   "take": "v4_07_t3.wav",
+   "dur": 2.0,
+   "asr": "attention-built empires.",
+   "wer": 0.0,
+   "wps": 1.5,
+   "f0": 101,
+   "pitch_sd_st": 3.05,
+   "max_sil": 0.14,
+   "score": -0.05
+  },
+  {
+   "take": "v4_07_t0.wav",
+   "dur": 1.76,
+   "asr": "attention-built empires.",
+   "wer": 0.0,
+   "wps": 1.7,
+   "f0": 96,
+   "pitch_sd_st": 1.47,
+   "max_sil": 0.11,
+   "score": 0.075
+  },
+  {
+   "take": "v4_07_t2.wav",
+   "dur": 1.92,
+   "asr": "Attention built empires.",
+   "wer": 0.0,
+   "wps": 1.56,
+   "f0": 105,
+   "pitch_sd_st": 2.09,
+   "max_sil": 0.08,
+   "score": 0.145
+  },
+  {
+   "take": "v4_07_t1.wav",
+   "dur": 2.04,
+   "asr": "Attention built empires.",
+   "wer": 0.0,
+   "wps": 1.47,
+   "f0": 105,
+   "pitch_sd_st": 1.33,
+   "max_sil": 0.09,
+   "score": 0.595
+  }
+ ],
+ "v4_08": [
+  {
+   "take": "v4_08_t0.wav",
+   "dur": 2.24,
+   "asr": "Today, attention is content.",
+   "wer": 0.0,
+   "wps": 1.79,
+   "f0": 103,
+   "pitch_sd_st": 2.83,
+   "max_sil": 0.24,
+   "score": -0.561
+  },
+  {
+   "take": "v4_08_t1.wav",
+   "dur": 2.52,
+   "asr": "Today, attention is content.",
+   "wer": 0.0,
+   "wps": 1.59,
+   "f0": 106,
+   "pitch_sd_st": 2.53,
+   "max_sil": 0.33,
+   "score": -0.061
+  },
+  {
+   "take": "v4_08_t2.wav",
+   "dur": 2.72,
+   "asr": "Today, attention is content.",
+   "wer": 0.0,
+   "wps": 1.47,
+   "f0": 103,
+   "pitch_sd_st": 3.28,
+   "max_sil": 0.19,
+   "score": 0.009
+  },
+  {
+   "take": "v4_08_t3.wav",
+   "dur": 2.96,
+   "asr": "Today, attention is content.",
+   "wer": 0.0,
+   "wps": 1.35,
+   "f0": 102,
+   "pitch_sd_st": 2.18,
+   "max_sil": 0.34,
+   "score": 0.534
+  }
+ ],
+ "v4_09": [
+  {
+   "take": "v4_09_t3.wav",
+   "dur": 1.64,
+   "asr": "Everyone hits record.",
+   "wer": 0.0,
+   "wps": 1.83,
+   "f0": 91,
+   "pitch_sd_st": 3.32,
+   "max_sil": 0.08,
+   "score": -0.709
+  },
+  {
+   "take": "v4_09_t0.wav",
+   "dur": 1.56,
+   "asr": "Everyone hits record.",
+   "wer": 0.0,
+   "wps": 1.92,
+   "f0": 101,
+   "pitch_sd_st": 2.36,
+   "max_sil": 0.08,
+   "score": -0.671
+  },
+  {
+   "take": "v4_09_t2.wav",
+   "dur": 1.36,
+   "asr": "Everyone hits record.",
+   "wer": 0.0,
+   "wps": 2.21,
+   "f0": 95,
+   "pitch_sd_st": 1.5,
+   "max_sil": 0.08,
+   "score": -0.524
+  },
+  {
+   "take": "v4_09_t1.wav",
+   "dur": 1.16,
+   "asr": "A good one hits record.",
+   "wer": 1.0,
+   "wps": 2.59,
+   "f0": 96,
+   "pitch_sd_st": 1.97,
+   "max_sil": 0.06,
+   "score": 9.317
+  }
+ ],
+ "v4_10": [
+  {
+   "take": "v4_10_t1.wav",
+   "dur": 2.96,
+   "asr": "Most of it never gets watched.",
+   "wer": 0.0,
+   "wps": 2.03,
+   "f0": 108,
+   "pitch_sd_st": 2.48,
+   "max_sil": 0.34,
+   "score": -0.868
+  },
+  {
+   "take": "v4_10_t2.wav",
+   "dur": 2.24,
+   "asr": "Most of it never gets watched.",
+   "wer": 0.0,
+   "wps": 2.68,
+   "f0": 98,
+   "pitch_sd_st": 2.28,
+   "max_sil": 0.19,
+   "score": -0.799
+  },
+  {
+   "take": "v4_10_t3.wav",
+   "dur": 3.2,
+   "asr": "Most of it never gets watched.",
+   "wer": 0.0,
+   "wps": 1.88,
+   "f0": 104,
+   "pitch_sd_st": 3.34,
+   "max_sil": 0.39,
+   "score": -0.793
+  },
+  {
+   "take": "v4_10_t0.wav",
+   "dur": 2.4,
+   "asr": "Most of it never gets watched.",
+   "wer": 0.0,
+   "wps": 2.5,
+   "f0": 103,
+   "pitch_sd_st": 1.43,
+   "max_sil": 0.27,
+   "score": -0.499
+  }
+ ],
+ "v4_11": [
+  {
+   "take": "v4_11_t2.wav",
+   "dur": 2.04,
+   "asr": "Not because the idea was bad.",
+   "wer": 0.0,
+   "wps": 2.94,
+   "f0": 101,
+   "pitch_sd_st": 2.42,
+   "max_sil": 0.09,
+   "score": -0.766
+  },
+  {
+   "take": "v4_11_t3.wav",
+   "dur": 2.44,
+   "asr": "Not because the idea was bad.",
+   "wer": 0.0,
+   "wps": 2.46,
+   "f0": 95,
+   "pitch_sd_st": 2.16,
+   "max_sil": 0.11,
+   "score": -0.752
+  },
+  {
+   "take": "v4_11_t1.wav",
+   "dur": 2.08,
+   "asr": "Not because the idea was bad.",
+   "wer": 0.0,
+   "wps": 2.88,
+   "f0": 102,
+   "pitch_sd_st": 2.1,
+   "max_sil": 0.06,
+   "score": -0.735
+  },
+  {
+   "take": "v4_11_t0.wav",
+   "dur": 2.12,
+   "asr": "not because the idea was bad.",
+   "wer": 0.0,
+   "wps": 2.83,
+   "f0": 94,
+   "pitch_sd_st": 2.03,
+   "max_sil": 0.14,
+   "score": -0.712
+  }
+ ],
+ "v4_12": [
+  {
+   "take": "v4_12_t2.wav",
+   "dur": 2.28,
+   "asr": "because it had no power.",
+   "wer": 0.0,
+   "wps": 2.19,
+   "f0": 104,
+   "pitch_sd_st": 2.75,
+   "max_sil": 0.08,
+   "score": -0.963
+  },
+  {
+   "take": "v4_12_t1.wav",
+   "dur": 1.72,
+   "asr": "because it had no power.",
+   "wer": 0.0,
+   "wps": 2.91,
+   "f0": 92,
+   "pitch_sd_st": 1.56,
+   "max_sil": 0.07,
+   "score": -0.532
+  },
+  {
+   "take": "v4_12_t3.wav",
+   "dur": 1.8,
+   "asr": "because it had no power.",
+   "wer": 0.0,
+   "wps": 2.78,
+   "f0": 118,
+   "pitch_sd_st": 1.38,
+   "max_sil": 0.05,
+   "score": -0.482
+  },
+  {
+   "take": "v4_12_t0.wav",
+   "dur": 1.48,
+   "asr": "because it had no power.",
+   "wer": 0.0,
+   "wps": 3.38,
+   "f0": 99,
+   "pitch_sd_st": 1.41,
+   "max_sil": 0.06,
+   "score": 0.462
+  }
+ ],
+ "v4_13": [
+  {
+   "take": "v4_13_t3.wav",
+   "dur": 1.32,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 2.27,
+   "f0": 94,
+   "pitch_sd_st": 2.77,
+   "max_sil": 0.12,
+   "score": -0.968
+  },
+  {
+   "take": "v4_13_t2.wav",
+   "dur": 1.6,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.88,
+   "f0": 87,
+   "pitch_sd_st": 2.47,
+   "max_sil": 0.11,
+   "score": -0.613
+  },
+  {
+   "take": "v4_13_t1.wav",
+   "dur": 1.72,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.74,
+   "f0": 99,
+   "pitch_sd_st": 1.61,
+   "max_sil": 0.16,
+   "score": -0.05
+  },
+  {
+   "take": "v4_13_t0.wav",
+   "dur": 2.0,
+   "asr": "This is power.",
+   "wer": 0.0,
+   "wps": 1.5,
+   "f0": 108,
+   "pitch_sd_st": 2.16,
+   "max_sil": 0.27,
+   "score": 0.245
+  }
+ ],
+ "v4_14": [
+  {
+   "take": "v4_14_t3.wav",
+   "dur": 1.48,
+   "asr": "We cut the noise.",
+   "wer": 0.0,
+   "wps": 2.7,
+   "f0": 113,
+   "pitch_sd_st": 2.28,
+   "max_sil": 0.08,
+   "score": -0.796
+  },
+  {
+   "take": "v4_14_t2.wav",
+   "dur": 1.48,
+   "asr": "We cut the noise.",
+   "wer": 0.0,
+   "wps": 2.7,
+   "f0": 101,
+   "pitch_sd_st": 1.66,
+   "max_sil": 0.1,
+   "score": -0.579
+  },
+  {
+   "take": "v4_14_t0.wav",
+   "dur": 1.48,
+   "asr": "We cut the noise.",
+   "wer": 0.0,
+   "wps": 2.7,
+   "f0": 92,
+   "pitch_sd_st": 1.62,
+   "max_sil": 0.07,
+   "score": -0.565
+  },
+  {
+   "take": "v4_14_t1.wav",
+   "dur": 1.2,
+   "asr": "We cut the noise.",
+   "wer": 0.0,
+   "wps": 3.33,
+   "f0": 91,
+   "pitch_sd_st": 3.35,
+   "max_sil": 0.08,
+   "score": -0.183
+  }
+ ],
+ "v4_15": [
+  {
+   "take": "v4_15_t1.wav",
+   "dur": 3.92,
+   "asr": "Long form, short form, every second earns its place.",
+   "wer": 0.0,
+   "wps": 2.3,
+   "f0": 98,
+   "pitch_sd_st": 2.65,
+   "max_sil": 0.34,
+   "score": -0.928
+  },
+  {
+   "take": "v4_15_t0.wav",
+   "dur": 3.92,
+   "asr": "Long form, short form, every second earns its place.",
+   "wer": 0.0,
+   "wps": 2.3,
+   "f0": 108,
+   "pitch_sd_st": 2.3,
+   "max_sil": 0.33,
+   "score": -0.804
+  },
+  {
+   "take": "v4_15_t2.wav",
+   "dur": 4.32,
+   "asr": "Long form, short form. Every second earns its place.",
+   "wer": 0.0,
+   "wps": 2.08,
+   "f0": 107,
+   "pitch_sd_st": 2.11,
+   "max_sil": 0.46,
+   "score": -0.738
+  },
+  {
+   "take": "v4_15_t3.wav",
+   "dur": 3.92,
+   "asr": "on form, short form. Every second earns its place.",
+   "wer": 0.111,
+   "wps": 2.3,
+   "f0": 116,
+   "pitch_sd_st": 2.79,
+   "max_sil": 0.38,
+   "score": 0.136
+  }
+ ],
+ "v4_16": [
+  {
+   "take": "v4_16_t0.wav",
+   "dur": 2.04,
+   "asr": "Then we make it move.",
+   "wer": 0.0,
+   "wps": 2.45,
+   "f0": 102,
+   "pitch_sd_st": 2.6,
+   "max_sil": 0.08,
+   "score": -0.909
+  },
+  {
+   "take": "v4_16_t3.wav",
+   "dur": 1.8,
+   "asr": "then we make it move.",
+   "wer": 0.0,
+   "wps": 2.78,
+   "f0": 91,
+   "pitch_sd_st": 2.38,
+   "max_sil": 0.08,
+   "score": -0.833
+  },
+  {
+   "take": "v4_16_t2.wav",
+   "dur": 2.0,
+   "asr": "Then we make it move.",
+   "wer": 0.0,
+   "wps": 2.5,
+   "f0": 94,
+   "pitch_sd_st": 1.95,
+   "max_sil": 0.04,
+   "score": -0.684
+  },
+  {
+   "take": "v4_16_t1.wav",
+   "dur": 2.16,
+   "asr": "then we make it move. Ah!",
+   "wer": 0.2,
+   "wps": 2.31,
+   "f0": 88,
+   "pitch_sd_st": 1.16,
+   "max_sil": 0.42,
+   "score": 1.62
+  }
+ ],
+ "v4_17": [
+  {
+   "take": "v4_17_t3.wav",
+   "dur": 3.84,
+   "asr": "Motion. 3D. Detail you feel before you notice.",
+   "wer": 0.0,
+   "wps": 2.08,
+   "f0": 110,
+   "pitch_sd_st": 2.71,
+   "max_sil": 0.19,
+   "score": -0.947
+  },
+  {
+   "take": "v4_17_t2.wav",
+   "dur": 3.92,
+   "asr": "Motion. 3D. Detail you feel before you notice.",
+   "wer": 0.0,
+   "wps": 2.04,
+   "f0": 95,
+   "pitch_sd_st": 2.26,
+   "max_sil": 0.25,
+   "score": -0.792
+  },
+  {
+   "take": "v4_17_t0.wav",
+   "dur": 4.08,
+   "asr": "Motion 3D, detail you feel before you notice.",
+   "wer": 0.0,
+   "wps": 1.96,
+   "f0": 103,
+   "pitch_sd_st": 2.34,
+   "max_sil": 0.31,
+   "score": -0.74
+  },
+  {
+   "take": "v4_17_t1.wav",
+   "dur": 4.36,
+   "asr": "Motion 3D, detail you feel before you notice.",
+   "wer": 0.0,
+   "wps": 1.83,
+   "f0": 104,
+   "pitch_sd_st": 2.92,
+   "max_sil": 0.41,
+   "score": -0.692
+  }
+ ],
+ "v4_18": [
+  {
+   "take": "v4_18_t1.wav",
+   "dur": 1.72,
+   "asr": "and we take it further.",
+   "wer": 0.0,
+   "wps": 2.91,
+   "f0": 102,
+   "pitch_sd_st": 2.5,
+   "max_sil": 0.29,
+   "score": -0.861
+  },
+  {
+   "take": "v4_18_t0.wav",
+   "dur": 1.48,
+   "asr": "and we take it further.",
+   "wer": 0.0,
+   "wps": 3.38,
+   "f0": 92,
+   "pitch_sd_st": 3.22,
+   "max_sil": 0.12,
+   "score": -0.093
+  },
+  {
+   "take": "v4_18_t2.wav",
+   "dur": 1.44,
+   "asr": "and we take it further.",
+   "wer": 0.0,
+   "wps": 3.47,
+   "f0": 100,
+   "pitch_sd_st": 2.48,
+   "max_sil": 0.1,
+   "score": 0.276
+  },
+  {
+   "take": "v4_18_t3.wav",
+   "dur": 1.32,
+   "asr": "and we take it further.",
+   "wer": 0.0,
+   "wps": 3.79,
+   "f0": 95,
+   "pitch_sd_st": 1.9,
+   "max_sil": 0.1,
+   "score": 1.112
+  }
+ ],
+ "v4_19": [
+  {
+   "take": "v4_19_t3.wav",
+   "dur": 2.0,
+   "asr": "strategy, distribution.",
+   "wer": 0.0,
+   "wps": 1.0,
+   "f0": 106,
+   "pitch_sd_st": 2.28,
+   "max_sil": 0.32,
+   "score": 1.202
+  },
+  {
+   "take": "v4_19_t2.wav",
+   "dur": 2.28,
+   "asr": "Strategy. Distribution.",
+   "wer": 0.0,
+   "wps": 0.88,
+   "f0": 94,
+   "pitch_sd_st": 2.55,
+   "max_sil": 0.38,
+   "score": 1.352
+  },
+  {
+   "take": "v4_19_t1.wav",
+   "dur": 2.24,
+   "asr": "Strategy. Distribution.",
+   "wer": 0.0,
+   "wps": 0.89,
+   "f0": 88,
+   "pitch_sd_st": 1.88,
+   "max_sil": 0.38,
+   "score": 1.556
+  },
+  {
+   "take": "v4_19_t0.wav",
+   "dur": 2.2,
+   "asr": "Class Strategy, Distribution.",
+   "wer": 0.5,
+   "wps": 0.91,
+   "f0": 96,
+   "pitch_sd_st": 1.92,
+   "max_sil": 0.27,
+   "score": 6.509
+  }
+ ],
+ "v4_20": [
+  {
+   "take": "v4_20_t3.wav",
+   "dur": 2.68,
+   "asr": "from the first frame to the final post.",
+   "wer": 0.0,
+   "wps": 2.99,
+   "f0": 101,
+   "pitch_sd_st": 3.23,
+   "max_sil": 0.19,
+   "score": -0.88
+  },
+  {
+   "take": "v4_20_t1.wav",
+   "dur": 2.56,
+   "asr": "from the first frame to the final post.",
+   "wer": 0.0,
+   "wps": 3.12,
+   "f0": 110,
+   "pitch_sd_st": 2.27,
+   "max_sil": 0.17,
+   "score": -0.344
+  },
+  {
+   "take": "v4_20_t2.wav",
+   "dur": 2.6,
+   "asr": "from the first frame to the final post.",
+   "wer": 0.0,
+   "wps": 3.08,
+   "f0": 98,
+   "pitch_sd_st": 1.9,
+   "max_sil": 0.16,
+   "score": -0.313
+  },
+  {
+   "take": "v4_20_t0.wav",
+   "dur": 2.4,
+   "asr": "from the first frame to the final post.",
+   "wer": 0.0,
+   "wps": 3.33,
+   "f0": 95,
+   "pitch_sd_st": 1.94,
+   "max_sil": 0.29,
+   "score": 0.189
+  }
+ ],
+ "v4_21": [
+  {
+   "take": "v4_21_t1.wav",
+   "dur": 3.04,
+   "asr": "Every empire started at 3%.",
+   "wer": 0.333,
+   "wps": 1.97,
+   "f0": 104,
+   "pitch_sd_st": 2.78,
+   "max_sil": 0.28,
+   "score": 2.412
+  },
+  {
+   "take": "v4_21_t0.wav",
+   "dur": 2.84,
+   "asr": "Every empire started at 3%.",
+   "wer": 0.333,
+   "wps": 2.11,
+   "f0": 103,
+   "pitch_sd_st": 2.32,
+   "max_sil": 0.19,
+   "score": 2.522
+  },
+  {
+   "take": "v4_21_t3.wav",
+   "dur": 3.04,
+   "asr": "Every empire started at 3%.",
+   "wer": 0.333,
+   "wps": 1.97,
+   "f0": 105,
+   "pitch_sd_st": 2.18,
+   "max_sil": 0.21,
+   "score": 2.624
+  },
+  {
+   "take": "v4_21_t2.wav",
+   "dur": 2.72,
+   "asr": "Every empire started at 3%.",
+   "wer": 0.333,
+   "wps": 2.21,
+   "f0": 100,
+   "pitch_sd_st": 1.79,
+   "max_sil": 0.18,
+   "score": 2.706
+  }
+ ],
+ "v4_22": [
+  {
+   "take": "v4_22_t0.wav",
+   "dur": 2.08,
+   "asr": "content that commands attention.",
+   "wer": 0.0,
+   "wps": 1.92,
+   "f0": 98,
+   "pitch_sd_st": 2.31,
+   "max_sil": 0.16,
+   "score": -0.653
+  },
+  {
+   "take": "v4_22_t2.wav",
+   "dur": 2.4,
+   "asr": "content that commands attention.",
+   "wer": 0.0,
+   "wps": 1.67,
+   "f0": 99,
+   "pitch_sd_st": 2.65,
+   "max_sil": 0.08,
+   "score": -0.261
+  },
+  {
+   "take": "v4_22_t1.wav",
+   "dur": 2.52,
+   "asr": "content that commands attention.",
+   "wer": 0.0,
+   "wps": 1.59,
+   "f0": 98,
+   "pitch_sd_st": 2.38,
+   "max_sil": 0.13,
+   "score": -0.007
+  },
+  {
+   "take": "v4_22_t3.wav",
+   "dur": 3.0,
+   "asr": "content that commands attention.",
+   "wer": 0.0,
+   "wps": 1.33,
+   "f0": 105,
+   "pitch_sd_st": 1.91,
+   "max_sil": 0.11,
+   "score": 0.665
+  }
+ ],
+ "v4_23": [
+  {
+   "take": "v4_23_t0.wav",
+   "dur": 1.88,
+   "asr": "Choose your level of power.",
+   "wer": 0.0,
+   "wps": 2.66,
+   "f0": 91,
+   "pitch_sd_st": 2.52,
+   "max_sil": 0.1,
+   "score": -0.882
+  },
+  {
+   "take": "v4_23_t2.wav",
+   "dur": 1.92,
+   "asr": "Choose your level of power.",
+   "wer": 0.0,
+   "wps": 2.6,
+   "f0": 107,
+   "pitch_sd_st": 2.49,
+   "max_sil": 0.11,
+   "score": -0.87
+  },
+  {
+   "take": "v4_23_t3.wav",
+   "dur": 1.96,
+   "asr": "Choose your level of power.",
+   "wer": 0.0,
+   "wps": 2.55,
+   "f0": 103,
+   "pitch_sd_st": 2.3,
+   "max_sil": 0.08,
+   "score": -0.806
+  },
+  {
+   "take": "v4_23_t1.wav",
+   "dur": 1.72,
+   "asr": "Choose your level of power.",
+   "wer": 0.0,
+   "wps": 2.91,
+   "f0": 95,
+   "pitch_sd_st": 1.74,
+   "max_sil": 0.07,
+   "score": -0.595
+  }
+ ]
+}

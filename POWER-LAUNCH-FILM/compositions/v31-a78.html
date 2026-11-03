@@ -1,0 +1,197 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    /* POWER film — shared design system. Scoped to #v31-a78 at build time.
+   1 --p = 1 px of the 1080-px short side, so one layout serves 16:9 (1920x1080 / 3840x2160) and 9:16. */
+@font-face { font-family: "Geist"; src: url("assets/typography/GeistSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("assets/typography/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/typography/instrument-serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+#v31-a78 { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #000; color: #F3EDE4; font-family: "Geist", sans-serif;
+  --ink: #0B0B0D; --paper: #F7F7F7; --red: #E31737; --red2: #FF4D63; --grey: #8B8A87; --cream: #F3EDE4; --amber: #E8B66A; --clay: #B65A35; }
+#v31-a78 * { box-sizing: border-box; --p: calc(100cqmin / 1080); }
+#v31-a78 .layer { position: absolute; inset: 0; }
+#v31-a78 .full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v31-a78 .ph { position: absolute; inset: 0; overflow: hidden; }
+#v31-a78 .ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#v31-a78 .ph .bgf { filter: none; transform: scale(1.08); }
+#v31-a78 .print { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+#v31-a78 .print img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v31-a78 .vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); pointer-events: none; }
+#v31-a78 .blackout { position: absolute; inset: 0; background: #000; }
+#v31-a78 .mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+#v31-a78 .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+#v31-a78 .disp { font-family: "Geist", sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; }
+#v31-a78 .w { display: inline-block; white-space: pre; }
+#v31-a78 .shadow { text-shadow: 0 calc(3 * var(--p)) calc(26 * var(--p)) rgba(0,0,0,0.6); }
+/* chapter label: small, documentary */
+#v31-a78 .chap { position: absolute; left: calc(96 * var(--p)); top: calc(84 * var(--p)); display: flex; align-items: center; gap: calc(18 * var(--p)); opacity: 0; }
+#v31-a78 .chap .n { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.2em; color: var(--red2); }
+#v31-a78 .chap .bar { width: calc(54 * var(--p)); height: 1px; background: rgba(243,237,228,0.55); transform-origin: 0 50%; }
+#v31-a78 .chap .t { font-family: "Geist Mono", monospace; font-size: calc(20 * var(--p)); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243,237,228,0.88); white-space: nowrap; }
+@container (aspect-ratio < 0.8) { #v31-a78 .chap { left: calc(72 * var(--p)); top: calc(200 * var(--p)); flex-wrap: wrap; width: calc(900 * var(--p)); } #v31-a78 .chap .t { font-size: calc(24 * var(--p)); } #v31-a78 .chap .n { font-size: calc(24 * var(--p)); } }
+/* tag (archival year) */
+#v31-a78 .tag { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: rgba(243,237,228,0.85); white-space: nowrap; }
+
+    /* v3 ACTS 7-8 — THE SPARK (70-74 s) + FULL POWER (74-90 s).
+       Spark: a ~1.25 s subliminal strobe of the founder's photos (2 frames each, never named), then the single red dot.
+       Full power (v3.1): the wall re-ignites with POWER's FINISHED work in colour (each raw tile becomes its finished counterpart), the wall floods POWER red, white-hot flash, the P-mark forms (red dot lands last). */
+    #v31-a78 { background: #000; }
+    #v31-a78 .ph { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+    #v31-a78 .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(0.12) contrast(1.08); }
+    #v31-a78 .wf { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #v31-a78 .rdot { position: absolute; left: 50%; top: 50%; width: calc(22 * var(--p)); height: calc(22 * var(--p)); margin: calc(-11 * var(--p)) 0 0 calc(-11 * var(--p)); border-radius: 50%; background: #E31737; box-shadow: 0 0 calc(26 * var(--p)) rgba(227,23,55,0.9); opacity: 0; }
+    #v31-a78 .persp { position: absolute; inset: 0; perspective: calc(1500 * var(--p)); perspective-origin: 50% 46%; opacity: 0; }
+    #v31-a78 .wall { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+    #v31-a78 .tile { position: absolute; width: calc(470 * var(--p)); aspect-ratio: 16 / 9; margin: calc(-132 * var(--p)) 0 0 calc(-235 * var(--p)); background: #000; overflow: hidden; border-radius: calc(6 * var(--p)); box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 0 calc(40 * var(--p)) rgba(227,23,55,0.25); }
+    #v31-a78 .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.15) contrast(1.08); }
+    #v31-a78 .tile .lb { position: absolute; left: calc(10 * var(--p)); bottom: calc(8 * var(--p)); font-family: "Geist Mono", monospace; font-size: calc(11 * var(--p)); letter-spacing: 0.12em; color: #fff; white-space: nowrap; }
+    #v31-a78 .tile .sh { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    #v31-a78 .red { position: absolute; inset: 0; background: #E31737; opacity: 0; mix-blend-mode: multiply; }
+    #v31-a78 .redfull { position: absolute; inset: 0; background: #E31737; opacity: 0; }
+    #v31-a78 .hot { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #fff, #FFE3E7 40%, #FF8A9A 80%); opacity: 0; }
+    #v31-a78 .ink { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, #17171b, #0B0B0D 70%); opacity: 0; }
+    #v31-a78 .mark { position: absolute; left: 50%; top: 40%; width: calc(190 * var(--p)); height: calc(190 * var(--p)); margin: calc(-95 * var(--p)) 0 0 calc(-95 * var(--p)); opacity: 0; }
+    #v31-a78 .mark svg { width: 100%; height: 100%; overflow: visible; }
+    #v31-a78 .glow { position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(circle, rgba(227,23,55,0.55), rgba(227,23,55,0) 62%); opacity: 0; }
+    #v31-a78 .ln { position: absolute; left: 6cqw; right: 6cqw; top: 66%; text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(72 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; opacity: 0; line-height: 1.05; }
+    #v31-a78 .ln i { font-style: normal; color: #E31737; }
+    #v31-a78 .end { position: absolute; left: 0; right: 0; top: 62%; text-align: center; }
+    #v31-a78 .end div { font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: 0.06em; color: #F3EDE4; opacity: 0; line-height: 1.35; }
+    #v31-a78 .end div.b { color: #FF4D63; }
+    #v31-a78 .end .url { margin-top: calc(34 * var(--p)); font-family: "Geist Mono", monospace; font-weight: 400; font-size: calc(24 * var(--p)); letter-spacing: 0.22em; color: rgba(243,237,228,0.75); }
+    #v31-a78 .wm { position: absolute; left: 0; right: 0; top: calc(40% + 120 * var(--p)); text-align: center; font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(96 * var(--p)); letter-spacing: -0.03em; color: #F7F7F7; opacity: 0; }
+    @container (aspect-ratio < 0.8) { #v31-a78 .ln { font-size: calc(78 * var(--p)); } #v31-a78 .end div { font-size: calc(50 * var(--p)); } }
+    #v31-a78 .fo { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <div id="v31-a78" data-composition-id="v31-a78" data-width="1920" data-height="1080">
+
+    <div class="wf" id="wf"></div>
+    <div class="rdot" id="rdot"></div>
+    <div class="persp" id="persp"><div class="wall" id="wall">
+      <div class="tile" id="u0"><video id="v31-a78-v1" class="clip" src="assets/footage/v31/robert-edit.mp4" style="object-position:50% 40%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="7.6" data-track-index="10"></video><span class="lb">POWER_EDIT_0400.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u1"><video id="v31-a78-v2" class="clip" src="assets/footage/v31/luke-edit.mp4" style="object-position:50% 30%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="1.0" data-track-index="11"></video><span class="lb">POWER_EDIT_0437.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u2"><video id="v31-a78-v3" class="clip" src="assets/footage/v31/iman-luxury.mp4" style="object-position:50% 35%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="2.0" data-track-index="12"></video><span class="lb">POWER_EDIT_0474.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u3"><video id="v31-a78-v4" class="clip" src="assets/footage/v31/level-complex.mp4" style="object-position:50% 35%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="8.0" data-track-index="13"></video><span class="lb">POWER_EDIT_0511.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u4"><video id="v31-a78-v5" class="clip" src="assets/footage/v31/robert-doc.mp4" style="object-position:50% 40%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="4.0" data-track-index="14"></video><span class="lb">POWER_EDIT_0548.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u5"><video id="v31-a78-v6" class="clip" src="assets/footage/v31/podcast-neon.mp4" style="object-position:50% 35%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="4.0" data-track-index="15"></video><span class="lb">POWER_EDIT_0585.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u6"><video id="v31-a78-v7" class="clip" src="assets/footage/v31/level-medium.mp4" style="object-position:50% 35%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="6.0" data-track-index="16"></video><span class="lb">POWER_EDIT_0622.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u7"><video id="v31-a78-v8" class="clip" src="assets/footage/v31/eric-edmonds.mp4" style="object-position:50% 30%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="2.0" data-track-index="17"></video><span class="lb">POWER_EDIT_0659.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u8"><video id="v31-a78-v9" class="clip" src="assets/footage/v31/mrbeast-retention.mp4" style="object-position:50% 35%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="3.0" data-track-index="18"></video><span class="lb">POWER_EDIT_0696.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u9"><video id="v31-a78-v10" class="clip" src="assets/footage/v31/luke-podcast.mp4" style="object-position:50% 30%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="3.0" data-track-index="19"></video><span class="lb">POWER_EDIT_0733.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u10"><video id="v31-a78-v11" class="clip" src="assets/footage/v31/mg-click-story.mp4" style="object-position:50% 40%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="1.0" data-track-index="20"></video><span class="lb">POWER_EDIT_0770.MP4 · FINAL</span><div class="sh"></div></div>
+      <div class="tile" id="u11"><video id="v31-a78-v12" class="clip" src="assets/footage/v31/mg-youtube-3d.mp4" style="object-position:50% 50%" muted playsinline data-start="5.25" data-duration="3.2" data-media-start="2.0" data-track-index="21"></video><span class="lb">POWER_EDIT_0807.MP4 · FINAL</span><div class="sh"></div></div>
+    </div></div>
+    <div class="red" id="red"></div><div class="redfull" id="redfull"></div>
+    <div class="hot" id="hot"></div>
+    <div class="ink" id="ink"></div>
+    <div class="mark" id="mark"><div class="glow" id="glow"></div><svg viewBox="0 0 100 100" aria-label="POWER">
+      <path id="mk" fill="#F7F7F7" fill-rule="evenodd" d="M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z"/>
+      <circle id="mdot" cx="82" cy="82" r="9" fill="#E31737"/></svg></div>
+    <div class="wm" id="wm">POWER</div>
+    <div class="ln" id="l1">Content that <i>commands attention.</i></div>
+    <div class="ln" id="l2">Choose your level of <i>POWER.</i></div>
+    <div class="end" id="end"><div id="e1">EVERYTHING HAS A BEGINNING.</div><div id="e2" class="b">THIS IS OURS.</div><div id="e3" class="url">power-studio.vercel.app</div></div>
+    <div class="fo" id="fo"></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "v31-a78";
+            // ---- shared helpers (injected by src/utilities/build.py) ----
+      const __root = document.getElementById(__ID);
+      let W = 1920, H = 1080, P = 1, VERT = false;
+      function measure() {
+        const hw = parseFloat(__root.getAttribute("data-width")) || 0, hh = parseFloat(__root.getAttribute("data-height")) || 0;
+        W = __root.clientWidth || hw || 1920; H = __root.clientHeight || hh || 1080; P = Math.min(W, H) / 1080; VERT = H > W * 1.2;
+      }
+      function seeded(seed) { let s = seed; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+      function q(sel) { return __root.querySelector(sel); }
+      function qa(sel) { return __root.querySelectorAll(sel); }
+      function splitWords(sel) {
+        qa(sel).forEach((el) => {
+          if (el.dataset.split) return; el.dataset.split = "1";
+          const nodes = [...el.childNodes]; el.textContent = "";
+          nodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent.split(/(\s+)/).forEach((tok) => { if (!tok) return; if (/^\s+$/.test(tok)) el.appendChild(document.createTextNode(" ")); else { const s = document.createElement("span"); s.className = "w"; s.textContent = tok; el.appendChild(s); } });
+            else if (n.nodeType === 1) { n.classList.add("w"); el.appendChild(n); }
+          });
+        });
+      }
+      function rise(tl, sel, at, o = {}) {
+        const ws = qa(sel + " .w"); const st = o.stagger ?? 0.08; const d = o.dur ?? 0.9; const y = (o.y ?? 24) * P;
+        ws.forEach((w, k) => tl.fromTo(w, { opacity: 0, y: y, filter: "blur(" + (6 * P) + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: d, ease: o.ease || "power3.out" }, at + k * st));
+        return at + ws.length * st + d;
+      }
+      // stepped film flicker / gate weave (seeded, 24 steps per second) — deterministic
+      function weave(tl, sel, a, b, amp = 2, seed = 7) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { x: (r() - 0.5) * amp * P, y: (r() - 0.5) * amp * 1.4 * P }, t); }
+      function flicker(tl, sel, a, b, lo = 0, hi = 0.16, seed = 3) { const r = seeded(seed); for (let t = a; t < b; t += 1 / 24) tl.set(q(sel), { opacity: lo + (hi - lo) * r() }, t); }
+      // chapter label in / out
+      function chapter(tl, at, hold = 2.6) {
+        tl.fromTo(q(".chap"), { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.9, ease: "power2.out" }, at);
+        tl.fromTo(q(".chap .bar"), { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out" }, at + 0.1);
+        tl.to(q(".chap"), { opacity: 0, duration: 0.8, ease: "power2.in" }, at + hold);
+      }
+      // camera move on a photo: from/to {s, x, y} where x/y are % offsets; transform-origin = focal point (fx, fy in %)
+      function cam(tl, sel, at, dur, f, from, to, ease = "sine.inOut") {
+        const el = q(sel); tl.set(el, { transformOrigin: f[0] + "% " + f[1] + "%" }, 0);
+        tl.fromTo(el, { scale: from[0], xPercent: from[1], yPercent: from[2] }, { scale: to[0], xPercent: to[1], yPercent: to[2], duration: dur, ease, immediateRender: at <= 0.001 }, at);
+      }
+      function sceneMode() {
+        let m = "";
+        try { const host = __root.closest("[data-variable-values]"); if (host) { const o = JSON.parse(host.getAttribute("data-variable-values")); if (o.mode) m = o.mode; } } catch (e) {}
+        return m || "hero";
+      }
+
+      const SP = []; const N = 12; const T8 = {"dot": 72.133, "reignite": 75.25, "flood": 77.7, "mark": 78.8, "dotland": 80.1, "l1": 80.8, "l2": 83.5, "endcard": 86.4, "fade": 89.4, "end": 90.0};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const O = -70.0, L = (t) => t + O, F = 1 / 24;
+        // ---- THE SPARK: photo (2-3 frames) + white flash frame, repeated; never more than 3 frames per photo
+        SP.forEach((s, i) => { const t = L(s.t); tl.set("#sp" + i, { visibility: "visible" }, t); tl.set("#sp" + i, { visibility: "hidden" }, t + s.frames * F);
+          tl.fromTo("#sp" + i + " img", { scale: 1.08 }, { scale: 1.0, duration: s.frames * F, ease: "none", immediateRender: false }, t);
+          tl.fromTo("#wf", { opacity: 0.9 }, { opacity: 0, duration: F, immediateRender: false }, t + s.frames * F); });
+        tl.fromTo("#rdot", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, L(T8.dot));
+        tl.to("#rdot", { scale: 0.8, duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut" }, L(T8.dot + 0.4));
+        tl.set("#rdot", { opacity: 0 }, L(T8.reignite));
+        // ---- FULL POWER: the wall re-ignites in colour, all at once
+        const cols = VERT ? 2 : 4, gx = 500 * P, gy = 290 * P;
+        for (let i = 0; i < N; i++) { const c = i % cols, row = Math.floor(i / cols); const z = -row * 260 * P - (c % 2) * 80 * P;
+          gsap.set("#u" + i, { x: (c - (cols - 1) / 2) * gx, y: (row - (VERT ? 2.5 : 1)) * gy * (VERT ? 0.95 : 1), z: z, rotationY: (c - (cols - 1) / 2) * -6 }); }
+        gsap.set("#wall", { rotationX: 4, rotationY: VERT ? -8 : -14 });
+        tl.set("#persp", { opacity: 1 }, L(T8.reignite));
+        for (let i = 0; i < N; i++) { tl.fromTo("#u" + i + " .sh", { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, L(T8.reignite) + (i % 3) * F); }
+        tl.fromTo("#wall", { z: 60 * P }, { z: 520 * P, duration: T8.flood - T8.reignite + 0.6, ease: "power2.in", immediateRender: false }, L(T8.reignite));
+        // the wall floods POWER red, then white-hot, then black
+        tl.fromTo("#red", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.in", immediateRender: false }, L(T8.flood - 0.5));
+        tl.fromTo("#redfull", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.in", immediateRender: false }, L(T8.flood));
+        tl.fromTo("#hot", { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, L(T8.flood + 0.4));
+        tl.set(["#persp", "#red", "#redfull"], { opacity: 0 }, L(T8.flood + 0.55));
+        tl.set("#ink", { opacity: 1 }, L(T8.flood + 0.55)); tl.to("#hot", { opacity: 0, duration: 0.35, ease: "power2.out" }, L(T8.flood + 0.55));
+        // the P-mark forms; the red dot lands last (the sonic-logo hit)
+        tl.fromTo("#mark", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.7, ease: "expo.out", immediateRender: false }, L(T8.mark));
+        tl.fromTo("#mk", { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, L(T8.mark));
+        tl.set("#mdot", { attr: { cy: -60 }, opacity: 0 }, 0);
+        tl.to("#mdot", { attr: { cy: 82 }, opacity: 1, duration: 0.42, ease: "bounce.out" }, L(T8.dotland - 0.42));
+        tl.fromTo("#glow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.4, duration: 0.12, immediateRender: false }, L(T8.dotland)).to("#glow", { opacity: 0.25, scale: 1, duration: 1.4, ease: "power2.out" }, L(T8.dotland + 0.12));
+        tl.fromTo("#wm", { opacity: 0, y: 14 * P, filter: "blur(" + 8 * P + "px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power3.out", immediateRender: false }, L(T8.dotland + 0.15));
+        // lines
+        tl.fromTo("#l1", { opacity: 0, y: 16 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, L(T8.l1));
+        tl.to("#l1", { opacity: 0, duration: 0.3 }, L(T8.l2 - 0.35));
+        tl.fromTo("#l2", { opacity: 0, y: 16 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, L(T8.l2));
+        tl.to("#l2", { opacity: 0, duration: 0.3 }, L(T8.endcard - 0.35));
+        tl.to(["#mark", "#wm"], { y: -0.06 * H, scale: 0.85, duration: 0.8, ease: "power3.inOut" }, L(T8.endcard - 0.4));
+        tl.fromTo("#e1", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, L(T8.endcard + 0.1));
+        tl.fromTo("#e2", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, L(T8.endcard + 0.8));
+        tl.fromTo("#e3", { opacity: 0 }, { opacity: 1, duration: 0.7, immediateRender: false }, L(T8.endcard + 1.4));
+        tl.to("#fo", { opacity: 1, duration: 0.6, ease: "power1.in" }, L(T8.fade));
+        tl.set({}, {}, L(T8.end));
+        window.__timelines["v31-a78"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>

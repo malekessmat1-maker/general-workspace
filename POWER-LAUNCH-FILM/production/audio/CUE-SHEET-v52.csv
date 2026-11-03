@@ -1,0 +1,392 @@
+type,id/kind,time_s,dur_s,section/pan,text/notes
+SCENE,v4-open,0.000,20.792,,
+SCENE,v4-a12,20.792,12.792,,
+SCENE,v4-a3,33.625,4.792,,
+SCENE,v4-a4,38.417,12.792,,
+SCENE,v4-a5,51.208,12.792,,
+SCENE,v4-a6,64.000,9.583,,
+SCENE,v4-a78,73.208,18.000,,
+DROP,music,11.208,,,beat-synced drop
+DROP,music,34.417,,,beat-synced drop
+DROP,music,76.833,,,beat-synced drop
+MUSIC,dry,0.000,6.417,src 0.668,Drip Too Hard edit
+MUSIC,dry,6.417,3.167,src 3.869,Drip Too Hard edit
+MUSIC,dry,9.583,9.625,src 7.070,Drip Too Hard edit
+MUSIC,tapestop,19.208,0.458,src 16.672,Drip Too Hard edit
+MUSIC,lowpass,20.792,1.625,src 129.502,Drip Too Hard edit
+MUSIC,groove,22.417,6.000,src 42.279,Drip Too Hard edit
+MUSIC,lowpass,28.417,4.375,src 137.104,Drip Too Hard edit
+MUSIC,dry,34.417,39.208,src 39.078,Drip Too Hard edit
+MUSIC,sweep,73.625,3.208,src 96.694,Drip Too Hard edit
+MUSIC,dry,76.833,2.792,src 99.894,Drip Too Hard edit
+MUSIC,lowpass,79.625,2.792,src 129.502,Drip Too Hard edit
+MUSIC,dry-fadeout,82.417,8.792,src 115.899,Drip Too Hard edit
+VO,v4_01,0.257,2.470,cold-open,A garage in Los Altos. | onset 0.417
+VO,v4_02,2.958,2.250,cold-open,A dorm room at Harvard. | onset 3.208
+VO,v4_03,5.333,3.250,cold-open,A rocket that failed… three times. | onset 5.583
+VO,v4_04,8.192,2.860,cold-open,What do they all have in common? | onset 8.792
+VO,v4_05,11.750,2.250,cold-open,They didn't just build products. | onset 12.000
+VO,v4_06,15.675,2.970,cold-open,They made the world… pay attention. | onset 15.915 | KEY ATTENTION @ 17.625
+VO,v4_07,19.167,2.800,cold-open,Attention built empires. | onset 19.417 | KEY Attention @ 19.417
+VO,v4_08,21.750,2.930,low-power,Today… attention is content. | onset 22.000
+VO,v4_09,24.542,1.740,low-power,Everyone hits record. | onset 24.792
+VO,v4_10,26.167,2.330,low-power,Most of it… never gets watched. | onset 26.417
+VO,v4_11,28.542,2.150,low-power,Not because the idea was bad. | onset 28.792
+VO,v4_12,30.542,2.190,low-power,Because it had no power. | onset 30.792
+VO,v4_13,33.758,2.140,power-on,This is Power. | onset 34.008 | KEY POWER @ 35.208
+VO,v4_14,39.375,1.620,editing,We cut the noise. | onset 39.625
+VO,v4_15,42.167,4.290,editing,Long-form. Short-form. Every second earns its place. | onset 42.417
+VO,v4_16,51.027,2.030,motion,Then we make it move. | onset 51.197 | KEY MOVE @ 52.417
+VO,v4_17,56.663,5.160,motion,Motion. 3D. Detail you feel… before you notice. | onset 56.833
+VO,v4_18,64.583,1.860,growth,And we take it further. | onset 64.833
+VO,v4_19,66.693,2.090,growth,Strategy. Distribution. | onset 66.833
+VO,v4_20,69.168,3.070,growth,From the first frame… to the final post. | onset 69.328 | KEY FINAL @ 71.208
+VO,v4_21,73.025,3.820,callback,Every empire started… at three percent. | onset 73.625
+VO,v4_22,82.167,2.670,full-power,Content that commands attention. | onset 82.417 | KEY attention @ 83.247
+VO,v4_23,84.603,2.008,full-power,Choose your level of power. | onset 84.833
+SFX,shutter,0.000,,-0.15,gain 0.55
+SFX,riser,0.000,11.1083,0.00,gain 0.32
+SFX,gate,0.020,,0.00,gain 0.35
+SFX,whoosh_s,2.317,,-0.61,gain 0.22
+SFX,shutter,2.417,,-0.15,gain 0.55
+SFX,gate,2.437,,0.00,gain 0.35
+SFX,whoosh_s,3.148,,0.00,gain 0.3
+SFX,shutter,3.208,,-0.15,gain 0.55
+SFX,shutter,3.208,,0.00,gain 0.4
+SFX,gate,3.228,,0.00,gain 0.35
+SFX,whoosh_s,5.483,,-0.74,gain 0.22
+SFX,shutter,5.583,,-0.15,gain 0.55
+SFX,gate,5.603,,0.00,gain 0.35
+SFX,whoosh_s,7.158,,-0.50,gain 0.3
+SFX,shutter,7.208,,-0.15,gain 0.55
+SFX,impact,7.208,,0.00,gain 0.75
+SFX,boom,7.208,,0.00,gain 0.55
+SFX,gate,7.228,,0.00,gain 0.35
+SFX,whoosh_s,7.533,,0.00,gain 0.3
+SFX,impact,7.583,,0.00,gain 0.75
+SFX,boom,7.583,,0.00,gain 0.55
+SFX,whoosh_s,7.950,,0.50,gain 0.3
+SFX,impact,8.000,,0.00,gain 0.75
+SFX,boom,8.000,,0.00,gain 0.55
+SFX,impact,8.417,,0.00,gain 0.9
+SFX,shockwave,8.417,,0.00,gain 0.5
+SFX,pop,8.792,,0.10,gain 0.45
+SFX,riser,8.792,2.416599999999999,0.00,gain 0.5
+SFX,slam,8.792,,0.00,gain 0.32
+SFX,tapestop_hit,8.792,,0.00,gain 0.8
+SFX,heartbeat,8.842,2.316599999999999,0.00,gain 0.55
+SFX,pop,8.958,,0.10,gain 0.45
+SFX,slam,8.958,,0.00,gain 0.32
+SFX,pop,9.125,,0.10,gain 0.45
+SFX,slam,9.125,,0.00,gain 0.32
+SFX,pop,9.292,,0.10,gain 0.45
+SFX,slam,9.292,,0.00,gain 0.32
+SFX,pop,10.042,,0.10,gain 0.45
+SFX,slam,10.042,,0.00,gain 0.32
+SFX,pop,10.208,,0.10,gain 0.45
+SFX,slam,10.208,,0.00,gain 0.32
+SFX,pop,10.333,,0.10,gain 0.45
+SFX,slam,10.333,,0.00,gain 0.32
+SFX,impact,11.208,,0.00,gain 1.0
+SFX,boom,11.208,,0.00,gain 0.7
+SFX,whoosh_s,11.523,,0.17,gain 0.32
+SFX,whoosh_s,11.900,,-0.66,gain 0.22
+SFX,whoosh_s,11.940,,-0.33,gain 0.32
+SFX,whoosh_s,12.317,,0.61,gain 0.22
+SFX,whoosh_s,12.357,,0.00,gain 0.32
+SFX,whoosh_s,12.692,,-0.79,gain 0.22
+SFX,whoosh_s,12.732,,-0.17,gain 0.32
+SFX,flash,12.792,,0.00,gain 0.35
+SFX,whoosh_s,13.108,,0.74,gain 0.22
+SFX,whoosh_s,13.148,,-0.17,gain 0.32
+SFX,whoosh_s,13.523,,0.33,gain 0.32
+SFX,slam,13.583,,0.00,gain 0.28
+SFX,whoosh_s,13.940,,0.33,gain 0.32
+SFX,slam,14.000,,0.00,gain 0.28
+SFX,whoosh_s,14.357,,0.17,gain 0.32
+SFX,flash,14.417,,0.00,gain 0.35
+SFX,tick,14.417,,0.50,gain 0.1
+SFX,tick,14.667,,0.50,gain 0.1
+SFX,whoosh_s,14.732,,0.17,gain 0.32
+SFX,slam,14.792,,0.00,gain 0.28
+SFX,tick,14.917,,0.50,gain 0.1
+SFX,whoosh_s,15.148,,-0.33,gain 0.32
+SFX,tick,15.167,,0.50,gain 0.1
+SFX,tick,15.417,,0.50,gain 0.1
+SFX,whoosh_s,15.523,,0.50,gain 0.32
+SFX,slam,15.583,,0.00,gain 0.28
+SFX,tick,15.667,,0.50,gain 0.1
+SFX,tick,15.917,,0.50,gain 0.1
+SFX,whoosh_s,15.940,,0.17,gain 0.32
+SFX,flash,16.000,,0.00,gain 0.35
+SFX,slam,16.000,,0.00,gain 0.28
+SFX,tick,16.167,,0.50,gain 0.1
+SFX,slam,16.417,,0.00,gain 0.28
+SFX,tick,16.417,,0.50,gain 0.1
+SFX,tick,16.667,,0.50,gain 0.1
+SFX,whoosh_s,16.732,,-0.17,gain 0.32
+SFX,tick,16.917,,0.50,gain 0.1
+SFX,whoosh_s,17.148,,-0.17,gain 0.32
+SFX,tick,17.167,,0.50,gain 0.1
+SFX,tick,17.417,,0.50,gain 0.1
+SFX,flash,17.625,,0.00,gain 0.35
+SFX,boom,17.625,,0.00,gain 0.9
+SFX,impact,17.625,,0.00,gain 0.6
+SFX,tick,17.667,,0.50,gain 0.1
+SFX,whoosh_s,18.732,,-0.50,gain 0.32
+SFX,slam,18.792,,0.00,gain 0.28
+SFX,whoosh,18.908,,0.00,gain 0.3
+SFX,tapestop_hit,19.208,,0.00,gain 1.0
+SFX,impact,19.208,,0.00,gain 0.9
+SFX,boom,19.208,,0.00,gain 0.6
+SFX,slam,19.208,,-0.30,gain 0.45
+SFX,slam,19.308,,0.00,gain 0.45
+SFX,slam,19.408,,0.30,gain 0.45
+SFX,shatter,20.458,,0.00,gain 0.7
+SFX,whoosh,20.558,,0.40,gain 0.35
+SFX,tick,21.625,,0.00,gain 0.5
+SFX,whoosh_s,22.337,,0.00,gain 0.14
+SFX,ping,22.417,,-0.30,gain 0.26
+SFX,click,22.417,,0.00,gain 0.4
+SFX,crt_on,22.468,,-0.38,gain 0.32
+SFX,crt_on,22.614,,-0.12,gain 0.32
+SFX,tick,22.625,,0.00,gain 0.22
+SFX,crt_on,22.737,,0.12,gain 0.32
+SFX,crt_on,22.887,,0.38,gain 0.32
+SFX,crt_on,23.032,,-0.38,gain 0.32
+SFX,whoosh_s,23.128,,0.00,gain 0.14
+SFX,ping,23.208,,0.30,gain 0.26
+SFX,click,23.208,,0.00,gain 0.4
+SFX,crt_on,23.258,,-0.12,gain 0.32
+SFX,tick,23.258,,-0.30,gain 0.12
+SFX,tick,23.328,,-0.24,gain 0.12
+SFX,crt_on,23.343,,0.12,gain 0.32
+SFX,tick,23.398,,-0.18,gain 0.12
+SFX,ping,23.458,,0.60,gain 0.3
+SFX,tick,23.468,,-0.12,gain 0.12
+SFX,tick,23.538,,-0.06,gain 0.12
+SFX,crt_on,23.590,,0.38,gain 0.32
+SFX,tick,23.608,,0.00,gain 0.12
+SFX,tick,23.625,,0.00,gain 0.22
+SFX,tick,23.678,,0.06,gain 0.12
+SFX,crt_on,23.679,,-0.38,gain 0.32
+SFX,tick,23.748,,0.12,gain 0.12
+SFX,tick,23.818,,0.18,gain 0.12
+SFX,crt_on,23.832,,-0.12,gain 0.32
+SFX,tick,23.888,,0.24,gain 0.12
+SFX,whoosh_s,23.920,,0.00,gain 0.14
+SFX,ping,24.000,,-0.30,gain 0.26
+SFX,click,24.000,,0.00,gain 0.4
+SFX,crt_on,24.012,,0.12,gain 0.32
+SFX,crt_on,24.166,,0.38,gain 0.32
+SFX,blip,24.300,,0.00,gain 0.2
+SFX,tick,24.625,,0.00,gain 0.22
+SFX,whoosh_s,24.712,,0.00,gain 0.14
+SFX,ping,24.792,,0.30,gain 0.26
+SFX,click,24.792,,0.00,gain 0.4
+SFX,pop,25.142,,0.50,gain 0.3
+SFX,whoosh_s,25.545,,0.00,gain 0.14
+SFX,tick,25.625,,0.00,gain 0.22
+SFX,ping,25.625,,-0.30,gain 0.26
+SFX,click,25.625,,0.00,gain 0.4
+SFX,pop,25.625,,0.30,gain 0.25
+SFX,pop,25.775,,0.30,gain 0.25
+SFX,pop,25.925,,0.30,gain 0.25
+SFX,pop,26.075,,0.30,gain 0.25
+SFX,whoosh_s,26.337,,0.00,gain 0.14
+SFX,ping,26.417,,0.30,gain 0.26
+SFX,click,26.417,,0.00,gain 0.4
+SFX,blip,26.617,,-0.20,gain 0.18
+SFX,tick,26.625,,0.00,gain 0.22
+SFX,ping,26.717,,0.60,gain 0.3
+SFX,whoosh_s,27.128,,0.00,gain 0.14
+SFX,ping,27.208,,-0.30,gain 0.26
+SFX,click,27.208,,0.00,gain 0.4
+SFX,tick,27.358,,0.00,gain 0.14
+SFX,tick,27.488,,0.00,gain 0.14
+SFX,tick,27.618,,0.00,gain 0.14
+SFX,tick,27.625,,0.00,gain 0.22
+SFX,whoosh_s,28.375,,0.00,gain 0.3
+SFX,tick,28.625,,0.00,gain 0.22
+SFX,tick,29.625,,0.00,gain 0.22
+SFX,crt_off,29.793,,0.00,gain 0.6
+SFX,crt_off,30.042,,-0.40,gain 0.42
+SFX,crt_off,30.236,,0.07,gain 0.42
+SFX,crt_off,30.431,,-0.27,gain 0.42
+SFX,tick,30.625,,0.00,gain 0.22
+SFX,crt_off,30.625,,0.20,gain 0.42
+SFX,crt_off,30.820,,-0.13,gain 0.42
+SFX,crt_off,31.014,,0.33,gain 0.42
+SFX,crt_off,31.208,,0.00,gain 0.42
+SFX,crt_off,31.403,,-0.33,gain 0.42
+SFX,crt_off,31.597,,0.13,gain 0.42
+SFX,tick,31.625,,0.00,gain 0.22
+SFX,crt_off,31.792,,-0.20,gain 0.42
+SFX,crt_off,31.986,,0.27,gain 0.42
+SFX,crt_off,32.181,,-0.07,gain 0.42
+SFX,tick,32.625,,0.00,gain 0.22
+SFX,blip,33.783,,0.00,gain 0.3
+SFX,click,34.377,,0.00,gain 0.6
+SFX,boom,34.417,,0.00,gain 0.6
+SFX,impact,34.417,,0.00,gain 0.8
+SFX,zaps,34.417,1.6,0.00,gain 0.45
+SFX,shockwave,34.417,,0.00,gain 0.65
+SFX,whoosh_s,34.858,,0.00,gain 0.3
+SFX,impact,35.208,,0.00,gain 0.7
+SFX,impact,35.208,,0.00,gain 0.55
+SFX,slam,35.208,,0.00,gain 0.5
+SFX,whoosh,37.824,,0.00,gain 0.45
+SFX,cap_tick,39.625,,0.00,gain 0.16
+SFX,cap_tick,39.788,,0.00,gain 0.16
+SFX,cap_tick,39.951,,0.00,gain 0.16
+SFX,snip,40.000,,0.10,gain 0.42
+SFX,cap_tick,40.136,,0.00,gain 0.16
+SFX,snip,41.208,,0.10,gain 0.42
+SFX,snip,42.417,,0.10,gain 0.42
+SFX,cap_tick,42.417,,0.00,gain 0.16
+SFX,cap_tick,42.777,,0.00,gain 0.16
+SFX,cap_tick,43.138,,0.00,gain 0.16
+SFX,snip,43.208,,0.10,gain 0.42
+SFX,cap_tick,43.474,,0.00,gain 0.16
+SFX,cap_tick,43.805,,0.00,gain 0.16
+SFX,cap_tick,44.135,,0.00,gain 0.16
+SFX,snip,44.417,,0.10,gain 0.42
+SFX,cap_tick,44.453,,0.00,gain 0.16
+SFX,snip,44.833,,0.10,gain 0.42
+SFX,swipe,45.243,,0.00,gain 0.35
+SFX,whoosh,47.008,,0.00,gain 0.38
+SFX,pop,47.408,,0.40,gain 0.3
+SFX,whoosh_s,47.505,,0.00,gain 0.3
+SFX,pop,47.568,,0.55,gain 0.3
+SFX,pop,47.625,,0.00,gain 0.4
+SFX,slam,47.625,,0.00,gain 0.42
+SFX,whoosh_s,47.880,,0.00,gain 0.3
+SFX,pop,48.000,,0.00,gain 0.4
+SFX,slam,48.000,,0.00,gain 0.42
+SFX,whoosh_s,48.297,,0.00,gain 0.3
+SFX,pop,48.417,,0.00,gain 0.4
+SFX,slam,48.417,,0.00,gain 0.42
+SFX,whoosh_s,48.713,,0.00,gain 0.3
+SFX,pop,48.833,,0.00,gain 0.4
+SFX,slam,48.833,,0.00,gain 0.42
+SFX,whoosh_s,49.505,,0.00,gain 0.3
+SFX,pop,49.625,,0.00,gain 0.4
+SFX,slam,49.625,,0.00,gain 0.42
+SFX,whoosh_s,50.297,,0.00,gain 0.3
+SFX,pop,50.417,,0.00,gain 0.4
+SFX,slam,50.417,,0.00,gain 0.42
+SFX,riser,50.497,0.42,0.00,gain 0.25
+SFX,impact,50.917,,0.00,gain 0.5
+SFX,whoosh_s,51.505,,0.00,gain 0.25
+SFX,slam,51.625,,0.00,gain 0.55
+SFX,whoosh_s,51.880,,0.00,gain 0.25
+SFX,slam,52.000,,0.00,gain 0.55
+SFX,whoosh_s,52.067,,0.00,gain 0.3
+SFX,whoosh_s,52.297,,0.00,gain 0.25
+SFX,slam,52.417,,0.00,gain 0.55
+SFX,impact,52.417,,0.00,gain 0.45
+SFX,whoosh_s,54.337,,0.00,gain 0.25
+SFX,snip,54.417,,0.00,gain 0.4
+SFX,whoosh_s,54.712,,0.00,gain 0.25
+SFX,snip,54.792,,0.00,gain 0.4
+SFX,whoosh_s,55.128,,0.00,gain 0.25
+SFX,snip,55.208,,0.00,gain 0.4
+SFX,whoosh_s,55.545,,0.00,gain 0.25
+SFX,snip,55.625,,0.00,gain 0.4
+SFX,whoosh_s,55.920,,0.00,gain 0.25
+SFX,riser,55.992,0.8,0.00,gain 0.35
+SFX,snip,56.000,,0.00,gain 0.4
+SFX,ping,56.000,,-0.40,gain 0.38
+SFX,pop,56.000,,0.00,gain 0.35
+SFX,ping,56.208,,0.00,gain 0.38
+SFX,pop,56.208,,0.00,gain 0.35
+SFX,ping,56.417,,0.40,gain 0.38
+SFX,pop,56.417,,0.00,gain 0.35
+SFX,boom,56.792,,0.00,gain 0.6
+SFX,drone,56.792,6.8333999999999975,0.00,gain 0.3
+SFX,slam,64.000,,0.00,gain 0.33
+SFX,pop,64.000,,0.00,gain 0.3
+SFX,pop,64.498,,-0.60,gain 0.3
+SFX,pop,64.626,,-0.30,gain 0.3
+SFX,pop,64.753,,0.00,gain 0.3
+SFX,slam,64.833,,0.00,gain 0.33
+SFX,pop,64.833,,0.00,gain 0.3
+SFX,pop,64.881,,0.30,gain 0.3
+SFX,pop,65.009,,0.60,gain 0.3
+SFX,zap,65.706,,-0.60,gain 0.3
+SFX,zap,65.933,,-0.36,gain 0.3
+SFX,blip,66.132,,0.00,gain 0.18
+SFX,zap,66.161,,-0.12,gain 0.3
+SFX,blip,66.360,,0.00,gain 0.18
+SFX,zap,66.388,,0.12,gain 0.3
+SFX,slam,66.417,,0.00,gain 0.33
+SFX,pop,66.417,,0.00,gain 0.3
+SFX,blip,66.556,,0.00,gain 0.18
+SFX,zap,66.579,,0.36,gain 0.3
+SFX,blip,66.742,,0.00,gain 0.18
+SFX,zap,66.766,,0.60,gain 0.3
+SFX,blip,66.928,,0.00,gain 0.18
+SFX,blip,67.115,,0.00,gain 0.18
+SFX,slam,67.625,,0.00,gain 0.33
+SFX,pop,67.625,,0.00,gain 0.3
+SFX,riser,67.983,1.6,0.00,gain 0.25
+SFX,slam,68.833,,0.00,gain 0.33
+SFX,pop,68.833,,0.00,gain 0.3
+SFX,whoosh,69.208,,0.00,gain 0.3
+SFX,whoosh_s,70.858,,0.00,gain 0.3
+SFX,impact,71.208,,0.00,gain 0.7
+SFX,boom,71.208,,0.00,gain 0.5
+SFX,ping,74.002,,0.00,gain 0.35
+SFX,heartbeat,74.202,1.4142000000000081,0.00,gain 0.4
+SFX,whine,75.417,1.375,0.00,gain 0.7
+SFX,impact,76.792,,0.00,gain 1.0
+SFX,boom,76.792,,0.00,gain 0.6
+SFX,crt_on,76.792,,-0.45,gain 0.12
+SFX,crt_on,76.792,,0.45,gain 0.12
+SFX,crt_on,76.792,,0.15,gain 0.12
+SFX,crt_on,76.792,,-0.15,gain 0.12
+SFX,crt_on,76.833,,-0.15,gain 0.12
+SFX,crt_on,76.833,,-0.45,gain 0.12
+SFX,crt_on,76.833,,0.45,gain 0.12
+SFX,crt_on,76.833,,0.15,gain 0.12
+SFX,crt_on,76.875,,0.15,gain 0.12
+SFX,crt_on,76.875,,-0.15,gain 0.12
+SFX,crt_on,76.875,,-0.45,gain 0.12
+SFX,crt_on,76.875,,0.45,gain 0.12
+SFX,riser,76.992,2.7166999999999915,0.00,gain 0.3
+SFX,boom,79.608,,0.00,gain 0.75
+SFX,impact,79.608,,0.00,gain 0.6
+SFX,whine,80.417,1.2083999999999975,0.00,gain 0.45
+SFX,whoosh,80.417,,0.00,gain 0.3
+SFX,sonic_logo,81.625,,0.00,gain 0.9
+SFX,shimmer,81.725,,0.00,gain 0.25
+SFX,pop,82.417,,0.00,gain 0.3
+SFX,pop,84.792,,0.00,gain 0.3
+SFX,pop,87.208,,0.00,gain 0.3
+CUT,open-0,0.000,2.417,,assets/founders/img/apple-garage.jpg
+CUT,open-1,2.417,0.792,,assets/historical/commons/apple-1-1976-chm-CCBYSA4.jpg
+CUT,open-2,3.208,0.792,,assets/footage/v52/mk-48010.mp4
+CUT,open-3,4.000,1.583,,assets/founders/img/zuck-2005.jpg
+CUT,open-4,5.583,1.625,,assets/historical/commons/falcon1-flight4-2008-CCBYSA3.jpg
+CUT,open-5,7.208,0.375,,assets/footage/v52/mk-48288.mp4
+CUT,open-6,7.583,0.417,,assets/footage/v52/mk-48305.mp4
+CUT,open-7,8.000,0.417,,assets/footage/v52/mk-38818.mp4
+CUT,open-8,8.417,0.375,,assets/founders/video/nasa-pace-liftoff.mp4
+CUT,open-9,11.208,0.375,,assets/founders/video/nasa-pace-liftoff.mp4
+CUT,open-10,11.583,0.417,,assets/founders/img/jobs-iphone-2007-b.jpg
+CUT,open-11,12.000,0.417,,assets/founders/img/gates-2014.jpg
+CUT,open-12,12.417,0.375,,assets/founders/img/zuck-f8-2008-a.jpg
+CUT,open-13,12.792,0.417,,assets/founders/img/bezos-2005.jpg
+CUT,open-14,13.208,0.375,,assets/founders/img/musk-press.jpg
+CUT,open-15,13.583,0.417,,assets/footage/v52/mk-32590.mp4
+CUT,open-16,14.000,0.417,,assets/footage/v52/mk-22427.mp4
+CUT,open-17,14.417,0.375,,assets/founders/img/jobs-leopard-2008.jpg
+CUT,open-18,14.792,0.417,,assets/footage/v52/mk-13192.mp4
+CUT,open-19,15.208,0.375,,assets/founders/img/bezos-robotcoop-2005.jpg
+CUT,open-20,15.583,0.417,,assets/footage/v52/mk-14771.mp4
+CUT,open-21,16.000,0.417,,assets/footage/v52/mk-47911.mp4
+CUT,open-22,16.417,0.375,,assets/footage/v52/mk-4401.mp4
+CUT,open-23,16.792,0.417,,assets/founders/img/jobs-gates-2007.jpg
+CUT,open-24,17.208,1.583,,assets/founders/video/landing.mp4
+CUT,open-25,18.792,0.417,,assets/footage/v52/mk-14084.mp4
+CUT,open-26,19.208,1.583,,assets/footage/v52/mk-40654.mp4

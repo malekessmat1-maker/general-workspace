@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v3 ACT 5 — LEVEL 2: MOTION (44-58 s): kinetic type, an animated lower third + callout over real footage, then a real-time 3D chess knight
+       in red rim light (WebGL, src/effects/fx3.js) — an original nod to POWER's Blender 3D work. */
+    #__ID { background: #0B0B0D; }
+    #__ID .kin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; overflow: hidden; }
+    #__ID .kw { font-family: "Geist", sans-serif; font-weight: 800; letter-spacing: -0.055em; line-height: 0.86; color: #F7F7F7; opacity: 0; text-transform: uppercase; }
+    #__ID .k1 { font-size: calc(250 * var(--p)); } #__ID .k2 { font-size: calc(250 * var(--p)); color: #E31737; } #__ID .k3 { font-size: calc(250 * var(--p)); }
+    @container (aspect-ratio < 0.8) { #__ID .k1, #__ID .k2, #__ID .k3 { font-size: calc(220 * var(--p)); } }
+    #__ID .uline { position: absolute; left: 20%; right: 20%; top: 72%; height: calc(14 * var(--p)); background: #E31737; transform-origin: 0 50%; transform: scaleX(0); }
+    #__ID .shot { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+    #__ID .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.1) contrast(1.06); }
+    #__ID .lt { position: absolute; left: 7cqw; bottom: 13cqh; display: flex; align-items: stretch; gap: 0; }
+    #__ID .lt .bar { width: calc(10 * var(--p)); background: #E31737; transform-origin: 50% 100%; }
+    #__ID .lt .box { background: rgba(11,11,13,0.86); padding: calc(18 * var(--p)) calc(28 * var(--p)); clip-path: inset(0 100% 0 0); }
+    #__ID .lt .n { font-family: "Geist", sans-serif; font-weight: 700; font-size: calc(40 * var(--p)); color: #F7F7F7; letter-spacing: -0.01em; }
+    #__ID .lt .r { font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: #FF4D63; margin-top: calc(6 * var(--p)); }
+    #__ID svg.callout { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #__ID svg.callout .c { fill: none; stroke: #F7F7F7; stroke-width: 3; }
+    #__ID .clab { position: absolute; font-family: "Geist Mono", monospace; font-size: calc(18 * var(--p)); letter-spacing: 0.2em; color: #F7F7F7; background: #E31737; padding: calc(6 * var(--p)) calc(12 * var(--p)); opacity: 0; }
+    #__ID .tag { position: absolute; left: 6cqw; top: 8cqh; font-family: "Geist Mono", monospace; font-size: calc(22 * var(--p)); letter-spacing: 0.24em; color: #F7F7F7; opacity: 0; z-index: 5; }
+    #__ID .tag b { color: #E31737; font-weight: 500; }
+    #__ID .sub { position: absolute; left: 6cqw; top: calc(8cqh + 44 * var(--p)); font-family: "Geist", sans-serif; font-weight: 600; font-size: calc(46 * var(--p)); letter-spacing: -0.02em; color: #F7F7F7; opacity: 0; z-index: 5; }
+    #__ID .sub i { font-style: normal; color: #FF4D63; }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <div class="kin" id="kin"><div class="kw k1" id="k1">Make</div><div class="kw k2" id="k2">it</div><div class="kw k3" id="k3">move.</div><div class="uline" id="ul"></div></div>
+    <div class="shot" id="shot"><video class="clip" src="assets/footage/v3/mk-44028-podcast-2.mp4" muted playsinline data-start="2.6" data-duration="3.4" data-media-start="3.5" data-track-index="0"></video></div>
+    <svg class="callout" id="callout" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"><circle class="c" id="cc" cx="1180" cy="430" r="150"/><path class="c" id="cl" d="M1290 330 L 1440 200 L 1640 200"/></svg>
+    <div class="clab" id="clab">MOTION GRAPHICS</div>
+    <div class="lt" id="lt"><div class="bar" id="ltb"></div><div class="box" id="ltx"><div class="n">The Host</div><div class="r">EPISODE 04 · LOWER THIRD</div></div></div>
+    <div class="tag" id="tag"><b>02</b> — MOTION</div>
+    <div class="sub" id="sub">Motion design. <i>Blender 3D.</i></div>
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true });   // local time (comp starts at 44 s)
+        tl.fromTo("#tag", { opacity: 0, x: -14 * P }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, 0.1);
+        // kinetic type: MAKE / IT / MOVE. slam in on the beat (84 BPM ~ 0.357 s per 8th)
+        [["#k1", 0.25, -1], ["#k2", 0.61, 1], ["#k3", 0.97, -1]].forEach(([id, t, d]) => {
+          tl.fromTo(id, { opacity: 0, y: 120 * P * d, skewY: 8 * d, scale: 1.3 }, { opacity: 1, y: 0, skewY: 0, scale: 1, duration: 0.32, ease: "expo.out", immediateRender: false }, t); });
+        tl.to("#ul", { scaleX: 1, duration: 0.35, ease: "expo.out" }, 1.35);
+        tl.to("#k2", { rotation: -6, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.inOut" }, 1.7);
+        tl.to(["#k1", "#k2", "#k3"], { y: (i) => [-1, 0, 1][i] * 420 * P, opacity: 0, duration: 0.3, ease: "power3.in", stagger: 0.04 }, 2.3);
+        tl.to("#ul", { scaleX: 0, transformOrigin: "100% 50%", duration: 0.25, ease: "power3.in" }, 2.35);
+        // footage + animated lower third + callout
+        tl.fromTo("#shot", { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1.0, duration: 0.5, ease: "expo.out", immediateRender: false }, 2.6);
+        tl.fromTo("#ltb", { scaleY: 0 }, { scaleY: 1, duration: 0.25, ease: "power3.out", immediateRender: false }, 3.0);
+        tl.fromTo("#ltx", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "expo.out", immediateRender: false }, 3.15);
+        const cc = q("#cc"), cl = q("#cl"), lc = 2 * Math.PI * 150, ll = 370;
+        tl.set(cc, { strokeDasharray: lc, strokeDashoffset: lc }, 0); tl.set(cl, { strokeDasharray: ll, strokeDashoffset: ll }, 0);
+        tl.to(cc, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, 3.6); tl.to(cl, { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, 4.0);
+        tl.set("#clab", { left: (1440 / 1920 * 100) + "%", top: (160 / 1080 * 100) + "%" }, 0);
+        if (VERT) tl.set("#callout", { opacity: 0 }, 0), tl.set("#clab", { left: "12%", top: "30%" }, 0);
+        tl.fromTo("#clab", { opacity: 0, x: -10 * P }, { opacity: 1, x: 0, duration: 0.3, immediateRender: false }, 4.3);
+        tl.to(["#shot", "#lt", "#callout", "#clab"], { opacity: 0, duration: 0.25 }, 5.65);
+        // 5.8 - 13.4: the 3D knight (WebGL layer). Its caption:
+        tl.fromTo("#sub", { opacity: 0, y: 14 * P }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, 7.0);
+        tl.to(["#sub", "#tag"], { opacity: 0, duration: 0.3 }, 13.5);
+        tl.set({}, {}, 14.0);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>
