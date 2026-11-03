@@ -70,6 +70,10 @@ do_one() {
     preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p6.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4
               rm -f /dev/shm/out/p6.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4" ;;
+    # ---------------- v6.2 = v6.1 picture (unchanged) + DJ-style four-song mix (src/audio/make_mix_v62.py, CUE-SHEET-v6.2.csv) ----------------
+    mix62)     python3 src/audio/make_mix_v62.py ;;
+    preview62) [ -f assets/music/power-film-mix-v62.flac ] || do_one mix62
+               ffmpeg -v error -y -i exports/preview/POWER-LAUNCH-PREVIEW-v6.1.mp4 -i assets/music/power-film-mix-v62.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart /dev/shm/p62.mp4 && mv /dev/shm/p62.mp4 exports/preview/POWER-LAUNCH-PREVIEW-v6.2.mp4 && echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.2.mp4" ;;   # audio-only remux, no re-render
     preview61) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p61.mp4 assets/music/power-film-mix-v6.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p61.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.1.mp4
               rm -f /dev/shm/out/p61.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.1.mp4" ;;   # v6.1 = v6 + fly-through/particle visibility fixes (premultiplied blur accumulation, bigger particle field)

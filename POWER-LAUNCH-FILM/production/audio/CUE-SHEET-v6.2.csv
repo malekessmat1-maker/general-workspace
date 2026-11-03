@@ -1,0 +1,15 @@
+#,song,tempo_bpm (orig -> played),source_in_s,source_out_s,film_in_s,film_out_s,body_in_s,body_out_s,film_beat_in,film_beat_out,transition / treatment
+0,"(hook: SFX only, no music)",,,,0.000,1.583,,,,,"pre-VO hook: static, heartbeat, shutters, eye-open impact"
+1,Drip Too Hard (Lil Baby & Gunna),74.98 (native),0.668,11.876,1.583,12.792,0.000,11.208,0,14,"start: dark, tense intro - LP 900 Hz slowly opening to 7 kHz into the b14 drop"
+2,In & Out,154.20 -> 149.96,0.195,8.421,12.792,21.250,11.208,19.667,14,24.6,hard cut on the b14 drop (low-vocal intro block); 1/2-beat silence drop-out -> ATTENTION hit b22; tape-stop into the title stop b24
+3,Drip Too Hard (Lil Baby & Gunna),74.98 (native),129.489,131.114,22.375,24.000,20.792,22.417,26,28,LP keys (far away)
+4,EURO JACK,125.28 -> 112.47,15.515,20.902,24.000,30.000,22.417,28.417,28,35.5,warm groove LP 1.6 kHz under the creator lines
+5,Drip Too Hard (Lil Baby & Gunna),74.98 (native),137.114,141.489,30.000,34.375,28.417,32.792,35.5,41,"LP keys, then silence b41-43"
+6,Drip Too Hard (Lil Baby & Gunna),74.98 (native),39.086,55.502,36.000,52.417,34.417,50.833,43,63.5,POWER ON drop (after 2-beat silence); drop-out b47.5-48 -> Editing wipe b48; echo-out
+7,Paranoid,101.93 -> 112.47,85.097,99.212,52.792,65.583,51.208,64.000,64,80,backspin in; bouncy groove for Motion; HP-out over the last bar + reverse cymbal into Growth
+8,In & Out,154.20 -> 149.96,99.784,109.145,65.583,75.208,64.000,73.625,80,92,biggest energy at Growth (low-vocal outro block); LP-out over the last bar into the callback
+9,Drip Too Hard (Lil Baby & Gunna),74.98 (native),96.699,99.907,75.208,78.417,73.625,76.833,92,96,"callback: LP sweep 250 Hz -> 9 kHz riser, 1/4-beat silence"
+10,Drip Too Hard (Lil Baby & Gunna),74.98 (native),99.907,102.699,78.417,81.208,76.833,79.625,96,99.5,FULL POWER drop on b96; cut to keys on the particle convergence hit b99.5
+11,Drip Too Hard (Lil Baby & Gunna),74.98 (native),129.506,131.506,81.208,83.208,79.625,81.625,99.5,102,LP keys under the particles; drop-out before the dot landing
+12,Drip Too Hard (Lil Baby & Gunna),74.98 (native),115.102,124.685,83.208,92.792,81.625,91.208,102,114,"clean outro keys from the dot landing b102 (logo/end card), fade"
+,"(all source times refer to the ORIGINAL unstretched files; stretch ratios: In & Out x0.97253, Paranoid x1.10341, EURO JACK x0.89775; no pitch shift)",,,,,,,,,,
