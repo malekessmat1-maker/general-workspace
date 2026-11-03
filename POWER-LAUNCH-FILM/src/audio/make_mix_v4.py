@@ -9,8 +9,8 @@ Ducking: music -9 dB broadband + an extra -5 dB on the 250 Hz-5 kHz band under V
 40 ms attack / 450 ms release. Master: two-pass loudnorm to -14 LUFS, 15 kHz LP before a true-peak limiter (<= -1 dBTP after AAC)."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PVv = os.environ.get("PV", "v4"); V41 = PVv in ("v41", "v5", "v51", "v52"); SUF = {"v41": "v41", "v5": "v5", "v51": "v51", "v52": "v52"}.get(PVv, "v4")   # PV=v41 -> v4.1 (Odom VO); PV=v5 -> v5 (3D cue additions)
-PLAN = json.load(open(os.path.join(ROOT, {"v41": "src/v41/plan.json", "v5": "src/v5/plan.json", "v51": "src/v51/plan.json", "v52": "src/v52/plan.json"}.get(PVv, "src/v4/plan.json"))))
+PVv = os.environ.get("PV", "v4"); V41 = PVv in ("v41", "v5", "v51", "v52", "v6"); SUF = {"v41": "v41", "v5": "v5", "v51": "v51", "v52": "v52", "v6": "v6"}.get(PVv, "v4")   # PV=v41 -> v4.1 (Odom VO); PV=v5 -> v5 (3D cue additions)
+PLAN = json.load(open(os.path.join(ROOT, {"v41": "src/v41/plan.json", "v5": "src/v5/plan.json", "v51": "src/v51/plan.json", "v52": "src/v52/plan.json", "v6": "src/v6/plan.json"}.get(PVv, "src/v4/plan.json"))))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.5)
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -116,6 +116,16 @@ def sonic_logo():
     p2 = ping(2637); out[int(0.12 * SR):int(0.12 * SR) + len(p2)] += p2 * 0.45
     return out
 def drone_(d): return drone(d, base=36.71) * 0.8
+def revhit():   # reversed crash/impact swelling INTO the hit (0.9 s)
+    x = impact()[: int(0.9 * SR)]; x = x[::-1].copy(); x *= np.linspace(0.2, 1, len(x)) ** 2; return x * 0.9
+def braaam():   # trailer horn hit: detuned saw cluster on low D, slow filter bloom, sub
+    d = 2.6; t = t_(d); y = np.zeros(len(t))
+    for f, g in ((36.71, 1.0), (36.71 * 1.003, 0.8), (73.42, 0.7), (73.42 * 0.997, 0.6), (55.0, 0.5), (110.0, 0.35)):
+        ph = 2 * np.pi * np.cumsum(np.full(len(t), f)) / SR; y += g * (2 * ((ph / (2 * np.pi)) % 1) - 1)
+    y = bp_sweep(y, 200, 900, q=0.7, blocks=40) * 2.0 + y * 0.25
+    env = np.minimum(1, t / 0.06) * np.exp(-np.maximum(0, t - 0.4) / 0.9)
+    return np.tanh(1.6 * y * env) * 0.8 + boom(d)[: len(t)] * 0.5
+def glitch_(): return glitch(0.18) * 1.4
 def shatter():   # glass/particle burst: bright noise crackle + falling glints + low thud
     d = 1.4; t = t_(d); rr = np.random.default_rng(77); cr = hp(rr.standard_normal(len(t)), 3500) * (rr.random(len(t)) > 0.985) * np.exp(-t / 0.35) * 4.0
     gl = np.zeros(len(t))
@@ -130,7 +140,7 @@ SYN = dict(shutter=lambda e: shutter(), gate=lambda e: gate(), pop=lambda e: pop
            tick=lambda e: tick(), crt_on=lambda e: crt_on(), crt_off=lambda e: crt_off(), blip=lambda e: blip(1320, 0.1), click=lambda e: mouse_click() * 1.5,
            zaps=lambda e: zaps(e["dur"]), zap=lambda e: zap1(int(e["t"] * 100)), snip=lambda e: snip(), swipe=lambda e: swipe(), cap_tick=lambda e: cap_tick(),
            slam=lambda e: slam(), drone=lambda e: drone_(e["dur"]), ping=lambda e: ping(1760), whine=lambda e: whine_(e["dur"]), heartbeat=lambda e: heartbeats(e["dur"]),
-           sonic_logo=lambda e: sonic_logo(), shatter=lambda e: shatter(), shockwave=lambda e: shockwave(), shimmer=lambda e: shimmer(1.4, 1760.0))
+           sonic_logo=lambda e: sonic_logo(), shatter=lambda e: shatter(), shockwave=lambda e: shockwave(), shimmer=lambda e: shimmer(1.4, 1760.0), revhit=lambda e: revhit(), braaam=lambda e: braaam(), glitch=lambda e: glitch_())
 use("sfx")
 for e in PLAN["sfx"]: add(SYN[e["kind"]](e), e["t"], e["g"], e["pan"])
 add(hum(12.8, 50.0) if "hum" in globals() else drone(12.8, 50.0) * 0.3, PLAN["scenes"][1]["start"], 0.25)   # mains hum under LOW POWER

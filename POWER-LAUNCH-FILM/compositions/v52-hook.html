@@ -53,7 +53,7 @@
     <div class="st" id="s0"><img src="assets/founders/img/jobs-leopard-2008.jpg" alt="" /></div>
     <div class="st" id="s1"><img src="assets/founders/img/zuck-f8-2008-a.jpg" alt="" /></div>
     <div class="st" id="s2"><img src="assets/founders/img/musk-press.jpg" alt="" /></div>
-    <div class="eye" id="eye"><video id="v52-hook-v1" class="clip" src="assets/footage/v52/mk-48017.mp4" muted playsinline data-start="1.02" data-duration="0.5633" data-media-start="9.3" data-track-index="1"></video></div>
+    <div class="eye" id="eye"><video id="v52-hook-v1" class="clip" src="assets/footage/v52/mk-48017.mp4" muted playsinline data-start="1.02" data-duration="0.5633" data-media-start="14.0" data-track-index="1"></video></div>
     <div class="fl" id="fl"></div>
   </div>
   <script>
@@ -104,7 +104,7 @@
         return m || "hero";
       }
 
-      const C = {"dur": 1.5833333333333333, "strobe": [[0.52, "assets/founders/img/jobs-leopard-2008.jpg"], [0.7, "assets/founders/img/zuck-f8-2008-a.jpg"], [0.88, "assets/founders/img/musk-press.jpg"]], "eye": 1.02, "eyeSrc": "assets/footage/v52/mk-48017.mp4", "eyeMs": 9.3, "sfx": [{"t": 0.0, "kind": "static", "g": 0.5, "dur": 0.5}, {"t": 0.0, "kind": "impact", "g": 0.6}, {"t": 0.5, "kind": "heartbeat", "g": 0.8, "dur": 0.5}, {"t": 0.52, "kind": "shutter", "g": 0.4}, {"t": 0.7, "kind": "shutter", "g": 0.4}, {"t": 0.88, "kind": "shutter", "g": 0.4}, {"t": 1.02, "kind": "impact", "g": 0.9}, {"t": 1.02, "kind": "boom", "g": 0.7}, {"t": 0.9, "kind": "whoosh_s", "g": 0.35}]};
+      const C = {"dur": 1.5833333333333333, "strobe": [[0.52, "assets/founders/img/jobs-leopard-2008.jpg"], [0.7, "assets/founders/img/zuck-f8-2008-a.jpg"], [0.88, "assets/founders/img/musk-press.jpg"]], "eye": 1.02, "eyeSrc": "assets/footage/v52/mk-48017.mp4", "eyeMs": 14.0, "sfx": [{"t": 0.0, "kind": "static", "g": 0.5, "dur": 0.5}, {"t": 0.0, "kind": "impact", "g": 0.6}, {"t": 0.5, "kind": "heartbeat", "g": 0.8, "dur": 0.5}, {"t": 0.52, "kind": "shutter", "g": 0.4}, {"t": 0.7, "kind": "shutter", "g": 0.4}, {"t": 0.88, "kind": "shutter", "g": 0.4}, {"t": 1.02, "kind": "impact", "g": 0.9}, {"t": 1.02, "kind": "boom", "g": 0.7}, {"t": 0.9, "kind": "whoosh_s", "g": 0.35}]};
       function build() {
         measure();
         const tl = gsap.timeline({ paused: true }); const F = 1 / 24; const cv = q("#nz"); const cx = cv.getContext("2d"); const img = cx.createImageData(320, 180);
@@ -118,6 +118,9 @@
         tl.set("#eye", { visibility: "visible" }, C.eye);
         tl.fromTo("#eye video", { scale: 1.6 }, { scale: 1.05, duration: 0.5, ease: "expo.out", immediateRender: false }, C.eye);
         tl.fromTo("#fl", { opacity: 1 }, { opacity: 0, duration: 3 * F, immediateRender: false }, C.eye);
+        // v6 match cut: push into the pupil (iris) -> black -> the garage panel opens out of it
+        tl.to("#eye video", { scale: 7, transformOrigin: "50% 52%", duration: 0.24, ease: "power3.in" }, C.dur - 0.26);
+        tl.fromTo("#fl", { opacity: 0 }, { opacity: 0, duration: 0.01, immediateRender: false }, C.dur - 0.26); /* iris */
         tl.set({}, {}, C.dur);
         window.__timelines["v52-hook"] = tl;
       }

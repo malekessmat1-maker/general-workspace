@@ -29,6 +29,7 @@
     @container (aspect-ratio < 0.8) { #__ID .title div { font-size: calc(150 * var(--p)); } }
   </style>
   <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+    <svg width="0" height="0" style="position:absolute"><filter id="whipblur" x="-20%" y="0" width="140%" height="100%"><feGaussianBlur id="wb" stdDeviation="0 0"/></filter></svg>
     <div class="gate" id="gate">
 {{OPEN_SHOTS}}
     </div>
@@ -54,8 +55,11 @@
           else tl.fromTo(id + " .m", { scale: 1.16, x: (r() - 0.5) * 40 * P }, { scale: 1.04, x: 0, duration: s.t1 - s.t0, ease: "power3.out", immediateRender: false }, s.t0);
           if (s.stamp) { tl.fromTo("#st" + i, { opacity: 0, x: -12 * P }, { opacity: 1, x: 0, duration: Math.min(0.3, Math.max(0.08, s.t1 - s.t0 - 0.2)), ease: "power3.out", immediateRender: false }, s.t0 + Math.min(0.12, (s.t1 - s.t0) * 0.15)); tl.to("#st" + i, { opacity: 0, duration: 0.2 }, Math.max(s.t0 + 0.42, s.t1 - 0.2)); tl.set("#st" + i, { opacity: 0 }, s.t1); }
         });
+        // v6: whip transitions — directional (horizontal) motion blur + a slide on every punch (video shot) entry
+        if (C.whips) { gsap.set("#gate", { filter: "url(#whipblur)" }); C.whips.forEach(([t, dir]) => { tl.fromTo("#wb", { attr: { stdDeviation: "38 0" } }, { attr: { stdDeviation: "0 0" }, duration: 0.14, ease: "power2.out", immediateRender: false }, t);
+          tl.fromTo("#gate", { x: dir * 90 * P }, { x: 0, duration: 0.14, ease: "power3.out", immediateRender: false }, t); }); }
         // gate weave + exposure flicker (archival feel), cold open only
-        for (let t = 0; t < C.title; t += F) { tl.set("#gate", { x: (r() - 0.5) * 3 * P, y: (r() - 0.5) * 4 * P, filter: "brightness(" + (0.93 + r() * 0.07).toFixed(3) + ")" }, t); }
+        for (let t = 0; t < C.title; t += F) { if (C.whips) { const a = r(), b = r(); r(); tl.set("#gate", { y: (b - 0.5) * 5 * P, rotation: (a - 0.5) * 0.25 }, t); } else tl.set("#gate", { x: (r() - 0.5) * 3 * P, y: (r() - 0.5) * 4 * P, filter: "brightness(" + (0.93 + r() * 0.07).toFixed(3) + ")" }, t); }
         // the question on black, word by word on the 8th notes; out on the drop
         tl.set("#qbg", { opacity: 1 }, C.q[0][1]); tl.set("#qbg", { opacity: 0 }, C.qout);
         C.q.forEach(([w, t], i) => tl.fromTo("#qw" + i, { opacity: 0, y: 40 * P, scale: 1.25 }, { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "back.out(2.2)", immediateRender: false }, t));

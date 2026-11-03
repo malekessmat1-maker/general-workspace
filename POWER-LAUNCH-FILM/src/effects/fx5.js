@@ -98,6 +98,9 @@ export async function boot(canvas, W, H) {
       vertexShader: PANEL_VS, fragmentShader: PANEL_FS, transparent: true, depthWrite: true }));
     m.position.set(p.pos[0], p.pos[1], p.pos[2]); m.rotation.y = p.rot; S1.add(m); panels.push({ m, p, wid, hgt });
   });
+  // v6: the crash panel at the end of the corridor (camera flies through it into the question)
+  let crash = null; if (panels.length) { const cp = panels[panels.length - 1]; crash = new THREE.Mesh(cp.m.geometry, cp.m.material.clone()); crash.scale.setScalar(1.7);
+    crash.position.set(0, 0, Math.min(...panels.map((q) => q.p.pos[2])) - 3.5); crash.visible = false; S1.add(crash); }
   // volumetric light shafts (additive tapered beams) + dust
   const bt = beamTex(); const beams = [];
   const rb = rng(77);
@@ -150,7 +153,7 @@ export async function boot(canvas, W, H) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 128), new THREE.MeshBasicMaterial({ color: 0xffd0d8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); S3.add(ring);
   const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 128), new THREE.MeshBasicMaterial({ color: 0xe31737, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); S3.add(ring2);
   const wave = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ map: glowTex(227, 23, 55, 0.0), color: 0xe31737, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); S3.add(wave);
-  const powerW = word3D(font, "POWER", VERT ? 0.72 : 1.55, matW, 0.3); S3.add(powerW);
+  const powerW = word3D(font, "POWER", VERT ? 0.72 : 1.3, matW, 0.3); S3.add(powerW);
   // ---------------- LOGO
   const S4 = new THREE.Scene();
   const matP = new THREE.MeshPhysicalMaterial({ color: 0xf4f2ef, roughness: 0.16, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 });
@@ -159,11 +162,19 @@ export async function boot(canvas, W, H) {
   logoG.add(ldot); const lglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(227, 23, 55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); logoG.add(lglow);
   const mirror = logoG.clone(true); mirror.scale.y = -1; mirror.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.12; } });
   mirror.visible = false; S4.add(logoG);
+  // v6: thousands of red particles converge into the mark
+  const LP = (C.logoParticles && C.logoParticles.n) || 0; let lpts = null, lp0 = null, lp1 = null;
+  if (LP) { const lm = logo.children[0]; const gv = lm.geometry.attributes.position; lp0 = new Float32Array(LP * 3); lp1 = new Float32Array(LP * 3); const rr = rng(4242);
+    for (let i = 0; i < LP; i++) { const j = Math.floor(rr() * gv.count); lp1[i * 3] = gv.getX(j); lp1[i * 3 + 1] = -gv.getY(j); lp1[i * 3 + 2] = -gv.getZ(j);
+      const th = rr() * Math.PI * 2, ph = Math.acos(2 * rr() - 1), rad = 2.2 + rr() * 2.5; lp0[i * 3] = rad * Math.sin(ph) * Math.cos(th); lp0[i * 3 + 1] = rad * Math.sin(ph) * Math.sin(th); lp0[i * 3 + 2] = rad * Math.cos(ph) * 0.6; }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(LP * 3), 3));
+    lpts = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(255, 60, 85, 0.3), size: 0.065, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); logoG.add(lpts); }
+  const dring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 96), new THREE.MeshBasicMaterial({ color: 0xff3b55, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); logoG.add(dring);
   const lk = new THREE.DirectionalLight(0xffffff, 3.4); lk.position.set(1, 2, 4); const lr = new THREE.DirectionalLight(0xff2a47, 3.2); lr.position.set(-3, 1, -3);
   const sweep = new THREE.PointLight(0xffffff, 0, 6, 1.6); S4.add(lk, lr, sweep, new THREE.AmbientLight(0x303036, 0.5));
   const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 120, 140, 0.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); S4.add(flare);
   const flare2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 230, 235, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); S4.add(flare2);
-  R = { renderer, canvas, cam, rtA, rtB, quad, qScene, quadCam, accMat, finMat, S1, panels, beams, dust, S2, qWords, tWords, sparks, pp, p0, p1, pv, NP, S3, dot, dotGlow, arcLines, arcGeo, agp, agg, arcGlow, ring, ring2, wave, powerW,
+  R = { lpts, lp0, lp1, LP, dring, logoBody: null, crash, renderer, canvas, cam, rtA, rtB, quad, qScene, quadCam, accMat, finMat, S1, panels, beams, dust, S2, qWords, tWords, sparks, pp, p0, p1, pv, NP, S3, dot, dotGlow, arcLines, arcGeo, agp, agg, arcGlow, ring, ring2, wave, powerW,
        S4, logoG, mirror, ldot, lglow, sweep, flare, flare2, W, H, VERT, iw, ih };
 }
 
@@ -177,15 +188,17 @@ function openCam(t, cam) {
 }
 function shake(t) { let s = 0; for (const [t0, amp, d] of C.shakes) { const u = (t - t0) / d; if (u >= 0 && u < 1) s += amp * (1 - u) * (1 - u); } return s; }
 function drawScene(scene, t, setCam) { const { renderer, cam } = R; setCam(t); renderer.render(scene, cam); }
-function compose(scene, t, setCam, blur, ca = 0) {
+function drawPasses(passes, t) { passes.forEach(([sc, sc2], i) => { if (i) R.renderer.clearDepth(); drawScene(sc, t, sc2); }); }
+function compose(scene, t, setCam, blur, ca = 0, extra = null) {
   const { renderer, rtA, quad, qScene, quadCam, accMat, finMat } = R;
+  const passes = [[scene, setCam]].concat(extra || []);
   const K = blur > 0.25 ? 6 : 1; const sh = 0.5 / 24;
   renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 0); renderer.clear();
-  if (K === 1) { drawScene(scene, t, setCam); }
+  if (K === 1) { drawPasses(passes, t); }
   else {
     const rt = R.rtB;
     for (let k = 0; k < K; k++) {
-      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); drawScene(scene, t - sh * (k / (K - 1)), setCam);
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); drawPasses(passes, t - sh * (k / (K - 1)));
       renderer.setRenderTarget(rtA); quad.material = accMat; accMat.uniforms.tex.value = rt.texture; accMat.uniforms.w.value = 1 / K; renderer.render(qScene, quadCam);
     }
   }
@@ -200,9 +213,12 @@ export function renderAt(t) {
     on = true; const inType = t >= T.q0 && t < T.qOut || t >= T.title && t < T.typeEnd;
     if (!inType) {
       let blur = 0; compose(R.S1, t, (tt) => { blur = Math.max(blur, openCam(tt, R.cam)); const s = shake(tt); R.cam.position.x += Math.sin(tt * 97) * s; R.cam.position.y += Math.cos(tt * 83) * s;
-        R.beams.forEach((b, k) => { b.material.opacity = 0.11 + 0.05 * Math.sin(tt * 0.7 + k); }); R.dust.position.y = -((tt * 0.05) % 1); }, openCam(t, R.cam) > 0.25 ? 1 : 0);
+        if (R.crash) R.crash.visible = false; R.panels.forEach((q) => { q.m.material.uniforms.fogD.value = 0.9; });
+        R.beams.forEach((b, k) => { b.material.color.setHex(k % 4 === 0 ? 0xff5a6e : 0xfff0e2); b.material.opacity = 0.11 + 0.05 * Math.sin(tt * 0.7 + k); }); R.dust.position.y = -((tt * 0.05) % 1); }, openCam(t, R.cam) > 0.25 ? 1 : 0);
+    } else if (T.fly0 !== undefined && t >= T.fly0 && t < T.fly1) {   // v6: corridor fly-through under the first question words, crash at fly1
+      compose(R.S1, t, (tt) => flyCam(tt), 1, Math.max(0, 1 - (T.fly1 - t) / 0.15) * 0.02, [[R.S2, (tt) => typeCam(tt)]]);
     } else {
-      compose(R.S2, t, (tt) => typeCam(tt), 0, Math.max(0, C.caHits.reduce((a, h) => Math.max(a, (1 - Math.abs(t - h) / 0.12)), 0)) * 0.012);
+      compose(R.S2, t, (tt) => typeCam(tt), 0, Math.max(0, C.caHits.concat(T.fly1 ? [T.fly1] : []).reduce((a, h) => Math.max(a, (1 - Math.abs(t - h) / 0.12)), 0)) * 0.012);
     }
   } else if (t >= T.p0 && t < T.p1) {   // ---- POWER ON
     on = true; compose(R.S3, t, (tt) => powerCam(tt), 0, Math.max(0, 1 - Math.abs(t - T.surge) / 0.16) * 0.02 + Math.max(0, 1 - Math.abs(t - T.powerKey) / 0.12) * 0.012);
@@ -211,6 +227,15 @@ export function renderAt(t) {
   }
   if (C.punches && C.punches.some(([a, b]) => t >= a - 0.001 && t < b - 0.001)) on = false;   // full-frame rocket punches (DOM video) own the frame
   canvas.style.visibility = on ? "visible" : "hidden";
+}
+function flyCam(t) {
+  const { cam, crash, beams, dust } = R; const T = C.T; const u = clamp((t - T.fly0) / (T.fly1 - T.fly0));
+  const sr = u + 0.12 * Math.sin(2 * Math.PI * u);                     // speed ramp: fast - slow - fast
+  const z0 = 3.0, z1 = (crash ? crash.position.z : -40) + 0.4; const z = lerp(z0, z1, sr);
+  if (crash) { crash.visible = true; }
+  cam.position.set(Math.sin(t * 3.1) * 0.25, Math.sin(t * 2.3) * 0.12, z); cam.lookAt(Math.sin(t * 2.0) * 0.4, 0, z - 6); cam.rotateZ(Math.sin(t * 1.7) * 0.08);
+  beams.forEach((b, k) => { b.material.color.setHex(k % 2 ? 0xff2a47 : 0xfff0e2); b.material.opacity = 0.26; }); R.panels.forEach((q) => { q.m.material.uniforms.fogD.value = 0.22; }); if (crash) crash.material.uniforms.fogD.value = 0.1;
+  dust.position.y = 0; return 1;
 }
 function typeCam(t) {
   const { cam, qWords, tWords, sparks, pp, p0, p1, pv, NP } = R; const T = C.T;
@@ -256,7 +281,11 @@ function powerCam(t) {
 }
 function logoCam(t) {
   const { cam, logoG, mirror, ldot, lglow, sweep, flare, flare2, VERT } = R; const T = C.T; const L = C.logo;
-  const ui = eOut((t - T.mark) / 0.9); logoG.visible = t >= T.mark;
+  const ui = eOut((t - T.mark) / 0.9); const LPc = C.logoParticles; logoG.visible = t >= (LPc ? LPc.t0 : T.mark); logoG.children[0].visible = t >= T.mark;
+  if (R.lpts) { const u = eIO((t - LPc.t0) / (LPc.t1 - LPc.t0)); const pa = R.lpts.geometry.attributes.position.array;
+    for (let i = 0; i < R.LP * 3; i++) pa[i] = lerp(R.lp0[i], R.lp1[i], u) + (1 - u) * Math.sin(t * 3 + i) * 0.05;
+    R.lpts.geometry.attributes.position.needsUpdate = true; R.lpts.visible = t < LPc.t1 + 0.45; R.lpts.material.opacity = 1 - smooth(LPc.t1 - 0.05, LPc.t1 + 0.45, t); }
+  { const ur = (t - T.dotland) / 0.7; R.dring.visible = ur > 0 && ur < 1; R.dring.position.set(0.32, -0.32, 0.12); R.dring.scale.setScalar(0.05 + eOut(ur) * 1.15); R.dring.material.opacity = 0.9 * (1 - ur); }
   // place the mark where the DOM end card expects it (screen y = 40 %, ~190 px at 1080p); up + scale at the end card like the DOM layout
   const endU = eIO((t - (T.endcard - 0.4)) / 0.8); const sc = L.size * (0.86 + 0.14 * ui) * (1 - 0.15 * endU);
   logoG.scale.setScalar(sc); logoG.position.set(0, L.y + endU * L.endDy, 0); logoG.rotation.set(0.12 * (1 - ui), lerp(-0.9, 0, ui) + Math.sin(t * 0.6) * 0.05, 0);

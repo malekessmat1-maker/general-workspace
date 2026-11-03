@@ -7,7 +7,8 @@
 #   bash render-master.sh day7        -> exports/social/POWER-DAY-7-TEASER-16x9.mp4    (+ day7v -> 9x16)
 #   bash render-master.sh teaser15    -> exports/teasers/POWER-TEASER-15S-16x9.mp4      (cut from the preview/master)
 #   bash render-master.sh all         -> everything above (v1)
-#   v5.2 (current): preview52 (needs: python3 src/utilities/plan_v52.py && PV=v52 python3 src/audio/make_mix_v4.py)
+#   v6 (current): preview6 (needs: python3 src/utilities/plan_v52.py && python3 src/utilities/plan_v6.py && PV=v6 python3 src/audio/make_mix_v4.py)
+#   v5.2: preview52 (needs: python3 src/utilities/plan_v52.py && PV=v52 python3 src/audio/make_mix_v4.py)
 #   v5.1: preview51 (needs: python3 src/utilities/plan_v51.py && PV=v51 python3 src/audio/make_mix_v4.py)
 #   v5: the 3D camera cut — preview5 | master4k5 | vertical5 | logo6v5 | teaser15v5 | allv5
 #     (v5 needs: PV=v41 python3 src/utilities/plan_v4.py && python3 src/utilities/plan_v5.py && PV=v5 python3 src/audio/make_mix_v4.py; fonts: python3 src/utilities/font_glyphs_v5.py)
@@ -65,8 +66,13 @@ do_one() {
     day7v2|day7v2v) hfr "$1" "/dev/shm/out/$1-raw.mp4"; o=exports/social/POWER-DAY-7-TEASER-16x9-v2.mp4; [ "$1" = day7v2v ] && o=exports/social/POWER-DAY-7-TEASER-9x16-v2.mp4
                src/utilities/finish.sh "/dev/shm/out/$1-raw.mp4" "$o" assets/music/cut-day7-v2.m4a social; src/utilities/norm_short.sh "$o" ;;
     teaser15v2) src/utilities/cut_teaser15_v2.sh ;;
-    # ---------------- v5.2 (current: thriller intro + external footage; cue sheet src/v52/plan.json) ----------------
-    preview52) hfr hero52 /dev/shm/out/hero52-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero52-raw.mp4 exports/preview/POWER-LAUNCH-PREVIEW-v5.2.mp4 assets/music/power-film-mix-v52.flac web2 ;;
+    # ---------------- v6 (current: the trailer pass; cue sheet src/v6/plan.json; final audio remux -0.2 dB keeps <= -1 dBTP after AAC) ----------------
+    preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
+              ffmpeg -v error -y -i /dev/shm/out/p6.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4
+              rm -f /dev/shm/out/p6.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4" ;;
+    preview52fix) f=exports/preview/POWER-LAUNCH-PREVIEW-v5.2.mp4; ffmpeg -v error -y -i "$f" -i assets/music/power-film-mix-v52.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart /dev/shm/p52.mp4 && mv /dev/shm/p52.mp4 "$f" ;;
+    # ---------------- v5.2 (superseded: thriller intro + external footage; cue sheet src/v52/plan.json) ----------------
+    preview52) hfr hero52 /dev/shm/out/hero52-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero52-raw.mp4 exports/preview/POWER-LAUNCH-PREVIEW-v5.2.mp4 assets/music/power-film-mix-v52.flac web2; do_one preview52fix ;;
     # ---------------- v5.1 (superseded: creator-empathy + juicy pass; cue sheet src/v51/plan.json) ----------------
     preview51) hfr hero51 /dev/shm/out/hero51-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero51-raw.mp4 exports/preview/POWER-LAUNCH-PREVIEW-v5.1.mp4 assets/music/power-film-mix-v51.flac web2 ;;
     # ---------------- v5 (superseded: Three.js camera layer src/effects/fx5.js + 3D DOM moves, cue sheet src/v5/plan.json) ----------------
@@ -120,4 +126,4 @@ do_one() {
   esac
 }
 do_one "${1:-preview}"
-python3 src/utilities/build.py hero52 >/dev/null   # leave index.html on the main 16:9 film (v5.2) for Studio
+python3 src/utilities/build.py hero6 >/dev/null   # leave index.html on the main 16:9 film (v6) for Studio

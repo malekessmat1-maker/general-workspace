@@ -15,10 +15,11 @@ S = lambda *p: os.path.join(ROOT, *p)
 DS = open(S("src/typography/ds.css")).read(); HELP = open(S("src/animations/helpers.js")).read()
 os.makedirs(S("compositions"), exist_ok=True); os.makedirs(S("formats"), exist_ok=True)
 
-DIMS = {"hero52": (1920, 1080), "hero51": (1920, 1080), "hero5": (1920, 1080), "hero5_4k": (3840, 2160), "vertical5": (1080, 1920), "logo6v5": (1920, 1080), "logo6v5v": (1080, 1920), "hero41": (1920, 1080), "hero41_4k": (3840, 2160), "vertical41": (1080, 1920), "logo6v41": (1920, 1080), "logo6v41v": (1080, 1920), "hero4": (1920, 1080), "hero4_4k": (3840, 2160), "vertical4": (1080, 1920), "logo6v4": (1920, 1080), "logo6v4v": (1080, 1920), "hero31": (1920, 1080), "hero31_4k": (3840, 2160), "vertical31": (1080, 1920), "hero3": (1920, 1080), "hero3_4k": (3840, 2160), "vertical3": (1080, 1920), "logo6v3": (1920, 1080), "logo6v3v": (1080, 1920), "hero2": (1920, 1080), "hero2_4k": (3840, 2160), "vertical2": (1080, 1920), "logo6v2": (1920, 1080), "logo6v2v": (1080, 1920), "day7v2": (1920, 1080), "day7v2v": (1080, 1920), "hero": (1920, 1080), "hero4k": (3840, 2160), "vertical": (1080, 1920), "logo6": (1920, 1080), "logo6v": (1080, 1920), "day7": (1920, 1080), "day7v": (1080, 1920)}
+DIMS = {"hero6": (1920, 1080), "hero52": (1920, 1080), "hero51": (1920, 1080), "hero5": (1920, 1080), "hero5_4k": (3840, 2160), "vertical5": (1080, 1920), "logo6v5": (1920, 1080), "logo6v5v": (1080, 1920), "hero41": (1920, 1080), "hero41_4k": (3840, 2160), "vertical41": (1080, 1920), "logo6v41": (1920, 1080), "logo6v41v": (1080, 1920), "hero4": (1920, 1080), "hero4_4k": (3840, 2160), "vertical4": (1080, 1920), "logo6v4": (1920, 1080), "logo6v4v": (1080, 1920), "hero31": (1920, 1080), "hero31_4k": (3840, 2160), "vertical31": (1080, 1920), "hero3": (1920, 1080), "hero3_4k": (3840, 2160), "vertical3": (1080, 1920), "logo6v3": (1920, 1080), "logo6v3v": (1080, 1920), "hero2": (1920, 1080), "hero2_4k": (3840, 2160), "vertical2": (1080, 1920), "logo6v2": (1920, 1080), "logo6v2v": (1080, 1920), "day7v2": (1920, 1080), "day7v2v": (1080, 1920), "hero": (1920, 1080), "hero4k": (3840, 2160), "vertical": (1080, 1920), "logo6": (1920, 1080), "logo6v": (1080, 1920), "day7": (1920, 1080), "day7v": (1080, 1920)}
 W, H = DIMS[NAME]
 V31 = NAME in ("hero31", "hero31_4k", "vertical31")
-V52 = NAME in ("hero52",)
+V6 = NAME in ("hero6",)
+V52 = NAME in ("hero52",) or V6
 V51 = NAME in ("hero51",) or V52
 V5 = NAME in ("hero5", "hero5_4k", "vertical5", "logo6v5", "logo6v5v") or V51
 V41 = NAME in ("hero41", "hero41_4k", "vertical41", "logo6v41", "logo6v41v") or V5
@@ -26,7 +27,7 @@ V4 = NAME in ("hero4", "hero4_4k", "vertical4", "logo6v4", "logo6v4v") or V41
 V3 = NAME.endswith("3") or "v3" in NAME or NAME == "hero3_4k" or V31 or V4
 V2 = (NAME.endswith("2") or "v2" in NAME or NAME == "hero2_4k") and not V3
 PLAN3 = json.load(open(S("src/v3/plan.json"))) if os.path.exists(S("src/v3/plan.json")) else None
-_P4 = S("src/v52/plan.json") if V52 else S("src/v51/plan.json") if V51 else S("src/v5/plan.json") if V5 else (S("src/v41/plan.json") if V41 else S("src/v4/plan.json"))
+_P4 = S("src/v6/plan.json") if V6 else S("src/v52/plan.json") if V52 else S("src/v51/plan.json") if V51 else S("src/v5/plan.json") if V5 else (S("src/v41/plan.json") if V41 else S("src/v4/plan.json"))
 PLAN4 = json.load(open(_P4)) if os.path.exists(_P4) else None
 if V4 and PLAN3 and PLAN4:   # v4 reuses the v3/v3.1 scenes: captions read v3 ids in v3 time (remapped), no spark (no personal photos), v4 meter
     PLAN3 = dict(PLAN3); PLAN3["vo"] = PLAN4["vo_v3time"]; PLAN3["spark"] = []; PLAN3["meter"] = PLAN4["meter"]
@@ -229,6 +230,15 @@ if V51 and PLAN4:   # v5.1 overlay scenes
 </template></body></html>
 """
         open(S("compositions/v52-counter.html"), "w").write(cc)
+    if V6:
+        FJ = dict(flares=PLAN4["flares"], leaks=PLAN4["leaks"], words=PLAN4["kinetic"], dur=PLAN4["dur"])
+        def chs(txt): return "".join(f'<span class="ch">{html.escape(c) if c != " " else "&nbsp;"}</span>' for c in txt)
+        wd = []
+        for i, w in enumerate(PLAN4["kinetic"]):
+            extra = f'<span class="gr">{html.escape(w["text"])}</span><span class="gc">{html.escape(w["text"])}</span>' if w["style"] == "glitch" else ""
+            wd.append(f'    <div class="kw {w["style"]}" id="kw{i}">{chs(w["text"])}{extra}</div>')
+        fill("v6-finish", {"{{FIN_JSON}}": json.dumps(FJ), "{{FLARES}}": "\n".join(f'    <div class="fl" id="fl{i}"></div><div class="fl2" id="fg{i}"></div>' for i in range(len(FJ["flares"]))),
+                           "{{LEAKS}}": "\n".join(f'    <div class="lk" id="lk{i}" style="{"left:-10%" if i % 2 == 0 else "right:-10%"}"></div>' for i in range(len(FJ["leaks"]))), "{{WORDS}}": "\n".join(wd)})
 
 # ---- 2. captions composition (vertical only): VO lines as an elegant lower caption
 if V4 and PLAN4:
@@ -308,9 +318,10 @@ if V5 and PLAN4:
     CFGJS = "<script>window.__POWER_CFG = " + json.dumps(dict(K0=-1, K1=-1, V5=v5c)) + ";</script>"
 if V4 and not NAME.startswith("logo6"):
     DUR = PLAN4["dur"]; SCENES = [(x["id"], x["start"], x["dur"], x["track"]) for x in PLAN4["scenes"]] + [("v3-meter", 0, PLAN4["dur"], 4)]
-    AUDIO = "assets/music/power-film-mix-v52.m4a" if V52 else "assets/music/power-film-mix-v51.m4a" if V51 else "assets/music/power-film-mix-v5.m4a" if V5 else ("assets/music/power-film-mix-v41.m4a" if V41 else "assets/music/power-film-mix-v4.m4a")
+    AUDIO = "assets/music/power-film-mix-v6.m4a" if V6 else "assets/music/power-film-mix-v52.m4a" if V52 else "assets/music/power-film-mix-v51.m4a" if V51 else "assets/music/power-film-mix-v5.m4a" if V5 else ("assets/music/power-film-mix-v41.m4a" if V41 else "assets/music/power-film-mix-v4.m4a")
     if NAME in ("vertical4", "vertical41", "vertical5"): SCENES.append(("c9-captions", 0, PLAN4["dur"], 3))
     if V5 and H < W: SCENES.append(("v5-frame", 0, PLAN4["dur"], 5))
+    if V6: SCENES.append(("v6-finish", 0, PLAN4["dur"], 12))
     if V51: SCENES += [("v51-creator", PLAN4["creator"]["start"], PLAN4["creator"]["dur"], 7), ("v51-juice", PLAN4["juice"]["start"], PLAN4["juice"]["dur"], 8), ("v51-overlay", PLAN4["overlay"]["start"], PLAN4["overlay"]["dur"], 9)]
 elif NAME.startswith("logo6v4"):
     DUR = 6.0; SCENES = [("v3-logo", 0, 6.0, 0)]; AUDIO = "assets/music/cut-logo6-v41.m4a" if V41 else "assets/music/cut-logo6-v4.m4a"; FX_OFFSET = -1000.0
@@ -344,6 +355,13 @@ if V5 and PLAN4:   # camera shake on the whole DOM frame at the biggest hits (se
         for i in range(n + 1):
             u_ = i / n; e = (1 - u_) ** 2; x = round(a * e * __import__("math").sin(i * 2.7 + t0), 2); y = round(a * e * __import__("math").cos(i * 3.1 + t0 * 1.3), 2)
             rj.append(f'm.set("#rig", {{ x: {x}, y: {y} }}, {t0 + i / 24:.4f});')
+    if V6:   # handheld drift through the cold open (skips the frames that carry a hit shake)
+        import math as _m
+        busy = [(t0, t0 + d) for t0, a_, d in PLAN4["rig"]]
+        for i in range(0, int(PLAN4["scenes"][1]["start"] * 24), 2):
+            tt = i / 24
+            if any(a_ <= tt <= b_ for a_, b_ in busy): continue
+            rj.append(f'm.set("#rig", {{ x: {round(2.2 * (W / 1920) * _m.sin(tt * 1.7) + 1.1 * _m.sin(tt * 4.3), 2)}, y: {round(1.8 * (W / 1920) * _m.cos(tt * 1.3) + 0.9 * _m.sin(tt * 3.7), 2)} }}, {tt:.4f});')
     RIGJS = "(function(){ const m = window.__timelines['main']; " + " ".join(rj) + " m.set({}, {}, " + str(PLAN4["dur"]) + "); })();"
 HOFF = PLAN4.get("hookOffset", 0) if (V52 and PLAN4) else 0
 if HOFF and not NAME.startswith("logo6"):   # v5.2: the pre-VO hook runs first; everything else starts HOFF later
@@ -356,7 +374,7 @@ if HOFF and not NAME.startswith("logo6"):   # v5.2: the pre-VO hook runs first; 
 hosts = []
 for sc in SCENES:
     cid, st, d, tr = sc[:4]; vv = f" data-variable-values='{json.dumps(sc[4])}'" if len(sc) > 4 else ""
-    z = ' style="z-index:72"' if cid == "v52-hook" else ' style="z-index:70"' if cid == "v5-frame" else ' style="z-index:62"' if cid.startswith("v51-") or cid == "v52-counter" else ' style="z-index:60"' if cid in ("v4-open", "t-ball", "c9-captions", "v2-memory", "c7v2-decision", "v2-power", "s-day7v2", "v3-meter") else ""
+    z = ' style="z-index:66"' if cid == "v6-finish" else ' style="z-index:72"' if cid == "v52-hook" else ' style="z-index:70"' if cid == "v5-frame" else ' style="z-index:62"' if cid.startswith("v51-") or cid == "v52-counter" else ' style="z-index:60"' if cid in ("v4-open", "t-ball", "c9-captions", "v2-memory", "c7v2-decision", "v2-power", "s-day7v2", "v3-meter") else ""
     hosts.append(f'      <div id="el-{cid}" class="scene" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html" data-start="{st}" data-duration="{d}" data-track-index="{tr}" data-width="{W}" data-height="{H}"{vv}{z}></div>')
 idx = f"""<!doctype html>
 <html lang="en">

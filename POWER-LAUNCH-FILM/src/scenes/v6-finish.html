@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" /></head>
+<body>
+<template>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    {{DS}}
+    /* v6 FINISH + KINETIC layer (whole film body): anamorphic flares on the flashes, warm light leaks at section turns, and the kinetic
+       key words synced to the spoken words (ATTENTION with an RGB-split glitch). Times from src/v6/plan.json. */
+    #__ID { background: transparent; pointer-events: none; overflow: hidden; }
+    #__ID .fl { position: absolute; left: -20%; right: -20%; top: 50%; height: calc(10 * var(--p)); margin-top: calc(-5 * var(--p)); opacity: 0; mix-blend-mode: screen;
+      background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,255,255,1), rgba(255,120,150,0.75) 22%, rgba(80,140,255,0.25) 55%, rgba(0,0,0,0) 75%); filter: blur(calc(2 * var(--p))); }
+    #__ID .fl2 { position: absolute; left: 50%; top: 50%; width: calc(420 * var(--p)); height: calc(420 * var(--p)); margin: calc(-210 * var(--p)) 0 0 calc(-210 * var(--p)); opacity: 0; mix-blend-mode: screen;
+      background: radial-gradient(circle, rgba(255,230,235,0.8), rgba(255,60,90,0.25) 35%, rgba(0,0,0,0) 70%); }
+    #__ID .lk { position: absolute; width: 70%; height: 120%; top: -10%; opacity: 0; mix-blend-mode: screen; filter: blur(calc(40 * var(--p)));
+      background: radial-gradient(ellipse 40% 50% at 50% 50%, rgba(255,150,70,0.55), rgba(255,60,40,0.25) 45%, rgba(0,0,0,0) 70%); }
+    #__ID .kw { position: absolute; left: 0; right: 0; bottom: 19cqh; text-align: center; font-family: "Geist", sans-serif; font-weight: 800; font-size: calc(96 * var(--p)); letter-spacing: -0.045em; color: #F7F7F7;
+      text-shadow: 0 calc(6 * var(--p)) calc(30 * var(--p)) rgba(0,0,0,0.8); visibility: hidden; white-space: nowrap; }
+    #__ID .kw span { display: inline-block; }
+    #__ID .kw.whisper { font-weight: 400; font-style: italic; font-family: "Instrument Serif", serif; font-size: calc(64 * var(--p)); color: rgba(247,247,247,0.85); letter-spacing: 0; }
+    #__ID .kw.rec span:first-child { color: #E31737; }
+    #__ID .kw.glitch { font-size: calc(150 * var(--p)); bottom: 38cqh; }
+    #__ID .kw .gr, #__ID .kw .gc { position: absolute; left: 0; right: 0; top: 0; mix-blend-mode: screen; }
+    #__ID .kw .gr { color: #ff1a3c; } #__ID .kw .gc { color: #18e0ff; }
+    @container (aspect-ratio < 0.8) { #__ID .kw { font-size: calc(80 * var(--p)); white-space: normal; padding: 0 5cqw; } #__ID .kw.glitch { font-size: calc(110 * var(--p)); } }
+  </style>
+  <div id="__ID" data-composition-id="__ID" data-width="1920" data-height="1080">
+{{LEAKS}}
+{{FLARES}}
+{{WORDS}}
+  </div>
+  <script>
+    (function () {
+      const __ID = "__ID";
+      {{HELPERS}}
+      const C = {{FIN_JSON}};
+      function build() {
+        measure();
+        const tl = gsap.timeline({ paused: true }); const F = 1 / 24; const r = seeded(66);
+        C.flares.forEach((t, i) => { tl.fromTo("#fl" + i, { opacity: 0, scaleX: 0.3 }, { opacity: 1, scaleX: 1.2, duration: 0.08, ease: "power2.out", immediateRender: false }, t);
+          tl.to("#fl" + i, { opacity: 0, scaleX: 1.6, duration: 0.6, ease: "power2.out" }, t + 0.08);
+          tl.fromTo("#fg" + i, { opacity: 0.9, scale: 0.6 }, { opacity: 0, scale: 1.4, duration: 0.5, ease: "power2.out", immediateRender: false }, t); });
+        C.leaks.forEach((t, i) => { tl.fromTo("#lk" + i, { opacity: 0, x: (i % 2 ? 1 : -1) * 300 * P }, { opacity: 0.85, x: 0, duration: 0.5, ease: "sine.out", immediateRender: false }, t);
+          tl.to("#lk" + i, { opacity: 0, x: (i % 2 ? -1 : 1) * 200 * P, duration: 0.9, ease: "sine.in" }, t + 0.5); });
+        C.words.forEach((w, i) => { const id = "#kw" + i; tl.set(id, { visibility: "visible" }, w.t); tl.set(id, { visibility: "hidden" }, w.t + w.dur);
+          tl.fromTo(id + " .ch", { opacity: 0, y: 40 * P, rotationX: -70, transformPerspective: 600 }, { opacity: 1, y: 0, rotationX: 0, duration: 0.22, ease: "expo.out", stagger: 0.025, immediateRender: false }, w.t);
+          tl.to(id, { opacity: 0, y: -14 * P, duration: 0.18 }, w.t + w.dur - 0.18); tl.set(id, { opacity: 1, y: 0 }, w.t + w.dur);
+          if (w.style === "glitch") for (let f = 0; f < 14; f++) { const tt = w.t + f * F; const k = f < 10 ? 1 : 0.3;
+            tl.set(id + " .gr", { x: (r() - 0.5) * 30 * P * k, y: (r() - 0.5) * 8 * P * k, opacity: 0.85 }, tt); tl.set(id + " .gc", { x: (r() - 0.5) * 30 * P * k, y: (r() - 0.5) * 8 * P * k, opacity: 0.85 }, tt);
+            tl.set(id, { x: (r() - 0.5) * 16 * P * k, skewX: (r() - 0.5) * 10 * k }, tt); }
+          if (w.style === "glitch") tl.set([id + " .gr", id + " .gc"], { opacity: 0, x: 0, y: 0 }, w.t + 14 * F), tl.set(id, { x: 0, skewX: 0 }, w.t + 14 * F); });
+        tl.set({}, {}, C.dur);
+        window.__timelines["__ID"] = tl;
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();
+    })();
+  </script>
+</template>
+</body>
+</html>
