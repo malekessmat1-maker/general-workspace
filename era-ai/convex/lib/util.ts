@@ -41,6 +41,7 @@ export const toMicro = (usd: number) => Math.round(usd * 1_000_000);
 export const fromMicro = (m: number | null) => (m === null ? null : m / 1_000_000);
 
 // Argument validators for RPCs (the app passes null for "not given").
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any value type is allowed
 export const opt = <T extends Validator<any, "required", any>>(t: T) => v.optional(v.union(t, v.null()));
 export const S = v.string();
 export const N = v.number();
@@ -59,6 +60,7 @@ export async function byRef<T extends TableNames>(ctx: Ctx, table: T, ref: strin
   const id = ctx.db.normalizeId(table, ref);
   if (id) return (await ctx.db.get(id)) as Doc<T> | null;
   // every table that has legacy ids declares a by_legacy_id index
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the table is a parameter; every table with legacy ids has this index
   return (await (ctx.db.query(table) as any).withIndex("by_legacy_id", (q: any) => q.eq("legacy_id", ref)).first()) as Doc<T> | null;
 }
 

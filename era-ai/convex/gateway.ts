@@ -171,7 +171,33 @@ export async function runRpc(ctx: MutationCtx, fn: string, args: Record<string, 
   const out = kind === "query"
     ? await ctx.runQuery(ref as FunctionReference<"query", "internal">, clean)
     : await ctx.runMutation(ref as FunctionReference<"mutation", "internal">, clean);
-  return out === undefined ? null : out;
+  return publicUserIds(ctx, fn === "server_resolve_api_key" ? { user_id: out } : out).then((x) =>
+    fn === "server_resolve_api_key" ? (x as { user_id: unknown }).user_id : (x ?? null));
+}
+
+/**
+ * At the RPC boundary a customer is identified by their uuid, as in Supabase (every account has one: the Supabase id
+ * for imported accounts, a new uuid for new ones). Internally documents reference Convex ids; every `user_id` in a
+ * result is translated back, so the app, provider metadata and storage keys keep seeing the same ids as before.
+ */
+async function publicUserIds(ctx: MutationCtx, value: unknown): Promise<unknown> {
+  const cache = new Map<string, string>();
+  const uuid = async (id: string) => {
+    if (!cache.has(id)) {
+      const norm = ctx.db.normalizeId("users", id);
+      const u = norm ? await ctx.db.get(norm) : null;
+      cache.set(id, u?.legacy_id ?? id);
+    }
+    return cache.get(id)!;
+  };
+  const walk = async (x: unknown): Promise<unknown> => {
+    if (Array.isArray(x)) return Promise.all(x.map(walk));
+    if (x === null || typeof x !== "object" || x instanceof ArrayBuffer) return x;
+    const out: Record<string, unknown> = {};
+    for (const [k, val] of Object.entries(x)) out[k] = k === "user_id" && typeof val === "string" ? await uuid(val) : await walk(val);
+    return out;
+  };
+  return walk(value);
 }
 
 /** Public entry for the Next.js server: `convex.mutation(api.gateway.call, { token, fn, args })`. */

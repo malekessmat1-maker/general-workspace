@@ -17,7 +17,6 @@ import { A, addDays, addHours, addMinutes, assertActor, byRef, fail, left, N, no
 const PROVIDER = /^[a-z0-9_-]{2,40}$/;
 const clampLimit = (x: number | null | undefined, max: number) => Math.min(Math.max(x ?? 1, 1), max);
 const opByRef = (ctx: QueryCtx, ref: string | null | undefined) => byRef(ctx, "billing_operations", ref);
-const byCreatedDesc = <T extends { created_at: string; _creationTime: number }>(a: T, b: T) => (a.created_at > b.created_at ? -1 : a.created_at < b.created_at ? 1 : b._creationTime - a._creationTime);
 
 async function subscriptionByRef(ctx: QueryCtx, provider: string, ref: string | null | undefined) {
   if (ref == null) return null;

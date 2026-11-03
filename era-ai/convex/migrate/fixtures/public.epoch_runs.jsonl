@@ -1,0 +1,1 @@
+{"job_id": "aaaaaaaa-0000-4000-8000-000000000001", "user_id": "11111111-1111-4111-8111-111111111111", "mode": "shadow", "status": "ok", "used": false, "epoch_asset_id": "as_1", "epoch_timeline_id": "tl_1", "created_by": "brain", "critique_score": 7.5, "latency_ms": 1200, "review_pair_id": null, "final_sent": false, "error": null, "created_at": "2026-10-04T10:00:00.123456+00:00"}

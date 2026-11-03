@@ -23,7 +23,8 @@ export const passwordCrypto = {
     return await new Scrypt().hash(password);
   },
   async verifySecret(password: string, hash: string) {
-    if (isBcrypt(hash)) return await bcrypt.compare(password, hash);
+    // Synchronous on purpose: Convex Auth checks the secret inside a mutation, where timers (bcryptjs's async form) aren't allowed.
+    if (isBcrypt(hash)) return bcrypt.compareSync(password, hash);
     return await new Scrypt().verify(hash, password);
   },
 };
@@ -63,12 +64,15 @@ const password = Password({
 });
 
 // Re-hash an imported bcrypt password after it verified (the provider's own authorize does the check).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the provider context type is Convex Auth's own
 const options = (password as unknown as { options: { authorize: (params: Record<string, unknown>, ctx: any) => Promise<unknown> } }).options;
 const authorize = options.authorize;
-options.authorize = async (params, ctx) => {
+options.authorize = async (raw, ctx) => {
+  // Emails are case-insensitive, as in Supabase Auth: every flow (sign-up, codes, reset) sees the lowercased address.
+  const params = typeof raw.email === "string" ? { ...raw, email: raw.email.trim().toLowerCase() } : raw;
   const result = await authorize(params, ctx);
   if (params.flow === "signIn" && result && typeof params.password === "string") {
-    const email = String(params.email ?? "").trim().toLowerCase();
+    const email = String(params.email ?? "");
     const secret: string | null = await ctx.runQuery(internal.auth.accountSecret, { email });
     if (secret && isBcrypt(secret)) await modifyAccountCredentials(ctx, { provider: "password", account: { id: email, secret: params.password } });
   }
@@ -88,7 +92,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (existingUserId === null) {
         Object.assign(patch, {
           full_name: typeof profile.name === "string" ? profile.name.slice(0, 120) : null, is_admin: false, unlimited: false, priority: false,
-          created_at: nowIso(), legacy_id: null,
+          // Every account has a uuid, like Supabase's: Stripe/PayPal/Kashier metadata, storage keys and the app's uuid checks use it.
+          created_at: nowIso(), legacy_id: user.legacy_id ?? crypto.randomUUID(),
         });
       }
       const email = String(user.email ?? "").toLowerCase();

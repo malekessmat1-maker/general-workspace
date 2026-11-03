@@ -30,7 +30,6 @@ async function requireAdmin(ctx: Ctx) {
 const projectFields = (p: Doc<"projects">) => ({
   ref: p.ref, mode: p.mode, title: p.title, prompt: p.prompt, look_id: p.look_id, aspect: p.aspect, duration_seconds: p.duration_seconds, credits: p.credits,
   credits_tenths: p.credits_tenths, priority: p.priority, status: p.status, delivery_url: p.delivery_url, files: p.files, brief: p.brief, created_at: p.created_at,
-  user_id: p.user_id,
 });
 
 /** profiles: owner reads their row (lib/account.ts getAccount). */
@@ -41,7 +40,7 @@ export const profile = query({
     if (!u) return null;
     const w = await ctx.db.query("claude_wallets").withIndex("by_user", (q) => q.eq("user_id", u._id)).unique();
     return {
-      id: u._id, email: u.email ?? null, full_name: u.full_name ?? null, unlimited: u.unlimited ?? false, priority: u.priority ?? false, is_admin: u.is_admin ?? false,
+      id: u.legacy_id ?? u._id, convex_id: u._id, email: u.email ?? null, full_name: u.full_name ?? null, unlimited: u.unlimited ?? false, priority: u.priority ?? false, is_admin: u.is_admin ?? false,
       created_at: u.created_at ?? new Date(u._creationTime).toISOString(), balance_tenths: w?.balance_tenths ?? 0,
     };
   },
@@ -162,7 +161,7 @@ export const adminUserByEmail = query({
   handler: async (ctx, a) => {
     await requireAdmin(ctx);
     const u = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", a.email.trim().toLowerCase())).first();
-    return u ? u._id : null;
+    return u ? (u.legacy_id ?? u._id) : null;
   },
 });
 
@@ -175,6 +174,7 @@ export const adminSetProjectStatus = mutation({
     const p = await ctx.db.query("projects").withIndex("by_ref", (q) => q.eq("ref", a.ref)).unique();
     if (!p) fail("project not found", "P0002");
     await ctx.db.patch("projects", p._id, { status: a.status, delivery_url: a.delivery_url ?? p.delivery_url, updated_at: nowIso() });
-    return { user_id: p.user_id, files: p.files, delivery_url: a.delivery_url ?? p.delivery_url };
+    const owner = await ctx.db.get(p.user_id);
+    return { user_id: owner?.legacy_id ?? p.user_id, files: p.files, delivery_url: a.delivery_url ?? p.delivery_url };
   },
 });

@@ -19,6 +19,7 @@ import { v, type Validator } from "convex/values";
  *  - The `profiles` table is merged into Convex Auth's `users` table.
  */
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any value type is allowed
 const n = <T extends Validator<any, "required", any>>(t: T) => v.union(t, v.null());
 const lit = <const T extends string[]>(...values: T) => v.union(...values.map((x) => v.literal(x))) as Validator<T[number], "required", never>;
 const S = v.string();

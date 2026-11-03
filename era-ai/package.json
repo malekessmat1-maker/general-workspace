@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "test:billing-db": "scripts/billing-test-db.sh"
+    "test:billing-db": "scripts/billing-test-db.sh",
+    "typecheck:convex": "tsc -p convex",
+    "test:convex": "vitest run --config convex/vitest.config.ts"
   },
   "engines": {
     "node": ">=20.9"
