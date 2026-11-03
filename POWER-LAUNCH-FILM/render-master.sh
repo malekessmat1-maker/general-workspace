@@ -7,7 +7,8 @@
 #   bash render-master.sh day7        -> exports/social/POWER-DAY-7-TEASER-16x9.mp4    (+ day7v -> 9x16)
 #   bash render-master.sh teaser15    -> exports/teasers/POWER-TEASER-15S-16x9.mp4      (cut from the preview/master)
 #   bash render-master.sh all         -> everything above (v1)
-#   v6 (current): preview6 (needs: python3 src/utilities/plan_v52.py && python3 src/utilities/plan_v6.py && PV=v6 python3 src/audio/make_mix_v4.py)
+#   v7 (current, reference-style 'founder lesson' edit): preview7 (needs: python3 src/v7/align_v7.py && python3 src/v7/plan_v7.py && python3 src/audio/make_mix_v7.py)
+#   v6: preview6 (needs: python3 src/utilities/plan_v52.py && python3 src/utilities/plan_v6.py && PV=v6 python3 src/audio/make_mix_v4.py)
 #   v5.2: preview52 (needs: python3 src/utilities/plan_v52.py && PV=v52 python3 src/audio/make_mix_v4.py)
 #   v5.1: preview51 (needs: python3 src/utilities/plan_v51.py && PV=v51 python3 src/audio/make_mix_v4.py)
 #   v5: the 3D camera cut — preview5 | master4k5 | vertical5 | logo6v5 | teaser15v5 | allv5
@@ -66,7 +67,14 @@ do_one() {
     day7v2|day7v2v) hfr "$1" "/dev/shm/out/$1-raw.mp4"; o=exports/social/POWER-DAY-7-TEASER-16x9-v2.mp4; [ "$1" = day7v2v ] && o=exports/social/POWER-DAY-7-TEASER-9x16-v2.mp4
                src/utilities/finish.sh "/dev/shm/out/$1-raw.mp4" "$o" assets/music/cut-day7-v2.m4a social; src/utilities/norm_short.sh "$o" ;;
     teaser15v2) src/utilities/cut_teaser15_v2.sh ;;
-    # ---------------- v6 (current: the trailer pass; cue sheet src/v6/plan.json; final audio remux -0.2 dB keeps <= -1 dBTP after AAC) ----------------
+    # ---------------- v7: reference-style edit (src/v7/*, plan src/v7/plan.json, creator clip slots src/v7/slots.json) ----------------
+    preview7) python3 src/v7/build_v7.py
+              npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc7 -o /dev/shm/out/hero7-raw.mp4 > renders/logs/render-v7.log 2>&1
+              grep -E "rendered in|Render complete|error" renders/logs/render-v7.log | tail -2 || true
+              src/utilities/finish.sh /dev/shm/out/hero7-raw.mp4 /dev/shm/out/p7.mp4 assets/music/power-film-mix-v7.flac web2
+              ffmpeg -v error -y -i /dev/shm/out/p7.mp4 -i assets/music/power-film-mix-v7.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-V7-PREVIEW.mp4
+              rm -f /dev/shm/out/p7.mp4; echo "wrote exports/preview/POWER-V7-PREVIEW.mp4 (raw kept at /dev/shm/out/hero7-raw.mp4 for patching)" ;;
+    # ---------------- v6 ( the trailer pass; cue sheet src/v6/plan.json; final audio remux -0.2 dB keeps <= -1 dBTP after AAC) ----------------
     preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p6.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4
               rm -f /dev/shm/out/p6.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4" ;;

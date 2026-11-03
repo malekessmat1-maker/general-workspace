@@ -1,0 +1,126 @@
+{
+ "mrbeast_a": {
+  "path": "",
+  "in": 0.0,
+  "grade": "bw2warm",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [],
+  "source": ""
+ },
+ "casey_a": {
+  "path": "assets/v7/client/cz01.mp4",
+  "in": 0.2,
+  "grade": "warm",
+  "pos": "50% 40%",
+  "layout": "card",
+  "picks": [],
+  "source": "client upload 58dd412d-videoplayback_1.mp4 @ 0:03"
+ },
+ "casey_b": {
+  "path": "",
+  "in": 0.0,
+  "grade": "bw",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [
+   {
+    "path": "assets/v7/client/cz03.mp4",
+    "in": 0.3
+   },
+   {
+    "path": "assets/v7/client/cz06.mp4",
+    "in": 1.4
+   },
+   {
+    "path": "assets/v7/client/cz04.mp4",
+    "in": 0.6
+   },
+   {
+    "path": "assets/v7/client/cz09.mp4",
+    "in": 0.5
+   },
+   {
+    "path": "assets/v7/client/cz05.mp4",
+    "in": 0.8
+   },
+   {
+    "path": "assets/v7/client/cz02.mp4",
+    "in": 0.4
+   },
+   {
+    "path": "assets/v7/client/cz10.mp4",
+    "in": 0.7
+   },
+   {
+    "path": "assets/v7/client/cz08.mp4",
+    "in": 0.6
+   },
+   {
+    "path": "assets/v7/client/cz06.mp4",
+    "in": 2.6
+   }
+  ],
+  "source": "client uploads 58dd412d / ea8dce54 (Casey Neistat vlogs)"
+ },
+ "hormozi_a": {
+  "path": "",
+  "in": 0.0,
+  "grade": "bw2warm",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [],
+  "source": ""
+ },
+ "hormozi_b": {
+  "path": "",
+  "in": 0.0,
+  "grade": "bw2warm",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [],
+  "source": ""
+ },
+ "casey_c": {
+  "path": "",
+  "in": 0.0,
+  "grade": "warm",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [
+   {
+    "path": "assets/v7/client/cz07.mp4",
+    "in": 0.5,
+    "grade": "warm",
+    "move": "push"
+   },
+   {
+    "path": "assets/v7/client/cz11.mp4",
+    "in": 0.4,
+    "grade": "bw",
+    "move": "push"
+   }
+  ],
+  "source": "client uploads (board ride at night; island close-up)"
+ },
+ "casey_d": {
+  "path": "",
+  "in": 0.0,
+  "grade": "warm",
+  "pos": "50% 40%",
+  "layout": "full",
+  "picks": [
+   {
+    "path": "assets/v7/client/cz05.mp4",
+    "in": 1.6,
+    "grade": "warm"
+   },
+   {
+    "path": "assets/v7/client/cz09.mp4",
+    "in": 1.8,
+    "grade": "bw"
+   }
+  ],
+  "source": "client uploads (studio talk-to-camera jump cuts)"
+ }
+}

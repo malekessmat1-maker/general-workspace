@@ -31,3 +31,9 @@ On that basis, and at the client's instruction, the two client-supplied founder 
 
 ## AI voice-over
 This is a generic synthetic voice (Kokoro-82M, Apache-2.0), run locally. It is not a clone of the client or any real person. It is logged in `MUSIC-AND-VO-LICENSE-REGISTER.csv` and can be swapped for the client's own recording later.
+
+## v7 (2026-11-03): client-supplied third-party footage, PRIVATE REFERENCE FILM ONLY
+The client approved, through the production coordinator, the use of the following in the **private** v7 film. None of it is licensed. All of it must be licensed or replaced before any public or commercial release.
+- **Casey Neistat vlog excerpts** (two client uploads, 640×360): `assets/v7/client/cz01–cz12.mp4` plus the stills `assets/v7/stills/cz*.jpg`. Register rows `C7CZ01`–`C7CZ13`. No frames with his family members are used. His burned-in titles ("VLOG", "A LOST DOG") are avoided. One still of his own "VLOG_001" title card is used as calendar tile 1.
+- **Shots lifted from the 5 Metro Media House reference TikToks** (founder archival and *The Social Network* scenes, the 3D poker table, a data screen): `assets/v7/client/ref-*.mp4`. Register rows `C7R*`. Each is a crop that the detector (`src/v7/ref_pool_v7.py`) verified as clear of their burned-in captions and of the TikTok and @metro.media.house3 watermarks. The crops were then checked by eye. Their words, handles, logos and "Link's in bio" cards are never shown.
+- **Not in the repo by design:** please do not commit `assets/v7/client/`, because it holds third-party footage (see `.gitignore` in that folder).

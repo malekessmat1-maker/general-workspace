@@ -1,0 +1,3 @@
+# client-supplied third-party footage (private reference film only): keep out of git
+*
+!.gitignore

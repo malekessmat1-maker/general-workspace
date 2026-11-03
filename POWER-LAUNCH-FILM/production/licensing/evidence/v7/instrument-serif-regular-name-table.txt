@@ -1,0 +1,6 @@
+0 Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+1 Instrument Serif
+2 Regular
+5 Version 1.000; ttfautohint (v1.8.4.7-5d5b);gftools[0.9.27]
+13 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+14 https://scripts.sil.org/OFL

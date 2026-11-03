@@ -1,0 +1,44 @@
+// v7 caption QC: loads formats/v7.html in headless Chromium, seeks the real GSAP timeline (window.__timelines.main) frame by frame
+// and measures, for every word, the first frame its caption is visible vs its VO start (src/v7/words.json). Also checks that every
+// caption box stays inside the frame and the title-safe area (5 % / 5 %). Writes production/reports/V7-CAPTION-SYNC.md + .json.
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const fs = require('fs'); const path = require('path');
+const ROOT = path.resolve(__dirname, '../..');
+const words = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/v7/words.json')));
+const scriptMd = fs.readFileSync(path.join(ROOT, 'production/scripts/SCRIPT-V7-REFERENCE-STYLE.md'), 'utf8');
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.addInitScript(() => { window.__timelines = {}; }); page.on('pageerror', (e) => console.log('PAGEERROR', e.message)); page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
+  await page.route(/\.(mp4|jpg|png)$/, (r) => r.abort());   // media not needed for caption timing
+  fs.copyFileSync(path.join(ROOT, 'formats/v7.html'), path.join(ROOT, '.v7-qc.html')); await page.goto('file://' + path.join(ROOT, '.v7-qc.html')); fs.unlinkSync(path.join(ROOT, '.v7-qc.html'));
+  await page.waitForFunction(() => window.__timelines && window.__timelines.main, null, { timeout: 20000 });
+  const res = await page.evaluate((W) => {
+    const tl = window.__timelines.main; const out = [];
+    const vis = (i) => { const e = document.getElementById('w' + i); let n = e, o = 1; while (n && n.id !== 'root') { const s = getComputedStyle(n); o *= parseFloat(s.opacity); if (s.visibility === 'hidden' || s.display === 'none') o = 0; n = n.parentElement; } return o > 0.5; };
+    for (const w of W) {
+      const f0 = Math.round(w.t0 * 24); let first = null;
+      for (let f = f0 - 4; f <= f0 + 4; f++) { tl.seek(Math.max(0, f / 24), false); if (vis(w.i)) { first = f; break; } }
+      tl.seek((first ?? f0) / 24 + 0.001, false);
+      const r = document.getElementById('w' + w.i).getBoundingClientRect();
+      out.push({ i: w.i, w: document.getElementById('w' + w.i).textContent, t0: w.t0, first, off_frames: first === null ? null : +(first - w.t0 * 24).toFixed(3),
+                 box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] });
+    }
+    return out;
+  }, words);
+  await browser.close();
+  const offs = res.map((r) => r.off_frames).filter((x) => x !== null);
+  const maxAbs = Math.max(...offs.map(Math.abs)); const missing = res.filter((r) => r.first === null);
+  const over = res.filter((r) => r.box[0] < 0 || r.box[2] > 1920 || r.box[1] < 0 || r.box[3] > 1080);
+  const unsafe = res.filter((r) => r.box[0] < 96 || r.box[2] > 1824 || r.box[1] < 54 || r.box[3] > 1026);
+  const norm = (s) => s.replace(/[^A-Za-z0-9']/g, '');
+  const scriptWords = scriptMd.split('## VO SCRIPT')[1].split('\n').slice(1).join('\n').split('---')[0].split(/\s+/).filter(Boolean).map(norm);
+  const spell = res.filter((r, k) => norm(r.w) !== scriptWords[k]);
+  const names = ['MrBeast', 'Casey', 'Neistat', 'Alex', 'Hormozi', 'POWER'].map((n) => [n, res.filter((r) => r.w.startsWith(n)).map((r) => r.w).join(' ')]);
+  let md = `# V7 caption sync QC\n\nMeasured on the built composition (formats/v7.html): headless Chromium seeks the real GSAP timeline frame by frame (24 fps) and reads each caption word's computed visibility.\nReference times: src/v7/words.json (Whisper word starts aligned to the script; 3 collapsed Whisper pairs re-timed from the VO energy onset: "Not" 29.48 -> 29.30, "Casey" 38.58 -> 38.38, "and" 57.38 -> 57.33).\n\n`;
+  md += `| metric | value |\n|---|---|\n| words | ${res.length} |\n| words never shown | ${missing.length} |\n| **max |offset|** | **${maxAbs.toFixed(3)} frames (${(maxAbs / 24 * 1000).toFixed(1)} ms)** |\n| mean |offset| | ${(offs.reduce((a, b) => a + Math.abs(b), 0) / offs.length).toFixed(3)} frames |\n| within ±1 frame | ${offs.filter((x) => Math.abs(x) <= 1).length}/${res.length} |\n| caption boxes outside the frame | ${over.length} |\n| caption boxes outside title-safe (5 %) | ${unsafe.length}${unsafe.length ? ' (' + unsafe.map((u) => u.w).join(', ') + ')' : ''} |\n| spelling vs script (punctuation ignored) | ${spell.length ? spell.map((s) => s.w).join(', ') : 'all ' + res.length + ' match'} |\n\n`;
+  md += `Names on screen: ${names.map(([n, v]) => `${n} -> "${v}"`).join('; ')}\n\nOffset = first visible frame - VO start x 24 (negative = up to half a frame early, by design: each word is snapped to the nearest frame).\n\n| # | word | VO start (s) | first frame | offset (frames) | box (l,t,r,b) |\n|---|---|---|---|---|---|\n`;
+  for (const r of res) md += `| ${r.i} | ${r.w} | ${r.t0.toFixed(3)} | ${r.first} | ${r.off_frames} | ${r.box.join(',')} |\n`;
+  fs.writeFileSync(path.join(ROOT, 'production/reports/V7-CAPTION-SYNC.md'), md);
+  console.log('words', res.length, 'missing', missing.length, 'max|off|', maxAbs, 'frames; outside frame', over.length, 'unsafe', unsafe.length, 'spell', spell.length);
+})();

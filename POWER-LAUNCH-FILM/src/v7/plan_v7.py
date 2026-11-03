@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""POWER v7 cue sheet: the single source of truth for picture, captions, SFX and the swappable creator-clip SLOTS.
+Reads src/v7/words.json (align_v7.py) and writes src/v7/plan.json. build_v7.py turns it into formats/v7.html, make_mix_v7.py into the mix.
+
+CREATOR SLOTS: set "path" (project-relative, e.g. "assets/v7/slots/mrbeast.mp4") and "in" (source in-point, s) in src/v7/slots.json.
+Empty path -> the fallback (name card / stock) renders. Then re-run: python3 src/v7/plan_v7.py && bash render-master.sh preview7."""
+import os, json
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+P = lambda *p: os.path.join(ROOT, *p)
+WORDS = json.load(open(P("src/v7/words.json")))
+DUR = 78.25            # VO 76.75 s + ~1.5 s end card
+F = "assets/footage/"
+R = "assets/v7/client/"
+def wt(i): return WORDS[i]["t0"]
+
+# ---------------- creator slots (empty path = fallback) ----------------
+SLOT_DEFAULTS = {
+  "mrbeast_a": {"t0": 21.95, "t1": 23.55, "line": "MrBeast's leaked production guide", "fallback": "name card (silhouette polaroid + 'MrBeast's' serif)"},
+  "casey_a":   {"t0": 38.30, "t1": 39.45, "line": "Casey Neistat posted a vlog", "fallback": "name card (silhouette polaroid + 'Casey Neistat' serif)"},
+  "casey_b":   {"t0": 42.10, "t1": 44.90, "line": "and he cut every dead moment out of every one", "fallback": "stock jump-cut vlog montage (Mixkit)", "jumpcuts": True},
+  "hormozi_a": {"t0": 54.95, "t1": 56.35, "line": "Alex Hormozi films", "fallback": "name card (silhouette polaroid + 'Alex Hormozi' serif)"},
+  "hormozi_b": {"t0": 56.35, "t1": 57.30, "line": "one long video", "fallback": "stock podcast shot (Mixkit 44028) + long-recording bar"},
+  "casey_c":   {"t0": 44.90, "t1": 46.56, "line": "That pace turned a daily", "fallback": "stock street crowd (Mixkit 4401)", "jumpcuts": True},
+  "casey_d":   {"t0": 36.10, "t1": 37.00, "line": "is a second they (cutting-the-silence jump cuts)", "fallback": "stock phone shot (Mixkit 4911)", "jumpcuts": True},
+}
+sp = P("src/v7/slots.json")
+user = json.load(open(sp)) if os.path.exists(sp) else {}
+SLOTS = {}
+for k, d in SLOT_DEFAULTS.items():
+    u = user.get(k, {}); SLOTS[k] = dict(d, path=u.get("path", ""), **{"in": float(u.get("in", 0.0))}, grade=u.get("grade", "bw2warm"), pos=u.get("pos", "50% 40%"), layout=u.get("layout", "full"), picks=u.get("picks", []), source=u.get("source", ""))
+json.dump({k: {kk: v[kk] for kk in ("path", "in", "grade", "pos", "layout", "picks", "source")} for k, v in SLOTS.items()}, open(sp, "w"), indent=1)
+def slot_on(k): return (bool(SLOTS[k]["path"]) and os.path.exists(P(SLOTS[k]["path"]))) or (bool(SLOTS[k]["picks"]) and all(os.path.exists(P(x["path"])) for x in SLOTS[k]["picks"]))
+def picks_shots(k, cuts, grades=("bw", "warm")):
+    pk = SLOTS[k]["picks"]
+    for j in range(len(cuts) - 1):
+        x = pk[j % len(pk)]
+        V(cuts[j], cuts[j + 1], x["path"], x.get("in", 0.0), x.get("grade", grades[j % 2]), x.get("move", "none" if SLOTS[k].get("jumpcuts") else "push"), x.get("pos", "50% 40%"), "flash" if j == 0 else "cut", punch=[(cuts[j] + cuts[j + 1]) / 2] if j % 2 else [], tag="slot:" + k, layout=x.get("layout", "full"))
+
+# ---------------- base picture: V = video shot, G = graphic scene ----------------
+# V: src, media start, grade (bw|warm|cool|raw|dim|bw2warm|warm2bw), move (push|pull|panl|panr|none), object-position, transition in (cut|whip|flash|smear|vwhip)
+shots, scenes, overlays = [], [], []
+def V(t0, t1, src, ms, grade="warm", move="push", pos="50% 50%", tr="cut", punch=(), layout="full", tag=None, cells=None, rot=0):
+    shots.append(dict(t0=t0, t1=t1, src=src, ms=ms, grade=grade, move=move, pos=pos, tr=tr, punch=list(punch), layout=layout, tag=tag, cells=cells or [], rot=rot))
+def G(t0, t1, kind, tr="cut", cap="mid", ink=False, **kw):
+    scenes.append(dict(t0=t0, t1=t1, kind=kind, tr=tr, cap=cap, ink=ink, **kw))
+def O(t0, t1, kind, **kw): overlays.append(dict(t0=t0, t1=t1, kind=kind, **kw))
+
+# 1 HOOK
+V(0.00, 0.54, F + "v3/mk-34469-street-vlog.mp4", 1.0, "bw", "push", "50% 40%")
+V(0.54, 1.06, F + "v52/mk-8784.mp4", 2.0, "warm", "push", "50% 45%", "flash", punch=[0.78])
+V(1.06, 1.52, F + "v3/mk-46352-outdoor-vlog.mp4", 2.0, "warm", "panr", "50% 40%")
+V(1.52, 2.20, F + "v3/mk-41290-vlogger-vertical.mp4", 1.0, "bw", "push", "50% 30%", "whip")
+V(2.20, 2.76, F + "v3/mk-34477-studio-setup.mp4", 2.5, "warm", "push", "50% 50%", "cut", punch=[2.48])
+V(2.76, 4.04, F + "v3/mk-42323-influencer-vertical.mp4", 3.0, "dim", "push", "50% 30%", "flash")
+G(4.04, 5.22, "collage", "whip", ink=True, pics=["st01", "st02", "st05", "st03", "st06"], times=[4.04, 4.25, 4.4, 4.78, 5.0])
+V(5.22, 6.48, F + "v52/mk-21364.mp4", 4.0, "warm", "push", "50% 45%", "cut", punch=[5.62, 6.06])
+V(6.48, 7.58, F + "v52/mk-48305.mp4", 0.6, "raw", "push", "50% 50%", "flash")
+O(6.48, 7.58, "counter")
+# 2 AUTHORITY + THREE MOVES
+V(7.58, 9.10, None, 0, "bw", "push", tr="whip", layout="grid4", tag="ref", cells=[(R + "ref-029.mp4", 7.58), (R + "ref-096.mp4", wt(25)), (R + "ref-125.mp4", wt(26)), (R + "ref-128.mp4", wt(29))])
+G(9.10, 10.95, "collage", "smear", ink=True, pics=["st07", "st08", "st09", "st04"], times=[9.1, 9.44, 9.68, 9.92], tape=True)
+V(10.95, wt(38), R + "ref-103.mp4", 0.0, "raw", "push", "50% 50%", "flash", layout="card", tag="ref", rot=2)
+G(wt(38), 13.42, "panel", "cut", cap="low", on=[], appear=wt(38) + 0.02, title=None)
+G(13.42, 16.10, "wall", "whip", pics=["st01", "st07", "st02", "st09", "st05", "st11", "st03", "st08", "st06", "st10", "st04", "st14", "st20", "st22", "st23"],
+  flips=[wt(i) for i in range(43, 50)])
+# 3 MOVE 1: HOOK
+G(16.10, 17.80, "chapter", "flash", cap="low", n="1.", title="The Hook", flip=0, at=wt(53), on=[], tn=wt(50))
+V(17.80, 19.28, F + "v52/mk-47911.mp4", 3.0, "bw", "push", "50% 50%", "cut")
+O(17.80, 19.28, "stopwatch", tick=wt(57) + 0.12)
+G(19.28, 21.95, "retention", "whip", cap="low")
+if slot_on("mrbeast_a"): V(21.95, 23.55, SLOTS["mrbeast_a"]["path"], SLOTS["mrbeast_a"]["in"], SLOTS["mrbeast_a"]["grade"], "push", SLOTS["mrbeast_a"]["pos"], "flash", tag="slot:mrbeast_a")
+else: G(21.95, 23.55, "namecard", "flash", label="MRBEAST", rot=-4, x=0.5)
+G(23.55, 27.72, "doc", "smear", cap="low", ink=True, hl=[wt(i) for i in range(76, 88)] + [WORDS[87]["t1"]])
+V(27.72, 29.25, F + "v52/mk-48288.mp4", 1.5, "bw", "push", "50% 50%", "flash", punch=[wt(90)])
+G(29.25, 30.25, "budget", "cut", cap="low", strike=wt(93))
+G(30.25, 31.95, "minute", "flash")
+# 4 MOVE 2: CUT
+G(31.95, 33.25, "chapter", "whip", cap="low", n="2.", title="The Cut", flip=1, at=wt(99), on=[0], tn=wt(97))
+G(33.25, 34.35, "silence", "cut", flat=wt(101))
+G(34.35, 36.10, "timeline", "smear", cap="low", cuts=[wt(104), wt(106)])
+if slot_on("casey_d"): picks_shots("casey_d", [36.10, wt(110), 37.00], ("warm", "bw"))
+else: V(36.10, 37.00, F + "v52/mk-4911.mp4", 3.0, "warm", "push", "50% 50%", "cut")
+V(37.00, 38.30, F + "v52/mk-13168.mp4", 5.0, "bw", "panl", "50% 40%", "vwhip", punch=[wt(113)])
+if slot_on("casey_a"): V(38.30, 39.45, SLOTS["casey_a"]["path"], SLOTS["casey_a"]["in"], SLOTS["casey_a"]["grade"], "push", SLOTS["casey_a"]["pos"], "flash", tag="slot:casey_a", layout=SLOTS["casey_a"]["layout"], rot=-3)
+else: G(38.30, 39.45, "namecard", "flash", label="CASEY NEISTAT", rot=3, x=0.5)
+G(39.45, 42.10, "calendar", "whip", cap="mid", t365=wt(127))
+if slot_on("casey_b"):
+    picks_shots("casey_b", [42.10, wt(130), wt(131), wt(132), wt(133), wt(134), wt(135), wt(136), wt(137), 44.90])
+else:
+    J = [(42.10, F + "v3/mk-34469-street-vlog.mp4", 3.0, "bw"), (wt(130), F + "v3/mk-46352-outdoor-vlog.mp4", 4.5, "warm"), (wt(131), F + "v3/mk-34469-street-vlog.mp4", 4.3, "bw"),
+         (wt(132), F + "v3/mk-41290-vlogger-vertical.mp4", 4.0, "warm"), (wt(133), F + "v3/mk-42323-influencer-vertical.mp4", 4.5, "bw"), (wt(134), F + "v3/mk-46352-outdoor-vlog.mp4", 6.0, "warm"),
+         (wt(135), F + "v52/mk-8784.mp4", 6.0, "bw"), (wt(136), F + "v3/mk-34469-street-vlog.mp4", 5.6, "warm"), (wt(137), F + "v3/mk-42323-influencer-vertical.mp4", 6.4, "bw")]
+    for k, (a, src, ms, gr) in enumerate(J):
+        b = J[k + 1][0] if k + 1 < len(J) else 44.90
+        V(a, b, src, ms, gr, "none", "50% 32%" if "vertical" in src else "50% 42%", "cut" if k else "flash", punch=[(a + b) / 2] if k % 2 else [])
+if slot_on("casey_c"): picks_shots("casey_c", [44.90, wt(140), 46.56], ("warm", "bw"))
+else: V(44.90, 46.56, F + "v52/mk-4401.mp4", 3.0, "warm", "push", "50% 50%", "whip")
+G(46.56, 48.55, "genre", "flash")
+# 5 MOVE 3: MULTIPLIER
+G(48.55, 50.65, "chapter", "whip", cap="low", n="3.", title="The Multiplier", flip=2, at=wt(151), on=[0, 1], tn=wt(148))
+V(50.65, 52.62, F + "v3/mk-44048-podcast-talk.mp4", 4.0, "warm", "push", "50% 45%", "cut", layout="framed")
+G(52.62, 54.95, "grid50", "flash", burst=wt(157), second=wt(160))
+if slot_on("hormozi_a"): V(54.95, 56.35, SLOTS["hormozi_a"]["path"], SLOTS["hormozi_a"]["in"], SLOTS["hormozi_a"]["grade"], "push", SLOTS["hormozi_a"]["pos"], "flash", tag="slot:hormozi_a")
+else: G(54.95, 56.35, "namecard", "flash", label="ALEX HORMOZI", rot=-3, x=0.5)
+if slot_on("hormozi_b"): V(56.35, 57.30, SLOTS["hormozi_b"]["path"], SLOTS["hormozi_b"]["in"], SLOTS["hormozi_b"]["grade"], "push", SLOTS["hormozi_b"]["pos"], "cut", tag="slot:hormozi_b")
+else: V(56.35, 57.30, F + "v3/mk-44028-podcast-2.mp4", 2.0, "warm", "push", "50% 40%", "cut")
+O(56.35, 57.30, "longbar")
+G(57.30, 60.95, "split", "smear", cap="low", split=wt(173), more=wt(174), plat=wt(179))
+V(60.95, wt(183), R + "ref-141.mp4", 0.0, "cool", "push", "50% 50%", "whip", layout="card", tag="ref", rot=-2)
+V(wt(183), 63.70, F + "v52/mk-49878.mp4", 3.0, "cool", "push", "50% 50%", "flash")
+O(wt(183), 63.70, "floaters", start=wt(183))
+# 6 TWIST
+V(63.70, 66.55, F + "v3/mk-41282-camera-off.mp4", 0.4, "bw", "push", "50% 50%", "flash")
+O(63.70, 66.55, "panelglow", times=[wt(187), wt(188), wt(188) + 0.14])
+V(66.55, 67.95, F + "v52/mk-41273.mp4", 3.0, "warm", "push", "60% 50%", "smear", punch=[wt(199)])
+V(67.95, wt(204), F + "v52/mk-24063.mp4", 8.0, "cool", "push", "50% 45%", "whip")
+V(wt(204), wt(207), R + "ref-054.mp4", 0.0, "warm", "push", "50% 50%", "cut", layout="card", tag="ref", rot=-2)
+V(wt(207), wt(210), R + "ref-090.mp4", 0.0, "bw", "push", "50% 50%", "cut", layout="card", tag="ref", rot=2)
+V(wt(210), 71.62, F + "v52/mk-48010.mp4", 4.0, "warm2bw", "push", "50% 50%", "cut")
+O(67.95, 71.62, "clock")
+# 7 PITCH (POWER's own portfolio) + END
+V(71.62, 71.96, F + "v31/robert-edit.mp4", 5.0, "raw", "push", "50% 40%", "flash")
+V(71.96, 72.20, F + "v31/luke-edit.mp4", 2.0, "raw", "push", "50% 30%", "cut")
+V(72.20, 72.44, F + "v31/iman-edit.mp4", 4.0, "raw", "push", "50% 35%", "cut")
+V(72.44, 73.26, F + "v31/iman-luxury.mp4", 3.0, "dim", "push", "50% 35%", "flash")
+V(73.26, 74.14, F + "v31/level-complex.mp4", 4.0, "raw", "push", "50% 40%", "whip")
+V(74.14, 75.12, F + "v31/mg-youtube-3d.mp4", 2.0, "raw", "push", "50% 50%", "whip")
+V(75.12, 75.80, F + "v31/podcast-neon.mp4", 3.0, "raw", "push", "50% 35%", "whip")
+G(75.80, DUR, "endcard", "flash", cap="end", on=wt(223))
+O(16.10, 71.62, "hud", flips=[wt(53), wt(99), wt(151)])
+
+# ---------------- captions ----------------
+# chunk = (first, last, {idx: role}); roles: n small sans, s small serif-italic emphasis, B huge sans, S huge serif, N name (large serif)
+C = [(0, 1, {1: "S"}), (2, 5, {}), (6, 9, {}), (10, 12, {}), (13, 14, {13: "S"}), (15, 17, {16: "s"}), (18, 20, {}), (21, 23, {22: "B", 23: "B"}),
+     (24, 26, {}), (27, 29, {}), (30, 32, {}), (33, 34, {}), (35, 37, {36: "S", 37: "S"}), (38, 40, {40: "s"}), (41, 42, {42: "s"}), (43, 45, {}), (46, 49, {}),
+     (50, 53, {53: "s"}), (54, 57, {}), (58, 59, {}), (60, 63, {}), (64, 68, {}),
+     (69, 69, {69: "N"}), (70, 72, {}), (73, 75, {}), (76, 78, {77: "s", 78: "s"}), (79, 83, {}), (84, 87, {}),
+     (88, 90, {90: "s"}), (91, 93, {93: "s"}), (94, 96, {95: "S", 96: "S"}),
+     (97, 99, {}), (100, 101, {101: "S"}), (102, 105, {}), (106, 108, {}), (109, 111, {}), (112, 114, {113: "s", 114: "s"}),
+     (115, 116, {115: "N", 116: "N"}), (117, 119, {}), (120, 122, {121: "s"}), (123, 127, {}), (128, 130, {}), (131, 133, {}), (134, 137, {}),
+     (138, 140, {}), (141, 143, {}), (144, 147, {147: "S"}),
+     (148, 151, {151: "s"}), (152, 153, {}), (154, 156, {}), (157, 158, {157: "S"}), (159, 161, {160: "s"}),
+     (162, 163, {162: "N", 163: "N"}), (164, 167, {}), (168, 171, {}), (172, 174, {}), (175, 177, {}), (178, 180, {}), (181, 182, {}), (183, 185, {183: "S"}),
+     (186, 188, {}), (189, 191, {}), (192, 195, {195: "s"}), (196, 198, {}), (199, 199, {199: "B"}), (200, 203, {}), (204, 206, {}), (207, 209, {}), (210, 211, {211: "s"}),
+     (212, 216, {}), (217, 217, {217: "B"}), (218, 218, {218: "S"}), (219, 219, {219: "S"}), (220, 220, {220: "S"}), (221, 223, {})]
+idx = [i for a, b, _ in C for i in range(a, b + 1)]
+assert idx == list(range(len(WORDS))), "caption chunks must cover every word exactly once, in order"
+def disp(w):
+    w = w.rstrip(".,")
+    return w
+def scene_at(t):
+    for s in scenes:
+        if s["t0"] <= t < s["t1"]: return s
+    return None
+chunks = []
+for k, (a, b, roles) in enumerate(C):
+    t0 = wt(a); nxt = wt(C[k + 1][0]) if k + 1 < len(C) else DUR
+    t1 = min(nxt, WORDS[b]["t1"] + 0.9) if k + 1 < len(C) else DUR
+    sc = scene_at(t0 + 0.01)
+    pos = sc["cap"] if sc else "mid"; ink = bool(sc and sc.get("ink"))
+    if any(r in "BSN" for r in roles.values()): pos = "mid" if pos != "end" else pos
+    chunks.append(dict(t0=t0, t1=round(t1, 3), pos=pos, ink=ink and not any(r in "BS" for r in roles.values()),
+                       words=[dict(i=i, w=disp(WORDS[i]["w"]), t0=wt(i), role=roles.get(i, "n")) for i in range(a, b + 1)]))
+chunks[4]["strike"] = wt(14)    # "better" gets struck through on "content"
+
+# ---------------- SFX cue list (picture-locked) ----------------
+sfx = []
+def X(t, kind, g=1.0, **kw): sfx.append(dict(t=round(t, 3), kind=kind, g=g, **kw))
+for s in shots + scenes:
+    tr = s["tr"]
+    if tr in ("whip", "smear", "vwhip"): X(s["t0"] - 0.12, "whoosh", 0.7)
+    elif tr == "flash": X(s["t0"], "flash", 0.45)
+    elif s["t0"] > 0.1: X(s["t0"], "tick", 0.25)
+for s in scenes:
+    if s["kind"] == "collage":
+        for t in s["times"]: X(t, "paper", 0.8)
+    if s["kind"] == "namecard": X(s["t0"] + 0.02, "shutter", 0.9); X(s["t0"] + 0.1, "paper", 0.5)
+    if s["kind"] == "chapter": X(s["at"], "clack", 1.0); X(s["tn"], "hit_soft", 0.6)
+    if s["kind"] == "panel": X(s["appear"], "hum", 0.6)
+    if s["kind"] == "doc":
+        for k in range(10): X(23.62 + k * 0.085, "key", 0.55)
+        X(24.54, "marker", 0.6, d=3.0)
+    if s["kind"] == "budget": X(s["strike"], "slash", 0.8)
+    if s["kind"] == "silence": X(s["flat"], "drop", 0.8)
+    if s["kind"] == "timeline":
+        for t in s["cuts"]: X(t, "snip", 0.9)
+    if s["kind"] == "calendar":
+        for k in range(16): X(39.6 + k * 0.14, "key", 0.3)
+    if s["kind"] == "grid50": X(s["burst"], "shatter", 0.8)
+    if s["kind"] == "split": X(s["split"], "snap", 0.8); X(s["more"], "whoosh", 0.5)
+    if s["kind"] == "endcard": X(s["t0"] + 0.25, "power_on", 1.0); X(s["on"], "sonic", 0.8)
+X(wt(22), "boom", 0.9); X(wt(14), "slash", 0.7)
+for t in [wt(i) for i in range(54, 58)]: X(t, "clock", 0.35)
+X(wt(187), "clack", 0.7); X(wt(188), "clack", 0.8); X(wt(188) + 0.14, "clack", 0.8)
+X(wt(196) - 1.55, "riser", 0.8, d=1.55)      # riser into "edit"
+X(wt(199), "hit", 1.0); X(wt(217), "hit", 1.0)
+for t in [wt(218), wt(219), wt(220)]: X(t, "hit_soft", 0.7)
+for t in [wt(i) for i in (1, 13, 36, 95, 147, 157, 183)]: X(t, "sub", 0.6)
+sfx.sort(key=lambda x: x["t"])
+
+plan = dict(dur=DUR, fps=24, vo="production/voiceover/elevenlabs-ezra-v7/POWER-VO-v7-ezra-MASTER.mp3", vo_offset=0.0,
+            shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, slots=SLOTS)
+json.dump(plan, open(P("src/v7/plan.json"), "w"), indent=1)
+print(f"plan: {len(shots)} video shots, {len(scenes)} graphic scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; "
+      f"slots on: {[k for k in SLOTS if slot_on(k)] or 'none (fallbacks)'}")
+cuts = sorted(set([round(s['t0'], 2) for s in shots + scenes]))
+gaps = [round(b - a, 2) for a, b in zip(cuts, cuts[1:] + [DUR])]
+print("longest base shot:", max(gaps), "s; mean", round(sum(gaps) / len(gaps), 2), "s over", len(cuts), "cuts")
