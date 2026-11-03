@@ -82,7 +82,7 @@ export async function boot(canvas, W, H) {
   const rtA = new THREE.WebGLRenderTarget(iw, ih, { type: THREE.HalfFloatType }), rtB = new THREE.WebGLRenderTarget(iw, ih, { type: THREE.HalfFloatType });
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const accMat = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, w: { value: 1 } }, vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy,0.,1.); }`,
-    fragmentShader: `uniform sampler2D tex; uniform float w; varying vec2 v; void main(){ gl_FragColor = texture2D(tex, v) * w; }`, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
+    fragmentShader: `uniform sampler2D tex; uniform float w; varying vec2 v; void main(){ gl_FragColor = texture2D(tex, v) * w; }`, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, depthTest: false, depthWrite: false });   // v6.1: premultiplied accumulate (no alpha double-multiply -> the motion-blurred frames keep full brightness)
   const finMat = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, ca: { value: 0 } }, vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy,0.,1.); }`,
     fragmentShader: `uniform sampler2D tex; uniform float ca; varying vec2 v; void main(){ vec2 d = (v - 0.5) * ca; vec4 c = texture2D(tex, v); float r = texture2D(tex, v + d).r; float b = texture2D(tex, v - d).b; gl_FragColor = vec4(r, c.g, b, c.a); }`,
     depthTest: false, depthWrite: false, transparent: true, blending: THREE.NoBlending });
@@ -166,9 +166,9 @@ export async function boot(canvas, W, H) {
   const LP = (C.logoParticles && C.logoParticles.n) || 0; let lpts = null, lp0 = null, lp1 = null;
   if (LP) { const lm = logo.children[0]; const gv = lm.geometry.attributes.position; lp0 = new Float32Array(LP * 3); lp1 = new Float32Array(LP * 3); const rr = rng(4242);
     for (let i = 0; i < LP; i++) { const j = Math.floor(rr() * gv.count); lp1[i * 3] = gv.getX(j); lp1[i * 3 + 1] = -gv.getY(j); lp1[i * 3 + 2] = -gv.getZ(j);
-      const th = rr() * Math.PI * 2, ph = Math.acos(2 * rr() - 1), rad = 2.2 + rr() * 2.5; lp0[i * 3] = rad * Math.sin(ph) * Math.cos(th); lp0[i * 3 + 1] = rad * Math.sin(ph) * Math.sin(th); lp0[i * 3 + 2] = rad * Math.cos(ph) * 0.6; }
+      const th = rr() * Math.PI * 2, ph = Math.acos(2 * rr() - 1), rad = 3.5 + rr() * 6.0; lp0[i * 3] = rad * Math.sin(ph) * Math.cos(th); lp0[i * 3 + 1] = rad * Math.sin(ph) * Math.sin(th); lp0[i * 3 + 2] = rad * Math.cos(ph) * 0.6; }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(LP * 3), 3));
-    lpts = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(255, 60, 85, 0.3), size: 0.065, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); logoG.add(lpts); }
+    lpts = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(255, 90, 110, 0.45), size: 0.11, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); logoG.add(lpts); }
   const dring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 96), new THREE.MeshBasicMaterial({ color: 0xff3b55, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); logoG.add(dring);
   const lk = new THREE.DirectionalLight(0xffffff, 3.4); lk.position.set(1, 2, 4); const lr = new THREE.DirectionalLight(0xff2a47, 3.2); lr.position.set(-3, 1, -3);
   const sweep = new THREE.PointLight(0xffffff, 0, 6, 1.6); S4.add(lk, lr, sweep, new THREE.AmbientLight(0x303036, 0.5));

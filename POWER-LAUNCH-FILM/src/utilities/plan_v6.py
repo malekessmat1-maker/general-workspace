@@ -18,7 +18,7 @@ def ww(text, lo, hi):
 # ---- 3D corridor fly-through (under the first question words) + crash into the type
 T["fly0"], T["fly1"] = bt(11), bt(12.5)
 P["V5"]["T"] = T
-P["V5"]["logoParticles"] = dict(t0=fr(T["mark"] - 1.25), t1=fr(T["mark"] + 0.25), n=6000); T["l0"] = fr(T["mark"] - 1.3)
+P["V5"]["logoParticles"] = dict(t0=fr(T["mark"] - 1.25), t1=fr(T["mark"] + 0.3), n=9000); T["l0"] = fr(T["mark"] - 1.3)
 # ---- letterbox opens exactly on POWER
 P["letterbox"] = dict(open=fr(VM["v4_13"]["keyAt"] - 0.02), dur=0.35)
 # ---- kinetic key words (film body time)
