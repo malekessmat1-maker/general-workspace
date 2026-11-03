@@ -1,5 +1,6 @@
 import { createAccount } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { internal } from "../_generated/api";
 import { internalAction, internalMutation } from "../_generated/server";
 
 /**
@@ -22,7 +23,20 @@ export const createTestAccount = internalAction({
       profile: { email: a.email, name: "Smoke check", emailVerificationTime: Date.now() },
       shouldLinkViaEmail: false,
     });
+    await ctx.runMutation(internal.migrate.smoke.markVerified, { email: a.email });
     return user._id;
+  },
+});
+
+/** Mark the smoke account's email confirmed (as imported accounts are), so sign-in doesn't ask for a code. */
+export const markVerified = internalMutation({
+  args: { email: v.string() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    if (!SMOKE.test(a.email)) throw new Error("smoke accounts use the @era-smoke.invalid domain");
+    const acct = await ctx.db.query("authAccounts").withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", a.email)).unique();
+    if (acct) await ctx.db.patch(acct._id, { emailVerified: a.email });
+    return null;
   },
 });
 
