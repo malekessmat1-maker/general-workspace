@@ -519,7 +519,7 @@ the Convex URL (`<site>/kashier/webhook`) for new checkouts and renewals on Conv
   `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER_NAME`.
 - **Needs the owner** (write-only in Vercel, so they can't be copied): `SMTP_PASS`, `PAYPAL_CLIENT_ID`,
   `PAYPAL_CLIENT_SECRET`, and `PAYPAL_WEBHOOK_ID` of a webhook registered at
-  `https://giant-salamander-111.convex.site/webhooks/paypal`. Stripe, Kashier and Epoch aren't configured on the live
+  `https://giant-salamander-111.convex.site/paypal/webhook`. Stripe, Kashier and Epoch aren't configured on the live
   site, so nothing to move.
 - **Cutover (live site, owner's go-ahead):** in Vercel set `ERA_BACKEND=convex`, `NEXT_PUBLIC_ERA_BACKEND=convex`,
   `NEXT_PUBLIC_CONVEX_URL=https://giant-salamander-111.convex.cloud` and `ERA_SERVER_TOKEN` to the new Convex value,
