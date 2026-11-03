@@ -1,8 +1,15 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v7.2 PREVIEW** (v7.1, v7, v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v8 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v8: "Same face. Different cut." (history of the cut, real archival only), PREVIEW ONLY
+**File:** `exports/preview/POWER-V8-PREVIEW.mp4`, 1920×1080, 24 fps, 73.0 s.
+- **Build:** `python3 src/v8/align_v8.py && python3 src/v8/plan_v8.py && python3 src/audio/make_mix_v8.py && bash render-master.sh preview8`.
+- **Footage:** archive.org archival (`assets/v8/archival/`, logged in `production/reports/V8-FOOTAGE-LOG.md`), client MrBeast/Hormozi/Casey clips, and POWER's portfolio for the POWER section. No stock footage.
+- **Film devices:** an academy 1.33 frame with sprocket edges that widens to 16:9 at "Today"; silver/sepia grade moving to faded colour, then modern colour; gate weave and projector flicker; light leaks and film burns at era changes; splice flashes on the Kuleshov cuts; an intentional frozen frame on "Same face" (with a slow push).
+- **Sound:** an original synthesised score plus projector, train, gunshot, splice and runout effects; a hard silence before "They won with the edit".
 
 ### v7.2: real MrBeast and Hormozi footage, plus a "copy of the references" look, PREVIEW ONLY
 **File:** `exports/preview/POWER-V7.2-PREVIEW.mp4`

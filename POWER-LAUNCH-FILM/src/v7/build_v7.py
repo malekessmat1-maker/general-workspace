@@ -6,15 +6,17 @@ caption layer (every word appears on the frame nearest its VO start). Usage: pyt
 import os, sys, json, html, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *p: os.path.join(ROOT, *p)
-PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"
-PL = json.load(open(P({"v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
+PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V8 = PVV == "v8"
+PL = json.load(open(P({"v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
 DUR = PL["dur"]; ST = "assets/v7/stills/"
 esc = html.escape
 R = random.Random(7)
 
 GRADE = {"bw": "grayscale(1) contrast(1.18) brightness(0.98)", "warm": "sepia(0.22) saturate(1.18) contrast(1.06) brightness(1.02)",
          "cool": "saturate(0.85) hue-rotate(-8deg) contrast(1.1) brightness(0.92)", "raw": "contrast(1.04) saturate(1.05)",
-         "dim": "grayscale(0.6) brightness(0.42) contrast(1.1) blur(3px)", "bw2warm": "grayscale(1) contrast(1.18)", "warm2bw": "sepia(0.22) saturate(1.18) contrast(1.06)"}
+         "dim": "grayscale(0.6) brightness(0.42) contrast(1.1) blur(3px)",
+         "silver": "grayscale(1) sepia(0.32) contrast(1.22) brightness(0.96)", "leader": "sepia(0.25) contrast(1.05)",
+         "faded": "saturate(0.72) sepia(0.28) contrast(1.06) brightness(0.98)", "modern": "contrast(1.04) saturate(1.05)", "bw2warm": "grayscale(1) contrast(1.18)", "warm2bw": "sepia(0.22) saturate(1.18) contrast(1.06)"}
 
 def panel(pid, labels=("HOOK", "CUT", "MULTIPLIER"), on=()):
     u = []
@@ -30,10 +32,22 @@ SIL = ('<svg viewBox="0 0 300 360" class="sil"><defs><radialGradient id="SGID" c
 body, js = [], []
 # ---------------- video shots ----------------
 def vid(vid_id, src, t0, t1, ms, grade, pos, track):
+    if V8 and t0 > 0.05:   # v8: the clip starts one frame early (in-point pulled back a frame) so its first visible frame is never blank; the wrapper decides visibility
+        e = 1 / 24; t0 = round(t0 - e, 4); ms = round(max(0.0, ms - e), 4)
     return (f'<video id="{vid_id}" class="clip" src="{src}" muted playsinline style="object-position:{pos};filter:{GRADE[grade]}" '
             f'data-start="{round(t0, 4)}" data-duration="{round(t1 - t0, 4)}" data-media-start="{ms}" data-track-index="{track}"></video>')
 for n, s in enumerate(PL["shots"]):
     L = s["layout"]
+    if L == "academy":
+        body.append(f'<div class="shot academy" id="sh{n}"><div class="cam" id="cam{n}">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], s["grade"], s["pos"], 1 + n % 2) + '</div></div>')
+        continue
+    if L == "grid3":
+        cells = "".join(f'<div class="cell3 c{j}" id="sh{n}c{j}">' + vid(f"v{n}_{j}", src, st, s["t1"], cm, s["grade"], "50% 50%", 1) + '</div>' for j, (src, st, cm) in enumerate(s["cells"]))
+        body.append(f'<div class="shot grid3" id="sh{n}"><div class="cam" id="cam{n}">{cells}</div></div>')
+        continue
+    if L == "player":
+        body.append(f'<div class="shot player" id="sh{n}"><div class="cam" id="cam{n}"><div class="pbox">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], s["grade"], s["pos"], 1) + '</div></div></div>')
+        continue
     if L == "grid4":
         cells = "".join(f'<div class="cell4 q{j}" id="sh{n}c{j}">' + vid(f"v{n}_{j}", src, st, s["t1"], 0.0, s["grade"], "50% 50%", 1) + '</div>' for j, (src, st) in enumerate(s["cells"]))
         body.append(f'<div class="shot grid4" id="sh{n}"><div class="cam" id="cam{n}">{cells}</div></div>')
@@ -129,6 +143,8 @@ for k, s in enumerate(PL["scenes"]):
             h += (f'<div class="pf {t}" id="g{k}f{j}"><img src="{ST}{p}.jpg" alt="" style="object-position:{op}"/><div class="ui"><i class="pb"><b style="width:{R.randint(20, 80)}%"></b></i>'
                   f'<i class="dot"></i><i class="dot"></i><i class="dot"></i></div></div>')
         h += '</div><div class="plat mono" id="g%dpl">SHORT · REEL · VERTICAL · SQUARE · FEED</div>' % k
+    elif K == "still":
+        h += f'<div class="stillf" id="g{k}s"><img src="{s["img"]}" alt=""/></div>'
     elif K == "endcard":
         h += ('<div class="eglow" id="g%deg"></div><div class="pm" id="g%dpm"><svg viewBox="0 0 100 100"><path fill="#F7F7F7" fill-rule="evenodd" d="M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z"/>'
               '<circle id="g%ddot" cx="82" cy="82" r="9" fill="#E31737"/></svg></div><div class="wm" id="g%dwm">POWER</div><div class="svc mono" id="g%dsv">EDITING · MOTION · GROWTH</div>') % (k, k, k, k, k)
@@ -156,6 +172,11 @@ for k, o in enumerate(PL["overlays"]):
         h += f'<div class="pwrap glowp" id="o{k}w">{panel(f"o{k}pn", on=())}</div>'
     elif K == "clock":
         h += f'<div class="clk mono"><i id="o{k}dot"></i><span>03:07 AM</span><em>· still editing</em></div>'
+    elif K == "chapter":
+        h += f'<div class="ch8"><span class="cn" id="o{k}n">{esc(o["n"])}</span> <span class="ct" id="o{k}t">{esc(o["title"])}</span></div>'
+    elif K == "player":
+        h += (f'<div class="pchrome"><div class="ptitle">Me at the zoo</div><div class="pctl"><i class="pplay"></i><div class="pbar"><b id="o{k}b"></b></div>'
+              f'<span class="ptime" id="o{k}tm">0:00 / 0:19</span></div></div>')
     elif K == "hud":
         h += f'<div class="hud" id="o{k}hud">' + "".join(f'<div class="hs" id="o{k}h{j}"><i><b></b></i><span class="mono">{lab}</span></div>' for j, lab in enumerate(["HOOK", "CUT", "MULTIPLIER"])) + '</div>'
     h += '</div>'
@@ -181,9 +202,10 @@ for c, ch in enumerate(PL["chunks"]):
         inner = '<div class="row">' + "".join(span(w) for w in rows["pre"]) + '</div>'
     caps.append(f'<div class="ch {ch["pos"]}{" ink" if ch["ink"] else ""}" id="c{c}">{inner}</div>')
 
-CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if V72 else "")
+CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "")
 JS = open(P("src/v7/v7.js")).read()
-plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot") if k in PL})
+V8FX = ('      <div id="v8fx"><div id="flick"></div><div id="leak"></div><div id="burn"></div><div id="matte"><div class="mb l" id="mbl"><i></i></div><div class="mb r" id="mbr"><i></i></div></div></div>\n') if V8 else ""
+plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "aspect", "weave", "leaks", "burns", "silence") if k in PL})
 doc = f"""<!doctype html>
 <html lang="en">
   <head>
@@ -203,7 +225,7 @@ doc = f"""<!doctype html>
       <div id="gfx">
 {chr(10).join(body[len(PL["shots"]):])}
       </div>
-      <div id="caps">
+{V8FX}      <div id="caps">
 {chr(10).join(caps)}
       </div>
       <div id="flash"></div>
@@ -215,7 +237,7 @@ doc = f"""<!doctype html>
   </body>
 </html>
 """
-FMT = {"v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
+FMT = {"v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
 open(P(FMT), "w").write(doc)
 if "--no-index" not in sys.argv: open(P("index.html"), "w").write(doc)
 print("wrote", FMT, f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")
