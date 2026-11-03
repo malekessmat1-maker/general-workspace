@@ -1,0 +1,77 @@
+name	identifier	source_file	in_s	out_s	crop	size	notes
+kul-soup	Kuleshov	kul_720.mp4	81.92	84.84		1280,720	the bowl of soup
+kul-face-1	Kuleshov	kul_720.mp4	84.98	87.86		1280,720	Mosjoukine face (after soup)
+kul-coffin	Kuleshov	kul_720.mp4	91.02	93.94		1280,720	the girl in the coffin
+kul-face-2	Kuleshov	kul_720.mp4	94.09	96.97		1280,720	Mosjoukine face (after coffin)
+kul-woman	Kuleshov	kul_720.mp4	100.17	103.09		1280,720	the woman on the divan
+kul-face-3	Kuleshov	kul_720.mp4	103.20	104.49		1280,720	Mosjoukine face (after woman)
+kul-face-long	kuleshov-effect-footage	kul_orig.mp4	42.40	45.02		320,240	Mosjoukine face, original 320x240 copy (longer hold)
+lumiere-train-approach	ciotatstation-4k	ciotat_4k.mkv	0.5	8.50	crop=2730:2046:556:58	960,720	Lumière 1896, 4K scan: train approaching the camera (wide)
+lumiere-train-arrives	ciotatstation-4k	ciotat_4k.mkv	9.5	15.00	crop=2730:2046:556:58	960,720	locomotive passes close to camera
+lumiere-passengers	ciotatstation-4k	ciotat_4k.mkv	24.0	31.04	crop=2730:2046:556:58	960,720	passengers stepping off
+zoo-full	ZOO2005	zoo_240.mp4	0	18.92		320,240	Me at the zoo (2005), full 19 s, original 320x240 upload copy
+pot-lion-1	01715v	pot_extract.mp4	9.40	10.11		918,720	Potemkin stone lion 1 (asleep)
+pot-lion-2	01715v	pot_extract.mp4	10.16	10.91		918,720	stone lion 2 (waking)
+pot-lion-3	01715v	pot_extract.mp4	10.97	11.85		918,720	stone lion 3 (risen)
+pot-lions-seq	01715v	pot_extract.mp4	9.40	11.86		918,720	the three lions as cut by Eisenstein
+pot-shelling	01715v	pot_extract.mp4	2.50	4.79		918,720	the battleship's guns shell the generals' HQ
+pot-smoke	01715v	pot_extract.mp4	13.55	16.59		918,720	gate collapsing in smoke
+odessa-woman-head-whip	BattleshipPotemkin1925HD	pot_hd.mp4	2882.272	2883.02		912,720	woman's head whips round ('Suddenly')
+odessa-crowd-steps-wide	BattleshipPotemkin1925HD	pot_hd.mp4	2898.442	2904.15		912,720	crowd running down the steps, wide
+odessa-steps-wide-2	BattleshipPotemkin1925HD	pot_hd.mp4	2904.212	2910.96		912,720	the steps, crowd fleeing, wide
+odessa-crowd-diagonal	BattleshipPotemkin1925HD	pot_hd.mp4	2924.912	2927.41		912,720	crowd fleeing diagonally
+odessa-scream-man-1	BattleshipPotemkin1925HD	pot_hd.mp4	2978.442	2979.23		912,720	screaming man, close
+odessa-scream-hands	BattleshipPotemkin1925HD	pot_hd.mp4	2985.872	2987.29		912,720	man screaming, hands on head
+odessa-crowd-running	BattleshipPotemkin1925HD	pot_hd.mp4	2988.742	2992.49		912,720	crowd running
+odessa-eyes	BattleshipPotemkin1925HD	pot_hd.mp4	2995.612	2996.24		912,720	wide eyes, extreme close-up
+odessa-soldiers-descend	BattleshipPotemkin1925HD	pot_hd.mp4	3043.742	3047.95		912,720	the soldiers' line descending
+odessa-soldiers-fire	BattleshipPotemkin1925HD	pot_hd.mp4	3064.842	3066.84		912,720	soldiers fire, smoke
+odessa-boots	BattleshipPotemkin1925HD	pot_hd.mp4	3077.812	3080.73		912,720	the soldiers' boots descending
+odessa-soldiers-line	BattleshipPotemkin1925HD	pot_hd.mp4	3136.012	3142.80		912,720	soldiers' line with shadows
+odessa-bayonets	BattleshipPotemkin1925HD	pot_hd.mp4	3151.512	3153.18		912,720	bayonets
+odessa-mother-face	BattleshipPotemkin1925HD	pot_hd.mp4	3161.112	3163.28		912,720	the mother
+odessa-mother-scream-1	BattleshipPotemkin1925HD	pot_hd.mp4	3173.912	3176.16		912,720	the mother screaming
+odessa-mother-scream-2	BattleshipPotemkin1925HD	pot_hd.mp4	3193.372	3198.46		912,720	the mother screaming, looking up
+odessa-pram-top	BattleshipPotemkin1925HD	pot_hd.mp4	3176.242	3177.87		912,720	the pram at the top of the steps
+odessa-pram-baby	BattleshipPotemkin1925HD	pot_hd.mp4	3217.872	3218.66		912,720	the baby in the pram
+odessa-pram-rolling	BattleshipPotemkin1925HD	pot_hd.mp4	3222.112	3224.36		912,720	the pram rolling down the steps
+odessa-pram-2	BattleshipPotemkin1925HD	pot_hd.mp4	3245.372	3246.96		912,720	the pram
+odessa-pram-3	BattleshipPotemkin1925HD	pot_hd.mp4	3248.612	3249.74		912,720	the pram tipping
+odessa-glasses-woman	BattleshipPotemkin1925HD	pot_hd.mp4	3233.512	3235.26		912,720	woman with glasses screaming
+odessa-scream-man-2	BattleshipPotemkin1925HD	pot_hd.mp4	3238.272	3238.86		912,720	man screaming
+odessa-glasses-woman-wound	BattleshipPotemkin1925HD	pot_hd.mp4	3255.412	3257.33		912,720	the woman with broken glasses (final shot of the sequence)
+apollo-firing-room	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	7.52	8.69	crop=960:720:160:0	960,720	launch control firing room, 1969
+apollo-ignition	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	12.98	16.61	crop=960:720:160:0	960,720	Saturn V ignition, flame
+apollo-liftoff-tower	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	16.65	19.27	crop=960:720:160:0	960,720	liftoff past the tower
+apollo-liftoff-2	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	19.32	23.40	crop=960:720:160:0	960,720	liftoff, rocket body
+apollo-climb	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	23.48	26.94	crop=960:720:160:0	960,720	Saturn V climbing
+apollo-lm-descent	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	27.0	32.00	crop=960:720:160:0	960,720	lunar module descent to the surface
+apollo-one-small-step	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	62.0	73.92	crop=960:720:160:0	960,720	Armstrong descends the ladder and steps onto the Moon (TV feed, restored)
+apollo-step-angle-2	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	74.05	77.05	crop=960:720:160:0	960,720	second angle of the descent
+apollo-moonwalk	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	77.15	83.73	crop=960:720:160:0	960,720	moonwalk, TV feed
+apollo-flag	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	97.0	102.42	crop=960:720:160:0	960,720	the flag on the surface (16 mm)
+apollo-mission-control	PartiallyRestoredVideoEventsFromTheApollo11Mission	apollo_restored.mov	102.55	105.13	crop=960:720:160:0	960,720	mission control, flight controllers
+gtr-telegraph-office	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	12	18.00	crop=1440:1080:240:0	960,720	bandits hold up the telegraph operator
+gtr-train-arrives	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	118	126.00	crop=1440:1080:240:0	960,720	the train pulls in at the water tower
+gtr-express-car-explosion	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	183	191.00	crop=1440:1080:240:0	960,720	the express-car safe blown open (explosion)
+gtr-tender-fight	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	205	213.00	crop=1440:1080:240:0	960,720	fight on the tender of the moving train
+gtr-passengers-robbed	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	300	306.00	crop=1440:1080:240:0	960,720	passengers lined up and robbed
+gtr-locomotive-escape	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	386	394.00	crop=1440:1080:240:0	960,720	bandits escape on the locomotive
+gtr-locomotive-close	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	413	419.00	crop=1440:1080:240:0	960,720	the locomotive stops close to camera
+gtr-horses-escape	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	457	465.00	crop=1440:1080:240:0	960,720	bandits mount their horses
+gtr-horse-chase	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	594	602.00	crop=1440:1080:240:0	960,720	the posse chases through the forest, gunfire
+gtr-shootout	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	640	648.00	crop=1440:1080:240:0	960,720	the final shoot-out in the woods
+gtr-bandit-fires-at-camera	the-great-train-robbery-1903_202610	https://archive.org/download/the-great-train-robbery-1903_202610/The%20great%20train%20robbery%20%281903%29.mov	679.0	687.00	crop=1440:1080:240:0	960,720	the famous final shot: Justus D. Barnes fires at the camera
+moviola-editor-at-machine	202411_How_to_Use_the_Moviola	https://archive.org/download/202411_How_to_Use_the_Moviola/202411_How_to_Use_the_Moviola_master.intros.mov	37	43.00		960,720	editor at the Moviola (Prelinger, 1960s, colour)
+moviola-film-head	202411_How_to_Use_the_Moviola	https://archive.org/download/202411_How_to_Use_the_Moviola/202411_How_to_Use_the_Moviola_master.intros.mov	48	52.00		960,720	film running through the Moviola head
+moviola-foot-pedal	202411_How_to_Use_the_Moviola	https://archive.org/download/202411_How_to_Use_the_Moviola/202411_How_to_Use_the_Moviola_master.intros.mov	100	105.00		960,720	foot pedal drives the film
+moviola-hands-threading	202411_How_to_Use_the_Moviola	https://archive.org/download/202411_How_to_Use_the_Moviola/202411_How_to_Use_the_Moviola_master.intros.mov	164	171.00		960,720	hands threading film
+moviola-film-gate	202411_How_to_Use_the_Moviola	https://archive.org/download/202411_How_to_Use_the_Moviola/202411_How_to_Use_the_Moviola_master.intros.mov	284	291.00		960,720	film through the picture head, close
+projector-reels	16mmMoti1961	projector.mp4	116	123.04		640,480	16 mm projector, reels spinning (USAF 1961)
+projector-reels-2	16mmMoti1961	projector.mp4	688	695.04		640,480	projector reels, close
+projector-film-gate	16mmMoti1961	projector.mp4	264	271.04		640,480	film through the projector gate
+countdown-leader	Countdow1960	countdown.mp4	3	14.00		640,480	Technicolor countdown leader (1960)
+hm1969-tv-launch	098945	https://archive.org/download/098945/098945.mov	494	502.00		1280,720	1969 home movie: Apollo launch on the family TV
+hm1969-tv-moonwalk	098945	https://archive.org/download/098945/098945.mov	570	578.00		1280,720	1969 home movie: the moonwalk on TV
+hm1969b-tv-moon	97173_hm_apollo_11	hm_apollo.mp4	136	150.00		640,480	1969 home movie: the Moon on a TV set
+hm1969b-tv-moonwalk	97173_hm_apollo_11	hm_apollo.mp4	572	588.00		640,480	1969 home movie: moonwalk on TV
