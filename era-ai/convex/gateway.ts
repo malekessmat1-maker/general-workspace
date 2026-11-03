@@ -204,7 +204,7 @@ async function publicUserIds(ctx: MutationCtx, value: unknown): Promise<unknown>
 export const call = mutation({
   args: { token: v.string(), fn: v.string(), args: v.optional(v.any()) },
   handler: async (ctx, a) => {
-    assertServerToken(a.token);
+    await assertServerToken(a.token);
     return runRpc(ctx, a.fn, (a.args ?? {}) as Record<string, unknown>);
   },
 });

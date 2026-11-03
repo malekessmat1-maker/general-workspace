@@ -142,7 +142,7 @@ Set with `npx convex env set NAME=value` (the `NAME=value` form; `JWT_PRIVATE_KE
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `ERA_SERVER_TOKEN` | gateway | same value as the Next.js server's; 16+ characters. Replaces `private.server_secret`. |
+| `ERA_SERVER_TOKEN` or `ERA_SERVER_TOKEN_SHA256` | gateway | the Next.js server's token (16+ characters), or only its hex SHA-256 so Convex never stores the raw token. Replaces `private.server_secret`. |
 | `ERA_MIGRATION_TOKEN` | `migrate/import:importRowsWithToken`, `countPage` | only during the import; **unset it afterwards** (the import door is closed while it is unset). 24+ characters. |
 | `JWT_PRIVATE_KEY`, `JWKS` | Convex Auth | generate once (RS256, see the convex-auth docs). `CONVEX_SITE_URL` is provided by Convex. |
 | `SITE_URL` | Convex Auth | the site's origin (redirects) |
@@ -514,14 +514,13 @@ the Convex URL (`<site>/kashier/webhook`) for new checkouts and renewals on Conv
   row counts and money totals match (wallet tenths 16504, ledger tenths 16504). Tables no feature reads yet
   (`hub_folders`, `hub_secret`, `private.settings`, `epoch.node_moves`, `storage.buckets`, `auth.identities`) are kept
   verbatim in `legacyArchive`. Storage had 0 objects. Staged files were deleted (`migrate/staging:clear`).
-- **Env set:** `JWT_PRIVATE_KEY`, `JWKS` (new RS256 pair), `ERA_SERVER_TOKEN` (new; the Vercel value is a
-  write-only "sensitive" variable), `SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `OPS_EMAIL`, `PAYPAL_ENV=sandbox`, `SMTP_HOST`,
+- **Env set:** `JWT_PRIVATE_KEY`, `JWKS` (new RS256 pair), `ERA_SERVER_TOKEN_SHA256` (the SHA-256 of the live
+  token, computed inside Supabase from `private.server_secret`, so Vercel keeps its token unchanged), `SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `OPS_EMAIL`, `PAYPAL_ENV=sandbox`, `SMTP_HOST`,
   `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER_NAME`.
 - **Needs the owner** (write-only in Vercel, so they can't be copied): `SMTP_PASS`, `PAYPAL_CLIENT_ID`,
   `PAYPAL_CLIENT_SECRET`, and `PAYPAL_WEBHOOK_ID` of a webhook registered at
   `https://giant-salamander-111.convex.site/paypal/webhook`. Stripe, Kashier and Epoch aren't configured on the live
   site, so nothing to move.
 - **Cutover (live site, owner's go-ahead):** in Vercel set `ERA_BACKEND=convex`, `NEXT_PUBLIC_ERA_BACKEND=convex`,
-  `NEXT_PUBLIC_CONVEX_URL=https://giant-salamander-111.convex.cloud` and `ERA_SERVER_TOKEN` to the new Convex value,
-  then deploy this branch. A new `ERA_SERVER_TOKEN` also changes the derived OAuth signing secret, so connected API/MCP
-  clients sign in again once.
+  `NEXT_PUBLIC_CONVEX_URL=https://giant-salamander-111.convex.cloud` (`ERA_SERVER_TOKEN` stays as it is), then deploy
+  this branch.

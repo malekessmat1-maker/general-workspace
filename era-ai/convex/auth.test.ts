@@ -35,6 +35,23 @@ describe("server path (gateway)", () => {
     }
   });
 
+  test("ERA_SERVER_TOKEN_SHA256 alone accepts the matching token and nothing else", async () => {
+    const t = setup();
+    const saved = process.env.ERA_SERVER_TOKEN;
+    const token = "a-server-token-only-its-hash-is-stored";
+    const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    process.env.ERA_SERVER_TOKEN = "";
+    process.env.ERA_SERVER_TOKEN_SHA256 = hex.toUpperCase();
+    try {
+      expect(((await t.mutation(api.gateway.call, { token, fn: "server_billing_status" })) as { submissions_blocked: boolean }).submissions_blocked).toBe(true);
+      await expect(t.mutation(api.gateway.call, { token: token + "x", fn: "server_billing_status" })).rejects.toThrow(/forbidden/);
+      await expect(t.mutation(api.gateway.call, { token: hex, fn: "server_billing_status" })).rejects.toThrow(/forbidden/);
+    } finally {
+      process.env.ERA_SERVER_TOKEN = saved;
+      delete process.env.ERA_SERVER_TOKEN_SHA256;
+    }
+  });
+
   test("the RPCs themselves are internal: clients cannot call them", async () => {
     const t = setup();
     // They are registered with internalQuery / internalMutation (rpc/*.ts), so only gateway:call (with the token) and

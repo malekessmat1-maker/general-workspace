@@ -92,10 +92,22 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** ERA_SERVER_TOKEN check (replaces private.server_secret). */
-export function assertServerToken(token: string | null | undefined) {
+/**
+ * Server token check (replaces private.server_secret). Either ERA_SERVER_TOKEN (the token itself) or
+ * ERA_SERVER_TOKEN_SHA256 (its lowercase hex SHA-256, so the deployment never stores the raw token) must be set.
+ */
+export async function assertServerToken(token: string | null | undefined) {
   const secret = process.env.ERA_SERVER_TOKEN;
-  if (!secret || secret.length < 16 || !token || !safeEqual(token, secret)) fail("forbidden", "42501");
+  const digest = process.env.ERA_SERVER_TOKEN_SHA256?.trim().toLowerCase();
+  if (!token || token.length < 16) fail("forbidden", "42501");
+  if (secret && secret.length >= 16 && safeEqual(token!, secret)) return;
+  if (digest && /^[0-9a-f]{64}$/.test(digest)) {
+    const got = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token!)))]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    if (safeEqual(got, digest)) return;
+  }
+  fail("forbidden", "42501");
 }
 
 /** to_jsonb(row): the document with `id` instead of `_id` and without Convex/legacy internals. */
