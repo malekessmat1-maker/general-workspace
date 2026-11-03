@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Languages, Loader2 } from "lucide-react";
 import { JobLine, type EpochUiJob } from "@/components/account/VoiceStudio";
 import { dubTenths } from "@/lib/epoch/pricing";
+import { creditsLabel } from "@/lib/claude/credits";
 
-type State = { jobs: EpochUiJob[]; canExport: boolean; canDub: boolean; dubSeconds: number | null; lipsync: boolean };
+type State = { jobs: EpochUiJob[]; canExport: boolean; canDub: boolean; dubSeconds: number | null; lipsync: boolean; dubUpgrade?: string | null; lipsyncUpgrade?: string | null };
 type Voice = { id: number; voice_name: string; verified: boolean; revoked_at?: string | null };
 type Language = { code: string; name: string; dub?: boolean; lip_sync?: boolean };
 type Job = EpochUiJob & { kind: string; language: string | null; lipsync: boolean };
@@ -40,7 +41,7 @@ export function EpochTools({ jobId, features }: { jobId: string; features: reado
     return () => clearInterval(t);
   }, [live, load]);
 
-  if (!state || (!state.canExport && !state.canDub && state.jobs.length === 0)) return null;
+  if (!state || (!state.canExport && !state.canDub && !state.dubUpgrade && state.jobs.length === 0)) return null;
   const jobs = state.jobs as Job[];
   const exports = jobs.filter((j) => j.kind === "export");
   const dubs = jobs.filter((j) => j.kind === "dub");
@@ -67,6 +68,12 @@ export function EpochTools({ jobId, features }: { jobId: string; features: reado
           )}
         </div>
       )}
+      {features.includes("dub") && state.dubUpgrade && !state.canDub && (
+        <p className="text-sm text-ink-2">
+          <span className="font-medium">Dub in your own voice.</span> {state.dubUpgrade.replace(/ at \/pricing/, "")}{" "}
+          <a href="/pricing" className="font-medium underline underline-offset-4">See plans</a>
+        </p>
+      )}
       {features.includes("dub") && (state.canDub || dubs.length > 0) && (
         <div>
           {dubs.length > 0 && (
@@ -74,7 +81,7 @@ export function EpochTools({ jobId, features }: { jobId: string; features: reado
               {dubs.map((j) => <li key={j.id}><JobLine job={j} label={`Dub${j.language ? ` (${j.language})` : ""}${j.lipsync ? " with lip sync" : ""}`} /></li>)}
             </ul>
           )}
-          {state.canDub && <DubForm jobId={jobId} seconds={state.dubSeconds ?? 0} lipsyncAvailable={state.lipsync} onStarted={load} />}
+          {state.canDub && <DubForm jobId={jobId} seconds={state.dubSeconds ?? 0} lipsyncAvailable={state.lipsync} lipsyncUpgrade={state.lipsyncUpgrade ?? null} onStarted={load} />}
         </div>
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -82,7 +89,7 @@ export function EpochTools({ jobId, features }: { jobId: string; features: reado
   );
 }
 
-function DubForm({ jobId, seconds, lipsyncAvailable, onStarted }: { jobId: string; seconds: number; lipsyncAvailable: boolean; onStarted: () => void }) {
+function DubForm({ jobId, seconds, lipsyncAvailable, lipsyncUpgrade, onStarted }: { jobId: string; seconds: number; lipsyncAvailable: boolean; lipsyncUpgrade: string | null; onStarted: () => void }) {
   const [open, setOpen] = useState(false);
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [languages, setLanguages] = useState<Language[] | null>(null);
@@ -113,7 +120,7 @@ function DubForm({ jobId, seconds, lipsyncAvailable, onStarted }: { jobId: strin
   const lang = languages?.find((l) => l.code === language);
   const lipOk = lipsyncAvailable && lang?.lip_sync !== false;
   const useLip = lipsync && lipOk;
-  const cost = dubTenths(seconds, useLip) / 10;
+  const cost = creditsLabel(dubTenths(seconds, useLip));
 
   async function start() {
     if (voiceId === null || !language) return;
@@ -161,6 +168,7 @@ function DubForm({ jobId, seconds, lipsyncAvailable, onStarted }: { jobId: strin
               <span>Lip sync — the mouth on screen follows the new words</span>
             </label>
           )}
+          {!lipsyncAvailable && lipsyncUpgrade && <p className="text-muted">{lipsyncUpgrade.replace(/ at \/pricing/, "")}</p>}
           {useLip && (
             <label className="flex items-start gap-2 rounded-md border border-line bg-bg p-3">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
@@ -172,7 +180,7 @@ function DubForm({ jobId, seconds, lipsyncAvailable, onStarted }: { jobId: strin
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 font-medium text-bg disabled:opacity-50">
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Start dub
             </button>
-            <span className="text-muted">{cost} credit{cost === 1 ? "" : "s"} · refunded if it fails</span>
+            <span className="text-muted">{cost} · refunded if it fails</span>
             <button type="button" onClick={() => setOpen(false)} className="text-muted underline">Cancel</button>
           </div>
         </>

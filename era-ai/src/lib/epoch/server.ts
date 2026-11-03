@@ -5,6 +5,7 @@ import { getStorage } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage/read";
 import type { EpochHook } from "@/lib/claude/service";
 import { getAccount } from "@/lib/account";
+import { currentPlan } from "@/lib/plan-access";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { createEpochClient } from "./client";
 import { featuresForAccount, parseFeatures, type EpochFeature } from "./features";
@@ -151,9 +152,10 @@ export function epochRoutes(): EpochRoutes | null {
   const r = createEpochRoutes({
     account: async () => {
       const a = await getAccount();
-      return a ? { id: a.id, isAdmin: a.isAdmin } : null;
+      return a ? { id: a.id, isAdmin: a.isAdmin, unlimited: a.unlimited } : null;
     },
     features: epochFeaturesFor,
+    plan: (a) => currentPlan(a.id),
     client,
     store,
     gen: createEpochGen({ client, store, footage }),

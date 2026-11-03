@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { includedWith } from "@/lib/plan-features";
 
 const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] transition-colors duration-[var(--dur-fast)] hover:border-ink/40 focus:border-[var(--focus)] aria-[invalid=true]:border-danger";
 
@@ -95,7 +97,11 @@ export function SignOutEverywhere() {
   );
 }
 
-export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] }) {
+/**
+ * Keys and connected apps. `canCreate` is false on Sequence: assistants that sign in (connected apps) work there, but
+ * creating API keys for your own code comes with Feature (lib/plan-features.ts); existing keys can still be revoked.
+ */
+export function ApiKeys({ keys, canCreate = true }: { keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]; canCreate?: boolean }) {
   const router = useRouter();
   const { state, setState } = useAction();
   const [created, setCreated] = useState<string | null>(null);
@@ -127,7 +133,12 @@ export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: st
           </div>
         </div>
       )}
-      <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      {!canCreate && (
+        <p className="text-sm text-ink-2">
+          {includedWith("api")} Assistants that connect by signing in work on your plan now. <Link href="/pricing" className="font-medium underline underline-offset-4">See plans</Link>
+        </p>
+      )}
+      {canCreate && <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <label htmlFor="key-name" className="mb-1.5 block text-sm font-medium">Key name</label>
           <input id="key-name" name="name" required maxLength={60} placeholder="e.g. My AI assistant" className={inputCls} />
@@ -135,7 +146,7 @@ export function ApiKeys({ keys }: { keys: { id: string; name: string; prefix: st
         <Button type="submit" variant="ink" disabled={state.status === "busy"}>
           <KeyRound className="size-4" aria-hidden /> Create key
         </Button>
-      </form>
+      </form>}
       <Status state={state} />
       {keys.length > 0 && (
         <ul className="border-t border-line">

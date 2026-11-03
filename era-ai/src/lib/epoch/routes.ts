@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { JobRow } from "../claude/service.ts";
+import { creditsLabel, displayCredits } from "../claude/credits.ts";
+import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFeature } from "../plan-features.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
 import { transcriptFromText } from "./convert.ts";
@@ -19,11 +21,16 @@ import { eventUpdate, eventUserId, verifySignature, type EpochEvent } from "./we
  * are read with the owner's id too. A feature that isn't available answers 404 before anything is sent to Epoch.
  */
 
-export type RouteAccount = { id: string; isAdmin: boolean };
+export type RouteAccount = { id: string; isAdmin: boolean; unlimited?: boolean };
 
 export type RouteDeps = {
   account: () => Promise<RouteAccount | null>;
   features: (a: RouteAccount) => Promise<readonly EpochFeature[]>;
+  /**
+   * The customer's plan (take … studio, or null), for plan gating (lib/plan-features.ts): voice from Scene, dubbing
+   * from Sequence, lip sync from Feature. Admins and unlimited accounts are never gated. Left out (tests), nothing is gated.
+   */
+  plan?: (a: RouteAccount) => Promise<string | null>;
   client: EpochClient;
   gen: EpochGen;
   store: GenStore;
@@ -76,9 +83,10 @@ async function body<T>(req: Request, schema: z.ZodType<T>, max = 4_000): Promise
 
 function refusal(r: StartRefusal): Response {
   if (r.error === "insufficient_credits") {
-    const need = (r.required_tenths ?? 0) / 10;
-    const have = (r.balance_tenths ?? 0) / 10;
-    return err(402, `This needs ${need} credit${need === 1 ? "" : "s"} and you have ${have}.`, { code: "insufficient_credits", need, have });
+    // Display credits (lib/claude/credits.ts): 10 stored tenths = 40 credits.
+    const need = displayCredits(r.required_tenths ?? 0);
+    const have = displayCredits(r.balance_tenths ?? 0);
+    return err(402, `This needs ${creditsLabel(r.required_tenths ?? 0)} and you have ${have.toLocaleString("en-US")}.`, { code: "insufficient_credits", need, have });
   }
   if (r.error === "payment_past_due") return err(402, "Your last plan payment didn't go through, so new jobs are paused.", { code: "payment_past_due" });
   return notFound();
@@ -110,6 +118,18 @@ export function createEpochRoutes(d: RouteDeps) {
     const wanted = Array.isArray(feature) ? feature : [feature];
     if (!wanted.some((f) => features.includes(f))) return notFound();
     return { account, features };
+  }
+
+  /** Whether the customer's plan includes a feature (always, for admins and unlimited accounts, or without a plan lookup). */
+  async function planOk(account: RouteAccount, feature: PlanFeature): Promise<boolean> {
+    if (!d.plan || account.isAdmin || account.unlimited) return true;
+    return planAllows(await d.plan(account).catch(() => null), feature);
+  }
+
+  /** A 403 with an upgrade message when the plan doesn't include the feature, else null. */
+  async function planBlock(account: RouteAccount, feature: PlanFeature): Promise<Response | null> {
+    if (await planOk(account, feature)) return null;
+    return err(403, upgradeMessage(feature), { code: UPGRADE_CODE, feature, plan: FEATURE_MIN_PLAN[feature] });
   }
 
   async function languages(userId: string): Promise<EpochLanguage[]> {
@@ -170,6 +190,8 @@ export function createEpochRoutes(d: RouteDeps) {
     async consentScript(req: Request): Promise<Response> {
       const g = await gate(req, "voice");
       if (g instanceof Response) return g;
+      const blocked = await planBlock(g.account, "voice");
+      if (blocked) return blocked;
       const q = new URL(req.url).searchParams;
       const name = (q.get("name") ?? "").trim();
       const language = (q.get("language") ?? "en").trim();
@@ -202,6 +224,8 @@ export function createEpochRoutes(d: RouteDeps) {
     async createVoice(req: Request): Promise<Response> {
       const g = await gate(req, "voice", true);
       if (g instanceof Response) return g;
+      const blocked = await planBlock(g.account, "voice");
+      if (blocked) return blocked;
       const busy = limited(req, "voice", g.account.id, 5);
       if (busy) return busy;
       const challenge = req.headers.get("x-voice-challenge") ?? "";
@@ -262,6 +286,8 @@ export function createEpochRoutes(d: RouteDeps) {
     async speech(req: Request, rawId: string): Promise<Response> {
       const g = await gate(req, "voice", true);
       if (g instanceof Response) return g;
+      const blocked = await planBlock(g.account, "voice");
+      if (blocked) return blocked;
       const busy = limited(req, "speech", g.account.id, 10);
       if (busy) return busy;
       const id = voiceIdSchema.safeParse(rawId);
@@ -280,6 +306,8 @@ export function createEpochRoutes(d: RouteDeps) {
     async dub(req: Request): Promise<Response> {
       const g = await gate(req, "dub", true);
       if (g instanceof Response) return g;
+      const blocked = await planBlock(g.account, "dub");
+      if (blocked) return blocked;
       const busy = limited(req, "dub", g.account.id, 5);
       if (busy) return busy;
       const b = await body(req, z.object({
@@ -289,6 +317,10 @@ export function createEpochRoutes(d: RouteDeps) {
       })); // prettier-ignore
       if (b instanceof Response) return b;
       if (b.lipsync && !g.features.includes("lipsync")) return err(403, "Lip sync isn't available on your account.");
+      if (b.lipsync) {
+        const lipBlocked = await planBlock(g.account, "lipsync");
+        if (lipBlocked) return lipBlocked;
+      }
       if (b.lipsync && !b.confirmOwnFace) {
         return err(422, "Lip sync is only for footage of yourself, or of someone whose written consent you have. Tick the box to confirm.", { code: "confirm_own_face" });
       }
@@ -354,12 +386,17 @@ export function createEpochRoutes(d: RouteDeps) {
       ]);
       const visible = rows.filter((r) => g.features.includes(FEATURE_FOR_KIND[r.kind]));
       const src = dubbable(root);
+      const [dubPlan, lipPlan] = await Promise.all([planOk(g.account, "dub"), planOk(g.account, "lipsync")]);
+      const dubReady = g.features.includes("dub") && job.status === "succeeded" && Boolean(src) && src!.seconds <= MAX_DUB_SECONDS;
       return json({
         jobs: (await Promise.all(visible.map((r) => d.gen.refresh(r)))).map(publicGenJob),
         canExport: Boolean(timeline),
-        canDub: g.features.includes("dub") && job.status === "succeeded" && Boolean(src) && src!.seconds <= MAX_DUB_SECONDS,
+        canDub: dubReady && dubPlan,
         dubSeconds: src?.seconds ?? null,
-        lipsync: g.features.includes("lipsync"),
+        lipsync: g.features.includes("lipsync") && lipPlan,
+        /** Shown instead of the dub button when the plan doesn't include it (code plan_upgrade_required). */
+        dubUpgrade: dubReady && !dubPlan ? upgradeMessage("dub") : null,
+        lipsyncUpgrade: g.features.includes("lipsync") && dubPlan && !lipPlan ? upgradeMessage("lipsync") : null,
       });
     },
 

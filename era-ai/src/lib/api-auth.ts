@@ -12,13 +12,20 @@ export async function apiUser(req: Request): Promise<string | null> {
   return serverRpc<string | null>("server_resolve_api_key", { p_hash: hashApiKey(key) }).catch(() => null);
 }
 
-/** API keys, MCP and connected apps: included with Sequence and above, or the one-time API access unlock. */
+/**
+ * LEGACY entitlement (before the 2026-11 pricing): admins, unlimited accounts, the one-time API access unlock and the
+ * retired Sequence/Feature/Studio packs. Plan-based access is added on top in lib/plan-access.ts (apiFeatureAllowed);
+ * call that, not this, to gate a route.
+ */
 export async function apiEntitled(userId: string): Promise<boolean> {
   return serverRpc<boolean>("server_api_entitled", { p_user_id: userId }).catch(() => false);
 }
 
-export const API_LOCKED_MESSAGE = () =>
-  `API access isn't unlocked on this Era AI account. It's included with the Sequence, Feature and Studio packs, or unlock it once for $49 at ${siteUrl()}/developers.`;
+/** Why a key or connected app was refused: making videos from an AI assistant needs Sequence; the developer API needs Feature. */
+export const API_LOCKED_MESSAGE = (feature: "assistant" | "api" = "api") =>
+  feature === "assistant"
+    ? `Making videos from your AI assistant is included with the Sequence plan and above. Upgrade at ${siteUrl()}/pricing to connect it.`
+    : `The developer API and API keys are included with the Feature plan and above. Upgrade at ${siteUrl()}/pricing to use them.`;
 
 /** Signing secret for OAuth client ids and codes (derived from ERA_SERVER_TOKEN unless set). */
 export function oauthSecret(): string {

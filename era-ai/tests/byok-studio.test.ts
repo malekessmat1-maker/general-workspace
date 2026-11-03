@@ -39,17 +39,17 @@ test("plans: daily export limits and which include BYOK", () => {
   assert.equal(refusalResponse({ ok: false, code: "byok_unavailable", reason: "x" }).status, 409);
 });
 
-test("studio prices: 1 a video, 1.5 for hybrid, full motion and motion graphics; length doesn't matter", () => {
-  assert.equal(outputCredits("cut"), 1);
-  assert.equal(outputCredits("retention"), 1);
-  assert.equal(outputCredits("graphic"), 1);
-  assert.equal(outputCredits("motion"), 1.5);
-  assert.equal(outputCredits("director", "type1"), 1);
-  assert.equal(outputCredits("director", ["type1", "type3"]), 1.5);
+test("studio prices: 40 display credits a video, 60 for hybrid, full motion and motion graphics; length doesn't matter", () => {
+  assert.equal(outputCredits("cut"), 40);
+  assert.equal(outputCredits("retention"), 40);
+  assert.equal(outputCredits("graphic"), 40);
+  assert.equal(outputCredits("motion"), 60);
+  assert.equal(outputCredits("director", "type1"), 40);
+  assert.equal(outputCredits("director", ["type1", "type3"]), 60);
   assert.equal(outputCreditsTenths("director", "type2"), 15);
   assert.equal(isHeavyMotion([]), false);
-  assert.equal(projectCostLabel({ credits: 0, credits_tenths: 15 }), "1.5 credits");
-  assert.equal(projectCostLabel({ credits: 0, credits_tenths: 10 }), "1 credit");
+  assert.equal(projectCostLabel({ credits: 0, credits_tenths: 15 }), "60 credits");
+  assert.equal(projectCostLabel({ credits: 0, credits_tenths: 10 }), "40 credits");
   assert.equal(projectCostLabel({ credits: 0, credits_tenths: 0 }), "Included");
   assert.equal(projectCostLabel({ credits: 40, credits_tenths: null }), "40 old studio credits");
 });

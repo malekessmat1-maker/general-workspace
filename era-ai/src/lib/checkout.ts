@@ -2,6 +2,7 @@ import "server-only";
 import {
   apiAccess,
   creditPacks,
+  displayPlanCredits,
   findProduct,
   priority,
 } from "@/content/pricing";
@@ -12,7 +13,7 @@ export function checkoutItem(productId: string) {
   if (!product) return null;
   const pack = creditPacks.find((p) => p.id === product.id);
   const description = pack
-    ? `${pack.credits.toLocaleString("en-US")} editing credits`
+    ? `${displayPlanCredits(pack).toLocaleString("en-US")} editing credits`
     : product.id === apiAccess.id
       ? apiAccess.detail
       : priority.detail;

@@ -8,6 +8,7 @@ import { palettes } from "@/content/palettes";
 import { getLook } from "@/content/looks";
 import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
 import { type Brief, motionSelection, videoCredits } from "@/lib/brief";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 import { saveBrief } from "@/hooks/useStoredBrief";
 
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
@@ -117,7 +118,7 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em]">
           {perVideo} {perVideo === 1 ? "credit" : "credits"} <span className="text-lg font-medium text-muted">per video</span>
         </p>
-        <p className="mt-4 text-xs text-muted">Hybrid and full motion longer than 30 seconds cost 1.5; everything else 1. The first 2 changes to a video are free, then 0.5 each.</p>
+        <p className="mt-4 text-xs text-muted">Hybrid and full motion longer than 30 seconds cost {displayCredits(CREDIT_TENTHS.opusExport)}; everything else {displayCredits(CREDIT_TENTHS.export)}. The first {FREE_REVISIONS_PER_EXPORT} changes to a video are free, then {displayCredits(CREDIT_TENTHS.revision)} each.</p>
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

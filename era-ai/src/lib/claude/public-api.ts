@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getLook, looks, resolveLookId } from "@/content/looks";
 import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
 import { siteUrl } from "@/lib/site";
-import { formatCredits } from "./credits";
+import { displayCredits, formatCredits } from "./credits";
 import { JOB_FOCUSES, JOB_KINDS } from "./models";
 import { refusalResponse } from "./public";
 import { claudeRpc, getClaudeService } from "./server";
@@ -58,6 +58,9 @@ export function apiJob(job: JobRow) {
     style: job.kind,
     parent_id: job.parent_job_id,
     status: job.status,
+    /** What the job cost in display credits, as the Era website shows them (10 stored tenths = 40). */
+    display_credits: displayCredits(job.credits_tenths),
+    /** Older unit, kept unchanged for existing API clients ("1" = 40 display credits). */
     credits: formatCredits(job.credits_tenths),
     refunded: job.refunded,
     plan,
@@ -146,5 +149,7 @@ export async function apiListProjects(userId: string, max = 20) {
 /** Credit balance and today's exports, for get_account. */
 export async function apiAccount(userId: string) {
   const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number }>("server_claude_wallet", { p_user_id: userId }).catch(() => null);
-  return w ? { credits: formatCredits(w.balance_tenths), exports_today: w.exports_today, export_limit: w.export_limit } : null;
+  return w
+    ? { display_credits: displayCredits(w.balance_tenths), credits: formatCredits(w.balance_tenths), exports_today: w.exports_today, export_limit: w.export_limit }
+    : null;
 }

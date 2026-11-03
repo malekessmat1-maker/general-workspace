@@ -6,8 +6,8 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { CopyField } from "@/components/ui/CopyField";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
-import { apiEntitled } from "@/lib/api-auth";
-import { apiAccess, formatUsd } from "@/content/pricing";
+import { apiFeatureAllowed } from "@/lib/plan-access";
+import { CREDIT_TENTHS, DISPLAY_CREDITS_PER_CREDIT, displayCredits } from "@/lib/claude/credits";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export default async function DevelopersPage() {
   const account = await getAccount();
   const mcp = `${site.url}/api/mcp`;
   let keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] = [];
-  const entitled = account ? await apiEntitled(account.id) : false;
+  const [entitled, canCreateKeys] = account ? await Promise.all([apiFeatureAllowed(account.id, "assistant"), apiFeatureAllowed(account.id, "api")]) : [false, false];
   if (account) {
     const supabase = await supabaseServer();
     const { data } = await supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false });
@@ -44,7 +44,8 @@ export default async function DevelopersPage() {
         and appear in your <Link href="/projects" className="underline underline-offset-4">projects</Link> and <Link href="/chat" className="underline underline-offset-4">chat</Link> too.
       </p>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        API access is a one-time {formatUsd(apiAccess.priceCents)} unlock. Accounts that bought a Sequence, Feature or Studio pack already have it.
+        Making videos from your AI assistant (the MCP server, with assistants that connect by signing in) is included with Sequence and above. API keys and
+        the REST API for your own code are included with Feature and above. Accounts that already unlocked API access keep it.
       </p>
 
       <section aria-labelledby="mcp-url" className="mt-12 grid scroll-mt-24 gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-6 md:max-w-2xl">
@@ -58,7 +59,7 @@ export default async function DevelopersPage() {
         <p className="mt-2 max-w-xl text-ink-2">A key acts as your account and spends your credits — keep it secret. Apps you connect with sign-in also appear here, and you can disconnect them any time.</p>
         <div className="mt-6 max-w-2xl">
           {account && entitled ? (
-            <ApiKeys keys={keys} />
+            <ApiKeys keys={keys} canCreate={canCreateKeys} />
           ) : account ? (
             <ApiUnlock />
           ) : (
@@ -124,7 +125,7 @@ export default async function DevelopersPage() {
               value={`curl -X POST ${site.url}/api/v1/videos \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: my-unique-id-123" \\\n  -d '${JSON.stringify({ prompt: "A 30-second explainer on compound interest", style: "full_motion", aspect_ratio: "9:16", colors: { primary: "#FF5A1F" } })}'`}
             />
             <p className="mt-3 text-sm text-muted">
-              <code className="font-mono">style</code> is caption_only, hybrid, full_motion or other (1 credit; 1.5 for hybrid and full_motion longer than 30 seconds — pass duration_seconds). Optional: <code className="font-mono">transcript</code>, <code className="font-mono">look_id</code>,{" "}
+              <code className="font-mono">style</code> is caption_only, hybrid, full_motion or other ({displayCredits(CREDIT_TENTHS.export)} credits; {displayCredits(CREDIT_TENTHS.opusExport)} for hybrid and full_motion longer than 30 seconds — pass duration_seconds). Optional: <code className="font-mono">transcript</code>, <code className="font-mono">look_id</code>,{" "}
               <code className="font-mono">motion_style_id</code>, <code className="font-mono">colors</code> {"{primary, secondary, accent}"}. Returns the job with its <code className="font-mono">id</code>.
             </p>
           </Guide>
@@ -132,6 +133,10 @@ export default async function DevelopersPage() {
             <CopyField block value={`curl ${site.url}/api/v1/videos/VIDEO_ID \\\n  -H "Authorization: Bearer era_sk_YOUR_KEY"`} />
             <p className="mt-3 text-sm text-muted">
               <code className="font-mono">status</code> is queued, running, succeeded, failed or cancelled. Once it has succeeded, the edit plan is in <code className="font-mono">plan</code>. Rendering plans into video files is coming soon (<code className="font-mono">rendering: &quot;coming_soon&quot;</code>).
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              <code className="font-mono">display_credits</code> is what the job cost in the credits your Era account shows. <code className="font-mono">credits</code> is kept in the
+              older unit for existing integrations: 1 old credit = {DISPLAY_CREDITS_PER_CREDIT} credits today.
             </p>
           </Guide>
           <Guide title="Request changes">

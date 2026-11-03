@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { API_LOCKED_MESSAGE, apiEntitled, corsHeaders, oauthSecret, preflight } from "@/lib/api-auth";
+import { API_LOCKED_MESSAGE, corsHeaders, oauthSecret, preflight } from "@/lib/api-auth";
+import { apiFeatureAllowed } from "@/lib/plan-access";
 import { newApiKey } from "@/lib/api-keys";
 import { limit } from "@/lib/http";
 import { checkClientSecret, readClient, redeemCode } from "@/lib/oauth";
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
   const first = await serverRpc<boolean>("server_video_webhook_seen", { p_event_id: `oauth-code:${grant.nonce}` }).catch(() => false);
   if (!first) return err("invalid_grant", "This code has already been used.");
 
-  if (!(await apiEntitled(grant.userId))) return err("access_denied", API_LOCKED_MESSAGE(), 403);
+  if (!(await apiFeatureAllowed(grant.userId, "assistant"))) return err("access_denied", API_LOCKED_MESSAGE("assistant"), 403);
 
   const { key, prefix, hash } = newApiKey();
   try {

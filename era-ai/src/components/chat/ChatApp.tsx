@@ -29,6 +29,7 @@ import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
 import { effortCostCredits, type EffortTier } from "@/lib/claude/models";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCreditsFromStored } from "@/lib/claude/credits";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
@@ -157,7 +158,7 @@ export function ChatApp({
   }, [dnaLink, setActiveDna]);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
-    enabled && !initialThread.length && initialWallet && initialWallet.balance < 1 ? { need: 1, have: initialWallet.balance } : null,
+    enabled && !initialThread.length && initialWallet && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
   );
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -167,7 +168,8 @@ export function ChatApp({
   const waiting = jobs.some((j) => j.status === "queued" || j.status === "running");
   const busy = sending || waiting;
   const canRevise = Boolean(exportJob && exportJob.status === "succeeded");
-  const exportCost = effortCostCredits(effort);
+  // Everything credit-shaped in the chat is in display credits (lib/claude/credits.ts: 10 stored tenths = 40).
+  const exportCost = displayCreditsFromStored(effortCostCredits(effort));
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -221,7 +223,7 @@ export function ChatApp({
     try {
       const res = await fetch("/api/claude/credits", { cache: "no-store" });
       if (!res.ok) return;
-      const c = (await res.json()) as { balance: string; exportsToday: number; exportLimit: number };
+      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number };
       const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit };
       setWallet(w);
       setOutOfCredits((o) => {
@@ -383,8 +385,9 @@ export function ChatApp({
       const data = (await res.json()) as { job?: PublicClaudeJob; error?: string; code?: string };
       if (!res.ok || !data.job) {
         if (data.code === "insufficient_credits") {
-          const m = /needs ([\d.]+) credits and you have ([\d.]+)/.exec(data.error ?? "");
-          setOutOfCredits({ need: m ? Number(m[1]) : exportCost, have: m ? Number(m[2]) : 0, prompt: displayPrompt });
+          const m = /needs ([\d.,]+) credits? and you have ([\d.,]+)/.exec(data.error ?? "");
+          const num = (v: string) => Number(v.replace(/,/g, ""));
+          setOutOfCredits({ need: m ? num(m[1]) : exportCost, have: m ? num(m[2]) : 0, prompt: displayPrompt });
           setTurns((list) => list.slice(0, -1));
         } else {
           setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
@@ -1112,7 +1115,7 @@ export function ChatApp({
               {exportId && canRevise && (
                 <span className="inline-flex items-center gap-1.5">
                   <Wand2 className="size-3.5" aria-hidden />{" "}
-                  {revisionsUsed < 2 ? `${2 - revisionsUsed} free change${revisionsUsed === 1 ? "" : "s"} left, then 0.5 credits each` : "Changes cost 0.5 credits"}
+                  {revisionsUsed < FREE_REVISIONS_PER_EXPORT ? `${FREE_REVISIONS_PER_EXPORT - revisionsUsed} free change${FREE_REVISIONS_PER_EXPORT - revisionsUsed === 1 ? "" : "s"} left, then ${displayCredits(CREDIT_TENTHS.revision)} credits each` : `Changes cost ${displayCredits(CREDIT_TENTHS.revision)} credits`}
                 </span>
               )}
               {exportId && !canRevise && !busy && (
@@ -1123,7 +1126,7 @@ export function ChatApp({
               {wallet && (
                 <span className="text-muted">
                   {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
-                  {wallet.balance} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                  {wallet.balance.toLocaleString("en-US")} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
                 </span>
               )}
             </div>

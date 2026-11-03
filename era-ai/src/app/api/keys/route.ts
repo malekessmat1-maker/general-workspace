@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { apiEntitled } from "@/lib/api-auth";
+import { API_LOCKED_MESSAGE } from "@/lib/api-auth";
+import { apiFeatureAllowed } from "@/lib/plan-access";
 import { mcpEnabled, newApiKey } from "@/lib/api-keys";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { currentUser, serverRpc } from "@/lib/supabase/server";
@@ -13,7 +14,9 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in first.");
-  if (!(await apiEntitled(user.id))) return jsonError(402, "Unlock API access once for $49 to create keys.", { code: "api_access_required" });
+  // Approved card: "developer API and API keys" come with Feature. On Sequence, assistants connect by signing in
+  // (OAuth, /api/oauth/token), which mints its own key; accounts with the old API access unlock keep creating keys.
+  if (!(await apiFeatureAllowed(user.id, "api"))) return jsonError(402, API_LOCKED_MESSAGE("api"), { code: "api_access_required" });
 
   let name = "My key";
   try {
