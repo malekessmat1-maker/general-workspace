@@ -70,6 +70,9 @@ do_one() {
     preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p6.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4
               rm -f /dev/shm/out/p6.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4" ;;
+    preview61) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p61.mp4 assets/music/power-film-mix-v6.flac web2
+              ffmpeg -v error -y -i /dev/shm/out/p61.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.1.mp4
+              rm -f /dev/shm/out/p61.mp4 /dev/shm/out/hero6-raw.mp4; echo "wrote exports/preview/POWER-LAUNCH-PREVIEW-v6.1.mp4" ;;   # v6.1 = v6 + fly-through/particle visibility fixes (premultiplied blur accumulation, bigger particle field)
     preview52fix) f=exports/preview/POWER-LAUNCH-PREVIEW-v5.2.mp4; ffmpeg -v error -y -i "$f" -i assets/music/power-film-mix-v52.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart /dev/shm/p52.mp4 && mv /dev/shm/p52.mp4 "$f" ;;
     # ---------------- v5.2 (superseded: thriller intro + external footage; cue sheet src/v52/plan.json) ----------------
     preview52) hfr hero52 /dev/shm/out/hero52-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero52-raw.mp4 exports/preview/POWER-LAUNCH-PREVIEW-v5.2.mp4 assets/music/power-film-mix-v52.flac web2; do_one preview52fix ;;
