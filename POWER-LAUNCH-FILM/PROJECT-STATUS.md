@@ -1,8 +1,16 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v7 PREVIEW** (v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v7.1 PREVIEW** (v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v7.1: v7 + many more lifted reference shots, PREVIEW ONLY
+**File:** `exports/preview/POWER-V7.1-PREVIEW.mp4`
+- **Build:** `PV=v71 python3 src/v7/plan_v7.py && PV=v71 python3 src/audio/make_mix_v7.py && bash render-master.sh preview71`. The cue sheet is `src/v7/plan71.json`.
+- **Unchanged from v7:** captions, VO, switches, Casey slots and the mix approach.
+- **Reference share:** 22 of 72 shots (30.6%, 32% of runtime; 34 clips or stills on screen). They come as cards, 2×2 grids, a polaroid collage and a framed clip.
+- **Where the new shots come from:** crops in `src/v7/ref_pool71.json`, extracted by `src/v7/ref_extract_v71.py` to `assets/v7/client/r71-*`.
+- **Pool caveat:** `ref_pool_v7.py` now picks the most detailed crop. Re-running it without `POOL_OUT` would rewrite the v7 pool (`ref_pool.json`) that v7's `ref-*.mp4` indices refer to, so don't.
 
 ### v7: reference-style "founder lesson" edit (Metro Media House style), PREVIEW ONLY
 **File:** `exports/preview/POWER-V7-PREVIEW.mp4`, 1920×1080, 24 fps, 78.25 s (VO 76.75 s + end card).

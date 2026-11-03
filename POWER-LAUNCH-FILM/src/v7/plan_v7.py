@@ -39,7 +39,7 @@ def picks_shots(k, cuts, grades=("bw", "warm")):
 # ---------------- base picture: V = video shot, G = graphic scene ----------------
 # V: src, media start, grade (bw|warm|cool|raw|dim|bw2warm|warm2bw), move (push|pull|panl|panr|none), object-position, transition in (cut|whip|flash|smear|vwhip)
 shots, scenes, overlays = [], [], []
-def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)   # frame-exact boundary (HyperFrames floors clip windows to frames)
+def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)   # frame-exact boundary (HyperFrames floors clip windows to frames: +0.0001 keeps floor on the frame)
 def V(t0, t1, src, ms, grade="warm", move="push", pos="50% 50%", tr="cut", punch=(), layout="full", tag=None, cells=None, rot=0):
     t0, t1 = fq(t0), fq(t1); cells = [(c, fq(ct)) for c, ct in (cells or [])]
     shots.append(dict(t0=t0, t1=t1, src=src, ms=ms, grade=grade, move=move, pos=pos, tr=tr, punch=list(punch), layout=layout, tag=tag, cells=cells or [], rot=rot))
@@ -132,6 +132,48 @@ V(75.12, 75.80, F + "v31/podcast-neon.mp4", 3.0, "raw", "push", "50% 35%", "whip
 G(75.80, DUR, "endcard", "flash", cap="end", on=wt(223))
 O(16.10, 71.62, "hud", flips=[wt(53), wt(99), wt(151)])
 
+# ---------------- v7.1 (PV=v71): second pass, many more lifted reference shots (src/v7/ref_pool71.json, assets/v7/client/r71-*) ----------------
+V71 = os.environ.get("PV") == "v71"
+if V71:
+    R1 = "assets/v7/client/r71-"
+    def drop(lst, t0): 
+        k = [i for i, x in enumerate(lst) if abs(x["t0"] - fq(t0)) < 0.01]; assert k, ("no element at", t0); return lst.pop(k[0])
+    def card(t0, t1, i, grade="bw", rot=2, tr="cut", ms=0.0): V(t0, t1, R1 + f"{i:03d}.mp4", ms, grade, "push", "50% 50%", tr, layout="card", tag="ref", rot=rot)
+    # A: dim backdrop behind "better" -> Social Network close-up
+    o = drop(shots, 2.76); V(2.76, 4.04, R1 + "063.mp4", 0.0, "dim", "push", "50% 50%", "flash", tag="ref")
+    cg = [x for x in scenes if abs(x["t0"] - fq(4.04)) < 0.01][0]; cg["tr"] = "flash"; cg["t0"] = fq(4.04 - 1 / 24)   # collage covers the one-frame hold of the very dark backdrop (read as a black frame)
+    # B: "almost never decides" -> three founder archival cards, cut on the words
+    drop(shots, 5.22); card(5.22, wt(19), 116, "bw", -2); card(wt(19), wt(20), 143, "warm", 3); card(wt(20), 6.48, 92, "bw", -2)
+    # C: "figured this out years ago" -> founder archival polaroids (stills lifted from the references)
+    c = [x for x in scenes if abs(x["t0"] - fq(9.10)) < 0.01][0]; c["pics"] = ["r71-030", "r71-100", "r71-136", "r71-153"]; c["tag"] = "ref"
+    # D: "that actually made it" -> 2x2 grid of film scenes after the channel wall
+    w = [x for x in scenes if abs(x["t0"] - fq(13.42)) < 0.01][0]; w["t1"] = fq(wt(46)); w["flips"] = w["flips"][:3]
+    V(wt(46), 16.10, None, 0, "bw", "push", tr="smear", layout="grid4", tag="ref", cells=[(R1 + "060.mp4", wt(46)), (R1 + "070.mp4", wt(46) + 0.1), (R1 + "068.mp4", wt(47)), (R1 + "063.mp4", wt(47) + 0.12)])
+    # U: "as a creator is" -> Social Network card in the hook montage
+    drop(shots, 1.52); card(1.52, 2.20, 60, "bw", -2, "whip")
+    # E: "You win or lose the viewer" -> face close-up under the stopwatch
+    drop(shots, 17.80); V(17.80, 19.28, R1 + "052.mp4", 0.0, "bw", "push", "50% 40%", "cut", tag="ref")
+    # F: "what the video is about" -> screen card after the retention graph
+    r = [x for x in scenes if x["kind"] == "retention"][0]; r["t1"] = fq(wt(64)); card(wt(64), 21.95, 84, "cool", -2)
+    # G: "Not the stunt" -> fire from the references
+    drop(shots, 27.72); V(27.72, 29.25, R1 + "013.mp4", 0.0, "warm2bw", "push", "50% 50%", "flash", punch=[wt(90)], tag="ref")
+    # S: "scroll away" -> looking-away card
+    sc = [x for x in shots if abs(x["t0"] - fq(37.00)) < 0.01][0]; sc["t1"] = fq(wt(114)); card(wt(114), 38.30, 70, "bw", 3)
+    # H: "One video is one shot" -> one framed reference clip
+    drop(shots, 50.65); V(50.65, 52.62, R1 + "117.mp4", 0.0, "warm", "push", "50% 45%", "cut", layout="framed", tag="ref")
+    # T: "and his team cuts" -> team card before the platform split
+    sp = [x for x in scenes if x["kind"] == "split"][0]; sp["t0"] = fq(wt(172)); card(57.30, wt(172), 139, "warm", -2, "smear")
+    # I: "everywhere at once" -> 2x2 grid: data screen, warehouse, keyboard, face
+    drop(shots, wt(183)); overlays[:] = [x for x in overlays if x["kind"] != "floaters"]
+    V(wt(183), 63.70, None, 0, "raw", "push", tr="flash", layout="grid4", tag="ref", cells=[(R1 + "151.mp4", wt(183)), (R1 + "152.mp4", wt(183) + 0.1), (R1 + "090.mp4", wt(184)), (R1 + "113.mp4", wt(184) + 0.12)])
+    # J: "have nothing to do with" -> control-panel card inside the camera shot, back to the camera on "the camera"
+    cam = [x for x in shots if abs(x["t0"] - fq(63.70)) < 0.01][0]; cam["t1"] = fq(wt(189)); card(wt(189), wt(194), 44, "bw", 2)
+    V(wt(194), 66.55, F + "v3/mk-41282-camera-off.mp4", 3.6, "bw", "push", "50% 50%", "cut")
+    # K: tired 3 a.m. lines -> late-night film shots
+    drop(shots, 67.95); V(67.95, wt(204), R1 + "056.mp4", 0.0, "cool", "push", "50% 50%", "whip", layout="card", tag="ref", rot=-2)
+    drop(shots, wt(210)); V(wt(210), 71.62, R1 + "113.mp4", 0.2, "warm2bw", "push", "50% 50%", "cut", layout="card", tag="ref", rot=2)
+    shots.sort(key=lambda x: x["t0"]); scenes.sort(key=lambda x: x["t0"])
+
 # ---------------- captions ----------------
 # chunk = (first, last, {idx: role}); roles: n small sans, s small serif-italic emphasis, B huge sans, S huge serif, N name (large serif)
 C = [(0, 1, {1: "S"}), (2, 5, {}), (6, 9, {}), (10, 12, {}), (13, 14, {13: "S"}), (15, 17, {16: "s"}), (18, 20, {}), (21, 23, {22: "B", 23: "B"}),
@@ -203,7 +245,7 @@ sfx.sort(key=lambda x: x["t"])
 
 plan = dict(dur=DUR, fps=24, vo="production/voiceover/elevenlabs-ezra-v7/POWER-VO-v7-ezra-MASTER.mp3", vo_offset=0.0,
             shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, slots=SLOTS)
-json.dump(plan, open(P("src/v7/plan.json"), "w"), indent=1)
+json.dump(plan, open(P("src/v7/plan71.json" if V71 else "src/v7/plan.json"), "w"), indent=1)
 print(f"plan: {len(shots)} video shots, {len(scenes)} graphic scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; "
       f"slots on: {[k for k in SLOTS if slot_on(k)] or 'none (fallbacks)'}")
 cuts = sorted(set([round(s['t0'], 2) for s in shots + scenes]))

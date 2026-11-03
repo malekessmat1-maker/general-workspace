@@ -6,7 +6,8 @@ caption layer (every word appears on the frame nearest its VO start). Usage: pyt
 import os, sys, json, html, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *p: os.path.join(ROOT, *p)
-PL = json.load(open(P("src/v7/plan.json")))
+V71 = os.environ.get("PV") == "v71"
+PL = json.load(open(P("src/v7/plan71.json" if V71 else "src/v7/plan.json")))
 DUR = PL["dur"]; ST = "assets/v7/stills/"
 esc = html.escape
 R = random.Random(7)
@@ -214,6 +215,7 @@ doc = f"""<!doctype html>
   </body>
 </html>
 """
-open(P("formats/v7.html"), "w").write(doc)
+FMT = "formats/v71.html" if V71 else "formats/v7.html"
+open(P(FMT), "w").write(doc)
 if "--no-index" not in sys.argv: open(P("index.html"), "w").write(doc)
-print("wrote formats/v7.html", f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")
+print("wrote", FMT, f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")

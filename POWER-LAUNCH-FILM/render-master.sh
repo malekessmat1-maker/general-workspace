@@ -74,6 +74,13 @@ do_one() {
               src/utilities/finish.sh /dev/shm/out/hero7-raw.mp4 /dev/shm/out/p7.mp4 assets/music/power-film-mix-v7.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p7.mp4 -i assets/music/power-film-mix-v7.flac -map 0:v -map 1:a -c:v copy -af "volume=0.35dB,lowpass=f=15500:poles=2,alimiter=limit=0.70:attack=0.3:release=30:level=false:asc=1" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-V7-PREVIEW.mp4
               rm -f /dev/shm/out/p7.mp4; echo "wrote exports/preview/POWER-V7-PREVIEW.mp4 (raw kept at /dev/shm/out/hero7-raw.mp4 for patching)" ;;
+    # v7.1 = v7 + many more lifted reference shots (PV=v71: src/v7/plan71.json; needs PV=v71 python3 src/v7/plan_v7.py && PV=v71 python3 src/audio/make_mix_v7.py)
+    preview71) PV=v71 python3 src/v7/build_v7.py --no-index && cp formats/v71.html index.html
+              npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc71 -o /dev/shm/out/hero71-raw.mp4 > renders/logs/render-v71.log 2>&1
+              grep -E "rendered in|Render complete|error" renders/logs/render-v71.log | tail -2 || true
+              src/utilities/finish.sh /dev/shm/out/hero71-raw.mp4 /dev/shm/out/p71.mp4 assets/music/power-film-mix-v71.flac web2
+              ffmpeg -v error -y -i /dev/shm/out/p71.mp4 -i assets/music/power-film-mix-v71.flac -map 0:v -map 1:a -c:v copy -af "volume=0.35dB,lowpass=f=15500:poles=2,alimiter=limit=0.70:attack=0.3:release=30:level=false:asc=1" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-V7.1-PREVIEW.mp4
+              rm -f /dev/shm/out/p71.mp4 /dev/shm/out/hero71-raw.mp4; rm -rf /dev/shm/hfc71; echo "wrote exports/preview/POWER-V7.1-PREVIEW.mp4" ;;
     # ---------------- v6 ( the trailer pass; cue sheet src/v6/plan.json; final audio remux -0.2 dB keeps <= -1 dBTP after AAC) ----------------
     preview6) hfr hero6 /dev/shm/out/hero6-raw.mp4; src/utilities/finish.sh /dev/shm/out/hero6-raw.mp4 /dev/shm/out/p6.mp4 assets/music/power-film-mix-v6.flac web2
               ffmpeg -v error -y -i /dev/shm/out/p6.mp4 -i assets/music/power-film-mix-v6.flac -map 0:v -map 1:a -c:v copy -af "volume=-0.2dB" -c:a aac -b:a 320k -ar 48000 -movflags +faststart exports/preview/POWER-LAUNCH-PREVIEW-v6.mp4

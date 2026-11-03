@@ -7,7 +7,8 @@ riser into "edit", full on "POWER", swells under the end card. Ducking: -13 dB u
 Master: two-pass loudnorm to -14 LUFS, true-peak limiter so the AAC in the MP4 stays <= -1 dBTP."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PLAN = json.load(open(os.path.join(ROOT, "src/v7/plan.json")))
+SUF = "v71" if os.environ.get("PV") == "v71" else "v7"
+PLAN = json.load(open(os.path.join(ROOT, "src/v7/plan71.json" if SUF == "v71" else "src/v7/plan.json")))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.6)
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +16,7 @@ from instruments import *  # noqa
 from scipy.signal import butter, sosfiltfilt
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 TMP = "/dev/shm/power-audio7"; os.makedirs(TMP, exist_ok=True)
-OUTD = os.path.join(ROOT, "assets", "music"); os.makedirs(OUTD + "/stems-v7", exist_ok=True)
+OUTD = os.path.join(ROOT, "assets", "music"); os.makedirs(OUTD + f"/stems-{SUF}", exist_ok=True)
 DUR = PLAN["dur"]; NN = int(DUR * SR)
 def sos(kind, fc, order=4): return butter(order, fc, btype=kind, fs=SR, output="sos")
 def decode(p, ch=1):
@@ -150,7 +151,7 @@ pk = np.abs(mix).max(); gn = 0.5 / pk
 raw = os.path.join(TMP, "mix-raw.wav"); write24(raw, mix * gn)
 for nm, arr in {"music": M * 0.6, "sfx": S * 0.45, "vo": V}.items():
     p = os.path.join(TMP, f"stem-{nm}.wav"); write24(p, arr * gn)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-c:a", "flac", os.path.join(OUTD, "stems-v7", f"{nm}.flac")], check=True); os.remove(p)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-c:a", "flac", os.path.join(OUTD, f"stems-{SUF}", f"{nm}.flac")], check=True); os.remove(p)
 def measure(p, extra=""):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", p, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
     return json.loads(r[r.rindex("{"):])
@@ -158,12 +159,12 @@ m = measure(raw); out = os.path.join(TMP, "mix-master.wav")
 af = (f"loudnorm=I=-13.55:TP=-2.0:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
       f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,alimiter=limit=0.79:attack=1:release=40:level=false,aresample=48000")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", af, "-ar", "48000", "-c:a", "pcm_s24le", out], check=True)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:a", "flac", os.path.join(OUTD, "power-film-mix-v7.flac")], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:a", "flac", os.path.join(OUTD, f"power-film-mix-{SUF}.flac")], check=True)
 os.makedirs(os.path.join(ROOT, "production/audio"), exist_ok=True)
-with open(os.path.join(ROOT, "production/audio/CUE-SHEET-v7.csv"), "w", newline="") as f:
+with open(os.path.join(ROOT, f"production/audio/CUE-SHEET-{SUF}.csv"), "w", newline="") as f:
     w = csv.writer(f); w.writerow(["type", "kind", "time_s", "dur_s", "notes"])
     w.writerow(["VO", "ElevenLabs Ezra v7 master", f"{PLAN['vo_offset']:.3f}", f"{len(vo) / SR:.3f}", PLAN["vo"]])
     w.writerow(["MUSIC", "original synth bed (140 BPM half-time, Am-F-Dm-E)", "0.000", f"{DUR:.3f}", "drops out 63.6-67.24 (twist), full from 71.68, swell 75.8"])
     for r_ in rows: w.writerow(r_)
-m2 = measure(out); print("mix v7:", m["input_i"], "LUFS raw ->", m2["input_i"], "LUFS,", m2["input_tp"], "dBTP")
+m2 = measure(out); print("mix", SUF + ":", m["input_i"], "LUFS raw ->", m2["input_i"], "LUFS,", m2["input_tp"], "dBTP")
 for p in (raw, out): os.remove(p)
