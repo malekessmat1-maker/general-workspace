@@ -16,7 +16,9 @@ GRADE = {"bw": "grayscale(1) contrast(1.18) brightness(0.98)", "warm": "sepia(0.
          "cool": "saturate(0.85) hue-rotate(-8deg) contrast(1.1) brightness(0.92)", "raw": "contrast(1.04) saturate(1.05)",
          "dim": "grayscale(0.6) brightness(0.42) contrast(1.1) blur(3px)",
          "silver": "grayscale(1) sepia(0.32) contrast(1.22) brightness(0.96)", "leader": "sepia(0.25) contrast(1.05)",
-         "faded": "saturate(0.72) sepia(0.28) contrast(1.06) brightness(0.98)", "modern": "contrast(1.04) saturate(1.05)", "bw2warm": "grayscale(1) contrast(1.18)", "warm2bw": "sepia(0.22) saturate(1.18) contrast(1.06)"}
+         "faded": "saturate(0.72) sepia(0.28) contrast(1.06) brightness(0.98)", "modern": "contrast(1.04) saturate(1.05)",
+         "plate": "blur(9px) brightness(0.5) saturate(1.15) contrast(1.05)",   # v8.1: plate under the word cards (no foreign text readable)
+         "bw2warm": "grayscale(1) contrast(1.18)", "warm2bw": "sepia(0.22) saturate(1.18) contrast(1.06)"}
 
 def panel(pid, labels=("HOOK", "CUT", "MULTIPLIER"), on=()):
     u = []

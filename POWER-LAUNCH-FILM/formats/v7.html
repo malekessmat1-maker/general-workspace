@@ -390,7 +390,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 (function () {
   const F = 1 / 24;
   const Q = (t) => Math.round(t * 24) / 24;          // snap to the nearest frame
-  const S = (t) => Q(t) - 0.002;                      // set-position just before that frame, so it is applied ON the frame
+  const S = (t) => Math.max(0, Q(t) - 0.002);         // set-position just before that frame (never negative: a negative child shifts the whole timeline)
   const $ = (id) => document.getElementById(id);
   const IR = { immediateRender: false };
   function build() {
@@ -403,6 +403,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
       else if (kind === "smear") tl.fromTo(el, { scaleX: 1.3, x: -220, filter: "blur(26px)" }, { scaleX: 1, x: 0, filter: "blur(0px)", duration: 5 * F, ease: "power3.out", ...IR }, a);
       else if (kind === "vwhip") tl.fromTo(el, { y: -420, filter: "blur(22px)" }, { y: 0, filter: "blur(0px)", duration: 4 * F, ease: "power3.out", ...IR }, a);
       else if (kind === "flash") flash(t);
+      else if (kind === "splice") { flash(t, 0.95, 2); tl.fromTo(el, { y: -70 }, { y: 0, duration: 2 * F, ease: "none", ...IR }, a); }   // a hard film splice: white frame + frame-line jump
+      else if (kind === "burn") { tl.fromTo("#burn", { opacity: 0, scale: 0.7 }, { opacity: 0.95, scale: 1.25, duration: 4 * F, ease: "power2.out", ...IR }, a - 2 * F); tl.to("#burn", { opacity: 0, duration: 6 * F, ease: "power2.in" }, a + 2 * F); }
     }
     function trOut(el, kind, t) {   // the outgoing picture smears into the next one (last 3 frames)
       if (kind === "whip" || kind === "smear") tl.to(el, { x: -300, filter: "blur(20px)", duration: 3 * F, ease: "power2.in" }, S(t) - 3 * F);
@@ -416,6 +418,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
     PLAN.shots.forEach((s, n) => {
       const cam = $("cam" + n), sh = $("sh" + n), v = $("v" + n) || $("v" + n + "_0"), a = S(s.t0), d = s.t1 - s.t0;
       if (s.t0 > 0.01) { tl.set(sh, { autoAlpha: 0 }, 0); tl.set(sh, { autoAlpha: 1 }, a); } tl.set(sh, { autoAlpha: 0 }, S(s.t1));   // wrapper only paints in its window
+      if (s.layout === "grid3") s.cells.forEach((c, j) => j > 0 && tl.fromTo("#sh" + n + "c" + j, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.15, ease: "power3.out" }, S(c[1])));
       if (s.layout === "grid4") s.cells.forEach((c, j) => j > 0 && tl.fromTo("#sh" + n + "c" + j, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "power3.out" }, S(c[1])));
       if (s.layout === "card") tl.fromTo("#sh" + n + " .tilt", { y: 60, scale: 0.94, rotation: s.rot * 2 }, { y: 0, scale: 1, rotation: s.rot, duration: 0.3, ease: "power3.out" }, a);
       const mv = { push: [1.0, 1.09, 0, 0], pull: [1.12, 1.0, 0, 0], panl: [1.12, 1.12, 2.5, -2.5], panr: [1.12, 1.12, -2.5, 2.5], none: [1.05, 1.05, 0, 0] }[s.move];
@@ -565,6 +568,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
           tl.fromTo(g("pl"), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3 }, S(s.plat));
           tl.fromTo(g("fr"), { x: 0 }, { x: -40, duration: s.t1 - s.split, ease: "none", ...IR }, S(s.split));
           break; }
+        case "still":
+          tl.fromTo(g("s"), { scale: 1.0 }, { scale: 1.035, duration: d, ease: "none", ...IR }, a);
+          break;
         case "endcard": {
           const pm = g("pm"), seq = [0, 0.7, 0.1, 0.9, 0.25, 1];
           tl.set(pm, { opacity: 0 }, 0);
@@ -620,6 +626,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
         case "clock":
           for (let t = 0; t < d; t += 0.5) tl.set(g("dot"), { opacity: Math.round(t * 2) % 2 ? 0.15 : 1 }, a + t);
           break;
+        case "chapter":
+          tl.fromTo(g("n"), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.18, ease: "power3.out" }, S(o.tn));
+          tl.fromTo(g("t"), { opacity: 0, scale: 1.2, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.22, ease: "power3.out" }, S(o.at));
+          break;
+        case "player": {
+          const tm = g("tm"), bar = g("b"), pr = { v: 0 };
+          tl.set(bar, { scaleX: 0 }, 0);
+          tl.fromTo(pr, { v: 0 }, { v: d, duration: d, ease: "none", ...IR, onUpdate: () => { const v = Math.floor(pr.v); tm.textContent = "0:" + String(v).padStart(2, "0") + " / 0:19"; } }, a);
+          tl.fromTo(bar, { scaleX: 0 }, { scaleX: d / 19, duration: d, ease: "none", ...IR }, a);
+          break; }
         case "hud":
           tl.fromTo(g("hud"), { opacity: 0 }, { opacity: 0.9, duration: 0.3, ...IR }, a + 1.7);
           o.flips.forEach((t, j) => {
@@ -649,6 +665,26 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
       });
       if (c.strike !== undefined) { tl.set("#x" + ci, { scaleX: 0 }, 0); tl.fromTo("#x" + ci, { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: "power3.out", ...IR }, S(c.strike)); }
     });
+    // ---------- v8 film devices: gate weave + projector flicker, light leaks, film burns, evolving aspect (sprocket matte) ----------
+    if (PLAN.v8) {
+      let sd = 97; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+      (PLAN.weave || []).forEach(([a0, a1]) => {
+        for (let t = Q(a0); t < a1; t += F) {
+          tl.set("#shots", { x: (rnd() - 0.5) * 5, y: (rnd() - 0.5) * 6 }, Math.max(0, t - 0.002));   // never a negative position (GSAP would shift every child)
+          tl.set("#flick", { opacity: rnd() * 0.09 }, Math.max(0, t - 0.002));
+        }
+        tl.set("#shots", { x: 0, y: 0 }, S(a1)); tl.set("#flick", { opacity: 0 }, S(a1));
+      });
+      (PLAN.leaks || []).forEach((t, j) => {
+        tl.fromTo("#leak", { opacity: 0, x: j % 2 ? 260 : -260 }, { opacity: 0.85, x: 0, duration: 0.22, ease: "power2.out", ...IR }, S(t) - 0.05);
+        tl.to("#leak", { opacity: 0, x: j % 2 ? -200 : 200, duration: 0.55, ease: "power2.in" }, S(t) + 0.18);
+      });
+      (PLAN.burns || []).forEach((t) => { tl.fromTo("#burn", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.35, duration: 5 * F, ease: "power2.out", ...IR }, S(t) - 3 * F); tl.to("#burn", { opacity: 0, duration: 8 * F }, S(t) + 2 * F); });
+      const asp = PLAN.aspect || [[0, 1.3333]];
+      const sx = (r) => Math.max(0, Math.min(1, (1.7778 - r) / (1.7778 - 1.3333)));
+      tl.set(["#mbl", "#mbr"], { scaleX: sx(asp[0][1]) }, 0);
+      for (let k = 1; k < asp.length; k++) tl.fromTo(["#mbl", "#mbr"], { scaleX: sx(asp[k - 1][1]) }, { scaleX: sx(asp[k][1]), duration: Math.max(F, asp[k][0] - asp[k - 1][0]), ease: "power2.inOut", ...IR }, S(asp[k - 1][0]));
+    }
     window.__timelines["main"] = tl;
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(build); else build();

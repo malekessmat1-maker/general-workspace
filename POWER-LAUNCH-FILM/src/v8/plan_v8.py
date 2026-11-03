@@ -118,13 +118,13 @@ V(W("they") - 0.30, W("they"), "countdown-leader", 0.05, "leader", "none", fit="
 V(W("they"), W("edit", 2), "moviola-film-head", 2.3, "silver", "push", fit="academy", tr="cut")
 V(W("edit", 2), W("that's"), "moviola-hands-threading", 4.4, "silver", "push", fit="academy", tr="splice")   # EDIT (huge) + splice flash
 # ---------- 9. POWER (the studio's own work, colour, 16:9) + END ----------
-V(W("that's"), W("what", 2), PF + "robert-edit.mp4", 5.0, "modern", "push", fit="wide", tr="flash")
+V(W("that's"), W("what", 2), PF + "robert-raw.mp4", 4.2, "modern", "push", fit="wide", tr="flash")
 V(W("what", 2), W("do"), PF + "luke-edit.mp4", 2.0, "modern", "push", fit="wide")
 V(W("do"), W("POWER."), PF + "iman-edit.mp4", 4.0, "modern", "push", fit="wide")
 V(W("POWER."), W("editing."), PF + "chess-3d.mp4", 4.0, "dim", "push", fit="wide", tr="flash")
-V(W("editing."), W("motion."), PF + "level-complex.mp4", 4.0, "modern", "push", fit="wide", tr="whip")
-V(W("motion."), W("growth."), PF + "mg-youtube-3d.mp4", 2.0, "modern", "push", fit="wide", tr="whip")
-V(W("growth."), W("link"), PF + "level-medium.mp4", 4.0, "modern", "push", fit="wide", tr="whip")
+V(W("editing."), W("motion."), PF + "level-complex.mp4", 4.0, "plate", "push", fit="wide", tr="whip")
+V(W("motion."), W("growth."), PF + "mg-youtube-3d.mp4", 2.0, "plate", "push", fit="wide", tr="whip")
+V(W("growth."), W("link"), PF + "level-medium.mp4", 4.0, "plate", "push", fit="wide", tr="whip")
 G(W("link"), DUR, "endcard", "flash", cap="end", on=W("bio."))
 
 # ---------- era devices ----------
