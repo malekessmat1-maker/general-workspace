@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { pollinationsImageUrl } from "@/lib/render/generate";
+import { requirePlanFeature } from "@/lib/plan-access";
 import type { CameraMove, RenderAspect, RenderCaption, RenderCue, RenderScene, RenderSpec, TransitionKind, VfxLook } from "../../../../sandbox/render/src/types";
 
 export const runtime = "nodejs";
@@ -130,6 +131,9 @@ function generateScreenplay(concept: string, genre: string, aspect: RenderAspect
  * $0.00 runtime cost — zero subscriptions, zero paid APIs.
  */
 export async function POST(req: Request) {
+  // Plan gating (lib/plan-features.ts): ai_shots comes with a plan; checked before any work is done.
+  const gated = await requirePlanFeature("ai_shots");
+  if (gated) return gated;
   try {
     const body = await req.json().catch(() => ({}));
     const parsed = requestSchema.safeParse(body);

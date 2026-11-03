@@ -8,7 +8,8 @@ import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
 import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
-import { apiEntitled } from "@/lib/api-auth";
+import { apiFeatureAllowed, planFeatureAllowed } from "@/lib/plan-access";
+import { includedWith } from "@/lib/plan-features";
 import { billingPlans, billingReady, getBillingSummary, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
 import { upgradesFrom } from "@/lib/billing/plans";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
@@ -16,7 +17,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { findProduct, formatUsd, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
-import { CLAUDE_PLANS, formatCredits } from "@/lib/claude/credits";
+import { CLAUDE_PLANS, formatDisplayCredits } from "@/lib/claude/credits";
 import { claudeRpc } from "@/lib/claude/server";
 import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
@@ -45,7 +46,8 @@ async function readWallet(userId: string): Promise<PanelWallet | null> {
   try {
     const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; plan?: string | null; exports_today: number; export_limit: number; byok?: PanelWallet["ownKey"] }>("server_claude_wallet", { p_user_id: userId });
     return {
-      balance: formatCredits(w.balance_tenths), plan: formatCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit,
+      // Display credits (lib/claude/credits.ts): 10 stored tenths = 40.
+      balance: formatDisplayCredits(w.balance_tenths), plan: formatDisplayCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit,
       ownKey: { ...(w.byok ?? { allowed: false, saved: false, hint: null }), plan: w.plan ?? null },
     };
   } catch {
@@ -76,7 +78,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     tab === "api" ? supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false }) : null,
   ]);
 
-  const entitled = tab === "api" ? await apiEntitled(account.id) : false;
+  // Connected assistants come with Sequence; creating API keys for your own code with Feature (lib/plan-features.ts).
+  const [entitled, canCreateKeys] = tab === "api" ? await Promise.all([apiFeatureAllowed(account.id, "assistant"), apiFeatureAllowed(account.id, "api")]) : [false, false];
   const plans = billingPlans();
   const ready = tab === "billing" ? await billingReady() : false;
   const summary = ready ? await getBillingSummary(account.id) : null;
@@ -163,7 +166,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                     <span key="r" className="font-mono text-xs">{l.project_ref ?? (l.plan ? planNames[l.plan] ?? l.plan : "—")}</span>,
                     <span key="d" className={cn("font-mono", l.delta_tenths > 0 ? "text-success" : "")}>
                       {l.delta_tenths > 0 ? "+" : ""}
-                      {formatCredits(l.delta_tenths)}
+                      {formatDisplayCredits(l.delta_tenths)}
                     </span>,
                   ])}
                   empty="No activity yet."
@@ -202,14 +205,20 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
           {tab === "voice" && (
             <Panel title="Your voice" lead="Clone your own voice to speak and dub your videos in other languages.">
-              <VoiceStudio languagesAvailable={epochFeatures.includes("languages")} />
+              {(await planFeatureAllowed(account, "voice")) ? (
+                <VoiceStudio languagesAvailable={epochFeatures.includes("languages")} />
+              ) : (
+                <p className="text-sm text-ink-2">
+                  {includedWith("voice")} <Link href="/pricing" className="font-medium underline underline-offset-4">See plans</Link>
+                </p>
+              )}
             </Panel>
           )}
 
           {tab === "api" && (
             <Panel title="API & integrations" lead="Keys and connected apps act as your account and spend your credits — keep keys secret.">
               {entitled ? (
-                <ApiKeys keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
+                <ApiKeys canCreate={canCreateKeys} keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
               ) : (
                 <ApiUnlock />
               )}

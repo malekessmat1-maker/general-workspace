@@ -1,10 +1,10 @@
 import type { MotionTypeId } from "../content/motion.ts";
-import { CREDIT_TENTHS } from "./claude/credits.ts";
+import { CREDIT_TENTHS, creditsLabel, displayCredits } from "./claude/credits.ts";
 import type { EffortTier } from "./claude/models.ts";
 
 /**
  * Studio projects (/create, the API and MCP, made by our team) cost the same credits as VIVI jobs,
- * from the same balance: 1 credit on Lite or Medium, 1.5 credits on High (Opus).
+ * from the same balance: 10 stored tenths on Lite or Medium, 15 on High (40 and 60 display credits).
  * Length and website sample choice don't change the price.
  */
 export const GENERATE_DURATIONS = [15, 30, 45, 60, 90] as const;
@@ -56,12 +56,12 @@ export function outputCreditsTenths(output: Output, motionTypes: MotionTypes = "
   return CREDIT_TENTHS.export;
 }
 
-/** The same, in credits (1 or 1.5). */
+/** The same, in display credits as customers see them (40 or 60; lib/claude/credits.ts). */
 export const outputCredits = (output: Output, motionTypes: MotionTypes = "type1", effort?: EffortTier) =>
-  outputCreditsTenths(output, motionTypes, effort) / 10;
+  displayCredits(outputCreditsTenths(output, motionTypes, effort));
 
 /** What a project cost: new projects store tenths; older ones were in the retired per-minute credits. */
 export function projectCostLabel(p: { credits: number; credits_tenths?: number | null }): string {
-  if (p.credits_tenths != null) return p.credits_tenths ? `${p.credits_tenths / 10} ${p.credits_tenths === 10 ? "credit" : "credits"}` : "Included";
+  if (p.credits_tenths != null) return p.credits_tenths ? creditsLabel(p.credits_tenths) : "Included";
   return p.credits ? `${p.credits} old studio credits` : "Included";
 }

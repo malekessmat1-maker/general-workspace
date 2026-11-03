@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Clock, Loader2, Mic, Square, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { speechTenths } from "@/lib/epoch/pricing";
+import { creditsLabel } from "@/lib/claude/credits";
 
 type Voice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; created_at: string; revoked_at?: string | null };
 type Job = { id: string; kind: string; status: string; progress: number | null; error: string | null; hasResult: boolean; playable?: boolean; verified?: boolean; credits: number; refunded: boolean };
@@ -300,7 +301,7 @@ function Speak({ voices }: { voices: Voice[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const voice = voices.find((v) => v.id === voiceId) ?? voices[0];
-  const cost = speechTenths(text) / 10;
+  const cost = creditsLabel(speechTenths(text));
 
   useEffect(() => {
     if (!job || job.status === "succeeded" || job.status === "failed") return;
@@ -334,7 +335,7 @@ function Speak({ voices }: { voices: Voice[] }) {
         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={3} aria-label="Text to speak" placeholder="Type what your voice should say…" className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm" />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" variant="ink" onClick={speak} disabled={busy || !text.trim()}>{busy ? "Starting…" : "Speak"}</Button>
-          <span className="text-sm text-muted">{text.trim() ? `${cost} credit${cost === 1 ? "" : "s"} · refunded if it fails` : ""}</span>
+          <span className="text-sm text-muted">{text.trim() ? `${cost} · refunded if it fails` : ""}</span>
         </div>
         {job && <JobLine job={job} label="Speech" />}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}

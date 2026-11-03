@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarCheck, Check, Zap } from "lucide-react";
-import { apiAccess, creditPacks, formatUsd, priority, savingsPercent, videosPerPack, BASE_CENTS_PER_CREDIT } from "@/content/pricing";
-import { BYOK_BANNER, BYOK_BANNER_PLANS, CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
+import { Check, Clock, Zap } from "lucide-react";
+import { costRows, creditPacks, displayPlanCredits, formatUsd, goodToKnow, priority, videosPerPack, BASE_CENTS_PER_CREDIT, type PlanLine } from "@/content/pricing";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
+import { includedWith } from "@/lib/plan-features";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { CheckoutButton } from "./CheckoutButton";
 import { PlanButton } from "./PlanButton";
 
 
-/** Calculator rows: what an export costs depends on the edit (hybrid and full motion run on Opus). */
+/** Calculator rows: what an export costs depends on the edit (hybrid and full motion longer than 30 s cost more). */
 const kinds: { id: string; label: string; tenths: number }[] = [
   { id: "caption_only", label: "Captions only", tenths: CREDIT_TENTHS.export },
   { id: "other", label: "Captions with pop-ups, or another edit", tenths: CREDIT_TENTHS.export },
@@ -18,6 +19,28 @@ const kinds: { id: string; label: string; tenths: number }[] = [
   { id: "full_motion", label: "Full motion", tenths: CREDIT_TENTHS.opusExport },
 ];
 const MAX_CHANGES = 10;
+
+/** "Coming soon" next to a card line that isn't built yet (content/pricing.ts: `soon`). */
+function Soon({ label }: { label: string }) {
+  return (
+    <span className="ms-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-stage-line-strong px-2 py-0.5 align-middle text-[11px] font-medium text-stage-muted">
+      <Clock className="size-3" aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+function Line({ line }: { line: PlanLine }) {
+  return (
+    <li className="flex items-start gap-3">
+      <Tick />
+      <span className="pt-0.5 leading-snug">
+        {line.text}
+        {line.soon && <Soon label={line.soon === true ? "Coming soon" : line.soon} />}
+      </span>
+    </li>
+  );
+}
 
 function Tick() {
   return (
@@ -56,8 +79,8 @@ function CountUp({ to }: { to: number }) {
 }
 
 /**
- * Cinematic plan pricing (dark stage in both themes): the five monthly plans, a
- * per-video calculator and the Priority add-on. A plan can be bought once Stripe is
+ * Cinematic plan pricing (dark stage in both themes): the five monthly plans as approved (2026-11, display credits),
+ * "What things cost", "Good to know", a per-video calculator and the Priority add-on. A plan can be bought once Stripe is
  * configured and the plan has its price (`sellable`); until then its button is
  * disabled and says payments are coming soon.
  */
@@ -68,9 +91,10 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
   const [changes, setChanges] = useState(2);
   const [reference, setReference] = useState(false);
   const tenths = kind.tenths + Math.max(0, changes - FREE_REVISIONS_PER_EXPORT) * CREDIT_TENTHS.revision + (reference ? CREDIT_TENTHS.analysis : 0);
-  const credits = tenths / 10;
+  // Display credits (lib/claude/credits.ts): 10 stored tenths = 40.
+  const credits = displayCredits(tenths);
   const featured = creditPacks.find((p) => p.recommended) ?? creditPacks[2];
-  const ids = { kind: useId(), changes: useId(), reference: useId() };
+  const ids = { kind: useId(), changes: useId(), reference: useId(), costs: useId(), good: useId() };
 
   return (
     <div className="relative isolate overflow-hidden rounded-[32px] bg-stage px-4 pb-10 pt-14 text-white sm:px-8 md:px-12 md:pb-14 md:pt-20">
@@ -97,7 +121,8 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
 
       <ul className="relative mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {creditPacks.map((p) => {
-          const saving = savingsPercent(p);
+          const saving = p.savePercent;
+          const [fewest, most] = videosPerPack(p.credits);
           return (
             <li
               key={p.id}
@@ -122,23 +147,16 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
                 <li className="flex items-start gap-3">
                   <Tick />
                   <span>
-                    <span className="font-semibold text-white"><CountUp to={p.credits} /></span> credits
-                    <span className="mt-0.5 block text-xs text-stage-muted">~{videosPerPack(p.credits)[0].toLocaleString("en-US")}–{videosPerPack(p.credits)[1].toLocaleString("en-US")} videos a month{saving > 0 ? ` · save ${saving}%` : ""}</span>
+                    <span className="font-semibold text-white"><CountUp to={displayPlanCredits(p)} /></span> credits a month
+                    <span className="mt-0.5 block text-xs text-stage-muted">~{fewest.toLocaleString("en-US")}–{most.toLocaleString("en-US")} videos{saving > 0 ? ` · save ${saving}%` : ""}</span>
                   </span>
                 </li>
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <Tick />
-                    <span className="pt-0.5 leading-snug">{f}</span>
-                  </li>
-                ))}
+                {p.features.slice(0, 1).map((f) => <Line key={f.text} line={f} />)}
               </ul>
-              {BYOK_BANNER_PLANS.includes(p.id) && (
-                <p className="mt-5 rounded-xl border border-stage-accent/40 bg-stage-accent/10 px-3 py-2 text-center text-xs font-medium text-stage-accent">
-                  {BYOK_BANNER}
-                  <span className="mt-0.5 block font-normal text-stage-muted">Jobs on your own AI key use no credits.</span>
-                </p>
-              )}
+              {p.plus && <p className="mt-4 text-xs font-medium uppercase tracking-[0.08em] text-stage-muted">Everything in {p.plus}, plus</p>}
+              <ul className="mt-3 grid gap-3 text-sm text-white/85">
+                {p.features.slice(1).map((f) => <Line key={f.text} line={f} />)}
+              </ul>
               <div className="mt-auto flex justify-center pt-8">
                 {sellable.includes(p.id) ? (
                   <PlanButton plan={p.id} label={`Subscribe to ${p.name}`} className="w-full max-w-[12rem]" buttonClassName="h-10! border-0! bg-white! text-black! hover:bg-white/85! text-sm!" />
@@ -152,19 +170,40 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
           );
         })}
       </ul>
-      <p className="mt-3 text-center text-xs text-stage-muted">Video counts assume 1 credit per video, or 1.5 for hybrid and full motion over 30 seconds; changes past the free two cost extra.</p>
-
-      <p className="mt-8 flex items-start gap-3 text-[0.9375rem] text-white/80">
-        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-black" aria-hidden>
-          <CalendarCheck className="size-3.5" strokeWidth={2.5} />
-        </span>
-        <span>
-          <span className="font-medium text-white">Billed monthly. Cancel anytime.</span> Each paid month adds your plan’s credits; credits are the only limit. Unused plan
-          credits don’t roll over to the next month. A video is charged when it starts, and refunded in full if it fails. Upgrade whenever you need more (you get
-          the difference in credits straight away), or cancel from Settings — your plan stays active until the end of the month you’ve paid for.
-          {!purchasable && " Online payments are coming soon."}
-        </span>
+      <p className="mt-3 text-center text-xs text-stage-muted">
+        Video counts assume {displayCredits(CREDIT_TENTHS.export)} credits a video, or {displayCredits(CREDIT_TENTHS.opusExport)} for High and for hybrid and full motion over 30 seconds; changes past the free {FREE_REVISIONS_PER_EXPORT} cost extra.
       </p>
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section aria-labelledby={ids.costs} className="rounded-[28px] border border-stage-line-strong bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
+          <h3 id={ids.costs} className="text-lg font-medium">What things cost</h3>
+          <dl className="mt-4 grid gap-x-6 text-sm sm:grid-cols-2">
+            {costRows.map((r) => (
+              <div key={r.label} className="flex flex-col gap-0.5 border-t border-stage-line py-3">
+                <dt className="text-stage-muted">{r.label}</dt>
+                <dd className="font-medium text-white">
+                  {r.value}
+                  {r.soon && <Soon label="Coming soon" />}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section aria-labelledby={ids.good} className="rounded-[28px] border border-stage-line-strong bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
+          <h3 id={ids.good} className="text-lg font-medium">Good to know</h3>
+          <ul className="mt-4 grid gap-3 text-sm text-white/85">
+            {goodToKnow.map((g) => (
+              <li key={g} className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-black" aria-hidden>
+                  <Check className="size-3" strokeWidth={2.5} />
+                </span>
+                <span className="leading-snug">{g}</span>
+              </li>
+            ))}
+            {!purchasable && <li className="ps-8 text-stage-muted">Online payments are coming soon.</li>}
+          </ul>
+        </section>
+      </div>
 
       <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="grid gap-5 rounded-[28px] border border-stage-line-strong bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
@@ -200,18 +239,18 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
             Match a reference video
           </label>
           <p className="text-sm text-stage-muted">
-            An export costs {formatCredits(CREDIT_TENTHS.export)} credit ({formatCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds). The first{" "}
-            {FREE_REVISIONS_PER_EXPORT} changes to each export are free, then {formatCredits(CREDIT_TENTHS.revision)} each. Analysing a reference video costs{" "}
-            {formatCredits(CREDIT_TENTHS.analysis)}.
+            An export costs {displayCredits(CREDIT_TENTHS.export)} credits ({displayCredits(CREDIT_TENTHS.opusExport)} for hybrid and full motion over 30 seconds). The first{" "}
+            {FREE_REVISIONS_PER_EXPORT} changes to each export are free, then {displayCredits(CREDIT_TENTHS.revision)} each. Analysing a reference video costs{" "}
+            {displayCredits(CREDIT_TENTHS.analysis)}.
           </p>
         </div>
         <div className="flex flex-col justify-center rounded-[28px] border border-stage-line-strong bg-[linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6" aria-live="polite">
           <p className="t-label text-stage-muted">This video costs</p>
           <p className="mt-3 font-display text-6xl font-semibold leading-none tracking-[-0.045em] tabular-nums">
-            {credits} <span className="t-label align-middle text-sm text-stage-muted">credits</span>
+            {credits.toLocaleString("en-US")} <span className="t-label align-middle text-sm text-stage-muted">credits</span>
           </p>
           <p className="mt-4 text-sm text-stage-muted">
-            About {formatUsd(Math.round(credits * BASE_CENTS_PER_CREDIT))} on {creditPacks[0].name}, less on bigger plans. A month of {featured.name} covers{" "}
+            About {formatUsd(Math.round((tenths / 10) * BASE_CENTS_PER_CREDIT))} on {creditPacks[0].name}, less on bigger plans. A month of {featured.name} covers{" "}
             {Math.floor((featured.credits * 10) / tenths)} of them.
           </p>
         </div>
@@ -228,7 +267,7 @@ export function PlanCards({ headingId, heading, lead, sellable }: { headingId: s
         <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="outline" className="shrink-0 sm:w-64" buttonClassName="border-0! bg-white! text-black! hover:bg-white/85!" />
       </div>
       <p className="mt-4 text-center text-sm text-stage-muted">
-        The developer API and API keys are included with Sequence and above, or {formatUsd(apiAccess.priceCents)} once.{" "}
+        {includedWith("assistant")} {includedWith("api")}{" "}
         <a href="/developers" className="text-white underline underline-offset-4">Learn more</a>
       </p>
     </div>

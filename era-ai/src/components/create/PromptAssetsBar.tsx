@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
+import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT } from "@/lib/storage/config";
 import {
   analyzeReferenceVideo,
@@ -15,9 +16,9 @@ import {
 import { SFX_PACK_OPTIONS } from "./EraBot";
 
 export const EFFORT_OPTIONS: readonly { id: EffortTier; label: string; modelLabel: string; cost: string; hint: string }[] = [
-  { id: "lite", label: "Lite", modelLabel: "VIVI Fast", cost: "1 cr", hint: "Fastest — captions, quick cuts & simple edits" },
-  { id: "medium", label: "Medium", modelLabel: "VIVI Balanced", cost: "1 cr", hint: "Balanced — standard motion graphics & retention edits" },
-  { id: "high", label: "High", modelLabel: "VIVI Pro", cost: "1.5 cr", hint: "VIVI Pro — complex multi-scene direction & heavy motion" },
+  { id: "lite", label: "Lite", modelLabel: "VIVI Fast", cost: `${displayCredits(CREDIT_TENTHS.export)} cr`, hint: "Fastest — captions, quick cuts & simple edits" },
+  { id: "medium", label: "Medium", modelLabel: "VIVI Balanced", cost: `${displayCredits(CREDIT_TENTHS.export)} cr`, hint: "Balanced — standard motion graphics & retention edits" },
+  { id: "high", label: "High", modelLabel: "VIVI Pro", cost: `${displayCredits(CREDIT_TENTHS.opusExport)} cr`, hint: "VIVI Pro — complex multi-scene direction & heavy motion" },
 ] as const;
 
 export type PromptAssetsBarProps = {

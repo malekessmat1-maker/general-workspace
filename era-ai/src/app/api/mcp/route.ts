@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { looks } from "@/content/looks";
 import { motionCategories, stylesIn } from "@/content/motionLibrary";
-import { API_LOCKED_MESSAGE, apiEntitled, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
+import { API_LOCKED_MESSAGE, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
+import { apiFeatureAllowed } from "@/lib/plan-access";
 import { mcpEnabled } from "@/lib/api-keys";
-import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, formatCredits } from "@/lib/claude/credits";
+import { CREDIT_TENTHS, DISPLAY_CREDITS_PER_CREDIT, FREE_REVISIONS_PER_EXPORT, displayCredits, formatCredits } from "@/lib/claude/credits";
 import { JOB_KINDS } from "@/lib/claude/models";
 import { limit } from "@/lib/http";
 import { apiAccount, apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/claude/public-api";
@@ -21,11 +22,14 @@ const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 type RpcRequest = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
 
 const hexColor = { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
+/** Credits as the Era website shows them (display credits); the `credits` fields keep the older unit for existing clients. */
+const CR = (tenths: number) => displayCredits(tenths);
+
 const tools = [
   {
     name: "get_account",
     title: "Account",
-    description: "Show the connected Era AI account: credit balance and today's exports.",
+    description: `Show the connected Era AI account: credit balance and today's exports. display_credits is the balance as the Era website shows it; credits is the older unit (1 = ${DISPLAY_CREDITS_PER_CREDIT} display credits).`,
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
@@ -46,7 +50,7 @@ const tools = [
   {
     name: "estimate_credits",
     title: "Estimate credits",
-    description: "Credits an edit will cost before you create it.",
+    description: "Credits an edit will cost before you create it. Quote display_credits to people: it matches the Era website.",
     inputSchema: {
       type: "object",
       properties: { style: { type: "string", enum: [...JOB_KINDS], default: "other" } },
@@ -58,7 +62,7 @@ const tools = [
     name: "create_video",
     title: "Create an edit",
     description:
-      "Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends credits (1, or 1.5 for hybrid and full_motion longer than 30 seconds). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in `plan`. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').",
+      `Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends ${CR(CREDIT_TENTHS.export)} credits, or ${CR(CREDIT_TENTHS.opusExport)} for hybrid and full_motion longer than 30 seconds (display_credits on the job). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in 'plan'. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').`,
     inputSchema: {
       type: "object",
       properties: {
@@ -69,7 +73,7 @@ const tools = [
         look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
         motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
         colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
-        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: "Length of the video in seconds. hybrid and full_motion longer than 30 seconds cost 1.5 credits." },
+        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: `Length of the video in seconds. hybrid and full_motion longer than 30 seconds cost ${CR(CREDIT_TENTHS.opusExport)} credits.` },
         focus: { type: "string", enum: ["captions", "cuts", "reframe"], description: "Optional: only captions, cuts or a reframe (fastest model)." },
         request_id: { type: "string", description: "Optional idempotency key (8–80 letters, digits, - or _): repeating it returns the same job instead of a second one." },
       },
@@ -88,7 +92,7 @@ const tools = [
   {
     name: "request_changes",
     title: "Request changes",
-    description: "Ask for changes to an edit's latest plan, in plain words. The first two changes per edit are free, then 0.3 credits each. Returns the revision job.",
+    description: `Ask for changes to an edit's latest plan, in plain words. The first ${FREE_REVISIONS_PER_EXPORT} changes per edit are free, then ${CR(CREDIT_TENTHS.revision)} credits each. Returns the revision job.`,
     inputSchema: {
       type: "object",
       properties: { video_id: { type: "string" }, change: { type: "string", minLength: 1, maxLength: 20000 }, request_id: { type: "string" } },
@@ -127,7 +131,14 @@ async function callTool(userId: string, name: string, args: Record<string, unkno
     case "estimate_credits": {
       const style = (JOB_KINDS as readonly string[]).includes(String(args.style)) ? String(args.style) : "other";
       const opus = style === "hybrid" || style === "full_motion";
-      return text({ style, credits: formatCredits(opus ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export), revisions: `first ${FREE_REVISIONS_PER_EXPORT} free, then ${formatCredits(CREDIT_TENTHS.revision)} each` });
+      const tenths = opus ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export;
+      return text({
+        style,
+        display_credits: CR(tenths),
+        revisions: `first ${FREE_REVISIONS_PER_EXPORT} free, then ${CR(CREDIT_TENTHS.revision)} credits each`,
+        // Older unit, unchanged for existing clients (1 = 40 display credits).
+        credits: formatCredits(tenths),
+      });
     }
     case "create_video": {
       const r = await apiCreateVideo(userId, args);
@@ -165,8 +176,8 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!(await apiEntitled(userId))) {
-    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message: API_LOCKED_MESSAGE() } }, 402);
+  if (!(await apiFeatureAllowed(userId, "assistant"))) {
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message: API_LOCKED_MESSAGE("assistant") } }, 402);
   }
 
   let msg: RpcRequest;

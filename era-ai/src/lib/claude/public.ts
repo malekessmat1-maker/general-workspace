@@ -1,4 +1,4 @@
-import { formatCredits } from "./credits.ts";
+import { creditsLabel, formatDisplayCredits } from "./credits.ts";
 import { HAIKU, OPUS } from "./models.ts";
 import type { JobRow, Refusal } from "./service.ts";
 
@@ -35,7 +35,8 @@ export function publicJob(job: JobRow) {
     parentJobId: job.parent_job_id,
     prompt: job.input.prompt,
     tier: publicTier(job.model),
-    credits: formatCredits(job.credits_tenths),
+    /** Display credits ("40", "60", "0"): the web app's own API, so it carries what the customer sees. */
+    credits: formatDisplayCredits(job.credits_tenths).replace(/,/g, ""),
     refunded: job.refunded,
     ownKey: Boolean(job.byok),
     queued: job.status === "queued" ? "Era is busy right now. This job is in the queue and will start automatically." : null,
@@ -65,7 +66,7 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
     case "high_demand":
       return { status: 503, message: "Era is seeing high demand right now. Please try again a little later." };
     case "insufficient_credits":
-      return { status: 402, message: `This needs ${formatCredits(r.needed_tenths)} credits and you have ${formatCredits(r.balance_tenths)}.` };
+      return { status: 402, message: `This needs ${creditsLabel(r.needed_tenths)} and you have ${formatDisplayCredits(r.balance_tenths)}.` };
     case "daily_export_limit":
       return { status: 429, message: `You've reached today's limit of ${r.limit} exports. It resets at midnight UTC.` };
     case "invalid_parent":

@@ -9,4 +9,4 @@ export const unauthorized = () =>
 
 export const failure = (status: number, code: string, message: string) => NextResponse.json({ error: { code, message } }, { status, headers: corsHeaders });
 
-export const locked = () => failure(402, "api_access_required", API_LOCKED_MESSAGE());
+export const locked = (feature: "assistant" | "api" = "api") => failure(402, "api_access_required", API_LOCKED_MESSAGE(feature));

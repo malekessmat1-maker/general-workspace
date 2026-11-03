@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { SONNET } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
+import { requirePlanFeature } from "@/lib/plan-access";
 import { pollinationsImageUrl } from "@/lib/render/generate";
 import type { RenderAspect } from "../../../../sandbox/render/src/types";
 
@@ -26,6 +27,9 @@ type SceneManifestItem = {
 export async function POST(req: Request) {
   const limited = limit(req, "generate-video-manifest", 15);
   if (limited) return limited;
+  // Plan gating (lib/plan-features.ts): ai_shots comes with a plan; checked before any work is done.
+  const gated = await requirePlanFeature("ai_shots");
+  if (gated) return gated;
 
   let raw: unknown;
   try {

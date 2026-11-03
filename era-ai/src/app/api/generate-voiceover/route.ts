@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/plan-access";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,9 @@ function buildWordTimings(text: string, wordsPerSecond = 2.8) {
  * Synthesizes MP3 narration + word-level timestamps for frame-accurate Remotion caption sync.
  */
 export async function POST(req: Request) {
+  // Plan gating (lib/plan-features.ts): voice comes with a plan; checked before any work is done.
+  const gated = await requirePlanFeature("voice");
+  if (gated) return gated;
   try {
     const body = (await req.json().catch(() => ({}))) as {
       text?: string;

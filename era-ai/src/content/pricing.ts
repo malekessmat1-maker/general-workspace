@@ -1,43 +1,136 @@
-import { DAILY_EXPORT_LIMITS } from "../lib/claude/credits.ts";
+import { CREDIT_TENTHS, DAILY_EXPORT_LIMITS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCreditsFromStored } from "../lib/claude/credits.ts";
+import { EPOCH_TENTHS_PER_MINUTE } from "../lib/epoch/pricing.ts";
 
 /**
- * The five tiers (monthly plans, see content/plans.ts) with what each includes, and the Priority add-on. Prices and credit amounts are
- * owner-approved (2026-10-19) and must match content/plans.ts; credits are the only cap. Pack names and the "recommended" flag are agency suggestions.
+ * The five monthly plans as the pricing card shows them (owner-approved pricing, 2026-11). Prices and STORED credits
+ * (`credits`, whole credits) must match content/plans.ts and are unchanged; the card shows DISPLAY credits, 40× the
+ * stored number (lib/claude/credits.ts: displayCreditsFromStored), so the same money buys the same output.
+ *
+ *   Take $20 → 400 · Scene $40 → 960 · Sequence $100 → 2,560 · Feature $300 → 8,000 · Studio $800 → 21,600
+ *
+ * A line marked `soon` is on the approved card but not built yet: the card says "Coming soon" next to it, and nothing
+ * pretends it works. Which plan first includes a feature that IS built is enforced on the server (lib/plan-features.ts).
  * Amounts are in US cents to avoid floating-point money.
  */
+export type PlanLine = {
+  text: string;
+  /** Not built yet: true shows "Coming soon"; a string is shown instead (e.g. "4K coming soon"). */
+  soon?: true | string;
+};
+
 export type CreditPack = {
   id: "take" | "scene" | "sequence" | "feature" | "studio";
   name: string;
   priceCents: number;
+  /** STORED whole credits per month (content/plans.ts). Show displayPlanCredits(pack). */
   credits: number;
+  /** "save 16%": the per-credit saving versus Take, as approved (savingsPercent is within a point of it). */
+  savePercent: number;
   blurb: string;
-  /** What the pack includes, shown under the credit amount. */
-  features: readonly string[];
+  /** "Everything in Take, plus": the plan below this one, or null for Take. */
+  plus: string | null;
+  /** What the plan adds, shown under the credit amount. */
+  features: readonly PlanLine[];
   recommended?: boolean;
 };
 
-const CLAUDE = "Make videos from AI assistants such as ChatGPT or Cursor";
-const DEV_API = "Developer API and API keys for your own code";
-const BYOK = "Bring your own API keys and those generations cost no credits";
-const STYLES = "Captions, pop-up, full motion, hybrid styles";
-const HD = "1080p exports";
-const HD_4K = "1080p + 4K exports";
-/** "Up to 10 exports a day": the plan's daily limit (exports on your own API key don't count). */
-const perDay = (id: CreditPack["id"]) => `Up to ${DAILY_EXPORT_LIMITS[id]} exports a day`;
-const tierFeatures = {
-  one: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
-  two: [HD, STYLES, "Discord support", "All templates included", CLAUDE],
-  three: [HD_4K, STYLES, "Priority support", "All templates included", CLAUDE, DEV_API, BYOK],
-  four: [HD_4K, STYLES, "Priority support", "All templates included", CLAUDE, DEV_API, BYOK],
-} as const;
+/** "Up to 10 exports a day": the plan's daily limit (exports on your own AI key don't count). */
+const perDay = (id: CreditPack["id"]): PlanLine => ({ text: `Up to ${DAILY_EXPORT_LIMITS[id]} exports a day` });
 
 export const creditPacks: readonly CreditPack[] = [
-  { id: "take", name: "Take", priceCents: 2000, credits: 10, blurb: "Try a style on one or two short clips.", features: [perDay("take"), ...tierFeatures.one] },
-  { id: "scene", name: "Scene", priceCents: 4000, credits: 24, blurb: "A week of short-form posts with captions and pop-ups.", features: [perDay("scene"), ...tierFeatures.two] },
-  { id: "sequence", name: "Sequence", priceCents: 10000, credits: 64, blurb: "A steady posting schedule, or one longer piece with full motion.", features: [perDay("sequence"), ...tierFeatures.three], recommended: true },
-  { id: "feature", name: "Feature", priceCents: 30000, credits: 200, blurb: "Ongoing channels and campaigns that need motion every week.", features: [perDay("feature"), ...tierFeatures.four] },
-  { id: "studio", name: "Studio", priceCents: 80000, credits: 540, blurb: "Teams and agencies running several brands through one account.", features: [perDay("studio"), ...tierFeatures.four] },
+  {
+    id: "take", name: "Take", priceCents: 2000, credits: 10, savePercent: 0, plus: null,
+    blurb: "Try Era on a handful of short clips.",
+    features: [
+      perDay("take"),
+      { text: "1080p exports" },
+      { text: "AI auto-edit: cuts, filler words removed, framing" },
+      { text: "Word-by-word captions and pop-up styles" },
+      { text: "Starter templates" },
+      { text: "Discord support" },
+    ],
+  },
+  {
+    id: "scene", name: "Scene", priceCents: 4000, credits: 24, savePercent: 16, plus: "Take",
+    blurb: "A week of short-form posts with motion.",
+    features: [
+      perDay("scene"),
+      { text: "Full motion and hybrid styles" },
+      { text: "All templates, motion graphics and colour looks" },
+      { text: "Brand kit (logo, colours, fonts)", soon: true },
+      { text: "Clone your own voice and make voiceovers" },
+    ],
+  },
+  {
+    id: "sequence", name: "Sequence", priceCents: 10000, credits: 64, savePercent: 21, plus: "Scene", recommended: true,
+    blurb: "A steady posting schedule, in more than one language.",
+    features: [
+      perDay("sequence"),
+      { text: "1080p + 4K exports", soon: "4K coming soon" },
+      { text: "Dub videos into 20+ languages in your own voice" },
+      { text: "AI-generated shots and prompt-to-video films" },
+      { text: "Make videos by chatting with your AI assistant (MCP and connected apps)" },
+      { text: "Priority support" },
+    ],
+  },
+  {
+    id: "feature", name: "Feature", priceCents: 30000, credits: 200, savePercent: 25, plus: "Sequence",
+    blurb: "Channels and campaigns that need motion every week.",
+    features: [
+      perDay("feature"),
+      { text: "Lip sync" },
+      { text: "Top-quality AI shots (720p cinematic model)", soon: true },
+      { text: "Priority GPU queue", soon: true },
+      { text: "Developer API and API keys" },
+      { text: "2 team seats", soon: true },
+    ],
+  },
+  {
+    id: "studio", name: "Studio", priceCents: 80000, credits: 540, savePercent: 26, plus: "Feature",
+    blurb: "Teams and agencies running several brands.",
+    features: [
+      perDay("studio"),
+      { text: "5 team seats (+$25 per extra seat)", soon: true },
+      { text: "Unlimited brand kits", soon: true },
+      { text: "Custom style model trained on your brand’s footage", soon: true },
+      { text: "Unused credits roll over 1 month", soon: true },
+      { text: "Dedicated account manager", soon: true },
+    ],
+  },
 ] as const;
+
+/** Display credits a month on a plan: 400, 960, 2,560, 8,000, 21,600. */
+export const displayPlanCredits = (pack: Pick<CreditPack, "credits">) => displayCreditsFromStored(pack.credits);
+
+/**
+ * AI shots: approved display prices. Era doesn't charge for its AI-generated shots yet (they are free today) and the
+ * top-quality model isn't built, so these numbers are shown on the card only; nothing charges them.
+ */
+export const AI_SHOT_DISPLAY_CREDITS = 40;
+export const AI_SHOT_TOP_DISPLAY_CREDITS = 120;
+
+/** Extra credits (a one-off top-up): approved at 400 for $25. Not on sale yet: checkout has no one-off credit product. */
+export const topUp = { displayCredits: 400, priceCents: 2500, available: false } as const;
+
+/** "What things cost", in display credits, from the same constants the server charges with. */
+export const costRows: readonly { label: string; value: string; soon?: boolean }[] = [
+  { label: "Edit + export", value: `${displayCredits(CREDIT_TENTHS.export)} credits (Lite or Medium) · ${displayCredits(CREDIT_TENTHS.opusExport)} (High)` },
+  { label: "Changes to an edit", value: `First ${FREE_REVISIONS_PER_EXPORT} free, then ${displayCredits(CREDIT_TENTHS.revision)} credits each` },
+  { label: "Voiceover in your voice", value: `${displayCredits(EPOCH_TENTHS_PER_MINUTE.speech)} credits a minute` },
+  { label: "Dub into another language", value: `${displayCredits(EPOCH_TENTHS_PER_MINUTE.dub)} credits a minute` },
+  { label: "Lip sync", value: `+${displayCredits(EPOCH_TENTHS_PER_MINUTE.lipsync)} credits a minute` },
+  { label: "AI shot (5 seconds)", value: `${AI_SHOT_DISPLAY_CREDITS} credits · top quality ${AI_SHOT_TOP_DISPLAY_CREDITS}` },
+  { label: "Clone your voice", value: "Free" },
+  { label: "Extra credits", value: `${topUp.displayCredits} for $${topUp.priceCents / 100}`, soon: !topUp.available },
+];
+
+/** "Good to know" under the card. There is no yearly plan, so nothing here mentions one. */
+export const goodToKnow: readonly string[] = [
+  "A job that fails is refunded in full.",
+  "Monthly credits reset when your plan renews. Studio’s one-month rollover of unused credits is coming soon.",
+  "Billed monthly. Cancel any time from Settings; your plan stays active until the end of the month you’ve paid for.",
+  "Upgrade whenever you need more: you get the difference in credits as soon as it’s paid.",
+];
 
 export const priority = {
   id: "priority" as const,
@@ -49,7 +142,10 @@ export const priority = {
     "Priority accounts skip the shared queue for processing, rendering and export — which typically cuts the wait to around half of a standard job. Pay once, keep it for good.",
 };
 
-/** One-time unlock for API keys, the MCP server and connected apps. */
+/**
+ * LEGACY one-time unlock for API keys, the MCP server and connected apps. It is not on the approved pricing card and
+ * is no longer offered; it stays so past receipts read correctly (accounts that bought it keep their access).
+ */
 export const apiAccess = {
   id: "api_access" as const,
   name: "API access",
@@ -58,12 +154,10 @@ export const apiAccess = {
   detail: "Use Era from AI assistants such as ChatGPT or Cursor, and from your own code: API keys, the MCP server and connected apps, for good.",
 };
 
-/** Packs that include API access at no extra cost. */
-export const API_INCLUDED_PACKS: readonly CreditPack["id"][] = ["sequence", "feature", "studio"];
 
 export type ProductId = CreditPack["id"] | typeof priority.id | typeof apiAccess.id;
 
-/** Videos a month on a plan: each costs 1 credit, or 1.5 for hybrid and full motion. */
+/** Videos a month on a plan (stored credits in): each costs 40 display credits, or 60 for hybrid and full motion. */
 export { videosPerMonth as videosPerPack } from "./plans.ts";
 
 export const BASE_CENTS_PER_CREDIT = creditPacks[0].priceCents / creditPacks[0].credits;
@@ -87,5 +181,5 @@ export function findProduct(id: string) {
   if (id === priority.id) return { id: priority.id, name: `${priority.name} (lifetime)`, priceCents: priority.priceCents };
   if (id === apiAccess.id) return { id: apiAccess.id, name: `${apiAccess.name} (lifetime)`, priceCents: apiAccess.priceCents };
   const pack = creditPacks.find((p) => p.id === id);
-  return pack ? { id: pack.id, name: `${pack.name} — ${pack.credits.toLocaleString("en-US")} credits`, priceCents: pack.priceCents } : null;
+  return pack ? { id: pack.id, name: `${pack.name} — ${displayPlanCredits(pack).toLocaleString("en-US")} credits`, priceCents: pack.priceCents } : null;
 }

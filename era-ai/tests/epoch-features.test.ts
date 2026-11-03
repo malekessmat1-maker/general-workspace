@@ -6,6 +6,7 @@ import { featuresForAccount, parseFeatures, resolveFeatures, type EpochFeature, 
 import { createEpochGen, PREPARING_TIMEOUT_MS, STALE_MS, type GenJob, type GenStore, type StartResult } from "../src/lib/epoch/jobs.ts";
 import type { EpochRun } from "../src/lib/epoch/planner.ts";
 import { dubTenths, EPOCH_PRICES_CONFIRMED, speechTenths } from "../src/lib/epoch/pricing.ts";
+import { displayCredits } from "../src/lib/claude/credits.ts";
 import { createEpochRoutes, type RouteDeps } from "../src/lib/epoch/routes.ts";
 import { sequentialReader } from "../src/lib/epoch/stream.ts";
 import { eventUpdate, signPayload, verifySignature, webhookSecrets } from "../src/lib/epoch/webhook.ts";
@@ -40,8 +41,8 @@ test("dub needs voice and languages; lip sync needs dub", () => {
   assert.deepEqual(resolveFeatures({ ...base, defaults: ["voice", "languages", "dub"] }), ["voice", "dub", "languages"]);
 });
 
-test("until the owner confirms prices, the billed features are admin-only (and prices are not confirmed yet)", () => {
-  assert.equal(EPOCH_PRICES_CONFIRMED, false);
+test("the owner has confirmed prices; without that, the billed features would be admin-only", () => {
+  assert.equal(EPOCH_PRICES_CONFIRMED, true);
   assert.deepEqual(resolveFeatures({ ...base, pricesConfirmed: false }), ["languages", "export"]);
   assert.deepEqual(resolveFeatures({ ...base, pricesConfirmed: false, isAdmin: true }), ALL);
 });
@@ -64,16 +65,19 @@ test("without Epoch configured nothing is looked up: no database call, no health
 
 // ── pricing ─────────────────────────────────────────────────────────────────
 
-test("prices: dub 0.2 a minute, lip sync +1 a minute, speech 0.2 a minute of speech; rounded up to a tenth", () => {
-  assert.equal(dubTenths(60, false), 2);
-  assert.equal(dubTenths(60, true), 12);
-  assert.equal(dubTenths(61, false), 3);
-  assert.equal(dubTenths(30, true), 1 + 5);
-  assert.equal(dubTenths(600, true), 120);
+test("prices (approved 2026-11): speech 5 tenths a minute, dub 10, lip sync +20; rounded up to a tenth", () => {
+  assert.equal(dubTenths(60, false), 10);
+  assert.equal(displayCredits(dubTenths(60, false)), 40, "1 minute of dubbing = 40 display credits");
+  assert.equal(dubTenths(60, true), 30);
+  assert.equal(displayCredits(dubTenths(60, true)), 120, "1 minute of dubbing with lip sync = 120 display credits");
+  assert.equal(dubTenths(61, false), 11);
+  assert.equal(dubTenths(30, true), 5 + 10);
+  assert.equal(dubTenths(600, true), 300);
   assert.equal(dubTenths(0, true), 0);
   assert.equal(speechTenths("   "), 0);
   assert.equal(speechTenths("Hi there"), 1, "a minimum of a tenth");
-  assert.equal(speechTenths("x".repeat(14 * 60)), 2);
+  assert.equal(speechTenths("x".repeat(14 * 60)), 5);
+  assert.equal(displayCredits(speechTenths("x".repeat(14 * 60))), 20, "a minute of voiceover = 20 display credits");
 });
 
 // ── the client ──────────────────────────────────────────────────────────────
@@ -437,7 +441,7 @@ test("routes: a dub is charged once, run after the response, and lip sync needs 
   const res = await r.dub(post("/api/epoch/dubs", { jobId: claudeJob().id, voiceId: 7, language: "es", lipsync: true, confirmOwnFace: true }));
   assert.equal(res.status, 202);
   const job = ((await res.json()) as { job: { id: string; credits: number; status: string } }).job;
-  assert.equal(job.credits, 0.6, "30 s: 0.1 for the voice + 0.5 for lip sync");
+  assert.equal(job.credits, 60, "30 s: 5 tenths for the voice + 10 for lip sync = 15 tenths = 60 display credits");
   assert.equal(job.status, "preparing");
   assert.deepEqual(calls, ["languages", "voice"], "the dub itself starts after the response");
   await later[0]();
@@ -527,4 +531,43 @@ test("audio route: only the owner's finished speech, with the voice feature; a f
   // a dub job isn't served as audio
   const dub = routes({ store: memStore([genJob({ status: "succeeded", result: { asset_id: "as_9" }, finished_at: "x" })]), impl });
   assert.equal((await dub.r.audio(req("/api/epoch/jobs/x/audio"), genJob().id)).status, 404);
+});
+
+test("routes: plan gating — voice from Scene, dubbing from Sequence, lip sync from Feature; admins are never gated", async () => {
+  const impl = { languages: () => [{ code: "es", name: "Spanish", dub: true, lip_sync: true }], voice: () => ({ id: 7, verified: true }), asset: () => ({ id: "as_planned", status: "ready" }), dub: () => ({ job_id: "dub_1", status_url: "", credits: 0 }) };
+  const speak = (r: ReturnType<typeof routes>["r"]) => r.speech(post("/api/epoch/voices/7/speech", { text: "hi", language: "en" }), "7");
+  // A fresh customer per case, so the per-customer rate limit of the earlier tests doesn't interfere.
+  let n = 0;
+  const as = (plan: string | null, account?: { isAdmin: boolean; unlimited?: boolean }) => {
+    const id = `gate-${++n}`;
+    return routes({ impl, who: id, plan: async () => plan, claudeJob: async () => ({ ...claudeJob(), user_id: id }), ...(account ? { account: async () => ({ id, ...account }) } : {}) });
+  };
+  const dub = (r: ReturnType<typeof routes>["r"], lipsync = false) => r.dub(post("/api/epoch/dubs", { jobId: claudeJob().id, voiceId: 7, language: "es", lipsync, confirmOwnFace: lipsync }));
+
+  const take = as("take");
+  const refused = await speak(take.r);
+  assert.equal(refused.status, 403);
+  const body = (await refused.json()) as { code: string; plan: string; error: string };
+  assert.equal(body.code, "plan_upgrade_required");
+  assert.equal(body.plan, "scene");
+  assert.match(body.error, /Scene and above/);
+  assert.equal((await dub(take.r)).status, 403);
+  assert.equal(take.store.charges, 0);
+  assert.deepEqual(take.calls, [], "nothing reaches Epoch");
+
+  const scene = as("scene");
+  assert.notEqual((await speak(scene.r)).status, 403);
+  assert.equal((await dub(scene.r)).status, 403);
+
+  const sequence = as("sequence");
+  assert.equal((await dub(sequence.r)).status, 202);
+  const lip = await dub(as("sequence").r, true);
+  assert.equal(lip.status, 403);
+  assert.equal(((await lip.json()) as { plan: string }).plan, "feature");
+  assert.equal((await dub(as("feature").r, true)).status, 202);
+
+  const admin = as(null, { isAdmin: true });
+  assert.equal((await dub(admin.r, true)).status, 202);
+  const unlimited = as(null, { isAdmin: false, unlimited: true });
+  assert.equal((await dub(unlimited.r, true)).status, 202);
 });

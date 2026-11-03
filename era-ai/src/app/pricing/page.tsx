@@ -4,14 +4,14 @@ import { Faq } from "@/components/home/Faq";
 import { CheckoutNotice } from "@/components/pricing/CheckoutNotice";
 import { PlanPricing } from "@/components/pricing/PlanPricing";
 import { Eyebrow } from "@/components/ui/Eyebrow";
-import { apiAccess, priority } from "@/content/pricing";
+import { creditPacks, displayPlanCredits, priority } from "@/content/pricing";
 import { site } from "@/content/site";
 import { activeProviderName } from "@/lib/billing/payments/choice";
 import { billingPlans } from "@/lib/billing/server";
 
 export const metadata: Metadata = {
   title: "Pricing — monthly plans from $20",
-  description: "Era AI monthly plans from $20: 10 credits a month on Take up to 540 on Studio, and credits are the only limit. Add Priority processing for $4.99, once.",
+  description: `Era AI monthly plans from $20: ${displayPlanCredits(creditPacks[0]).toLocaleString("en-US")} credits a month on Take up to ${displayPlanCredits(creditPacks[creditPacks.length - 1]).toLocaleString("en-US")} on Studio, and credits are the only limit. Add Priority processing for $4.99, once.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -26,7 +26,6 @@ export default function PricingPage() {
     offers: [
       ...plans.filter((p) => p.priceCents).map((p) => ({ "@type": "Offer", name: `${p.name} (monthly)`, price: (p.priceCents! / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing` })),
       { "@type": "Offer", name: "Priority (lifetime)", price: (priority.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/pricing#priority` },
-      { "@type": "Offer", name: "API access (lifetime)", price: (apiAccess.priceCents / 100).toFixed(2), priceCurrency: "USD", url: `${site.url}/developers` },
     ],
   };
   return (
@@ -39,8 +38,8 @@ export default function PricingPage() {
             <h1 className="t-h1 mt-5">Simple monthly plans.</h1>
           </div>
           <p className="t-lead lg:col-span-5">
-            Every plan unlocks every caption style, motion type and palette. Larger plans cost less per credit, and you can upgrade or cancel at any
-            time.
+            Every plan edits your footage with captions. Bigger plans add motion styles, your own voice, dubbing and more, cost less per credit, and you
+            can upgrade or cancel at any time.
           </p>
         </header>
         <Suspense>

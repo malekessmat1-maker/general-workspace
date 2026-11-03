@@ -22,16 +22,15 @@ test("videos a month use 1.5 and 1 credit per video as the range", () => {
   assert.deepEqual(creditPacks.map((p) => videosPerPack(p.credits)), [[6, 10], [16, 24], [42, 64], [133, 200], [360, 540]]);
 });
 
-test("pricing copy has no export allowance; BYOK only from Sequence up", () => {
+test("pricing copy has no export allowance; daily limits first; 4K only from Sequence", () => {
   for (const p of creditPacks) {
-    for (const f of p.features) assert.doesNotMatch(f, /exports a month|unlimited exports/i, `${p.id}: ${f}`);
-    const big = ["sequence", "feature", "studio"].includes(p.id);
-    assert.equal(p.features.some((f) => /bring your own api keys/i.test(f)), big, p.id);
-    assert.ok(p.features.includes(big ? "1080p + 4K exports" : "1080p exports"), p.id);
-    assert.ok(p.features.includes("Captions, pop-up, full motion, hybrid styles"), p.id);
-    for (const f of p.features) assert.doesNotMatch(f, /infographic|premium video models|up to 4k/i, `${p.id}: ${f}`);
-    assert.equal(p.features[0], `Up to ${{ take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 }[p.id]} exports a day`);
+    for (const f of p.features) assert.doesNotMatch(f.text, /exports a month|unlimited exports/i, `${p.id}: ${f.text}`);
+    assert.equal(p.features.some((f) => /bring your own|own (ai |api )?key/i.test(f.text)), false, p.id);
+    for (const f of p.features) assert.doesNotMatch(f.text, /infographic|premium video models|up to 4k/i, `${p.id}: ${f.text}`);
+    assert.equal(p.features[0].text, `Up to ${{ take: 3, scene: 5, sequence: 10, feature: 25, studio: 60 }[p.id]} exports a day`);
   }
+  assert.ok(creditPacks[0].features.some((f) => f.text === "1080p exports"));
+  assert.ok(creditPacks[2].features.some((f) => f.text === "1080p + 4K exports" && f.soon));
 });
 
 test("pricing matches the plan catalogue", async () => {

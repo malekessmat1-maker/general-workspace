@@ -1,4 +1,5 @@
 import type { JobRow } from "../claude/service.ts";
+import { displayCredits } from "../claude/credits.ts";
 import { EpochError, friendlyEpochError, type EpochClient } from "./client.ts";
 import { transcriptFromText } from "./convert.ts";
 import type { EpochRun, FootageFile } from "./planner.ts";
@@ -169,7 +170,8 @@ export function publicGenJob(j: GenJob) {
     voiceId: j.voice_id,
     language: typeof j.params.language === "string" ? j.params.language : null,
     lipsync: j.params.lipsync === true,
-    credits: j.credits_tenths / 10,
+    /** Display credits (lib/claude/credits.ts): 10 stored tenths = 40. */
+    credits: displayCredits(j.credits_tenths),
     refunded: j.refunded,
     error: j.error,
     /** A preview or download is available through /api/epoch/jobs/<id>/download. */

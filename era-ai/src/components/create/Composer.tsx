@@ -14,6 +14,7 @@ import type { Brief } from "@/lib/brief";
 import type { EffortTier, JobKind } from "@/lib/claude/models";
 import { type RetentionPlan, defaultRetention, retentionPaces, retentionTechniques } from "@/lib/retention";
 import { MODEL_NAME, durationsFor, getOutput, outputCredits, outputs, type Output } from "@/lib/credits";
+import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
 import { ACCEPT_ATTRIBUTE, MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES, REFERENCE_ACCEPT, SFX_ACCEPT, formatBytes, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { savePendingChat } from "@/lib/chat-handoff";
 import { dnaBrief } from "@/lib/dna";
@@ -671,7 +672,7 @@ export function Composer({
             }}
           />
 
-          {/* Website Samples Picker (replaces the old 1.5-credit hybrid surcharge) */}
+          {/* Website Samples Picker (replaces the old hybrid surcharge) */}
           <div className="relative">
             <ToolButton
               dark={dark}
@@ -693,7 +694,7 @@ export function Composer({
                 className="absolute bottom-[calc(100%+8px)] left-0 z-40 max-h-[24rem] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-stage-line-strong bg-stage-raised p-3 text-white shadow-2xl"
               >
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <p className="t-label text-stage-muted">Website Samples (1 credit on Lite/Medium)</p>
+                  <p className="t-label text-stage-muted">Website Samples ({displayCredits(CREDIT_TENTHS.export)} credits on Lite/Medium)</p>
                   <button
                     type="button"
                     className="text-xs text-stage-muted underline"
@@ -810,7 +811,7 @@ export function Composer({
           <div className="ms-auto flex items-center gap-3">
             {estimate !== null && (
               <span className={cn("font-mono text-xs", dark ? "text-stage-muted" : "text-muted")} aria-live="polite">
-                {effort === "high" ? "High · 1.5 cr" : `${effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
+                {`${effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
               </span>
             )}
             <button

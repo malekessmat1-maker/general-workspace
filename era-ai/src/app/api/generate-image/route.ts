@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { HAIKU } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
+import { requirePlanFeature } from "@/lib/plan-access";
 import { imagePrompt, pollinationsImageUrl } from "@/lib/render/generate";
 import type { RenderAspect } from "../../../../sandbox/render/src/types";
 
@@ -21,6 +22,9 @@ const bodySchema = z.object({
 export async function POST(req: Request) {
   const limited = limit(req, "generate-image", 20);
   if (limited) return limited;
+  // Plan gating (lib/plan-features.ts): ai_shots comes with a plan; checked before any work is done.
+  const gated = await requirePlanFeature("ai_shots");
+  if (gated) return gated;
 
   let raw: unknown;
   try {
