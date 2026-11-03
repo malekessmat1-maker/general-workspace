@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { rowId } from "./ids.ts";
 import type { Edit } from "./timeline.ts";
 
 /** A timeline edit as saved to the account ("Save in projects"). Validated on the way in. */
@@ -9,7 +10,7 @@ export const editSchema = z.object({
 }) satisfies z.ZodType<Edit>;
 
 /** Which video of a project the edit was made on: the team's delivery, or a generated version. */
-export const editSource = z.union([z.literal("delivery"), z.string().uuid()]);
+export const editSource = z.union([z.literal("delivery"), rowId()]);
 
 export const savedEditBody = z.object({ source: editSource, edit: editSchema });
 

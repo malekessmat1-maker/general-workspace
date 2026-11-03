@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { EPOCH_FEATURES } from "@/lib/epoch/features";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { adminUserIdByEmail } from "@/lib/data";
+import { serverRpc } from "@/lib/supabase/server";
 
 const customerSchema = z.string().trim().min(3).max(320);
 const bodySchema = z.object({
@@ -14,9 +15,7 @@ const bodySchema = z.object({
 
 async function resolveCustomer(customer: string): Promise<string | null> {
   if (z.uuid().safeParse(customer).success) return customer;
-  const supabase = await supabaseServer();
-  const { data } = await supabase.from("profiles").select("id").ilike("email", customer.replace(/[\\%_]/g, (c) => `\\${c}`)).maybeSingle();
-  return (data?.id as string | undefined) ?? null;
+  return adminUserIdByEmail(customer);
 }
 
 /** One customer's Epoch mode and feature override (`?customer=` id or email). Admins only. */

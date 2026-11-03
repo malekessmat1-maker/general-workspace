@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { epochAdminStatus } from "@/lib/epoch/server";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
-import { serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { adminUserIdByEmail } from "@/lib/data";
+import { serverRpc } from "@/lib/supabase/server";
 
 const bodySchema = z.object({
   customer: z.string().trim().min(3).max(320),
@@ -32,9 +33,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? "Invalid request.");
   let userId: string | null = parsed.data.customer;
   if (!z.uuid().safeParse(userId).success) {
-    const supabase = await supabaseServer();
-    const { data } = await supabase.from("profiles").select("id").ilike("email", userId.replace(/[\\%_]/g, (c) => `\\${c}`)).maybeSingle();
-    userId = (data?.id as string | undefined) ?? null;
+    userId = await adminUserIdByEmail(userId);
   }
   if (!userId) return jsonError(404, "No customer with that id or email.");
   try {

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { editSource, savedEditBody, type SavedEdit } from "@/lib/saved-edit";
 import { readRecord, recordsAvailable, removeRecords, saveRecord } from "@/lib/storage/records";
-import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { ownsProject } from "@/lib/data";
+import { currentUser } from "@/lib/supabase/server";
 
 const REF = /^ERA-[A-Z0-9]{6}$/;
 
@@ -16,9 +17,7 @@ async function guard(req: Request, ctx: RouteContext<"/api/projects/[ref]/edit">
   if (!recordsAvailable()) return { error: jsonError(503, "Saving edits isn’t connected in this environment yet.") };
   const { ref } = await ctx.params;
   if (!REF.test(ref)) return { error: jsonError(404, "Project not found.") };
-  const supabase = await supabaseServer();
-  const { data } = await supabase.from("projects").select("ref").eq("ref", ref).eq("user_id", user.id).is("deleted_at", null).maybeSingle();
-  if (!data) return { error: jsonError(404, "Project not found.") };
+  if (!(await ownsProject(ref, user.id))) return { error: jsonError(404, "Project not found.") };
   return { user, ref };
 }
 

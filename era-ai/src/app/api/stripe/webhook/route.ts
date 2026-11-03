@@ -3,6 +3,7 @@ import { findProduct } from "@/content/pricing";
 import { billingEventDeps, billingReady, providerFor } from "@/lib/billing/server";
 import type { StripeProvider } from "@/lib/billing/payments/stripe";
 import { receiveEvents } from "@/lib/billing/subscription-events";
+import { CONVEX_WEBHOOK_PATHS, forwardWebhookToConvex } from "@/lib/convex/webhooks";
 import { notifyOps } from "@/lib/notify";
 import { savedCardForSession, verifyStripeSignature } from "@/lib/stripe";
 import { serverRpc } from "@/lib/supabase/server";
@@ -32,6 +33,9 @@ type CheckoutSession = {
  *  - One-time products (Priority, API access): checkout.session.completed in payment mode.
  */
 export async function POST(req: Request) {
+  // ERA_BACKEND=convex: the Convex HTTP action handles it (lib/convex/webhooks.ts); nothing changes on Supabase.
+  const forwarded = await forwardWebhookToConvex(req, CONVEX_WEBHOOK_PATHS.stripe);
+  if (forwarded) return forwarded;
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
 

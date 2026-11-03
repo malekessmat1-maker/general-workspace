@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { friendlyAuthError, useAuthClient } from "@/lib/auth/client";
 import { includedWith } from "@/lib/plan-features";
 
 const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] transition-colors duration-[var(--dur-fast)] hover:border-ink/40 focus:border-[var(--focus)] aria-[invalid=true]:border-danger";
@@ -18,12 +18,13 @@ function useAction() {
 export function ProfileForm({ name, email }: { name: string | null; email: string }) {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setState({ status: "busy" });
     const value = String(new FormData(e.currentTarget).get("name") ?? "");
-    const { error } = await supabaseBrowser().rpc("update_profile", { p_full_name: value });
-    setState(error ? { status: "error", message: error.message } : { status: "ok", message: "Saved." });
+    const error = await auth.updateProfile(value).then(() => null, (err: Error) => err);
+    setState(error ? { status: "error", message: auth.backend === "convex" ? friendlyAuthError(error.message) : error.message } : { status: "ok", message: "Saved." });
     router.refresh();
   }
   return (
@@ -44,15 +45,16 @@ export function ProfileForm({ name, email }: { name: string | null; email: strin
 
 export function PasswordForm() {
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const password = String(new FormData(form).get("password") ?? "");
     if (password.length < 8) return setState({ status: "error", message: "Use at least 8 characters." });
     setState({ status: "busy" });
-    const { error } = await supabaseBrowser().auth.updateUser({ password });
+    const error = await auth.updatePassword(password).then(() => null, (err: Error) => err);
     if (!error) form.reset();
-    setState(error ? { status: "error", message: error.message } : { status: "ok", message: "Password updated." });
+    setState(error ? { status: "error", message: auth.backend === "convex" ? friendlyAuthError(error.message) : error.message } : { status: "ok", message: "Password updated." });
   }
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
@@ -79,6 +81,7 @@ export function PasswordForm() {
 export function SignOutEverywhere() {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   return (
     <div>
       <Button
@@ -86,7 +89,7 @@ export function SignOutEverywhere() {
         disabled={state.status === "busy"}
         onClick={async () => {
           setState({ status: "busy" });
-          await supabaseBrowser().auth.signOut({ scope: "global" });
+          await auth.signOutEverywhere();
           router.replace("/login");
           router.refresh();
         }}
@@ -104,6 +107,7 @@ export function SignOutEverywhere() {
 export function ApiKeys({ keys, canCreate = true }: { keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]; canCreate?: boolean }) {
   const router = useRouter();
   const { state, setState } = useAction();
+  const auth = useAuthClient();
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -159,7 +163,7 @@ export function ApiKeys({ keys, canCreate = true }: { keys: { id: string; name: 
               <Button
                 variant="ghost"
                 onClick={async () => {
-                  await supabaseBrowser().rpc("revoke_api_key", { p_id: k.id });
+                  await auth.revokeApiKey(k.id).catch(() => undefined);
                   router.refresh();
                 }}
               >

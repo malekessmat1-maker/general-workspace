@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getLook, looks, resolveLookId } from "@/content/looks";
 import { getMotionStyle, motionStyleIds } from "@/content/motionLibrary";
+import { isRowIdLoose } from "@/lib/ids";
 import { siteUrl } from "@/lib/site";
 import { displayCredits, formatCredits } from "./credits";
 import { JOB_FOCUSES, JOB_KINDS } from "./models";
@@ -39,7 +40,6 @@ export const createVideoInput = z.object({
 export type ApiResult<T> = { ok: true; data: T; status?: number } | { ok: false; status: number; code: string; message: string };
 type ApiJob = ReturnType<typeof apiJob>;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OFF = { ok: false as const, status: 503, code: "unavailable", message: "Editing with VIVI isn't switched on yet." };
 const NOT_FOUND = { ok: false as const, status: 404, code: "not_found", message: "Video not found." };
 
@@ -111,7 +111,7 @@ export async function apiCreateVideo(userId: string, raw: unknown, idempotencyKe
 }
 
 export async function apiGetVideo(userId: string, id: string): Promise<ApiResult<ApiJob>> {
-  if (!UUID.test(id)) return NOT_FOUND;
+  if (!isRowIdLoose(id)) return NOT_FOUND;
   return guard(async () => {
     const job = await createSupabaseClaudeStore(claudeRpc).getJob(id, userId);
     return job ? { ok: true, data: apiJob(job) } : NOT_FOUND;
@@ -122,7 +122,7 @@ export async function apiGetVideo(userId: string, id: string): Promise<ApiResult
 export async function apiReviseVideo(userId: string, id: string, raw: unknown, idempotencyKey?: string | null): Promise<ApiResult<ApiJob>> {
   const parsed = z.object({ prompt: z.string().trim().min(1).max(20_000), request_id: requestId.optional() }).safeParse(raw);
   if (!parsed.success) return { ok: false, status: 400, code: "invalid_request", message: "prompt: describe the change in up to 20,000 characters." };
-  if (!UUID.test(id)) return NOT_FOUND;
+  if (!isRowIdLoose(id)) return NOT_FOUND;
   const service = getClaudeService();
   if (!service) return OFF;
   return guard(async () => {

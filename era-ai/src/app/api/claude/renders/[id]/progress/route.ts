@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, readJson } from "@/lib/http";
 import { getRenderService } from "@/lib/render/server";
+import { isRowId } from "@/lib/ids";
 
 /** Progress from a render's sandbox (0–1). Authorised by the render's one-time token. */
 export async function POST(req: Request, ctx: RouteContext<"/api/claude/renders/[id]/progress">) {
   const { id } = await ctx.params;
   const token = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/)?.[1];
-  if (!z.uuid().safeParse(id).success || !token) return jsonError(404, "Not found.");
+  if (!isRowId(id) || !token) return jsonError(404, "Not found.");
   let parsed;
   try {
     parsed = z.object({ progress: z.number().min(0).max(1) }).safeParse(await readJson(req, 200));

@@ -3,7 +3,7 @@ import { exportJWK, exportPKCS8, generateKeyPair } from "jose";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { isBcrypt, passwordCrypto } from "./auth";
+import { authErrorCode, devCodesAllowed, isBcrypt, passwordCrypto } from "./auth";
 import { idOf, newUser, rpc, setup, TOKEN, type T } from "./test.helpers";
 
 beforeAll(async () => {
@@ -157,5 +157,72 @@ describe("passwords (Convex Auth with Supabase's bcrypt hashes)", () => {
       vi.unstubAllGlobals();
       delete process.env.RESEND_API_KEY;
     }
+  });
+});
+
+describe("Phase B: what the Next.js app calls on Convex", () => {
+  const signedIn = async (t: T, email: string, password: string) => {
+    const id = await t.run(async (ctx) => {
+      const u = await ctx.db.insert("users", { email, emailVerificationTime: Date.now(), legacy_id: crypto.randomUUID(), created_at: new Date().toISOString(), full_name: null, is_admin: false, unlimited: false, priority: false });
+      await ctx.db.insert("authAccounts", { userId: u, provider: "password", providerAccountId: email, secret: await passwordCrypto.hashSecret(password), emailVerified: email });
+      return u;
+    });
+    const r = await t.action(api.auth.signIn, { provider: "password", params: { email, password, flow: "signIn" } });
+    expect(r.tokens?.token).toBeTruthy();
+    const session = await t.run(async (ctx) => (await ctx.db.query("authSessions").collect()).find((x) => x.userId === id)!._id);
+    return { id, as: t.withIdentity({ subject: `${id}|${session}`, issuer: "https://test.convex.site" }) };
+  };
+
+  test("sign-in failures reach the app as stable codes (not hidden as Server Error)", async () => {
+    const t = setup();
+    await signedIn(t, "nia@example.test", "right password 1");
+    await expect(t.action(api.auth.signIn, { provider: "password", params: { email: "nia@example.test", password: "wrong password", flow: "signIn" } })).rejects.toThrow(/InvalidCredentials/);
+    await expect(t.action(api.auth.signIn, { provider: "password", params: { email: "nobody@example.test", password: "whatever 123", flow: "signIn" } })).rejects.toThrow(/InvalidCredentials/);
+    await expect(t.action(api.auth.signIn, { provider: "password", params: { email: "nia@example.test", password: "another one 1", flow: "signUp" } })).rejects.toThrow(/AccountExists/);
+    expect(authErrorCode(new Error("InvalidSecret"))).toBe("InvalidCredentials");
+    expect(authErrorCode(new Error("Could not verify code"))).toBe("InvalidCode");
+    expect(authErrorCode(new Error("TooManyFailedAttempts"))).toBe("TooManyAttempts");
+    expect(authErrorCode(new Error("something else"))).toBeNull();
+  });
+
+  test("dev codes: only with ERA_AUTH_DEV_CODES=true on a local backend", () => {
+    expect(devCodesAllowed({ ERA_AUTH_DEV_CODES: "true", CONVEX_CLOUD_URL: "http://127.0.0.1:3210" })).toBe(true);
+    expect(devCodesAllowed({ ERA_AUTH_DEV_CODES: "true", CONVEX_CLOUD_URL: "https://happy-otter-123.convex.cloud" })).toBe(false);
+    expect(devCodesAllowed({ CONVEX_CLOUD_URL: "http://127.0.0.1:3210" })).toBe(false);
+    expect(devCodesAllowed({ ERA_AUTH_DEV_CODES: "true" })).toBe(false);
+  });
+
+  test("profile, project owner uuid, password change and sign-out everywhere", async () => {
+    const t = setup();
+    const nia = await signedIn(t, "nia@example.test", "right password 1");
+    const profile = (await nia.as.query(api.account.profile, {}))!;
+    expect(profile.email).toBe("nia@example.test");
+    await rpc(t)("server_create_project", { p_user_id: profile.id, p_ref: "ERA-NIA001", p_mode: "edit", p_title: "t", p_prompt: "p", p_aspect: "9:16", p_duration: 10, p_credits: 0 });
+    expect((await nia.as.query(api.account.project, { ref: "ERA-NIA001" }))!.user_id).toBe(profile.id); // the uuid, as on Supabase
+    await nia.as.action(api.account.changePassword, { password: "a new password 2" });
+    await expect(t.action(api.auth.signIn, { provider: "password", params: { email: "nia@example.test", password: "right password 1", flow: "signIn" } })).rejects.toThrow(/InvalidCredentials/);
+    expect((await t.action(api.auth.signIn, { provider: "password", params: { email: "nia@example.test", password: "a new password 2", flow: "signIn" } })).tokens?.token).toBeTruthy();
+    await expect(nia.as.action(api.account.changePassword, { password: "short" })).rejects.toThrow(/WeakPassword/);
+    await expect(t.action(api.account.changePassword, { password: "long enough 123" })).rejects.toThrow(/NotSignedIn/);
+    expect((await t.run((ctx) => ctx.db.query("authSessions").collect())).filter((x) => x.userId === nia.id).length).toBeGreaterThan(1);
+    await nia.as.action(api.account.signOutEverywhere, {});
+    expect((await t.run((ctx) => ctx.db.query("authSessions").collect())).filter((x) => x.userId === nia.id)).toHaveLength(0);
+  });
+
+  test("admin queue filters by status before the limit; account count", async () => {
+    const t = setup();
+    const call = rpc(t);
+    const ana = await newUser(t, { email: "ana@example.test" });
+    const admin = await newUser(t, { email: "boss@example.test", admin: true });
+    for (const ref of ["ERA-ANA001", "ERA-ANA002", "ERA-ANA003"]) {
+      await call("server_create_project", { p_user_id: ana, p_ref: ref, p_mode: "edit", p_title: ref, p_prompt: "p", p_aspect: "9:16", p_duration: 10, p_credits: 0 });
+    }
+    const boss = await as(t, admin);
+    await boss.mutation(api.account.adminSetProjectStatus, { ref: "ERA-ANA002", status: "delivered", delivery_url: "https://example.test/v.mp4" });
+    const delivered = await boss.query(api.account.adminProjects, { limit: 1, statuses: ["delivered"] });
+    expect(delivered.map((p) => p.ref)).toEqual(["ERA-ANA002"]);
+    expect((await boss.query(api.account.adminProjects, { statuses: ["queued", "in_production"] })).map((p) => p.ref).sort()).toEqual(["ERA-ANA001", "ERA-ANA003"]);
+    expect(await boss.query(api.account.adminProfileCount, {})).toBe(2);
+    await expect((await as(t, ana)).query(api.account.adminProfileCount, {})).rejects.toThrow(/forbidden/);
   });
 });

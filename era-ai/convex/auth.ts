@@ -3,7 +3,7 @@ import { Email } from "@convex-dev/auth/providers/Email";
 import { Password } from "@convex-dev/auth/providers/Password";
 import bcrypt from "bcryptjs";
 import { Scrypt } from "lucia";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalQuery, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -41,6 +41,11 @@ function emailCode(id: string, subject: string, intro: string) {
     async sendVerificationRequest({ identifier: to, token }: { identifier: string; token: string }) {
       const key = process.env.RESEND_API_KEY;
       const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
+      if (!key && devCodesAllowed()) {
+        // Local backend only (see devCodesAllowed): the code goes to the deployment's log instead of an inbox.
+        console.log(`[dev auth code] ${id} ${to} ${token}`);
+        return;
+      }
       if (!key) throw new Error("Email isn't configured (RESEND_API_KEY)");
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -50,6 +55,36 @@ function emailCode(id: string, subject: string, intro: string) {
       if (!res.ok) throw new Error(`Could not send the email (${res.status})`);
     },
   });
+}
+
+/**
+ * ERA_AUTH_DEV_CODES=true on a LOCAL backend (CONVEX_CLOUD_URL on 127.0.0.1 / localhost) logs sign-up and reset codes
+ * instead of emailing them, for end-to-end tests without an email account. Ignored on any cloud deployment and
+ * whenever RESEND_API_KEY is set.
+ */
+export function devCodesAllowed(env: Record<string, string | undefined> = process.env): boolean {
+  if (env.ERA_AUTH_DEV_CODES !== "true") return false;
+  try {
+    const host = new URL(env.CONVEX_CLOUD_URL ?? "").hostname;
+    return host === "127.0.0.1" || host === "localhost";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sign-in failures as stable codes the app can word for customers. Convex hides the message of a plain Error from
+ * clients on a cloud deployment ("Server Error"), but not a ConvexError's data, so the form can still say "that email
+ * and password don't match" or "that email already has an account".
+ */
+export function authErrorCode(err: unknown): string | null {
+  const message = err instanceof Error ? err.message : String(err);
+  if (/InvalidSecret|InvalidAccountId|Invalid credentials/.test(message)) return "InvalidCredentials";
+  if (/already exists/.test(message)) return "AccountExists";
+  if (/Invalid code|Could not verify code/.test(message)) return "InvalidCode";
+  if (/TooManyFailedAttempts/.test(message)) return "TooManyAttempts";
+  if (/Invalid password/.test(message)) return "WeakPassword";
+  return null;
 }
 
 const password = Password({
@@ -70,7 +105,15 @@ const authorize = options.authorize;
 options.authorize = async (raw, ctx) => {
   // Emails are case-insensitive, as in Supabase Auth: every flow (sign-up, codes, reset) sees the lowercased address.
   const params = typeof raw.email === "string" ? { ...raw, email: raw.email.trim().toLowerCase() } : raw;
-  const result = await authorize(params, ctx);
+  let result: unknown;
+  try {
+    result = await authorize(params, ctx);
+  } catch (err) {
+    if (err instanceof ConvexError) throw err;
+    const code = authErrorCode(err);
+    if (code) throw new ConvexError(code);
+    throw err;
+  }
   if (params.flow === "signIn" && result && typeof params.password === "string") {
     const email = String(params.email ?? "");
     const secret: string | null = await ctx.runQuery(internal.auth.accountSecret, { email });

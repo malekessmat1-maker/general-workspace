@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { JobRow } from "../claude/service.ts";
 import { creditsLabel, displayCredits } from "../claude/credits.ts";
 import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFeature } from "../plan-features.ts";
+import { isRowId, rowId } from "../ids.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
 import { transcriptFromText } from "./convert.ts";
@@ -311,7 +312,7 @@ export function createEpochRoutes(d: RouteDeps) {
       const busy = limited(req, "dub", g.account.id, 5);
       if (busy) return busy;
       const b = await body(req, z.object({
-        jobId: z.uuid(), voiceId: voiceIdSchema, language: z.string().trim().min(2).max(16),
+        jobId: rowId(), voiceId: voiceIdSchema, language: z.string().trim().min(2).max(16),
         lipsync: z.boolean().default(false), confirmOwnFace: z.boolean().default(false),
         requestId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/).optional(),
       })); // prettier-ignore
@@ -356,7 +357,7 @@ export function createEpochRoutes(d: RouteDeps) {
       if (g instanceof Response) return g;
       const busy = limited(req, "export", g.account.id, 10);
       if (busy) return busy;
-      const b = await body(req, z.object({ jobId: z.uuid() }));
+      const b = await body(req, z.object({ jobId: rowId() }));
       if (b instanceof Response) return b;
       const job = await d.claudeJob(b.jobId, g.account.id);
       if (!job) return notFound();
@@ -376,7 +377,7 @@ export function createEpochRoutes(d: RouteDeps) {
       const g = await gate(req, ["dub", "export"]);
       if (g instanceof Response) return g;
       const sourceJobId = new URL(req.url).searchParams.get("sourceJobId");
-      if (!z.uuid().safeParse(sourceJobId).success) return err(400, "Say which plan.");
+      if (!isRowId(sourceJobId)) return err(400, "Say which plan.");
       const job = await d.claudeJob(sourceJobId!, g.account.id);
       if (!job) return notFound();
       const [rows, timeline, root] = await Promise.all([
@@ -403,7 +404,7 @@ export function createEpochRoutes(d: RouteDeps) {
     async getJob(req: Request, id: string): Promise<Response> {
       const account = await d.account();
       if (!account) return err(401, "Log in first.", { code: "auth_required" });
-      if (!z.uuid().safeParse(id).success) return notFound();
+      if (!isRowId(id)) return notFound();
       const row = await d.store.get(id, account.id);
       if (!row) return notFound();
       const features = await d.features(account).catch(() => [] as EpochFeature[]);
@@ -415,7 +416,7 @@ export function createEpochRoutes(d: RouteDeps) {
     async download(req: Request, id: string): Promise<Response> {
       const account = await d.account();
       if (!account) return err(401, "Log in first.", { code: "auth_required" });
-      if (!z.uuid().safeParse(id).success) return notFound();
+      if (!isRowId(id)) return notFound();
       const row = await d.store.get(id, account.id);
       if (!row || row.status !== "succeeded" || !row.epoch_job_id) return notFound();
       const features = await d.features(account).catch(() => [] as EpochFeature[]);
@@ -445,7 +446,7 @@ export function createEpochRoutes(d: RouteDeps) {
     async audio(req: Request, id: string): Promise<Response> {
       const account = await d.account();
       if (!account) return err(401, "Log in first.", { code: "auth_required" });
-      if (!z.uuid().safeParse(id).success) return notFound();
+      if (!isRowId(id)) return notFound();
       const row = await d.store.get(id, account.id);
       if (!row || row.kind !== "speech" || row.status !== "succeeded") return notFound();
       const features = await d.features(account).catch(() => [] as EpochFeature[]);

@@ -5,8 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
+import { useAuthToken } from "@convex-dev/auth/react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
+
+const CONVEX = process.env.NEXT_PUBLIC_ERA_BACKEND?.trim().toLowerCase() === "convex";
 
 type Account = { email: string; name: string | null; balance: number; unlimited: boolean; priority: boolean; isAdmin: boolean };
 
@@ -15,13 +18,17 @@ export function useAccount() {
   const pathname = usePathname();
   const [state, setState] = useState<{ ready: boolean; account: Account | null }>({ ready: false, account: null });
   const [version, setVersion] = useState(0);
+  // Convex Auth (NEXT_PUBLIC_ERA_BACKEND=convex): the session token changes on sign-in, sign-out and refresh.
+  // Without the Convex provider (Supabase) this is always null.
+  const convexToken = useAuthToken();
+  const signedIn = convexToken !== null;
 
   useEffect(() => {
-    const { data } = supabaseBrowser().auth.onAuthStateChange(() => setVersion((v) => v + 1));
+    const sub = CONVEX ? null : supabaseBrowser().auth.onAuthStateChange(() => setVersion((v) => v + 1)).data.subscription;
     const onCredits = () => setVersion((v) => v + 1);
     window.addEventListener("era:credits", onCredits);
     return () => {
-      data.subscription.unsubscribe();
+      sub?.unsubscribe();
       window.removeEventListener("era:credits", onCredits);
     };
   }, []);
@@ -35,7 +42,7 @@ export function useAccount() {
     return () => {
       cancelled = true;
     };
-  }, [pathname, version]);
+  }, [pathname, version, signedIn]);
 
   return state;
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
 import { removeStored } from "@/lib/storage/results";
-import { supabaseServer } from "@/lib/supabase/server";
+import { adminSetProjectStatus } from "@/lib/data";
 
 const bodySchema = z.object({ status: z.enum(["queued", "in_production", "delivered", "cancelled"]), deliveryUrl: z.string().url().max(2000).nullable().optional() });
 
@@ -23,12 +23,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/projects/
     return jsonError(400, "Invalid request body.");
   }
   if (!body.success) return jsonError(400, "Invalid status.");
-  const supabase = await supabaseServer();
-  const { error } = await supabase.rpc("admin_set_project_status", { p_ref: ref, p_status: body.data.status, p_delivery_url: body.data.deliveryUrl ?? null });
-  if (error) return jsonError(400, error.message);
+  const result = await adminSetProjectStatus(ref, body.data.status, body.data.deliveryUrl ?? null);
+  if (result.error !== null) return jsonError(400, result.error);
   let deleted = 0;
   if (body.data.status === "delivered") {
-    const { data } = await supabase.from("projects").select("user_id, files, delivery_url").eq("ref", ref).maybeSingle();
+    const data = result.project;
     const files = (Array.isArray(data?.files) ? data.files : []) as { key?: string }[];
     if (data?.delivery_url && files.length) {
       deleted = await removeStored(String(data.user_id), files.map((f) => f.key ?? "").filter(Boolean));

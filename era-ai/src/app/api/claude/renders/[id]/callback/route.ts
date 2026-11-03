@@ -5,6 +5,7 @@ import { jsonError, readJson } from "@/lib/http";
 import { renderOutputKey, stopRenderSandbox } from "@/lib/render/sandbox";
 import { getRenderService, renderStore } from "@/lib/render/server";
 import type { FinishResult } from "@/lib/render/service";
+import { isRowId } from "@/lib/ids";
 
 export const maxDuration = 60;
 
@@ -20,7 +21,7 @@ const bodySchema = z.discriminatedUnion("ok", [
 export async function POST(req: Request, ctx: RouteContext<"/api/claude/renders/[id]/callback">) {
   const { id } = await ctx.params;
   const token = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/)?.[1];
-  if (!z.uuid().safeParse(id).success || !token) return jsonError(404, "Not found.");
+  if (!isRowId(id) || !token) return jsonError(404, "Not found.");
   let parsed;
   try {
     parsed = bodySchema.safeParse(await readJson(req, 4_000));

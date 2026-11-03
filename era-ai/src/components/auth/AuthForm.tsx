@@ -6,7 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { Button } from "@/components/ui/Button";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { friendlyAuthError as friendly, useAuthClient, type AuthClient } from "@/lib/auth/client";
 import { cn } from "@/lib/cn";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
@@ -33,6 +33,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   /** Which code we're waiting for: account confirmation, or a password reset. */
   const [codeFor, setCodeFor] = useState<"signup" | "recovery">(mode === "forgot" ? "recovery" : "signup");
   const [showPassword, setShowPassword] = useState(false);
+  const auth = useAuthClient();
+  /** The password just typed, kept in memory only: on Convex a new sign-up code is sent by signing in again. */
+  const [pendingPassword, setPendingPassword] = useState<string | undefined>(undefined);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,50 +49,42 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if ((mode === "signup" || mode === "reset") && password.length < 8) return setError("Use at least 8 characters for your password.");
 
     setLoading(true);
-    const supabase = supabaseBrowser();
-    const callback = (to: string) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
     try {
       if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error && /email not confirmed/i.test(error.message)) {
-          // Unconfirmed account: send a fresh code and ask for it here.
-          await supabase.auth.resend({ type: "signup", email }).catch(() => undefined);
+        const r = await auth.signIn(email, password);
+        if (r === "needsCode") {
+          // Unconfirmed account: a fresh code was sent; ask for it here.
+          setPendingPassword(password);
           setCodeFor("signup");
           setSentTo(email);
           return;
         }
-        if (error) throw error;
         router.replace(next);
         router.refresh();
         return;
       }
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name || undefined }, emailRedirectTo: callback(next) },
-        });
-        if (error) throw error;
-        // Supabase answers a sign-up for an existing account with a user that has no identities, and sends nothing.
-        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        const r = await auth.signUp(email, password, name, next);
+        if (r === "exists") {
           setError("That email already has an account. Log in instead — or reset your password if you’ve forgotten it.");
           return;
         }
-        if (data.session) {
+        if (r === "signedIn") {
           router.replace(next);
           router.refresh();
-        } else setSentTo(email);
+        } else {
+          setPendingPassword(password);
+          setSentTo(email);
+        }
         return;
       }
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: callback("/reset-password") });
-        if (error) throw error;
+        await auth.sendReset(email);
         setCodeFor("recovery");
         setSentTo(email);
         return;
       }
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
+      await auth.updatePassword(password);
       router.replace("/settings?tab=security&updated=1");
     } catch (err) {
       setError(friendly((err as Error).message));
@@ -101,10 +96,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
   if (sentTo) {
     return (
       <VerifyCode
+        auth={auth}
         email={sentTo}
         kind={codeFor}
-        onVerified={() => {
-          router.replace(codeFor === "recovery" ? "/reset-password" : next);
+        password={pendingPassword}
+        onVerified={(passwordSet) => {
+          // Supabase: the recovery code opens a session and the new password is chosen on /reset-password.
+          // Convex: the new password went with the code, so this ends where /reset-password would.
+          router.replace(codeFor === "recovery" ? (passwordSet ? "/settings?tab=security&updated=1" : "/reset-password") : next);
           router.refresh();
         }}
         onBack={() => setSentTo(null)}
@@ -199,21 +198,17 @@ function Field({ id, label, optional, aside, children }: { id: string; label: st
   );
 }
 
-function friendly(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "That email and password don’t match. Try again or reset your password.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first — enter the code we emailed you.";
-  if (/already registered/i.test(message)) return "That email already has an account. Log in instead.";
-  if (/rate limit/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
-  return message;
-}
-
 /**
  * Enter the code from the email (sign-up confirmation or password reset).
  * The email link still works too, but codes can't be "used up" by email
  * scanners opening links first.
  */
-function VerifyCode({ email, kind, onVerified, onBack }: { email: string; kind: "signup" | "recovery"; onVerified: () => void; onBack: () => void }) {
+function VerifyCode({ auth, email, kind, password, onVerified, onBack }: { auth: AuthClient; email: string; kind: "signup" | "recovery"; password?: string; onVerified: (passwordSet: boolean) => void; onBack: () => void }) {
   const [code, setCode] = useState("");
+  /** Convex resets take the code and the new password together. */
+  const withPassword = kind === "recovery" && auth.resetWithCode !== null;
+  const [newPassword, setNewPassword] = useState("");
+  const passwordId = useId();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState<number | null>(null);
@@ -223,22 +218,28 @@ function VerifyCode({ email, kind, onVerified, onBack }: { email: string; kind: 
     e.preventDefault();
     const token = code.replace(/\D/g, "");
     if (token.length < 6) return setError("Enter the code from the email.");
+    if (withPassword && newPassword.length < 8) return setError("Use at least 8 characters for your password.");
     setBusy(true);
     setError(null);
-    const { error } = await supabaseBrowser().auth.verifyOtp({ email, token, type: kind });
+    try {
+      if (withPassword && auth.resetWithCode) await auth.resetWithCode(email, token, newPassword);
+      else await auth.verifyCode(email, token, kind);
+    } catch (err) {
+      const message = (err as Error).message;
+      setBusy(false);
+      return setError(/expired|invalid/i.test(message) && !/InvalidCredentials/.test(message) ? "That code is wrong or has expired. Check the latest email, or send a new code." : friendly(message));
+    }
     setBusy(false);
-    if (error) return setError(/expired|invalid/i.test(error.message) ? "That code is wrong or has expired. Check the latest email, or send a new code." : friendly(error.message));
-    onVerified();
+    onVerified(withPassword);
   }
 
   async function resend() {
     setError(null);
-    const supabase = supabaseBrowser();
-    const { error } =
-      kind === "signup"
-        ? await supabase.auth.resend({ type: "signup", email })
-        : await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}` });
-    if (error) return setError(friendly(error.message));
+    try {
+      await auth.resendCode(email, kind, password);
+    } catch (err) {
+      return setError(friendly((err as Error).message));
+    }
     setResent(Date.now());
     setCode("");
   }
@@ -264,6 +265,20 @@ function VerifyCode({ email, kind, onVerified, onBack }: { email: string; kind: 
             className={cn(inputCls, "text-center font-mono text-2xl tracking-[0.4em]")}
           />
         </div>
+        {withPassword && (
+          <div>
+            <label htmlFor={passwordId} className="mb-1.5 block text-sm font-medium">New password</label>
+            <input
+              id={passwordId}
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              className={inputCls}
+            />
+          </div>
+        )}
         <div aria-live="polite">
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           {!error && resent && <p className="text-sm text-success">A new code is on its way.</p>}

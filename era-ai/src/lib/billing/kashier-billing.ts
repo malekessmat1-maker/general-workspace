@@ -57,6 +57,8 @@ export type KashierRuntime = {
   deps: EventDeps;
   /** Absolute site origin, for the webhook and return URLs. */
   siteUrl: string;
+  /** Where Kashier delivers payment outcomes; default `${siteUrl}/api/kashier/webhook` (on Convex: the HTTP action). */
+  webhookUrl?: string;
   api?: KashierApi;
   now?: () => number;
   random?: () => string;
@@ -96,7 +98,7 @@ export function createKashierPaymentProvider(cfg: KashierOk, runtime: () => Kash
   };
   const rpc = <T>(fn: string, args: Record<string, unknown>) => runtime().deps.rpc<T>(fn, args);
   const apply = (events: BillingEvent[]) => receiveEvents(runtime().deps, "kashier", events);
-  const webhookUrl = () => `${runtime().siteUrl}/api/kashier/webhook`;
+  const webhookUrl = () => runtime().webhookUrl ?? `${runtime().siteUrl}/api/kashier/webhook`;
   const iso = (ms: number) => new Date(ms).toISOString();
 
   function subscriptionEvent(id: string, at: string, s: { ref: string; userId: string; planId: string; status: SubscriptionStatus; periodEnd: string | null; cancelAtPeriodEnd: boolean; endedAt?: string | null; card: "present" | "missing" | "unknown" }): BillingEvent {

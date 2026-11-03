@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CONVEX_WEBHOOK_PATHS, forwardWebhookToConvex } from "@/lib/convex/webhooks";
 import { capturePayPalOrder, recordPayPalPurchase, verifyPayPalWebhook } from "@/lib/paypal";
 
 /**
@@ -7,6 +8,9 @@ import { capturePayPalOrder, recordPayPalPurchase, verifyPayPalWebhook } from "@
  * Recording is idempotent, so duplicates from the return page are harmless.
  */
 export async function POST(req: Request) {
+  // ERA_BACKEND=convex: the Convex HTTP action handles it (lib/convex/webhooks.ts); nothing changes on Supabase.
+  const forwarded = await forwardWebhookToConvex(req, CONVEX_WEBHOOK_PATHS.paypal);
+  if (forwarded) return forwarded;
   const raw = await req.text();
   if (raw.length > 100_000) return NextResponse.json({ error: "Too large" }, { status: 413 });
   let event: { event_type?: string; resource?: { id?: string; supplementary_data?: { related_ids?: { order_id?: string } } } };

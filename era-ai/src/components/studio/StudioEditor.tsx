@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { aspectFromPrompt, buildRenderSpec, RenderSpecError } from "@/lib/render/spec";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types";
 import { PreviewComposition, type PreviewProps } from "./PreviewComposition";
+import { isRowIdLoose } from "@/lib/ids";
 
 /**
  * The chat's editor: the latest plan (or any earlier version) playing exactly as it will render — footage cuts,
@@ -27,7 +28,8 @@ export type StudioVersion = {
 type Loaded = { spec: RenderSpec; footage: string | null; note?: string } | { error: string; needsFootage?: boolean };
 
 const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
-const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+/** A saved (server) version id: a uuid, or a Convex id on NEXT_PUBLIC_ERA_BACKEND=convex. */
+const isUuid = (s: string) => isRowIdLoose(s);
 
 function tc(seconds: number, fps = 30): string {
   const s = Math.max(0, seconds);

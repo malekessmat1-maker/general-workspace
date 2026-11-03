@@ -23,7 +23,7 @@ import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 import { formatDate } from "@/lib/format";
-import { supabaseServer } from "@/lib/supabase/server";
+import { myApiKeys, myOrders } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
@@ -71,11 +71,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
-  const supabase = await supabaseServer();
   const [history, orders, keys] = await Promise.all([
     tab === "billing" ? claudeRpc<HistoryRow[]>("server_claude_history", { p_user_id: account.id, p_limit: 50 }).catch(() => [] as HistoryRow[]) : ([] as HistoryRow[]),
-    tab === "billing" ? supabase.from("orders").select("session_id, product_id, amount_total, currency, created_at").eq("user_id", account.id).order("created_at", { ascending: false }) : null,
-    tab === "api" ? supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false }) : null,
+    tab === "billing" ? myOrders(account.id).then((data) => ({ data })) : null,
+    tab === "api" ? myApiKeys(account.id).then((data) => ({ data })) : null,
   ]);
 
   // Connected assistants come with Sequence; creating API keys for your own code with Feature (lib/plan-features.ts).

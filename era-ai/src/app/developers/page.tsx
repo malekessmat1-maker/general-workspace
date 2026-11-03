@@ -8,7 +8,7 @@ import { site } from "@/content/site";
 import { getAccount } from "@/lib/account";
 import { apiFeatureAllowed } from "@/lib/plan-access";
 import { CREDIT_TENTHS, DISPLAY_CREDITS_PER_CREDIT, displayCredits } from "@/lib/claude/credits";
-import { supabaseServer } from "@/lib/supabase/server";
+import { myApiKeys } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "API & MCP — connect Era AI anywhere",
@@ -22,9 +22,7 @@ export default async function DevelopersPage() {
   let keys: { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[] = [];
   const [entitled, canCreateKeys] = account ? await Promise.all([apiFeatureAllowed(account.id, "assistant"), apiFeatureAllowed(account.id, "api")]) : [false, false];
   if (account) {
-    const supabase = await supabaseServer();
-    const { data } = await supabase.from("api_keys").select("id, name, prefix, created_at, last_used_at").eq("user_id", account.id).is("revoked_at", null).order("created_at", { ascending: false });
-    keys = (data ?? []) as typeof keys;
+    keys = await myApiKeys(account.id);
   }
   const json = (o: unknown) => JSON.stringify(o, null, 2);
 

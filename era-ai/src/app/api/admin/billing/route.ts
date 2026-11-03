@@ -4,19 +4,22 @@ import { getAccount } from "@/lib/account";
 import { billingEventDeps } from "@/lib/billing/server";
 import { retryPendingEvents } from "@/lib/billing/subscription-events";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
+import { rowId } from "@/lib/ids";
 import { serverRpc } from "@/lib/supabase/server";
 
 const reason = z.string().trim().min(3, "Give a reason (it is recorded).").max(500);
 const id = z.uuid();
+/** Incidents, shortfalls and operations: Convex ids for rows created there (user ids stay uuids). */
+const row = rowId();
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("set_controls"), blocked: z.boolean(), reason }),
   z.object({ action: z.literal("adjust"), userId: id, unit: z.enum(["generation", "export"]), amount: z.number().int().refine((n) => n !== 0), reason }),
-  z.object({ action: z.literal("resolve_incident"), id, reason }),
-  z.object({ action: z.literal("resolve_shortfall"), id, reason }),
+  z.object({ action: z.literal("resolve_incident"), id: row, reason }),
+  z.object({ action: z.literal("resolve_shortfall"), id: row, reason }),
   z.object({ action: z.literal("freeze"), userId: id, reason }),
   z.object({ action: z.literal("unfreeze"), userId: id, reason }),
-  z.object({ action: z.literal("release_unsent"), operationId: id, reason }),
-  z.object({ action: z.literal("settle_manual"), operationId: id, generation: z.number().int().min(0), export: z.number().int().min(0), reason }),
+  z.object({ action: z.literal("release_unsent"), operationId: row, reason }),
+  z.object({ action: z.literal("settle_manual"), operationId: row, generation: z.number().int().min(0), export: z.number().int().min(0), reason }),
   z.object({ action: z.literal("chargeback"), provider: z.string().regex(/^[a-z0-9_-]{2,40}$/, "Use the provider name as it appears in the events list."), paymentRef: z.string().trim().min(1).max(100), reason }),
   z.object({ action: z.literal("retry_events") }),
   z.object({ action: z.literal("check_invariants") }),

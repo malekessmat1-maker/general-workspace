@@ -1,7 +1,8 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { getAuthUserId, invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/server";
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { action, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { fail, nowIso, rowJson } from "./lib/util";
 
 /**
@@ -79,7 +80,9 @@ export const project = query({
     if (!u) return null;
     const p = await ctx.db.query("projects").withIndex("by_ref", (q) => q.eq("ref", a.ref)).unique();
     if (!p || p.deleted_at !== null || (p.user_id !== u._id && !u.is_admin)) return null;
-    return projectFields(p);
+    // user_id at the boundary is the owner's uuid, as in Supabase (the page compares it with the caller's).
+    const owner = p.user_id === u._id ? u : await ctx.db.get(p.user_id);
+    return { ...projectFields(p), user_id: owner?.legacy_id ?? p.user_id };
   },
 });
 
@@ -137,13 +140,14 @@ export const myOrders = query({
 
 /** The production queue: live projects, priority first, then oldest first (app/admin/page.tsx). */
 export const adminProjects = query({
-  args: { limit: v.optional(v.number()) },
+  args: { limit: v.optional(v.number()), statuses: v.optional(v.array(v.string())) },
   handler: async (ctx, a) => {
     await requireAdmin(ctx);
+    const statuses = a.statuses && a.statuses.length ? new Set(a.statuses) : null;
     const rows: Doc<"projects">[] = [];
     for await (const p of ctx.db.query("projects").withIndex("by_created")) {
       if (rows.length >= Math.min(Math.max(a.limit ?? 200, 1), 1000)) break;
-      if (p.deleted_at === null) rows.push(p);
+      if (p.deleted_at === null && (!statuses || statuses.has(p.status))) rows.push(p);
     }
     rows.sort((x, y) => Number(y.priority) - Number(x.priority));
     const emails = new Map<Id<"users">, string | null>();
@@ -153,6 +157,17 @@ export const adminProjects = query({
       out.push({ ...projectFields(p), profiles: { email: emails.get(p.user_id) ?? null } });
     }
     return out;
+  },
+});
+
+/** How many accounts exist (the admin page's "N accounts"; a profile row per account in Supabase). */
+export const adminProfileCount = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    let n = 0;
+    for await (const u of ctx.db.query("users")) if (u.created_at !== undefined) n++;
+    return n;
   },
 });
 
@@ -176,5 +191,37 @@ export const adminSetProjectStatus = mutation({
     await ctx.db.patch("projects", p._id, { status: a.status, delivery_url: a.delivery_url ?? p.delivery_url, updated_at: nowIso() });
     const owner = await ctx.db.get(p.user_id);
     return { user_id: owner?.legacy_id ?? p.user_id, files: p.files, delivery_url: a.delivery_url ?? p.delivery_url };
+  },
+});
+
+// ── password and sessions (Supabase: auth.updateUser({ password }), auth.signOut({ scope: "global" })) ──────
+
+export const sessionEmail = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, a) => (await ctx.db.get(a.userId))?.email ?? null,
+});
+
+/** Change the signed-in customer's password (Settings → Security). Other sessions stay signed in, as before. */
+export const changePassword = action({
+  args: { password: v.string() },
+  handler: async (ctx, a) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("NotSignedIn");
+    if (a.password.length < 8 || a.password.length > 200) throw new ConvexError("WeakPassword");
+    const email = await ctx.runQuery(internal.account.sessionEmail, { userId });
+    if (!email) throw new ConvexError("NotSignedIn");
+    await modifyAccountCredentials(ctx, { provider: "password", account: { id: email.toLowerCase(), secret: a.password } });
+    return null;
+  },
+});
+
+/** End every session of the signed-in customer, this one included ("Sign out of all devices"). */
+export const signOutEverywhere = action({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    await invalidateSessions(ctx, { userId });
+    return null;
   },
 });

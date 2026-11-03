@@ -1,8 +1,8 @@
-import { z } from "zod";
 import { claudeRpc } from "@/lib/claude/server";
 import { hashToken } from "@/lib/claude/service";
 import { jsonError } from "@/lib/http";
 import { openStoredFile } from "@/lib/storage/read";
+import { isRowId } from "@/lib/ids";
 
 export const maxDuration = 300;
 
@@ -13,7 +13,7 @@ export const maxDuration = 300;
 export async function GET(req: Request, ctx: RouteContext<"/api/claude/transcribe/[jobId]/media">) {
   const { jobId } = await ctx.params;
   const token = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/)?.[1];
-  if (!z.uuid().safeParse(jobId).success || !token) return jsonError(404, "Not found.");
+  if (!isRowId(jobId) || !token) return jsonError(404, "Not found.");
   const media = await claudeRpc<{ user_id: string; key: string } | null>("server_claude_transcript_media", { p_job_id: jobId, p_token_hash: hashToken(token) }).catch(() => null);
   if (!media || !media.key?.startsWith(`uploads/${media.user_id}/`)) return jsonError(404, "Not found.");
   const file = await openStoredFile(media.key);

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Noto_Sans_Arabic, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
+import { ConvexClientProvider } from "@/components/auth/ConvexClientProvider";
 import { Providers } from "@/components/layout/Providers";
+import { convexUrl, onConvex } from "@/lib/backend";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -64,16 +67,32 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <Providers>
-          <SiteHeader />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <FooterGate>
-            <SiteFooter />
-          </FooterGate>
-        </Providers>
+        <AuthProviders>
+          <Providers>
+            <SiteHeader />
+            <main id="main" className="flex-1">
+              {children}
+            </main>
+            <FooterGate>
+              <SiteFooter />
+            </FooterGate>
+          </Providers>
+        </AuthProviders>
       </body>
     </html>
+  );
+}
+
+/**
+ * Convex Auth's session for the browser (ERA_BACKEND=convex only). It reads the session cookie, so on Convex every
+ * page renders per request; on Supabase nothing is added and pages stay as they were.
+ * shouldHandleCode=false: Era's codes are typed into the form, never sent as ?code= links.
+ */
+function AuthProviders({ children }: { children: React.ReactNode }) {
+  if (!onConvex() || !convexUrl()) return <>{children}</>;
+  return (
+    <ConvexAuthNextjsServerProvider shouldHandleCode={false}>
+      <ConvexClientProvider>{children}</ConvexClientProvider>
+    </ConvexAuthNextjsServerProvider>
   );
 }

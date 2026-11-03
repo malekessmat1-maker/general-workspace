@@ -1,5 +1,6 @@
 import "server-only";
-import { currentUser, serverRpc, supabaseServer } from "@/lib/supabase/server";
+import { ownProfile } from "@/lib/data";
+import { currentUser, serverRpc } from "@/lib/supabase/server";
 import { displayCredits } from "@/lib/claude/credits";
 
 export type Account = {
@@ -27,11 +28,7 @@ async function walletBalance(userId: string): Promise<number> {
 export async function getAccount(): Promise<Account | null> {
   const user = await currentUser();
   if (!user) return null;
-  const supabase = await supabaseServer();
-  const [{ data: profile }, balance] = await Promise.all([
-    supabase.from("profiles").select("email, full_name, unlimited, priority, is_admin, created_at").eq("id", user.id).single(),
-    walletBalance(user.id),
-  ]);
+  const [profile, balance] = await Promise.all([ownProfile(user.id), walletBalance(user.id)]);
   if (!profile) return null;
   return {
     id: user.id,
