@@ -2,6 +2,10 @@
  "dur": 73.0,
  "fps": 24,
  "v8": true,
+ "v82": false,
+ "capCeil": false,
+ "yellow": false,
+ "events": [],
  "vo": "production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3",
  "vo_offset": 0.0,
  "shots": [
@@ -2797,7 +2801,7 @@
      "i": 138,
      "w": "first",
      "t0": 54.32,
-     "role": "n"
+     "role": "s"
     },
     {
      "i": 139,

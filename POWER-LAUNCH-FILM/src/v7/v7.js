@@ -266,13 +266,15 @@
       const fs = Math.min(560, fs0 * maxW / Math.max(1, w));
       ws.forEach((x) => { x.style.fontSize = fs.toFixed(1) + "px"; });
     });
+    // v8.2: a caption word may never be visible before its spoken onset -> it appears on the first frame AT/AFTER the onset (ceil)
+    const SC = PLAN.capCeil ? (t) => Math.max(0, Math.ceil(t * 24 - 1e-6) / 24 - 0.002) : S;
     PLAN.chunks.forEach((c, ci) => {
       const el = $("c" + ci);
-      tl.set(el, { opacity: 1 }, S(c.t0)); tl.set(el, { opacity: 0 }, S(c.t1));
+      tl.set(el, { opacity: 1 }, SC(c.t0)); tl.set(el, { opacity: 0 }, SC(c.t1));
       c.words.forEach((w) => {
         const e = $("w" + w.i), big = w.role === "B" || w.role === "S";
-        tl.set(e, { opacity: 1 }, S(w.t0));
-        tl.fromTo(e, { scale: big ? 1.07 : 1.1 }, { scale: 1, duration: (big ? 5 : 3) * F, ease: "power2.out", ...IR }, S(w.t0));
+        tl.set(e, { opacity: 1 }, SC(w.t0));
+        tl.fromTo(e, { scale: big ? 1.07 : 1.1 }, { scale: 1, duration: (big ? 5 : 3) * F, ease: "power2.out", ...IR }, SC(w.t0));
       });
       if (c.strike !== undefined) { tl.set("#x" + ci, { scaleX: 0 }, 0); tl.fromTo("#x" + ci, { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: "power3.out", ...IR }, S(c.strike)); }
     });

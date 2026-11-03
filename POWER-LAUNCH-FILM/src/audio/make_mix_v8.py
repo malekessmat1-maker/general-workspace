@@ -7,7 +7,8 @@ accelerates with the eras (90 -> 120 -> per-cut hits) -> silence -> full modern 
 Ducking -13 dB under the VO; master: loudnorm -14 LUFS, 15.5 kHz LP + limiter so the AAC stays <= -1 dBTP."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan.json")))
+V82 = os.environ.get("PV") == "v82"; SUF = "v82" if V82 else "v8"
+PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan82.json" if V82 else "src/v8/plan.json")))
 WORDS = json.load(open(os.path.join(ROOT, "src/v8/words.json")))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.6)
 import numpy as np
@@ -16,7 +17,7 @@ from instruments import *  # noqa
 from scipy.signal import butter, sosfiltfilt
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 DUR = PLAN["dur"]; NN = int(DUR * SR); TMP = "/dev/shm/power-audio8"; os.makedirs(TMP, exist_ok=True)
-OUTD = os.path.join(ROOT, "assets/music"); os.makedirs(OUTD + "/stems-v8", exist_ok=True)
+OUTD = os.path.join(ROOT, "assets/music"); os.makedirs(OUTD + f"/stems-{SUF}", exist_ok=True)
 def W(word, n=1):
     k = 0
     for w in WORDS:
@@ -109,7 +110,12 @@ def tick_(): d = 0.06; t = t_(d); return np.sin(2 * np.pi * 2100 * t) * np.exp(-
 rows = []
 for e in PLAN["sfx"]:
     put(S, SYN[e["kind"]](e), e["t"], e["g"] * 0.5, ((hash(e["kind"]) % 7) - 3) * 0.05); rows.append(["SFX", e["kind"], f"{e['t']:.3f}", f"{e.get('d', '')}", f"gain {e['g']}"])
-for a, b in PLAN["weave"]:                                                     # the projector runs under the film eras
+if V82:                                                                        # v8.2: ONLY the client's SFX pack (stem rendered by its engine)
+    S[:] = 0; rows = []
+    pk = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "production/reports/V8.2-SFX-STEM.flac"), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    pk = np.frombuffer(pk, np.float32).reshape(-1, 2).astype(np.float64); S[:min(NN, len(pk))] = pk[:NN] * 2.8   # 2.8 = the pack's own stem gains restored to mix level (its gains are relative presets)
+    for p_ in json.load(open(os.path.join(ROOT, "production/reports/V8.2-SFX-PLAN.json")))["sfx_placements"]: rows.append(["SFX-PACK", p_["asset_id"], f"{p_['start_ms'] / 1000:.3f}", f"{p_['duration_ms'] / 1000:.3f}", f"gain {p_['gain_db']} ({p_['category']})"])
+for a, b in ([] if V82 else PLAN["weave"]):                                     # the projector runs under the film eras
     put(S, clatter(b - a, 18, 0.16) * np.minimum(1, t_(b - a) / 0.2) * np.minimum(1, (b - a - t_(b - a)) / 0.3), a, 1.0)
 # ---------------- ducking, the hard silence, sum ----------------
 env = maximum_filter1d(np.abs(V[:, 0]), int(0.03 * SR)); env = uniform_filter1d(env, int(0.05 * SR)); act = (env > 10 ** (-38 / 20)).astype(float)
@@ -117,8 +123,9 @@ att, rel = int(0.025 * SR), int(0.38 * SR); sm = np.zeros_like(act); g = 0.0
 for i in range(0, len(act), 64):
     tgt = act[i]; g += (tgt - g) * (64 / att if tgt > g else 64 / rel); g = min(1, max(0, g)); sm[i:i + 64] = g
 duck = 10 ** ((-13 * sm) / 20); tt = np.arange(NN) / SR; duck *= np.where(tt >= W("link"), 10 ** (4 / 20), 1.0); M *= duck[:, None]
+if V82: S *= (10 ** ((-4 * sm) / 20))[:, None]                                  # SFX never mask the VO: -4 dB more under speech
 s0, s1 = PLAN["silence"]; i0, i1 = int(s0 * SR), int(s1 * SR); fade = int(0.03 * SR)
-for B in (M, S):
+for B in ((M,) if V82 else (M, S)):
     B[i0 - fade:i0] *= np.linspace(1, 0, fade)[:, None]; B[i0:i1] = 0
 put(S, runout(s1 - s0) * 0.0, s0)   # (runout already placed by the cue; the silence wins)
 mix = V * 1.0 + M * 0.62 + S * 0.32
@@ -129,7 +136,7 @@ def write24(path, arr):
     w = wave.open(path, "wb"); w.setnchannels(arr.shape[1]); w.setsampwidth(3); w.setframerate(SR); w.writeframes(bb.tobytes()); w.close()
 gn = 0.5 / np.abs(mix).max(); raw = os.path.join(TMP, "mix-raw.wav"); write24(raw, mix * gn)
 for nm, arr in {"music": M * 0.62, "sfx": S * 0.32, "vo": V}.items():
-    p = os.path.join(TMP, f"{nm}.wav"); write24(p, arr * gn); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-c:a", "flac", os.path.join(OUTD, "stems-v8", f"{nm}.flac")], check=True); os.remove(p)
+    p = os.path.join(TMP, f"{nm}.wav"); write24(p, arr * gn); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-c:a", "flac", os.path.join(OUTD, f"stems-{SUF}", f"{nm}.flac")], check=True); os.remove(p)
 def measure(p):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", p, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
     return json.loads(r[r.rindex("{"):])
@@ -137,8 +144,8 @@ m = measure(raw); out = os.path.join(TMP, "mix-master.wav")
 af = (f"loudnorm=I=-13.55:TP=-2.0:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
       f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,alimiter=limit=0.79:attack=1:release=40:level=false,aresample=48000")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", af, "-ar", "48000", "-c:a", "pcm_s24le", out], check=True)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:a", "flac", os.path.join(OUTD, "power-film-mix-v8.flac")], check=True)
-with open(os.path.join(ROOT, "production/audio/CUE-SHEET-v8.csv"), "w", newline="") as f:
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:a", "flac", os.path.join(OUTD, f"power-film-mix-{SUF}.flac")], check=True)
+with open(os.path.join(ROOT, f"production/audio/CUE-SHEET-{SUF}.csv"), "w", newline="") as f:
     w = csv.writer(f); w.writerow(["type", "kind", "time_s", "dur_s", "notes"]); w.writerow(["VO", "ElevenLabs Ezra v8 master", "0.000", "71.549", PLAN["vo"]])
     w.writerow(["MUSIC", "original synth score (D minor, builds by era)", "0.000", f"{DUR:.3f}", f"hard silence {s0:.2f}-{s1:.2f}"]); w.writerows(rows)
-m2 = measure(out); print("mix v8:", m["input_i"], "->", m2["input_i"], "LUFS,", m2["input_tp"], "dBTP"); os.remove(raw); os.remove(out)
+m2 = measure(out); print("mix", SUF + ":", m["input_i"], "->", m2["input_i"], "LUFS,", m2["input_tp"], "dBTP"); os.remove(raw); os.remove(out)

@@ -1,8 +1,16 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v8 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v8.2 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v8.2: five client notes on v8.1, PREVIEW ONLY
+**File:** `exports/preview/POWER-V8.2-PREVIEW.mp4`
+- **Build:** `python3 src/v8/onset_v8.py && PV=v82 python3 src/v8/plan_v8.py`, then run the pack engine on `src/v8/sfx_events_v82.json`, then `PV=v82 python3 src/audio/make_mix_v8.py && bash render-master.sh preview82`.
+- **Gore:** no gore anywhere.
+- **Captions:** each word appears on the first frame at or after its spoken onset (0 frames early).
+- **Typography:** Montserrat captions and titles, with highlighted words in yellow `#FFD400`.
+- **SFX:** only the client's SFX pack, placed by its own engine (reports `V8.2-SFX-PLAN.json`, `V8.2-SFX-SKIPS.md` and `V8.2-SFX-STEM.flac`).
 
 ### v8: "Same face. Different cut." (history of the cut, real archival only), PREVIEW ONLY
 **File:** `exports/preview/POWER-V8-PREVIEW.mp4`, 1920×1080, 24 fps, 73.0 s.

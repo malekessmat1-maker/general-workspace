@@ -10,6 +10,7 @@ P = lambda *p: os.path.join(ROOT, *p)
 WORDS = json.load(open(P("src/v8/words.json")))
 DUR = 73.0                                   # VO 71.55 s + end card
 def wt(i): return WORDS[i]["t0"]
+def ot(i): return WORDS[i].get("onset", WORDS[i]["t0"]) if os.environ.get("PV") == "v82" else WORDS[i]["t0"]
 def W(word, n=1):                            # n-th occurrence of a word (script spelling, punctuation ignored)
     k = 0
     for w in WORDS:
@@ -20,13 +21,21 @@ def W(word, n=1):                            # n-th occurrence of a word (script
 def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)
 A = "assets/v8/archival/"; CL = "assets/v7/client/"; PF = "assets/footage/v31/"
 _len = {}
+V82 = os.environ.get("PV") == "v82"
+GORE = {"odessa-glasses-woman-wound": ("odessa-scream-hands", 0.2), "odessa-glasses-woman": ("odessa-scream-man-1", 0.1), "odessa-pram-rolling": ("odessa-pram-2", 0.2),
+        "gtr-express-car-explosion": ("gtr-locomotive-close", 1.4), "gtr-shootout": ("gtr-horses-escape", 1.0), "gtr-tender-fight": ("gtr-locomotive-close", 0.2)}
 def clen(src):
     if src not in _len:
         _len[src] = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", P(src)], capture_output=True, text=True).stdout)
     return _len[src]
 shots, scenes, overlays, sfx = [], [], [], []
 def V(t0, t1, src, ms=0.0, grade="silver", move="push", fit="academy", tr="cut", punch=(), pos="50% 50%", tag=None, cells=None):
-    t0, t1 = fq(t0), fq(t1); src_ = src if src.startswith("assets/") else A + src + ".mp4"
+    t0, t1 = fq(t0), fq(t1)
+    if V82 and src in GORE: src, ms = GORE[src]                                   # v8.2: no blood, wounds or bodies
+    if V82 and src == "odessa-boots": ms = max(ms, 1.8)                            # its first 1.5 s show a body on the steps
+    if V82 and src == "odessa-soldiers-line": ms = min(ms, 1.5)                    # its tail shows a body
+    if V82 and cells: cells = [(GORE[c][0] if c in GORE else c, ct, GORE[c][1] if c in GORE else cm) for c, ct, cm in cells]
+    src_ = src if src.startswith("assets/") else A + src + ".mp4"
     need = t1 - t0
     if not cells and ms + need > clen(src_) - 0.05:                 # never run past the clip: pull the in-point back
         ms = max(0.0, clen(src_) - need - 0.05)
@@ -147,7 +156,7 @@ HUGE_S = {idx("hunger"), idx("grief"), idx("desire"), idx("same"), idx("face", 2
           idx("editing."), idx("motion."), idx("growth.")}
 HUGE_B = {idx("different"), idx("cut", 2), idx("edit", 2), idx("POWER."), idx("powerful")}
 NAME = {idx("Kuleshov"), idx("MrBeast")}
-EM = {idx("frame"), idx("secret"), idx("move"), idx("century"), idx("faster"), idx("shorter"), idx("camera."), idx("minute"), idx("anything"), idx("Eisenstein's")}
+EM = {idx("first", 3), idx("frame"), idx("secret"), idx("move"), idx("century"), idx("faster"), idx("shorter"), idx("camera."), idx("minute"), idx("anything"), idx("Eisenstein's")}
 SOLO = HUGE_S | HUGE_B | NAME
 PAIRS = {(idx("same"), idx("face", 2)), (idx("different"), idx("cut", 2)), (idx("three"), idx("moments"))}
 breaks = {idx("great") - 1, idx("storm") - 1, idx("first", 2) - 1, idx("minute") - 2, idx("most"), idx("filmmakers")}
@@ -169,13 +178,24 @@ def scene_at(t):
         if x["t0"] <= t < x["t1"]: return x
 chunks = []
 for k, g in enumerate(groups):
-    t0 = wt(g[0]); nxt = wt(groups[k + 1][0]) if k + 1 < len(groups) else DUR
+    t0 = ot(g[0]); nxt = ot(groups[k + 1][0]) if k + 1 < len(groups) else DUR
     t1 = min(nxt, WORDS[g[-1]]["t1"] + 0.9) if k + 1 < len(groups) else DUR
     sc = scene_at(t0 + 0.01)
     pos = "end" if (sc and sc["kind"] == "endcard") else "mid"
     roles = {i: ("S" if i in HUGE_S else "B" if i in HUGE_B else "N" if i in NAME else "s" if i in EM else "n") for i in g}
-    chunks.append(dict(t0=t0, t1=round(t1, 3), pos=pos, ink=False, words=[dict(i=i, w=disp(WORDS[i]["w"]), t0=wt(i), role=roles[i]) for i in g]))
+    chunks.append(dict(t0=t0, t1=round(t1, 3), pos=pos, ink=False, words=[dict(i=i, w=disp(WORDS[i]["w"]), t0=ot(i), role=roles[i]) for i in g]))
 assert [w["i"] for c in chunks for w in c["words"]] == list(range(len(WORDS)))
+if V82:   # a word whose onset falls in the same frame as the next chunk's first word joins that next chunk (otherwise it would never be visible)
+    import math
+    cf = lambda t: math.ceil(t * 24 - 1e-6)
+    k = 0
+    while k < len(chunks) - 1:
+        c, n = chunks[k], chunks[k + 1]
+        if c["words"] and cf(c["words"][-1]["t0"]) >= cf(n["t0"]):
+            w_ = c["words"].pop(); n["words"].insert(0, w_); n["t0"] = w_["t0"]
+            if not c["words"]: chunks.pop(k); continue
+            c["t1"] = n["t0"]
+        else: k += 1
 for c in chunks:
     if c["t0"] < 0.92: c["ink"] = True          # dark captions over the light film leader
 
@@ -193,10 +213,34 @@ X(W("edit", 2), "hit", 1.0); X(W("POWER."), "hit", 1.0); X(W("link") + 0.25, "po
 X(W("every", 2) - 1.4, "riser", 0.6, d=1.4); X(W("powerful") - 1.6, "riser", 0.8, d=1.6)
 for t_ in [x["t0"] for x in shots if W("every", 2) <= x["t0"] < W("powerful")]: X(t_, "tick", 0.5)
 sfx.sort(key=lambda x: x["t"])
-plan = dict(dur=DUR, fps=24, v8=True, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
+events = []
+if V82:
+    sfx = []                                                                         # no synthesised SFX at all in v8.2
+    FR = lambda t: round(t * 24) / 24                                                # the frame the renderer shows it on
+    CF = lambda t: -(-round(t * 24 * 1000) // 1000) / 24                             # caption frame = ceil(onset)
+    def E(t, typ, ev, **kw): events.append(dict(event_id=f"e{len(events) + 1:03d}", time_ms=int(round(t * 1000)), type=typ, source="editor", visual_evidence=ev, **kw))
+    for o in overlays:
+        if o["kind"] == "chapter": E(FR(o["tn"]), "popup", f"chapter numeral {o['n']} pops in", motion_graphic_type="type_1"); E(FR(o["at"]), "popup", f"chapter title '{o['title']}' pops in", motion_graphic_type="type_1")
+        if o["kind"] == "player": E(FR(o["t0"]), "popup", "2005 player frame appears", motion_graphic_type="type_3"); E(FR(o["t0"]) + 0.30, "digital_typing", "player time counter starts counting")
+    for x in shots:
+        if x["layout"] == "grid3":
+            for j, c in enumerate(x["cells"]): E(FR(c[1]), "popup", f"three-moments panel {j + 1} enters", sequence_id="three_moments", motion_graphic_type="type_2")
+        for p_ in x["punch"]: E(FR(p_), "zoom", "punch-in zoom on the shot", motion_graphic_type="type_1")
+        if x["tr"] == "burn": E(FR(x["t0"]) - 2 / 24, "fire_transition", "film-burn transition (burn flare blooms 2 frames before the cut)")
+        if x["tr"] == "whip": E(FR(x["t0"]), "camera_transition", "whip/smear camera transition")
+    for t_ in burns: E(FR(t_) - 3 / 24, "fire_transition", "film burn on the strobe/splice moment")
+    E(FR(aspect[1][0]), "zoom", "frame widens 1.33 -> 16:9 (type switch)", motion_graphic_type="type_3")
+    for sc in scenes:
+        if sc["kind"] == "endcard": E(FR(sc["t0"]) + 0.22, "popup", "P-mark powers on")
+    for c in chunks:
+        for w_ in c["words"]:
+            if w_["role"] != "n": E(CF(w_["t0"]), "caption", f"highlighted yellow caption '{w_['w']}' appears", color="vu_blue")
+    events.sort(key=lambda e: e["time_ms"])
+plan = dict(dur=DUR, fps=24, v8=True, v82=V82, capCeil=V82, yellow=V82, events=events, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
             shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, aspect=aspect, weave=weave, leaks=leaks, burns=burns, silence=silence,
             dot=["#9E0E25", "#0B0B0D"], eras=dict(accel=[a0, a1]))
-json.dump(plan, open(P("src/v8/plan.json"), "w"), indent=1)
+json.dump(plan, open(P("src/v8/plan82.json" if V82 else "src/v8/plan.json"), "w"), indent=1)
+if V82: json.dump(dict(duration_ms=int(DUR * 1000), fps=24, events=events), open(P("src/v8/sfx_events_v82.json"), "w"), indent=1); print("sfx events:", len(events))
 cuts = sorted(set(round(x["t0"], 3) for x in shots + scenes)); gaps = [b - a for a, b in zip(cuts, cuts[1:] + [DUR])]
 print(f"plan v8: {len(shots)} shots, {len(scenes)} scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; cuts {len(cuts)}, mean {sum(gaps) / len(gaps):.2f} s, longest {max(gaps):.2f} s")
 bad = [(x["t0"], x["t1"]) for x in shots + scenes if x["t1"] - x["t0"] < 0.08]

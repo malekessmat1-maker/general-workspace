@@ -6,8 +6,8 @@ caption layer (every word appears on the frame nearest its VO start). Usage: pyt
 import os, sys, json, html, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *p: os.path.join(ROOT, *p)
-PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V8 = PVV == "v8"
-PL = json.load(open(P({"v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
+PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V82 = PVV == "v82"; V8 = PVV in ("v8", "v82")
+PL = json.load(open(P({"v82": "src/v8/plan82.json", "v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
 DUR = PL["dur"]; ST = "assets/v7/stills/"
 esc = html.escape
 R = random.Random(7)
@@ -204,10 +204,10 @@ for c, ch in enumerate(PL["chunks"]):
         inner = '<div class="row">' + "".join(span(w) for w in rows["pre"]) + '</div>'
     caps.append(f'<div class="ch {ch["pos"]}{" ink" if ch["ink"] else ""}" id="c{c}">{inner}</div>')
 
-CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "")
+CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "") + (open(P("src/v8/v82.css")).read() if V82 else "")
 JS = open(P("src/v7/v7.js")).read()
 V8FX = ('      <div id="v8fx"><div id="flick"></div><div id="leak"></div><div id="burn"></div><div id="matte"><div class="mb l" id="mbl"><i></i></div><div class="mb r" id="mbr"><i></i></div></div></div>\n') if V8 else ""
-plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "aspect", "weave", "leaks", "burns", "silence") if k in PL})
+plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "aspect", "weave", "leaks", "burns", "silence", "capCeil") if k in PL})
 doc = f"""<!doctype html>
 <html lang="en">
   <head>
@@ -239,7 +239,7 @@ doc = f"""<!doctype html>
   </body>
 </html>
 """
-FMT = {"v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
+FMT = {"v82": "formats/v82.html", "v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
 open(P(FMT), "w").write(doc)
 if "--no-index" not in sys.argv: open(P("index.html"), "w").write(doc)
 print("wrote", FMT, f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")
