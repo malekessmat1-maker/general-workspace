@@ -188,14 +188,14 @@ export function Showcase() {
   };
 
   return (
-    <section id="work" className="relative scroll-mt-24 px-4 py-24 sm:px-6 md:py-36 lg:px-10" aria-labelledby="work-title">
+    <section id="work" className="relative scroll-mt-24 bg-ink px-4 py-24 text-white sm:px-6 md:py-36 lg:px-10" aria-labelledby="work-title">
       <div className="mx-auto max-w-[1360px]">
         <div className="mb-10 grid gap-6 md:mb-14 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>
             <p className="eyebrow mb-5">Selected work · 01</p>
-            <SplitReveal as="h2" text="Craft you can see in every frame." className="display text-[clamp(2.4rem,6vw,5.2rem)] text-ink" bold={["see"]} />
+            <SplitReveal as="h2" text="Craft you can see in every frame." className="display text-[clamp(2.4rem,6vw,5.2rem)]" bold={["see"]} />
           </div>
-          <p className="max-w-md text-[15px] leading-relaxed text-stone md:justify-self-end">
+          <p className="max-w-md text-[15px] leading-relaxed text-white/60 md:justify-self-end">
             Real edits cut by POWER. Long-form, Shorts, motion graphics and 3D. The talking-head pieces are spec edits of public interviews and podcasts, made to show the craft; they are not client work. Our client portfolio will be published here.
           </p>
         </div>
@@ -208,7 +208,7 @@ export function Showcase() {
                 key={c.id}
                 onClick={() => choose(c.id)}
                 aria-pressed={active}
-                className={`relative shrink-0 rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300 ${active ? "bg-ink text-white" : "bg-white text-ink hairline hover:bg-mist"}`}
+                className={`relative shrink-0 rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300 ${active ? "bg-white text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
               >
                 {c.label}
                 {active && <span className="ml-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-crimson align-middle" />}
@@ -231,7 +231,7 @@ export function Showcase() {
                 onMouseLeave={() => setHover((h) => (h === it.id ? null : h))}
                 onFocus={() => setHover(it.id)}
                 onBlur={() => setHover((h) => (h === it.id ? null : h))}
-                className={`group relative overflow-hidden rounded-[22px] bg-char text-left card-shadow outline-none focus-visible:ring-2 focus-visible:ring-crimson ${it.span} ${visible ? "" : "hidden"}`}
+                className={`group relative overflow-hidden rounded-[22px] bg-char text-left ring-1 ring-white/10 outline-none focus-visible:ring-2 focus-visible:ring-crimson ${it.span} ${visible ? "" : "hidden"}`}
                 aria-label={`${it.title} — ${it.format}. Open details`}
               >
                 <div className="absolute inset-0 transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]">

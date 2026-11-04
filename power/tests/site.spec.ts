@@ -2,16 +2,10 @@ import { test, expect } from "@playwright/test";
 
 // Run against a server started with POWER_SEED_DEMO=true POWER_ALLOW_DEMO_PAYMENTS=true POWER_ALLOW_DEMO_AGREEMENTS=true.
 
-test("intro opens and hands off to the homepage cards", async ({ page }) => {
-  await page.addInitScript(() => ((window as unknown as { __POWER_INTRO_DEBUG: boolean }).__POWER_INTRO_DEBUG = true));
-  await page.goto("/?intro");
-  await page.getByRole("button", { name: /folder to open/i }).click();
-  await page.waitForFunction(() => !!(window as unknown as { __introTl?: unknown }).__introTl);
-  await page.evaluate(() => {
-    (window as unknown as { __introTl: { play: () => void } }).__introTl.play();
-  });
-  await expect(page.locator('[data-card-slot="motion"]')).toBeVisible({ timeout: 15_000 });
+test("the homepage opens straight on the headline", async ({ page }) => {
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Content that commands attention/);
+  await expect(page.getByRole("button", { name: "See What We Create" })).toBeVisible();
 });
 
 test("nav links scroll to sections and pricing carries into the order", async ({ page }) => {

@@ -6,7 +6,6 @@ import { Menu, X, ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { scrollToHash } from "@/components/SmoothScroll";
-import { gsap } from "@/lib/gsap";
 
 export const NAV_LINKS = [
   { href: "#work", label: "Work" },
@@ -16,28 +15,11 @@ export const NAV_LINKS = [
   { href: "#about", label: "About" },
 ];
 
-export function Nav({ revealed }: { revealed: boolean }) {
-  const ref = useRef<HTMLElement>(null);
+export function Nav() {
   const pill = useRef<HTMLSpanElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const shown = useRef(false);
-
-  // Entrance — choreographed with the intro's final stage.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!revealed) {
-      shown.current = false;
-      gsap.set(el, { yPercent: -140, opacity: 0 });
-      return;
-    }
-    if (shown.current) return;
-    shown.current = true;
-    gsap.to(el, { yPercent: 0, opacity: 1, duration: 1.3, ease: "expo.out", delay: 0.15 });
-  }, [revealed]);
 
   useEffect(() => {
     // Highlight the nav section that crosses the middle of the screen (none on the hero or the
@@ -45,7 +27,6 @@ export function Nav({ revealed }: { revealed: boolean }) {
     let raf = 0;
     const measure = () => {
       raf = 0;
-      setScrolled(window.scrollY > 24);
       const mid = window.innerHeight * 0.45;
       let found: string | null = null;
       for (const l of NAV_LINKS) {
@@ -103,24 +84,20 @@ export function Nav({ revealed }: { revealed: boolean }) {
 
   return (
     <>
-      <header
-        ref={ref}
-        className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-5"
-        style={{ opacity: 0 }}
-      >
+      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
         <nav
           aria-label="Primary"
-          className={`mx-auto flex h-[60px] max-w-[1320px] items-center justify-between gap-4 rounded-full pl-4 pr-2 transition-[background-color,box-shadow,backdrop-filter] duration-500 sm:h-[64px] sm:pl-5 ${scrolled ? "glass" : "bg-transparent"}`}
+          className="mx-auto flex h-[60px] max-w-[1320px] items-center justify-between gap-4 rounded-full bg-[#0b0b0d]/80 pl-4 pr-2 ring-1 ring-white/10 backdrop-blur-xl sm:h-[64px] sm:pl-5"
         >
           <Link href="/" aria-label="POWER — home" onClick={(e) => go(e, "#top")}>
-            <Logo />
+            <Logo dark />
           </Link>
 
-          <div ref={linksRef} className="relative hidden items-center rounded-full bg-mist/90 p-1.5 hairline lg:flex">
+          <div ref={linksRef} className="relative hidden items-center rounded-full bg-white/[0.07] p-1 lg:flex">
             <span
               ref={pill}
               aria-hidden="true"
-              className="absolute left-0 top-1.5 h-[calc(100%-12px)] rounded-full bg-white shadow-[0_2px_10px_-4px_rgba(11,11,13,0.25)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              className="absolute left-0 top-1 h-[calc(100%-8px)] rounded-full bg-white transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{ opacity: 0 }}
             />
             {NAV_LINKS.map((l) => (
@@ -129,7 +106,7 @@ export function Nav({ revealed }: { revealed: boolean }) {
                 href={l.href}
                 onClick={(e) => go(e, l.href)}
                 aria-current={active === l.href ? "true" : undefined}
-                className={`relative z-[1] rounded-full px-5 py-2 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-300 ${active === l.href ? "text-ink" : "text-ink/60 hover:text-ink"}`}
+                className={`relative z-[1] rounded-full px-5 py-2 text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-300 ${active === l.href ? "text-ink" : "text-white/65 hover:text-white"}`}
               >
                 {l.label}
               </a>
@@ -137,23 +114,23 @@ export function Nav({ revealed }: { revealed: boolean }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink xl:inline-flex">
+            <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-white/70 transition hover:text-white xl:inline-flex">
               Client login
             </Link>
             <Link
               href="/try"
               data-track="cta:try:nav"
-              className="hidden h-11 items-center rounded-full border border-crimson/40 bg-white px-5 text-[13.5px] font-medium text-crimson transition hover:bg-crimson hover:text-white sm:h-12 sm:px-6 md:inline-flex"
+              className="hidden h-11 items-center rounded-full border border-white/20 px-5 text-[13.5px] font-medium text-white transition hover:border-crimson hover:bg-crimson sm:h-12 sm:px-6 md:inline-flex"
             >
               Try us out
             </Link>
-            <MagneticButton href="/#pricing" variant="dark" className="!h-11 !px-5 sm:!h-12 sm:!px-6">
+            <MagneticButton href="/#pricing" variant="light" className="!h-11 !px-5 sm:!h-12 sm:!px-6">
               Get Started
               <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover:rotate-45" />
             </MagneticButton>
             <button
               type="button"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white hairline lg:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white lg:hidden"
               aria-label="Open menu"
               aria-expanded={open}
               aria-controls="mobile-menu"
@@ -171,20 +148,20 @@ export function Nav({ revealed }: { revealed: boolean }) {
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className={`fixed inset-0 z-[60] bg-paper transition-[clip-path] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden ${open ? "[clip-path:circle(150%_at_100%_0)]" : "pointer-events-none [clip-path:circle(0%_at_100%_0)]"}`}
+        className={`fixed inset-0 z-[70] bg-ink text-white transition-[clip-path] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden ${open ? "[clip-path:circle(150%_at_100%_0)]" : "pointer-events-none [clip-path:circle(0%_at_100%_0)]"}`}
         hidden={!open && undefined}
       >
         <div className="flex h-full flex-col px-6 pb-8 pt-6">
           <div className="flex items-center justify-between">
-            <Logo />
-            <button type="button" aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-full bg-white hairline" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
+            <Logo dark />
+            <button type="button" aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
               <X className="h-5 w-5" />
             </button>
           </div>
           <ul className="mt-14 flex flex-col gap-1">
             {NAV_LINKS.map((l, i) => (
               <li key={l.href} style={{ transitionDelay: open ? `${120 + i * 50}ms` : "0ms" }} className={`transition-all duration-700 ${open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}>
-                <a href={l.href} onClick={(e) => go(e, l.href)} tabIndex={open ? 0 : -1} className="display block py-2 text-[44px] text-ink">
+                <a href={l.href} onClick={(e) => go(e, l.href)} tabIndex={open ? 0 : -1} className="display block py-2 text-[44px] text-white">
                   {l.label}
                 </a>
               </li>
@@ -194,10 +171,10 @@ export function Nav({ revealed }: { revealed: boolean }) {
             <MagneticButton href="/#pricing" variant="crimson" className="w-full">
               Get Started
             </MagneticButton>
-            <Link href="/try" data-track="cta:try:menu" className="grid h-14 place-items-center rounded-full bg-white text-[15px] font-medium text-ink hairline" tabIndex={open ? 0 : -1}>
+            <Link href="/try" data-track="cta:try:menu" className="grid h-14 place-items-center rounded-full bg-white text-[15px] font-medium text-ink" tabIndex={open ? 0 : -1}>
               Try us out
             </Link>
-            <Link href="/login" className="text-center text-[14px] font-medium text-stone" tabIndex={open ? 0 : -1}>
+            <Link href="/login" className="text-center text-[14px] font-medium text-white/60" tabIndex={open ? 0 : -1}>
               Client login
             </Link>
           </div>

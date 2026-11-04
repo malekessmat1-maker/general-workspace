@@ -60,7 +60,7 @@ export function Footer() {
             ))}
           </nav>
         </div>
-        <p aria-hidden="true" className="mt-20 select-none text-center text-[clamp(5rem,24vw,22rem)] font-bold leading-[0.8] tracking-[-0.07em] text-white">
+        <p aria-hidden="true" className="hero-wordmark mt-20 select-none text-center text-[clamp(4rem,17.5vw,20rem)] text-white">
           POWER<span className="text-crimson">.</span>
         </p>
 

@@ -19,7 +19,7 @@ No setup is needed for local development. The app uses an embedded PostgreSQL (P
 | Editor | editor@power.local | power-editor-demo |
 | Client | client@power.local | power-client-demo |
 
-Useful URLs: `/?intro` forces the cinematic opening (it normally plays once per browser session and is skipped for deep links and reduced motion). Other pages: `/order`, `/login`, `/portal`, `/admin`.
+Useful URLs: `/order`, `/login`, `/portal`, `/admin`.
 
 Checks: `npm run typecheck`, `npm run build`, `npm run test:e2e` (Playwright; set `E2E_BASE_URL` and start the server with the demo switches from `.env.example`).
 

@@ -3,6 +3,7 @@
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-archivo), var(--font-geist-sans), ui-sans-serif, sans-serif;
 
   --color-white: #ffffff;
   --color-paper: #f7f7f7;
@@ -28,7 +29,7 @@
 }
 
 html {
-  background: var(--color-paper);
+  background: var(--color-ink);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -50,11 +51,6 @@ body {
   overflow-x: hidden;
 }
 
-body.intro-lock {
-  overflow: hidden;
-  touch-action: none;
-}
-
 ::selection {
   background: var(--color-crimson);
   color: white;
@@ -67,9 +63,11 @@ body.intro-lock {
 }
 
 .display {
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-stretch: 100%;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+  font-weight: 600;
 }
 
 .eyebrow {
@@ -170,44 +168,6 @@ body.intro-lock {
   }
 }
 
-/* ---------- Hero card stage: shared by the DOM cards and the 3D hand-off ---------- */
-.hero-stage {
-  --cw: clamp(104px, min(16.5vw, 27svh), 268px);
-  --ch: calc(var(--cw) / 0.72);
-  --spread: 0.9;
-  height: calc(var(--ch) * 1.18);
-}
-@media (max-width: 767px) {
-  .hero-stage {
-    --cw: clamp(92px, min(28vw, 24svh), 168px);
-    --spread: 0.8;
-  }
-}
-.hero-card-slot {
-  width: var(--cw);
-  height: var(--ch);
-  left: 50%;
-  top: 50%;
-}
-.hero-card-slot--editing {
-  transform: translate(calc(-50% - var(--cw) * var(--spread)), calc(-50% + var(--ch) * 0.05));
-  z-index: 1;
-}
-.hero-card-slot--motion {
-  transform: translate(-50%, calc(-50% - var(--ch) * 0.06));
-  z-index: 3;
-}
-.hero-card-slot--growth {
-  transform: translate(calc(-50% + var(--cw) * var(--spread)), calc(-50% + var(--ch) * 0.04));
-  z-index: 2;
-}
-.boot-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: var(--color-paper);
-}
-
 /* Looping decorations rest while their section is off-screen (see SmoothScroll). */
 [data-offscreen],
 [data-offscreen] * {
@@ -269,3 +229,19 @@ body.intro-lock {
 @keyframes st-dash { 0% { opacity: 0; } 10%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @keyframes st-pick { 0%, 40% { opacity: 0.35; transform: scale(0.98); } 46%, 88% { opacity: 1; transform: scale(1.02); } 96%, 100% { opacity: 0; } }
 @keyframes st-draw { 0% { stroke-dashoffset: 1; } 45%, 88% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* ---------- Hero: footage seen through the wordmark ---------- */
+.hero-wordmark {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 0.72;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .hero-wordmark {
+    font-stretch: 62%;
+    letter-spacing: -0.02em;
+  }
+}

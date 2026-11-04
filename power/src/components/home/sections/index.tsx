@@ -1,4 +1,5 @@
 "use client";
+import { Disciplines } from "./Disciplines";
 import { Showcase } from "./Showcase";
 import { Services } from "./Services";
 import { Pricing } from "./Pricing";
@@ -13,6 +14,7 @@ import { Footer } from "./Footer";
 export function HomeSections() {
   return (
     <>
+      <Disciplines />
       <Showcase />
       <Services />
       <Pricing />
