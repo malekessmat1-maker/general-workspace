@@ -10,7 +10,8 @@ import { assertServerToken, fail } from "./lib/util";
  * Every server_* function is an internal Convex function (rpc/*.ts): clients can't call it. The Next.js server reaches
  * them through `gateway:call` with ERA_SERVER_TOKEN, exactly as it called `supabase.rpc(fn, { p_token, ...args })`
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
- * complete list (136): 133 from supabase/migrations plus the three base-schema functions rebuilt from their call sites.
+ * complete list (143): 133 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
+ * the seven premium-shot functions (rpc/premium.ts, Convex only).
  */
 
 type Kind = "mutation" | "query";
@@ -122,6 +123,16 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_epoch_user: ["query", internal.rpc.epoch.server_epoch_user],
   server_epoch_gen_get: ["query", internal.rpc.epoch.server_epoch_gen_get],
   server_epoch_gen_list: ["query", internal.rpc.epoch.server_epoch_gen_list],
+  // rpc/premium.ts
+  server_premium_start: ["mutation", internal.rpc.premium.server_premium_start],
+  server_premium_submitted: ["mutation", internal.rpc.premium.server_premium_submitted],
+  server_premium_touch: ["mutation", internal.rpc.premium.server_premium_touch],
+  server_premium_finish: ["mutation", internal.rpc.premium.server_premium_finish],
+  server_premium_get: ["query", internal.rpc.premium.server_premium_get],
+  server_premium_list: ["query", internal.rpc.premium.server_premium_list],
+  server_premium_spend: ["query", internal.rpc.premium.server_premium_spend],
+  server_premium_sweep_claim: ["mutation", internal.rpc.premium.server_premium_sweep_claim],
+  server_premium_open: ["query", internal.rpc.premium.server_premium_open],
   // rpc/kashier.ts
   server_billing_kashier_checkout_create: ["mutation", internal.rpc.kashier.server_billing_kashier_checkout_create],
   server_billing_kashier_checkout_paid: ["mutation", internal.rpc.kashier.server_billing_kashier_checkout_paid],
