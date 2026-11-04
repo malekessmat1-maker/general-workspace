@@ -6,11 +6,23 @@ import { upload as blobUpload } from "@vercel/blob/client";
  * Uploads one video to Era's storage (Vercel Blob in production, a signed PUT elsewhere) and returns
  * its key. Same flow as the composer's uploads: /api/uploads names the key under the user's folder.
  */
-export async function uploadFootage(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
+export function uploadFootage(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
+  return uploadToStorage(file, "footage", onProgress, signal);
+}
+
+/**
+ * Uploads one still image (PNG, JPEG or WebP) the same way, as a "reference" (key under uploads/<uid>/refs/), e.g. the
+ * start image of a premium AI video shot. Returns its key.
+ */
+export function uploadReferenceImage(file: File, onProgress: (p: number) => void = () => undefined, signal?: AbortSignal): Promise<string> {
+  return uploadToStorage(file, "reference", onProgress, signal);
+}
+
+async function uploadToStorage(file: File, purpose: "footage" | "reference", onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
   const res = await fetch("/api/uploads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileName: file.name, contentType: file.type, size: file.size, purpose: "footage" }),
+    body: JSON.stringify({ fileName: file.name, contentType: file.type, size: file.size, purpose }),
   });
   const data = (await res.json().catch(() => ({}))) as { driver?: string; key?: string; contentType?: string; target?: { url: string; headers: Record<string, string> }; error?: string };
   if (!res.ok || !data.key) throw new Error(data.error ?? "Couldn't start the upload.");

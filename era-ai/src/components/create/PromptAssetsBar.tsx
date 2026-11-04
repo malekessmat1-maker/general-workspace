@@ -382,7 +382,7 @@ export function PromptAssetsBar({
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
                     { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },
-                    ...(premium ? [{ key: "premium" as const, icon: Clapperboard, label: "Premium AI video", hint: `A shot made from a description · from ${premiumFrom} credits` }] : []),
+                    ...(premium ? [{ key: "premium" as const, icon: Clapperboard, label: "Premium AI video", hint: `A shot made from a description${premium.startImage ? " or a photo" : ""} · from ${premiumFrom} credits` }] : []),
                   ] as const
                 ).map((item) => (
                   <button
@@ -482,6 +482,7 @@ export function PromptAssetsBar({
         <PremiumShotPanel
           availability={premium}
           dark={dark}
+          photos={photos}
           onClose={() => setPremiumOpen(false)}
           onAdd={(item) => onExtraFootageChange([...extraFootage, item].slice(-6))}
         />

@@ -7,6 +7,7 @@ import { getStorage, storageFor } from "@/lib/storage";
 import { serverRpc } from "@/lib/supabase/server";
 import { parsePremiumEnv } from "./config";
 import { createFalClient } from "./fal";
+import { startImageUrl } from "./image";
 import { IMAGE_URL_SECONDS, createShotJobs } from "./jobs";
 import { createPremiumRoutes, type PremiumRoutes } from "./routes";
 import { createShotStore } from "./store";
@@ -48,6 +49,13 @@ export async function sweepPremiumShots(token: string, limit = 20) {
   return { status: 200, body: counts };
 }
 
+/** A start image for the provider: a signed link (S3 / R2), else a checked data URI read from storage (Vercel Blob, local). */
+async function imageUrl(key: string): Promise<string | null> {
+  const s = getStorage();
+  if (!s) return null;
+  return startImageUrl({ readUrl: s.readUrl?.bind(s), objectSize: (k) => s.objectSize(k), open: (k) => s.open(k) }, key, IMAGE_URL_SECONDS).catch(() => null);
+}
+
 function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) {
   return createShotJobs({
     fal: createFalClient({ key: falKey, timeoutMs: 30_000 }),
@@ -57,10 +65,7 @@ function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) 
       if (!s) throw new Error("no storage configured");
       await s.put(k, body, contentType);
     },
-    imageUrl: async (k) => {
-      const s = getStorage();
-      return s?.readUrl ? s.readUrl(k, IMAGE_URL_SECONDS).catch(() => null) : null;
-    },
+    imageUrl,
   });
 }
 
@@ -88,16 +93,12 @@ export function premiumRoutes(): PremiumRoutes {
         if (!s) throw new Error("no storage configured");
         await s.put(k, body, contentType);
       },
-      imageUrl: async (k) => {
-        const s = getStorage();
-        return s?.readUrl ? s.readUrl(k, IMAGE_URL_SECONDS).catch(() => null) : null;
-      },
+      imageUrl,
     }),
     later,
     storage: storage
       ? {
-          canSign: () => typeof getStorage()?.readUrl === "function",
-          exists: async (k) => ((await getStorage()?.objectSize(k).catch(() => null)) ?? 0) > 0,
+          size: async (k) => (await getStorage()?.objectSize(k).catch(() => null)) ?? null,
           open: async (k, range) => {
             for (const driver of storageFor()) {
               if (range && driver.openRange) {

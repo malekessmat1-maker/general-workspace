@@ -1,7 +1,7 @@
 import { displayCredits } from "../claude/credits.ts";
 import { buildInput } from "./config.ts";
 import { FalError, friendlyShotError, transientFal, type FalClient } from "./fal.ts";
-import { SHOT_TIERS, type ShotAspect, type ShotTier } from "./tiers.ts";
+import { SHOT_TIERS, composeShotPrompt, type ShotAspect, type ShotPresetId, type ShotTemplateId, type ShotTier } from "./tiers.ts";
 
 /**
  * Era's premium AI video shots (convex/rpc/premium.ts). Credits are charged when the row is created and refunded once
@@ -18,8 +18,12 @@ export type PremiumShot = {
   user_id: string;
   tier: ShotTier;
   model: string;
+  /** The customer's own text (the camera move's direction is added when it's sent: composeShotPrompt). */
   prompt: string;
   image_key: string | null;
+  /** Camera move and template ids (tiers.ts); missing on shots made before they existed. */
+  preset?: ShotPresetId | null;
+  template?: ShotTemplateId | null;
   aspect: ShotAspect;
   duration_s: number;
   audio: boolean;
@@ -55,7 +59,7 @@ export type ShotStore = {
   open: (limit: number) => Promise<PremiumShot[]>;
   start(a: {
     userId: string; tier: ShotTier; model: string; prompt: string; imageKey: string | null; aspect: ShotAspect; durationS: number; costUsd: number;
-    dailyCapUsd: number; monthlyCapUsd: number; requestId: string | null;
+    dailyCapUsd: number; monthlyCapUsd: number; requestId: string | null; preset: ShotPresetId | null; template: ShotTemplateId | null;
   }): Promise<ShotStartResult>;
   submitted(id: string, s: { requestId: string; statusUrl: string; responseUrl: string | null }): Promise<void>;
   /** A lease on a stale shot: true when this caller moved updated_at forward from the value it read. */
@@ -85,7 +89,7 @@ export type ShotDeps = {
   store: ShotStore;
   /** Stores the finished video (getStorage().put). */
   put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
-  /** A short-lived link to a stored start image, or null when the storage can't make one. */
+  /** What the provider gets for a stored start image (a short-lived link or a data URI: image.ts), or null when it can't be read. */
   imageUrl: (key: string) => Promise<string | null>;
   now?: () => number;
   maxBytes?: number;
@@ -122,7 +126,7 @@ export function createShotJobs(deps: ShotDeps) {
           imageUrl = await deps.imageUrl(shot.image_key);
           if (!imageUrl) return fail(shot, "The start image couldn't be read. Your credits were returned.");
         }
-        const { model, input } = buildInput({ tier: shot.tier, prompt: shot.prompt, durationS: shot.duration_s, aspect: shot.aspect, imageUrl });
+        const { model, input } = buildInput({ tier: shot.tier, prompt: composeShotPrompt(shot.prompt, shot.preset), durationS: shot.duration_s, aspect: shot.aspect, imageUrl });
         const r = await deps.fal.submit(model, input);
         await deps.store.submitted(shot.id, r);
         log({ evt: "premium_shot_submitted", shot: shot.id, tier: shot.tier });
@@ -167,6 +171,9 @@ export function publicShot(s: PremiumShot) {
     tier: s.tier,
     tierLabel: SHOT_TIERS[s.tier]?.label ?? "Premium",
     prompt: s.prompt,
+    preset: s.preset ?? null,
+    template: s.template ?? null,
+    startImage: Boolean(s.image_key),
     aspect: s.aspect,
     durationS: s.duration_s,
     audio: s.audio,

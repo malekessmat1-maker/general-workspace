@@ -7,7 +7,11 @@ import { FalError, createFalClient, friendlyShotError, isFalUrl, type FalClient 
 import { MAX_VIDEO_BYTES, SHOT_TIMEOUT_MS, STALE_MS, createShotJobs, publicShot, type PremiumShot, type ShotStartResult, type ShotStore } from "../src/lib/premium/jobs.ts";
 import { CONTENT_REFUSED_MESSAGE, moderatePrompt } from "../src/lib/premium/moderation.ts";
 import { BUSY_MESSAGE, createPremiumRoutes, refusal, type PremiumAccount, type PremiumRouteDeps } from "../src/lib/premium/routes.ts";
-import { SHOT_TIERS, shotDisplayCredits, shotTenths } from "../src/lib/premium/tiers.ts";
+import {
+  MAX_SHOT_PROMPT_CHARS, MAX_START_IMAGE_BYTES, SHOT_PRESETS, SHOT_PRESET_IDS, SHOT_TEMPLATES, SHOT_TEMPLATE_IDS, SHOT_TIERS, composeShotPrompt, isShotPreset, isShotTemplate,
+  maxCustomerPromptChars, shotDisplayCredits, shotTenths,
+} from "../src/lib/premium/tiers.ts";
+import { imageDataUri, readCapped, sniffImageType, startImageUrl } from "../src/lib/premium/image.ts";
 import { costRows, creditPacks } from "../src/content/pricing.ts";
 
 const PROVIDER_NAMES = /\b(kling|veo|fal|fal\.ai|fal-ai|kuaishou|deepmind|gemini)\b/i;
@@ -190,7 +194,7 @@ function memStore(initial: PremiumShot[] = []) {
     async start(a) {
       starts.push(a);
       if (next) return next;
-      const r = row({ id: `k17${String(rows.size).padStart(29, "0")}`, user_id: a.userId, tier: a.tier, model: a.model, prompt: a.prompt, image_key: a.imageKey, aspect: a.aspect, duration_s: a.durationS });
+      const r = row({ id: `k17${String(rows.size).padStart(29, "0")}`, user_id: a.userId, tier: a.tier, model: a.model, prompt: a.prompt, image_key: a.imageKey, aspect: a.aspect, duration_s: a.durationS, preset: a.preset, template: a.template });
       rows.set(r.id, r);
       return { ok: true, shot: r };
     },
@@ -366,7 +370,7 @@ const ADMIN: PremiumAccount = { id: UID, isAdmin: true };
 const CUSTOMER: PremiumAccount = { id: UID, isAdmin: false };
 const ON: PremiumEnv = { enabled: true, falKey: "k", adminOnly: false, dailyUsd: 10, monthlyUsd: 30 };
 
-function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null; plan?: string | null; convex?: boolean; canSign?: boolean; rows?: PremiumShot[]; files?: Record<string, Uint8Array>; limit?: Record<string, number> } = {}) {
+function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null; plan?: string | null; convex?: boolean; noStorage?: boolean; rows?: PremiumShot[]; files?: Record<string, Uint8Array>; limit?: Record<string, number> } = {}) {
   const m = memStore(o.rows ?? []);
   const { jobs, calls } = jobsWith(m.store);
   const later: (() => Promise<void>)[] = [];
@@ -380,9 +384,8 @@ function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null;
     jobs,
     later: (fn) => void later.push(fn),
     rateLimit: o.limit ? (k, max) => ({ ok: (o.limit![k] = (o.limit![k] ?? 0) + 1) <= max, retryAfter: 60 }) : () => ({ ok: true, retryAfter: 0 }),
-    storage: {
-      canSign: () => o.canSign ?? false,
-      exists: async (k) => k in (o.files ?? {}),
+    storage: o.noStorage ? null : {
+      size: async (k) => o.files?.[k]?.byteLength ?? null,
       open: async (key, range) => {
         opened.push({ key, range });
         const f = o.files?.[key];
@@ -451,6 +454,7 @@ test("routes: a shot is checked, charged once with the caps and estimated cost, 
   assert.doesNotMatch(JSON.stringify(body), PROVIDER_NAMES);
   assert.deepEqual(m.starts[0], {
     userId: UID, tier: "ultra", model: "fal-ai/veo3.1/fast", prompt: ok.prompt, imageKey: null, aspect: "16:9", durationS: 8, costUsd: 1.2, dailyCapUsd: 3, monthlyCapUsd: 7, requestId: "req_abcdefgh",
+    preset: null, template: null,
   });
   assert.equal(calls.length, 0, "nothing sent before the response");
   assert.equal(later.length, 1);
@@ -466,13 +470,13 @@ test("routes: bad input, moderation, start images and cross-site posts are refus
   const mod = await r.create(post({ ...ok, prompt: "a naked person" }));
   assert.equal(mod.status, 422);
   assert.deepEqual(await mod.json(), { error: CONTENT_REFUSED_MESSAGE, code: "content_refused" });
-  const img = await r.create(post({ ...ok, imageKey: `uploads/${UID}/a.jpg` }));
+  const img = await routes({ noStorage: true }).r.create(post({ ...ok, imageKey: `uploads/${UID}/a.jpg` }));
   assert.equal(img.status, 400);
-  assert.equal((await img.json()).code, "start_image_unsupported");
+  assert.equal((await img.json()).code, "start_image_unsupported", "only when there's no storage at all");
   assert.equal((await r.create(post(ok, { origin: "https://evil.example" }))).status, 403);
   assert.equal(m.starts.length, 0);
 
-  const signed = routes({ canSign: true, files: { [`uploads/${UID}/a.jpg`]: new Uint8Array([1]) } });
+  const signed = routes({ files: { [`uploads/${UID}/a.jpg`]: new Uint8Array([1]) } });
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${OTHER}/a.jpg` }))).status, 400, "someone else's photo");
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/../x/a.jpg` }))).status, 400);
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/missing.jpg` }))).status, 400);
@@ -562,10 +566,176 @@ test("customer copy never names the video provider or its models", () => {
 test("model ids stay on the server: no page or component imports the server-side premium modules", () => {
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : /\.tsx?$/.test(n) ? [join(dir, n)] : []));
   const client = [...walk("src/components"), ...walk("src/app").filter((f) => !f.startsWith(join("src", "app", "api")))];
-  for (const f of client) assert.doesNotMatch(readFileSync(f, "utf8"), /from ["'][^"']*lib\/premium\/(config|fal|jobs|routes|server|store|moderation)["']/, f);
+  for (const f of client) assert.doesNotMatch(readFileSync(f, "utf8"), /from ["'][^"']*lib\/premium\/(config|fal|image|jobs|routes|server|store|moderation)["']/, f);
   for (const f of walk("src")) {
     if (f.includes(join("lib", "premium"))) continue;
     const code = readFileSync(f, "utf8");
     if (/^["']use client["']/m.test(code)) assert.doesNotMatch(code, /kling|veo3|fal-ai/i, f);
   }
+});
+
+// ── camera moves and templates ─────────────────────────────────────────────
+
+test("presets and templates: the lists, unique ids, customer copy, and template defaults every tier offers", () => {
+  assert.deepEqual(SHOT_PRESETS.map((p) => p.label), ["Dolly in", "Dolly out", "Orbit", "Crane up", "Drone fly-over", "Handheld", "Slow motion", "Static tripod", "Product turntable"]);
+  assert.deepEqual(SHOT_TEMPLATES.map((t) => t.label), ["Product ad", "UGC style", "Shorts hook", "Cinematic b-roll", "Real-estate walkthrough"]);
+  assert.equal(new Set(SHOT_PRESET_IDS).size, SHOT_PRESETS.length);
+  assert.equal(new Set(SHOT_TEMPLATE_IDS).size, SHOT_TEMPLATES.length);
+  for (const p of SHOT_PRESETS) {
+    assert.ok(p.label && p.hint && p.instruction, p.id);
+    assert.doesNotMatch(JSON.stringify(p), PROVIDER_NAMES);
+  }
+  for (const t of SHOT_TEMPLATES) {
+    assert.ok(t.label && t.hint && t.scaffold, t.id);
+    assert.ok(SHOT_TIERS[t.tier].durations.includes(t.durationS), `${t.id} duration`);
+    assert.ok((SHOT_TIERS[t.tier].aspects as readonly string[]).includes(t.aspect), `${t.id} aspect`);
+    assert.ok(t.preset === null || isShotPreset(t.preset), `${t.id} preset`);
+    assert.ok(t.scaffold.length <= maxCustomerPromptChars(t.preset), `${t.id} scaffold fits`);
+    assert.doesNotMatch(JSON.stringify(t), PROVIDER_NAMES);
+  }
+  assert.equal(isShotPreset("orbit"), true);
+  assert.equal(isShotPreset("barrel_roll"), false);
+  assert.equal(isShotPreset(undefined), false);
+  assert.equal(isShotTemplate("ugc"), true);
+  assert.equal(isShotTemplate("toString"), false);
+});
+
+test("presets: the camera direction follows the customer's prompt and the result stays within the prompt limit", () => {
+  assert.equal(composeShotPrompt("  a fox in snow ", null), "a fox in snow");
+  assert.equal(composeShotPrompt("a fox in snow", "orbit"), "a fox in snow\n\nCamera: The camera orbits smoothly around the subject, keeping it centred.");
+  assert.equal(composeShotPrompt("a fox", "nonsense"), "a fox", "unknown ids add nothing");
+  for (const id of SHOT_PRESET_IDS) {
+    const room = maxCustomerPromptChars(id);
+    assert.ok(room > 1_000 && room < MAX_SHOT_PROMPT_CHARS, id);
+    assert.equal(composeShotPrompt("x".repeat(room), id).length, MAX_SHOT_PROMPT_CHARS);
+  }
+  assert.equal(maxCustomerPromptChars(null), MAX_SHOT_PROMPT_CHARS);
+});
+
+test("routes: preset and template ids are validated; the composed prompt is sent; the price is the tier's, whatever the preset", async () => {
+  const { r, m, later, calls } = routes();
+  const bad = await r.create(post({ ...ok, preset: "barrel_roll" }));
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).code, "invalid_preset");
+  const badT = await r.create(post({ ...ok, template: "music_video" }));
+  assert.equal(badT.status, 400);
+  assert.equal((await badT.json()).code, "invalid_template");
+  const long = await r.create(post({ ...ok, prompt: "x".repeat(maxCustomerPromptChars("orbit") + 1), preset: "orbit" }));
+  assert.equal(long.status, 400, "the camera direction must fit too");
+  assert.equal((await long.json()).code, "prompt_too_long");
+  const refused = await r.create(post({ ...ok, prompt: "a naked person", preset: "orbit" }));
+  assert.equal(refused.status, 422, "the customer's text is moderated");
+  assert.equal(m.starts.length, 0);
+
+  const res = await r.create(post({ ...ok, preset: "orbit", template: "product_ad" }));
+  assert.equal(res.status, 202);
+  const body = await res.json();
+  assert.equal(body.shot.preset, "orbit");
+  assert.equal(body.shot.template, "product_ad");
+  assert.equal(body.shot.prompt, ok.prompt, "customers see their own text");
+  assert.equal(m.starts[0].preset, "orbit");
+  assert.equal(m.starts[0].template, "product_ad");
+  assert.equal(m.starts[0].prompt, ok.prompt);
+  await later[0]();
+  const sent = JSON.parse(calls[0].slice(calls[0].indexOf("{")));
+  assert.equal(sent.prompt, composeShotPrompt(ok.prompt, "orbit"));
+
+  // availability lists them, and every preset shows the same price as no preset (prices only depend on tier + length)
+  const avail = await (await r.list(get("/api/premium/shots?availability=1"))).json();
+  assert.deepEqual(avail.presets.map((p: { id: string }) => p.id), SHOT_PRESET_IDS);
+  assert.deepEqual(avail.templates.map((t: { id: string }) => t.id), SHOT_TEMPLATE_IDS);
+  assert.equal(avail.presets.find((p: { id: string }) => p.id === "orbit").maxPromptChars, maxCustomerPromptChars("orbit"));
+  assert.doesNotMatch(JSON.stringify(avail), PROVIDER_NAMES);
+  assert.doesNotMatch(JSON.stringify(avail), /instruction|Camera:/, "the camera directions stay on the server's side of the API");
+  for (const id of SHOT_PRESET_IDS) assert.equal(shotTenths("premium", 5), 30, id);
+  const plain = routes();
+  await plain.r.create(post(ok));
+  assert.deepEqual({ ...plain.m.starts[0], preset: null, template: null }, { ...m.starts[0], preset: null, template: null }, "same cost and caps with or without a preset");
+});
+
+test("routes: the start image option shows whenever there's storage; too-large images are refused before charging", async () => {
+  const avail = async (o: Parameters<typeof routes>[0]) => (await (await routes(o).r.list(get("/api/premium/shots?availability=1"))).json()) as { startImage: boolean; maxStartImageBytes: number };
+  assert.equal((await avail({})).startImage, true, "no signed links needed");
+  assert.equal((await avail({})).maxStartImageBytes, MAX_START_IMAGE_BYTES);
+  assert.equal((await avail({ noStorage: true })).startImage, false);
+  const key = `uploads/${UID}/refs/2026-11-04/abcd1234-start-image.png`;
+  const big = routes({ files: { [key]: new Uint8Array(MAX_START_IMAGE_BYTES + 1) } });
+  const res = await big.r.create(post({ ...ok, imageKey: key }));
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).code, "image_too_large");
+  assert.equal(big.m.starts.length, 0);
+  const fine = routes({ files: { [key]: new Uint8Array(MAX_START_IMAGE_BYTES) } });
+  assert.equal((await fine.r.create(post({ ...ok, tier: "ultra", durationS: 4, imageKey: key }))).status, 202);
+  assert.equal(fine.m.starts[0].model, "fal-ai/veo3.1/fast/image-to-video");
+});
+
+// ── start images without signed links ──────────────────────────────────────
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
+const WEBP = new Uint8Array([...new TextEncoder().encode("RIFF"), 1, 2, 3, 4, ...new TextEncoder().encode("WEBPVP8 ")]);
+const GIF = new TextEncoder().encode("GIF89a......");
+
+test("start image: magic bytes decide the type (the file name doesn't); size is capped", async () => {
+  assert.equal(sniffImageType(PNG), "image/png");
+  assert.equal(sniffImageType(JPG), "image/jpeg");
+  assert.equal(sniffImageType(WEBP), "image/webp");
+  assert.equal(sniffImageType(GIF), null);
+  assert.equal(sniffImageType(new TextEncoder().encode("<svg xmlns=")), null);
+  assert.equal(sniffImageType(new Uint8Array([0xff, 0xd8])), null);
+  const u = imageDataUri(PNG);
+  assert.ok(u.ok);
+  assert.equal(u.ok && u.uri, `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`);
+  assert.deepEqual(imageDataUri(GIF), { ok: false, reason: "wrong_type" });
+  assert.deepEqual(imageDataUri(new Uint8Array()), { ok: false, reason: "empty" });
+  const big = new Uint8Array(MAX_START_IMAGE_BYTES + 1);
+  big.set(JPG);
+  assert.deepEqual(imageDataUri(big), { ok: false, reason: "too_large" });
+  assert.equal(imageDataUri(big.subarray(0, MAX_START_IMAGE_BYTES)).ok, true, "exactly 8 MB is fine");
+  // the stream is cut off once it passes the cap
+  let pulled = 0;
+  const endless = new ReadableStream<Uint8Array>({ pull: (c) => void (pulled++, c.enqueue(new Uint8Array(1024))) });
+  assert.equal(await readCapped(endless, 4096), null);
+  assert.ok(pulled < 10);
+});
+
+test("start image: a signed link when the storage can make one, else a data URI read from storage; bad images give null", async () => {
+  const files: Record<string, Uint8Array> = { "uploads/u/a.png": PNG, "uploads/u/b.gif": GIF, "uploads/u/big.jpg": (() => { const b = new Uint8Array(MAX_START_IMAGE_BYTES + 10); b.set(JPG); return b; })() };
+  const opened: string[] = [];
+  const blobLike = {
+    objectSize: async (k: string) => files[k]?.byteLength ?? null,
+    open: async (k: string) => {
+      opened.push(k);
+      return files[k] ? { stream: new Blob([files[k] as Uint8Array<ArrayBuffer>]).stream(), contentType: "application/octet-stream" } : null;
+    },
+  };
+  assert.equal(await startImageUrl({ ...blobLike, readUrl: async (k, s) => `https://bucket.example/${k}?ttl=${s}` }, "uploads/u/a.png", 3600), "https://bucket.example/uploads/u/a.png?ttl=3600");
+  assert.equal(opened.length, 0, "nothing read when a link can be signed");
+  assert.equal(await startImageUrl(blobLike, "uploads/u/a.png", 3600), `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`);
+  assert.equal(await startImageUrl(blobLike, "uploads/u/b.gif", 3600), null, "wrong type refused");
+  assert.equal(await startImageUrl(blobLike, "uploads/u/big.jpg", 3600), null, "over 8 MB refused");
+  assert.ok(!opened.includes("uploads/u/big.jpg"), "too large by its stored size: never downloaded");
+  assert.equal(await startImageUrl(blobLike, "uploads/u/missing.png", 3600), null);
+  // lying about the size doesn't help: the read itself is capped
+  const liar = { ...blobLike, objectSize: async () => 10 };
+  assert.equal(await startImageUrl(liar, "uploads/u/big.jpg", 3600), null);
+});
+
+test("jobs: a start image sent as a data URI goes to the image-to-video model (Premium: aspect from the image; Ultra: auto)", async () => {
+  const uri = `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`;
+  const m = memStore([row({ image_key: `uploads/${UID}/refs/a.png`, preset: "dolly_in" })]);
+  const { jobs, calls } = jobsWith(m.store, {}, 1_000_000, async () => uri);
+  assert.equal((await jobs.submit(m.rows.get(SID)!)).status, "running");
+  const sent = JSON.parse(calls[0].slice(calls[0].indexOf("{")));
+  assert.match(calls[0], /^submit fal-ai\/kling-video\/v3\/standard\/image-to-video /);
+  assert.equal(sent.start_image_url, uri);
+  assert.equal(sent.aspect_ratio, undefined);
+  assert.equal(sent.prompt, composeShotPrompt("a fox", "dolly_in"));
+  const u = memStore([row({ tier: "ultra", duration_s: 8, image_key: `uploads/${UID}/refs/a.png` })]);
+  const { jobs: ju, calls: cu } = jobsWith(u.store, {}, 1_000_000, async () => uri);
+  await ju.submit(u.rows.get(SID)!);
+  const su = JSON.parse(cu[0].slice(cu[0].indexOf("{")));
+  assert.equal(su.image_url, uri);
+  assert.equal(su.aspect_ratio, "auto");
+  assert.equal(su.prompt, "a fox", "no preset: the prompt as written");
 });

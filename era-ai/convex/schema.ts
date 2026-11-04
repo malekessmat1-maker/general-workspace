@@ -759,6 +759,9 @@ export default defineSchema({
     model: S,
     prompt: S,
     image_key: n(S),
+    /** Camera move / template ids (src/lib/premium/tiers.ts). Optional: older rows have neither. */
+    preset: v.optional(n(S)),
+    template: v.optional(n(S)),
     aspect: S,
     duration_s: N,
     audio: B,
