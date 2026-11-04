@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { MagneticButton } from "@/components/ui/MagneticButton";
@@ -17,6 +17,12 @@ export function Hero() {
   const sheet = useRef<HTMLDivElement>(null);
   const word = useRef<HTMLParagraphElement>(null);
   const letterO = useRef<HTMLSpanElement>(null);
+  // The film fades in once it is really playing; until then the letters are solid red. Its poster
+  // frame would otherwise dull them.
+  const [filmStarted, setFilmStarted] = useState(false);
+  const onFilmPlaying = useCallback((playing: boolean) => {
+    if (playing) setFilmStarted(true);
+  }, []);
 
   useEffect(() => {
     const section = root.current;
@@ -71,8 +77,8 @@ export function Hero() {
       <div className="sticky top-0 isolate h-[100svh] overflow-hidden bg-black text-white motion-reduce:static">
         {/* Red shows through the black of the film, inside the letters only. */}
         <div className="hero-tint absolute inset-0 bg-crimson" aria-hidden="true" />
-        <div className="absolute inset-0 mix-blend-screen" aria-hidden="true">
-          <LoopVideo src="/media/real/chess-3d.mp4" poster="/media/real/chess-3d.jpg" className="contrast-125" />
+        <div className={`absolute inset-0 mix-blend-screen transition-opacity duration-700 ${filmStarted ? "opacity-100" : "opacity-0"}`} aria-hidden="true">
+          <LoopVideo src="/media/real/chess-3d.mp4" poster="/media/real/chess-3d.jpg" className="contrast-125" onPlayingChange={onFilmPlaying} />
         </div>
 
         <div ref={sheet} className="absolute inset-0 flex items-center justify-center bg-black pb-[44svh] mix-blend-multiply sm:pb-[20svh]" aria-hidden="true">
