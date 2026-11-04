@@ -104,6 +104,19 @@ do_one() {
               rm -f /dev/shm/out/p8.mp4 /dev/shm/out/hero8-raw.mp4; rm -rf /dev/shm/hfc8; echo "wrote exports/preview/POWER-V8.1-PREVIEW.mp4" ;;
     # v8.2 = gore-free + onset-safe progressive captions + Montserrat/yellow + client SFX pack only (PV=v82: python3 src/v8/onset_v8.py && PV=v82 python3 src/v8/plan_v8.py && <pack engine> && PV=v82 python3 src/audio/make_mix_v8.py)
     # v8.3 = v8.2 with the second half rebuilt (PV=v83: plan83.json, sfx_events_v83.json -> pack engine -> V8.3-SFX-*)
+    # v8.4 = v8.3 + liquid-glass P-mark end card (src/v8/glass.js); logo84 = the end card alone, 6 s
+    preview84) PV=v84 python3 src/v7/build_v7.py --no-index && cp formats/v84.html index.html
+              npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc84 -o /dev/shm/out/hero84-raw.mp4 > renders/logs/render-v84.log 2>&1
+              grep -E "rendered in|Render complete|error" renders/logs/render-v84.log | tail -2 || true
+              FINISH_GRAIN=8 src/utilities/finish.sh /dev/shm/out/hero84-raw.mp4 /dev/shm/out/p84.mp4 assets/music/power-film-mix-v84.flac web2
+              ffmpeg -v error -y -i /dev/shm/out/p84.mp4 -i assets/music/power-film-mix-v84.flac -map 0:v -map 1:a -c:v copy -af "volume=0.35dB,lowpass=f=15500:poles=2,alimiter=limit=0.70:attack=0.3:release=30:level=false:asc=1" -c:a aac -b:a 320k -ar 48000 -movflags +faststart /dev/shm/out/p84a.mp4 && mv /dev/shm/out/p84a.mp4 exports/preview/POWER-V8.4-PREVIEW.mp4
+              rm -f /dev/shm/out/p84.mp4 /dev/shm/out/hero84-raw.mp4; rm -rf /dev/shm/hfc84; echo "wrote exports/preview/POWER-V8.4-PREVIEW.mp4" ;;
+    logo84)   PV=v84logo python3 src/v7/build_v7.py --no-index && cp formats/v84logo.html index.html
+              npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc84l -o /dev/shm/out/logo84-raw.mp4 > renders/logs/render-logo84.log 2>&1
+              python3 assets/sfx-pack/POWER_SFX_BOT_CLAUDE_PACK/engine/plan_and_render.py --events src/v8/sfx_events_v84logo.json --plan production/reports/V8.4-LOGO-SFX-PLAN.json --stem /dev/shm/out/logo84-sfx.wav --duration-ms 6000 --seed 23 > /dev/null
+              ffmpeg -v error -y -ss 67.5 -t 2.4 -i assets/music/stems-v84/music.flac -ss 69.9 -t 3.1 -i assets/music/power-film-mix-v84.flac -i /dev/shm/out/logo84-sfx.wav -filter_complex "[0:a]aformat=sample_rates=48000:channel_layouts=stereo,afade=t=in:d=0.4[m];[1:a]aformat=sample_rates=48000:channel_layouts=stereo[v];[m][v]concat=n=2:v=0:a=1,apad=whole_dur=6,afade=t=out:st=5.3:d=0.7[b];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=2.8[s];[b][s]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-2:LRA=11,alimiter=limit=0.79:level=false" -t 6 -c:a pcm_s24le /dev/shm/out/logo84.wav
+              FINISH_GRAIN=6 src/utilities/finish.sh /dev/shm/out/logo84-raw.mp4 /dev/shm/out/l84.mp4 /dev/shm/out/logo84.wav web2
+              mv /dev/shm/out/l84.mp4 exports/teasers/POWER-LOGO-LIQUIDGLASS-6S.mp4; rm -f /dev/shm/out/logo84*; rm -rf /dev/shm/hfc84l; echo "wrote exports/teasers/POWER-LOGO-LIQUIDGLASS-6S.mp4" ;;
     preview83) PV=v83 python3 src/v7/build_v7.py --no-index && cp formats/v83.html index.html
               npx --yes hyperframes@0.8.230 render --fps 24 --workers 2 --no-browser-gpu --crf 14 --frames-cache-dir /dev/shm/hfc83 -o /dev/shm/out/hero83-raw.mp4 > renders/logs/render-v83.log 2>&1
               grep -E "rendered in|Render complete|error" renders/logs/render-v83.log | tail -2 || true

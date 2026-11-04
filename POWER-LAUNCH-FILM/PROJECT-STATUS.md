@@ -1,8 +1,15 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v8.3 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v8.4 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v8.4: v8.3 with a liquid-glass P-mark end card, PREVIEW ONLY
+**Files:** `exports/preview/POWER-V8.4-PREVIEW.mp4` and the 6 s end card alone, `exports/teasers/POWER-LOGO-LIQUIDGLASS-6S.mp4`.
+- **The glass:** a WebGL refraction shader (`src/v8/glass.js`) over an analytic signed-distance P-mark built from the official vector.
+- **Animation:** droplets merge into the shape, a wobble settles it, then a light sweep crosses it. It refracts and magnifies the last portfolio frame, which fades into ink with POWER-red light blooms.
+- **Swap-in:** a client PNG placed at `assets/v8/logo/liquid-glass.png` replaces the shader automatically.
+- **Build:** `PV=v84 python3 src/v8/plan_v8.py`, then run the pack engine, then `PV=v84 python3 src/audio/make_mix_v8.py && bash render-master.sh preview84 && bash render-master.sh logo84`.
 
 ### v8.3: v8.2 with the second half rebuilt (35.3 s to the end), PREVIEW ONLY
 **File:** `exports/preview/POWER-V8.3-PREVIEW.mp4`

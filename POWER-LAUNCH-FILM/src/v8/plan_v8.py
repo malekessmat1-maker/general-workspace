@@ -10,7 +10,7 @@ P = lambda *p: os.path.join(ROOT, *p)
 WORDS = json.load(open(P("src/v8/words.json")))
 DUR = 73.0                                   # VO 71.55 s + end card
 def wt(i): return WORDS[i]["t0"]
-def ot(i): return WORDS[i].get("onset", WORDS[i]["t0"]) if os.environ.get("PV") in ("v82", "v83") else WORDS[i]["t0"]
+def ot(i): return WORDS[i].get("onset", WORDS[i]["t0"]) if os.environ.get("PV") in ("v82", "v83", "v84") else WORDS[i]["t0"]
 def W(word, n=1):                            # n-th occurrence of a word (script spelling, punctuation ignored)
     k = 0
     for w in WORDS:
@@ -21,7 +21,7 @@ def W(word, n=1):                            # n-th occurrence of a word (script
 def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)
 A = "assets/v8/archival/"; CL = "assets/v7/client/"; PF = "assets/footage/v31/"
 _len = {}
-V83 = os.environ.get("PV") == "v83"; V82 = os.environ.get("PV") in ("v82", "v83")
+V84 = os.environ.get("PV") == "v84"; V83 = os.environ.get("PV") in ("v83", "v84"); V82 = os.environ.get("PV") in ("v82", "v83", "v84")
 GORE = {"odessa-glasses-woman-wound": ("odessa-scream-hands", 0.2), "odessa-glasses-woman": ("odessa-scream-man-1", 0.1), "odessa-pram-rolling": ("odessa-pram-2", 0.2),
         "gtr-express-car-explosion": ("gtr-locomotive-close", 1.4), "gtr-shootout": ("gtr-horses-escape", 1.0), "gtr-tender-fight": ("gtr-locomotive-close", 0.2)}
 def clen(src):
@@ -221,7 +221,9 @@ if V83:
     pw = [(W("POWER."), PF + "chess-3d.mp4", 9.0), (W("editing."), PF + "level-medium.mp4", 8.8), (W("editing.") + 0.4, PF + "iman-edit.mp4", 6.0),
           (W("motion."), PF + "chess-3d.mp4", 1.0), (W("motion.") + 0.4, PF + "level-medium.mp4", 10.0), (W("growth."), PF + "mg-thumbnail-design.mp4", 8.6), (W("growth.") + 0.4, PF + "level-complex.mp4", 6.5)]
     for k, (t, c, m) in enumerate(pw): V(t, pw[k + 1][0] if k + 1 < len(pw) else W("link"), c, m, "modern", "zoomin" if k % 2 else "push", fit="wide", tr="whip" if k else "flash")
-    G(W("link"), DUR, "endcard", "flash", cap="end", on=W("bio."))
+    if V84:   # v8.4: liquid-glass P-mark end card (swap-in: assets/v8/logo/liquid-glass.png if the client sends their own)
+        G(W("link"), DUR, "glass", "cut", cap="end", form0=0.05, form1=1.0, set1=1.5, sw0=1.45, sw1=2.1, bgFade0=0.45, bgFade1=1.5, wm=1.15)
+    else: G(W("link"), DUR, "endcard", "flash", cap="end", on=W("bio."))
     shots.sort(key=lambda x: x["t0"])
 
 # ---------- era devices ----------
@@ -244,7 +246,7 @@ HUGE_S = {idx("hunger"), idx("grief"), idx("desire"), idx("same"), idx("face", 2
           idx("editing."), idx("motion."), idx("growth.")}
 HUGE_B = {idx("different"), idx("cut", 2), idx("edit", 2), idx("POWER."), idx("powerful")}
 NAME = {idx("Kuleshov"), idx("MrBeast")}
-EM = {idx("first", 3), idx("frame"), idx("secret"), idx("move"), idx("century"), idx("faster"), idx("shorter"), idx("camera."), idx("minute"), idx("anything"), idx("Eisenstein's")}
+EM = ({idx("link"), idx("in", 3), idx("bio.")} if os.environ.get("PV") == "v84" else set()) | {idx("first", 3), idx("frame"), idx("secret"), idx("move"), idx("century"), idx("faster"), idx("shorter"), idx("camera."), idx("minute"), idx("anything"), idx("Eisenstein's")}
 SOLO = HUGE_S | HUGE_B | NAME
 PAIRS = {(idx("same"), idx("face", 2)), (idx("different"), idx("cut", 2)), (idx("three"), idx("moments"))}
 breaks = {idx("great") - 1, idx("storm") - 1, idx("first", 2) - 1, idx("minute") - 2, idx("most"), idx("filmmakers")}
@@ -269,7 +271,7 @@ for k, g in enumerate(groups):
     t0 = ot(g[0]); nxt = ot(groups[k + 1][0]) if k + 1 < len(groups) else DUR
     t1 = min(nxt, WORDS[g[-1]]["t1"] + 0.9) if k + 1 < len(groups) else DUR
     sc = scene_at(t0 + 0.01)
-    pos = "end" if (sc and sc["kind"] == "endcard") else "mid"
+    pos = "end" if (sc and sc["kind"] in ("endcard", "glass")) else "mid"
     roles = {i: ("S" if i in HUGE_S else "B" if i in HUGE_B else "N" if i in NAME else "s" if i in EM else "n") for i in g}
     chunks.append(dict(t0=t0, t1=round(t1, 3), pos=pos, ink=False, words=[dict(i=i, w=disp(WORDS[i]["w"]), t0=ot(i), role=roles[i]) for i in g]))
 assert [w["i"] for c in chunks for w in c["words"]] == list(range(len(WORDS)))
@@ -330,16 +332,28 @@ if V82:
     E(FR(aspect[1][0]), "zoom", "frame widens 1.33 -> 16:9 (type switch)", motion_graphic_type="type_3")
     for sc in scenes:
         if sc["kind"] == "endcard": E(FR(sc["t0"]) + 0.22, "popup", "P-mark powers on")
+        if sc["kind"] == "glass": E(FR(sc["t0"] + sc["form0"]), "popup", "liquid-glass droplets start forming the P-mark"); E(FR(sc["t0"] + sc["wm"]), "popup", "POWER wordmark pops in under the glass logo")
     for c in chunks:
         for w_ in c["words"]:
             if w_["role"] != "n": E(CF(w_["t0"]), "caption", f"highlighted yellow caption '{w_['w']}' appears", color="vu_blue")
     events.sort(key=lambda e: e["time_ms"])
-plan = dict(dur=DUR, fps=24, v8=True, v82=V82, v83=V83, capCeil=V82, yellow=V82, events=events, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
+plan = dict(dur=DUR, fps=24, v8=True, v82=V82, v83=V83, v84=V84, capCeil=V82, yellow=V82, events=events, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
             shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, aspect=aspect, weave=weave, leaks=leaks, burns=burns, silence=silence,
             dot=["#9E0E25", "#0B0B0D"], eras=dict(accel=[a0, a1]))
-json.dump(plan, open(P("src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json"), "w"), indent=1)
-if V82: json.dump(dict(duration_ms=int(DUR * 1000), fps=24, events=events), open(P("src/v8/sfx_events_v83.json" if V83 else "src/v8/sfx_events_v82.json"), "w"), indent=1); print("sfx events:", len(events))
+json.dump(plan, open(P("src/v8/plan84.json" if V84 else "src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json"), "w"), indent=1)
+if V82: json.dump(dict(duration_ms=int(DUR * 1000), fps=24, events=events), open(P("src/v8/sfx_events_v84.json" if V84 else "src/v8/sfx_events_v83.json" if V83 else "src/v8/sfx_events_v82.json"), "w"), indent=1); print("sfx events:", len(events))
 cuts = sorted(set(round(x["t0"], 3) for x in shots + scenes)); gaps = [b - a for a, b in zip(cuts, cuts[1:] + [DUR])]
 print(f"plan v8: {len(shots)} shots, {len(scenes)} scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; cuts {len(cuts)}, mean {sum(gaps) / len(gaps):.2f} s, longest {max(gaps):.2f} s")
 bad = [(x["t0"], x["t1"]) for x in shots + scenes if x["t1"] - x["t0"] < 0.08]
 print("too-short shots:", bad)
+
+# ---------- v8.4 teaser: the liquid-glass end card alone, 6 s (PV=v84 -> also writes src/v8/plan84logo.json) ----------
+if V84:
+    LOGO = dict(dur=6.0, fps=24, v8=True, v82=True, v83=True, v84=True, capCeil=True, yellow=True, shots=[], overlays=[], dot=plan["dot"],
+                scenes=[dict(t0=0.0, t1=6.0, kind="glass", tr="cut", cap="end", ink=False, form0=0.5, form1=1.9, set1=2.6, sw0=2.5, sw1=3.4, bgFade0=0.9, bgFade1=2.4, wm=2.2)],
+                chunks=[dict(t0=2.7, t1=6.0, pos="end", ink=False, words=[dict(i=180 + k, w=w_, t0=round(2.7 + 0.22 * k, 3), role="s") for k, w_ in enumerate(["Link", "in", "bio"])])],
+                aspect=[(0, 1.7778)], weave=[], leaks=[], burns=[], silence=[0, 0])
+    json.dump(LOGO, open(P("src/v8/plan84logo.json"), "w"), indent=1)
+    json.dump(dict(duration_ms=6000, fps=24, events=[dict(event_id="t1", time_ms=500, type="popup", source="editor", visual_evidence="liquid-glass droplets start forming the P-mark"),
+        dict(event_id="t2", time_ms=2208, type="popup", source="editor", visual_evidence="POWER wordmark pops in"),
+        dict(event_id="t3", time_ms=2708, type="caption", source="editor", color="vu_blue", visual_evidence="yellow 'Link in bio' appears")]), open(P("src/v8/sfx_events_v84logo.json"), "w"), indent=1)

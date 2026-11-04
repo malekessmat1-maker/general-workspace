@@ -1,0 +1,28 @@
+{
+ "duration_ms": 6000,
+ "fps": 24,
+ "events": [
+  {
+   "event_id": "t1",
+   "time_ms": 500,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "liquid-glass droplets start forming the P-mark"
+  },
+  {
+   "event_id": "t2",
+   "time_ms": 2208,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER wordmark pops in"
+  },
+  {
+   "event_id": "t3",
+   "time_ms": 2708,
+   "type": "caption",
+   "source": "editor",
+   "color": "vu_blue",
+   "visual_evidence": "yellow 'Link in bio' appears"
+  }
+ ]
+}

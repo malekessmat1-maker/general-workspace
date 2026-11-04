@@ -1,0 +1,75 @@
+{
+ "dur": 6.0,
+ "fps": 24,
+ "v8": true,
+ "v82": true,
+ "v83": true,
+ "v84": true,
+ "capCeil": true,
+ "yellow": true,
+ "shots": [],
+ "overlays": [],
+ "dot": [
+  "#9E0E25",
+  "#0B0B0D"
+ ],
+ "scenes": [
+  {
+   "t0": 0.0,
+   "t1": 6.0,
+   "kind": "glass",
+   "tr": "cut",
+   "cap": "end",
+   "ink": false,
+   "form0": 0.5,
+   "form1": 1.9,
+   "set1": 2.6,
+   "sw0": 2.5,
+   "sw1": 3.4,
+   "bgFade0": 0.9,
+   "bgFade1": 2.4,
+   "wm": 2.2
+  }
+ ],
+ "chunks": [
+  {
+   "t0": 2.7,
+   "t1": 6.0,
+   "pos": "end",
+   "ink": false,
+   "words": [
+    {
+     "i": 180,
+     "w": "Link",
+     "t0": 2.7,
+     "role": "s"
+    },
+    {
+     "i": 181,
+     "w": "in",
+     "t0": 2.92,
+     "role": "s"
+    },
+    {
+     "i": 182,
+     "w": "bio",
+     "t0": 3.14,
+     "role": "s"
+    }
+   ]
+  }
+ ],
+ "aspect": [
+  [
+   0,
+   1.7778
+  ]
+ ],
+ "weave": [],
+ "leaks": [],
+ "burns": [],
+ "silence": [
+  0,
+  0
+ ]
+}

@@ -7,8 +7,8 @@ accelerates with the eras (90 -> 120 -> per-cut hits) -> silence -> full modern 
 Ducking -13 dB under the VO; master: loudnorm -14 LUFS, 15.5 kHz LP + limiter so the AAC stays <= -1 dBTP."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-V83 = os.environ.get("PV") == "v83"; V82 = os.environ.get("PV") in ("v82", "v83"); SUF = "v83" if V83 else ("v82" if V82 else "v8"); RT = "V8.3" if V83 else "V8.2"
-PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json")))
+V84 = os.environ.get("PV") == "v84"; V83 = os.environ.get("PV") in ("v83", "v84"); V82 = os.environ.get("PV") in ("v82", "v83", "v84"); SUF = "v84" if V84 else ("v83" if V83 else ("v82" if V82 else "v8")); RT = "V8.4" if V84 else ("V8.3" if V83 else "V8.2")
+PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan84.json" if V84 else "src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json")))
 WORDS = json.load(open(os.path.join(ROOT, "src/v8/words.json")))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.6)
 import numpy as np

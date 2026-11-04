@@ -6,8 +6,8 @@ caption layer (every word appears on the frame nearest its VO start). Usage: pyt
 import os, sys, json, html, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *p: os.path.join(ROOT, *p)
-PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V83 = PVV == "v83"; V82 = PVV in ("v82", "v83"); V8 = PVV in ("v8", "v82", "v83")
-PL = json.load(open(P({"v83": "src/v8/plan83.json", "v82": "src/v8/plan82.json", "v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
+PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V84 = PVV in ("v84", "v84logo"); V83 = PVV in ("v83", "v84", "v84logo"); V82 = PVV in ("v82", "v83", "v84", "v84logo"); V8 = PVV in ("v8", "v82", "v83", "v84", "v84logo")
+PL = json.load(open(P({"v84logo": "src/v8/plan84logo.json", "v84": "src/v8/plan84.json", "v83": "src/v8/plan83.json", "v82": "src/v8/plan82.json", "v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
 DUR = PL["dur"]; ST = "assets/v7/stills/"
 esc = html.escape
 R = random.Random(7)
@@ -167,6 +167,16 @@ for k, s in enumerate(PL["scenes"]):
             h += (f'<div class="pf {t}" id="g{k}f{j}"><img src="{ST}{p}.jpg" alt="" style="object-position:{op}"/><div class="ui"><i class="pb"><b style="width:{R.randint(20, 80)}%"></b></i>'
                   f'<i class="dot"></i><i class="dot"></i><i class="dot"></i></div></div>')
         h += '</div><div class="plat mono" id="g%dpl">SHORT · REEL · VERTICAL · SQUARE · FEED</div>' % k
+    elif K == "glass":
+        import base64
+        b64 = lambda f: "data:image/jpeg;base64," + base64.b64encode(open(P(f), "rb").read()).decode()
+        swap = "assets/v8/logo/liquid-glass.png"
+        if os.path.exists(P(swap)):
+            h += f'<div class="glbg"></div><img class="glswap" id="g{k}sw" src="{swap}" alt=""/>'
+        else:
+            h += (f'<canvas class="glc" id="g{k}c" width="1920" height="1080"></canvas><img class="glsrc" id="g{k}a" src="{b64("assets/v8/stills/glass-bg-a.jpg")}" alt=""/>'
+                  f'<img class="glsrc" id="g{k}b" src="{b64("assets/v8/stills/glass-bg-b.jpg")}" alt=""/>')
+        h += f'<div class="glwm" id="g{k}wm">POWER</div>'
     elif K == "still":
         h += f'<div class="stillf" id="g{k}s"><img src="{s["img"]}" alt=""/></div>'
     elif K == "endcard":
@@ -233,10 +243,10 @@ for c, ch in enumerate(PL["chunks"]):
         inner = '<div class="row">' + "".join(span(w) for w in rows["pre"]) + '</div>'
     caps.append(f'<div class="ch {ch["pos"]}{" ink" if ch["ink"] else ""}" id="c{c}">{inner}</div>')
 
-CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "") + (open(P("src/v8/v82.css")).read() if V82 else "") + (open(P("src/v8/v83.css")).read() if V83 else "")
-JS = open(P("src/v7/v7.js")).read()
+CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "") + (open(P("src/v8/v82.css")).read() if V82 else "") + (open(P("src/v8/v83.css")).read() if V83 else "") + (open(P("src/v8/v84.css")).read() if V84 else "")
+JS = (open(P("src/v8/glass.js")).read() + "\n" if V84 else "") + open(P("src/v7/v7.js")).read()
 V8FX = ('      <div id="v8fx"><div id="flick"></div><div id="leak"></div><div id="burn"></div><div id="matte"><div class="mb l" id="mbl"><i></i></div><div class="mb r" id="mbr"><i></i></div></div></div>\n') if V8 else ""
-plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "v83", "aspect", "weave", "leaks", "burns", "silence", "capCeil") if k in PL})
+plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "v83", "v84", "aspect", "weave", "leaks", "burns", "silence", "capCeil") if k in PL})
 doc = f"""<!doctype html>
 <html lang="en">
   <head>
@@ -268,7 +278,7 @@ doc = f"""<!doctype html>
   </body>
 </html>
 """
-FMT = {"v83": "formats/v83.html", "v82": "formats/v82.html", "v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
+FMT = {"v84logo": "formats/v84logo.html", "v84": "formats/v84.html", "v83": "formats/v83.html", "v82": "formats/v82.html", "v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
 open(P(FMT), "w").write(doc)
 if "--no-index" not in sys.argv: open(P("index.html"), "w").write(doc)
 print("wrote", FMT, f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")

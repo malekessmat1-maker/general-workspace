@@ -1,0 +1,9 @@
+/* v8.4 liquid-glass end card */
+.glass .in { background: #0B0B0D; }
+.glc { position: absolute; inset: 0; width: 100%; height: 100%; }
+.glsrc { display: none; }
+.glbg { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(227,23,55,0.55), rgba(11,11,13,0) 55%), #0B0B0D; }
+.glswap { position: absolute; left: 50%; top: 380px; width: 520px; height: auto; margin-left: -260px; transform: translateY(-50%); }
+.glwm { position: absolute; left: 0; right: 0; top: 628px; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 88px; letter-spacing: 0.22em; padding-left: 0.22em; color: #FFFFFF; text-shadow: 0 4px 30px rgba(0,0,0,0.6); }
+.ch.end { padding-top: 770px !important; }
+.ch.end .w { color: #FFD400 !important; font-size: 64px !important; font-weight: 800; text-shadow: 0 0 2px #000, 0 3px 14px rgba(0,0,0,0.6) !important; }

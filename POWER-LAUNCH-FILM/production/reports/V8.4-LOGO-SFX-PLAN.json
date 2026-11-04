@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 23,
+  "sfx_placements": [
+    {
+      "event_id": "t1",
+      "event_time_ms": 500,
+      "category": "popup",
+      "asset_id": "popup_02",
+      "asset_path": "assets/ready/popup/popup_02.wav",
+      "start_ms": 480,
+      "end_ms": 1265,
+      "duration_ms": 785,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "t2",
+      "event_time_ms": 2208,
+      "category": "popup",
+      "asset_id": "popup_04",
+      "asset_path": "assets/ready/popup/popup_04.wav",
+      "start_ms": 2188,
+      "end_ms": 2593,
+      "duration_ms": 405,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "t3",
+      "event_time_ms": 2708,
+      "category": "caption",
+      "asset_id": "caption_01",
+      "asset_path": "assets/ready/caption/caption_01.wav",
+      "start_ms": 2688,
+      "end_ms": 3073,
+      "duration_ms": 385,
+      "gain_db": -13.44,
+      "notes": "verified on-screen trigger"
+    }
+  ],
+  "skipped_events": [],
+  "usage_by_asset": {
+    "camera_transition_01": 0,
+    "caption_01": 1,
+    "click_01": 0,
+    "correct_01": 0,
+    "digital_typing_01": 0,
+    "fire_transition_01": 0,
+    "glitch_transition_01": 0,
+    "multi_popup_01": 0,
+    "popup_01": 0,
+    "popup_02": 1,
+    "popup_03": 0,
+    "popup_04": 1,
+    "wrong_01": 0,
+    "zoom_01": 0,
+    "zoom_02": 0,
+    "zoom_03": 0
+  },
+  "summary": {
+    "accepted": 3,
+    "skipped": 0,
+    "video_duration_ms": 6000,
+    "overlaps_detected": 0,
+    "source_policy": "Verified visual/editor events only; no audio on unverified frames."
+  }
+}

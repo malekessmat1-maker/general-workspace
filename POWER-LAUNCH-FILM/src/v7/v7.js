@@ -207,6 +207,15 @@
           tl.fromTo(g("pl"), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3 }, S(s.plat));
           tl.fromTo(g("fr"), { x: 0 }, { x: -40, duration: s.t1 - s.split, ease: "none", ...IR }, S(s.split));
           break; }
+        case "glass": {
+          const cv = g("c");
+          if (cv && window.POWERGlass) {
+            const G8 = window.POWERGlass(cv, { imgA: g("a"), imgB: g("b"), box: [960, 380, 440], form0: s.form0, form1: s.form1, set1: s.set1, sw0: s.sw0, sw1: s.sw1, bgFade0: s.bgFade0, bgFade1: s.bgFade1 });
+            const pr = { v: 0 }; if (G8) { G8.draw(0); tl.fromTo(pr, { v: 0 }, { v: d, duration: d, ease: "none", ...IR, onUpdate: () => G8.draw(pr.v) }, a); }
+          } else if (g("sw")) tl.fromTo(g("sw"), { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "elastic.out(1,0.5)", ...IR }, a + s.form0);
+          tl.set(g("wm"), { opacity: 0 }, 0);
+          tl.fromTo(g("wm"), { opacity: 0, y: 24, scale: 1.08 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "power3.out", ...IR }, a + s.wm);
+          break; }
         case "still":
           tl.fromTo(g("s"), { scale: 1.0 }, { scale: 1.035, duration: d, ease: "none", ...IR }, a);
           break;
