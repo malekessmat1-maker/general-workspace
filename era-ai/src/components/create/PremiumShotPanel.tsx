@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Clapperboard, Loader2, Lock, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { ExtraFootageItem } from "@/lib/video-analysis";
+
+/** What GET /api/premium/shots?availability=1 answers (lib/premium/routes.ts). */
+export type PremiumAvailability = {
+  available: true;
+  tiers: {
+    id: "premium" | "ultra";
+    label: string;
+    hint: string;
+    audio: boolean;
+    aspects: string[];
+    allowed: boolean;
+    upgrade: string | null;
+    durations: { seconds: number; credits: number }[];
+  }[];
+  maxPromptChars: number;
+};
+
+type Shot = { id: string; status: "preparing" | "running" | "succeeded" | "failed"; error: string | null; refunded: boolean; fileUrl: string | null; resultKey: string | null; durationS: number; tierLabel: string };
+
+/** Asks the server once whether premium AI video is on for this customer (404 = off: nothing shows). */
+export async function fetchPremiumAvailability(): Promise<PremiumAvailability | null> {
+  try {
+    const res = await fetch("/api/premium/shots?availability=1", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as PremiumAvailability;
+    return data?.available === true && Array.isArray(data.tiers) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+const POLL_MS = 4_000;
+
+/**
+ * A compact panel for one premium AI video shot: describe it, pick the quality, length and shape, see the price, confirm.
+ * It then follows the shot and, when it's ready, adds the video to the extra footage.
+ */
+export function PremiumShotPanel({ availability, dark, onAdd, onClose }: {
+  availability: PremiumAvailability;
+  dark: boolean;
+  onAdd: (item: ExtraFootageItem) => void;
+  onClose: () => void;
+}) {
+  const firstAllowed = availability.tiers.find((t) => t.allowed) ?? availability.tiers[0];
+  const [prompt, setPrompt] = useState("");
+  const [tierId, setTierId] = useState(firstAllowed.id);
+  const tier = availability.tiers.find((t) => t.id === tierId) ?? firstAllowed;
+  const [seconds, setSeconds] = useState(tier.durations[0]?.seconds ?? 5);
+  const [aspect, setAspect] = useState("9:16");
+  const [busy, setBusy] = useState(false);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const duration = tier.durations.find((d) => d.seconds === seconds) ?? tier.durations[0];
+  const working = busy || (shot !== null && (shot.status === "preparing" || shot.status === "running"));
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  function pickTier(id: "premium" | "ultra") {
+    const t = availability.tiers.find((x) => x.id === id);
+    if (!t || !t.allowed || working) return;
+    setTierId(id);
+    if (!t.durations.some((d) => d.seconds === seconds)) setSeconds(t.durations[0].seconds);
+    if (!t.aspects.includes(aspect)) setAspect(t.aspects[0]);
+  }
+
+  async function addToFootage(s: Shot) {
+    if (!s.fileUrl) return;
+    try {
+      const res = await fetch(s.fileUrl);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const name = `${s.tierLabel} shot ${s.id.slice(0, 6)}.mp4`;
+      onAdd({ id: `shot-${s.id}`, file: new File([blob], name, { type: "video/mp4" }), name, durationSec: s.durationS, uploadedKey: s.resultKey ?? undefined });
+      onClose();
+    } catch {
+      setError("The video is ready but couldn't be loaded. Try again in a moment.");
+    }
+  }
+
+  function follow(id: string) {
+    timer.current = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/premium/shots/${id}`, { cache: "no-store" });
+        const data = (await res.json()) as { shot?: Shot; error?: string };
+        if (!res.ok || !data.shot) throw new Error(data.error);
+        setShot(data.shot);
+        if (data.shot.status === "succeeded") return void addToFootage(data.shot);
+        if (data.shot.status === "failed") return setError(data.shot.error ?? "This video couldn't be made. Your credits were returned.");
+      } catch {
+        // a passing network problem: keep following
+      }
+      follow(id);
+    }, POLL_MS);
+  }
+
+  async function start() {
+    const text = prompt.trim();
+    if (!text || working || !tier.allowed) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/premium/shots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: text, tier: tier.id, durationS: duration.seconds, aspect, requestId: crypto.randomUUID() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { shot?: Shot; error?: string };
+      if (!res.ok || !data.shot) {
+        setError(data.error ?? "This video couldn't be started. Please try again.");
+        return;
+      }
+      setShot(data.shot);
+      follow(data.shot.id);
+    } catch {
+      setError("Couldn't reach Era. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const chip = (active: boolean, disabled = false) =>
+    cn(
+      "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+      active ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]" : dark ? "border-white/15 text-white/75 hover:border-white/30" : "border-line text-ink-2 hover:border-line-strong",
+      disabled && "hover:border-current",
+    );
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Premium AI video"
+      className={cn("flex flex-col gap-2.5 rounded-xl border p-3 text-xs shadow-md", dark ? "border-white/15 bg-[#16161a] text-white" : "border-line-strong bg-raised text-ink")}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-semibold">
+          <Clapperboard className="size-4 text-[#ff5a1f]" aria-hidden />
+          <span>Premium AI video</span>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 opacity-60 hover:opacity-100">
+          <X className="size-3.5" />
+        </button>
+      </div>
+
+      <textarea
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value.slice(0, availability.maxPromptChars))}
+        disabled={working}
+        rows={3}
+        placeholder="Describe the shot: subject, action, setting, camera move, light…"
+        className={cn("w-full resize-none rounded-lg border px-3 py-2 text-xs focus:border-[#ff5a1f] focus:outline-none", dark ? "border-white/10 bg-black/40 placeholder-white/40" : "border-line bg-bg")}
+      />
+
+      <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Quality">
+        <div className="flex flex-wrap gap-1.5">
+          {availability.tiers.map((t) => (
+            <button key={t.id} type="button" role="radio" aria-checked={t.id === tier.id} disabled={!t.allowed || working} onClick={() => pickTier(t.id)} className={chip(t.id === tier.id, !t.allowed)} title={t.hint}>
+              {!t.allowed && <Lock className="mr-1 inline size-3" aria-hidden />}
+              {t.label}
+              {t.audio ? " · with sound" : ""}
+            </button>
+          ))}
+        </div>
+        {availability.tiers.filter((t) => !t.allowed && t.upgrade).map((t) => (
+          <p key={t.id} className={cn("text-[11px]", dark ? "text-white/55" : "text-muted")}>
+            {t.upgrade}
+          </p>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={cn("font-mono text-[10px] uppercase", dark ? "text-white/55" : "text-muted")}>Length</span>
+        {tier.durations.map((d) => (
+          <button key={d.seconds} type="button" disabled={working} onClick={() => setSeconds(d.seconds)} className={chip(d.seconds === duration.seconds)}>
+            {d.seconds} s
+          </button>
+        ))}
+        <span className={cn("ml-2 font-mono text-[10px] uppercase", dark ? "text-white/55" : "text-muted")}>Shape</span>
+        {tier.aspects.map((a) => (
+          <button key={a} type="button" disabled={working} onClick={() => setAspect(a)} className={chip(a === aspect)}>
+            {a}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={cn("text-[11px]", dark ? "text-white/70" : "text-muted")}>
+          {shot && working ? "Making your video… this takes a few minutes. You can keep editing." : `Costs ${duration.credits.toLocaleString("en-US")} credits. Refunded if it fails.`}
+        </span>
+        <button
+          type="button"
+          disabled={working || !prompt.trim() || !tier.allowed}
+          onClick={() => void start()}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#ff5a1f] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+          <span>{working ? "Making…" : `Make video · ${duration.credits.toLocaleString("en-US")} credits`}</span>
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

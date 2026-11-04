@@ -30,6 +30,12 @@ export const blobDriver: StorageDriver = {
     if (!res || res.statusCode !== 200) return null;
     return { stream: res.stream, contentType: res.blob.contentType };
   },
+  async openRange(key, range) {
+    const res = await get(key, { access: "private", headers: { range } }).catch(() => null);
+    if (!res || res.statusCode !== 200) return null;
+    const size = Number(res.headers.get("content-length"));
+    return { stream: res.stream, contentType: res.blob.contentType, size: Number.isFinite(size) && size > 0 ? size : null, contentRange: res.headers.get("content-range") };
+  },
   async remove(keys) {
     if (keys.length) await del([...keys]);
   },

@@ -79,6 +79,18 @@ function createS3Driver(name: "r2" | "s3", settings: () => S3Settings): StorageD
         return null;
       }
     },
+    async openRange(key, range) {
+      try {
+        const res = await s3().send(new GetObjectCommand({ Bucket: Bucket(), Key: key, Range: range }));
+        if (!res.Body) return null;
+        return { stream: res.Body.transformToWebStream(), contentType: res.ContentType ?? "application/octet-stream", size: res.ContentLength ?? null, contentRange: res.ContentRange ?? null };
+      } catch {
+        return null;
+      }
+    },
+    async readUrl(key, expiresInSeconds) {
+      return getSignedUrl(s3(), new GetObjectCommand({ Bucket: Bucket(), Key: key }), { expiresIn: Math.min(Math.max(Math.floor(expiresInSeconds), 60), 60 * 60 * 6) });
+    },
     async remove(keys) {
       for (let i = 0; i < keys.length; i += 1000) {
         const batch = keys.slice(i, i + 1000);

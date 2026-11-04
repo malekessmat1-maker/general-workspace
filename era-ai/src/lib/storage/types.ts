@@ -16,6 +16,16 @@ export interface StorageDriver {
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   /** Opens a stored object for streaming, or null when it doesn't exist. */
   open(key: string): Promise<{ stream: ReadableStream; contentType: string } | null>;
+  /**
+   * Opens part of a stored object for a player's Range request ("bytes=0-1023"). Drivers without it serve the whole
+   * file with open(). `contentRange` is set when only part was returned (answer 206).
+   */
+  openRange?(key: string, range: string): Promise<{ stream: ReadableStream; contentType: string; size: number | null; contentRange: string | null } | null>;
+  /**
+   * A short-lived link anyone holding it can read the object from (an S3 / R2 presigned GET), for handing a stored file
+   * to an outside service. Drivers that can't make one (Vercel Blob private store, local disk) don't have it.
+   */
+  readUrl?(key: string, expiresInSeconds: number): Promise<string>;
   /** Deletes objects; missing ones are ignored. */
   remove(keys: readonly string[]): Promise<void>;
 }

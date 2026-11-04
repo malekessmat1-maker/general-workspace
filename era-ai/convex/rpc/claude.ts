@@ -429,7 +429,7 @@ export const server_claude_chats = internalQuery({
   },
 });
 
-/** The customer's Claude credit history, newest first (with Epoch entries, 20261027180000). */
+/** The customer's Claude credit history, newest first (with Epoch entries, 20261027180000, and premium shots). */
 export const server_claude_history = internalQuery({
   args: { p_user_id: S, p_limit: oN },
   handler: async (ctx, a) => {
@@ -438,7 +438,7 @@ export const server_claude_history = internalQuery({
     const rows = await ctx.db.query("claude_credit_ledger").withIndex("by_user_created", (q) => q.eq("user_id", u._id)).order("desc").take(clampLimit(a.p_limit, 50, 200));
     return rows.map((l) => ({
       id: l._id, entry: l.entry, delta_tenths: l.delta_tenths, balance_after: l.balance_after, plan: l.plan, project_ref: l.project_ref, job_id: l.job_id,
-      epoch_job_id: l.epoch_job_id, reason: l.reason, created_at: l.created_at,
+      epoch_job_id: l.epoch_job_id, shot_id: l.shot_id ?? null, reason: l.reason, created_at: l.created_at,
     }));
   },
 });

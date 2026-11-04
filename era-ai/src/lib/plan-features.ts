@@ -16,6 +16,8 @@ export type PlanFeature =
   | "dub"
   /** AI-generated shots and prompt-to-video films (/api/generate-image, /api/generate-short-film). */
   | "ai_shots"
+  /** The top tier of premium AI video shots ("Ultra", with sound: /api/premium/shots). Premium shots need `ai_shots`. */
+  | "ai_shots_top"
   /** Make videos by chatting with an AI assistant: the MCP server and connected apps (OAuth). */
   | "assistant"
   /** 4K exports. COMING: Era renders at 1080p today, so nothing exports 4K yet; the gate is here for when it does. */
@@ -29,6 +31,7 @@ export const FEATURE_MIN_PLAN: Readonly<Record<PlanFeature, PlanId>> = {
   voice: "scene",
   dub: "sequence",
   ai_shots: "sequence",
+  ai_shots_top: "feature",
   assistant: "sequence",
   "4k": "sequence",
   lipsync: "feature",
@@ -40,6 +43,7 @@ export const FEATURE_LABEL: Readonly<Record<PlanFeature, string>> = {
   voice: "Voice cloning and voiceovers",
   dub: "Dubbing",
   ai_shots: "AI-generated shots and films",
+  ai_shots_top: "Top-quality AI shots",
   assistant: "Making videos from your AI assistant",
   "4k": "4K exports",
   lipsync: "Lip sync",
@@ -60,7 +64,7 @@ export function planAllows(plan: string | null | undefined, feature: PlanFeature
   return planRank(plan) >= PLAN_ORDER.indexOf(FEATURE_MIN_PLAN[feature]);
 }
 
-const PLURAL: ReadonlySet<PlanFeature> = new Set(["voice", "ai_shots", "4k", "api"]);
+const PLURAL: ReadonlySet<PlanFeature> = new Set(["voice", "ai_shots", "ai_shots_top", "4k", "api"]);
 
 const planName = (id: PlanId) => plans.find((p) => p.id === id)?.name ?? id;
 

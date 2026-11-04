@@ -37,6 +37,8 @@ const entryLabel: Record<string, string> = {
   revoke: "Payment refunded",
   epoch: "Voice or dub (Era’s engine)",
   epoch_refund: "Refund (voice or dub failed)",
+  shot: "AI video shot",
+  shot_refund: "Refund (AI video shot failed)",
 };
 const planNames: Record<string, string> = Object.fromEntries(CLAUDE_PLANS.map((p) => [p.id, p.name]));
 type HistoryRow = { id: number; entry: string; delta_tenths: number; plan: string | null; project_ref: string | null; created_at: string };

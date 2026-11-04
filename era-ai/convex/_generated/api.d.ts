@@ -24,6 +24,7 @@ import type * as rpc_claude from "../rpc/claude.js";
 import type * as rpc_epoch from "../rpc/epoch.js";
 import type * as rpc_kashier from "../rpc/kashier.js";
 import type * as rpc_legacy from "../rpc/legacy.js";
+import type * as rpc_premium from "../rpc/premium.js";
 import type * as webhooks_node from "../webhooks/node.js";
 
 import type {
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "rpc/epoch": typeof rpc_epoch;
   "rpc/kashier": typeof rpc_kashier;
   "rpc/legacy": typeof rpc_legacy;
+  "rpc/premium": typeof rpc_premium;
   "webhooks/node": typeof webhooks_node;
 }>;
 

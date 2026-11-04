@@ -1,5 +1,6 @@
 import { CREDIT_TENTHS, DAILY_EXPORT_LIMITS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCreditsFromStored } from "../lib/claude/credits.ts";
 import { EPOCH_TENTHS_PER_MINUTE } from "../lib/epoch/pricing.ts";
+import { SHOT_TIERS, shotDisplayCredits } from "../lib/premium/tiers.ts";
 
 /**
  * The five monthly plans as the pricing card shows them (owner-approved pricing, 2026-11). Prices and STORED credits
@@ -79,7 +80,7 @@ export const creditPacks: readonly CreditPack[] = [
     features: [
       perDay("feature"),
       { text: "Lip sync" },
-      { text: "Top-quality AI shots (720p cinematic model)", soon: true },
+      { text: "Ultra AI video shots: 1080p, with sound", soon: true },
       { text: "Priority GPU queue", soon: true },
       { text: "Developer API and API keys" },
       { text: "2 team seats", soon: true },
@@ -103,11 +104,12 @@ export const creditPacks: readonly CreditPack[] = [
 export const displayPlanCredits = (pack: Pick<CreditPack, "credits">) => displayCreditsFromStored(pack.credits);
 
 /**
- * AI shots: approved display prices. Era doesn't charge for its AI-generated shots yet (they are free today) and the
- * top-quality model isn't built, so these numbers are shown on the card only; nothing charges them.
+ * Premium AI video shots (lib/premium/tiers.ts, the numbers the server charges): Premium 24 credits a second (5 s = 120),
+ * Ultra with sound 40 a second (8 s = 320). Built, but switched on per environment (PREMIUM_VIDEO_ENABLED) and admins
+ * only until launch, so the card still says "Coming soon".
  */
-export const AI_SHOT_DISPLAY_CREDITS = 40;
-export const AI_SHOT_TOP_DISPLAY_CREDITS = 120;
+export const AI_SHOT_DISPLAY_CREDITS = shotDisplayCredits("premium", 5);
+export const AI_SHOT_TOP_DISPLAY_CREDITS = shotDisplayCredits("ultra", 8);
 
 /** Extra credits (a one-off top-up): approved at 400 for $25. Not on sale yet: checkout has no one-off credit product. */
 export const topUp = { displayCredits: 400, priceCents: 2500, available: false } as const;
@@ -119,7 +121,8 @@ export const costRows: readonly { label: string; value: string; soon?: boolean }
   { label: "Voiceover in your voice", value: `${displayCredits(EPOCH_TENTHS_PER_MINUTE.speech)} credits a minute` },
   { label: "Dub into another language", value: `${displayCredits(EPOCH_TENTHS_PER_MINUTE.dub)} credits a minute` },
   { label: "Lip sync", value: `+${displayCredits(EPOCH_TENTHS_PER_MINUTE.lipsync)} credits a minute` },
-  { label: "AI shot (5 seconds)", value: `${AI_SHOT_DISPLAY_CREDITS} credits · top quality ${AI_SHOT_TOP_DISPLAY_CREDITS}` },
+  { label: "Premium AI video shot", value: `${SHOT_TIERS.premium.displayPerSecond} credits a second (5 seconds = ${AI_SHOT_DISPLAY_CREDITS})`, soon: true },
+  { label: "Ultra AI video shot, with sound", value: `${SHOT_TIERS.ultra.displayPerSecond} credits a second (8 seconds = ${AI_SHOT_TOP_DISPLAY_CREDITS})`, soon: true },
   { label: "Clone your voice", value: "Free" },
   { label: "Extra credits", value: `${topUp.displayCredits} for $${topUp.priceCents / 100}`, soon: !topUp.available },
 ];

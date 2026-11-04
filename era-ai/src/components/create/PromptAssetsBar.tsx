@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,7 @@ import {
   type ReferenceVideoAnalysis,
 } from "@/lib/video-analysis";
 import { SFX_PACK_OPTIONS } from "./EraBot";
+import { PremiumShotPanel, fetchPremiumAvailability, type PremiumAvailability } from "./PremiumShotPanel";
 
 export const EFFORT_OPTIONS: readonly { id: EffortTier; label: string; modelLabel: string; cost: string; hint: string }[] = [
   { id: "lite", label: "Lite", modelLabel: "VIVI Fast", cost: `${displayCredits(CREDIT_TENTHS.export)} cr`, hint: "Fastest — captions, quick cuts & simple edits" },
@@ -80,6 +81,19 @@ export function PromptAssetsBar({
     text: string;
   } | null>(null);
   const [assetError, setAssetError] = useState<string | null>(null);
+  // Premium AI video: offered only when the server says it's on for this customer (otherwise its routes answer 404).
+  const [premium, setPremium] = useState<PremiumAvailability | null>(null);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetchPremiumAvailability().then((a) => {
+      if (live) setPremium(a);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const premiumFrom = premium ? Math.min(...premium.tiers.flatMap((t) => t.durations.map((d) => d.credits))) : 0;
 
   const handleGenerateShortFilm = async () => {
     const q = shortFilmPrompt.trim();
@@ -261,8 +275,9 @@ export function PromptAssetsBar({
     }
   };
 
-  function pickAdd(key: "photo" | "footage" | "ref" | "vo" | "img" | "film") {
+  function pickAdd(key: "photo" | "footage" | "ref" | "vo" | "img" | "film" | "premium") {
     setAddMenuOpen(false);
+    if (key === "premium") return setPremiumOpen(true);
     if (key === "photo") photoInputRef.current?.click();
     else if (key === "footage") extraVideoInputRef.current?.click();
     else if (key === "ref") refVideoInputRef.current?.click();
@@ -367,6 +382,7 @@ export function PromptAssetsBar({
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
                     { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },
+                    ...(premium ? [{ key: "premium" as const, icon: Clapperboard, label: "Premium AI video", hint: `A shot made from a description · from ${premiumFrom} credits` }] : []),
                   ] as const
                 ).map((item) => (
                   <button
@@ -461,6 +477,15 @@ export function PromptAssetsBar({
         </div>
 
       </div>
+
+      {premium && premiumOpen && (
+        <PremiumShotPanel
+          availability={premium}
+          dark={dark}
+          onClose={() => setPremiumOpen(false)}
+          onAdd={(item) => onExtraFootageChange([...extraFootage, item].slice(-6))}
+        />
+      )}
 
       {/* Zero-Cost Photorealistic Cinematic Short Film Generator Panel */}
       {shortFilmOpen && (

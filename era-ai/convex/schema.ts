@@ -634,7 +634,7 @@ export default defineSchema({
   claude_transcripts: defineTable({ job_id: v.id("claude_jobs"), json: S }).index("by_job", ["job_id"]),
   claude_credit_ledger: defineTable({
     user_id: v.id("users"),
-    entry: lit("grant", "charge", "refund", "adjust", "expire", "revoke", "project", "epoch", "epoch_refund"),
+    entry: lit("grant", "charge", "refund", "adjust", "expire", "revoke", "project", "epoch", "epoch_refund", "shot", "shot_refund"),
     delta_tenths: N,
     balance_after: N,
     job_id: n(v.id("claude_jobs")),
@@ -642,6 +642,8 @@ export default defineSchema({
     payment_ref: n(S),
     project_ref: n(S),
     epoch_job_id: n(v.id("epoch_jobs")),
+    /** Premium AI video shots (rpc/premium.ts): set on 'shot' / 'shot_refund' rows only, absent on every other row. */
+    shot_id: v.optional(n(v.id("premium_shots"))),
     actor: S,
     reason: S,
     created_at: S,
@@ -653,6 +655,7 @@ export default defineSchema({
     .index("by_job_entry", ["job_id", "entry"])
     .index("by_project_entry", ["project_ref", "entry"])
     .index("by_epoch_job_entry", ["epoch_job_id", "entry"])
+    .index("by_shot_entry", ["shot_id", "entry"])
     .index("by_legacy_id", ["legacy_id"]),
   claude_usage: defineTable({
     job_id: v.id("claude_jobs"),
@@ -748,6 +751,37 @@ export default defineSchema({
     .index("by_user_source_created", ["user_id", "source_job_id", "created_at"])
     .index("by_user_kind_created", ["user_id", "kind", "created_at"])
     .index("by_legacy_id", ["legacy_id"]),
+  // Premium AI video shots (rpc/premium.ts): charged when created, refunded once if they fail. `model` and the provider
+  // fields are server-side only; customers see the tier.
+  premium_shots: defineTable({
+    user_id: v.id("users"),
+    tier: lit("premium", "ultra"),
+    model: S,
+    prompt: S,
+    image_key: n(S),
+    aspect: S,
+    duration_s: N,
+    audio: B,
+    status: lit("preparing", "running", "succeeded", "failed"),
+    provider_request_id: n(S),
+    status_url: n(S),
+    response_url: n(S),
+    credits_tenths: N,
+    /** Estimated provider cost (list price × seconds), micro-USD: what the daily / monthly spend caps add up. */
+    cost_micro: N,
+    refunded: B,
+    result_key: n(S),
+    result_bytes: n(N),
+    error: n(S),
+    client_request_id: n(S),
+    created_at: S,
+    updated_at: S,
+    finished_at: n(S),
+  })
+    .index("by_user_request", ["user_id", "client_request_id"])
+    .index("by_user_created", ["user_id", "created_at"])
+    .index("by_provider_request", ["provider_request_id"])
+    .index("by_created", ["created_at"]),
   epoch_webhook_events: defineTable({ event_id: S, type: S, epoch_job_id: n(S), matched: B, received_at: S })
     .index("by_event_id", ["event_id"])
     .index("by_received", ["received_at"]),
