@@ -6,8 +6,8 @@ caption layer (every word appears on the frame nearest its VO start). Usage: pyt
 import os, sys, json, html, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *p: os.path.join(ROOT, *p)
-PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V82 = PVV == "v82"; V8 = PVV in ("v8", "v82")
-PL = json.load(open(P({"v82": "src/v8/plan82.json", "v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
+PVV = os.environ.get("PV", "v7"); V71 = PVV == "v71"; V72 = PVV == "v72"; V83 = PVV == "v83"; V82 = PVV in ("v82", "v83"); V8 = PVV in ("v8", "v82", "v83")
+PL = json.load(open(P({"v83": "src/v8/plan83.json", "v82": "src/v8/plan82.json", "v8": "src/v8/plan.json", "v72": "src/v7/plan72.json", "v71": "src/v7/plan71.json"}.get(PVV, "src/v7/plan.json"))))
 DUR = PL["dur"]; ST = "assets/v7/stills/"
 esc = html.escape
 R = random.Random(7)
@@ -47,8 +47,30 @@ for n, s in enumerate(PL["shots"]):
         cells = "".join(f'<div class="cell3 c{j}" id="sh{n}c{j}">' + vid(f"v{n}_{j}", src, st, s["t1"], cm, s["grade"], "50% 50%", 1) + '</div>' for j, (src, st, cm) in enumerate(s["cells"]))
         body.append(f'<div class="shot grid3" id="sh{n}"><div class="cam" id="cam{n}">{cells}</div></div>')
         continue
+    WALL = lambda: '<div class="wall8">' + "".join(f'<div class="wrow" id="sh{n}w{r}">' + "".join(f'<img src="assets/v8/stills/wall-{((r * 5 + k) % 16) + 1:02d}.jpg" alt=""/>' for k in range(12)) + '</div>' for r in range(4)) + '</div>'
     if L == "player":
-        body.append(f'<div class="shot player" id="sh{n}"><div class="cam" id="cam{n}"><div class="pbox">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], s["grade"], s["pos"], 1) + '</div></div></div>')
+        body.append(f'<div class="shot player" id="sh{n}">' + (WALL() if V83 else "") + f'<div class="cam" id="cam{n}"><div class="pbox" id="sh{n}pb">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], s["grade"], s["pos"], 1) + '</div></div></div>')
+        continue
+    if L == "mosaic":
+        cells = ""
+        for j, c in enumerate(s["cells"]):
+            x, y, w, h = c.get("r", [0, 0, 100, 100]); fl = {"x": "scaleX(-1)", "y": "scaleY(-1)", "xy": "scale(-1,-1)"}.get(c.get("flip", ""), "")
+            lab = f'<span class="mlab">{s["labels"][j]}</span>' if s.get("labels") else ""
+            cells += (f'<div class="mcell" id="sh{n}c{j}" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"><div class="mflip" style="transform:{fl or "none"}">'
+                      + vid(f"v{n}_{j}", c["src"], c["t"], s["t1"], c["ms"], c.get("grade", s["grade"]), "50% 50%", 1) + f'</div>{lab}</div>')
+        body.append(f'<div class="shot mosaic{" acad" if s["t0"] < PL["aspect"][1][0] else ""}" id="sh{n}"><div class="cam" id="cam{n}">{cells}</div></div>')
+        continue
+    if L == "feed":
+        cards = "".join(f'<div class="fcard" id="sh{n}k{j}">' + vid(f"v{n}_{j}", c["src"], s["t0"], s["t1"], c["ms"], s["grade"] if "zoo" not in c["src"] else "raw", "50% 50%", 1) + '</div>' for j, c in enumerate(s["cells"]))
+        body.append(f'<div class="shot feed" id="sh{n}">{WALL()}<div class="cam" id="cam{n}"><div class="fcol" id="sh{n}col">{cards}</div></div></div>')
+        continue
+    if L == "phone":
+        body.append(f'<div class="shot phone" id="sh{n}">{WALL()}<div class="cam" id="cam{n}"><div class="phbox" id="sh{n}ph">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], s["grade"], s["pos"], 1) + '</div></div></div>')
+        continue
+    if L == "wipe":
+        body.append(f'<div class="shot wipe" id="sh{n}"><div class="cam" id="cam{n}">' + vid(f"v{n}", s["src"], s["t0"], s["t1"], s["ms"], "raw", s["pos"], 1)
+                    + f'<div class="wedit" id="sh{n}e">' + vid(f"v{n}_e", s["edit"], s["t0"], s["t1"], s["edit_ms"], "modern", "50% 50%", 2) + '</div>'
+                    + f'<span class="wl l" id="sh{n}l1">RAW FOOTAGE</span><span class="wl r" id="sh{n}l2">POWER EDIT</span><i class="wbar" id="sh{n}bar"></i></div></div>')
         continue
     if L == "grid4":
         cells = "".join(f'<div class="cell4 q{j}" id="sh{n}c{j}">' + vid(f"v{n}_{j}", src, st, s["t1"], 0.0, s["grade"], "50% 50%", 1) + '</div>' for j, (src, st) in enumerate(s["cells"]))
@@ -174,6 +196,13 @@ for k, o in enumerate(PL["overlays"]):
         h += f'<div class="pwrap glowp" id="o{k}w">{panel(f"o{k}pn", on=())}</div>'
     elif K == "clock":
         h += f'<div class="clk mono"><i id="o{k}dot"></i><span>03:07 AM</span><em>· still editing</em></div>'
+    elif K == "racer":
+        h += f'<div class="rc8"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="180" class="rbg"/><circle id="o{k}r" cx="200" cy="200" r="180" class="rfg"/></svg><div class="rnum" id="o{k}t">0</div><div class="rsec">SEC</div></div>'
+    elif K == "years":
+        h += f'<div class="yr8" id="o{k}y">1896</div>'
+    elif K == "strip":
+        fr = "".join(f'<div class="sfr"><img src="assets/v8/stills/wall-{(j % 16) + 1:02d}.jpg" alt=""/></div>' for j in range(48))
+        h += f'<div class="strip8"><div class="srow" id="o{k}s">{fr}</div></div>'
     elif K == "chapter":
         h += f'<div class="ch8"><span class="cn" id="o{k}n">{esc(o["n"])}</span> <span class="ct" id="o{k}t">{esc(o["title"])}</span></div>'
     elif K == "player":
@@ -204,10 +233,10 @@ for c, ch in enumerate(PL["chunks"]):
         inner = '<div class="row">' + "".join(span(w) for w in rows["pre"]) + '</div>'
     caps.append(f'<div class="ch {ch["pos"]}{" ink" if ch["ink"] else ""}" id="c{c}">{inner}</div>')
 
-CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "") + (open(P("src/v8/v82.css")).read() if V82 else "")
+CSS = open(P("src/v7/v7.css")).read() + (open(P("src/v7/v72.css")).read() if (V72 or V8) else "") + (open(P("src/v8/v8.css")).read() if V8 else "") + (open(P("src/v8/v82.css")).read() if V82 else "") + (open(P("src/v8/v83.css")).read() if V83 else "")
 JS = open(P("src/v7/v7.js")).read()
 V8FX = ('      <div id="v8fx"><div id="flick"></div><div id="leak"></div><div id="burn"></div><div id="matte"><div class="mb l" id="mbl"><i></i></div><div class="mb r" id="mbr"><i></i></div></div></div>\n') if V8 else ""
-plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "aspect", "weave", "leaks", "burns", "silence", "capCeil") if k in PL})
+plan_js = json.dumps({k: PL[k] for k in ("dur", "shots", "scenes", "overlays", "chunks", "dot", "v8", "v83", "aspect", "weave", "leaks", "burns", "silence", "capCeil") if k in PL})
 doc = f"""<!doctype html>
 <html lang="en">
   <head>
@@ -239,7 +268,7 @@ doc = f"""<!doctype html>
   </body>
 </html>
 """
-FMT = {"v82": "formats/v82.html", "v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
+FMT = {"v83": "formats/v83.html", "v82": "formats/v82.html", "v8": "formats/v8.html", "v72": "formats/v72.html", "v71": "formats/v71.html"}.get(PVV, "formats/v7.html")
 open(P(FMT), "w").write(doc)
 if "--no-index" not in sys.argv: open(P("index.html"), "w").write(doc)
 print("wrote", FMT, f"({len(doc) // 1024} KB)", "" if "--no-index" in sys.argv else "+ index.html")

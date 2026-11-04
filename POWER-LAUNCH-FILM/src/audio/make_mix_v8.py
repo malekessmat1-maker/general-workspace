@@ -7,8 +7,8 @@ accelerates with the eras (90 -> 120 -> per-cut hits) -> silence -> full modern 
 Ducking -13 dB under the VO; master: loudnorm -14 LUFS, 15.5 kHz LP + limiter so the AAC stays <= -1 dBTP."""
 import os, sys, json, wave, subprocess, csv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-V82 = os.environ.get("PV") == "v82"; SUF = "v82" if V82 else "v8"
-PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan82.json" if V82 else "src/v8/plan.json")))
+V83 = os.environ.get("PV") == "v83"; V82 = os.environ.get("PV") in ("v82", "v83"); SUF = "v83" if V83 else ("v82" if V82 else "v8"); RT = "V8.3" if V83 else "V8.2"
+PLAN = json.load(open(os.path.join(ROOT, "src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json")))
 WORDS = json.load(open(os.path.join(ROOT, "src/v8/words.json")))
 os.environ["POWER_DUR"] = str(PLAN["dur"] + 0.6)
 import numpy as np
@@ -73,6 +73,14 @@ for t in (W("notice") + 0.6, W("notice") + 1.4): put(M, heartbeat(), t, 0.4)
 pads(W("that's"), DUR, 2800, 0.24, 1.7); pulse(W("that's"), W("link"), 120, 0.34, big=True, hat_=True)
 for t in (W("editing."), W("motion."), W("growth.")): put(M, brass([50, 57, 62, 69], 1.0, 3200), t, 0.24)
 put(M, pad_chord([hz(x) for x in (50, 57, 62, 65, 69, 74)], 3.2, bright=2600, att=0.2), W("link"), 0.34)
+if V83:   # v8.3: the second half builds harder: 16th hats, an 8th-note bass ostinato, kicks every beat, up to the drop-out before "They won"
+    for (a_, b_, bpm, g_) in ((W("second"), W("last"), 110, 0.26), (W("last"), W("every", 2), 120, 0.30), (W("every", 2), W("powerful"), 132, 0.34)):
+        bt = 60 / bpm; t_x = a_; k_ = 0
+        while t_x < b_:
+            put(M, kick(), t_x, g_); put(M, hat(), t_x + bt / 4, g_ * 0.22, 0.3); put(M, hat(), t_x + bt * 3 / 4, g_ * 0.22, -0.3)
+            if k_ % 2: put(M, clap(), t_x, g_ * 0.5)
+            put(M, np.tanh(2 * bass_note(hz([38, 38, 41, 36][(k_ // 4) % 4]), bt * 0.9)), t_x, g_ * 0.5); t_x += bt; k_ += 1
+    put(M, riser(1.2, 300, 8000), W("notice") - 1.2 + 0.3 if False else W("powerful") - 1.2, 0.35)
 M = sosfiltfilt(sos("high", 30), M, axis=0)
 # ---------------- SFX ----------------
 def clatter(d, rate=18.0, g=0.5):                                             # projector: shutter clicks + motor hum
@@ -112,9 +120,9 @@ for e in PLAN["sfx"]:
     put(S, SYN[e["kind"]](e), e["t"], e["g"] * 0.5, ((hash(e["kind"]) % 7) - 3) * 0.05); rows.append(["SFX", e["kind"], f"{e['t']:.3f}", f"{e.get('d', '')}", f"gain {e['g']}"])
 if V82:                                                                        # v8.2: ONLY the client's SFX pack (stem rendered by its engine)
     S[:] = 0; rows = []
-    pk = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "production/reports/V8.2-SFX-STEM.flac"), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    pk = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, f"production/reports/{RT}-SFX-STEM.flac"), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     pk = np.frombuffer(pk, np.float32).reshape(-1, 2).astype(np.float64); S[:min(NN, len(pk))] = pk[:NN] * 2.8   # 2.8 = the pack's own stem gains restored to mix level (its gains are relative presets)
-    for p_ in json.load(open(os.path.join(ROOT, "production/reports/V8.2-SFX-PLAN.json")))["sfx_placements"]: rows.append(["SFX-PACK", p_["asset_id"], f"{p_['start_ms'] / 1000:.3f}", f"{p_['duration_ms'] / 1000:.3f}", f"gain {p_['gain_db']} ({p_['category']})"])
+    for p_ in json.load(open(os.path.join(ROOT, f"production/reports/{RT}-SFX-PLAN.json")))["sfx_placements"]: rows.append(["SFX-PACK", p_["asset_id"], f"{p_['start_ms'] / 1000:.3f}", f"{p_['duration_ms'] / 1000:.3f}", f"gain {p_['gain_db']} ({p_['category']})"])
 for a, b in ([] if V82 else PLAN["weave"]):                                     # the projector runs under the film eras
     put(S, clatter(b - a, 18, 0.16) * np.minimum(1, t_(b - a) / 0.2) * np.minimum(1, (b - a - t_(b - a)) / 0.3), a, 1.0)
 # ---------------- ducking, the hard silence, sum ----------------

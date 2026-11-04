@@ -1,8 +1,20 @@
 # PROJECT STATUS: POWER launch film
 
-*Updated 2026-11-03. **Current: v8.2 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
+*Updated 2026-11-03. **Current: v8.3 PREVIEW** (v7.2, v7.1, v7, v5.1 below), waiting for client approval before any masters.*
 
 ## Version trail (newest first)
+
+### v8.3: v8.2 with the second half rebuilt (35.3 s to the end), PREVIEW ONLY
+**File:** `exports/preview/POWER-V8.3-PREVIEW.mp4`
+- **Build:** `PV=v83 python3 src/v8/plan_v8.py`, then run the pack engine on `src/v8/sfx_events_v83.json` → `V8.3-SFX-*`, then `PV=v83 python3 src/audio/make_mix_v8.py && bash render-master.sh preview83`.
+- **New beats:**
+  - multiplying montage mosaics (1→2→4→9 frames), a kaleidoscope of boots, a triptych, split screens and the lions rising panel by panel
+  - a literal scrolling feed landing on Me at the zoo; the player pops in over a moving film wall, then zooms into a phone frame
+  - MrBeast cut on every phrase, a 1903-vs-today split and a racing 60-second stopwatch
+  - the acceleration with a year ticker and a racing film strip
+  - a Kuleshov hyper-speed callback with EDIT
+  - a raw-vs-POWER-edit wipe, then rapid proof cuts
+- **Music:** the score builds harder through the second half.
 
 ### v8.2: five client notes on v8.1, PREVIEW ONLY
 **File:** `exports/preview/POWER-V8.2-PREVIEW.mp4`

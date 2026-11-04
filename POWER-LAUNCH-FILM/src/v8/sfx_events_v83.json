@@ -1,0 +1,784 @@
+{
+ "duration_ms": 73000,
+ "fps": 24,
+ "events": [
+  {
+   "event_id": "e011",
+   "time_ms": 3917,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e066",
+   "time_ms": 4125,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'anything' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e067",
+   "time_ms": 6375,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'frame' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e068",
+   "time_ms": 7500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Kuleshov' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e069",
+   "time_ms": 13833,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'hunger' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e070",
+   "time_ms": 15625,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'grief' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e071",
+   "time_ms": 17792,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'desire' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e072",
+   "time_ms": 18667,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Same' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e073",
+   "time_ms": 19500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'face' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e062",
+   "time_ms": 19667,
+   "type": "fire_transition",
+   "source": "editor",
+   "visual_evidence": "film burn on the strobe/splice moment"
+  },
+  {
+   "event_id": "e074",
+   "time_ms": 20000,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Different' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e075",
+   "time_ms": 20500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'cut' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e076",
+   "time_ms": 23167,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'secret' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e012",
+   "time_ms": 24750,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "three-moments panel 1 enters",
+   "sequence_id": "three_moments",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e013",
+   "time_ms": 24875,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "three-moments panel 2 enters",
+   "sequence_id": "three_moments",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e077",
+   "time_ms": 24917,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'three' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e014",
+   "time_ms": 25083,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "three-moments panel 3 enters",
+   "sequence_id": "three_moments",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e078",
+   "time_ms": 25292,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'moments' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e015",
+   "time_ms": 27083,
+   "type": "fire_transition",
+   "source": "editor",
+   "visual_evidence": "film-burn transition (burn flare blooms 2 frames before the cut)"
+  },
+  {
+   "event_id": "e001",
+   "time_ms": 27167,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter numeral 1. pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e002",
+   "time_ms": 28708,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter title 'The Cut' pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e079",
+   "time_ms": 29708,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption '1903' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e080",
+   "time_ms": 34625,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'move' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e003",
+   "time_ms": 35292,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter numeral 2. pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e016",
+   "time_ms": 35292,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e017",
+   "time_ms": 35917,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "frame splits into a multi-panel layout (type switch)",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e018",
+   "time_ms": 36333,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "frame splits into a multi-panel layout (type switch)",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e004",
+   "time_ms": 36458,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter title 'The Montage' pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e019",
+   "time_ms": 36583,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e020",
+   "time_ms": 36708,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e021",
+   "time_ms": 36833,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e022",
+   "time_ms": 37000,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e023",
+   "time_ms": 37125,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e024",
+   "time_ms": 37250,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e025",
+   "time_ms": 37375,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e026",
+   "time_ms": 37500,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3645",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e027",
+   "time_ms": 37917,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3783",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e081",
+   "time_ms": 37958,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption '1925' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e028",
+   "time_ms": 38000,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3783",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e029",
+   "time_ms": 38042,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3783",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e030",
+   "time_ms": 38667,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3850",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e082",
+   "time_ms": 38667,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Eisenstein's' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e031",
+   "time_ms": 38833,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic3850",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e032",
+   "time_ms": 41375,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "split-screen panel pops in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e033",
+   "time_ms": 42125,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "split-screen panel pops in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e034",
+   "time_ms": 42917,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e035",
+   "time_ms": 43708,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic4333",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e036",
+   "time_ms": 44083,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "mosaic panel pops in",
+   "sequence_id": "mosaic4333",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e037",
+   "time_ms": 44508,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e083",
+   "time_ms": 45000,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'century' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e038",
+   "time_ms": 45250,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e005",
+   "time_ms": 45708,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter numeral 3. pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e039",
+   "time_ms": 45708,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e006",
+   "time_ms": 47083,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter title 'The Feed' pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e007",
+   "time_ms": 48125,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "2005 player frame pops in",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e084",
+   "time_ms": 48292,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption '2005' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e008",
+   "time_ms": 48425,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "player time counter starts counting"
+  },
+  {
+   "event_id": "e085",
+   "time_ms": 50708,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption '19' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e064",
+   "time_ms": 51917,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "frame widens 1.33 -> 16:9 (type switch)",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e040",
+   "time_ms": 52208,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "phone frame expands to full frame",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e041",
+   "time_ms": 52667,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "split-screen panel pops in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e086",
+   "time_ms": 52750,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'MrBeast' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e042",
+   "time_ms": 53667,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e043",
+   "time_ms": 53925,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e009",
+   "time_ms": 54333,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "60-second stopwatch starts racing"
+  },
+  {
+   "event_id": "e087",
+   "time_ms": 54500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'first' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e044",
+   "time_ms": 54667,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e088",
+   "time_ms": 54750,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'minute' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e045",
+   "time_ms": 55175,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e046",
+   "time_ms": 55708,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the shot",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e010",
+   "time_ms": 56000,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "year ticker pops in"
+  },
+  {
+   "event_id": "e047",
+   "time_ms": 56050,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e048",
+   "time_ms": 57675,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e089",
+   "time_ms": 58042,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'faster' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e090",
+   "time_ms": 59500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'shorter' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e091",
+   "time_ms": 61500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'powerful' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e049",
+   "time_ms": 61508,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e050",
+   "time_ms": 61875,
+   "type": "fire_transition",
+   "source": "editor",
+   "visual_evidence": "film-burn transition (burn flare blooms 2 frames before the cut)"
+  },
+  {
+   "event_id": "e092",
+   "time_ms": 64000,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'camera' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e063",
+   "time_ms": 65542,
+   "type": "fire_transition",
+   "source": "editor",
+   "visual_evidence": "film burn on the strobe/splice moment"
+  },
+  {
+   "event_id": "e051",
+   "time_ms": 65717,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e093",
+   "time_ms": 65792,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'edit' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e052",
+   "time_ms": 66875,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "raw -> POWER edit wipe opens",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e094",
+   "time_ms": 67458,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'POWER' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e053",
+   "time_ms": 67708,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e054",
+   "time_ms": 67758,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e095",
+   "time_ms": 67917,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Editing' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e055",
+   "time_ms": 68125,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e056",
+   "time_ms": 68500,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e057",
+   "time_ms": 68550,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e096",
+   "time_ms": 68708,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Motion' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e058",
+   "time_ms": 68917,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e059",
+   "time_ms": 69333,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e060",
+   "time_ms": 69383,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "deliberate zoom-in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e097",
+   "time_ms": 69500,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "highlighted yellow caption 'Growth' appears",
+   "color": "vu_blue"
+  },
+  {
+   "event_id": "e061",
+   "time_ms": 69708,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip camera transition"
+  },
+  {
+   "event_id": "e065",
+   "time_ms": 70345,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "P-mark powers on"
+  }
+ ]
+}

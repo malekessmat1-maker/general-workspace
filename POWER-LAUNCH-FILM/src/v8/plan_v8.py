@@ -10,7 +10,7 @@ P = lambda *p: os.path.join(ROOT, *p)
 WORDS = json.load(open(P("src/v8/words.json")))
 DUR = 73.0                                   # VO 71.55 s + end card
 def wt(i): return WORDS[i]["t0"]
-def ot(i): return WORDS[i].get("onset", WORDS[i]["t0"]) if os.environ.get("PV") == "v82" else WORDS[i]["t0"]
+def ot(i): return WORDS[i].get("onset", WORDS[i]["t0"]) if os.environ.get("PV") in ("v82", "v83") else WORDS[i]["t0"]
 def W(word, n=1):                            # n-th occurrence of a word (script spelling, punctuation ignored)
     k = 0
     for w in WORDS:
@@ -21,7 +21,7 @@ def W(word, n=1):                            # n-th occurrence of a word (script
 def fq(t): return round(round(t * 24) / 24 + 0.0001, 4)
 A = "assets/v8/archival/"; CL = "assets/v7/client/"; PF = "assets/footage/v31/"
 _len = {}
-V82 = os.environ.get("PV") == "v82"
+V83 = os.environ.get("PV") == "v83"; V82 = os.environ.get("PV") in ("v82", "v83")
 GORE = {"odessa-glasses-woman-wound": ("odessa-scream-hands", 0.2), "odessa-glasses-woman": ("odessa-scream-man-1", 0.1), "odessa-pram-rolling": ("odessa-pram-2", 0.2),
         "gtr-express-car-explosion": ("gtr-locomotive-close", 1.4), "gtr-shootout": ("gtr-horses-escape", 1.0), "gtr-tender-fight": ("gtr-locomotive-close", 0.2)}
 def clen(src):
@@ -29,18 +29,26 @@ def clen(src):
         _len[src] = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", P(src)], capture_output=True, text=True).stdout)
     return _len[src]
 shots, scenes, overlays, sfx = [], [], [], []
-def V(t0, t1, src, ms=0.0, grade="silver", move="push", fit="academy", tr="cut", punch=(), pos="50% 50%", tag=None, cells=None):
+def V(t0, t1, src, ms=0.0, grade="silver", move="push", fit="academy", tr="cut", punch=(), pos="50% 50%", tag=None, cells=None, **extra):
     t0, t1 = fq(t0), fq(t1)
     if V82 and src in GORE: src, ms = GORE[src]                                   # v8.2: no blood, wounds or bodies
     if V82 and src == "odessa-boots": ms = max(ms, 1.8)                            # its first 1.5 s show a body on the steps
     if V82 and src == "odessa-soldiers-line": ms = min(ms, 1.5)                    # its tail shows a body
-    if V82 and cells: cells = [(GORE[c][0] if c in GORE else c, ct, GORE[c][1] if c in GORE else cm) for c, ct, cm in cells]
+    if V82 and cells and not isinstance(cells[0], dict): cells = [(GORE[c][0] if c in GORE else c, ct, GORE[c][1] if c in GORE else cm) for c, ct, cm in cells]
+    if cells and isinstance(cells[0], dict):
+        cl = []
+        for c in cells:
+            c = dict(c); c["src"] = c["src"] if c["src"].startswith("assets/") else A + c["src"] + ".mp4"; c["t"] = fq(c.get("t", t0)); c.setdefault("ms", 0.0)
+            if V82 and "odessa-boots" in c["src"]: c["ms"] = max(c["ms"], 1.8)          # no body on the steps (first 1.5 s of the clip)
+            if V82 and "odessa-soldiers-line" in c["src"]: c["ms"] = min(c["ms"], 1.5)
+            c["ms"] = round(min(c["ms"], max(0.0, clen(c["src"]) - (t1 - c["t"]) - 0.05)), 3); cl.append(c)
+        shots.append(dict(t0=t0, t1=t1, src=None, ms=0, grade=grade, move=move, pos=pos, tr=tr, punch=list(punch), layout=fit, tag=tag, cells=cl, rot=0, **extra)); return
     src_ = src if src.startswith("assets/") else A + src + ".mp4"
     need = t1 - t0
     if not cells and ms + need > clen(src_) - 0.05:                 # never run past the clip: pull the in-point back
         ms = max(0.0, clen(src_) - need - 0.05)
     shots.append(dict(t0=t0, t1=t1, src=src_ if not cells else None, ms=round(ms, 3), grade=grade, move=move, pos=pos, tr=tr, punch=list(punch),
-                      layout={"academy": "academy", "wide": "full", "player": "player", "grid3": "grid3"}[fit], tag=tag,
+                      layout={"academy": "academy", "wide": "full", "player": "player", "grid3": "grid3", "phone": "phone", "wipe": "wipe"}[fit], tag=tag, **extra,
                       cells=[(c if c.startswith("assets/") else A + c + ".mp4", fq(ct), cm) for c, ct, cm in (cells or [])], rot=0))
 def G(t0, t1, kind, tr="cut", cap="mid", ink=False, **kw): scenes.append(dict(t0=fq(t0), t1=fq(t1), kind=kind, tr=tr, cap=cap, ink=ink, **kw))
 def O(t0, t1, kind, **kw): overlays.append(dict(t0=fq(t0), t1=fq(t1), kind=kind, **kw))
@@ -136,6 +144,86 @@ V(W("motion."), W("growth."), PF + "mg-youtube-3d.mp4", 2.0, "plate", "push", fi
 V(W("growth."), W("link"), PF + "level-medium.mp4", 4.0, "plate", "push", fit="wide", tr="whip")
 G(W("link"), DUR, "endcard", "flash", cap="end", on=W("bio."))
 
+
+# ---------- v8.3: the SECOND HALF rebuilt (from "Second is the montage" to the end) ----------
+if V83:
+    B0 = fq(W("second")) - 0.01
+    shots[:] = [x for x in shots if x["t0"] < B0]; scenes[:] = [x for x in scenes if x["t0"] < B0]
+    overlays[:] = [o for o in overlays if o["t0"] < B0]
+    for x in shots:
+        if x["t1"] > B0 + 0.02: x["t1"] = fq(W("second"))
+    Q = lambda x, y, w, h: [x, y, w, h]                                      # cell rect in % of the frame
+    H2 = [Q(0, 0, 50, 100), Q(50, 0, 50, 100)]; G4 = [Q(0, 0, 50, 50), Q(50, 0, 50, 50), Q(0, 50, 50, 50), Q(50, 50, 50, 50)]
+    G9 = [Q(c * 33.333, r * 33.333, 33.333, 33.333) for r in range(3) for c in range(3)]; T3 = [Q(0, 0, 33.333, 100), Q(33.333, 0, 33.333, 100), Q(66.666, 0, 33.333, 100)]
+    def M(t0, t1, cells, grade="silver", tr="cut", fit="mosaic", **kw): V(t0, t1, "x", grade=grade, move="push", fit=fit, tr=tr, cells=cells, **kw)
+    # 2. THE MONTAGE: the frame multiplies 1 -> 2 -> 4 under the slamming title
+    w_ = lambda *a: W(*a)
+    M(W("second"), W("is", 2), [dict(src="odessa-crowd-steps-wide", r=Q(0, 0, 100, 100), ms=0.3)], tr="vwhip")
+    M(W("is", 2), W("the", 5), [dict(src="odessa-crowd-steps-wide", r=H2[0], ms=1.0), dict(src="odessa-soldiers-descend", r=H2[1], ms=0.4, t=W("is", 2))])
+    M(W("the", 5), W("montage"), [dict(src="odessa-crowd-steps-wide", r=G4[0], ms=1.5), dict(src="odessa-soldiers-descend", r=G4[1], ms=0.9), dict(src="odessa-boots", r=G4[2], ms=2.0, flip="x"), dict(src="odessa-crowd-diagonal", r=G4[3], ms=0.5)])
+    O(W("second"), W("1925."), "chapter", n="2.", title="The Montage", tn=W("second"), at=W("montage"))
+    nine = ["odessa-soldiers-descend", "odessa-boots", "odessa-crowd-diagonal", "odessa-steps-wide-2", "odessa-mother-face", "odessa-pram-top", "odessa-scream-man-1", "pot-lion-2", "odessa-bayonets"]
+    ta, tb = W("montage"), W("1925.")
+    M(ta, tb, [dict(src=c, r=G9[k], ms=0.3 + 0.1 * k, t=ta + k * (tb - ta - 0.2) / 9) for k, c in enumerate(nine)])                 # 9 frames multiply on the beat
+    M(W("1925."), W("Eisenstein's"), [dict(src="odessa-boots", r=G4[k], ms=2.2 + 0.001 * k, flip=["", "x", "y", "xy"][k], t=W("1925.") + 0.07 * k) for k in range(4)])   # boots kaleidoscope
+    M(W("Eisenstein's"), W("Odessa"), [dict(src=c, r=T3[k], ms=m, t=W("Eisenstein's") + 0.18 * k) for k, (c, m) in enumerate([("odessa-soldiers-line", 0.4), ("odessa-crowd-running", 1.0), ("odessa-soldiers-descend", 2.0)])])
+    V(W("Odessa"), W("storm") - 0.62, "odessa-steps-wide-2", 3.0, "silver", "push", tr="cut")
+    strobe = [(W("storm") - 0.62, "odessa-crowd-diagonal"), (W("storm"), "odessa-scream-man-1"), (W("of", 3), "split:odessa-boots|odessa-soldiers-fire"), (W("shots"), "odessa-mother-scream-1"),
+              (W("in", 2), "odessa-pram-2"), (W("few"), "split:odessa-eyes|odessa-scream-hands"), (W("minutes") - 0.1, "odessa-eyes"), (W("minutes") + 0.06, "odessa-pram-baby"), (W("minutes") + 0.2, "odessa-bayonets")]
+    for k, (t, c) in enumerate(strobe):
+        t1_ = strobe[k + 1][0] if k + 1 < len(strobe) else W("and", 4)
+        if c.startswith("split:"):
+            a_, b_ = c[6:].split("|"); M(t, t1_, [dict(src=a_, r=H2[0], ms=1.9), dict(src=b_, r=H2[1], ms=0.4, t=t + 0.08)])
+        else: V(t, t1_, c, 0.2, "silver", "none", tr="cut" if k else "splice")
+    V(W("and", 4), W("are"), "odessa-scream-hands", 0.3, "silver", "none", tr="flash", punch=[W("and", 4) + 0.3])
+    M(W("are"), W("it", 3), [dict(src=f"pot-lion-{k + 1}", r=T3[k], ms=0.0, t=[W("are"), W("still"), W("copying")][k]) for k in range(3)])   # the lions rise, one panel at a time
+    V(W("it", 3), W("century"), "pot-lion-3", 0.3, "silver", "zoomin")
+    V(W("century"), W("last"), "odessa-mother-scream-2", 1.5, "silver", "push", punch=[W("later")])
+    # 3. THE FEED: the archival scrolls like a phone feed, landing on Me at the zoo
+    feed = ["lumiere-train-approach", "gtr-bandit-fires-at-camera", "odessa-crowd-diagonal", "kul-face-1", "apollo-liftoff-2", "hm1969-tv-moonwalk", "odessa-boots", "zoo-full"]
+    M(W("last"), W("2005."), [dict(src=c, ms=[2.0, 3.5, 0.4, 0.8, 1.0, 2.0, 2.2, 0.0][k]) for k, c in enumerate(feed)], grade="silver", tr="vwhip", fit="feed")
+    O(W("last"), W("2005."), "chapter", n="3.", title="The Feed", tn=W("last"), at=W("feed"))
+    V(W("2005."), W("today."), "zoo-full", 0.0, "raw", "push", fit="player", tr="flash")                  # pops in tiny over the moving film wall
+    O(W("2005."), W("today."), "player", clip_t0=W("2005."))
+    # TODAY / MRBEAST: phone morph, then vs now, phrase cuts + a racing 60-second stopwatch
+    V(W("today."), W("MrBeast"), CL + "mb1.mp4", 0.3, "modern", "push", fit="phone", tr="cut")
+    M(W("MrBeast"), W("tells"), [dict(src="gtr-bandit-fires-at-camera", r=H2[0], ms=2.0, grade="silver"), dict(src=CL + "mb1.mp4", r=H2[1], ms=1.3, grade="modern", t=W("MrBeast") + 0.12)], grade="modern", labels=["1903", "TODAY"])
+    V(W("tells"), W("team"), CL + "mbh.mp4", 0.4, "modern", "push", fit="wide", punch=[W("his")])
+    V(W("team"), W("the", 9) if False else W("first", 3), CL + "mbh.mp4", 2.4, "modern", "zoomin", fit="wide")
+    V(W("first", 3), W("matters"), CL + "mb2.mp4", 0.6, "modern", "push", fit="wide", punch=[W("minute")])
+    V(W("matters"), W("most"), CL + "mb3.mp4", 1.2, "modern", "zoomin", fit="wide")
+    V(W("most"), W("every", 2), CL + "mb1.mp4", 3.4, "modern", "push", fit="wide", punch=[W("most") + 0.25])
+    O(W("first", 3), W("every", 2), "racer")
+    # ACCELERATION (rebuilt with the same accelerating list) + year ticker + racing film strip
+    acc = ["lumiere-train-approach", "kul-face-1", "gtr-bandit-fires-at-camera", "gtr-horse-chase", "odessa-boots", "odessa-pram-2", "pot-lion-3",
+           "apollo-liftoff-2", "apollo-one-small-step", "hm1969-tv-launch", "zoo-full", CL + "cz01.mp4", CL + "cz03.mp4", CL + "cz06.mp4", CL + "mb3.mp4",
+           CL + "hz1.mp4", CL + "hm1.mp4", CL + "cz09.mp4", CL + "hz2.mp4", CL + "mb1.mp4", CL + "cz05.mp4", CL + "mbh.mp4"]
+    year = {0: "1896", 1: "1918", 2: "1903", 4: "1925", 7: "1969", 10: "2005", 11: "TODAY"}
+    a0, a1 = W("every", 2), W("powerful"); d = [0.62 * 0.9 ** k for k in range(len(acc))]; sc_ = (a1 - a0) / sum(d); d = [x * sc_ for x in d]
+    t = a0; ticks = []
+    for k, c in enumerate(acc):
+        V(t, t + d[k], c, 0.8 if k % 2 else 1.6, "silver" if k < 7 else ("faded" if k < 11 else "modern"), "zoomin" if k % 3 == 0 else "push", fit="wide", tr="cut" if k else "flash")
+        if k in year: ticks.append((round(t, 3), year[k]))
+        t += d[k]
+    O(a0, a1, "years", ticks=[[fq(x) - 0.0001 + 0.0001, y] for x, y in ticks]); O(a0, a1, "strip")
+    V(W("powerful"), W("notice"), "apollo-ignition", 1.0, "faded", "zoomin", fit="wide", tr="flash")
+    # CALLBACK: the machines stop, the runout, then Kuleshov's face intercut at hyper speed with every era
+    V(W("notice"), W("of", 4), "moviola-editor-at-machine", 0.5, "silver", "push", fit="wide", tr="burn")
+    V(W("of", 4), W("better"), "projector-reels-2", 1.0, "silver", "push", fit="wide")
+    V(W("better"), W("they") - 0.30, "projector-film-gate", 2.0, "silver", "none", fit="wide")
+    V(W("they") - 0.30, W("they"), "countdown-leader", 0.05, "leader", "none", fit="wide")
+    hyp = ["kul-face-1", "lumiere-train-arrives", "kul-face-2", "gtr-bandit-fires-at-camera", "kul-face-3", "odessa-boots", "kul-face-1", "apollo-liftoff-2", "kul-face-2", "zoo-full", "kul-face-3", CL + "mb1.mp4"]
+    h0, h1 = W("they"), W("edit", 2); dh = (h1 - h0) / len(hyp)
+    for k, c in enumerate(hyp): V(h0 + k * dh, h0 + (k + 1) * dh, c, [0.4, 1.0, 0.6, 2.0, 0.3, 2.3, 1.6, 1.0, 1.2, 4.0, 0.8, 1.0][k], "silver" if "kul" in c else ("modern" if "client" in c else "silver"), "none", fit="wide", tr="splice" if k == 0 else "cut")
+    V(W("edit", 2), W("that's"), "kul-face-1", 1.8, "silver", "zoomin", fit="wide", tr="splice")
+    # POWER: SAME FOOTAGE / DIFFERENT CUT (raw vs POWER's edit), then rapid proof cuts, one word per cut
+    V(W("that's"), W("POWER."), PF + "iman-raw.mp4", 3.5, "modern", "push", fit="wipe", tr="flash", edit=PF + "level-complex.mp4", edit_ms=6.45, wipe=[W("what", 2), W("do")])
+    pw = [(W("POWER."), PF + "chess-3d.mp4", 9.0), (W("editing."), PF + "level-medium.mp4", 8.8), (W("editing.") + 0.4, PF + "iman-edit.mp4", 6.0),
+          (W("motion."), PF + "chess-3d.mp4", 1.0), (W("motion.") + 0.4, PF + "level-medium.mp4", 10.0), (W("growth."), PF + "mg-thumbnail-design.mp4", 8.6), (W("growth.") + 0.4, PF + "level-complex.mp4", 6.5)]
+    for k, (t, c, m) in enumerate(pw): V(t, pw[k + 1][0] if k + 1 < len(pw) else W("link"), c, m, "modern", "zoomin" if k % 2 else "push", fit="wide", tr="whip" if k else "flash")
+    G(W("link"), DUR, "endcard", "flash", cap="end", on=W("bio."))
+    shots.sort(key=lambda x: x["t0"])
+
 # ---------- era devices ----------
 aspect = [(0, 1.3333), (W("today.") - 0.01, 1.3333), (W("today.") + 0.45, 1.7778)]                     # academy 1.33 frame widens to 16:9 when the feed era arrives ("Today")
 for x in shots:
@@ -221,13 +309,23 @@ if V82:
     def E(t, typ, ev, **kw): events.append(dict(event_id=f"e{len(events) + 1:03d}", time_ms=int(round(t * 1000)), type=typ, source="editor", visual_evidence=ev, **kw))
     for o in overlays:
         if o["kind"] == "chapter": E(FR(o["tn"]), "popup", f"chapter numeral {o['n']} pops in", motion_graphic_type="type_1"); E(FR(o["at"]), "popup", f"chapter title '{o['title']}' pops in", motion_graphic_type="type_1")
-        if o["kind"] == "player": E(FR(o["t0"]), "popup", "2005 player frame appears", motion_graphic_type="type_3"); E(FR(o["t0"]) + 0.30, "digital_typing", "player time counter starts counting")
+        if o["kind"] == "player": E(FR(o["t0"]), "popup", "2005 player frame pops in", motion_graphic_type="type_3"); E(FR(o["t0"]) + 0.30, "digital_typing", "player time counter starts counting")
+        if o["kind"] == "racer": E(FR(o["t0"]), "digital_typing", "60-second stopwatch starts racing")
+        if o["kind"] == "years": E(FR(o["t0"]), "popup", "year ticker pops in")
     for x in shots:
         if x["layout"] == "grid3":
             for j, c in enumerate(x["cells"]): E(FR(c[1]), "popup", f"three-moments panel {j + 1} enters", sequence_id="three_moments", motion_graphic_type="type_2")
         for p_ in x["punch"]: E(FR(p_), "zoom", "punch-in zoom on the shot", motion_graphic_type="type_1")
         if x["tr"] == "burn": E(FR(x["t0"]) - 2 / 24, "fire_transition", "film-burn transition (burn flare blooms 2 frames before the cut)")
-        if x["tr"] == "whip": E(FR(x["t0"]), "camera_transition", "whip/smear camera transition")
+        if x["tr"] in ("whip", "vwhip"): E(FR(x["t0"]), "camera_transition", "whip camera transition")
+        if x["layout"] == "mosaic" and len(x["cells"]) > 1:
+            late = [c for c in x["cells"] if c["t"] > x["t0"] + 0.01]
+            if len(late) >= 2: [E(FR(c["t"]), "popup", "mosaic panel pops in", sequence_id=f"mosaic{int(x['t0'] * 100)}", motion_graphic_type="type_2") for c in late]
+            elif late: E(FR(late[0]["t"]), "popup", "split-screen panel pops in", motion_graphic_type="type_2")
+            else: E(FR(x["t0"]), "zoom", "frame splits into a multi-panel layout (type switch)", motion_graphic_type="type_2")
+        if x["layout"] == "phone": E(FR(x["t0"]) + 0.25, "zoom", "phone frame expands to full frame", motion_graphic_type="type_3")
+        if x["layout"] == "wipe": E(FR(x["wipe"][0]), "zoom", "raw -> POWER edit wipe opens", motion_graphic_type="type_3")
+        if x["move"] == "zoomin" and x["t1"] - x["t0"] > 0.3: E(FR(x["t0"]) + 0.05, "zoom", "deliberate zoom-in", motion_graphic_type="type_1")
     for t_ in burns: E(FR(t_) - 3 / 24, "fire_transition", "film burn on the strobe/splice moment")
     E(FR(aspect[1][0]), "zoom", "frame widens 1.33 -> 16:9 (type switch)", motion_graphic_type="type_3")
     for sc in scenes:
@@ -236,11 +334,11 @@ if V82:
         for w_ in c["words"]:
             if w_["role"] != "n": E(CF(w_["t0"]), "caption", f"highlighted yellow caption '{w_['w']}' appears", color="vu_blue")
     events.sort(key=lambda e: e["time_ms"])
-plan = dict(dur=DUR, fps=24, v8=True, v82=V82, capCeil=V82, yellow=V82, events=events, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
+plan = dict(dur=DUR, fps=24, v8=True, v82=V82, v83=V83, capCeil=V82, yellow=V82, events=events, vo="production/voiceover/elevenlabs-ezra-v8/POWER-VO-v8-ezra-MASTER.mp3", vo_offset=0.0,
             shots=shots, scenes=scenes, overlays=overlays, chunks=chunks, sfx=sfx, aspect=aspect, weave=weave, leaks=leaks, burns=burns, silence=silence,
             dot=["#9E0E25", "#0B0B0D"], eras=dict(accel=[a0, a1]))
-json.dump(plan, open(P("src/v8/plan82.json" if V82 else "src/v8/plan.json"), "w"), indent=1)
-if V82: json.dump(dict(duration_ms=int(DUR * 1000), fps=24, events=events), open(P("src/v8/sfx_events_v82.json"), "w"), indent=1); print("sfx events:", len(events))
+json.dump(plan, open(P("src/v8/plan83.json" if V83 else "src/v8/plan82.json" if V82 else "src/v8/plan.json"), "w"), indent=1)
+if V82: json.dump(dict(duration_ms=int(DUR * 1000), fps=24, events=events), open(P("src/v8/sfx_events_v83.json" if V83 else "src/v8/sfx_events_v82.json"), "w"), indent=1); print("sfx events:", len(events))
 cuts = sorted(set(round(x["t0"], 3) for x in shots + scenes)); gaps = [b - a for a, b in zip(cuts, cuts[1:] + [DUR])]
 print(f"plan v8: {len(shots)} shots, {len(scenes)} scenes, {len(overlays)} overlays, {len(chunks)} caption chunks, {len(sfx)} sfx; cuts {len(cuts)}, mean {sum(gaps) / len(gaps):.2f} s, longest {max(gaps):.2f} s")
 bad = [(x["t0"], x["t1"]) for x in shots + scenes if x["t1"] - x["t0"] < 0.08]

@@ -1,0 +1,46 @@
+/* ===== v8.3 second-half layouts: multiplying mosaics, the literal feed, phone morph, raw-vs-edit wipe, racer, year ticker, film strip ===== */
+.shot.mosaic .cam { background: #050505; }
+.mcell { position: absolute; overflow: hidden; box-shadow: inset 0 0 0 3px #050505; }
+.mflip { position: absolute; inset: 0; }
+.mcell video { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; }
+.mlab { position: absolute; left: 24px; top: 20px; font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 44px; color: #FFD400; text-shadow: 0 0 3px #000, 0 3px 10px rgba(0,0,0,0.7); }
+/* a living film wall behind the feed / player / phone */
+.wall8 { position: absolute; inset: -20px; background: #0b0a09; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; filter: blur(2.5px) brightness(0.42) sepia(0.35); }
+.wrow { display: flex; gap: 10px; height: 262px; flex: none; }
+.wrow img { height: 100%; width: auto; flex: none; border-radius: 4px; }
+/* the feed: vertical 9:16 cards */
+.shot.feed .cam { overflow: hidden; }
+.fcol { position: absolute; left: 50%; top: 90px; width: 506px; margin-left: -253px; }
+.fcard { position: relative; width: 506px; height: 900px; margin-bottom: 40px; border-radius: 34px; overflow: hidden; background: #000; box-shadow: 0 0 0 6px #111, 0 30px 80px rgba(0,0,0,0.8); }
+.fcard video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* player over the wall */
+.shot.player { background: none; }
+.shot.player .pbox { box-shadow: 0 30px 90px rgba(0,0,0,0.85); }
+/* phone frame that expands to full frame */
+.phbox { position: absolute; inset: 0; overflow: hidden; }
+.phbox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* raw vs edit wipe */
+.wedit { position: absolute; inset: 0; overflow: hidden; }
+.wedit video, .shot.wipe .cam > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wl { position: absolute; top: 64px; font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 40px; letter-spacing: 0.02em; text-shadow: 0 0 3px #000, 0 3px 10px rgba(0,0,0,0.75); }
+.wl.l { left: 110px; color: #FFFFFF; } .wl.r { right: 110px; color: #FFD400; }
+.wbar { position: absolute; top: 0; bottom: 0; left: 100%; width: 8px; margin-left: -4px; background: #FFD400; box-shadow: 0 0 24px rgba(255,212,0,0.8); display: block; }
+/* racing 60-second stopwatch */
+.rc8 { position: absolute; right: 120px; top: 50%; width: 300px; height: 300px; margin-top: -150px; }
+.rc8 svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.rc8 .rbg { fill: rgba(0,0,0,0.45); stroke: rgba(255,255,255,0.25); stroke-width: 10; }
+.rc8 .rfg { fill: none; stroke: #FFD400; stroke-width: 10; stroke-linecap: round; }
+.rnum { position: absolute; left: 0; right: 0; top: 78px; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 110px; color: #FFD400; text-shadow: 0 0 3px #000; }
+.rsec { position: absolute; left: 0; right: 0; top: 200px; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 0.3em; color: #fff; }
+/* year ticker + racing film strip in the acceleration */
+.yr8 { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 96px; letter-spacing: -0.02em; color: #FFD400; text-shadow: 0 0 3px #000, 0 6px 24px rgba(0,0,0,0.7); }
+.strip8 { position: absolute; left: 0; right: 0; bottom: 34px; height: 170px; background: #0c0a08; overflow: hidden; box-shadow: 0 -6px 30px rgba(0,0,0,0.6);
+  background-image: radial-gradient(circle, transparent 0, transparent 0); }
+.strip8::before, .strip8::after { content: ""; position: absolute; left: 0; right: 0; height: 22px; z-index: 2;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='22'><rect x='10' y='5' width='20' height='12' rx='3' fill='%23d9cfbd'/></svg>"); background-size: 40px 22px; }
+.strip8::before { top: 0; } .strip8::after { bottom: 0; }
+.srow { position: absolute; top: 24px; bottom: 24px; left: 0; display: flex; gap: 8px; }
+.sfr { width: 162px; height: 122px; flex: none; overflow: hidden; }
+.sfr img { width: 100%; height: 100%; object-fit: cover; filter: sepia(0.3); }
+
+.shot.mosaic.acad .cam { left: 240px; right: 240px; }

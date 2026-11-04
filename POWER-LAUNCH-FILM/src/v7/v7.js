@@ -29,10 +29,38 @@
     PLAN.shots.forEach((s, n) => {
       const cam = $("cam" + n), sh = $("sh" + n), v = $("v" + n) || $("v" + n + "_0"), a = S(s.t0), d = s.t1 - s.t0;
       if (s.t0 > 0.01) { tl.set(sh, { autoAlpha: 0 }, 0); tl.set(sh, { autoAlpha: 1 }, a); } tl.set(sh, { autoAlpha: 0 }, S(s.t1));   // wrapper only paints in its window
+      if (s.layout === "mosaic") s.cells.forEach((c, j) => { const ce = "#sh" + n + "c" + j;
+        if (c.t > s.t0 + 0.01) tl.fromTo(ce, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.16, ease: "back.out(1.6)" }, S(c.t));
+        tl.fromTo(ce + " video", { scale: 1.0 }, { scale: 1.12, duration: d, ease: "none", ...IR }, a); });
+      if (s.layout === "feed") {   // a phone feed: each card flicks up, faster and faster, landing on the last card
+        const col = "#sh" + n + "col", step = 940, N = s.cells.length; let tt = 0.25; const gaps = []; let g = 0.62;
+        for (let k = 1; k < N; k++) { gaps.push(g); g *= 0.72; }
+        const sc = (d - 0.55) / gaps.reduce((x, y) => x + y, 0);
+        tl.set(col, { y: 0 }, a);
+        for (let k = 1; k < N; k++) { tt += gaps[k - 1] * sc; tl.to(col, { y: -step * k, duration: Math.max(0.1, Math.min(0.32, gaps[k - 1] * sc * 0.8)), ease: "power3.out" }, a + tt - Math.min(0.32, gaps[k - 1] * sc * 0.8)); }
+        tl.fromTo("#sh" + n + "k" + (N - 1), { scale: 1 }, { scale: 1.06, duration: 0.3, ease: "power2.out", ...IR }, a + d - 0.3);
+      }
+      if (s.layout === "player" && PLAN.v83) {
+        tl.fromTo("#sh" + n + "pb", { scale: 0.22 }, { scale: 1, duration: 0.32, ease: "back.out(1.7)", ...IR }, a);
+        tl.to("#sh" + n + "pb", { scale: 1.08, duration: d - 0.62, ease: "none" }, a + 0.32);
+        tl.to("#sh" + n + "pb", { scale: 2.6, duration: 0.28, ease: "power3.in" }, a + d - 0.3);
+        flash(s.t1, 0.9, 3);
+      }
+      if (s.layout === "phone") tl.fromTo("#sh" + n + "ph", { clipPath: "inset(40px 765px 40px 765px round 34px)" }, { clipPath: "inset(0px 0px 0px 0px round 0px)", duration: 0.36, ease: "power3.inOut", ...IR }, a + 0.2);
+      if (s.layout === "wipe") {
+        const w0 = S(s.wipe[0]), w1 = S(s.wipe[1]);
+        tl.set("#sh" + n + "e", { clipPath: "inset(0% 0% 0% 100%)" }, 0);
+        tl.fromTo("#sh" + n + "e", { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 50%)", duration: 0.28, ease: "power3.out", ...IR }, w0);
+        tl.fromTo("#sh" + n + "bar", { x: 0 }, { x: -960, duration: 0.28, ease: "power3.out", ...IR }, w0);
+        tl.to("#sh" + n + "e", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.3, ease: "power3.inOut" }, w1);
+        tl.to("#sh" + n + "bar", { x: -1930, duration: 0.3, ease: "power3.inOut" }, w1);
+        tl.fromTo("#sh" + n + "l2", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.2, ...IR }, w0);
+        tl.to("#sh" + n + "l1", { opacity: 0, duration: 0.15 }, w1);
+      }
       if (s.layout === "grid3") s.cells.forEach((c, j) => j > 0 && tl.fromTo("#sh" + n + "c" + j, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.15, ease: "power3.out" }, S(c[1])));
       if (s.layout === "grid4") s.cells.forEach((c, j) => j > 0 && tl.fromTo("#sh" + n + "c" + j, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "power3.out" }, S(c[1])));
       if (s.layout === "card") tl.fromTo("#sh" + n + " .tilt", { y: 60, scale: 0.94, rotation: s.rot * 2 }, { y: 0, scale: 1, rotation: s.rot, duration: 0.3, ease: "power3.out" }, a);
-      const mv = { push: [1.0, 1.09, 0, 0], pull: [1.12, 1.0, 0, 0], panl: [1.12, 1.12, 2.5, -2.5], panr: [1.12, 1.12, -2.5, 2.5], none: [1.05, 1.05, 0, 0] }[s.move];
+      const mv = { zoomin: [1.0, 1.42, 0, 0], push: [1.0, 1.09, 0, 0], pull: [1.12, 1.0, 0, 0], panl: [1.12, 1.12, 2.5, -2.5], panr: [1.12, 1.12, -2.5, 2.5], none: [1.05, 1.05, 0, 0] }[s.move];
       tl.fromTo(cam, { scale: mv[0], xPercent: mv[2] }, { scale: mv[1], xPercent: mv[3], duration: d, ease: "none", ...IR }, a);
       s.punch.forEach((p) => { tl.set(sh, { scale: 1.14 }, S(p)); });
       if (s.punch.length) tl.set(sh, { scale: 1 }, S(s.t1));
@@ -237,12 +265,28 @@
         case "clock":
           for (let t = 0; t < d; t += 0.5) tl.set(g("dot"), { opacity: Math.round(t * 2) % 2 ? 0.15 : 1 }, a + t);
           break;
+        case "racer": {
+          const L = 2 * Math.PI * 180, r = g("r"), tx = g("t"), pr = { v: 0 };
+          tl.fromTo(`#o${k} .rc8`, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2)", ...IR }, a);
+          tl.set(r, { strokeDasharray: L, strokeDashoffset: L }, 0);
+          tl.fromTo(r, { strokeDashoffset: L }, { strokeDashoffset: 0, duration: d - 0.1, ease: "power1.in", ...IR }, a);
+          tl.fromTo(pr, { v: 0 }, { v: 60, duration: d - 0.1, ease: "power1.in", ...IR, onUpdate: () => { tx.textContent = String(Math.floor(pr.v)); } }, a);
+          break; }
+        case "years":
+          o.ticks.forEach(([t, y], j) => { tl.set(g("y"), { textContent: y }, S(t)); tl.fromTo(g("y"), { scale: 1.35, opacity: j ? 1 : 0 }, { scale: 1, opacity: 1, duration: 0.14, ease: "power3.out", ...IR }, S(t)); });
+          break;
+        case "strip":
+          tl.fromTo(g("s"), { x: 0 }, { x: -6200, duration: d, ease: "power3.in", ...IR }, a);
+          break;
         case "chapter":
           tl.fromTo(g("n"), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.18, ease: "power3.out" }, S(o.tn));
           tl.fromTo(g("t"), { opacity: 0, scale: 1.2, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.22, ease: "power3.out" }, S(o.at));
           break;
         case "player": {
           const tm = g("tm"), bar = g("b"), pr = { v: 0 };
+          if (PLAN.v83) { const ch = `#o${k} .pchrome`; tl.set(ch, { transformOrigin: "332px 294px" }, 0);
+            tl.fromTo(ch, { scale: 0.22 }, { scale: 1, duration: 0.32, ease: "back.out(1.7)", ...IR }, a); tl.to(ch, { scale: 1.08, duration: d - 0.62, ease: "none" }, a + 0.32);
+            tl.to(ch, { scale: 2.6, opacity: 0, duration: 0.28, ease: "power3.in" }, a + d - 0.3); }
           tl.set(bar, { scaleX: 0 }, 0);
           tl.fromTo(pr, { v: 0 }, { v: d, duration: d, ease: "none", ...IR, onUpdate: () => { const v = Math.floor(pr.v); tm.textContent = "0:" + String(v).padStart(2, "0") + " / 0:19"; } }, a);
           tl.fromTo(bar, { scaleX: 0 }, { scaleX: d / 19, duration: d, ease: "none", ...IR }, a);
@@ -278,6 +322,7 @@
       });
       if (c.strike !== undefined) { tl.set("#x" + ci, { scaleX: 0 }, 0); tl.fromTo("#x" + ci, { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: "power3.out", ...IR }, S(c.strike)); }
     });
+    if (PLAN.v83) PLAN.shots.forEach((s, n) => { if (["feed", "player", "phone"].includes(s.layout)) for (let r = 0; r < 4; r++) tl.fromTo("#sh" + n + "w" + r, { x: r % 2 ? -700 : 0 }, { x: r % 2 ? 0 : -700, duration: s.t1 - s.t0, ease: "none", ...IR }, S(s.t0)); });
     // ---------- v8 film devices: gate weave + projector flicker, light leaks, film burns, evolving aspect (sprocket matte) ----------
     if (PLAN.v8) {
       let sd = 97; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
