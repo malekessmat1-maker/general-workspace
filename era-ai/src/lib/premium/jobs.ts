@@ -49,6 +49,10 @@ export type ShotSpend = {
 };
 
 export type ShotStore = {
+  /** Claims a one-time sweep token from the Convex cron (true once). */
+  claimSweep: (token: string) => Promise<boolean>;
+  /** Unfinished shots, least recently updated first. */
+  open: (limit: number) => Promise<PremiumShot[]>;
   start(a: {
     userId: string; tier: ShotTier; model: string; prompt: string; imageKey: string | null; aspect: ShotAspect; durationS: number; costUsd: number;
     dailyCapUsd: number; monthlyCapUsd: number; requestId: string | null;

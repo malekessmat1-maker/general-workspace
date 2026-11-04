@@ -206,3 +206,28 @@ export const server_premium_spend = internalQuery({
     };
   },
 });
+
+/** The sweep route proves it was called by our own cron: a fresh token from premium_sweeps, usable once, 10 minutes. */
+export const server_premium_sweep_claim = internalMutation({
+  args: { p_sweep_token: S },
+  handler: async (ctx, a) => {
+    if (!/^[a-f0-9]{48}$/.test(a.p_sweep_token)) return false;
+    const t = await ctx.db.query("premium_sweeps").withIndex("by_token", (q) => q.eq("token", a.p_sweep_token)).unique();
+    if (!t || t.used || Date.now() - Date.parse(t.created_at) > 10 * 60_000) return false;
+    await ctx.db.patch("premium_sweeps", t._id, { used: true });
+    return true;
+  },
+});
+
+/** Shots not finished yet, least recently updated first (for the background sweep). */
+export const server_premium_open = internalQuery({
+  args: { p_limit: oN },
+  handler: async (ctx, a) => {
+    const limit = Math.min(Math.max(Math.trunc(a.p_limit ?? 20), 1), 50);
+    const out: Shot[] = [];
+    for (const status of ["running", "preparing"] as const) {
+      out.push(...(await ctx.db.query("premium_shots").withIndex("by_status_updated", (q) => q.eq("status", status)).order("asc").take(limit)));
+    }
+    return out.sort((x, y) => (x.updated_at < y.updated_at ? -1 : 1)).slice(0, limit).map(rowJson);
+  },
+});

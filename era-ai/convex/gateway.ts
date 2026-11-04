@@ -131,6 +131,8 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_premium_get: ["query", internal.rpc.premium.server_premium_get],
   server_premium_list: ["query", internal.rpc.premium.server_premium_list],
   server_premium_spend: ["query", internal.rpc.premium.server_premium_spend],
+  server_premium_sweep_claim: ["mutation", internal.rpc.premium.server_premium_sweep_claim],
+  server_premium_open: ["query", internal.rpc.premium.server_premium_open],
   // rpc/kashier.ts
   server_billing_kashier_checkout_create: ["mutation", internal.rpc.kashier.server_billing_kashier_checkout_create],
   server_billing_kashier_checkout_paid: ["mutation", internal.rpc.kashier.server_billing_kashier_checkout_paid],

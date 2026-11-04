@@ -781,7 +781,10 @@ export default defineSchema({
     .index("by_user_request", ["user_id", "client_request_id"])
     .index("by_user_created", ["user_id", "created_at"])
     .index("by_provider_request", ["provider_request_id"])
-    .index("by_created", ["created_at"]),
+    .index("by_created", ["created_at"])
+    .index("by_status_updated", ["status", "updated_at"]),
+  /** One-time tokens a Convex cron hands the Next.js sweep route (convex/premiumSweep.ts); claimed once through the gateway. */
+  premium_sweeps: defineTable({ token: S, created_at: S, used: B }).index("by_token", ["token"]).index("by_created", ["created_at"]),
   epoch_webhook_events: defineTable({ event_id: S, type: S, epoch_job_id: n(S), matched: B, received_at: S })
     .index("by_event_id", ["event_id"])
     .index("by_received", ["received_at"]),

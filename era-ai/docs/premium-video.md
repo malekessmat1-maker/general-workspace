@@ -49,3 +49,10 @@ provider gets a one-hour presigned link, which only the S3 / R2 drivers can make
 images are refused with a 400.
 
 Admin: `GET /api/admin/premium` — switch state, caps, estimated spend today / this month, shots in flight.
+
+## Background finishing
+
+A Convex cron (`convex/crons.ts` → `convex/premiumSweep.ts`) runs every 2 minutes. When any shot is unfinished it issues
+a one-time token and calls `POST {SITE_URL}/api/cron/premium-sweep`; the route claims the token through the gateway
+(`server_premium_sweep_claim`) and refreshes up to 20 open shots, so shots finish (or time out and are refunded) even
+when nobody keeps the page open. No secret is shared between Convex and Vercel. Needs Convex env `SITE_URL` (set).

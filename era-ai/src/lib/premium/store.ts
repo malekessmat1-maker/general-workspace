@@ -5,6 +5,12 @@ type Rpc = <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
 /** Premium shots on Convex: every call is a token-gated server_premium_* function (convex/rpc/premium.ts). */
 export function createShotStore(rpc: Rpc): ShotStore {
   return {
+    async claimSweep(token) {
+      return (await rpc<boolean>("server_premium_sweep_claim", { p_sweep_token: token })) === true;
+    },
+    async open(limit) {
+      return (await rpc<PremiumShot[] | null>("server_premium_open", { p_limit: limit })) ?? [];
+    },
     start(a) {
       return rpc<ShotStartResult>("server_premium_start", {
         p_user_id: a.userId, p_tier: a.tier, p_model: a.model, p_prompt: a.prompt, p_image_key: a.imageKey, p_aspect: a.aspect, p_duration_s: a.durationS,

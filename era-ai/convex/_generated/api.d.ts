@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
 import type * as gateway from "../gateway.js";
 import type * as http from "../http.js";
 import type * as lib_billing from "../lib/billing.js";
@@ -19,6 +20,7 @@ import type * as mailer from "../mailer.js";
 import type * as migrate_import from "../migrate/import.js";
 import type * as migrate_smoke from "../migrate/smoke.js";
 import type * as migrate_staging from "../migrate/staging.js";
+import type * as premiumSweep from "../premiumSweep.js";
 import type * as rpc_billing from "../rpc/billing.js";
 import type * as rpc_claude from "../rpc/claude.js";
 import type * as rpc_epoch from "../rpc/epoch.js";
@@ -36,6 +38,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
+  crons: typeof crons;
   gateway: typeof gateway;
   http: typeof http;
   "lib/billing": typeof lib_billing;
@@ -45,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   "migrate/import": typeof migrate_import;
   "migrate/smoke": typeof migrate_smoke;
   "migrate/staging": typeof migrate_staging;
+  premiumSweep: typeof premiumSweep;
   "rpc/billing": typeof rpc_billing;
   "rpc/claude": typeof rpc_claude;
   "rpc/epoch": typeof rpc_epoch;

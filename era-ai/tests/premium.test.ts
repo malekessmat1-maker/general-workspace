@@ -181,6 +181,12 @@ function memStore(initial: PremiumShot[] = []) {
   let starts: Parameters<ShotStore["start"]>[0][] = [];
   let next: ShotStartResult | null = null;
   const store: ShotStore = {
+    async claimSweep() {
+      return false;
+    },
+    async open(limit) {
+      return [...rows.values()].filter((r) => r.status === "running" || r.status === "preparing").slice(0, limit);
+    },
     async start(a) {
       starts.push(a);
       if (next) return next;

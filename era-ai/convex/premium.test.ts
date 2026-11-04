@@ -183,4 +183,25 @@ describe("premium shots: charge, dedupe, limits, refund", () => {
     expect((await call("server_premium_get", { p_user_id: ben, p_id: r.shot.id })).id).toBe(r.shot.id);
     expect((await call("server_premium_list", { p_user_id: ben })).map((x: { id: string }) => x.id)).toEqual([r.shot.id]);
   });
+
+  test("sweep: open lists unfinished shots oldest first; a cron token works once, only through the gateway", async () => {
+    const t = setup();
+    const call = rpc(t);
+    const user = await newUser(t);
+    await fund(t, user, 200);
+    const a = await call("server_premium_start", shot(user));
+    const b = await call("server_premium_start", shot(user));
+    await call("server_premium_finish", done(b.shot.id, user));
+    const open = await call<{ id: string }[]>("server_premium_open", { p_limit: 10 });
+    expect(open.map((x) => x.id)).toEqual([a.shot.id]);
+    const { internal } = await import("./_generated/api");
+    expect(await t.query(internal.premiumSweep.pending, {})).toBe(true);
+    const token = await t.mutation(internal.premiumSweep.issue, {});
+    expect(token).toMatch(/^[a-f0-9]{48}$/);
+    expect(await call("server_premium_sweep_claim", { p_sweep_token: "f".repeat(48) })).toBe(false);
+    expect(await call("server_premium_sweep_claim", { p_sweep_token: token })).toBe(true);
+    expect(await call("server_premium_sweep_claim", { p_sweep_token: token })).toBe(false);
+    await call("server_premium_finish", { p_id: a.shot.id, p_status: "failed", p_error: "x" });
+    expect(await t.query(internal.premiumSweep.pending, {})).toBe(false);
+  });
 });

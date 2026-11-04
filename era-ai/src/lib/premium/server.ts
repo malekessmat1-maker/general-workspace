@@ -28,6 +28,42 @@ function later(fn: () => Promise<void>) {
   }
 }
 
+/**
+ * Background sweep (POST /api/cron/premium-sweep, called by the Convex cron with a one-time token): refreshes up to
+ * `limit` unfinished shots, so a shot nobody is watching still finishes, or fails and is refunded, before fal drops it.
+ */
+export async function sweepPremiumShots(token: string, limit = 20) {
+  const env = parsePremiumEnv(process.env);
+  if (!env.enabled || !env.falKey) return { status: 200, body: { skipped: "premium video is off" } };
+  if (!onConvex()) return { status: 200, body: { skipped: "not on Convex" } };
+  const store = createShotStore(serverRpc);
+  if (!/^[a-f0-9]{48}$/.test(token) || !(await store.claimSweep(token).catch(() => false))) return { status: 404, body: { error: "Not found" } };
+  const jobs = premiumJobs(env.falKey, store);
+  const shots = await store.open(limit);
+  const counts: Record<string, number> = { checked: shots.length, succeeded: 0, failed: 0, open: 0 };
+  for (const shot of shots) {
+    const after = await jobs.refresh(shot).catch(() => shot);
+    counts[after.status === "succeeded" ? "succeeded" : after.status === "failed" ? "failed" : "open"]++;
+  }
+  return { status: 200, body: counts };
+}
+
+function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) {
+  return createShotJobs({
+    fal: createFalClient({ key: falKey, timeoutMs: 30_000 }),
+    store,
+    put: async (k, body, contentType) => {
+      const s = getStorage();
+      if (!s) throw new Error("no storage configured");
+      await s.put(k, body, contentType);
+    },
+    imageUrl: async (k) => {
+      const s = getStorage();
+      return s?.readUrl ? s.readUrl(k, IMAGE_URL_SECONDS).catch(() => null) : null;
+    },
+  });
+}
+
 export function premiumRoutes(): PremiumRoutes {
   const env = () => parsePremiumEnv(process.env);
   const key = env().falKey ?? "";
