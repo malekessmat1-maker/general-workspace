@@ -17,17 +17,18 @@ srv.listen(0, async () => {
   await pg.evaluateOnNewDocument(() => { window.__timelines = {}; });
   const t0 = Date.now();
   await pg.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
-  await pg.waitForFunction(() => window.__timelines && window.__timelines.main, { timeout: 120000 });
+  console.log('loaded', Date.now() - t0); for (let i = 0; i < 60 && !(await pg.evaluate(() => !!(window.__timelines && window.__timelines.main))); i++) { await new Promise((r) => setTimeout(r, 1000)); if (i % 10 == 0) console.log('wait', i, await pg.evaluate(() => typeof window.PK + ' ' + (window.PK && window.PK.updaters.length))); }
   console.log('ready in', Date.now() - t0, 'ms');
   // hide clips outside their window like the runtime does
   for (const f of frames) {
+    const tf = Date.now();
     const ms = await pg.evaluate((f) => {
       const t = f / 60;
       document.querySelectorAll('[data-start]').forEach((e) => { if (e.id === 'root') return; const s = +e.dataset.start, d = +e.dataset.duration; e.style.visibility = t >= s && t < s + d ? 'visible' : 'hidden'; });
       const a = performance.now(); window.__timelines.main.seek(t); return performance.now() - a;
     }, f);
     await pg.screenshot({ path: path.join(out, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 85 });
-    console.log('frame', f, 'render', ms.toFixed(0), 'ms');
+    console.log('frame', f, 'render', ms.toFixed(0), 'ms', 'total', Date.now() - tf, 'ms');
   }
   await b.close(); srv.close();
 });

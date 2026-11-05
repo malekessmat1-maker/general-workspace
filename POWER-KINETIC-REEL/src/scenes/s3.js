@@ -29,7 +29,7 @@ export async function buildS3(root) {
   vctx.fillRect(0, 0, 256, 256);
   const vtex = new THREE.CanvasTexture(vg);
   vtex.colorSpace = THREE.SRGBColorSpace;
-  const glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: vtex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), new THREE.MeshBasicMaterial({ map: vtex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   glowMesh.position.set(0, 0, -200);
   scene.add(glowMesh);
 
@@ -38,7 +38,7 @@ export async function buildS3(root) {
   const WORDS = [
     { t: "CAN", x: -1.25, y: 1.35, z: -14, read: 6.4, fill: 0.5, color: "#F4F4F6", rf: cue("s3.word_can") },
     { t: "YOU", x: 1.2, y: -0.55, z: -27, read: 6.4, fill: 0.5, color: "#F4F4F6", rf: cue("s3.word_you") },
-    { t: "BELIEVE", x: 0.0, y: 1.25, z: -40, read: 7.0, fill: 0.74, color: "#F4F4F6", rf: cue("s3.word_believe") },
+    { t: "BELIEVE", x: 0.0, y: 0.95, z: -40, read: 7.0, fill: 0.74, color: "#F4F4F6", rf: cue("s3.word_believe") },
     { t: "THIS?", x: 0.0, y: -0.95, z: -56, read: 7.2, fill: 0.74, color: "#FF1A2A", rf: cue("s3.word_this") },
   ];
   const aspect = 1080 / 1920, tanH = Math.tan(THREE.MathUtils.degToRad(64 / 2));
@@ -152,7 +152,7 @@ export async function buildS3(root) {
   PK.svg("line", { x1: 0, y1: 58, x2: 0, y2: TL.h, stroke: "#FF1A2A", "stroke-width": 2.5 }, playhead);
 
   // graph editor panel (top), with bezier handle the cursor grabs
-  const GE = { x: 450, y: 196, w: 480, h: 330 };
+  const GE = { x: 470, y: 168, w: 460, h: 300 };
   const gep = PK.el("div", { style: panelCss + `left:${GE.x}px;top:${GE.y}px;width:${GE.w}px;height:${GE.h}px;transform-origin:100% 0%;` }, ui);
   const gsvg = PK.svg("svg", { width: GE.w, height: GE.h, viewBox: `0 0 ${GE.w} ${GE.h}`, style: "position:absolute;inset:0" }, gep);
   PK.svg("rect", { x: 0, y: 0, width: GE.w, height: 40, fill: "#18181b" }, gsvg);

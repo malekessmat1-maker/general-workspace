@@ -15,7 +15,7 @@ window.__hf = window.__hf || {};
 window.__hf.buildReady = window.__hf.buildReady || {};
 
 async function build() {
-  console.log("build start");
+  window.__pkTrace = true;
   await Promise.all([
     document.fonts.load("100px 'Anton'"),
     document.fonts.load("100px 'Archivo Black'"),
@@ -50,12 +50,9 @@ async function build() {
   const hud = new PK.UI.HUD(document.getElementById("overlay"));
   const fade = document.getElementById("fade");
 
-  console.log("b0");
   buildS1(document.getElementById("s1"));
   buildS2(document.getElementById("s2"));
-  console.log("b2");
   await buildS3(document.getElementById("s3"));
-  console.log("b3");
   await buildS4(document.getElementById("s4"));
   await buildS5(document.getElementById("s5"));
   buildS6(document.getElementById("s6"));

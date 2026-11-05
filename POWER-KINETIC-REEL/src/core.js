@@ -135,7 +135,13 @@
   PK.lastF = -1;
   PK.render = (t) => {
     const f = Math.round(t * PK.FPS * 1000) / 1000; // keep sub-frame precision but kill float noise
+    // the runtime seeks t-1ms then t for every captured frame: skip the epsilon pre-seek and the
+    // repeated seek (output is a pure function of f, so nothing changes in between)
+    const fr = Math.abs(f - Math.round(f));
+    if (fr > 1e-6 && fr < 0.1) return;
+    if (f === PK.lastF) return;
     PK.lastF = f;
+    if (window.__pkTrace) console.log("render f=" + f);
     for (const u of PK.updaters) u(f);
   };
 
