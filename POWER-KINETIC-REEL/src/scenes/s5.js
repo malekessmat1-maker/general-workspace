@@ -41,7 +41,7 @@ export async function buildS5(root) {
   for (let i = 0; i < 18; i++) line(140 + i * 46, CY + 300, 140 + i * 46, CY + (i % 3 === 0 ? 330 : 314), 1.5);
   txt(950, CY - 255, "Ø 78  R 30  ∠ 4°", "end", 14);
   const schMask = (x, a) => {
-    sch.style.webkitMaskImage = sch.style.maskImage = `linear-gradient(90deg, rgba(0,0,0,${0.13 * a}) ${x - 260}px, rgba(0,0,0,${0.95 * a}) ${x}px, rgba(0,0,0,${0.13 * a}) ${x + 260}px)`;
+    sch.style.webkitMaskImage = sch.style.maskImage = `linear-gradient(90deg, rgba(0,0,0,${0.2 * a}) ${x - 260}px, rgba(0,0,0,${0.95 * a}) ${x}px, rgba(0,0,0,${0.2 * a}) ${x + 260}px)`;
   };
 
   // horizontal laser beams (drift vertically, scanning hot spot)
@@ -181,6 +181,11 @@ export async function buildS5(root) {
   })(PK.chroma);
   const flare = PK.el("div", { class: "abs", style: "width:1400px;height:260px;left:0;top:0;background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,255,255,0.95) 0%, rgba(255,120,130,0.45) 18%, rgba(255,26,42,0.12) 45%, rgba(255,26,42,0) 70%);mix-blend-mode:screen;" }, content);
   const streak = PK.el("div", { class: "abs", style: "width:1080px;height:6px;left:0;top:0;background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.95) 50%, rgba(255,255,255,0));box-shadow:0 0 18px 6px rgba(255,80,90,.6);mix-blend-mode:screen;" }, content);
+  // tagline under the lockup (flat, HUD-like): what POWER builds
+  const tag = PK.el("div", { class: "abs mono", style: "left:0;width:1010px;text-align:center;font-size:27px;font-weight:700;letter-spacing:9px;color:#F4F4F6;white-space:nowrap" }, content);
+  tag.innerHTML = 'EDITING <span style="color:#FF1A2A">/</span> MOTION <span style="color:#FF1A2A">/</span> GROWTH';
+  const tag2 = PK.el("div", { class: "abs mono", style: "left:0;width:1010px;text-align:center;font-size:19px;font-weight:700;letter-spacing:6px;color:#7c7c84;white-space:nowrap" }, content);
+  tag2.textContent = "PREMIUM CONTENT PRODUCTION STUDIO";
   const redOut = PK.el("div", { class: "abs", style: `inset:0;width:1080px;height:1920px;background:${C.red};opacity:0` }, content);
   const pxPerU = 1920 / (2 * 14.2 * Math.tan((20 * Math.PI) / 180));
 
@@ -253,6 +258,12 @@ export async function buildS5(root) {
     const samples = Math.min(12, 1 + Math.round(v * 3) + (Math.abs(rotY(f) - rotY(f - 1)) > 0.004 ? 1 : 0) + (f >= fSlam && f < fSlam + 26 ? 4 : 0));
     st.draw(pose, f, samples, PK.SHUTTER);
     PK.css(redOut, "opacity", PK.prog(f, F1 - 7, F1 - 1).toFixed(3));
+    const ta = PK.prog(f, fFlare + 6, fFlare + 18) * (1 - PK.prog(f, fZoom + 4, fZoom + 16));
+    const ty = (1 - E.out(PK.prog(f, fFlare + 6, fFlare + 18))) * 24;
+    PK.css(tag, "opacity", ta.toFixed(3)); PK.css(tag2, "opacity", (ta * 0.9).toFixed(3));
+    PK.css(tag, "transform", `translate(0px,${(CY + 210 + ty).toFixed(1)}px)`);
+    PK.css(tag2, "transform", `translate(0px,${(CY + 262 + ty).toFixed(1)}px)`);
+    tag.style.letterSpacing = (9 + 10 * (1 - E.out(PK.prog(f, fFlare + 6, fFlare + 26)))).toFixed(1) + "px";
     PK.css(grid, "opacity", (1 - PK.prog(f, fZoom + 20, F1 - 10)).toFixed(3));
   });
 }

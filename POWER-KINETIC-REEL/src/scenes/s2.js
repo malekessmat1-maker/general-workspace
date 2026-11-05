@@ -15,6 +15,7 @@ export function buildS2(root) {
   const CX = 505, CY = 820;
   const TR = 0.3;
   const word = new PK.KineticText(world, "OKAY.", { font: "Anton", size: 232, color: C.light, tracking: TR, lineHeight: 1 });
+  const GLOW = "0 0 18px rgba(255,26,42,0.95), 0 0 46px rgba(255,26,42,0.85), 0 0 110px rgba(255,26,42,0.7), 0 0 200px rgba(255,26,42,0.45)";
   word.inner.style.textShadow = "0 0 18px rgba(255,26,42,0.95), 0 0 46px rgba(255,26,42,0.85), 0 0 110px rgba(255,26,42,0.7), 0 0 200px rgba(255,26,42,0.45)";
   const dot = word.letters[4];
   dot.style.color = C.red;
@@ -32,13 +33,21 @@ export function buildS2(root) {
   const fIn = cue("s2.okay_in"), fT0 = cue("s2.status_type"), fT1 = cue("s2.status_type_end"), fOut = cue("s2.push_out");
   const trk = PK.track([[fIn, 1.6], [fIn + 18, TR, "out"]]);
   const inScale = PK.track([[fIn, 1.35], [fIn + 18, 1, "out"]]);
-  const outScale = PK.track([[fOut, 1], [F1, 11, "in3"]]);
+  const outScale = PK.track([[fOut, 1], [F1 - 1, 60, "in3"]]);
   // O counter centre (measured once at setup): first letter centre
   word.setTracking(TR, true);
+  word.letters[3].style.marginRight = '0.06em'; // tight Y-. pair (same override as per frame)
   const wW = word.inner.offsetWidth;
   const o = word.letters[0];
-  const oX = o.offsetLeft + o.offsetWidth / 2 - wW / 2; // relative to word centre
-  const oY = 232 * 0.04;
+  // exact O-counter centre from the font outline (hhea metrics, line-height 1 box)
+  const AN = window.POWER_FONTS3D.anton, gO = AN.glyphs.O, upm = AN.resolution;
+  const nums = gO.o.split(" ").filter((t) => t !== "" && isNaN(+t) === false).map(Number);
+  let yMin = 1e9, yMax = -1e9;
+  for (let i = 1; i < nums.length; i += 2) { yMin = Math.min(yMin, nums[i]); yMax = Math.max(yMax, nums[i]); }
+  const asc = AN.ascender / upm, desc = Math.abs(AN.descender) / upm, FS = 232;
+  const baseFromTop = ((1 - (asc + desc)) / 2) * FS + asc * FS;
+  const oY = baseFromTop - ((yMin + yMax) / 2 / upm) * FS - FS / 2;
+  const oX = o.offsetLeft + ((gO.x_min + gO.x_max) / 2 / upm) * FS - wW / 2;
 
   // seeded bokeh particles: (x, y, z) in a box; z travels toward the camera, wraps deterministically
   const R = PK.rng(2207);
@@ -66,12 +75,18 @@ export function buildS2(root) {
     const os = outScale(f);
     const s = inScale(f) * pulse * os;
     // scale about the O counter as it pushes out (so we fly through the O)
-    word.place(CX + oX - oX * s, CY + oY - oY * s, s, s);
-    word.opacity(f < fIn ? 0 : f >= fOut ? Math.max(0, 1 - PK.prog(f, F1 - 12, F1 - 2)) : 1);
+    const kc = PK.E.inOut(PK.prog(f, fOut, F1 - 6));
+    const ox = PK.lerp(CX + oX, 540, kc), oy = PK.lerp(CY + oY, 900, kc);
+    word.place(ox - oX * s, oy - oY * s, s, s);
+    word.opacity(f < fIn ? 0 : 1);
     word.letters[3].style.marginRight = '0.06em';
     PK.css(dot, "transform", `scale(${heart.toFixed(4)})`);
     const vTr = (trk(f) - trk(f - 1)) * 232 * 4;
-    mb(f >= fOut ? (os - outScale(f - 1)) * 140 : vTr, f >= fOut ? (os - outScale(f - 1)) * 60 : 0);
+    // blur is applied before the root scale, so divide by the scale (radial-ish smear, not a wash)
+    const dv = f >= fOut ? ((os - outScale(f - 1)) / Math.max(1, os)) * 160 : 0;
+    mb(f >= fOut ? dv : vTr, f >= fOut ? dv * 0.5 : 0);
+    if (f >= fOut) { const g = (1 - kc).toFixed(3); word.inner.style.textShadow = `0 0 18px rgba(255,26,42,${0.95 * g}), 0 0 46px rgba(255,26,42,${0.85 * g}), 0 0 110px rgba(255,26,42,${0.7 * g})`; }
+    else word.inner.style.textShadow = GLOW;
     // status typing
     const n = Math.max(0, Math.min(STATUS.length, Math.floor((f - fT0) / 2)));
     stTxt.textContent = STATUS.slice(0, n);

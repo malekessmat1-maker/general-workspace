@@ -254,6 +254,8 @@ export async function buildS3(root) {
     cur.setAttribute("transform", `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${press})`);
     cur.setAttribute("opacity", f >= fMove - 20 && f < fDive + 10 ? (g * (1 - o)).toFixed(3) : "0");
     // white flash into scene 4
-    PK.css(flash, "opacity", PK.prog(f, F1 - 9, F1 - 1).toFixed(3));
+    const fp = PK.prog(f, F1 - 5, F1 - 1);
+    PK.css(flash, "opacity", (fp * fp).toFixed(3));
+    PK.css(canvas, "filter", fp > 0 ? `brightness(${(1 + 4 * fp).toFixed(2)})` : "none");
   });
 }
