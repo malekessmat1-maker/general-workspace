@@ -1,0 +1,47 @@
+<!doctype html>
+<html
+  lang="en"
+  data-resolution="portrait"
+  data-composition-variables='[{"id":"PROFANITY_WORD","type":"string","label":"Scene 1 middle word (TikTok-safe: F*CKING)","default":"FUCKING"}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>POWER — kinetic reel (9:16, 60 fps, 45 s)</title>
+    <script src="vendor/gsap.min.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+    <link rel="stylesheet" href="src/reel.css" />
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Archivo Black"; src: url("assets/fonts/ArchivoBlack-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-VF.ttf") format("truetype"); font-weight: 100 800; font-display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-fps="60" data-width="1080" data-height="1920">
+      <div id="post">
+        <div id="stage">
+          <div id="s1" class="clip scene" data-start="0" data-duration="5" data-track-index="1"></div>
+          <div id="s2" class="clip scene" data-start="5" data-duration="5" data-track-index="2"></div>
+          <div id="s3" class="clip scene" data-start="9.95" data-duration="6.05" data-track-index="3"></div>
+          <div id="s4" class="clip scene" data-start="16" data-duration="6" data-track-index="4"></div>
+          <div id="s5" class="clip scene" data-start="21.4" data-duration="6.6" data-track-index="5"></div>
+          <div id="s6" class="clip scene" data-start="28" data-duration="6" data-track-index="6"></div>
+          <div id="s7" class="clip scene" data-start="34" data-duration="6" data-track-index="7"></div>
+          <div id="s8" class="clip scene" data-start="40" data-duration="5" data-track-index="8"></div>
+        </div>
+        <div id="overlay" class="clip" data-start="0" data-duration="45" data-track-index="9"></div>
+      </div>
+      <div id="fade" class="clip" data-start="0" data-duration="45" data-track-index="10"></div>
+      <audio id="mix" src="assets/audio/power-reel-mix.wav" data-start="0" data-duration="45" data-track-index="11"></audio>
+    </div>
+    <script src="src/cues.gen.js"></script>
+    <script src="src/fonts3d.js"></script>
+    <script src="src/core.js"></script>
+    <script src="src/components/KineticText.js"></script>
+    <script src="src/components/UIOverlay.js"></script>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
