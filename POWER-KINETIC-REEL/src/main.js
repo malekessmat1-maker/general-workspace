@@ -15,7 +15,6 @@ window.__hf = window.__hf || {};
 window.__hf.buildReady = window.__hf.buildReady || {};
 
 async function build() {
-  window.__pkTrace = true;
   await Promise.all([
     document.fonts.load("100px 'Anton'"),
     document.fonts.load("100px 'Archivo Black'"),

@@ -1,0 +1,321 @@
+{
+ "duration_ms": 45000,
+ "fps": 60,
+ "events": [
+  {
+   "event_id": "e01_f0000",
+   "time_ms": 0,
+   "frame": 0,
+   "fps": 60,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "NO slams in (key word slam)",
+   "cue": "s1.no_slam",
+   "color": "white"
+  },
+  {
+   "event_id": "e02_f0025",
+   "time_ms": 417,
+   "frame": 25,
+   "fps": 60,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "PROFANITY_WORD red box expands with inverted white word (key word slam; brand red is decorative, not wrong-feedback)",
+   "cue": "s1.fucking_box",
+   "color": "white"
+  },
+  {
+   "event_id": "e03_f0075",
+   "time_ms": 1250,
+   "frame": 75,
+   "fps": 60,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "four red ! ! ! clusters spring out at the corners as one grouped burst",
+   "cue": "s1.bangs"
+  },
+  {
+   "event_id": "e04_f0100",
+   "time_ms": 1667,
+   "frame": 100,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "instant zoom slam on the stack with 2-frame RGB shift",
+   "cue": "s1.zoom_slam"
+  },
+  {
+   "event_id": "e05_f0288",
+   "time_ms": 4800,
+   "frame": 288,
+   "fps": 60,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "slice-displacement RGB glitch cut into scene 2",
+   "cue": "s1.glitch_out"
+  },
+  {
+   "event_id": "e06_f0360",
+   "time_ms": 6000,
+   "frame": 360,
+   "fps": 60,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "[STATUS: RENDERING MOTION GRAPHS...] types in, char by char",
+   "cue": "s2.status_type"
+  },
+  {
+   "event_id": "e07_f0570",
+   "time_ms": 9500,
+   "frame": 570,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "OKAY. punches through the camera into the grid tunnel",
+   "cue": "s2.push_out"
+  },
+  {
+   "event_id": "e08_f0664",
+   "time_ms": 11067,
+   "frame": 664,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "[Layer 02: Adjustment] chip pops in",
+   "cue": "s3.chip2"
+  },
+  {
+   "event_id": "e09_f0696",
+   "time_ms": 11600,
+   "frame": 696,
+   "fps": 60,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "row of keyframe diamonds pops in as a sequence",
+   "cue": "s3.keyframes"
+  },
+  {
+   "event_id": "e10_f0840",
+   "time_ms": 14000,
+   "frame": 840,
+   "fps": 60,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "cursor presses the bezier handle (cursor-down frame)",
+   "cue": "s3.click"
+  },
+  {
+   "event_id": "e11_f0960",
+   "time_ms": 16000,
+   "frame": 960,
+   "fps": 60,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "AND / BEFORE / YOU / ASK stagger in as one coordinated four-line sequence (onset = first line)",
+   "cue": "s4.line_and"
+  },
+  {
+   "event_id": "e12_f1080",
+   "time_ms": 18000,
+   "frame": 1080,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "first 3D ? lands and bounces",
+   "cue": "s4.q1_land"
+  },
+  {
+   "event_id": "e13_f1104",
+   "time_ms": 18400,
+   "frame": 1104,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "second 3D ? lands and bounces",
+   "cue": "s4.q2_land"
+  },
+  {
+   "event_id": "e14_f1128",
+   "time_ms": 18800,
+   "frame": 1128,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "big 3D ? lands and bounces",
+   "cue": "s4.q3_land"
+  },
+  {
+   "event_id": "e15_f1236",
+   "time_ms": 20600,
+   "frame": 1236,
+   "fps": 60,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "fast downward camera whip following the ? marks",
+   "cue": "s4.whip"
+  },
+  {
+   "event_id": "e16_f1344",
+   "time_ms": 22400,
+   "frame": 1344,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "tech corner brackets snap around the pill",
+   "cue": "s5.brackets"
+  },
+  {
+   "event_id": "e17_f1392",
+   "time_ms": 23200,
+   "frame": 1392,
+   "fps": 60,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "POWER letters slam into the pill",
+   "cue": "s5.power_slam",
+   "color": "white"
+  },
+  {
+   "event_id": "e18_f1608",
+   "time_ms": 26800,
+   "frame": 1608,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "explosive forward zoom through the O of POWER",
+   "cue": "s5.zoom_o"
+  },
+  {
+   "event_id": "e19_f1680",
+   "time_ms": 28000,
+   "frame": 1680,
+   "fps": 60,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "S T R E T C H letters pop in as a sequence with the reticle",
+   "cue": "s6.stretch_in"
+  },
+  {
+   "event_id": "e20_f1776",
+   "time_ms": 29600,
+   "frame": 1776,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "STRETCH scales horizontally to 300%",
+   "cue": "s6.stretch_out"
+  },
+  {
+   "event_id": "e21_f1872",
+   "time_ms": 31200,
+   "frame": 1872,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "STRETCH snaps back elastically",
+   "cue": "s6.snap_back"
+  },
+  {
+   "event_id": "e22_f1968",
+   "time_ms": 32800,
+   "frame": 1968,
+   "fps": 60,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "THE ANIMATION block slams in",
+   "cue": "s6.the_animation",
+   "color": "white"
+  },
+  {
+   "event_id": "e23_f2040",
+   "time_ms": 34000,
+   "frame": 2040,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "LAYERS keyword flash (dark)",
+   "cue": "frame 2040"
+  },
+  {
+   "event_id": "e24_f2088",
+   "time_ms": 34800,
+   "frame": 2088,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "LAYERS strobe cut (light) + bounding boxes",
+   "cue": "frame 2088"
+  },
+  {
+   "event_id": "e25_f2160",
+   "time_ms": 36000,
+   "frame": 2160,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "SPEED GRAPH keyword snaps in, graph editor appears",
+   "cue": "s7.speed_graph"
+  },
+  {
+   "event_id": "e26_f2232",
+   "time_ms": 37200,
+   "frame": 2232,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "SPEED GRAPH strobe cut (dark), curve draws on",
+   "cue": "frame 2232"
+  },
+  {
+   "event_id": "e27_f2280",
+   "time_ms": 38000,
+   "frame": 2280,
+   "fps": 60,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "PURE CODE terminal text starts scrolling/typing",
+   "cue": "s7.pure_code"
+  },
+  {
+   "event_id": "e28_f2376",
+   "time_ms": 39600,
+   "frame": 2376,
+   "fps": 60,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "PURE CODE strobe cut (light)",
+   "cue": "frame 2376"
+  },
+  {
+   "event_id": "e29_f2400",
+   "time_ms": 40000,
+   "frame": 2400,
+   "fps": 60,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "ARE YOU KIDDING ME? starburst slams with screen vibration",
+   "cue": "s8.starburst_slam"
+  },
+  {
+   "event_id": "e30_f2512",
+   "time_ms": 41867,
+   "frame": 2512,
+   "fps": 60,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "terminal command types in",
+   "cue": "s8.type"
+  },
+  {
+   "event_id": "e31_f2600",
+   "time_ms": 43333,
+   "frame": 2600,
+   "fps": 60,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "P-mark + POWER flash on the terminal's last line",
+   "cue": "s8.power_flash",
+   "color": "white"
+  }
+ ]
+}

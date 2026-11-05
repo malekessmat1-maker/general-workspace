@@ -94,12 +94,20 @@ export function buildS6(root) {
   const reticleIn = PK.track([[fIn, 0], [fIn + 26, 1, "out"]]);
 
   PK.themes.push({ from: F0, to: F1, fn: () => "dark" });
+  // camera pulls back with the stretch so the whole 300%-wide word stays inside the safe width
+  const untracked = (() => { word.setTracking(0, true); const w = word.inner.offsetWidth; word.setTracking(TR, true); return w; })();
+  const fitK = Math.min(1, 860 / (untracked * 3));
+  const camK = (f) => 1 - (1 - fitK) * Math.max(0, (sx(f) - 1) / 2);
+  [svg, world].forEach((e) => (e.style.transformOrigin = `${CX}px ${CY}px`));
   PK.impacts.push({ f: fIn, rgb: 12, len: 2 }, { f: fOut + 2, rgb: 18, len: 2 }, { f: fSnap + 2, rgb: 14, len: 2 }, { f: fTA, rgb: 16, len: 2 });
   PK.rumbles.push({ f: fIn, amp: 10, len: 12 }, { f: fOut + 2, amp: 14, len: 14 }, { f: fSnap + 4, amp: 12, len: 12 }, { f: fTA, amp: 16, len: 14 });
   for (let b = fIn + 24; b < F1; b += 24) PK.rumbles.push({ f: b, amp: 3, len: 6 });
 
   PK.on((f) => {
     if (f < F0 - 1 || f > F1 + 1) return;
+    const ck = camK(f).toFixed(4);
+    PK.css(svg, "transform", `scale(${ck})`);
+    PK.css(world, "transform", `scale(${ck})`);
     const bi = PK.beatInfo(f);
     const beat = Math.exp(-bi.since / 6);
     // reticle
@@ -123,13 +131,13 @@ export function buildS6(root) {
     });
     word.setTracking(+trk(f).toFixed(4));
     const jit = f >= fOut + 16 && f < fSnap ? PK.noise(f * 1.3, 7) * 6 : 0;
-    word.place(CX + jit + (s - 1) * 17, CY + size * 0.035, s, 1 + (f >= fOut && f < fSnap ? 0.04 * (1 - PK.prog(f, fOut, fOut + 16)) : 0) + 0.015 * beat);
+    word.place(CX + jit, CY + size * 0.035, s, 1 + (f >= fOut && f < fSnap ? 0.04 * (1 - PK.prog(f, fOut, fOut + 16)) : 0) + 0.015 * beat);
     word.opacity(f >= fIn && f < fComp + 14 ? 1 : 0);
     mb((s - sx(f - 1)) * halfW, 0);
     // scanline trails: wider smear, flickering, only while stretched
     const tOn = f >= fOut && f < fSnap + 14;
     ghost.setTracking(+trk(f).toFixed(4));
-    ghost.place(CX + jit * 1.6 + (s - 1) * 17, CY + size * 0.035, s * 1.12, 1.04);
+    ghost.place(CX + jit * 1.6, CY + size * 0.035, s * 1.12, 1.04);
     PK.css(trail, "opacity", tOn ? (0.85 + 0.15 * Math.max(0, PK.noise(f * 0.9, 11))).toFixed(3) : "0");
     // bar -> block -> THE ANIMATION
     const bOn = f >= fComp + 12;
