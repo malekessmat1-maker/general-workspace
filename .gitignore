@@ -28,3 +28,7 @@ POWER-LAUNCH-FILM/assets/v7/
 POWER-LAUNCH-FILM/assets/v8/
 POWER-LAUNCH-FILM/assets/sfx-pack/
 POWER-LAUNCH-FILM/production/reports/*.flac
+POWER-KINETIC-REEL/exports/
+POWER-KINETIC-REEL/node_modules/
+POWER-KINETIC-REEL/.hyperframes/
+POWER-KINETIC-REEL/renders/
