@@ -88,6 +88,10 @@ The hero renders three invisible DOM card slots (`[data-card-slot]`). When the f
 
 All variables are documented in `.env.example`.
 
+## Deploy to Cloudflare (Workers + R2 + Neon)
+
+`npm run cf:build` builds the same app for Cloudflare Workers with `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`); `npm run cf:preview` runs it locally and `npm run cf:deploy` deploys it. It needs a real Postgres in `DATABASE_URL` (Neon's free plan works) and runs migrations with `npm run db:migrate` instead of at request time. The GitHub workflow `.github/workflows/power-cloudflare.yml` builds and deploys it. Owner setup, R2 buckets/CORS, optional `NEXT_PUBLIC_MEDIA_BASE` for the videos, migrations and rollback: [`docs/cloudflare.md`](docs/cloudflare.md).
+
 ## External services needed to go live
 
 | Service | Purpose | Variables | Callback / notes |

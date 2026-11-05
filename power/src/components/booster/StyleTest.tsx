@@ -8,6 +8,7 @@ import { CaptionPreview } from "./previews/CaptionPreview";
 import { MotionPreview } from "./previews/MotionPreview";
 import { AnimationPreview } from "./previews/AnimationPreview";
 import { Uploader } from "@/components/portal/Uploader";
+import { mediaUrl } from "@/lib/media";
 
 type Step = "editing" | "captions" | "motion" | "animations" | "references";
 
@@ -114,8 +115,8 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
               <OptionCard key={o.id} selected={d.editing === o.id} onSelect={() => setD({ ...d, editing: o.id })} name={o.name} note={o.note} large>
                 {o.loop ? (
                   <video poster={o.poster} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full bg-char object-cover">
-                    <source src={o.loop} type="video/mp4" />
-                    <source src={o.loop.replace(/\.mp4$/, ".webm")} type="video/webm" />
+                    <source src={mediaUrl(o.loop)} type="video/mp4" />
+                    <source src={mediaUrl(o.loop.replace(/\.mp4$/, ".webm"))} type="video/webm" />
                   </video>
                 ) : (
                   <div className="grid aspect-video w-full place-items-center bg-paper text-[13px] text-stone">Tell us what you have in mind</div>

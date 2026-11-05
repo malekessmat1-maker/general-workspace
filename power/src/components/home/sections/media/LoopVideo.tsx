@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useReducedMotion } from "../hooks";
 import { afterIntro } from "@/lib/introGate";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * Muted, looping demo footage that never costs anything off-screen:
@@ -98,8 +99,8 @@ export function LoopVideo({
 export function VideoSources({ src }: { src: string }) {
   return (
     <>
-      <source src={src} type="video/mp4" />
-      <source src={src.replace(/\.mp4$/, ".webm")} type="video/webm" />
+      <source src={mediaUrl(src)} type="video/mp4" />
+      <source src={mediaUrl(src.replace(/\.mp4$/, ".webm"))} type="video/webm" />
     </>
   );
 }

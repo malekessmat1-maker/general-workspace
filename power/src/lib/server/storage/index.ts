@@ -1,5 +1,6 @@
 import "server-only";
 import { StorageNotConfiguredError, type StorageAdapter } from "./types";
+import { onHostedPlatform } from "../runtime";
 
 export const MIN_PART = 8 * 1024 * 1024;
 
@@ -22,13 +23,13 @@ export async function storage(): Promise<StorageAdapter> {
     const { createS3Adapter } = await import("./s3");
     cached = createS3Adapter();
   } else {
-    if (process.env.VERCEL) throw new StorageNotConfiguredError();
+    if (onHostedPlatform()) throw new StorageNotConfiguredError();
     const { createLocalAdapter } = await import("./local");
     cached = createLocalAdapter();
   }
   return cached;
 }
 
-export const storageMode = () => (s3Configured() ? "s3" : process.env.VERCEL ? "unconfigured" : "local");
+export const storageMode = () => (s3Configured() ? "s3" : onHostedPlatform() ? "unconfigured" : "local");
 
 export { StorageNotConfiguredError };

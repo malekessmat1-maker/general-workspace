@@ -1,0 +1,22 @@
+{
+  // Cloudflare Workers config for POWER (built by `npm run cf:build`, see docs/cloudflare.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "power",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  // nodejs_compat: node:crypto, node:net/tls sockets for the `postgres` driver, Buffer, streams, AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  // Non-secret settings. Secrets (DATABASE_URL, AUTH_SECRET, ADMIN_ACCESS_CODE, S3_*, payment and notification keys)
+  // are set with `wrangler secret put` / the GitHub workflow, never here.
+  "vars": {
+    "S3_REGION": "auto",
+    "POWER_MAX_UPLOAD_GB": "20"
+  },
+  // Keep variables added in the dashboard across deploys.
+  "keep_vars": true
+}
