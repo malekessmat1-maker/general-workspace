@@ -11,6 +11,18 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
+/**
+ * Heavy site media (homepage reels, samples, looks, stock clips) can be served from a separate host, e.g. a public
+ * Cloudflare R2 bucket with free egress: set NEXT_PUBLIC_MEDIA_BASE=https://media.example.com and the folders below
+ * answer with a temporary redirect there, so the browser downloads the files from R2 instead of this deployment.
+ * Unset (the default), everything is served from public/ as before. See docs/media-hosting.md.
+ */
+export const MEDIA_DIRS = ["hero", "looks", "reel", "samples", "stock"] as const;
+const mediaBase = (() => {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE?.trim().replace(/\/+$/, "");
+  return raw && /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(raw) ? raw : null;
+})();
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -30,6 +42,7 @@ const nextConfig: NextConfig = {
       { source: "/legal/privacy", destination: "/privacy", permanent: true },
       { source: "/legal/refunds", destination: "/refunds", permanent: true },
       { source: "/imprint", destination: "/legal-notice", permanent: true },
+      ...(mediaBase ? MEDIA_DIRS.map((d) => ({ source: `/${d}/:path*`, destination: `${mediaBase}/${d}/:path*`, permanent: false })) : []),
     ];
   },
   async headers() {
