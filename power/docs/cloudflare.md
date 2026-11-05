@@ -185,3 +185,18 @@ Never commit any of these; `wrangler.jsonc` holds only non-secret vars.
 - **Media:** unset `NEXT_PUBLIC_MEDIA_BASE` and redeploy to serve the videos from the Worker again.
 - **Back to Vercel:** nothing was removed; Vercel still builds with `next build`. Set the same `DATABASE_URL` there to
   share the database, then point DNS back.
+
+## Live setup (Workers Builds)
+
+The live Worker is built by Cloudflare Workers Builds from this repository (no GitHub Actions secrets needed):
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `/power` |
+| Build command | `npm run cf:build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Build variable | `NEXT_PUBLIC_MEDIA_BASE` = the public URL of the `power-media` R2 bucket |
+| Build caching | on; preview builds off |
+
+Runtime secrets (`DATABASE_URL`, `AUTH_SECRET`, `ADMIN_ACCESS_CODE`) live on the Worker (Settings → Variables and Secrets)
+and survive deploys. Run new migrations before pushing code that needs them.
