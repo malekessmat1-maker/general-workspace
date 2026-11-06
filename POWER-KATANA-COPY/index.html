@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>POWER — kinetic promo (16:9, 30 fps, 95.4 s)</title>
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Archivo Black"; src: url("assets/fonts/ArchivoBlack-Regular.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-VF.ttf") format("truetype"); font-weight: 100 800; font-display: block; }
+      @font-face { font-family: "SerifI"; src: url("assets/fonts/LiberationSerif-Italic.ttf") format("truetype"); font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0a0a0a; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0a0a0a; }
+      #stage, #post { position: absolute; inset: 0; }
+      .shot { position: absolute; inset: 0; overflow: hidden; display: none; }
+      .t { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 0.9; will-change: transform; }
+      .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.13) 1.6px, transparent 1.8px); background-size: 34px 34px; }
+      .dotsd { position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,0.12) 1.6px, transparent 1.8px); background-size: 34px 34px; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="95.4" data-fps="30" data-width="1920" data-height="1080">
+      <div id="post" class="clip" data-start="0" data-duration="95.4" data-track-index="1"><div id="stage"></div><div id="flash"></div></div>
+      <div id="fade" class="clip" data-start="0" data-duration="95.4" data-track-index="2"></div>
+      <audio id="mix" src="assets/audio/mix.wav" data-start="0" data-duration="95.4" data-track-index="3"></audio>
+    </div>
+    <script src="src/words.js"></script>
+    <script src="src/kit.js"></script>
+    <script src="src/shots1.js"></script>
+    <script src="src/shots2.js"></script>
+    <script src="src/shots3.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

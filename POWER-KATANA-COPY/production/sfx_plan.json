@@ -1,0 +1,733 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 7,
+  "sfx_placements": [
+    {
+      "event_id": "e01",
+      "event_time_ms": 800,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 780,
+      "end_ms": 1985,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e03",
+      "event_time_ms": 3560,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 3540,
+      "end_ms": 5085,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e04",
+      "event_time_ms": 5150,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 5130,
+      "end_ms": 5755,
+      "duration_ms": 625,
+      "gain_db": -6.11,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e05",
+      "event_time_ms": 7560,
+      "category": "popup",
+      "asset_id": "popup_03",
+      "asset_path": "assets/ready/popup/popup_03.wav",
+      "start_ms": 7540,
+      "end_ms": 7905,
+      "duration_ms": 365,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e06",
+      "event_time_ms": 8680,
+      "category": "wrong",
+      "asset_id": "wrong_01",
+      "asset_path": "assets/ready/wrong/wrong_01.wav",
+      "start_ms": 8660,
+      "end_ms": 9120,
+      "duration_ms": 460,
+      "gain_db": -7.02,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e07",
+      "event_time_ms": 10360,
+      "category": "zoom",
+      "asset_id": "zoom_02",
+      "asset_path": "assets/ready/zoom/zoom_02.wav",
+      "start_ms": 10340,
+      "end_ms": 11325,
+      "duration_ms": 985,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e10",
+      "event_time_ms": 11780,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 11760,
+      "end_ms": 12965,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "sequence:cards",
+      "event_time_ms": 14130,
+      "category": "multi_popup",
+      "asset_id": "multi_popup_01",
+      "asset_path": "assets/ready/multi_popup/multi_popup_01.wav",
+      "start_ms": 14110,
+      "end_ms": 14515,
+      "duration_ms": 405,
+      "gain_db": -9.78,
+      "notes": "collapsed e12,e13,e14"
+    },
+    {
+      "event_id": "e15",
+      "event_time_ms": 15720,
+      "category": "wrong",
+      "asset_id": "wrong_01",
+      "asset_path": "assets/ready/wrong/wrong_01.wav",
+      "start_ms": 15700,
+      "end_ms": 16160,
+      "duration_ms": 460,
+      "gain_db": -7.21,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e16",
+      "event_time_ms": 16450,
+      "category": "glitch_transition",
+      "asset_id": "glitch_transition_01",
+      "asset_path": "assets/ready/glitch_transition/glitch_transition_01.wav",
+      "start_ms": 16430,
+      "end_ms": 17430,
+      "duration_ms": 1000,
+      "gain_db": -5.99,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e18",
+      "event_time_ms": 19580,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 19560,
+      "end_ms": 20185,
+      "duration_ms": 625,
+      "gain_db": -6.98,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e19",
+      "event_time_ms": 20710,
+      "category": "popup",
+      "asset_id": "popup_01",
+      "asset_path": "assets/ready/popup/popup_01.wav",
+      "start_ms": 20690,
+      "end_ms": 20970,
+      "duration_ms": 280,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e21",
+      "event_time_ms": 21640,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 21620,
+      "end_ms": 23165,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e23",
+      "event_time_ms": 24700,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 24680,
+      "end_ms": 25305,
+      "duration_ms": 625,
+      "gain_db": -6.9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e25",
+      "event_time_ms": 27313,
+      "category": "popup",
+      "asset_id": "popup_02",
+      "asset_path": "assets/ready/popup/popup_02.wav",
+      "start_ms": 27293,
+      "end_ms": 28078,
+      "duration_ms": 785,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e27",
+      "event_time_ms": 29893,
+      "category": "click",
+      "asset_id": "click_01",
+      "asset_path": "assets/ready/click/click_01.wav",
+      "start_ms": 29873,
+      "end_ms": 29951,
+      "duration_ms": 78,
+      "gain_db": -9.1,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e28",
+      "event_time_ms": 30043,
+      "category": "glitch_transition",
+      "asset_id": "glitch_transition_01",
+      "asset_path": "assets/ready/glitch_transition/glitch_transition_01.wav",
+      "start_ms": 30023,
+      "end_ms": 31023,
+      "duration_ms": 1000,
+      "gain_db": -5.13,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e29",
+      "event_time_ms": 31120,
+      "category": "zoom",
+      "asset_id": "zoom_02",
+      "asset_path": "assets/ready/zoom/zoom_02.wav",
+      "start_ms": 31100,
+      "end_ms": 32085,
+      "duration_ms": 985,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e31",
+      "event_time_ms": 33060,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 33040,
+      "end_ms": 34245,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e33",
+      "event_time_ms": 35790,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 35770,
+      "end_ms": 36395,
+      "duration_ms": 625,
+      "gain_db": -6.05,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e34",
+      "event_time_ms": 36760,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 36740,
+      "end_ms": 38285,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e36",
+      "event_time_ms": 40330,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 40310,
+      "end_ms": 40935,
+      "duration_ms": 625,
+      "gain_db": -6.11,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e37",
+      "event_time_ms": 41800,
+      "category": "popup",
+      "asset_id": "popup_04",
+      "asset_path": "assets/ready/popup/popup_04.wav",
+      "start_ms": 41780,
+      "end_ms": 42185,
+      "duration_ms": 405,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e39",
+      "event_time_ms": 43460,
+      "category": "glitch_transition",
+      "asset_id": "glitch_transition_01",
+      "asset_path": "assets/ready/glitch_transition/glitch_transition_01.wav",
+      "start_ms": 43440,
+      "end_ms": 44440,
+      "duration_ms": 1000,
+      "gain_db": -6.86,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e41",
+      "event_time_ms": 44820,
+      "category": "zoom",
+      "asset_id": "zoom_02",
+      "asset_path": "assets/ready/zoom/zoom_02.wav",
+      "start_ms": 44800,
+      "end_ms": 45785,
+      "duration_ms": 985,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e43",
+      "event_time_ms": 47870,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 47850,
+      "end_ms": 49055,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e44",
+      "event_time_ms": 49140,
+      "category": "click",
+      "asset_id": "click_01",
+      "asset_path": "assets/ready/click/click_01.wav",
+      "start_ms": 49120,
+      "end_ms": 49198,
+      "duration_ms": 78,
+      "gain_db": -10.89,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e46",
+      "event_time_ms": 51110,
+      "category": "multi_popup",
+      "asset_id": "multi_popup_01",
+      "asset_path": "assets/ready/multi_popup/multi_popup_01.wav",
+      "start_ms": 51090,
+      "end_ms": 51495,
+      "duration_ms": 405,
+      "gain_db": -8.8,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e47",
+      "event_time_ms": 51720,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 51700,
+      "end_ms": 53245,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e49",
+      "event_time_ms": 53790,
+      "category": "zoom",
+      "asset_id": "zoom_02",
+      "asset_path": "assets/ready/zoom/zoom_02.wav",
+      "start_ms": 53770,
+      "end_ms": 54755,
+      "duration_ms": 985,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e50",
+      "event_time_ms": 54980,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 54960,
+      "end_ms": 56165,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e52",
+      "event_time_ms": 56880,
+      "category": "popup",
+      "asset_id": "popup_03",
+      "asset_path": "assets/ready/popup/popup_03.wav",
+      "start_ms": 56860,
+      "end_ms": 57225,
+      "duration_ms": 365,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "sequence:bed",
+      "event_time_ms": 58620,
+      "category": "multi_popup",
+      "asset_id": "multi_popup_01",
+      "asset_path": "assets/ready/multi_popup/multi_popup_01.wav",
+      "start_ms": 58600,
+      "end_ms": 59005,
+      "duration_ms": 405,
+      "gain_db": -9.21,
+      "notes": "collapsed e53,e54,e55"
+    },
+    {
+      "event_id": "e56",
+      "event_time_ms": 60920,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 60900,
+      "end_ms": 61525,
+      "duration_ms": 625,
+      "gain_db": -5.64,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e57",
+      "event_time_ms": 62600,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 62580,
+      "end_ms": 64125,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e59",
+      "event_time_ms": 64420,
+      "category": "popup",
+      "asset_id": "popup_01",
+      "asset_path": "assets/ready/popup/popup_01.wav",
+      "start_ms": 64400,
+      "end_ms": 64680,
+      "duration_ms": 280,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e60",
+      "event_time_ms": 65860,
+      "category": "zoom",
+      "asset_id": "zoom_02",
+      "asset_path": "assets/ready/zoom/zoom_02.wav",
+      "start_ms": 65840,
+      "end_ms": 66825,
+      "duration_ms": 985,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e61",
+      "event_time_ms": 68350,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 68330,
+      "end_ms": 68955,
+      "duration_ms": 625,
+      "gain_db": -6.26,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e62",
+      "event_time_ms": 69700,
+      "category": "fire_transition",
+      "asset_id": "fire_transition_01",
+      "asset_path": "assets/ready/fire_transition/fire_transition_01.wav",
+      "start_ms": 69680,
+      "end_ms": 71325,
+      "duration_ms": 1645,
+      "gain_db": -6.48,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e64",
+      "event_time_ms": 72600,
+      "category": "popup",
+      "asset_id": "popup_04",
+      "asset_path": "assets/ready/popup/popup_04.wav",
+      "start_ms": 72580,
+      "end_ms": 72985,
+      "duration_ms": 405,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e65",
+      "event_time_ms": 74438,
+      "category": "correct",
+      "asset_id": "correct_01",
+      "asset_path": "assets/ready/correct/correct_01.wav",
+      "start_ms": 74418,
+      "end_ms": 75203,
+      "duration_ms": 785,
+      "gain_db": -7.13,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e66",
+      "event_time_ms": 75464,
+      "category": "caption",
+      "asset_id": "caption_01",
+      "asset_path": "assets/ready/caption/caption_01.wav",
+      "start_ms": 75444,
+      "end_ms": 75829,
+      "duration_ms": 385,
+      "gain_db": -14.75,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e67",
+      "event_time_ms": 77002,
+      "category": "correct",
+      "asset_id": "correct_01",
+      "asset_path": "assets/ready/correct/correct_01.wav",
+      "start_ms": 76982,
+      "end_ms": 77767,
+      "duration_ms": 785,
+      "gain_db": -7.84,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e68",
+      "event_time_ms": 78028,
+      "category": "caption",
+      "asset_id": "caption_01",
+      "asset_path": "assets/ready/caption/caption_01.wav",
+      "start_ms": 78008,
+      "end_ms": 78393,
+      "duration_ms": 385,
+      "gain_db": -14.76,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e69",
+      "event_time_ms": 79566,
+      "category": "correct",
+      "asset_id": "correct_01",
+      "asset_path": "assets/ready/correct/correct_01.wav",
+      "start_ms": 79546,
+      "end_ms": 80331,
+      "duration_ms": 785,
+      "gain_db": -7.51,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e70",
+      "event_time_ms": 80592,
+      "category": "caption",
+      "asset_id": "caption_01",
+      "asset_path": "assets/ready/caption/caption_01.wav",
+      "start_ms": 80572,
+      "end_ms": 80957,
+      "duration_ms": 385,
+      "gain_db": -14.53,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e71",
+      "event_time_ms": 82130,
+      "category": "correct",
+      "asset_id": "correct_01",
+      "asset_path": "assets/ready/correct/correct_01.wav",
+      "start_ms": 82110,
+      "end_ms": 82895,
+      "duration_ms": 785,
+      "gain_db": -7.18,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e73",
+      "event_time_ms": 84694,
+      "category": "correct",
+      "asset_id": "correct_01",
+      "asset_path": "assets/ready/correct/correct_01.wav",
+      "start_ms": 84674,
+      "end_ms": 85459,
+      "duration_ms": 785,
+      "gain_db": -7.36,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e74",
+      "event_time_ms": 85720,
+      "category": "camera_transition",
+      "asset_id": "camera_transition_01",
+      "asset_path": "assets/ready/camera_transition/camera_transition_01.wav",
+      "start_ms": 85700,
+      "end_ms": 86325,
+      "duration_ms": 625,
+      "gain_db": -5.99,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e75",
+      "event_time_ms": 88638,
+      "category": "popup",
+      "asset_id": "popup_02",
+      "asset_path": "assets/ready/popup/popup_02.wav",
+      "start_ms": 88618,
+      "end_ms": 89403,
+      "duration_ms": 785,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e76",
+      "event_time_ms": 90352,
+      "category": "zoom",
+      "asset_id": "zoom_03",
+      "asset_path": "assets/ready/zoom/zoom_03.wav",
+      "start_ms": 90332,
+      "end_ms": 91537,
+      "duration_ms": 1205,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e77",
+      "event_time_ms": 92212,
+      "category": "popup",
+      "asset_id": "popup_03",
+      "asset_path": "assets/ready/popup/popup_03.wav",
+      "start_ms": 92192,
+      "end_ms": 92557,
+      "duration_ms": 365,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    }
+  ],
+  "skipped_events": [
+    {
+      "event_id": "e02",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e17",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e20",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e22",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e24",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e26",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e30",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e32",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e35",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e38",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e40",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e42",
+      "reason": "density_limit"
+    },
+    {
+      "event_id": "e45",
+      "reason": "density_limit"
+    },
+    {
+      "event_id": "e48",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e51",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e58",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e63",
+      "reason": "collision_or_insufficient_video_length"
+    },
+    {
+      "event_id": "e72",
+      "reason": "density_limit"
+    },
+    {
+      "event_id": "sequence:qm",
+      "reason": "collision_or_insufficient_video_length"
+    }
+  ],
+  "usage_by_asset": {
+    "camera_transition_01": 8,
+    "caption_01": 3,
+    "click_01": 2,
+    "correct_01": 5,
+    "digital_typing_01": 0,
+    "fire_transition_01": 1,
+    "glitch_transition_01": 3,
+    "multi_popup_01": 3,
+    "popup_01": 2,
+    "popup_02": 2,
+    "popup_03": 3,
+    "popup_04": 2,
+    "wrong_01": 2,
+    "zoom_01": 5,
+    "zoom_02": 5,
+    "zoom_03": 6
+  },
+  "summary": {
+    "accepted": 52,
+    "skipped": 19,
+    "video_duration_ms": 95400,
+    "overlaps_detected": 0,
+    "source_policy": "Verified visual/editor events only; no audio on unverified frames."
+  }
+}
