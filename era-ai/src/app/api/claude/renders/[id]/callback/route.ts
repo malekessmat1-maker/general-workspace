@@ -1,8 +1,9 @@
-import { head } from "@vercel/blob";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, readJson } from "@/lib/http";
-import { renderOutputKey, stopRenderSandbox } from "@/lib/render/sandbox";
+import { getBoxLauncher } from "@/lib/box";
+import { renderOutputKey } from "@/lib/box/presign";
+import { storageFor } from "@/lib/storage";
 import { getRenderService, renderStore } from "@/lib/render/server";
 import type { FinishResult } from "@/lib/render/service";
 import { isRowId } from "@/lib/ids";
@@ -14,9 +15,18 @@ const bodySchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(false), error: z.string().trim().min(1).max(500) }),
 ]);
 
+/** The output's size in whichever backend holds it, or null. */
+async function storedSize(key: string): Promise<number | null> {
+  for (const d of storageFor()) {
+    const size = await d.objectSize(key).catch(() => null);
+    if (size !== null && size > 0) return size;
+  }
+  return null;
+}
+
 /**
- * A render's sandbox reports its result. Authorised by the render's one-time token (it works once).
- * Era checks the MP4 is really in the Blob store at the path it issued before marking the render done.
+ * A render's job reports its result. Authorised by the render's one-time token (it works once).
+ * Era checks the MP4 is really in storage (Vercel Blob or R2/S3) at the path it issued before marking the render done.
  */
 export async function POST(req: Request, ctx: RouteContext<"/api/claude/renders/[id]/callback">) {
   const { id } = await ctx.params;
@@ -32,11 +42,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/claude/renders/
   if (result.ok && "key" in result) {
     const row = await renderStore().getRender(id, null).catch(() => null);
     const expected = row ? renderOutputKey(row.user_id, row.id, row.attempt) : null;
-    const stored = expected === result.key ? await head(result.key).catch(() => null) : null;
-    result = stored ? { ok: true, key: result.key, bytes: stored.size, duration: result.duration } : { ok: false, error: "The video was rendered but couldn't be saved. Try again for free." };
+    const size = expected === result.key ? await storedSize(result.key) : null;
+    result = size !== null ? { ok: true, key: result.key, bytes: size, duration: result.duration } : { ok: false, error: "The video was rendered but couldn't be saved. Try again for free." };
   }
   const done = await getRenderService().complete(id, token, result);
   if (!done) return jsonError(404, "Not found.");
-  after(() => stopRenderSandbox(done.sandbox));
+  after(() => getBoxLauncher().stop(done.sandbox));
   return NextResponse.json({ ok: true, status: done.render.status });
 }

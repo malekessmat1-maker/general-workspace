@@ -5,8 +5,8 @@ import { byokSecret, decryptKey } from "./byok";
 import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
 import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
-import { startSandboxTranscription } from "./sandbox";
 import { getStorage } from "@/lib/storage";
+import { getBoxLauncher } from "@/lib/box";
 import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 import { epochConfig, epochHook } from "@/lib/epoch/server";
@@ -32,16 +32,16 @@ const byokLookup: ByokLookup = async (userId) => {
   return client;
 };
 
-/** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own jobs). */
+/** Where the job reaches Era: this deployment's own URL (a preview answers for its own jobs). */
 function callbackBase(): string {
   if (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return siteUrl();
 }
 
-/** Footage is transcribed in a Vercel Sandbox; under MOCK_CLAUDE a fixed transcript stands in, with no sandbox. */
+/** Footage is transcribed in Era Box (a Vercel Sandbox or a Docker container, src/lib/box); under MOCK_CLAUDE a fixed transcript stands in, with no sandbox. */
 const transcriber: Transcriber = async (job, token) => {
   if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, transcript: mockTranscript() } };
-  const started = await startSandboxTranscription({ id: job.id, token, baseUrl: callbackBase() });
+  const started = await getBoxLauncher().start({ kind: "transcribe", id: job.id, token, baseUrl: callbackBase() });
   return { sandbox: started.sandbox };
 };
 

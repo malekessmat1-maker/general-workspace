@@ -12,18 +12,20 @@
  *   4. draw captions, motion scenes, cutaways and text pops over it with Remotion (Chrome Headless Shell),
  *      then mix in the sound design (whooshes, hits, pops; synthesised) and level the audio to -14 LUFS
  *      (the loudness YouTube, TikTok and Instagram play at)
- *   5. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only)
+ *   5. upload the MP4 to BLOB_PATHNAME with BLOB_TOKEN (a client token valid for that path only), or, in Era Box on
+ *      Docker, PUT it to UPLOAD_URL (a presigned R2/S3 URL for the one key UPLOAD_KEY, content type locked)
  *   6. POST {"ok": true, ...} (or {"ok": false, "error": "..."}) to CALLBACK_URL
  *
  * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
- * BLOB_TOKEN, BLOB_PATHNAME, VCPUS.
+ * BLOB_TOKEN, BLOB_PATHNAME (or UPLOAD_URL, UPLOAD_KEY, UPLOAD_CONTENT_TYPE), VCPUS, and BUNDLE_COPY=1 when APP is
+ * read-only (the Era Box image: the prebuilt bundle is copied into WORK_DIR, since rendering writes into it).
  *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
  *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -162,7 +164,12 @@ async function bundleDir() {
   const hash = createHash("sha256");
   for (const f of files) hash.update(f).update(await readFile(path.join(APP, "src", f)));
   const dir = path.join(APP, "bundles", hash.digest("hex").slice(0, 16));
-  if (existsSync(path.join(dir, "index.html"))) return dir;
+  if (existsSync(path.join(dir, "index.html"))) {
+    if (env.BUNDLE_COPY !== "1") return dir;
+    const copy = path.join(WORK, "bundle");
+    if (!existsSync(path.join(copy, "index.html"))) await cp(dir, copy, { recursive: true });
+    return copy;
+  }
   const { bundle } = await import("@remotion/bundler");
   await mkdir(path.join(APP, "public"), { recursive: true });
   await bundle({ entryPoint: path.join(APP, "src", "index.ts"), outDir: dir, publicDir: path.join(APP, "public") });
@@ -417,9 +424,20 @@ async function download(url, token, dest) {
 }
 
 async function upload(file) {
-  const { put } = await import("@vercel/blob/client");
   const size = (await stat(file)).size;
   await progress("upload", 0);
+  if (env.UPLOAD_URL) {
+    // One PUT (R2/S3 take up to 5 GB that way; renders are far smaller). The content type is part of the signature.
+    const res = await fetch(env.UPLOAD_URL, {
+      method: "PUT", body: Readable.toWeb(createReadStream(file)), duplex: "half",
+      headers: { "Content-Type": env.UPLOAD_CONTENT_TYPE || "video/mp4", "Content-Length": String(size) },
+      signal: AbortSignal.timeout(30 * 60_000),
+    });
+    if (!res.ok) throw new JobError(`The video was rendered but couldn't be uploaded (HTTP ${res.status}).`);
+    await progress("upload", 1);
+    return { key: env.UPLOAD_KEY, bytes: size };
+  }
+  const { put } = await import("@vercel/blob/client");
   const blob = await put(env.BLOB_PATHNAME, createReadStream(file), {
     access: "private", token: env.BLOB_TOKEN, contentType: "video/mp4", multipart: size > 50 * 1024 * 1024,
   });
