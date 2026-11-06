@@ -123,3 +123,7 @@ safe to repeat. Files keep their keys, so existing projects, records and renders
 
 ## Rolling back
 `npx wrangler rollback` (or Worker → Deployments → Rollback). Vercel still builds with `next build` if it comes back.
+
+## Live
+
+The `era` Worker is built by Cloudflare Workers Builds from `claude/vibrant-pascal-ikc1qk` (root `/era-ai`, build `npm run cf:build`, deploy `npx opennextjs-cloudflare deploy`) and serves https://era.power-ai.workers.dev.
