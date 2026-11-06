@@ -20,7 +20,7 @@ Cost guard: CPU/memory per job type, a hard timeout per job, a cap on concurrent
 USD after which new jobs are refused. All set at deploy time from ERA_BOX_* variables (defaults below).
 """
 
-from __future__ import annotations
+# (no `from __future__ import annotations`: FastAPI must resolve the route functions' `Request` hints, which are imported inside api())
 
 import json
 import os
