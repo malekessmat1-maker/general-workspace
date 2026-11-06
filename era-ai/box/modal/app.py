@@ -20,7 +20,7 @@ Cost guard: CPU/memory per job type, a hard timeout per job, a cap on concurrent
 USD after which new jobs are refused. All set at deploy time from ERA_BOX_* variables (defaults below).
 """
 
-# (no `from __future__ import annotations`: FastAPI must resolve the route functions' `Request` hints, which are imported inside api())
+# (Signed routes are plain Starlette routes in api(), so they never rely on FastAPI reading type hints.)
 
 import json
 import os
@@ -324,6 +324,7 @@ def estimate_usd(kind: str, seconds: float) -> float:
 def api():
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
+    from starlette.responses import Response
     from starlette.concurrency import run_in_threadpool
 
     secret = os.environ.get("ERA_BOX_SECRET", "")
@@ -414,28 +415,29 @@ def api():
     def healthz():
         return {"ok": True}
 
-    @web.get("/v1/image")
-    async def image_route(request: Request):
-        return await guarded(request, image)
+    # The signed routes are plain Starlette routes: their endpoint gets the Request directly, so nothing depends
+    # on FastAPI reading type hints (which failed inside Modal's container and answered 422 to every request).
+    async def respond(request, handler, *args):
+        out = await guarded(request, handler, *args)
+        return out if isinstance(out, Response) else answer(200, out)
 
-    @web.get("/v1/usage")
-    async def usage_route(request: Request):
-        return await guarded(request, spent)
+    def plain(handler):
+        async def endpoint(request):
+            return await respond(request, handler)
+        return endpoint
 
-    @web.post("/v1/jobs")
-    async def start_route(request: Request):
-        return await guarded(request, start)
+    def by_name(handler):
+        async def endpoint(request):
+            name = request.path_params.get("name", "")
+            if not NAME_RE.fullmatch(name):
+                return answer(404, {"error": "not found"})
+            return await respond(request, handler, name)
+        return endpoint
 
-    @web.get("/v1/jobs/{name}")
-    async def status_route(name: str, request: Request):
-        if not NAME_RE.fullmatch(name):
-            return answer(404, {"error": "not found"})
-        return await guarded(request, lambda _b: settle(name))
-
-    @web.delete("/v1/jobs/{name}")
-    async def stop_route(name: str, request: Request):
-        if not NAME_RE.fullmatch(name):
-            return answer(404, {"error": "not found"})
-        return await guarded(request, stop, name)
+    web.add_route("/v1/image", plain(image), methods=["GET"])
+    web.add_route("/v1/usage", plain(spent), methods=["GET"])
+    web.add_route("/v1/jobs", plain(start), methods=["POST"])
+    web.add_route("/v1/jobs/{name}", by_name(lambda _body, name: settle(name)), methods=["GET"])
+    web.add_route("/v1/jobs/{name}", by_name(stop), methods=["DELETE"])
 
     return web
