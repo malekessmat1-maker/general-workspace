@@ -1,0 +1,191 @@
+# Era Box
+
+Era Box is where Era runs its two heavy jobs: **rendering** a plan to MP4 (ffmpeg + Remotion in Chrome) and
+**transcribing** footage (faster-whisper). It replaces the direct use of Vercel Sandbox, so Era can run on
+Cloudflare Workers (or anywhere else) and still render.
+
+| Driver (`ERA_BOX_DRIVER`) | Where jobs run | Use it for |
+| --- | --- | --- |
+| `modal` (primary) | One Modal function call, in its own single-use container, per job | Era on Cloudflare Workers. Free monthly Modal credits. |
+| `docker` | One container per job on a Docker host, started by the box runner | A VPS later (portable, no vendor). |
+| `vercel` | One Vercel Sandbox microVM per job (the original code, unchanged) | Era on Vercel. |
+
+Default when `ERA_BOX_DRIVER` is unset: `vercel` on Vercel; otherwise `modal` if `ERA_BOX_MODAL_URL` is set,
+`docker` if `ERA_BOX_URL` is set, else `vercel` (`src/lib/box/select.ts`).
+
+## Architecture
+
+```
+ Era (Next.js on Workers / Vercel / a VPS)                         Era Box
+ ─────────────────────────────────────────                         ───────
+ render/server.ts, claude/server.ts
+   └─ getBoxLauncher()  (src/lib/box)
+        ├─ vercel  → @vercel/sandbox (src/lib/render/sandbox.ts, src/lib/claude/sandbox.ts)
+        ├─ modal   → HTTPS, HMAC-signed ──► box/modal/app.py  `api` (FastAPI)
+        │                                      └─ render.spawn(job) / transcribe.spawn(job)
+        │                                            one single-use container from box/image/Dockerfile
+        └─ docker  → HTTP on a private Docker network, HMAC-signed ──► box/runner (Node, Docker socket)
+                                                                     └─ docker run era-box (one per job)
+
+ The job ──► Era's callback routes (public URL, one-time token):
+               /api/claude/renders/<id>/{media,progress,callback}, /api/claude/transcribe/<id>{,/media}
+         ──► R2/S3: one presigned PUT for its output (renders)
+```
+
+The flow is the same for every driver:
+
+1. Era builds the job: the render spec (and any AI images Era generated, as files), the callback URLs with
+   the job's **one-time token**, and for renders **one presigned PUT URL** for exactly
+   `results/<user>/renders/<render>-<attempt>.mp4` (`src/lib/box/requests.ts`).
+2. The launcher starts it and returns its name at once (stored on the job row as `sandbox`).
+3. The job downloads its footage from Era (`MEDIA_URL`, bearer token), works, uploads its output, and POSTs
+   its result to the callback. Era checks the output really exists in storage at the key it issued.
+4. Era stops the job when the result is in (`launcher.stop`); the cron sweep stops stuck ones. Each job has
+   a hard timeout (44 minutes from acceptance, inside Era's 50-minute stuck sweep).
+5. If a job dies without reporting (timeout, out of memory, crash, or waited too long for a free slot), the
+   box reports `{ok:false,error}` to the callback itself, so the customer sees a failure instead of a hang.
+
+"Prepare renderer / transcriber" in /admin/claude: with `vercel` it saves a snapshot as before. With `modal`
+and `docker` everything is baked into the image at build time, so it only checks the box can run the image.
+
+### The job image (`box/image/Dockerfile`)
+
+One image with both stacks, everything installed at build time (this replaces the Vercel snapshots):
+
+- **Render**: `node:22-bookworm-slim`, Chrome's libraries, Remotion 4.0.533 + ffmpeg-static (pinned in
+  `sandbox/render/package.json`), Chrome Headless Shell from Remotion's `ensureBrowser()` (Google's build on
+  x86-64; on Linux arm64 Remotion's own build, which needs glibc ≥ 2.35: bookworm has 2.36), and the
+  prebuilt composition bundle. Runs `sandbox/render/render.mjs` unchanged except: it can upload with a
+  presigned `UPLOAD_URL` (instead of a Blob client token), and with `BUNDLE_COPY=1` it copies the prebuilt
+  bundle into its work dir (the app dir is read-only for the job user).
+- **Transcription**: Python venv with faster-whisper (CTranslate2, CPU int8; wheels for x86-64 and aarch64),
+  `small` and `medium` models cached (`WHISPER_MODELS` build arg), `HF_HUB_OFFLINE=1`. Runs
+  `sandbox/transcribe/transcribe.py` unchanged except `WHISPER_THREADS` (the job's CPU limit).
+- Entry points: `render` and `transcribe` (`box/image/render.sh`, `transcribe.sh`). Non-root user 10001.
+- Build: `docker buildx build --platform linux/amd64,linux/arm64 -f box/image/Dockerfile -t era-box .` from
+  `era-ai/`. Size: about 3.5 GB (≈2 GB of it the two Whisper models).
+
+## Isolation guarantees
+
+What a job gets: its spec and input files (read-only), `MEDIA_URL`, `CALLBACK_URL`, `PROGRESS_URL`, its
+one-time `JOB_TOKEN`, and for renders `UPLOAD_URL`/`UPLOAD_KEY`/`UPLOAD_CONTENT_TYPE`. Nothing else: no R2
+keys, no Supabase/Convex credentials, no Era secrets, no Modal or Docker credentials. Both remote boxes refuse
+any other environment variable in a request (an allowlist per job type).
+
+- **Upload URL**: an S3 presigned PUT for one key, `Content-Type` signed in (another type breaks the
+  signature), valid at most 50 minutes (`src/lib/box/presign.ts`). Keys outside `results/<user>/` are refused.
+- **Callback token**: one-time; a replay or a second report gets 404.
+- **Requests to the box**: HMAC-SHA256 with `ERA_BOX_SECRET` over method, path, timestamp, nonce and the body's
+  SHA-256; ±5 minutes; nonces are remembered, so a captured request can't be replayed. Signing uses WebCrypto
+  (works on Workers). Copies: `src/lib/box/sign.ts`, `box/runner/sign.mjs`, `box/modal/app.py`; a test checks
+  all three agree.
+
+**Modal** (`box/modal/app.py`): each job is its own function call in a **single-use container**
+(`single_use_containers=True`: never reused for another job), with **no Modal secrets** attached and
+**`restrict_modal_access=True`** (the job can't call Modal's API). The job process runs as uid 10001 with a
+clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are
+deleted when it ends, and the container is discarded. Modal runs containers in gVisor sandboxes. Only the
+`api` function has the `era-box` secret. Jobs have normal internet egress (they must reach Era's public URL,
+R2 and stock-media hosts).
+
+**Docker** (`box/runner`): the runner is the only component with the Docker socket; the web app talks to it
+over a private network and never gets the socket. Each job is a fresh container (`--rm`) with: read-only root
+filesystem; scratch work dir on tmpfs (or a per-job disk dir with `ERA_BOX_SCRATCH=disk`); inputs bind-mounted
+read-only at `/job`; `--cap-drop ALL`; `no-new-privileges`; user 10001; CPU, memory (no swap), shm and pids
+limits; its own bridge network `era-box-jobs` (interface `erabox0`) with inter-container traffic off, which has
+no route to the web app's network; public DNS resolvers. `box/runner/firewall.sh` (run on the host) also drops
+traffic from jobs to the cloud metadata service, private ranges and the host, except Caddy on 80/443. Verified
+with a test image: uid 10001, root and `/job` read-only, `CapEff: 0`, `NoNewPrivs: 1`, no secret variables, the
+runner unreachable from the job.
+
+## Modal set-up (primary)
+
+1. **Secret.** Make a random secret of at least 32 characters (e.g. `openssl rand -hex 32`). Either add it as
+   the GitHub repository secret `ERA_BOX_SECRET` (the workflow creates the Modal Secret `era-box` from it), or
+   create it once yourself: `modal secret create era-box ERA_BOX_SECRET=<value>`.
+2. **Deploy.** Add `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` (Modal → Settings → API Tokens) as repository
+   secrets. `.github/workflows/era-box-modal.yml` deploys on pushes to `claude/vibrant-pascal-ikc1qk` that
+   touch `era-ai/box/**` or the job scripts, or by hand (Actions → era-box → Modal → Run workflow). Without
+   the tokens it posts a notice and does nothing. By hand: `pip install modal && modal deploy era-ai/box/modal/app.py`.
+   The first build takes a while (Chrome, Remotion, the Whisper models); later deploys reuse the layers.
+3. **Era** (Worker vars/secrets): `ERA_BOX_DRIVER=modal`, `ERA_BOX_MODAL_URL=https://<workspace>--era-box-api.modal.run`
+   (printed by the deploy and in the workflow summary), `ERA_BOX_SECRET` (the same value),
+   `ERA_BOX_CALLBACK_BASE=https://era.power-ai.workers.dev` (if `NEXT_PUBLIC_SITE_URL` isn't already that), and
+   R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the existing storage driver's
+   variables; the job's PUT is server-to-server, so no CORS rule is needed for it).
+4. Check: /admin/claude → "Prepare renderer" answers "Era Box (modal) image … is ready".
+
+### Cost guard and estimated cost
+
+Set at deploy time (GitHub repository variables of the same name, or the shell running `modal deploy`):
+
+| Variable | Default | |
+| --- | --- | --- |
+| `ERA_BOX_RENDER_CPUS` / `ERA_BOX_RENDER_MEMORY_MB` | 2 cores (= 4 vCPU) / 6144 | per render container |
+| `ERA_BOX_TRANSCRIBE_CPUS` / `ERA_BOX_TRANSCRIBE_MEMORY_MB` | 2 cores / 4096 | per transcription container |
+| `ERA_BOX_MAX_RENDERS` / `ERA_BOX_MAX_TRANSCRIBES` | 2 / 2 | concurrent containers; extra jobs wait in Modal's queue |
+| `ERA_BOX_MAX_TIMEOUT` | 2700 s | hard cap on minutes per job (Era asks for 44 min) |
+| `ERA_BOX_MONTHLY_BUDGET_USD` | 25 | new jobs are refused (503) once the month's estimated spend reaches it |
+
+The estimate is container time × (cores × CPU price + GiB × memory price), using Modal's list prices at the
+time of writing (CPU $0.0000131 per core-second, memory $0.00000222 per GiB-second; check modal.com/pricing and
+override with `ERA_BOX_CPU_USD_PER_CORE_S` / `ERA_BOX_MEM_USD_PER_GIB_S`). `GET /v1/usage` (signed) shows it.
+It is counted when Era stops a job or asks its status, so treat it as an estimate and also set a **workspace
+spend limit** in Modal's dashboard (Settings → Usage) as the hard backstop.
+
+| | per container-minute | per hour |
+| --- | --- | --- |
+| Render (2 cores, 6 GiB) | ≈ $0.0024 | ≈ $0.14 |
+| Transcription (2 cores, 4 GiB) | ≈ $0.0021 | ≈ $0.13 |
+| Endpoint (0.25 core, 256 MB, scales to zero after 60 s) | ≈ $0.0002 while warm | |
+
+Rough per-output figures: a render takes about 2–4 container-minutes per minute of finished video (Chrome
+draws every frame), so ≈ $0.005–0.01 per output minute; transcription runs at or faster than real time on
+`small` (≈ $0.001–0.002 per footage minute; Arabic re-runs on `medium`, about real time). Modal's Starter
+credits (about $30 a month) therefore cover on the order of 10,000 container-minutes.
+
+## Docker set-up (portable alternative)
+
+- Images: `docker build -t era-box-runner era-ai/box/runner` and the job image above (`ERA_BOX_IMAGE`, default
+  `era-box:latest`).
+- Run the runner on a private network shared with the web app only, read-only, with all capabilities dropped,
+  the Docker socket, and the jobs dir mounted **at the same path** on host and in the runner (the Docker daemon
+  resolves the job's bind mounts on the host):
+  ```
+  docker run -d --name era-box-runner --network era-private --read-only --cap-drop ALL \
+    --security-opt no-new-privileges --restart unless-stopped \
+    -v /var/run/docker.sock:/var/run/docker.sock -v /var/lib/era-box/jobs:/var/lib/era-box/jobs \
+    -e ERA_BOX_SECRET=… -e ERA_BOX_HOST_ALIASES=<era's domain> era-box-runner
+  ```
+  Don't publish the runner's port or the web app's port on the host; only Caddy should listen publicly.
+- Then run `box/runner/firewall.sh` on the host (after the runner created `erabox0`, and after each reboot).
+- Era: `ERA_BOX_DRIVER=docker`, `ERA_BOX_URL=http://era-box-runner:8080`, `ERA_BOX_SECRET`, R2 as above.
+
+Runner variables: `ERA_BOX_SECRET` (required), `PORT` (8080), `ERA_BOX_IMAGE` (`era-box:latest`),
+`ERA_BOX_JOBS_DIR` (`/var/lib/era-box/jobs`), `ERA_BOX_MAX_JOBS` (2), `ERA_BOX_MAX_QUEUE` (20),
+`ERA_BOX_RENDER_CPUS`/`_MEMORY` (3 / `6g`), `ERA_BOX_TRANSCRIBE_CPUS`/`_MEMORY` (2 / `4g`), `ERA_BOX_PIDS` (1024),
+`ERA_BOX_SHM` (`1g`), `ERA_BOX_SCRATCH` (`tmpfs` or `disk`) and `ERA_BOX_SCRATCH_SIZE` (default: the memory
+limit; tmpfs counts against it, so use `disk` for long footage), `ERA_BOX_MAX_TIMEOUT` (2700 s),
+`ERA_BOX_NETWORK`/`_SUBNET`/`_BRIDGE` (`era-box-jobs`, `172.31.250.0/24`, `erabox0`), `ERA_BOX_DNS`
+(`1.1.1.1,8.8.8.8`), `ERA_BOX_HOST_ALIASES` (domains that resolve to the host inside jobs, for callbacks
+without hairpin NAT), `ERA_BOX_USER` (`10001:10001`). On start the runner removes leftover job containers and
+inputs from an earlier run.
+
+## Moving providers
+
+The contract between Era and a box is small: the signed HTTP API (`POST /v1/jobs`, `GET`/`DELETE
+/v1/jobs/:name`, `GET /v1/image`), the job request (`src/lib/box/requests.ts`), and the image's `render` /
+`transcribe` entry points with their environment. To add a provider (Fly Machines, RunPod CPU, a k8s Job…):
+run the same image, implement those four endpoints (or a driver in `src/lib/box/` that calls the provider's API
+directly), keep the isolation rules above, and set `ERA_BOX_DRIVER`. Storage is S3-compatible, so moving from R2
+to any S3 bucket is a matter of `S3_*` instead of `R2_*`.
+
+## Files
+
+- `src/lib/box/`: launcher interface (`types.ts`), driver choice (`select.ts`), `vercel.ts`, `remote.ts`
+  (modal + docker), job requests (`requests.ts`), presigned upload (`presign.ts`), signing (`sign.ts`).
+- `box/modal/app.py`: the Modal app. `.github/workflows/era-box-modal.yml`: its deploy.
+- `box/runner/`: the Docker runner (`server.mjs`, `jobs.mjs`, `docker.mjs`, `sign.mjs`, `Dockerfile`, `firewall.sh`).
+- `box/image/`: the job image.
+- `tests/box.test.ts`: driver selection, signing (all three implementations), presign scoping, job validation
+  and the container spec.

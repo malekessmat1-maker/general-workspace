@@ -5,20 +5,20 @@ import { serverRpc } from "@/lib/supabase/server";
 import { head, put } from "@vercel/blob";
 import { createZeroCostImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
-import { startSandboxRender } from "./sandbox";
+import { getBoxLauncher } from "@/lib/box";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
 import { createSupabaseRenderStore } from "./supabase-store";
 
-/** Where the sandbox reaches Era: this deployment's own URL (a preview answers for its own renders). */
+/** Where the job reaches Era: this deployment's own URL (a preview answers for its own renders). */
 function callbackBase(): string {
   if (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return siteUrl();
 }
 
-/** Renders run in a Vercel Sandbox; under MOCK_CLAUDE they finish at once as a simulated render, with no sandbox and no file. */
+/** Renders run in Era Box (a Vercel Sandbox or a Docker container, src/lib/box); under MOCK_CLAUDE they finish at once as a simulated render, with no sandbox and no file. */
 const runner: RenderRunner = async (render, token, spec, mediaKey) => {
   if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, mock: true, duration: spec.duration } };
-  return startSandboxRender({ id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
+  return getBoxLauncher().start({ kind: "render", id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
 };
 
 /** Generated images go to the private Blob store, next to the customer's renders. */
@@ -48,8 +48,7 @@ const media: MediaFinder = (spec, userId) => {
 /** Why rendering can't run here, or null when it can. */
 export function renderUnavailable(): string | null {
   if (claudeConfig().mode === "mock") return null;
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return "Rendering needs Vercel Blob (BLOB_READ_WRITE_TOKEN), which isn't connected here.";
-  return null;
+  return getBoxLauncher().uploadUnavailable();
 }
 
 let cached: RenderService | null = null;

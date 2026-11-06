@@ -3,12 +3,13 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Sandbox } from "@vercel/sandbox";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
-import { openStoredFile } from "@/lib/storage/read";
+import { withGeneratedImages } from "@/lib/box/render-inputs";
+import { renderOutputKey } from "@/lib/box/presign";
 import { serverRpc } from "@/lib/supabase/server";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 
 /**
- * Starts one render in a Vercel Sandbox (the same set-up as transcription: Era's own Vercel project,
+ * The `vercel` Era Box driver for renders (see src/lib/box). Starts one render in a Vercel Sandbox (the same set-up as transcription: Era's own Vercel project,
  * authorised by the deployment's OIDC token). The sandbox runs sandbox/render/render.mjs detached and
  * reports back to Era; nothing here waits for it. Era stops the sandbox when the result arrives; the
  * timeout is the backstop.
@@ -34,7 +35,7 @@ export const renderVcpus = () => {
   const n = Math.min(8, Math.max(1, Number(process.env.RENDER_VCPUS) || 4));
   return n === 1 ? 1 : n - (n % 2); // 1 or an even number
 };
-export const renderOutputKey = (userId: string, renderId: string, attempt: number) => `results/${userId}/renders/${renderId}-${attempt}.mp4`;
+export { renderOutputKey };
 
 async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: number }[]> {
   const top = ["package.json", "setup.sh", "render.mjs"];
@@ -42,30 +43,6 @@ async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: nu
   const files = [...top, ...src.map((f) => `src/${f}`)];
   const contents = await Promise.all(files.map((f) => readFile(join(DIR, f))));
   return files.map((f, i) => ({ path: `/vercel/sandbox/render/${f}`, content: contents[i], ...(f === "setup.sh" ? { mode: 0o755 } : {}) }));
-}
-
-/**
- * AI images Era generated live in private storage, which the sandbox can't read: they go in with the
- * spec (copied to APP/assets by the install step) and the spec points at them with file:// URLs. One
- * that can't be read loses its media, and the scene keeps its icon/card look.
- */
-async function withGeneratedImages(spec: RenderSpec): Promise<{ spec: RenderSpec; files: { path: string; content: Buffer }[] }> {
-  const files = new Map<string, { path: string; content: Buffer; url: string } | null>();
-  for (const s of spec.scenes) {
-    const key = s.media?.key;
-    if (!key || files.has(key)) continue;
-    const name = `generated-${files.size}.png`;
-    const file = await openStoredFile(key).catch(() => null);
-    const content = file ? Buffer.from(await new Response(file.stream).arrayBuffer()) : null;
-    files.set(key, content ? { path: `/vercel/sandbox/render/assets/${name}`, content, url: `file://${APP}/assets/${name}` } : null);
-  }
-  if (!files.size) return { spec, files: [] };
-  const scenes = spec.scenes.map((s) => {
-    if (!s.media?.key) return s;
-    const f = files.get(s.media.key);
-    return f ? { ...s, media: { ...s.media, url: f.url } } : { ...s, media: undefined };
-  });
-  return { spec: { ...spec, scenes }, files: [...files.values()].filter((f) => f !== null).map(({ path, content }) => ({ path, content })) };
 }
 
 async function snapshotId(): Promise<string | null> {
@@ -95,8 +72,8 @@ export async function startSandboxRender(r: {
     sandbox = await Sandbox.create(base); // the snapshot is gone or unusable: install instead
   }
   try {
-    const { spec, files: assets } = await withGeneratedImages(r.spec);
-    await sandbox.writeFiles([...(await renderFiles()), ...assets, { path: "/vercel/sandbox/render/spec.json", content: Buffer.from(JSON.stringify(spec)) }]);
+    const { spec, files: assets } = await withGeneratedImages(r.spec, "/vercel/sandbox/render/assets/", `${APP}/assets`);
+    await sandbox.writeFiles([...(await renderFiles()), ...assets.map((f) => ({ path: f.path, content: Buffer.from(f.content) })), { path: "/vercel/sandbox/render/spec.json", content: Buffer.from(JSON.stringify(spec)) }]);
     const url = r.baseUrl.replace(/\/$/, "");
     // With the snapshot, only the source files are refreshed (render.mjs rebundles if the composition changed).
     const install = prepared ? `cp -r /vercel/sandbox/render/. ${APP}/` : `APP=${APP} /vercel/sandbox/render/setup.sh`;

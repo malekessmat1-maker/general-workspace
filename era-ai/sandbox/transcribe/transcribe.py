@@ -10,7 +10,7 @@ result, which goes back to Era's callback for this job; no transcription API is 
   5. POST {"ok": true, "transcript": {...}, "thumbnails": [...]} (or {"ok": false, "error": "..."}) to CALLBACK_URL
 
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
-MAX_SECONDS (default 1800). Run with --local IN OUT to transcribe a file without any network.
+MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network.
 """
 
 import base64
@@ -89,7 +89,7 @@ def thumbnails(src: str, seconds: float, count: int = THUMBNAILS) -> list:
 def load(name: str):
     from faster_whisper import WhisperModel
 
-    return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=os.cpu_count() or 2)
+    return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=int(os.environ.get("WHISPER_THREADS") or 0) or os.cpu_count() or 2)
 
 
 def read_wav(wav: str):
