@@ -6,10 +6,10 @@ transcription jobs run on Era Box (Modal). The Vercel build (`next build`) is un
 
 | Piece | Where | Free tier |
 |---|---|---|
-| Site + API | Worker `era` (`wrangler.jsonc`), `https://era.power-ai.workers.dev` | 100,000 requests/day, Worker ≤ 3 MB gzip, 10 ms CPU per request, 128 MB memory |
+| Site + API | Worker `era` (`wrangler.jsonc`), `https://era.eraai.workers.dev` | 100,000 requests/day, Worker ≤ 3 MB gzip, 10 ms CPU per request, 128 MB memory |
 | Static files | Workers static assets (`.open-next/assets`) | included |
 | Heavy site media (reels, samples, looks, stock) | public R2 bucket `era-media` (`NEXT_PUBLIC_MEDIA_BASE`) | R2 free tier |
-| Uploads, stills, exports, DNA / edit records | private R2 bucket `era-uploads`, binding `ERA_UPLOADS` | R2 free tier (10 GB) |
+| Uploads, stills, exports, DNA / edit records | private R2 bucket `era-uploads` on the original account, through the `R2_*` keys (no binding: Era's Worker is on its own account) | R2 free tier (10 GB) |
 | Data, auth, sign-in email | Convex `giant-salamander-111` | Convex free |
 | Render / transcription jobs | Era Box on Modal (`ERA_BOX_DRIVER=modal`, docs/era-box.md) | Modal credits |
 | Daily jobs | Cron Triggers in `wrangler.jsonc` | included |
@@ -31,7 +31,7 @@ npm run cf:deploy    # cf:build, then deploy (needs `npx wrangler login` or CLOU
 
 | Doesn't fit on a free Worker | What Era does there |
 |---|---|
-| AWS SDK (~700 KB) for R2 / S3 | `aws4fetch` signs S3 requests and presigned URLs (`src/lib/storage/object-store.ts`); server reads and writes use the R2 binding `ERA_UPLOADS`. |
+| AWS SDK (~700 KB) for R2 / S3 | `aws4fetch` signs S3 requests and presigned URLs (`src/lib/storage/object-store.ts`); server reads and writes go through the same keys. |
 | Vercel Blob, Vercel Sandbox | Not bundled (throwing stubs in `src/lib/cloudflare/stubs`, aliased in `next.config.ts`). Files live in R2; jobs run on Era Box. Old Blob files are copied once with `/api/admin/migrate-blob`. |
 | Supabase clients (~1 MB) | Not bundled: with `ERA_BACKEND=convex` every Supabase call sits behind `onConvex()` (checked in `lib/supabase/server.ts`, `lib/data.ts`, `middleware.ts`, `auth/*`, `AccountMenu`, `lib/auth/client.ts`). The Supabase-only admin page (`/api/admin/auth-setup`) answers an error there. |
 | three.js, Remotion, pdf-lib on the server | Browser-only; left out of the server bundle (the WebGL hero, the video player and DNA PDFs only run in the browser). The server renders no `<Player>` (it appears after hydration). |
@@ -57,12 +57,12 @@ Things to know:
 ## Owner steps
 
 ### 1. R2
-- `era-uploads` (private) exists with CORS. Make sure its CORS allows `https://era.power-ai.workers.dev`
+- `era-uploads` (private) exists with CORS. Make sure its CORS allows `https://era.eraai.workers.dev`
   (methods `PUT, GET, HEAD`, headers `*`, expose `ETag`).
 - R2 → **Manage API tokens → Create API token** → *Object Read & Write*, bucket `era-uploads` → copy the
   Access Key ID and Secret Access Key (secrets below). They are only used to presign browser uploads and Era Box
-  outputs; the Worker itself reads and writes through the binding.
-- `era-media` (public): add `https://era.power-ai.workers.dev` to its CORS (`GET, HEAD`), or the homepage tunnel
+  outputs, and for the Worker's own reads and writes (Era's Worker lives on its own account, so there is no binding).
+- `era-media` (public): add `https://era.eraai.workers.dev` to its CORS (`GET, HEAD`), or the homepage tunnel
   can't draw the reels in WebGL.
 
 ### 2. Workers Builds (Workers & Pages → Create → Import a repository → this repo)
@@ -81,7 +81,7 @@ to these values on the Cloudflare build (`next.config.ts` `cloudflareEnv`); set 
 
 | Variable | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | `https://era.power-ai.workers.dev` |
+| `NEXT_PUBLIC_SITE_URL` | `https://era.eraai.workers.dev` |
 | `NEXT_PUBLIC_ERA_BACKEND` | `convex` |
 | `NEXT_PUBLIC_CONVEX_URL` | `https://giant-salamander-111.convex.cloud` |
 | `NEXT_PUBLIC_LEGAL_NAME` | `Malek Essmat` |
@@ -112,11 +112,11 @@ deployment's environment), Supabase keys, `BLOB_READ_WRITE_TOKEN`, `UPLOAD_SIGNI
 
 ### 4. Convex (lead)
 - Deploy the functions (adds `convex/rpc/mail.ts`): `npx convex deploy`.
-- Environment: `SITE_URL=https://era.power-ai.workers.dev` (links in auth emails, the premium sweep callback),
+- Environment: `SITE_URL=https://era.eraai.workers.dev` (links in auth emails, the premium sweep callback),
   `ERA_SERVER_TOKEN_SHA256` = SHA-256 of the Worker's `ERA_SERVER_TOKEN`, and the `SMTP_*` values.
 
 ### 5. Copy the old Vercel Blob files (once)
-Signed in as an admin, open `https://era.power-ai.workers.dev/api/admin/migrate-blob` and reload it until it shows
+Signed in as an admin, open `https://era.eraai.workers.dev/api/admin/migrate-blob` and reload it until it shows
 `"done": true` (each call copies up to 3 files; `?batch=10` for more). Already-copied files are skipped, so it is
 safe to repeat. Files keep their keys, so existing projects, records and renders find them. Then delete the
 `OLD_VERCEL_BLOB_TOKEN` secret.
@@ -126,4 +126,4 @@ safe to repeat. Files keep their keys, so existing projects, records and renders
 
 ## Live
 
-The `era` Worker is built by Cloudflare Workers Builds from `claude/vibrant-pascal-ikc1qk` (root `/era-ai`, build `npm run cf:build`, deploy `npx opennextjs-cloudflare deploy`) and serves https://era.power-ai.workers.dev.
+The `era` Worker is built by Cloudflare Workers Builds from `claude/vibrant-pascal-ikc1qk` (root `/era-ai`, build `npm run cf:build`, deploy `npx opennextjs-cloudflare deploy`) and serves https://era.eraai.workers.dev.

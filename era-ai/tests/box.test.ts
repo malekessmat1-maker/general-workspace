@@ -39,8 +39,8 @@ test("driver: an unknown driver is an error, not a silent fallback", () => {
 });
 
 test("modal settings and upload readiness per driver", () => {
-  assert.deepEqual(modalBoxSettings({ ERA_BOX_MODAL_URL: "https://w--era-box-api.modal.run/", ERA_BOX_SECRET: SECRET, ERA_BOX_CALLBACK_BASE: "https://era.power-ai.workers.dev" }), {
-    url: "https://w--era-box-api.modal.run", secret: SECRET, callbackBase: "https://era.power-ai.workers.dev",
+  assert.deepEqual(modalBoxSettings({ ERA_BOX_MODAL_URL: "https://w--era-box-api.modal.run/", ERA_BOX_SECRET: SECRET, ERA_BOX_CALLBACK_BASE: "https://era.eraai.workers.dev" }), {
+    url: "https://w--era-box-api.modal.run", secret: SECRET, callbackBase: "https://era.eraai.workers.dev",
   });
   assert.match((modalBoxSettings({ ERA_BOX_SECRET: SECRET }) as { error: string }).error, /ERA_BOX_MODAL_URL/);
   const r2 = { R2_ACCOUNT_ID: "a", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s", R2_BUCKET: "b" };

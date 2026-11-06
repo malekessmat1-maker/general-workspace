@@ -110,7 +110,7 @@ runner unreachable from the job.
    The first build takes a while (Chrome, Remotion, the Whisper models); later deploys reuse the layers.
 3. **Era** (Worker vars/secrets): `ERA_BOX_DRIVER=modal`, `ERA_BOX_MODAL_URL=https://<workspace>--era-box-api.modal.run`
    (printed by the deploy and in the workflow summary), `ERA_BOX_SECRET` (the same value),
-   `ERA_BOX_CALLBACK_BASE=https://era.power-ai.workers.dev` (if `NEXT_PUBLIC_SITE_URL` isn't already that), and
+   `ERA_BOX_CALLBACK_BASE=https://era.eraai.workers.dev` (if `NEXT_PUBLIC_SITE_URL` isn't already that), and
    R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the existing storage driver's
    variables; the job's PUT is server-to-server, so no CORS rule is needed for it).
 4. Check: /admin/claude → "Prepare renderer" answers "Era Box (modal) image … is ready".

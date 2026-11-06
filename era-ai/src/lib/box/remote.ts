@@ -24,7 +24,7 @@ function remoteLauncher(name: "modal" | "docker", settings: () => RemoteBoxSetti
   return {
     name,
     async start(job) {
-      // Jobs reach Era by its public URL (on Workers: ERA_BOX_CALLBACK_BASE, e.g. https://era.power-ai.workers.dev).
+      // Jobs reach Era by its public URL (on Workers: ERA_BOX_CALLBACK_BASE, e.g. https://era.eraai.workers.dev).
       const base = (conf().callbackBase ?? job.baseUrl).replace(/\/$/, "");
       const request = job.kind === "render" ? await renderRequest(job, base) : transcribeRequest(job, base);
       const { status, data } = await call<{ name?: string; error?: string }>("POST", "/v1/jobs", request, 60_000);

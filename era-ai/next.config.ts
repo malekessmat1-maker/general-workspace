@@ -27,7 +27,7 @@ const cloudflare = process.env.ERA_TARGET === "cloudflare";
  * Build variables of the same name override them (docs/cloudflare.md).
  */
 const cloudflareEnv = {
-  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://era.power-ai.workers.dev",
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://era.eraai.workers.dev",
   NEXT_PUBLIC_ERA_BACKEND: process.env.NEXT_PUBLIC_ERA_BACKEND || "convex",
   NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL || "https://giant-salamander-111.convex.cloud",
 };

@@ -26,7 +26,7 @@ const worker = {
     const path = CRON_ROUTES[event.cron];
     if (!path) return console.error(`[cron] no route for "${event.cron}"`);
     if (!env.CRON_SECRET) return console.error("[cron] CRON_SECRET is not set; skipped", path);
-    const origin = (env.SITE_URL || "https://era.power-ai.workers.dev").replace(/\/+$/, "");
+    const origin = (env.SITE_URL || "https://era.eraai.workers.dev").replace(/\/+$/, "");
     const req = new Request(origin + path, { headers: { authorization: `Bearer ${env.CRON_SECRET}` } });
     ctx.waitUntil(
       handler.fetch(req, env, ctx).then(
