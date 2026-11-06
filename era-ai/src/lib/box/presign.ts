@@ -1,10 +1,10 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3ObjectStore } from "../storage/object-store.ts";
 
 /**
  * A job's one upload: a presigned S3 PUT (Cloudflare R2 or any S3 bucket) for exactly one key, with the
  * content type signed in (a different Content-Type header breaks the signature) and an expiry of at most
- * 50 minutes. The job never gets the bucket's keys. No server-only imports, so tests can use it.
+ * 50 minutes. The job never gets the bucket's keys. Signed with aws4fetch (storage/object-store.ts), so it runs on a
+ * Cloudflare Worker. No server-only imports, so tests can use it.
  */
 
 export type BucketSettings = { bucket: string; region: string; endpoint?: string; forcePathStyle: boolean; accessKeyId: string; secretAccessKey: string };
@@ -24,13 +24,7 @@ export async function presignJobUpload(
   if (!SAFE_KEY.test(key) || key.includes("..") || key.includes("//")) throw new Error("refusing to presign an upload outside results/<user>/");
   if (!/^[a-z]+\/[a-z0-9.+-]+$/.test(contentType)) throw new Error("invalid content type");
   const expiresIn = Math.max(60, Math.min(MAX_UPLOAD_URL_SECONDS, Math.floor(input.expiresInSeconds ?? MAX_UPLOAD_URL_SECONDS)));
-  const client = new S3Client({
-    region: settings.region, endpoint: settings.endpoint, forcePathStyle: settings.forcePathStyle,
-    credentials: { accessKeyId: settings.accessKeyId, secretAccessKey: settings.secretAccessKey },
-  });
-  const url = await getSignedUrl(client, new PutObjectCommand({ Bucket: settings.bucket, Key: key, ContentType: contentType }), {
-    expiresIn,
-    signableHeaders: new Set(["content-type"]),
-  });
+  const url = await s3ObjectStore(settings).presign("PUT", key, expiresIn, contentType);
+  if (!url) throw new Error("could not presign the upload");
   return { url, key, contentType, expiresAt: Date.now() + expiresIn * 1000 };
 }

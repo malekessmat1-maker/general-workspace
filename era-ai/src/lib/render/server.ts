@@ -2,10 +2,10 @@ import "server-only";
 import { claudeConfig } from "@/lib/claude/config";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
-import { head, put } from "@vercel/blob";
 import { createZeroCostImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
 import { getBoxLauncher } from "@/lib/box";
+import { getStorage } from "@/lib/storage";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
 import { createSupabaseRenderStore } from "./supabase-store";
 
@@ -21,13 +21,15 @@ const runner: RenderRunner = async (render, token, spec, mediaKey) => {
   return getBoxLauncher().start({ kind: "render", id: render.id, userId: render.user_id, attempt: render.attempt, token, baseUrl: callbackBase(), spec, hasMedia: Boolean(mediaKey) });
 };
 
-/** Generated images go to the private Blob store, next to the customer's renders. */
-const imageStore: ImageStore = {
-  exists: (key) => head(key).then(() => true, () => false),
-  save: async (key, bytes, contentType) => {
-    await put(key, bytes, { access: "private", contentType, addRandomSuffix: false, allowOverwrite: true });
-  },
-};
+/** Generated images go to the file storage (R2 on Cloudflare, else whichever backend is configured), next to the customer's renders. */
+function imageStore(): ImageStore | undefined {
+  const storage = getStorage();
+  if (!storage) return undefined;
+  return {
+    exists: async (key) => (await storage.objectSize(key)) !== null,
+    save: async (key, bytes, contentType) => storage.put(key, new Uint8Array(bytes), contentType),
+  };
+}
 
 /**
  * Stock footage and photos need free Pexels / Pixabay keys; logos and Openverse photos work without them.
@@ -39,7 +41,7 @@ const media: MediaFinder = (spec, userId) => {
   const generate = createZeroCostImageGenerator({
     cfAccountId: process.env.CLOUDFLARE_ACCOUNT_ID,
     cfApiToken: process.env.CLOUDFLARE_API_TOKEN,
-    store: process.env.BLOB_READ_WRITE_TOKEN ? imageStore : undefined,
+    store: imageStore(),
     userId,
   });
   return attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate });

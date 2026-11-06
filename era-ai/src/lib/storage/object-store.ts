@@ -56,10 +56,14 @@ async function eachLimited<T>(items: readonly T[], limit: number, fn: (x: T) => 
 
 export function s3ObjectStore(c: S3Settings, fetchImpl: Fetch = (i, init) => fetch(i, init)): ObjectStore {
   const aws = new AwsClient({ accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey, service: "s3", region: c.region || "auto" });
-  // R2, MinIO and other custom endpoints: path style. AWS without an endpoint: virtual-hosted style.
-  const base = c.endpoint
-    ? `${c.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(c.bucket)}`
-    : `https://${c.bucket}.s3.${c.region && c.region !== "auto" ? c.region : "us-east-1"}.amazonaws.com`;
+  // Virtual-hosted style (bucket in the host name), like the AWS SDK, unless forcePathStyle (MinIO and other self-hosted
+  // endpoints): https://<bucket>.<endpoint host>/<key> or <endpoint>/<bucket>/<key>; AWS itself without an endpoint.
+  const base = (() => {
+    if (!c.endpoint) return `https://${c.bucket}.s3.${c.region && c.region !== "auto" ? c.region : "us-east-1"}.amazonaws.com`;
+    const e = new URL(c.endpoint);
+    if (c.forcePathStyle) return `${e.origin}${e.pathname.replace(/\/+$/, "")}/${encodeURIComponent(c.bucket)}`;
+    return `${e.protocol}//${c.bucket}.${e.host}${e.pathname.replace(/\/+$/, "")}`;
+  })();
   const url = (key: string) => `${base}/${encodeKey(key)}`;
   const send = async (input: string, init: RequestInit = {}) => fetchImpl(await aws.sign(input, init));
 

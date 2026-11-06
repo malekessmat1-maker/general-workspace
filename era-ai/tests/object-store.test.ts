@@ -28,13 +28,13 @@ function fakeS3() {
   return { seen, fetchImpl };
 }
 
-test("S3 API: requests are SigV4-signed, path style on the R2 endpoint", async () => {
+test("S3 API: requests are SigV4-signed, bucket in the host name on R2", async () => {
   const { seen, fetchImpl } = fakeS3();
   const store = s3ObjectStore(settings, fetchImpl);
   await store.put("records/u/dna/x.json", "{}", "application/json");
   const req = seen[0];
   assert.equal(req.method, "PUT");
-  assert.equal(req.url, "https://acct.r2.cloudflarestorage.com/era-uploads/records/u/dna/x.json");
+  assert.equal(req.url, "https://era-uploads.acct.r2.cloudflarestorage.com/records/u/dna/x.json");
   assert.match(req.headers.get("authorization") ?? "", /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/auto\/s3\/aws4_request/);
   assert.equal(req.headers.get("content-type"), "application/json");
 });
@@ -67,12 +67,18 @@ test("S3 API: remove deletes each key", async () => {
 
 test("presigned PUT carries the signature, expiry and signed content type", async () => {
   const url = new URL((await s3ObjectStore(settings).presign("PUT", "uploads/u/clip one.mp4", 3600, "video/mp4"))!);
-  assert.equal(url.pathname, "/era-uploads/uploads/u/clip%20one.mp4");
+  assert.equal(url.host, "era-uploads.acct.r2.cloudflarestorage.com");
+  assert.equal(url.pathname, "/uploads/u/clip%20one.mp4");
   assert.equal(url.searchParams.get("X-Amz-Expires"), "3600");
   assert.match(url.searchParams.get("X-Amz-Signature") ?? "", /^[0-9a-f]{64}$/);
   assert.match(url.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-type/);
   const get = new URL((await s3ObjectStore(settings).presign("GET", "k", 10))!);
   assert.equal(get.searchParams.get("X-Amz-Expires"), "60", "expiry is clamped to at least a minute");
+});
+
+test("forcePathStyle keeps the bucket in the path (MinIO)", async () => {
+  const url = new URL((await s3ObjectStore({ ...settings, endpoint: "http://minio:9000", forcePathStyle: true }).presign("GET", "a/b.mp4", 60))!);
+  assert.equal(`${url.origin}${url.pathname}`, "http://minio:9000/era-uploads/a/b.mp4");
 });
 
 test("parseListObjects handles an empty listing", () => {
