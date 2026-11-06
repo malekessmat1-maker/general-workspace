@@ -10,8 +10,8 @@ import { assertServerToken, fail } from "./lib/util";
  * Every server_* function is an internal Convex function (rpc/*.ts): clients can't call it. The Next.js server reaches
  * them through `gateway:call` with ERA_SERVER_TOKEN, exactly as it called `supabase.rpc(fn, { p_token, ...args })`
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
- * complete list (143): 133 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
- * the seven premium-shot functions (rpc/premium.ts, Convex only).
+ * complete list (144): 133 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
+ * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts).
  */
 
 type Kind = "mutation" | "query";
@@ -123,6 +123,8 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_epoch_user: ["query", internal.rpc.epoch.server_epoch_user],
   server_epoch_gen_get: ["query", internal.rpc.epoch.server_epoch_gen_get],
   server_epoch_gen_list: ["query", internal.rpc.epoch.server_epoch_gen_list],
+  // rpc/mail.ts (email for the Cloudflare Worker, sent by a Convex action)
+  server_mail_send: ["mutation", internal.rpc.mail.server_mail_send],
   // rpc/premium.ts
   server_premium_start: ["mutation", internal.rpc.premium.server_premium_start],
   server_premium_submitted: ["mutation", internal.rpc.premium.server_premium_submitted],

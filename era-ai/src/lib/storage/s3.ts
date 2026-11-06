@@ -1,80 +1,84 @@
 import "server-only";
-import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { r2Settings, s3Settings, type S3Settings } from "./s3-settings";
+import { r2Binding, r2BindingStore, s3ObjectStore, type ObjectStore } from "./object-store";
+import { r2Settings, s3Settings } from "./s3-settings";
 import type { StorageDriver } from "./types";
 
 /**
- * S3-compatible drivers. The browser uploads directly to the bucket with a short-lived presigned URL,
- * so large video files never pass through the web server. The bucket needs a CORS rule allowing PUT
- * from the site origin (docs/storage.md).
+ * S3-compatible drivers. The browser uploads directly to the bucket with a short-lived presigned URL, so large video
+ * files never pass through the web server. The bucket needs a CORS rule allowing PUT from the site origin
+ * (docs/storage.md). Requests are signed with aws4fetch (no AWS SDK: it is too big for a Cloudflare Worker).
  *
- *   Cloudflare R2   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (optional R2_ENDPOINT)
+ *   Cloudflare R2   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (optional R2_ENDPOINT); on Cloudflare
+ *                   Workers the ERA_UPLOADS binding serves the server's reads and writes, and the keys only presign
  *   any S3          S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY (optional S3_REGION, S3_ENDPOINT, S3_FORCE_PATH_STYLE)
+ * (settings: s3-settings.ts, implementation: object-store.ts)
  */
 
 export { r2Settings, s3Settings };
 
-export const r2Configured = () => Boolean(r2Settings());
+export const r2Configured = () => Boolean(r2Settings() || r2Binding());
 export const s3Configured = () => Boolean(s3Settings());
 
-function createS3Driver(name: "r2" | "s3", settings: () => S3Settings): StorageDriver {
-  let client: S3Client | null = null;
-  const s3 = () => {
-    const c = settings();
-    client ??= new S3Client({ region: c.region, endpoint: c.endpoint, forcePathStyle: c.forcePathStyle, credentials: { accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey } });
-    return client;
+let r2Keys: { sig: string; store: ObjectStore } | null = null;
+let s3Keys: { sig: string; store: ObjectStore } | null = null;
+
+/** R2 for this request: the Workers binding when there is one (presigning with the S3 keys), else the S3 API. */
+export function r2Store(): ObjectStore | null {
+  const c = r2Settings();
+  const sig = c ? `${c.endpoint}|${c.bucket}|${c.accessKeyId}` : "";
+  if (c && r2Keys?.sig !== sig) r2Keys = { sig, store: s3ObjectStore(c) };
+  const api = c ? r2Keys!.store : null;
+  const binding = r2Binding();
+  return binding ? r2BindingStore(binding, api) : api;
+}
+
+export function s3Store(): ObjectStore | null {
+  const c = s3Settings();
+  if (!c) return null;
+  const sig = `${c.endpoint}|${c.bucket}|${c.accessKeyId}`;
+  if (s3Keys?.sig !== sig) s3Keys = { sig, store: s3ObjectStore(c) };
+  return s3Keys.store;
+}
+
+function createS3Driver(name: "r2" | "s3", store: () => ObjectStore | null): StorageDriver {
+  const s = () => {
+    const x = store();
+    if (!x) throw new Error(`${name} storage isn't configured`);
+    return x;
   };
-  const Bucket = () => settings().bucket;
   return {
     name,
-    async createUploadTarget({ key, contentType, size }) {
-      const url = await getSignedUrl(s3(), new PutObjectCommand({ Bucket: Bucket(), Key: key, ContentType: contentType, ContentLength: size }), { expiresIn: 60 * 60 * 6 });
+    async createUploadTarget({ key, contentType }) {
+      const url = await s().presign("PUT", key, 60 * 60 * 6, contentType);
+      if (!url) throw new Error("Uploads need the bucket's S3 API keys (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY)");
       return { method: "PUT", url, headers: { "Content-Type": contentType } };
     },
     async objectSize(key) {
-      try {
-        const head = await s3().send(new HeadObjectCommand({ Bucket: Bucket(), Key: key }));
-        return head.ContentLength ?? 0;
-      } catch {
-        return null;
-      }
+      return s().size(key).catch(() => null);
     },
     async putRecord(key, data) {
-      await s3().send(new PutObjectCommand({ Bucket: Bucket(), Key: key, Body: JSON.stringify(data, null, 2), ContentType: "application/json" }));
+      await s().put(key, JSON.stringify(data, null, 2), "application/json");
     },
     async put(key, body, contentType) {
-      await s3().send(new PutObjectCommand({ Bucket: Bucket(), Key: key, Body: body, ContentType: contentType }));
+      await s().put(key, body, contentType, body.byteLength);
     },
     async open(key) {
-      try {
-        const res = await s3().send(new GetObjectCommand({ Bucket: Bucket(), Key: key }));
-        if (!res.Body) return null;
-        return { stream: res.Body.transformToWebStream(), contentType: res.ContentType ?? "application/octet-stream" };
-      } catch {
-        return null;
-      }
+      const obj = await s().get(key).catch(() => null);
+      return obj ? { stream: obj.stream, contentType: obj.contentType } : null;
     },
     async openRange(key, range) {
-      try {
-        const res = await s3().send(new GetObjectCommand({ Bucket: Bucket(), Key: key, Range: range }));
-        if (!res.Body) return null;
-        return { stream: res.Body.transformToWebStream(), contentType: res.ContentType ?? "application/octet-stream", size: res.ContentLength ?? null, contentRange: res.ContentRange ?? null };
-      } catch {
-        return null;
-      }
+      return s().get(key, range).catch(() => null);
     },
     async readUrl(key, expiresInSeconds) {
-      return getSignedUrl(s3(), new GetObjectCommand({ Bucket: Bucket(), Key: key }), { expiresIn: Math.min(Math.max(Math.floor(expiresInSeconds), 60), 60 * 60 * 6) });
+      const url = await s().presign("GET", key, Math.min(Math.max(Math.floor(expiresInSeconds), 60), 60 * 60 * 6));
+      if (!url) throw new Error("Signed links need the bucket's S3 API keys");
+      return url;
     },
     async remove(keys) {
-      for (let i = 0; i < keys.length; i += 1000) {
-        const batch = keys.slice(i, i + 1000);
-        if (batch.length) await s3().send(new DeleteObjectsCommand({ Bucket: Bucket(), Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } }));
-      }
+      await s().remove(keys);
     },
   };
 }
 
-export const r2Driver = createS3Driver("r2", () => r2Settings()!);
-export const s3Driver = createS3Driver("s3", () => s3Settings()!);
+export const r2Driver = createS3Driver("r2", r2Store);
+export const s3Driver = createS3Driver("s3", s3Store);

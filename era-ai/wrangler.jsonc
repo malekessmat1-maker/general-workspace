@@ -1,0 +1,36 @@
+{
+  // Cloudflare Workers config for Era (built by `npm run cf:build`, see docs/cloudflare.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "era",
+  // worker.ts wraps .open-next/worker.js and adds the scheduled() handler for the cron triggers below.
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Private uploads, stills, exports and DNA / edit records (src/lib/storage). Presigned browser uploads use the
+  // bucket's S3 API with R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (secrets).
+  "r2_buckets": [{ "binding": "ERA_UPLOADS", "bucket_name": "era-uploads" }],
+  // Vercel Cron's schedule (UTC): sweep at 06:17, Kashier renewals at 07:41 (worker.ts CRON_ROUTES).
+  "triggers": { "crons": ["17 6 * * *", "41 7 * * *"] },
+  "observability": { "enabled": true },
+  // Non-secret settings. Secrets are set in the dashboard (Settings → Variables and Secrets), never here.
+  "vars": {
+    "SITE_URL": "https://era.power-ai.workers.dev",
+    "ERA_BACKEND": "convex",
+    "NEXT_PUBLIC_ERA_BACKEND": "convex",
+    "NEXT_PUBLIC_CONVEX_URL": "https://giant-salamander-111.convex.cloud",
+    "R2_ACCOUNT_ID": "673fa654da508cbf55baa8e27df37bc7",
+    "R2_BUCKET": "era-uploads",
+    "SMTP_HOST": "smtp.gmail.com",
+    "SMTP_PORT": "465",
+    "SMTP_USER": "eraaistudios1@gmail.com",
+    "SMTP_SENDER_NAME": "Era AI",
+    "PAYPAL_ENV": "sandbox",
+    "OPS_EMAIL": "eraaistudios1@gmail.com"
+  },
+  // Keep variables added in the dashboard across deploys.
+  "keep_vars": true
+}

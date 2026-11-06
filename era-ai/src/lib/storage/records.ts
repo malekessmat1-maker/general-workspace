@@ -3,31 +3,22 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path";
 import { del, get, list, put } from "@vercel/blob";
 import { resolveKey } from "./local";
-import {
-  RECORD_NAME,
-  createS3RecordStore,
-  namesNewestFirst,
-  recordKey,
-  recordsBackend,
-  recordsPrefix,
-  s3ClientFor,
-  validUserId,
-  type Collection,
-  type RecordStore,
-} from "./records-core";
-import { r2Settings, s3Settings } from "./s3-settings";
+import { r2Binding } from "./object-store";
+import { RECORD_NAME, namesNewestFirst, objectRecordStore, recordKey, recordsBackend, recordsPrefix, validUserId, type Collection, type RecordStore } from "./records-core";
+import { r2Store, s3Store } from "./s3";
 
 /**
  * Small JSON records that belong to one account (saved Era DNA profiles, saved timeline edits), kept in the same
  * private file store as uploads under records/<user id>/<collection>/<name>.json. No database tables involved.
  * Backend order matches the file storage: Cloudflare R2, Vercel Blob, any S3 bucket, then local disk (development, or
  * a single server with ALLOW_LOCAL_STORAGE=true). On R2 / S3, a record not found there is still read from Vercel Blob
- * while BLOB_READ_WRITE_TOKEN is set (records written before the switch; deploy/oracle copies them over).
+ * while BLOB_READ_WRITE_TOKEN is set (records written before the switch; /api/admin/migrate-blob copies them to R2).
  */
 
 export type { Collection };
 
-export const recordsAvailable = () => recordsBackend() !== null;
+const backend = () => recordsBackend(process.env, Boolean(r2Binding()));
+export const recordsAvailable = () => backend() !== null;
 
 const blobStore: RecordStore = {
   async save(key, body) {
@@ -74,18 +65,15 @@ const localStore: RecordStore = {
   },
 };
 
-let r2: RecordStore | null = null;
-let s3: RecordStore | null = null;
-
 function store(): RecordStore | null {
-  switch (recordsBackend()) {
+  switch (backend()) {
     case "r2": {
-      const c = r2Settings()!;
-      return (r2 ??= createS3RecordStore(s3ClientFor(c), c.bucket));
+      const r2 = r2Store();
+      return r2 ? objectRecordStore(r2) : null;
     }
     case "s3": {
-      const c = s3Settings()!;
-      return (s3 ??= createS3RecordStore(s3ClientFor(c), c.bucket));
+      const s3 = s3Store();
+      return s3 ? objectRecordStore(s3) : null;
     }
     case "blob":
       return blobStore;

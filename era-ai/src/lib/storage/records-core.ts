@@ -1,9 +1,10 @@
-import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { r2Settings, s3Settings, type S3Settings } from "./s3-settings.ts";
+import type { ObjectStore } from "./object-store.ts";
+import { r2Settings, s3Settings } from "./s3-settings.ts";
 
 /**
  * The parts of the records store (records.ts) that don't depend on Next.js: which backend holds the records, the key
- * layout, and the S3 / R2 implementation. Isomorphic (no server-only import) so tests can drive it with a fake client.
+ * layout, and the implementation over an object store (R2 binding or S3 API). Isomorphic (no server-only import) so
+ * tests can drive it with a fake store.
  */
 
 type Env = Record<string, string | undefined>;
@@ -17,8 +18,8 @@ export const RECORD_NAME = /^[\w-]{1,100}$/;
  * Same order as the file storage (storage/index.ts): Cloudflare R2, then Vercel Blob, then any S3 bucket, then local
  * disk (development, or production with ALLOW_LOCAL_STORAGE=true). null = nowhere to keep records.
  */
-export function recordsBackend(env: Env = process.env): RecordsBackend | null {
-  if (r2Settings(env)) return "r2";
+export function recordsBackend(env: Env = process.env, r2BindingPresent = false): RecordsBackend | null {
+  if (r2BindingPresent || r2Settings(env)) return "r2";
   if (env.BLOB_READ_WRITE_TOKEN) return "blob";
   if (s3Settings(env)) return "s3";
   if (env.NODE_ENV !== "production" || env.ALLOW_LOCAL_STORAGE === "true") return "local";
@@ -55,48 +56,21 @@ export interface RecordStore {
   remove(keys: readonly string[]): Promise<void>;
 }
 
-/** The subset of S3Client the store uses (a fake in tests). */
-export type S3Sender = { send(command: unknown): Promise<unknown> };
-
-export function createS3RecordStore(client: S3Sender, bucket: string): RecordStore {
+/** Records kept as JSON objects in an object store (R2 binding or any S3 API). */
+export function objectRecordStore(store: ObjectStore): RecordStore {
   return {
     async save(key, body) {
-      await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: "application/json" }));
+      await store.put(key, body, "application/json");
     },
     async read(key) {
-      try {
-        const res = (await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }))) as { Body?: { transformToString(): Promise<string> } };
-        return res.Body ? await res.Body.transformToString() : null;
-      } catch (err) {
-        const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
-        if (e.name === "NoSuchKey" || e.name === "NotFound" || e.$metadata?.httpStatusCode === 404) return null;
-        throw err;
-      }
+      const obj = await store.get(key);
+      return obj ? new Response(obj.stream).text() : null;
     },
     async list(prefix) {
-      const out: ListedRecord[] = [];
-      let token: string | undefined;
-      do {
-        const page = (await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }))) as {
-          Contents?: { Key?: string; LastModified?: Date }[];
-          IsTruncated?: boolean;
-          NextContinuationToken?: string;
-        };
-        for (const o of page.Contents ?? []) if (o.Key) out.push({ key: o.Key, at: o.LastModified ? new Date(o.LastModified).getTime() : 0 });
-        token = page.IsTruncated ? page.NextContinuationToken : undefined;
-      } while (token);
-      return out;
+      return (await store.list(prefix)).map(({ key, at }) => ({ key, at }));
     },
     async remove(keys) {
-      for (let i = 0; i < keys.length; i += 1000) {
-        const batch = keys.slice(i, i + 1000);
-        if (batch.length) await client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } }));
-      }
+      if (keys.length) await store.remove(keys);
     },
   };
-}
-
-/** A real S3 / R2 client for the given settings. */
-export function s3ClientFor(c: S3Settings): S3Client {
-  return new S3Client({ region: c.region, endpoint: c.endpoint, forcePathStyle: c.forcePathStyle, credentials: { accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey } });
 }

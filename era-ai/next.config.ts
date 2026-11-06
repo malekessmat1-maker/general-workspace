@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const securityHeaders = [
@@ -12,42 +13,56 @@ const securityHeaders = [
 ];
 
 /**
+ * Build targets:
+ *   `next build`        Vercel / Node (unchanged)
+ *   `npm run cf:build`  Cloudflare Workers via @opennextjs/cloudflare (sets ERA_TARGET=cloudflare): images are served
+ *                       unoptimized (no sharp on Workers), built with webpack (open-next.config.ts) so the aliases
+ *                       below keep the Worker under the free plan's 3 MB. See docs/cloudflare.md.
+ */
+const cloudflare = process.env.ERA_TARGET === "cloudflare";
+
+const stub = (name: string) => path.join(process.cwd(), "src/lib/cloudflare/stubs", name);
+/** Packages the Worker never uses (Era runs on Convex + R2 + Era Box there): replaced everywhere by throwing stubs. */
+const cloudflareAliases: Record<string, string> = {
+  "@vercel/blob$": stub("vercel-blob.ts"),
+  "@vercel/blob/client$": stub("vercel-blob-client.ts"),
+  "@vercel/sandbox$": stub("vercel-sandbox.ts"),
+  "@supabase/supabase-js$": stub("supabase-js.ts"),
+  "@supabase/ssr$": stub("supabase-ssr.ts"),
+};
+/** Browser-only libraries (WebGL, the video player): kept in the browser bundles, left out of the server's. */
+const cloudflareServerAliases: Record<string, string | false> = {
+  three$: false,
+  "three/addons/environments/RoomEnvironment.js$": false,
+  remotion$: false,
+  "@remotion/player$": stub("remotion-player.tsx"),
+  // DNA PDFs are built and read in the browser (components/creators); the server never loads pdf-lib.
+  "pdf-lib$": false,
+};
+
+/**
  * Heavy site media (homepage reels, samples, looks, stock clips) can be served from a separate host, e.g. a public
  * Cloudflare R2 bucket with free egress: set NEXT_PUBLIC_MEDIA_BASE=https://media.example.com and the folders below
  * answer with a temporary redirect there, so the browser downloads the files from R2 instead of this deployment.
- * On Vercel it defaults to the public era-media bucket below (the copy of these folders); set NEXT_PUBLIC_MEDIA_BASE=off
+ * On Vercel and Cloudflare it defaults to the public era-media bucket below (the copy of these folders); set NEXT_PUBLIC_MEDIA_BASE=off
  * to serve them from public/ again. Local builds serve public/ unless the variable is set. See docs/media-hosting.md.
  */
 export const MEDIA_DIRS = ["hero", "looks", "reel", "samples", "stock"] as const;
 const DEFAULT_MEDIA_BASE = "https://pub-a3748c425c0f4a93b94162cd59957b38.r2.dev";
 const mediaBase = (() => {
-  const raw = (process.env.NEXT_PUBLIC_MEDIA_BASE ?? (process.env.VERCEL ? DEFAULT_MEDIA_BASE : ""))
+  const raw = (process.env.NEXT_PUBLIC_MEDIA_BASE ?? (process.env.VERCEL || cloudflare ? DEFAULT_MEDIA_BASE : ""))
     .trim()
     .replace(/\/+$/, "");
   if (raw === "off") return null;
   return raw && /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(raw) ? raw : null;
 })();
 
-/**
- * ERA_STANDALONE=1 (the Docker image, deploy/oracle): a self-contained `.next/standalone` server for `node server.js`.
- * Vercel builds don't set it and are unchanged. The one-shot Blob → R2 copy (scripts/migrate-blob-to-r2.mjs) runs from
- * the same image, so its two SDKs are traced into the bundle too.
- */
-const standalone = process.env.ERA_STANDALONE === "1";
-
 const nextConfig: NextConfig = {
-  ...(standalone ? { output: "standalone" as const } : {}),
+  ...(cloudflare ? { images: { unoptimized: true } } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   // The transcriber's and renderer's files are copied into each job's sandbox at runtime (lib/claude/sandbox.ts, lib/render/sandbox.ts).
-  outputFileTracingIncludes: {
-    "/api/**/*": [
-      "./sandbox/transcribe/*",
-      "./sandbox/render/*",
-      "./sandbox/render/src/*",
-      ...(standalone ? ["./scripts/migrate-blob-to-r2.mjs", "./node_modules/@vercel/blob/**/*", "./node_modules/@aws-sdk/client-s3/**/*"] : []),
-    ],
-  },
+  outputFileTracingIncludes: { "/api/**/*": ["./sandbox/transcribe/*", "./sandbox/render/*", "./sandbox/render/src/*"] },
   turbopack: {
     rules: {
       "*.css": {
@@ -56,6 +71,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  ...(cloudflare
+    ? {
+        webpack(config: { resolve?: { alias?: Record<string, string | false | string[]> } }, { isServer }: { isServer: boolean }) {
+          config.resolve ??= {};
+          config.resolve.alias = { ...config.resolve.alias, ...cloudflareAliases, ...(isServer ? cloudflareServerAliases : {}) };
+          return config;
+        },
+      }
+    : {}),
   async redirects() {
     return [
       { source: "/legal/terms", destination: "/terms", permanent: true },
