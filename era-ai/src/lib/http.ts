@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "./rate-limit";
+import { siteUrl } from "./site";
 
 export function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
@@ -28,7 +29,7 @@ export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true; // non-browser clients (curl, server-to-server)
   try {
-    return new URL(origin).host === new URL(req.url).host || origin === process.env.NEXT_PUBLIC_SITE_URL;
+    return new URL(origin).host === new URL(req.url).host || origin === siteUrl();
   } catch {
     return false;
   }

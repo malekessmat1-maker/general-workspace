@@ -8,6 +8,7 @@ import { createPayPalOrder } from "@/lib/paypal";
 import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
 import { currentUser } from "@/lib/supabase/server";
+import { requestOrigin } from "@/lib/site";
 
 const bodySchema = z.object({ product: z.string().max(32), autoRefill: z.boolean().optional() });
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in or create an account to buy credits.", { code: "auth_required" });
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const origin = requestOrigin(req);
 
   const provider = paymentProvider();
   if (!provider) {

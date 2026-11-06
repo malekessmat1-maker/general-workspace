@@ -1,3 +1,5 @@
+import { siteUrl } from "../lib/site.ts";
+
 /**
  * Global site configuration. Values marked CLIENT-APPROVAL are assumptions
  * made during the build and must be confirmed before launch (see HANDOVER.md).
@@ -5,8 +7,10 @@
 export const site = {
   name: "Era AI",
   shortName: "Era",
-  /** Canonical origin. Set NEXT_PUBLIC_SITE_URL in production. */
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  /** Canonical origin: SITE_URL at run time (server), else NEXT_PUBLIC_SITE_URL (lib/site.ts). */
+  get url(): string {
+    return siteUrl();
+  },
   tagline: "Motion graphics and editing, built from your brief.",
   description:
     "Era AI edits your footage and builds the motion around it — captions, pop-up graphics, full motion design and hybrid edits. Pick your style in minutes, upload your footage, pay with credits.",

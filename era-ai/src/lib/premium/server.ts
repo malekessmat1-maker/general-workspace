@@ -112,7 +112,7 @@ export function premiumRoutes(): PremiumRoutes {
           },
         }
       : null,
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   });
   cached = { key, routes };
   return routes;

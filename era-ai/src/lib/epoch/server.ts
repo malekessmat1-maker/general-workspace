@@ -171,7 +171,7 @@ export function epochRoutes(): EpochRoutes | null {
       }
     },
     webhookSecrets: () => webhookSecrets(process.env.EPOCH_WEBHOOK_SECRET),
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   });
   routes = { key: cfg.url, routes: r };
   return r;

@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (isAuthApi(request.nextUrl.pathname)) return convex ? convexAuth(request, event) : NextResponse.next();
 
   // Send visitors on Vercel's auto-generated team URLs to the brand address.
-  const canonical = process.env.NEXT_PUBLIC_SITE_URL;
+  const canonical = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
   const host = request.headers.get("host") ?? "";
   if (canonical && host.endsWith(".vercel.app") && host !== new URL(canonical).host && process.env.VERCEL_ENV === "production") {
     return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, canonical), 308);

@@ -28,11 +28,26 @@ const mediaBase = (() => {
   return raw && /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(raw) ? raw : null;
 })();
 
+/**
+ * ERA_STANDALONE=1 (the Docker image, deploy/oracle): a self-contained `.next/standalone` server for `node server.js`.
+ * Vercel builds don't set it and are unchanged. The one-shot Blob → R2 copy (scripts/migrate-blob-to-r2.mjs) runs from
+ * the same image, so its two SDKs are traced into the bundle too.
+ */
+const standalone = process.env.ERA_STANDALONE === "1";
+
 const nextConfig: NextConfig = {
+  ...(standalone ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   // The transcriber's and renderer's files are copied into each job's sandbox at runtime (lib/claude/sandbox.ts, lib/render/sandbox.ts).
-  outputFileTracingIncludes: { "/api/**/*": ["./sandbox/transcribe/*", "./sandbox/render/*", "./sandbox/render/src/*"] },
+  outputFileTracingIncludes: {
+    "/api/**/*": [
+      "./sandbox/transcribe/*",
+      "./sandbox/render/*",
+      "./sandbox/render/src/*",
+      ...(standalone ? ["./scripts/migrate-blob-to-r2.mjs", "./node_modules/@vercel/blob/**/*", "./node_modules/@aws-sdk/client-s3/**/*"] : []),
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
