@@ -1,0 +1,554 @@
+{
+ "duration_ms": 61420,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01",
+   "time_ms": 500,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "NO slams in from 1.6x scale",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e02",
+   "time_ms": 1419,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut to light layout: WAY.",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e03",
+   "time_ms": 2451,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut to red OKAY, layout",
+   "from": "type_2",
+   "to": "type_3"
+  },
+  {
+   "event_id": "e04",
+   "time_ms": 3611,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "OKAY. whips off screen left"
+  },
+  {
+   "event_id": "e05",
+   "time_ms": 5933,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "editor timeline panel pops up",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e06",
+   "time_ms": 7053,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "red slash strikes through the editor panel",
+   "color": "crimson"
+  },
+  {
+   "event_id": "e07",
+   "time_ms": 7510,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut to light AND BEFORE YOU ASK layout",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e08",
+   "time_ms": 8030,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "question marks drop in",
+   "sequence_id": "qm"
+  },
+  {
+   "event_id": "e09",
+   "time_ms": 8450,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "second question mark drops",
+   "sequence_id": "qm"
+  },
+  {
+   "event_id": "e10",
+   "time_ms": 8930,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "NO. slams on red",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e11",
+   "time_ms": 9030,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "outline question mark drops",
+   "sequence_id": "qm"
+  },
+  {
+   "event_id": "e12",
+   "time_ms": 9935,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "template card pops",
+   "sequence_id": "cards"
+  },
+  {
+   "event_id": "e13",
+   "time_ms": 10085,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "auto-edit card pops",
+   "sequence_id": "cards"
+  },
+  {
+   "event_id": "e14",
+   "time_ms": 10515,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "output card pops",
+   "sequence_id": "cards"
+  },
+  {
+   "event_id": "e15",
+   "time_ms": 11525,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "red X crushes the template pipeline",
+   "color": "crimson"
+  },
+  {
+   "event_id": "e16",
+   "time_ms": 11530,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "flare line glitch into THIS IS"
+  },
+  {
+   "event_id": "e17",
+   "time_ms": 12407,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER pill pops in with glow",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e18",
+   "time_ms": 13277,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "tunnel fly-through"
+  },
+  {
+   "event_id": "e19",
+   "time_ms": 14347,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER brief card slides in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e20",
+   "time_ms": 14647,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "brief text types into the card"
+  },
+  {
+   "event_id": "e21",
+   "time_ms": 15277,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "POWER pill punches in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e22",
+   "time_ms": 15697,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "video player pops up",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e23",
+   "time_ms": 16858,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "blur push out of THE VIDEO."
+  },
+  {
+   "event_id": "e24",
+   "time_ms": 18637,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "SEND THE BRIEF: types on"
+  },
+  {
+   "event_id": "e25",
+   "time_ms": 19410,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER brief box pops up",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e26",
+   "time_ms": 19610,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "brief prompt types in step with the VO"
+  },
+  {
+   "event_id": "e27",
+   "time_ms": 21990,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "send button pressed (scales down)"
+  },
+  {
+   "event_id": "e28",
+   "time_ms": 22140,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "flash push-through into the send button"
+  },
+  {
+   "event_id": "e29",
+   "time_ms": 22356,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "KINETIC TYPE on red",
+   "from": "type_1",
+   "to": "type_3"
+  },
+  {
+   "event_id": "e30",
+   "time_ms": 23296,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "MORPHING SHAPES on black",
+   "from": "type_3",
+   "to": "type_1"
+  },
+  {
+   "event_id": "e31",
+   "time_ms": 24296,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "3D ELEMENTS on light + cube",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e32",
+   "time_ms": 25496,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "CAMERA MOVES on black",
+   "from": "type_2",
+   "to": "type_1"
+  },
+  {
+   "event_id": "e33",
+   "time_ms": 26248,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip pan off CAMERA MOVES"
+  },
+  {
+   "event_id": "e34",
+   "time_ms": 27218,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut to light THE LETTERS",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e35",
+   "time_ms": 27858,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "STRETCH letters stretch on red",
+   "motion_graphic_type": "type_3"
+  },
+  {
+   "event_id": "e36",
+   "time_ms": 29425,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "camera pans to follow CAMERA"
+  },
+  {
+   "event_id": "e37",
+   "time_ms": 30376,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "red dial pops in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e38",
+   "time_ms": 30676,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "and wait for the transition types on"
+  },
+  {
+   "event_id": "e39",
+   "time_ms": 31761,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "white slash wipe"
+  },
+  {
+   "event_id": "e40",
+   "time_ms": 32381,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "red starburst bursts in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e41",
+   "time_ms": 33121,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "ME?! slams + starburst punch",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e42",
+   "time_ms": 33754,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut to grey grid THINK",
+   "from": "type_2",
+   "to": "type_1"
+  },
+  {
+   "event_id": "e43",
+   "time_ms": 33821,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "red circle pops",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e44",
+   "time_ms": 35024,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "cursor clicks THIS selection box"
+  },
+  {
+   "event_id": "e45",
+   "time_ms": 35324,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "the usual way types on"
+  },
+  {
+   "event_id": "e46",
+   "time_ms": 36823,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "layer bars stack in",
+   "sequence_id": "bars"
+  },
+  {
+   "event_id": "e47",
+   "time_ms": 37433,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "light KEYFRAMES panel",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e48",
+   "time_ms": 38533,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "GRAPH EDITOR curve",
+   "from": "type_2",
+   "to": "type_1"
+  },
+  {
+   "event_id": "e49",
+   "time_ms": 39503,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "AND THEN THE... light",
+   "from": "type_1",
+   "to": "type_2"
+  },
+  {
+   "event_id": "e50",
+   "time_ms": 40693,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "RENDER progress panel",
+   "from": "type_2",
+   "to": "type_1"
+  },
+  {
+   "event_id": "e51",
+   "time_ms": 41730,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "HERE? slams in tilted",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e52",
+   "time_ms": 42350,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER pill pops",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e53",
+   "time_ms": 42836,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "BRIEF line pops",
+   "sequence_id": "bed"
+  },
+  {
+   "event_id": "e54",
+   "time_ms": 43576,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "EDIT line pops",
+   "sequence_id": "bed"
+  },
+  {
+   "event_id": "e55",
+   "time_ms": 44336,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "DELIVER line pops",
+   "sequence_id": "bed"
+  },
+  {
+   "event_id": "e56",
+   "time_ms": 44471,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "zoom-blur push out of the list"
+  },
+  {
+   "event_id": "e57",
+   "time_ms": 45637,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "YEAH. on red",
+   "from": "type_1",
+   "to": "type_3"
+  },
+  {
+   "event_id": "e58",
+   "time_ms": 46726,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "idea bulb pops",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e59",
+   "time_ms": 47086,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "final frame card slides in",
+   "motion_graphic_type": "type_2"
+  },
+  {
+   "event_id": "e60",
+   "time_ms": 48526,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "MADE BY POWER. on red",
+   "from": "type_1",
+   "to": "type_3"
+  },
+  {
+   "event_id": "e61",
+   "time_ms": 49414,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "zoom-blur into FUUUUUCK"
+  },
+  {
+   "event_id": "e62",
+   "time_ms": 50614,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "strobe recap of key words starts (hard cuts every 2-5 frames)"
+  },
+  {
+   "event_id": "e63",
+   "time_ms": 51364,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "strobe words fire faster",
+   "sequence_id": "strobe"
+  },
+  {
+   "event_id": "e64",
+   "time_ms": 52814,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "white flash + POWER pill slams in huge with shockwave ring",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e65",
+   "time_ms": 53214,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "PREMIUM CONTENT PRODUCTION pops under the pill",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e66",
+   "time_ms": 54920,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "zoom-blur push out of the climax into the CTA"
+  },
+  {
+   "event_id": "e67",
+   "time_ms": 57510,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "Comment POWER bubble pops",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e68",
+   "time_ms": 59264,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "LINK IN BIO punches in",
+   "motion_graphic_type": "type_1"
+  },
+  {
+   "event_id": "e69",
+   "time_ms": 60369,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER end card resolves",
+   "motion_graphic_type": "type_1"
+  }
+ ]
+}

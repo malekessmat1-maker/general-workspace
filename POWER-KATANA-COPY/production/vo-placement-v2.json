@@ -1,0 +1,353 @@
+[
+ {
+  "ref": 0.8,
+  "ref_text": "No fucking way!",
+  "power": "No fucking way!",
+  "vo_src": [
+   0.011,
+   1.714
+  ],
+  "start": 0.5,
+  "end": 2.033,
+  "gap_before": null,
+  "cuts": 0
+ },
+ {
+  "ref": 3.56,
+  "ref_text": "Okay, okay.",
+  "power": "Okay, okay.",
+  "vo_src": [
+   2.132,
+   3.515
+  ],
+  "start": 2.399,
+  "end": 3.626,
+  "gap_before": 0.366,
+  "cuts": 0
+ },
+ {
+  "ref": 5.42,
+  "ref_text": "Like, can you believe ... After Effects for this video?",
+  "power": "Like, can you believe that I did not even touch an editing app for this video?",
+  "vo_src": [
+   3.633,
+   7.258
+  ],
+  "start": 3.831,
+  "end": 7.31,
+  "gap_before": 0.205,
+  "cuts": 0
+ },
+ {
+  "ref": 10.36,
+  "ref_text": "And before you ask, uh, no.",
+  "power": "And before you ask, uh, no.",
+  "vo_src": [
+   7.5,
+   9.308
+  ],
+  "start": 7.54,
+  "end": 9.179,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 13.6,
+  "ref_text": "This isn't an MCP controlling After Effects.",
+  "power": "This isn't some AI template doing the edit.",
+  "vo_src": [
+   9.394,
+   11.592
+  ],
+  "start": 9.391,
+  "end": 11.437,
+  "gap_before": 0.212,
+  "cuts": 0
+ },
+ {
+  "ref": 16.9,
+  "ref_text": "This is Higgsfield Katana!",
+  "power": "This is POWER!",
+  "vo_src": [
+   11.77,
+   13.143
+  ],
+  "start": 11.83,
+  "end": 13.05,
+  "gap_before": 0.393,
+  "cuts": 0
+ },
+ {
+  "ref": 19.58,
+  "ref_text": "So, you tell Claude ... into the animation.",
+  "power": "So you tell us what you want to see, and POWER turns that into the video.",
+  "vo_src": [
+   13.273,
+   17.031
+  ],
+  "start": 13.277,
+  "end": 16.869,
+  "gap_before": 0.226,
+  "cuts": 0
+ },
+ {
+  "ref": 24.98,
+  "ref_text": "That's it. All you need is to write.",
+  "power": "That's it! All you need is to send the brief.",
+  "vo_src": [
+   17.192,
+   19.566
+  ],
+  "start": 17.078,
+  "end": 19.303,
+  "gap_before": 0.209,
+  "cuts": 0
+ },
+ {
+  "ref": 27.08,
+  "ref_text": "Create a 15 second cinematic animation.",
+  "power": "Make a 15 second cinematic launch video.",
+  "vo_src": [
+   19.833,
+   22.516
+  ],
+  "start": 19.503,
+  "end": 22.046,
+  "gap_before": 0.2,
+  "cuts": 0
+ },
+ {
+  "ref": 31.12,
+  "ref_text": "Kinetic type, morphing shapes, 3D elements, fluid camera moves.",
+  "power": "Kinetic type, morphing shapes, 3D elements, fluid camera moves.",
+  "vo_src": [
+   22.75,
+   27.086
+  ],
+  "start": 22.249,
+  "end": 26.442,
+  "gap_before": 0.203,
+  "cuts": 0
+ },
+ {
+  "ref": 36.24,
+  "ref_text": "Now, watch the letters.",
+  "power": "Now, watch the letters.",
+  "vo_src": [
+   27.224,
+   28.4
+  ],
+  "start": 26.662,
+  "end": 27.678,
+  "gap_before": 0.22,
+  "cuts": 0
+ },
+ {
+  "ref": 38.22,
+  "ref_text": "Stretch.",
+  "power": "Stretch.",
+  "vo_src": [
+   28.623,
+   29.181
+  ],
+  "start": 27.908,
+  "end": 28.297,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 39.62,
+  "ref_text": "Hmm, follow that camera.",
+  "power": "Hmm, follow that camera.",
+  "vo_src": [
+   29.662,
+   31.404
+  ],
+  "start": 28.527,
+  "end": 30.098,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 41.8,
+  "ref_text": "And wait for the transition.",
+  "power": "And wait for the transition.",
+  "vo_src": [
+   31.663,
+   33.205
+  ],
+  "start": 30.302,
+  "end": 31.7,
+  "gap_before": 0.204,
+  "cuts": 0
+ },
+ {
+  "ref": 43.78,
+  "ref_text": "Are you fucking kidding me?",
+  "power": "Are you fucking kidding me?",
+  "vo_src": [
+   33.469,
+   34.996
+  ],
+  "start": 32.088,
+  "end": 33.477,
+  "gap_before": 0.388,
+  "cuts": 0
+ },
+ {
+  "ref": 48.12,
+  "ref_text": "Think about making this the usual way.",
+  "power": "Think about making this the usual way.",
+  "vo_src": [
+   35.212,
+   38.014
+  ],
+  "start": 33.657,
+  "end": 36.338,
+  "gap_before": 0.181,
+  "cuts": 0
+ },
+ {
+  "ref": 50.72,
+  "ref_text": "Layers, keyframes, graph editor, and then, ugh, the render.",
+  "power": "Layers, keyframes, graph editor, and then, ugh, the render.",
+  "vo_src": [
+   38.205,
+   43.084
+  ],
+  "start": 36.568,
+  "end": 41.277,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 56.02,
+  "ref_text": "Here? Katana.",
+  "power": "Here? POWER.",
+  "vo_src": [
+   43.457,
+   44.837
+  ],
+  "start": 41.677,
+  "end": 42.648,
+  "gap_before": 0.399,
+  "cuts": 1
+ },
+ {
+  "ref": 58.62,
+  "ref_text": "Prompt. Generate. Render.",
+  "power": "Brief. Edit. Deliver.",
+  "vo_src": [
+   45.111,
+   46.948
+  ],
+  "start": 42.847,
+  "end": 44.544,
+  "gap_before": 0.199,
+  "cuts": 0
+ },
+ {
+  "ref": 61.22,
+  "ref_text": "And this video?",
+  "power": "And this video?",
+  "vo_src": [
+   47.153,
+   48.0
+  ],
+  "start": 44.751,
+  "end": 45.451,
+  "gap_before": 0.207,
+  "cuts": 0
+ },
+ {
+  "ref": 62.6,
+  "ref_text": "Yeah.",
+  "power": "Yeah.",
+  "vo_src": [
+   48.194,
+   48.675
+  ],
+  "start": 45.654,
+  "end": 45.993,
+  "gap_before": 0.203,
+  "cuts": 0
+ },
+ {
+  "ref": 63.56,
+  "ref_text": "From the first idea ... made with one prompt.",
+  "power": "From the first idea to the final frame. Made by POWER.",
+  "vo_src": [
+   48.747,
+   52.095
+  ],
+  "start": 46.223,
+  "end": 49.401,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 68.7,
+  "ref_text": "Fuck!",
+  "power": "Fuck!",
+  "vo_src": [
+   52.217,
+   52.806
+  ],
+  "start": 49.751,
+  "end": 50.17,
+  "gap_before": 0.35,
+  "cuts": 0
+ },
+ {
+  "ref": 86.02,
+  "ref_text": "That's it for this video.",
+  "power": "That's it for this video.",
+  "vo_src": [
+   53.326,
+   54.478
+  ],
+  "start": 55.22,
+  "end": 56.202,
+  "gap_before": 5.05,
+  "cuts": 0
+ },
+ {
+  "ref": 86.44,
+  "ref_text": "Want to set it up?",
+  "power": "Want this for your brand?",
+  "vo_src": [
+   54.598,
+   55.666
+  ],
+  "start": 56.432,
+  "end": 57.329,
+  "gap_before": 0.23,
+  "cuts": 0
+ },
+ {
+  "ref": 87.2,
+  "ref_text": "Comment Katana, and I'll send you the link.",
+  "power": "Comment POWER and I'll send you the link.",
+  "vo_src": [
+   55.819,
+   57.514
+  ],
+  "start": 57.527,
+  "end": 59.084,
+  "gap_before": 0.198,
+  "cuts": 0
+ },
+ {
+  "ref": 89.06,
+  "ref_text": "Plus, a 3-day free trial for new users.",
+  "power": "Or just hit the link in bio.",
+  "vo_src": [
+   57.775,
+   59.23
+  ],
+  "start": 59.314,
+  "end": 60.599,
+  "gap_before": 0.23,
+  "cuts": 0
+ }
+]

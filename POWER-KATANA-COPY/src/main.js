@@ -17,7 +17,7 @@
       K.css(stage, "transform", `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`);
       K.css(post, "filter", rgb > 1 ? `drop-shadow(${rgb.toFixed(1)}px 0 0 rgba(255,0,40,.75)) drop-shadow(${(-rgb).toFixed(1)}px 0 0 rgba(0,220,255,.55))` : "none");
       K.css(flash, "opacity", fl.toFixed(3));
-      K.css(fade, "opacity", K.P(t, K.DUR - 0.6, K.DUR - 1 / 30).toFixed(3));
+      K.css(fade, "opacity", K.P(t, K.DUR - 0.25, K.DUR - 1 / 30) * 0.85.toFixed(3));
     }
     window.__render = render;
     const tl = gsap.timeline({ paused: true }); const clock = {}; let tv = 0;

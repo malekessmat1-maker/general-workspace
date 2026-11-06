@@ -3,14 +3,14 @@
   const { C, F, T, tf, slam, P, out, out3, io, back, lerp, el, css, wt, hit } = K;
 
   // 0.0 - 0.8  ignition: red core + speed lines on near-black
-  K.shot(0, 0.8, "#07080C", (r) => {
+  K.shot(0, K.L[0], "#07080C", (r) => {
     const sp = K.speed(r, 46, "rgba(255,255,255,0.55)");
     const core = el("div", "position:absolute;left:960px;top:540px;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#FF2232 35%,rgba(255,34,50,0) 70%)", r);
-    return (t) => { sp.upd(t, P(t, 0.15, 0.4)); const s = 0.4 + out(P(t, 0, 0.7)) * 3 + Math.sin(t * 40) * 0.15; css(core, "transform", `scale(${s.toFixed(3)})`); };
+    return (t) => { sp.upd(t, P(t, 0.15, 0.4)); const s = 0.4 + out(P(t, 0, K.L[0])) * 3 + Math.sin(t * 40) * 0.15; css(core, "transform", `scale(${s.toFixed(3)})`); };
   });
 
   // 0.8 - 3.56  NO / FUCKING / WAY.
-  K.shot(0.8, 3.56, C.k, (r) => {
+  K.shot(K.L[0], K.L[1], C.k, (r) => {
     const bgW = el("div", `position:absolute;inset:0;background:${C.w};opacity:0`, r);
     const glow = K.glow(r, "255,30,45", 0.5);
     const no = T(r, "NO", { size: 560, color: "#fff", css: "text-shadow:0 0 40px rgba(255,40,60,.8)" });
@@ -19,7 +19,7 @@
     const no2 = T(r, "NO", { size: 300, color: C.k, y: 300 });
     const fk2 = T(r, "FUCKING", { size: 190, color: C.r, y: 540, css: "font-family:'Anton';letter-spacing:0.04em" });
     const way2 = T(r, 'WAY<span style="color:#FF2232">.</span>', { size: 300, color: C.k, y: 790 });
-    const t1 = wt("No"), t2 = wt("fucking"), t3 = wt("way!", 1);
+    const t1 = wt("No"), t2 = wt("fucking"), t3 = wt("way!", K.L[0]);
     hit(t1, 18, 12); hit(t2, 14, 12, 0.5); hit(t3, 16, 10); hit(t3 + 0.55, 10, 8);
     return (t) => {
       const ph = t < t2 ? 0 : t < t3 ? 1 : t < t3 + 0.55 ? 2 : 3;
@@ -29,7 +29,7 @@
       if (ph === 1) { slam(fk, t, t2, { from: 0.5, blur: 20, sx: 1 + 0.25 * (1 - out(P(t, t2, t2 + 0.3))) }); css(fk, "color", "#0A0A0A"); } else css(fk, "opacity", "0");
       if (ph === 2) slam(way, t, t3, { from: 2.2, x: 960 + (1 - out(P(t, t3, t3 + 0.2))) * 300 }); else css(way, "opacity", "0");
       if (ph === 3) {
-        const t4 = t3 + 0.55, ex = P(t, 3.15, 3.56);
+        const t4 = t3 + 0.55, ex = P(t, K.L[1] - 0.3, K.L[1]);
         [no2, fk2, way2].forEach((e, i) => slam(e, t, t4 + i * 0.05, { from: 0.6, blur: 8, s: 1 + io(ex) * 1.8, y: e._y + (e._y - 540) * io(ex) * 0.9 }));
         if (ex > 0) [no2, fk2, way2].forEach((e) => css(e, "filter", `blur(${(ex * 18).toFixed(1)}px)`));
       } else [no2, fk2, way2].forEach((e) => css(e, "opacity", "0"));
@@ -37,7 +37,7 @@
   });
 
   // 3.56 - 5.42  OKAY, (red) -> OKAY. (black, red dot) -> whip out
-  K.shot(3.56, 5.42, C.r, (r) => {
+  K.shot(K.L[1], K.L[2], C.r, (r) => {
     const a = T(r, "OKAY,", { size: 330, color: C.k });
     const dk = el("div", `position:absolute;inset:0;background:${C.k};opacity:0`, r);
     K.glow(dk, "255,30,45", 0.35);
@@ -47,12 +47,12 @@
     return (t) => {
       css(dk, "opacity", t >= t2 ? "1" : "0");
       if (t < t2) slam(a, t, t1, { from: 1.5, x: 960 - (t - t1) * 40 }); else css(a, "opacity", "0");
-      if (t >= t2) { const w = P(t, 5.15, 5.42); slam(b, t, t2, { from: 1.4, x: 960 - io(w) * 1400, sx: 1 + w * 1.5, st: {} }); if (w > 0) css(b, "filter", `blur(${(w * 30).toFixed(1)}px)`); }
+      if (t >= t2) { const w = P(t, K.L[2] - 0.22, K.L[2]); slam(b, t, t2, { from: 1.4, x: 960 - io(w) * 1400, sx: 1 + w * 1.5, st: {} }); if (w > 0) css(b, "filter", `blur(${(w * 30).toFixed(1)}px)`); }
     };
   });
 
   // 5.42 - 10.36  LIKE, CAN YOU BELIEVE / THAT I / DID NOT / EVEN TOUCH / AN EDITING APP (+ editor panel) / FOR THIS VIDEO?
-  K.shot(5.42, 10.36, C.k, (r) => {
+  K.shot(K.L[2], K.L[3], C.k, (r) => {
     el("div", "", r).className = "dots"; K.glow(r, "255,30,45", 0.25);
     const bk = K.bokeh(r, 10, 3);
     const like = T(r, "LIKE,", { size: 300, color: "#fff" });
@@ -92,7 +92,7 @@
       if (g4) { slam(even, t, te, { from: 1.4 }); slam(touch, t, tto, { from: 0.5, sx: 1 + (1 - out(P(t, tto, tto + 0.25))) * 0.8, blur: 18 }); } else [even, touch].forEach((e) => css(e, "opacity", "0"));
       const g5 = t >= ta;
       if (g5) {
-        const p = out(P(t, ta, ta + 0.35)), ex = io(P(t, 9.95, 10.36));
+        const p = out(P(t, ta, ta + 0.35)), ex = io(P(t, K.L[3] - 0.22, K.L[3]));
         css(pan, "opacity", "1");
         css(pan, "transform", `translateY(${((1 - p) * 500 + ex * 0).toFixed(1)}px) perspective(1200px) rotateX(${((1 - p) * 30).toFixed(1)}deg) scale(${(1 + ex * 0.6).toFixed(3)}) rotate(${(ex * -8).toFixed(2)}deg)`);
         css(pan, "filter", ex > 0 ? `blur(${(ex * 16).toFixed(1)}px)` : "none");
@@ -108,7 +108,7 @@
   });
 
   // 10.36 - 13.60  AND BEFORE / YOU / ASK + falling ? shapes ; NO. on red
-  K.shot(10.36, 13.6, C.w, (r) => {
+  K.shot(K.L[3], K.L[4], C.w, (r) => {
     el("div", "", r).className = "dotsd";
     const ab = T(r, "AND BEFORE", { size: 92, color: C.k, x: 120, y: 330, a: "l" });
     const yo = T(r, "YOU", { size: 230, color: C.k, x: 112, y: 510, a: "l" });
@@ -120,7 +120,7 @@
     ].map((o) => Object.assign(o, { e: T(r, o.html, { size: o.size, color: o.col, x: o.x, y: o.y, css: o.css || "" }) }));
     const red = el("div", `position:absolute;inset:0;background:${C.r};opacity:0`, r);
     const no = T(red, 'NO<span style="color:#fff">.</span>', { size: 560, color: C.k });
-    const t1 = wt("And", 10), t2 = wt("you", t1), t3 = wt("ask,"), tu = wt("uh,"), tn = wt("no.", tu);
+    const t1 = wt("And", K.L[3] - 0.05), t2 = wt("you", t1), t3 = wt("ask,"), tu = wt("uh,"), tn = wt("no.", tu);
     hit(t2, 10, 6); hit(t3, 12, 8); hit(tn, 22, 14, 0.4);
     q.forEach((o) => hit(t3 + o.t, 8, 4));
     return (t) => {
@@ -137,7 +137,7 @@
   });
 
   // 13.60 - 16.90  THIS / ISN'T  ->  THIS ISN'T AN AI TEMPLATE + template pipeline -> crushed
-  K.shot(13.6, 16.9, C.k, (r) => {
+  K.shot(K.L[4], K.L[5], C.k, (r) => {
     el("div", "", r).className = "dots"; K.glow(r, "255,30,45", 0.3); const bk = K.bokeh(r, 8, 5);
     const th = T(r, "THIS", { size: 330, color: "#fff", y: 330 });
     const isn = T(r, "ISN'T", { size: 330, color: C.r, y: 690, css: "text-shadow:0 0 50px rgba(255,34,50,.7)" });
@@ -155,7 +155,7 @@
     const w1 = svg.querySelector("#w1"), w2 = svg.querySelector("#w2");
     const X = el("div", "position:absolute;left:960px;top:560px;opacity:0", r, `<svg width="900" height="900" viewBox="-450 -450 900 900" style="position:absolute;left:-450px;top:-450px"><path d="M-330 -330 L330 330 M330 -330 L-330 330" stroke="#FF2232" stroke-width="70" stroke-linecap="square"/></svg>`);
     const flare = el("div", "position:absolute;left:960px;top:540px;width:1700px;height:8px;margin:-4px -850px;background:linear-gradient(90deg,transparent,#FF2232 30%,#fff 50%,#FF2232 70%,transparent);opacity:0", r);
-    const t1 = wt("This", 13), t2 = wt("isn't", t1), t3 = wt("some", t2), tai = wt("AI", t3), ttp = wt("template", t3), tdo = wt("doing", t3), ted = wt("edit.", t3);
+    const t1 = wt("This", K.L[4] - 0.05), t2 = wt("isn't", t1), t3 = wt("some", t2), tai = wt("AI", t3), ttp = wt("template", t3), tdo = wt("doing", t3), ted = wt("edit.", t3);
     hit(t1, 12, 8); hit(t2, 16, 12); hit(t3, 10, 8); hit(ttp, 8, 6); hit(ted + 0.1, 24, 18, 0.3);
     return (t) => {
       bk(t);
@@ -172,14 +172,14 @@
         w1.setAttribute("stroke-dashoffset", (400 * (1 - P(t, tai - 0.1, tai + 0.3))).toFixed(0));
         w2.setAttribute("stroke-dashoffset", (400 * (1 - P(t, ttp, tdo + 0.2))).toFixed(0));
         css(svg, "opacity", String(1 - crush));
-        const xp = P(t, ted + 0.1, ted + 0.25); css(X, "opacity", xp > 0 ? String(1 - P(t, 16.3, 16.5)) : "0"); css(X, "transform", `scale(${(1.6 - out(xp) * 0.6).toFixed(3)})`);
-        const fp = P(t, 16.45, 16.9); css(flare, "opacity", fp > 0 ? "1" : "0"); css(flare, "transform", `scaleX(${out(fp).toFixed(3)}) scaleY(${(1 + Math.sin(t * 50) * 0.4).toFixed(2)})`);
+        const xp = P(t, ted + 0.1, ted + 0.25); css(X, "opacity", xp > 0 ? String(1 - P(t, K.L[5] - 0.3, K.L[5] - 0.15)) : "0"); css(X, "transform", `scale(${(1.6 - out(xp) * 0.6).toFixed(3)})`);
+        const fp = P(t, K.L[5] - 0.3, K.L[5]); css(flare, "opacity", fp > 0 ? "1" : "0"); css(flare, "transform", `scaleX(${out(fp).toFixed(3)}) scaleY(${(1 + Math.sin(t * 50) * 0.4).toFixed(2)})`);
       } else { [head, c1, c2, c3, X, flare].forEach((e) => css(e, "opacity", "0")); css(svg, "opacity", "0"); }
     };
   });
 
   // 16.90 - 19.58  THIS IS -> POWER pill
-  K.shot(16.9, 19.58, C.r, (r) => {
+  K.shot(K.L[5], K.L[6], C.r, (r) => {
     const th = T(r, "THIS", { size: 420, color: C.k });
     const is = T(r, "IS", { size: 700, color: C.k });
     const dk = el("div", `position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 50%, #5a0710 0%, #0A0A0A 75%);opacity:0`, r);
@@ -187,7 +187,7 @@
     const sp = K.speed(dk, 30, "rgba(255,80,90,0.6)");
     const pill = K.pill(dk, 1);
     const sub = T(dk, "PREMIUM CONTENT PRODUCTION", { f: "M", size: 34, color: "#fff", y: 760, ls: 0.4, css: "font-weight:700" });
-    const t1 = wt("This", 16.8), t2 = wt("is", t1), t3 = wt("power!", t2);
+    const t1 = wt("This", K.L[5] - 0.05), t2 = wt("is", t1), t3 = wt("power!", t2);
     hit(t1, 12, 8); hit(t2, 18, 14); hit(t3, 26, 20, 0.8);
     return (t) => {
       if (t < t2) slam(th, t, t1, { from: 1.4 }); else css(th, "opacity", "0");
@@ -203,7 +203,7 @@
   });
 
   // 19.58 - 24.98  tunnel -> SO, YOU TELL US / WHAT YOU WANT TO SEE + brief card / POWER pill / TURNS THAT INTO / THE VIDEO.
-  K.shot(19.58, 24.98, C.w, (r) => {
+  K.shot(K.L[6], K.L[7], C.w, (r) => {
     const tun = el("div", `position:absolute;inset:0;background:${C.k};overflow:hidden`, r);
     const rings = []; for (let i = 0; i < 9; i++) rings.push(el("div", `position:absolute;left:960px;top:540px;width:1600px;height:900px;margin:-450px -800px;border:10px solid ${i % 2 ? "#FF2232" : "#fff"};border-radius:24px`, tun));
     const so = T(r, "SO,", { size: 300, color: C.k });
@@ -225,7 +225,7 @@
     const pshape = el("div", "position:absolute;left:255px;top:110px;width:110px;height:110px;background:#FF2232;border-radius:14px", player);
     el("div", "position:absolute;left:30px;right:30px;bottom:36px;height:6px;background:#ccc;border-radius:3px", player);
     const pbar = el("div", "position:absolute;left:30px;bottom:36px;height:6px;width:0;background:#FF2232;border-radius:3px", player);
-    const ts = 19.58, tso = wt("So", ts), ty = wt("you", tso), tu = wt("us", ty), tw = wt("what", tu), tse = wt("see,", tw), tp = wt("power", tse), ttu = wt("turns", tp), tth = wt("the", ttu), tv = wt("video.", ttu);
+    const ts = K.L[6], tso = wt("So", ts), ty = wt("you", tso), tu = wt("us", ty), tw = wt("what", tu), tse = wt("see,", tw), tp = wt("power", tse), ttu = wt("turns", tp), tth = wt("the", ttu), tv = wt("video.", ttu);
     hit(ty, 12, 8); hit(tu, 10, 8); hit(tp, 20, 16, 0.4); hit(ttu, 12, 8); hit(tv, 18, 12);
     const brief = "Launch film for our new product.\nBold. Fast. Premium.";
     return (t) => {
@@ -251,9 +251,9 @@
         slam(tti, t, ttu, { from: 0.5, x: 110 });
         slam(vid, t, tv, { from: 1.6, x: 110, sx: 1 });
         const pp = out(P(t, ttu + 0.1, ttu + 0.45)); css(player, "opacity", "1"); css(player, "transform", `translateY(${((1 - pp) * 700).toFixed(0)}px)`);
-        const morph = P(t, tth, 24.6); css(pshape, "transform", `rotate(${(morph * 225).toFixed(1)}deg)`); css(pshape, "borderRadius", `${(14 + 41 * Math.abs(Math.sin(morph * 3.14))).toFixed(0)}px`);
-        css(pbar, "width", `${(P(t, ttu, 24.98) * 560).toFixed(0)}px`);
-        const ex = io(P(t, 24.7, 24.98)); css(r, "filter", ex > 0 ? `blur(${(ex * 20).toFixed(1)}px)` : "none");
+        const morph = P(t, tth, K.L[7] - 0.3); css(pshape, "transform", `rotate(${(morph * 225).toFixed(1)}deg)`); css(pshape, "borderRadius", `${(14 + 41 * Math.abs(Math.sin(morph * 3.14))).toFixed(0)}px`);
+        css(pbar, "width", `${(P(t, ttu, K.L[7]) * 560).toFixed(0)}px`);
+        const ex = io(P(t, K.L[7] - 0.22, K.L[7])); css(r, "filter", ex > 0 ? `blur(${(ex * 20).toFixed(1)}px)` : "none");
       } else { [strip, player].forEach((e) => css(e, "opacity", "0")); css(tti, "opacity", "0"); css(vid, "opacity", "0"); css(r, "filter", "none"); }
     };
   });

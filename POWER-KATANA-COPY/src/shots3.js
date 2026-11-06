@@ -1,7 +1,7 @@
 // Shots 56 s - end
 (function () {
   const { C, F, T, tf, slam, P, out, io, back, lerp, el, css, wt, hit, elastic } = K;
-  const tHe = wt("Here?", 55), tBr = wt("Brief.", tHe), tAndV = wt("And", tBr), tYe = wt("Yeah!", tAndV), tFr = wt("From", tYe), tFu = wt("Fuck!", tFr);
+  const tHe = wt("Here?", K.L[17] - 0.05), tBr = wt("Brief.", tHe), tAndV = wt("And", tBr), tYe = wt("Yeah!", tAndV), tFr = wt("From", tYe), tFu = wt("Fuck!", tFr);
 
   // HERE? -> POWER pill
   const tPw = wt("Power.", tHe);
@@ -95,82 +95,73 @@
   });
 
   // FUUUUUCK
-  K.shot(tFu, tFu + 1.3, C.r, (r) => {
+  K.shot(tFu, tFu + 0.85, C.r, (r) => {
     el("div", "position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#ff8a92 0%,#FF2232 60%)", r);
     const f = T(r, "FUUUUUCK", { size: 250, color: C.k, x: 120, y: 540, a: "l" }); const L = K.letters(f);
     hit(tFu, 30, 22, 0.6);
     return (t) => {
       css(f, "opacity", "1"); tf(f, { x: 120 - (t - tFu) * 120, k: -6 });
-      L.forEach((s, i) => { const p = P(t, tFu + i * 0.06, tFu + i * 0.06 + 0.12); css(s, "opacity", p > 0 ? "1" : "0"); css(s, "transform", `scaleX(${(1 + (1 - out(p)) * 2).toFixed(3)}) translateY(${(K.noise(t * 14 + i, 4) * 10).toFixed(1)}px)`); css(s, "filter", p < 1 ? `blur(${((1 - p) * 10).toFixed(1)}px)` : "none"); });
-      const ex = P(t, tFu + 1.0, tFu + 1.3); css(r, "filter", ex > 0 ? `blur(${(ex * 26).toFixed(1)}px) brightness(${(1 - ex * 0.8).toFixed(2)})` : "none");
+      L.forEach((s, i) => { const p = P(t, tFu + i * 0.04, tFu + i * 0.04 + 0.1); css(s, "opacity", p > 0 ? "1" : "0"); css(s, "transform", `scaleX(${(1 + (1 - out(p)) * 2).toFixed(3)}) translateY(${(K.noise(t * 14 + i, 4) * 10).toFixed(1)}px)`); css(s, "filter", p < 1 ? `blur(${((1 - p) * 10).toFixed(1)}px)` : "none"); });
+      const ex = P(t, tFu + 0.65, tFu + 0.85); css(r, "filter", ex > 0 ? `blur(${(ex * 26).toFixed(1)}px) brightness(${(1 - ex * 0.8).toFixed(2)})` : "none");
     };
   });
 
-  // POWER hero lockup
-  const tHow = tFu + 3.9;
-  K.shot(tFu + 1.3, tHow, C.k, (r) => {
-    el("div", "position:absolute;inset:0;background:radial-gradient(ellipse 65% 55% at 50% 50%,#7a0914 0%,#0A0A0A 75%)", r);
-    const bk = K.bokeh(r, 18, 27);
-    const flare = el("div", "position:absolute;left:0;top:540px;width:1920px;height:6px;margin-top:-3px;background:linear-gradient(90deg,transparent,#FF2232 25%,#fff 50%,#FF2232 75%,transparent)", r);
-    const pill = K.pill(r, 1.2);
-    const sub = T(r, "PREMIUM CONTENT PRODUCTION", { f: "M", size: 36, color: "#fff", y: 790, ls: 0.4, css: "font-weight:700" });
-    const t0 = tFu + 1.3; hit(t0 + 0.3, 20, 14, 0.5);
+  // CLIMAX: strobe recap of the film's key words (accelerating), white flash, POWER pill slams in huge
+  // with a red shockwave ring, a 12-point starburst, speed lines, RGB split + shake. Then cut to the CTA.
+  const tOut = window.VO_LINES[23].start; // "That's it for this video."
+  const tC0 = tFu + 0.85;
+  const WORDS = ["NO", "OKAY", "BELIEVE", "ASK", "TEMPLATE", "POWER", "KINETIC", "3D", "STRETCH", "CAMERA", "KIDDING", "LAYERS", "KEYFRAMES", "RENDER", "BRIEF", "EDIT", "DELIVER", "FRAME", "POWER"];
+  // frames per word: 5 -> 2 (accelerating)
+  const sched = []; { let f = 0; WORDS.forEach((w, i) => { const d = Math.max(2, Math.round(5 - (i / (WORDS.length - 1)) * 3.4)); sched.push({ w, f0: f, f1: f + d }); f += d; }); }
+  const strobeEnd = tC0 + sched[sched.length - 1].f1 / 30;
+  const tSlam = strobeEnd + 0.1;
+  K.climax = { tC0, strobeEnd, tSlam, tOut };
+  K.shot(tC0, tOut, C.k, (r) => {
+    const bgs = [C.k, C.r, C.w];
+    const stw = K.el("div", "position:absolute;inset:0", r);
+    const sw = T(stw, "", { size: 330, color: "#fff" });
+    const dk = el("div", "position:absolute;inset:0;background:radial-gradient(ellipse 65% 60% at 50% 50%,#8f0b18 0%,#0A0A0A 72%);opacity:0", r);
+    const burst = el("div", "position:absolute;left:960px;top:540px;width:0;height:0", dk);
+    let pts = ""; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, R = i % 2 ? 300 : 820; pts += `${(Math.cos(a) * R).toFixed(0)},${(Math.sin(a) * R).toFixed(0)} `; }
+    burst.innerHTML = `<svg width="1800" height="1800" viewBox="-900 -900 1800 1800" style="position:absolute;left:-900px;top:-900px;overflow:visible"><polygon points="${pts}" fill="#FF2232" opacity="0.92"/></svg>`;
+    const sp = K.speed(dk, 60, "rgba(255,255,255,.8)");
+    const bk = K.bokeh(dk, 16, 41);
+    const rings = [0, 0.12, 0.26].map(() => el("div", "position:absolute;left:960px;top:540px;width:400px;height:400px;margin:-200px;border-radius:50%;border:26px solid #FF2232;box-shadow:0 0 60px #FF2232;opacity:0", dk));
+    const pill = K.pill(dk, 1.35);
+    const sub = T(dk, "PREMIUM CONTENT PRODUCTION", { f: "M", size: 38, color: "#fff", y: 800, ls: 0.4, css: "font-weight:800" });
+    const fl = el("div", "position:absolute;inset:0;background:#fff;opacity:0", r);
+    sched.forEach((s, i) => hit(tC0 + s.f0 / 30, 10 + i, 10, 0));
+    hit(tSlam, 46, 30, 0); hit(tSlam + 0.35, 20, 14);
     return (t) => {
-      bk(t);
-      const fp = P(t, t0, t0 + 0.35); css(flare, "transform", `scaleX(${out(fp).toFixed(3)})`); css(flare, "opacity", String(1 - P(t, t0 + 0.5, t0 + 1.2)));
-      const p = P(t, t0 + 0.3, t0 + 0.6); css(pill, "opacity", p > 0 ? "1" : "0"); css(pill, "transform", `translate(-50%,-50%) scaleX(${lerp(0.02, 1, out(p)).toFixed(3)}) scale(${(1 + (t - t0) * 0.03).toFixed(3)})`);
-      slam(sub, t, t0 + 0.8, { from: 0.8, blur: 6 });
-      const ex = io(P(t, tHow - 0.35, tHow)); css(r, "opacity", String(1 - ex));
-    };
-  });
-
-  // HOW IT WORKS (music section): captioned steps over a POWER project board
-  const tOut = window.VO_LINES.find((l) => l.ref > 85).start; // "That's it for this video."
-  K.shot(tHow, tOut, "#0E0E11", (r) => {
-    el("div", "", r).className = "dots";
-    const steps = [
-      ["01", "Send the brief", "Tell us what you want to see."],
-      ["02", "Script & storyboard", "Every beat planned before a frame is made."],
-      ["03", "Edit & motion", "Kinetic type, shapes, 3D, camera."],
-      ["04", "Sound & polish", "Music, SFX, mix, colour."],
-      ["05", "Delivered", "Every format, ready to post."],
-    ];
-    const board = el("div", `position:absolute;left:1000px;top:150px;width:780px;height:780px;border-radius:30px;background:#18181D;border:2px solid #2c2c34;box-shadow:0 30px 90px rgba(0,0,0,.6);padding:40px`, r);
-    el("div", `display:flex;align-items:center;gap:16px;font:400 34px ${F.A};color:#fff;margin-bottom:30px`, board, `<div style="width:52px;height:52px">${K.PMARK(52, "#fff", "#FF2232")}</div>POWER project`);
-    const rows = steps.map(([n, a, b]) => {
-      const row = el("div", `display:flex;align-items:center;gap:24px;height:116px;border-top:2px solid #2a2a31`, board);
-      const chk = el("div", `width:58px;height:58px;border-radius:50%;border:4px solid #444;display:flex;align-items:center;justify-content:center;font:800 30px ${F.M};color:#fff;flex:none`, row, "");
-      const tx = el("div", "", row, `<div style="font:700 20px ${F.M};color:#777;letter-spacing:.2em">STEP ${n}</div><div style="font:400 40px ${F.A};color:#fff;margin-top:6px">${a}</div>`);
-      return { row, chk, tx };
-    });
-    const cap = T(r, "", { size: 108, color: "#fff", x: 120, y: 470, a: "l", css: "line-height:1.05;white-space:normal;width:820px" });
-    const sub = T(r, "", { f: "M", size: 32, color: "#aaa", x: 124, y: 700, a: "l", css: "font-weight:500;white-space:normal;width:820px;line-height:1.4" });
-    const num = T(r, "", { f: "M", size: 40, color: "#FF2232", x: 124, y: 300, a: "l", css: "font-weight:800;letter-spacing:.3em" });
-    const bar = el("div", "position:absolute;left:120px;top:900px;width:780px;height:8px;background:#2a2a31;border-radius:4px", r);
-    const barf = el("div", "position:absolute;left:0;top:0;height:8px;background:#FF2232;border-radius:4px", bar);
-    const N = steps.length, span = (tOut - tHow - 0.6) / N;
-    for (let i = 0; i < N; i++) hit(tHow + 0.3 + i * span, 6, 5);
-    return (t) => {
-      const p0 = out(P(t, tHow, tHow + 0.5)); css(board, "transform", `translateX(${((1 - p0) * 900).toFixed(0)}px) perspective(1600px) rotateY(${(-8 + Math.sin(t * 0.4) * 2).toFixed(2)}deg)`);
-      const k = Math.max(0, Math.min(N - 1, Math.floor((t - tHow - 0.3) / span))); const ts = tHow + 0.3 + k * span;
-      const st = steps[k];
-      cap.textContent = st[1]; sub.textContent = st[2]; num.textContent = "STEP " + st[0];
-      [cap, sub, num].forEach((e, i) => slam(e, t, ts + i * 0.08, { from: i === 0 ? 1.15 : 1, x: e._x, blur: 10 }));
-      const ex = P(t, ts + span - 0.25, ts + span); if (k < N - 1 && ex > 0) [cap, sub, num].forEach((e) => css(e, "opacity", String(1 - ex)));
-      rows.forEach((o, i) => {
-        const done = t >= tHow + 0.3 + i * span + span * 0.6, act = i === k;
-        css(o.chk, "borderColor", done ? "#FF2232" : act ? "#fff" : "#444"); css(o.chk, "background", done ? "#FF2232" : "transparent"); o.chk.textContent = done ? "✓" : "";
-        css(o.row, "opacity", i <= k ? "1" : "0.35"); css(o.row, "transform", `translateX(${(act ? 16 : 0)}px)`);
-      });
-      css(barf, "width", `${(780 * P(t, tHow + 0.3, tOut - 0.3)).toFixed(0)}px`);
-      const fo = io(P(t, tOut - 0.3, tOut)); css(r, "filter", fo > 0 ? `blur(${(fo * 16).toFixed(1)}px)` : "none");
+      const fr = Math.round((t - tC0) * 30);
+      const on = t < strobeEnd;
+      css(stw, "opacity", on ? "1" : "0");
+      if (on) {
+        const i = sched.findIndex((s) => fr >= s.f0 && fr < s.f1), s = sched[Math.max(0, i)], k = Math.max(0, i);
+        const bg = bgs[k % 3]; css(stw, "background", bg);
+        sw.textContent = s.w; css(sw, "color", bg === C.w ? C.k : bg === C.r ? C.k : (k % 2 ? C.r : "#fff"));
+        const sz = s.w.length > 7 ? 300 : 440; css(sw, "fontSize", sz + "px");
+        tf(sw, { s: 1 + (fr - s.f0) * 0.12, r: (K.hash(k * 7) - 0.5) * 14, k: (K.hash(k * 3) - 0.5) * 16 });
+      }
+      css(fl, "opacity", (t >= strobeEnd && t < tSlam + 0.25 ? 1 - P(t, tSlam, tSlam + 0.25) : 0).toFixed(3));
+      const post = t >= tSlam; css(dk, "opacity", post ? "1" : "0");
+      if (post) {
+        const d = t - tSlam, ex = io(P(t, tOut - 0.3, tOut));
+        bk(t); sp.upd(t, 1 - P(t, tSlam + 0.6, tSlam + 2.2) * 0.7);
+        css(burst, "transform", `scale(${(back(P(t, tSlam, tSlam + 0.3)) * (1 + Math.sin(d * 14) * 0.03)).toFixed(3)}) rotate(${(d * 25).toFixed(1)}deg)`);
+        rings.forEach((g, j) => { const p = P(t, tSlam + j * 0.14, tSlam + j * 0.14 + 0.7); css(g, "opacity", p > 0 && p < 1 ? (1 - p).toFixed(3) : "0"); css(g, "transform", `scale(${(0.3 + out(p) * 5.5).toFixed(3)})`); });
+        const ps = lerp(3.4, 1, back(P(t, tSlam, tSlam + 0.22)));
+        css(pill, "opacity", "1"); css(pill, "transform", `translate(-50%,-50%) scale(${(ps * (1 + d * 0.035) * (1 + ex * 2.5)).toFixed(3)}) rotate(${(K.noise(t * 30, 9) * 1.5 * (1 - P(t, tSlam, tSlam + 0.6))).toFixed(2)}deg)`);
+        slam(sub, t, tSlam + 0.4, { from: 0.7, blur: 8 });
+        css(dk, "filter", ex > 0 ? `blur(${(ex * 24).toFixed(1)}px)` : "none");
+      }
     };
   });
 
   // OUTRO: THAT'S IT FOR THIS VIDEO / WANT THIS FOR YOUR BRAND? / COMMENT POWER / LINK IN BIO / end card
   K.shot(tOut, K.DUR, C.k, (r) => {
     el("div", "", r).className = "dots"; K.glow(r, "255,30,45", 0.3); const bk = K.bokeh(r, 12, 29);
-    const t1 = wt("That's", tOut - 0.1), t2 = wt("Want", t1), t3 = wt("Comment", t2), tpw = wt("power", t3), t4 = wt("Or", t3), tln = wt("link", t4 + 0.3), tEnd = window.VO_WORDS[window.VO_WORDS.length - 1][1];
+    const t1 = wt("That's", tOut - 0.1), t2 = wt("Want", t1), t3 = wt("Comment", t2), tpw = wt("power", t3), t4 = wt("Or", t3), tln = wt("link", t4 + 0.3), tEnd = window.VO_WORDS[window.VO_WORDS.length - 1][1] - 0.1;
     const a = T(r, "THAT'S IT FOR<br>THIS VIDEO", { size: 170, color: "#fff", css: "text-align:center;line-height:1" });
     const b = T(r, 'WANT THIS FOR<br>YOUR <span style="color:#FF2232">BRAND?</span>', { size: 170, color: "#fff", css: "text-align:center;line-height:1" });
     const bub = el("div", `position:absolute;left:960px;top:470px;transform:translate(-50%,-50%);padding:40px 80px;border-radius:40px;background:#fff;opacity:0;display:flex;align-items:center;gap:40px;box-shadow:0 0 80px rgba(255,255,255,.25)`, r);
@@ -186,7 +177,7 @@
     el("div", "", end, K.PMARK(220, "#fff", "#FF2232"));
     el("div", `font:400 140px ${F.A};color:#fff;letter-spacing:.06em`, end, "POWER");
     el("div", `font:700 30px ${F.M};color:#aaa;letter-spacing:.45em`, end, "PREMIUM CONTENT PRODUCTION");
-    hit(t1, 10, 6); hit(t2, 12, 8); hit(t3, 16, 12, 0.3); hit(t4, 12, 8); hit(tEnd + 0.4, 10, 6);
+    hit(t1, 10, 6); hit(t2, 12, 8); hit(t3, 16, 12, 0.3); hit(t4, 12, 8); hit(tEnd, 14, 10, 0.3);
     return (t) => {
       bk(t);
       if (t < t2) slam(a, t, t1, { from: 1.3 }); else css(a, "opacity", "0");
@@ -194,10 +185,10 @@
       const g3 = t >= t3 && t < t4;
       if (g3) { const p = P(t, t3, t3 + 0.3); css(bub, "opacity", "1"); css(bub, "transform", `translate(-50%,-50%) scale(${back(p).toFixed(3)})`); css(pwr, "transform", `scale(${(t >= tpw ? 1 + Math.max(0, 0.25 - (t - tpw)) : 0.8).toFixed(3)})`); slam(send, t, wt("send", t3), { from: 0.8, blur: 6 }); }
       else { css(bub, "opacity", "0"); css(send, "opacity", "0"); }
-      const g4 = t >= t4 && t < tEnd + 0.4;
+      const g4 = t >= t4 && t < tEnd;
       if (g4) { const p = P(t, t4, t4 + 0.3); css(lib, "opacity", "1"); css(lib, "transform", `translate(-50%,-50%) scale(${lerp(1.6, 1, out(p)).toFixed(3)})`); css(arr, "transform", `translateY(${(Math.abs(Math.sin((t - t4) * 6)) * 30).toFixed(0)}px)`); }
       else css(lib, "opacity", "0");
-      if (t >= tEnd + 0.4) { const p = out(P(t, tEnd + 0.4, tEnd + 0.9)); css(end, "opacity", String(p)); css(end, "transform", `scale(${lerp(1.15, 1, p).toFixed(3)})`); } else css(end, "opacity", "0");
+      if (t >= tEnd) { const p = out(P(t, tEnd, tEnd + 0.2)); css(end, "opacity", String(p)); css(end, "transform", `scale(${lerp(1.15, 1, p).toFixed(3)})`); } else css(end, "opacity", "0");
     };
   });
 })();

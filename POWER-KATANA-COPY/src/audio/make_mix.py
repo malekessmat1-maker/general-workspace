@@ -6,7 +6,8 @@ def rd(p):
     a=subprocess.run(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
     return np.frombuffer(a,np.float32).reshape(-1,2).copy()
 vo=rd('/dev/shm/work/vo-placed.wav'); mu=rd('/dev/shm/work/music.wav'); sf=rd('/dev/shm/work/sfx_stem.wav')
-N=int(95.4*SR)
+import re
+DUR=float(re.search(r'FILM_DUR=([0-9.]+)',open(ROOT+'/src/words.js').read()).group(1)); N=int(DUR*SR)
 fit=lambda x: np.pad(x,((0,max(0,N-len(x))),(0,0)))[:N]
 vo,mu,sf=fit(vo),fit(mu),fit(sf)
 # VO presence: gentle compression via envelope, then duck the music 7 dB under speech (40 ms attack / 250 ms release)

@@ -1,7 +1,8 @@
 // POWER kinetic promo kit: every visual is a pure function of time t (seconds), seek-safe.
 (function () {
   const K = (window.K = {});
-  K.W = 1920; K.H = 1080; K.FPS = 30; K.DUR = 95.4;
+  K.W = 1920; K.H = 1080; K.FPS = 30; K.DUR = window.FILM_DUR;
+  K.L = window.VO_LINES.map((l) => l.start); K.LE = window.VO_LINES.map((l) => l.end);
   K.C = { k: "#0A0A0A", w: "#F2F2F0", r: "#FF2232", rd: "#B0101C", g: "#17171A", y: "#FFFFFF" };
   K.F = { A: "'Archivo Black'", N: "'Anton'", M: "'JetBrains Mono'", S: "'SerifI'" };
   const clamp = (K.clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x));
@@ -19,7 +20,7 @@
   // word time lookup: first VO word matching `w` at or after `after` seconds
   K.wt = (w, after = 0) => {
     const n = (s) => s.toLowerCase().replace(/[^a-z0-9']/g, "");
-    for (const x of window.VO_WORDS) if (x[0] >= after - 0.01 && n(x[2]) === n(w)) return x[0];
+    for (const x of window.VO_WORDS) if (x[0] >= after - 0.12 && n(x[2]) === n(w)) return x[0];
     throw new Error("word not found " + w + " after " + after);
   };
   K.el = (tag, css, parent, text) => {

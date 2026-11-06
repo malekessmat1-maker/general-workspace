@@ -3,15 +3,15 @@
   const { C, F, T, tf, slam, P, out, out3, io, back, lerp, el, css, wt, hit, elastic } = K;
 
   // 24.98 - ~27.5  THAT'S IT. / ALL YOU NEED / IS TO / SEND THE BRIEF:|
-  const tB = wt("Make", 26);
-  K.shot(24.98, tB - 0.2, C.k, (r) => {
+  const tB = wt("Make", K.L[8] - 0.05);
+  K.shot(K.L[7], tB - 0.2, C.k, (r) => {
     el("div", "", r).className = "dots"; K.glow(r, "255,30,45", 0.3); const bk = K.bokeh(r, 9, 11);
     const ti = T(r, "THAT'S IT.", { size: 280, color: "#fff" });
     const al = T(r, "ALL YOU NEED", { size: 150, color: "#fff", y: 260 });
     const is = T(r, "IS TO", { f: "M", size: 60, color: "#fff", y: 400, ls: 0.5, css: "font-weight:500" });
     const se = T(r, 'SEND THE <span style="color:#FF2232">BRIEF:</span>', { size: 210, color: "#fff", y: 620 });
     const caret = el("div", "position:absolute;left:0;top:520px;width:14px;height:200px;background:#fff;opacity:0", r);
-    const t1 = wt("That's", 24), t2 = wt("All", t1), t3 = wt("is", t2), t4 = wt("send", t3), t5 = wt("brief.", t4);
+    const t1 = wt("That's", K.L[7] - 0.05), t2 = wt("All", t1), t3 = wt("is", t2), t4 = wt("send", t3), t5 = wt("brief.", t4);
     hit(t1, 14, 10); hit(t2, 12, 8); hit(t4, 12, 8); hit(t5, 16, 12);
     return (t) => {
       bk(t);

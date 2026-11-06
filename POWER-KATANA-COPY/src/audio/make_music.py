@@ -1,7 +1,10 @@
 # Original synthesised beat (no samples): 120 BPM, A minor, sections follow the film's structure.
 import numpy as np, wave, json, re, os
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SR=48000; DUR=95.4; N=int(SR*DUR); BEAT=0.5; T0=0.80
+SR=48000
+_w=open(ROOT+'/src/words.js').read()
+DUR=float(re.search(r'FILM_DUR=([0-9.]+)',_w).group(1)); N=int(SR*DUR); BEAT=0.5
+LS=[l['start'] for l in json.loads(re.search(r'VO_LINES=(.*?);\n',_w).group(1))]; T0=LS[0]
 rng=np.random.default_rng(3)
 L=np.zeros(N); R=np.zeros(N)
 def add(sig,t,g=1.0,pan=0.0):
@@ -40,17 +43,20 @@ s=json.loads(re.search(r'VO_WORDS=(.*?);\n',open(ROOT+'/src/words.js').read()).g
 def word(w,after=0):
     for a,b,c in s:
         if a>=after-0.01 and re.sub(r"[^a-z']","",c.lower())==w: return a
-tAre=word('are',40); tThink=word('think',tAre); tHere=word('here',tThink); tFu=word('fuck',60); tOut=word("that's",80)
-END=91.8
-# section intensity per beat time: 0 none, 1 light, 2 half-time, 3 full, 4 full+stabs
+tAre=LS[14]; tThink=LS[15]; tHere=LS[17]; tFu=LS[22]; tOut=LS[23]
+tPow=word('power',LS[5]-0.1); tHerePow=word('power',tHere)
+tC0=tFu+0.85; f=0
+for i in range(19): f+=max(2,round(5-(i/18)*3.4))
+tSlam=tC0+f/30+0.1
+END=s[-1][1]-0.1   # end card
 def sect(t):
     if t<T0: return 0
     if t<tAre-0.1: return 3
-    if t<tThink-0.5: return 4
+    if t<tThink-0.3: return 4
     if t<tHere-0.1: return 2
     if t<tFu: return 4
-    if t<tFu+3.6: return 0
-    if t<tOut-0.05: return 1
+    if t<tSlam: return 0
+    if t<tOut-0.05: return 4
     if t<END: return 3
     return 0
 K,Cl,H,Ho=kick(),clap(),hat(),hat(True)
@@ -70,11 +76,15 @@ for b in range(nb):
     if S==4 and pos in (0,) : add(stab(CH[bar]),t,0.9,-0.2)
     if S==4 and pos==2 and b%8==6: add(stab(CH[bar]),t+0.25,0.7,0.2)
     if S==1 and pos==0: add(pad(CH[bar],BEAT*4),t,0.8)
-# booms on the big hits (film structure), risers into drops
-for t in [0.80,tAre,tHere,tFu,END]: add(boom(),t,0.9 if t!=END else 1.1)
-for t,d in [(0.80,0.8),(tAre,1.2),(tHere,1.5),(tFu,2.0),(tOut,1.5)]: add(riser(d),t-d,1.0)
-add(pad([110,164.8,220],4.0),tFu+0.1,1.0)
-add(pad([130.8,196,261.6],3.5),END,0.8)
+# booms on the big hits, risers into the drops; the climax slam gets the biggest drop
+for t,g in [(T0,0.9),(tPow,0.8),(tAre,0.95),(tHerePow,0.9),(tFu,1.0),(tSlam,1.3),(END,1.0)]: add(boom(),t,g)
+for t,d in [(T0,0.45),(tAre,0.4),(tHere,0.4),(tSlam,tSlam-tFu-0.1),(tOut,0.8)]: add(riser(d),t-d,1.0 if t!=tSlam else 1.6)
+# strobe pulses: kick-like ticks on every strobe word, accelerating
+f=0
+for i in range(19):
+    add(kick()[:int(0.12*SR)],tC0+f/30,0.7); add(hat(True),tC0+f/30,0.6); f+=max(2,round(5-(i/18)*3.4))
+add(stab([220,261.6,329.6],0.9),tSlam,1.2); add(stab([110,130.8,164.8],0.9),tSlam,1.0)
+add(pad([130.8,196,261.6],1.0),END,0.8)
 m=np.stack([L,R],1); m=np.tanh(m*1.2)/1.2; m/=np.max(np.abs(m))*1.12
 with wave.open('/dev/shm/work/music.wav','wb') as w:
     w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((m*32767).astype('<i2').tobytes())
