@@ -26,8 +26,8 @@ test("tiers: Premium 24 credits a second (5 s = 120), Ultra 40 (8 s = 320); stor
   assert.deepEqual([shotTenths("premium", 5), shotTenths("premium", 10), shotTenths("ultra", 4), shotTenths("ultra", 8)], [30, 60, 40, 80]);
   assert.equal(SHOT_TIERS.premium.feature, "ai_shots");
   assert.equal(SHOT_TIERS.ultra.feature, "ai_shots_top");
-  assert.equal(estimateUsd("premium", 5), 0.42);
-  assert.equal(estimateUsd("ultra", 8), 1.2);
+  assert.equal(estimateUsd("premium", 5), 0.785);
+  assert.equal(estimateUsd("ultra", 8), 1.88);
 });
 
 test("config: env switch, admin-only by default, caps default to $10 / $30", () => {
@@ -39,21 +39,20 @@ test("config: env switch, admin-only by default, caps default to $10 / $30", () 
   assert.equal(parsePremiumEnv({ PREMIUM_DAILY_USD: "-1" }).dailyUsd, 10);
 });
 
-test("config: provider inputs per tier, safety checks always on, image-to-video when there's a start image", () => {
+test("config: Kling 4.0 inputs per tier (720p / 1080p), image-to-video when there's a start image", () => {
   const p = buildInput({ tier: "premium", prompt: "a fox", durationS: 10, aspect: "9:16", imageUrl: null });
-  assert.equal(p.model, "fal-ai/kling-video/v3/standard/text-to-video");
-  assert.deepEqual({ ...p.input, negative_prompt: undefined }, { prompt: "a fox", duration: "10", aspect_ratio: "9:16", generate_audio: false, enable_safety_checker: true, negative_prompt: undefined });
+  assert.equal(p.model, "kling/v4/text-to-video");
+  assert.deepEqual(p.input, { prompt: "a fox", duration: 10, resolution: "720p", aspect_ratio: "9:16" });
   const pi = buildInput({ tier: "premium", prompt: "a fox", durationS: 5, aspect: "16:9", imageUrl: "https://bucket.example/a.jpg?sig" });
-  assert.equal(pi.model, "fal-ai/kling-video/v3/standard/image-to-video");
+  assert.equal(pi.model, "kling/v4/image-to-video");
   assert.equal(pi.input.start_image_url, "https://bucket.example/a.jpg?sig");
   assert.equal(pi.input.aspect_ratio, undefined);
   const u = buildInput({ tier: "ultra", prompt: "a fox", durationS: 8, aspect: "16:9", imageUrl: null });
-  assert.equal(u.model, "fal-ai/veo3.1/fast");
-  assert.deepEqual(u.input, { prompt: "a fox", duration: "8s", aspect_ratio: "16:9", resolution: "1080p", generate_audio: true, safety_tolerance: "2", auto_fix: true });
+  assert.equal(u.model, "kling/v4/text-to-video");
+  assert.deepEqual(u.input, { prompt: "a fox", duration: 8, resolution: "1080p", aspect_ratio: "16:9" });
   const ui = buildInput({ tier: "ultra", prompt: "a fox", durationS: 4, aspect: "9:16", imageUrl: "https://x.example/i.png" });
-  assert.equal(ui.model, "fal-ai/veo3.1/fast/image-to-video");
-  assert.equal(ui.input.image_url, "https://x.example/i.png");
-  assert.equal(ui.input.aspect_ratio, "auto");
+  assert.equal(ui.model, "kling/v4/image-to-video");
+  assert.deepEqual(ui.input, { prompt: "a fox", duration: 4, resolution: "1080p", start_image_url: "https://x.example/i.png" });
   assert.equal(modelFor("ultra", true), ui.model);
 });
 
@@ -173,7 +172,7 @@ const SID = "k17abcdefghijklmnopqrstuvwxyz012";
 function row(o: Partial<PremiumShot> = {}): PremiumShot {
   const at = new Date(1_000_000).toISOString();
   return {
-    id: SID, user_id: UID, tier: "premium", model: "fal-ai/kling-video/v3/standard/text-to-video", prompt: "a fox", image_key: null, aspect: "9:16", duration_s: 5, audio: false,
+    id: SID, user_id: UID, tier: "premium", model: "kling/v4/text-to-video", prompt: "a fox", image_key: null, aspect: "9:16", duration_s: 5, audio: false,
     status: "preparing", provider_request_id: null, status_url: null, response_url: null, credits_tenths: 30, cost_micro: 420000, refunded: false, result_key: null,
     result_bytes: null, error: null, client_request_id: null, created_at: at, updated_at: at, finished_at: null, ...o,
   };
@@ -272,7 +271,7 @@ test("jobs: submit sends the tier's input and records the returned URLs; a faile
   const { jobs, calls } = jobsWith(m.store);
   const out = await jobs.submit(m.rows.get(SID)!);
   assert.equal(out.status, "running");
-  assert.match(calls[0], /^submit fal-ai\/kling-video\/v3\/standard\/text-to-video .*"enable_safety_checker":true/);
+  assert.match(calls[0], /^submit kling\/v4\/text-to-video .*"resolution":"720p"/);
   assert.equal(m.rows.get(SID)!.status_url, "https://queue.fal.run/app/requests/req_1/status");
 
   const m2 = memStore([row()]);
@@ -453,13 +452,13 @@ test("routes: a shot is checked, charged once with the caps and estimated cost, 
   assert.equal(body.shot.tierLabel, "Ultra");
   assert.doesNotMatch(JSON.stringify(body), PROVIDER_NAMES);
   assert.deepEqual(m.starts[0], {
-    userId: UID, tier: "ultra", model: "fal-ai/veo3.1/fast", prompt: ok.prompt, imageKey: null, aspect: "16:9", durationS: 8, costUsd: 1.2, dailyCapUsd: 3, monthlyCapUsd: 7, requestId: "req_abcdefgh",
+    userId: UID, tier: "ultra", model: "kling/v4/text-to-video", prompt: ok.prompt, imageKey: null, aspect: "16:9", durationS: 8, costUsd: 1.88, dailyCapUsd: 3, monthlyCapUsd: 7, requestId: "req_abcdefgh",
     preset: null, template: null,
   });
   assert.equal(calls.length, 0, "nothing sent before the response");
   assert.equal(later.length, 1);
   await later[0]();
-  assert.match(calls[0], /^submit fal-ai\/veo3\.1\/fast /);
+  assert.match(calls[0], /^submit kling\/v4\/text-to-video .*"resolution":"1080p"/);
 });
 
 test("routes: bad input, moderation, start images and cross-site posts are refused before charging", async () => {
@@ -481,7 +480,7 @@ test("routes: bad input, moderation, start images and cross-site posts are refus
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/../x/a.jpg` }))).status, 400);
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/missing.jpg` }))).status, 400);
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/a.jpg` }))).status, 202);
-  assert.equal(signed.m.starts[0].model, "fal-ai/kling-video/v3/standard/image-to-video");
+  assert.equal(signed.m.starts[0].model, "kling/v4/image-to-video");
 });
 
 test("routes: creating is rate limited per customer", async () => {
@@ -666,7 +665,7 @@ test("routes: the start image option shows whenever there's storage; too-large i
   assert.equal(big.m.starts.length, 0);
   const fine = routes({ files: { [key]: new Uint8Array(MAX_START_IMAGE_BYTES) } });
   assert.equal((await fine.r.create(post({ ...ok, tier: "ultra", durationS: 4, imageKey: key }))).status, 202);
-  assert.equal(fine.m.starts[0].model, "fal-ai/veo3.1/fast/image-to-video");
+  assert.equal(fine.m.starts[0].model, "kling/v4/image-to-video");
 });
 
 // ── start images without signed links ──────────────────────────────────────
@@ -721,13 +720,13 @@ test("start image: a signed link when the storage can make one, else a data URI 
   assert.equal(await startImageUrl(liar, "uploads/u/big.jpg", 3600), null);
 });
 
-test("jobs: a start image sent as a data URI goes to the image-to-video model (Premium: aspect from the image; Ultra: auto)", async () => {
+test("jobs: a start image sent as a data URI goes to the image-to-video model (both tiers take the image's shape)", async () => {
   const uri = `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`;
   const m = memStore([row({ image_key: `uploads/${UID}/refs/a.png`, preset: "dolly_in" })]);
   const { jobs, calls } = jobsWith(m.store, {}, 1_000_000, async () => uri);
   assert.equal((await jobs.submit(m.rows.get(SID)!)).status, "running");
   const sent = JSON.parse(calls[0].slice(calls[0].indexOf("{")));
-  assert.match(calls[0], /^submit fal-ai\/kling-video\/v3\/standard\/image-to-video /);
+  assert.match(calls[0], /^submit kling\/v4\/image-to-video /);
   assert.equal(sent.start_image_url, uri);
   assert.equal(sent.aspect_ratio, undefined);
   assert.equal(sent.prompt, composeShotPrompt("a fox", "dolly_in"));
@@ -735,7 +734,8 @@ test("jobs: a start image sent as a data URI goes to the image-to-video model (P
   const { jobs: ju, calls: cu } = jobsWith(u.store, {}, 1_000_000, async () => uri);
   await ju.submit(u.rows.get(SID)!);
   const su = JSON.parse(cu[0].slice(cu[0].indexOf("{")));
-  assert.equal(su.image_url, uri);
-  assert.equal(su.aspect_ratio, "auto");
+  assert.equal(su.start_image_url, uri);
+  assert.equal(su.resolution, "1080p");
+  assert.equal(su.aspect_ratio, undefined);
   assert.equal(su.prompt, "a fox", "no preset: the prompt as written");
 });

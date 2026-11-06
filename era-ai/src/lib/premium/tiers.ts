@@ -8,7 +8,7 @@ import type { PlanFeature } from "../plan-features.ts";
  *
  * Prices (owner-approved, 2026-11), in display credits (lib/claude/credits.ts; stored as tenths, ÷4):
  *   Premium            24 credits a second: 5 s = 120, 10 s = 240           (plan feature ai_shots, Sequence and above)
- *   Ultra (with sound) 40 credits a second: 4 s = 160, 6 s = 240, 8 s = 320  (plan feature ai_shots_top, Feature and above)
+ *   Ultra (1080p)      40 credits a second: 4 s = 160, 6 s = 240, 8 s = 320  (plan feature ai_shots_top, Feature and above)
  */
 export type ShotTier = "premium" | "ultra";
 export type ShotAspect = "9:16" | "16:9" | "1:1";
@@ -28,12 +28,12 @@ export type TierInfo = {
 
 export const SHOT_TIERS: Readonly<Record<ShotTier, TierInfo>> = {
   premium: {
-    id: "premium", label: "Premium", hint: "Cinematic motion, no sound", displayPerSecond: 24, durations: [5, 10], aspects: ["9:16", "16:9", "1:1"],
+    id: "premium", label: "Premium", hint: "Cinematic motion, 720p", displayPerSecond: 24, durations: [5, 10], aspects: ["9:16", "16:9", "1:1"],
     audio: false, feature: "ai_shots",
   },
   ultra: {
-    id: "ultra", label: "Ultra", hint: "Our best quality, 1080p, with sound", displayPerSecond: 40, durations: [4, 6, 8], aspects: ["9:16", "16:9"],
-    audio: true, feature: "ai_shots_top",
+    id: "ultra", label: "Ultra", hint: "Our best quality, 1080p", displayPerSecond: 40, durations: [4, 6, 8], aspects: ["9:16", "16:9"],
+    audio: false, feature: "ai_shots_top",
   },
 };
 
