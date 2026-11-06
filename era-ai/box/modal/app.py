@@ -64,7 +64,10 @@ def verify(secret: str, method: str, path: str, headers: Any, body: bytes, now: 
 # --- end signing ---
 
 APP_NAME = "era-box"
-ERA_AI = Path(__file__).resolve().parents[2]  # era-ai/: the Docker build context
+# era-ai/: the Docker build context. Only meaningful where the app is deployed from; inside a Modal
+# container this file is /root/app.py, which has no parents[2], so fall back instead of crashing on import.
+_HERE = Path(__file__).resolve()
+ERA_AI = _HERE.parents[2] if len(_HERE.parents) > 2 else _HERE.parent
 env = os.environ
 
 
