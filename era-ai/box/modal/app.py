@@ -1,0 +1,438 @@
+"""Era Box on Modal: ``modal deploy era-ai/box/modal/app.py`` (docs/era-box.md).
+
+One HTTPS endpoint (``api``) takes HMAC-signed job requests from Era (the same API as the Docker runner in
+box/runner) and starts each job as its own Modal function call:
+
+    POST   /v1/jobs          start a job                       202 {name, state}
+    GET    /v1/jobs/{name}   a job's state                     200 {name, state, detail}
+    DELETE /v1/jobs/{name}   stop a job (Era's result is in)   200 {name, state}
+    GET    /v1/image         is the job image deployed?        200 {ok, image, id}
+    GET    /healthz          liveness (unsigned)               200 {ok: true}
+
+Isolation: every job runs in a fresh, single-use container (``single_use_containers``) built from
+box/image/Dockerfile, with no Modal secrets and no access to Modal's API (``restrict_modal_access``). Its
+process runs as uid 10001 with a clean environment: only the job's callback URLs, its one-time token and, for
+renders, one presigned upload URL. The work dir and inputs are wiped when it ends, and the container is
+thrown away. Only the endpoint holds ERA_BOX_SECRET (the Modal Secret ``era-box``).
+
+Cost guard: CPU/memory per job type, a hard timeout per job, a cap on concurrent containers per job type
+(extra jobs wait in Modal's queue, and give up if they'd start too late), and a monthly budget in estimated
+USD after which new jobs are refused. All set at deploy time from ERA_BOX_* variables (defaults below).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+import modal
+
+# --- signing (stdlib only) ---
+# The Modal copy of src/lib/box/sign.ts: HMAC-SHA256 over METHOD\nPATH\nTIMESTAMP\nNONCE\nSHA256(BODY).
+# tests/box.test.ts runs this block and checks it agrees with the TypeScript and runner versions.
+import hashlib  # noqa: E402 (the block is self-contained so the test can run it alone)
+import hmac
+import re
+import time
+from typing import Any
+
+MAX_SKEW_SECONDS = 300
+
+
+def sign(secret: str, method: str, path: str, timestamp: str, nonce: str, body: bytes) -> str:
+    text = "\n".join([method.upper(), path, timestamp, nonce, hashlib.sha256(body).hexdigest()])
+    return hmac.new(secret.encode(), text.encode(), hashlib.sha256).hexdigest()
+
+
+def verify(secret: str, method: str, path: str, headers: Any, body: bytes, now: float | None = None) -> tuple[str | None, str]:
+    """(None, nonce) when the request is good, else (reason, "")."""
+    ts, nonce, sig = (headers.get(h) or "" for h in ("x-era-box-timestamp", "x-era-box-nonce", "x-era-box-signature"))
+    if not (ts.isdigit() and len(ts) <= 12) or not re.fullmatch(r"[0-9a-f]{16,64}", nonce) or not re.fullmatch(r"[0-9a-f]{64}", sig):
+        return "missing", ""
+    if abs((now if now is not None else time.time()) - int(ts)) > MAX_SKEW_SECONDS:
+        return "stale", ""
+    if not hmac.compare_digest(sign(secret, method, path, ts, nonce, body), sig):
+        return "bad-signature", ""
+    return None, nonce
+# --- end signing ---
+
+APP_NAME = "era-box"
+ERA_AI = Path(__file__).resolve().parents[2]  # era-ai/: the Docker build context
+env = os.environ
+
+
+def _num(name: str, default: float) -> float:
+    try:
+        return float(env.get(name) or default)
+    except ValueError:
+        return default
+
+
+# Per job type: CPU (Modal cores; 1 core = 2 vCPUs), memory (MiB), concurrent containers.
+LIMITS = {
+    "render": {"cpu": _num("ERA_BOX_RENDER_CPUS", 2.0), "memory": int(_num("ERA_BOX_RENDER_MEMORY_MB", 6144)), "max": int(_num("ERA_BOX_MAX_RENDERS", 2))},
+    "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 2.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 4096)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 2))},
+}
+MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
+MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 25.0)
+# Modal's published CPU and memory prices (USD per core-second / GiB-second); used for the budget estimate only.
+CPU_USD_PER_CORE_S = _num("ERA_BOX_CPU_USD_PER_CORE_S", 0.0000131)
+MEM_USD_PER_GIB_S = _num("ERA_BOX_MEM_USD_PER_GIB_S", 0.00000222)
+JOB_UID = 10001
+JOB_DIR = Path("/job")
+JOB_BIN = Path(env.get("ERA_BOX_BIN") or "/usr/local/bin")  # where the image's render/transcribe entry points are
+
+# Settings the endpoint needs at run time (the module is re-imported in each container without the deploy env).
+RUNTIME_ENV = {k: str(v) for k, v in {
+    "ERA_BOX_MAX_TIMEOUT": MAX_TIMEOUT, "ERA_BOX_MONTHLY_BUDGET_USD": MONTHLY_BUDGET_USD,
+    "ERA_BOX_RENDER_CPUS": LIMITS["render"]["cpu"], "ERA_BOX_RENDER_MEMORY_MB": LIMITS["render"]["memory"],
+    "ERA_BOX_TRANSCRIBE_CPUS": LIMITS["transcribe"]["cpu"], "ERA_BOX_TRANSCRIBE_MEMORY_MB": LIMITS["transcribe"]["memory"],
+    "ERA_BOX_CPU_USD_PER_CORE_S": CPU_USD_PER_CORE_S, "ERA_BOX_MEM_USD_PER_GIB_S": MEM_USD_PER_GIB_S,
+}.items()}
+
+# Only what the image needs goes up as build context (the same list as box/image/Dockerfile.dockerignore).
+_CONTEXT = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/src/",
+            "sandbox/transcribe/requirements.txt", "sandbox/transcribe/setup.sh", "sandbox/transcribe/transcribe.py",
+            "box/image/")
+
+
+def _ignore(p: Path) -> bool:
+    rel = (p.relative_to(ERA_AI) if p.is_absolute() else p).as_posix()
+    if "node_modules" in rel or "__pycache__" in rel or "/bundles/" in rel:
+        return True
+    return not any(rel == c.rstrip("/") or rel.startswith(c) or c.startswith(rel + "/") for c in _CONTEXT)
+
+
+job_image = modal.Image.from_dockerfile(
+    ERA_AI / "box" / "image" / "Dockerfile", context_dir=ERA_AI, ignore=_ignore, build_args={"RUN_AS": "root"}, add_python="3.11",
+)
+web_image = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]==0.115.12")
+
+app = modal.App(APP_NAME)
+jobs = modal.Dict.from_name("era-box-jobs", create_if_missing=True)  # job name -> {call, kind, at}
+nonces = modal.Dict.from_name("era-box-nonces", create_if_missing=True)  # nonce -> seen at
+usage = modal.Dict.from_name("era-box-usage", create_if_missing=True)  # "YYYY-MM" -> estimated USD
+
+# ── Job validation (the same rules as box/runner/jobs.mjs) ───────────────────
+
+JOB_ENV = {
+    "render": {"MEDIA_URL", "CALLBACK_URL", "PROGRESS_URL", "JOB_TOKEN", "UPLOAD_URL", "UPLOAD_KEY", "UPLOAD_CONTENT_TYPE"},
+    "transcribe": {"MEDIA_URL", "CALLBACK_URL", "JOB_TOKEN", "MAX_SECONDS"},
+}
+REQUIRED_ENV = {"render": ("CALLBACK_URL", "JOB_TOKEN", "UPLOAD_URL", "UPLOAD_KEY"), "transcribe": ("MEDIA_URL", "CALLBACK_URL", "JOB_TOKEN")}
+URL_ENV = {"MEDIA_URL", "CALLBACK_URL", "PROGRESS_URL", "UPLOAD_URL"}
+NAME_RE = re.compile(r"(render|transcribe)-[A-Za-z0-9-]{1,100}")
+PART = r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,100}"
+FILE_RE = re.compile(rf"{PART}(/{PART}){{0,3}}")
+MAX_FILES, MAX_FILE_BYTES, MAX_INPUT_BYTES = 64, 32 * 1024 * 1024, 48 * 1024 * 1024
+
+
+def validate_job(body: Any) -> tuple[dict | None, str | None]:
+    import base64
+    import binascii
+
+    if not isinstance(body, dict):
+        return None, "body must be a JSON object"
+    kind, name = body.get("kind"), body.get("name")
+    if kind not in JOB_ENV:
+        return None, "kind must be render or transcribe"
+    if not isinstance(name, str) or not NAME_RE.fullmatch(name) or not name.startswith(f"{kind}-"):
+        return None, "invalid job name"
+    timeout = body.get("timeoutSeconds")
+    if not isinstance(timeout, int) or isinstance(timeout, bool) or not 60 <= timeout <= MAX_TIMEOUT:
+        return None, f"timeoutSeconds must be 60..{MAX_TIMEOUT}"
+    job_env = body.get("env") or {}
+    if not isinstance(job_env, dict):
+        return None, "env must be an object"
+    for k, v in job_env.items():
+        if k not in JOB_ENV[kind]:
+            return None, f"env {str(k)[:40]} is not allowed for {kind}"
+        if not isinstance(v, str) or len(v) > 4096 or any(c in v for c in "\0\r\n"):
+            return None, f"env {k} must be a short single-line string"
+        if k in URL_ENV and not re.fullmatch(r"https?://\S+", v):
+            return None, f"env {k} must be an http(s) URL"
+    for k in REQUIRED_ENV[kind]:
+        if not job_env.get(k):
+            return None, f"env {k} is required for {kind}"
+    files = body.get("files") or []
+    if not isinstance(files, list) or len(files) > MAX_FILES:
+        return None, f"files must be a list of at most {MAX_FILES}"
+    out, total, seen = [], 0, set()
+    for f in files:
+        if not isinstance(f, dict) or not isinstance(f.get("path"), str) or not isinstance(f.get("data"), str):
+            return None, "each file needs path and data (base64)"
+        path = f["path"]
+        if not FILE_RE.fullmatch(path) or any(p in (".", "..") for p in path.split("/")) or path in seen:
+            return None, f"invalid file path {path[:60]}"
+        seen.add(path)
+        try:
+            content = base64.b64decode(f["data"], validate=True)
+        except (binascii.Error, ValueError):
+            return None, f"file {path} isn't base64"
+        if len(content) > MAX_FILE_BYTES:
+            return None, f"file {path} is too large"
+        total += len(content)
+        if total > MAX_INPUT_BYTES:
+            return None, "the job's files are too large"
+        out.append({"path": path, "data": f["data"]})
+    if kind == "render" and "spec.json" not in seen:
+        return None, "a render needs spec.json"
+    return {"name": name, "kind": kind, "env": dict(job_env), "files": out, "timeoutSeconds": timeout}, None
+
+
+def abnormal_end(timed_out: bool, exit_code: int) -> str | None:
+    """A one-line reason for a job that ended without reporting itself, or None (box/runner/jobs.mjs abnormalEnd)."""
+    if timed_out:
+        return "The job ran out of time and was stopped. Try again."
+    if exit_code in (137, -9):
+        return "The job ran out of memory and was stopped. Try a shorter video."
+    if exit_code in (0, 1):
+        return None  # the job reported its own result
+    return f"The job stopped unexpectedly (exit {exit_code})."
+
+
+def month() -> str:
+    return time.strftime("%Y-%m", time.gmtime())
+
+
+# ── The job containers ───────────────────────────────────────────────────────
+
+def report_failure(job: dict, error: str) -> None:
+    """Tells Era a job ended without reporting (timeout, out of memory, crash). Safe to repeat: the token works once."""
+    import urllib.error
+    import urllib.request
+
+    data = json.dumps({"ok": False, "error": error}).encode()
+    for i in range(4):
+        req = urllib.request.Request(job["env"]["CALLBACK_URL"], data=data, method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {job['env']['JOB_TOKEN']}"})
+        try:
+            with urllib.request.urlopen(req, timeout=30):
+                return
+        except urllib.error.HTTPError as e:
+            if 400 <= e.code < 500 and e.code != 429:
+                return
+        except Exception:
+            pass
+        time.sleep(2 * 2**i)
+
+
+def run_job(job: dict) -> dict:
+    import base64
+
+    kind = job["kind"]
+    started = time.time()
+    deadline = float(job["deadline"])
+    work = Path(tempfile.mkdtemp(prefix="era-box-"))
+    limits = LIMITS[kind]
+
+    def done(detail: str) -> dict:
+        return {"name": job["name"], "detail": detail, "seconds": round(time.time() - started)}
+
+    try:
+        if deadline - time.time() < min(300, job["timeoutSeconds"] / 2):
+            report_failure(job, "Era is busy right now, so this job couldn't start in time. Try again in a few minutes.")
+            return done("expired in queue")
+        shutil.rmtree(JOB_DIR, ignore_errors=True)
+        JOB_DIR.mkdir(mode=0o755)
+        for f in job["files"]:
+            dest = (JOB_DIR / f["path"]).resolve()
+            if JOB_DIR.resolve() not in dest.parents:
+                raise ValueError("bad path")
+            dest.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+            dest.write_bytes(base64.b64decode(f["data"]))
+            dest.chmod(0o444)
+        for d in (work, work / "tmp", work / "run"):
+            d.mkdir(exist_ok=True)
+            os.chown(d, JOB_UID, JOB_UID)
+        work.chmod(0o700)
+        threads = str(max(1, int(limits["cpu"] * 2)))  # Modal cores are 2 vCPUs each
+        # A clean environment: nothing of this container's (Modal task ids, tokens) reaches the job.
+        child_env = {
+            "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "NODE_ENV": "production",
+            "HOME": str(work), "TMPDIR": str(work / "tmp"), "WORK_DIR": str(work / "run"), "VCPUS": threads,
+            "MODEL_DIR": "/opt/era-models", "VENV": "/opt/era-transcribe", "HF_HUB_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1",
+            **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1"} if kind == "render" else {"WHISPER_THREADS": threads}),
+            **job["env"],
+        }
+        cmd = [str(JOB_BIN / kind)]
+        try:
+            proc = subprocess.Popen(cmd, env=child_env, cwd=work, user=JOB_UID, group=JOB_UID, extra_groups=[])
+        except PermissionError:
+            print("era-box: couldn't drop to uid 10001; running the job as the container user")
+            proc = subprocess.Popen(cmd, env=child_env, cwd=work)
+        timed_out = False
+        try:
+            code = proc.wait(timeout=max(1.0, deadline - time.time()))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            proc.kill()
+            code = proc.wait()
+        reason = abnormal_end(timed_out, code)
+        if reason:
+            report_failure(job, reason)
+        return done("timed out" if timed_out else f"exit {code}")
+    except Exception as e:  # set-up failed: tell Era rather than leave the job hanging
+        print(f"era-box: job set-up failed: {type(e).__name__}")
+        report_failure(job, "The job couldn't be started. Try again.")
+        return done("failed to start")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(JOB_DIR, ignore_errors=True)
+
+
+def _job_function(kind: str):
+    lim = LIMITS[kind]
+    return app.function(
+        image=job_image, name=kind, cpu=lim["cpu"], memory=lim["memory"], timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
+        single_use_containers=True, restrict_modal_access=True, env=RUNTIME_ENV,
+    )
+
+
+@_job_function("render")
+def render(job: dict) -> dict:
+    return run_job(job)
+
+
+@_job_function("transcribe")
+def transcribe(job: dict) -> dict:
+    return run_job(job)
+
+
+FUNCTIONS = {"render": render, "transcribe": transcribe}
+
+
+# ── The endpoint ─────────────────────────────────────────────────────────────
+
+def estimate_usd(kind: str, seconds: float) -> float:
+    lim = LIMITS[kind]
+    return seconds * (lim["cpu"] * CPU_USD_PER_CORE_S + lim["memory"] / 1024 * MEM_USD_PER_GIB_S)
+
+
+@app.function(image=web_image, secrets=[modal.Secret.from_name("era-box")], cpu=0.25, memory=256, env=RUNTIME_ENV, scaledown_window=60, timeout=120)
+@modal.asgi_app()
+def api():
+    from fastapi import FastAPI, Request
+    from fastapi.responses import JSONResponse
+    from starlette.concurrency import run_in_threadpool
+
+    secret = os.environ.get("ERA_BOX_SECRET", "")
+    if len(secret) < 32:
+        raise RuntimeError("ERA_BOX_SECRET (Modal Secret era-box) must be at least 32 characters")
+    web = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    def answer(status: int, body: dict) -> JSONResponse:
+        return JSONResponse(body, status_code=status, headers={"Cache-Control": "no-store"})
+
+    def settle(name: str) -> dict:
+        """The job's state from its function call; records its cost once it's finished."""
+        entry = jobs.get(name)
+        if not entry:
+            return {"name": name, "state": "unknown"}
+        if entry.get("done"):
+            return {"name": name, "state": "finished", "detail": entry.get("detail")}
+        call = modal.FunctionCall.from_id(entry["call"])
+        try:
+            out = call.get(timeout=0)
+        except TimeoutError:
+            return {"name": name, "state": "running"}
+        except Exception as e:  # cancelled, crashed or expired
+            out = {"detail": type(e).__name__}
+        seconds = float(out.get("seconds") or time.time() - entry["at"])
+        jobs[name] = {**entry, "done": True, "detail": out.get("detail")}
+        key = month()
+        usage[key] = float(usage.get(key, 0.0)) + estimate_usd(entry["kind"], seconds)
+        return {"name": name, "state": "finished", "detail": out.get("detail")}
+
+    def check(method: str, path: str, headers: dict, body: bytes) -> JSONResponse | None:
+        """None when the request is signed, fresh and new; otherwise the 401 to send."""
+        why, nonce = verify(secret, method, path, headers, body)
+        if why is None and not nonces.put(nonce, time.time(), skip_if_exists=True):
+            why = "replayed"
+        if why:
+            print(f"era-box: refused {method} {path}: {why}")
+            return answer(401, {"error": "unauthorised"})
+        return None
+
+    async def guarded(request: Request, handler, *args):
+        # Modal's Dict and FunctionCall calls block, so the work runs in a thread, off the event loop.
+        body = await request.body()
+        bad = await run_in_threadpool(check, request.method, request.url.path, dict(request.headers), body)
+        return bad or await run_in_threadpool(handler, body, *args)
+
+    def start(body: bytes):
+        try:
+            parsed = json.loads(body)
+        except ValueError:
+            return answer(400, {"error": "invalid JSON"})
+        job, error = validate_job(parsed)
+        if error:
+            return answer(400, {"error": error})
+        if jobs.get(job["name"]) and settle(job["name"])["state"] == "running":
+            return answer(200, {"name": job["name"], "state": "running"})  # a retried request: already started
+        spent = float(usage.get(month(), 0.0))
+        if spent >= MONTHLY_BUDGET_USD:
+            print(f"era-box: monthly budget reached ({spent:.2f} of {MONTHLY_BUDGET_USD:.2f} USD)")
+            return answer(503, {"error": "Era Box's monthly budget is used up"})
+        job["deadline"] = time.time() + job["timeoutSeconds"]
+        call = FUNCTIONS[job["kind"]].spawn(job)
+        jobs[job["name"]] = {"call": call.object_id, "kind": job["kind"], "at": time.time()}
+        print(f"era-box: started {job['name']}")
+        return answer(202, {"name": job["name"], "state": "running"})
+
+    def stop(_body: bytes, name: str):
+        entry = jobs.get(name)
+        if entry and not entry.get("done"):
+            try:
+                modal.FunctionCall.from_id(entry["call"]).cancel(terminate_containers=True)
+            except Exception:
+                pass
+            jobs[name] = {**entry, "done": True, "detail": "stopped"}
+            key = month()
+            usage[key] = float(usage.get(key, 0.0)) + estimate_usd(entry["kind"], time.time() - entry["at"])
+            return {"name": name, "state": "finished", "detail": "stopped"}
+        return settle(name)
+
+    def spent(_body: bytes):
+        key = month()
+        return {"month": key, "usd": round(float(usage.get(key, 0.0)), 4), "budget_usd": MONTHLY_BUDGET_USD}
+
+    def image(_body: bytes):
+        return {"ok": True, "image": f"modal:{APP_NAME}", "id": os.environ.get("MODAL_IMAGE_ID", "")}
+
+    @web.get("/healthz")
+    def healthz():
+        return {"ok": True}
+
+    @web.get("/v1/image")
+    async def image_route(request: Request):
+        return await guarded(request, image)
+
+    @web.get("/v1/usage")
+    async def usage_route(request: Request):
+        return await guarded(request, spent)
+
+    @web.post("/v1/jobs")
+    async def start_route(request: Request):
+        return await guarded(request, start)
+
+    @web.get("/v1/jobs/{name}")
+    async def status_route(name: str, request: Request):
+        if not NAME_RE.fullmatch(name):
+            return answer(404, {"error": "not found"})
+        return await guarded(request, lambda _b: settle(name))
+
+    @web.delete("/v1/jobs/{name}")
+    async def stop_route(name: str, request: Request):
+        if not NAME_RE.fullmatch(name):
+            return answer(404, {"error": "not found"})
+        return await guarded(request, stop, name)
+
+    return web
