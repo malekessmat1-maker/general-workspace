@@ -31,7 +31,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: cloudflare ? ["postgres"] : ["@electric-sql/pglite"],
   transpilePackages: ["three"],
-  env: { POWER_LATEST_MIGRATION: latestMigration ?? "" },
+  env: {
+    POWER_LATEST_MIGRATION: latestMigration ?? "",
+    // The Cloudflare build's own link unless the build sets another one (e.g. a custom domain later).
+    ...(cloudflare && !process.env.NEXT_PUBLIC_SITE_URL ? { NEXT_PUBLIC_SITE_URL: "https://power.power-studios.workers.dev" } : {}),
+  },
   ...(cloudflare ? { images: { unoptimized: true } } : {}),
   // Migrations are read at runtime; make sure Vercel bundles them with every server function.
   outputFileTracingIncludes: { "/**": ["./db/migrations/**", "./db/seed/**"] },
