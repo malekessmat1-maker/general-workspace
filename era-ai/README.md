@@ -69,7 +69,7 @@ src/
   content/             All copy & data: site, pricing, captions, motion, palettes, faq
   lib/                 supabase clients, projects (pricing + creation), credits, brief schema,
                        storage drivers, stripe, api keys, rate limiting, http helpers, notify
-  proxy.ts             Session refresh + redirects for account pages (Next 16 "proxy")
+  middleware.ts        Session refresh + redirects for account pages (edge middleware)
   hooks/               media queries, saved brief
 tests/                 Unit tests
 scripts/autosave.sh    10-minute commit-and-push fail-safe used during the build

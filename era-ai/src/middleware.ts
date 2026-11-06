@@ -29,8 +29,12 @@ const convexAuth = convexAuthNextjsMiddleware(
 /**
  * Refreshes the session cookie on navigation so Server Components see a valid session, and sends signed-out visitors
  * away from account pages. Supabase by default; Convex Auth with ERA_BACKEND=convex (lib/backend.ts).
+ *
+ * Kept as `middleware.ts` (edge runtime) rather than Next 16's `proxy.ts` (Node only): on Cloudflare Workers the edge
+ * build is ~100 KB gzip against ~480 KB for OpenNext's Node middleware bundle, which the free plan's 3 MB limit needs.
+ * Everything here is Web-standard (fetch, WebCrypto, cookies), so it behaves the same on Vercel.
  */
-export async function proxy(request: NextRequest, event: NextFetchEvent) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // /api/auth is matched only for Convex Auth's proxy; every other API route authenticates itself.
   const convex = onConvex() && Boolean(convexUrl());
   if (isAuthApi(request.nextUrl.pathname)) return convex ? convexAuth(request, event) : NextResponse.next();

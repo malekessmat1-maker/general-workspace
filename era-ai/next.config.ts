@@ -21,6 +21,17 @@ const securityHeaders = [
  */
 const cloudflare = process.env.ERA_TARGET === "cloudflare";
 
+/**
+ * Build-time values the Cloudflare build can't do without, defaulted so a Workers Build without build variables still
+ * produces the right site: the client must know it runs on Convex, and prerendered pages need the public address.
+ * Build variables of the same name override them (docs/cloudflare.md).
+ */
+const cloudflareEnv = {
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://era.power-ai.workers.dev",
+  NEXT_PUBLIC_ERA_BACKEND: process.env.NEXT_PUBLIC_ERA_BACKEND || "convex",
+  NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL || "https://giant-salamander-111.convex.cloud",
+};
+
 const stub = (name: string) => path.join(process.cwd(), "src/lib/cloudflare/stubs", name);
 /** Packages the Worker never uses (Era runs on Convex + R2 + Era Box there): replaced everywhere by throwing stubs. */
 const cloudflareAliases: Record<string, string> = {
@@ -58,7 +69,7 @@ const mediaBase = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  ...(cloudflare ? { images: { unoptimized: true } } : {}),
+  ...(cloudflare ? { images: { unoptimized: true }, env: cloudflareEnv } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   // The transcriber's and renderer's files are copied into each job's sandbox at runtime (lib/claude/sandbox.ts, lib/render/sandbox.ts).
