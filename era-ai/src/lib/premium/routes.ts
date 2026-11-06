@@ -137,7 +137,7 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       };
     })); // prettier-ignore
     return {
-      available: true, tiers, startImage: Boolean(d.storage), maxStartImageBytes: MAX_START_IMAGE_BYTES, maxPromptChars: MAX_SHOT_PROMPT_CHARS, maxInFlight: MAX_SHOTS_IN_FLIGHT,
+      available: true, tiers, startImage: Boolean(d.storage) && g.env.provider !== "epoch", maxStartImageBytes: MAX_START_IMAGE_BYTES, maxPromptChars: MAX_SHOT_PROMPT_CHARS, maxInFlight: MAX_SHOTS_IN_FLIGHT,
       presets: SHOT_PRESETS.map((p) => ({ id: p.id, label: p.label, hint: p.hint, maxPromptChars: maxCustomerPromptChars(p.id) })),
       templates: SHOT_TEMPLATES.map((t) => ({ id: t.id, label: t.label, hint: t.hint, aspect: t.aspect, durationS: t.durationS, tier: t.tier, preset: t.preset, scaffold: t.scaffold })),
     }; // prettier-ignore
@@ -198,15 +198,15 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       }
       const imageKey = b.imageKey ?? null;
       if (imageKey) {
-        if (!d.storage) return err(400, "Start images can't be used here yet. Make the shot from a description instead.", { code: "start_image_unsupported" });
+        if (!d.storage || g.env.provider === "epoch") return err(400, "Start images can't be used here yet. Make the shot from a description instead.", { code: "start_image_unsupported" });
         if (!ownImageKey(imageKey, g.account.id)) return err(400, "Pick one of your own uploaded photos (JPG, PNG or WebP).", { code: "invalid_image" });
         const size = await d.storage.size(imageKey).catch(() => null);
         if (!size || size <= 0) return err(400, "That photo isn't stored any more. Upload it again.", { code: "invalid_image" });
         if (size > MAX_START_IMAGE_BYTES) return err(400, `Start images can be up to ${MAX_START_IMAGE_BYTES / 1024 / 1024} MB.`, { code: "image_too_large" });
       }
       const started = await d.store.start({
-        userId: g.account.id, tier: tier.id, model: modelFor(tier.id, Boolean(imageKey)), prompt: b.prompt, imageKey, aspect: b.aspect as ShotAspect,
-        durationS: b.durationS, costUsd: estimateUsd(tier.id, b.durationS), dailyCapUsd: g.env.dailyUsd, monthlyCapUsd: g.env.monthlyUsd, requestId: b.requestId ?? null,
+        userId: g.account.id, tier: tier.id, model: modelFor(tier.id, Boolean(imageKey), g.env.provider), prompt: b.prompt, imageKey, aspect: b.aspect as ShotAspect,
+        durationS: b.durationS, costUsd: estimateUsd(tier.id, b.durationS, g.env.provider), dailyCapUsd: g.env.dailyUsd, monthlyCapUsd: g.env.monthlyUsd, requestId: b.requestId ?? null,
         preset, template,
       }); // prettier-ignore
       if (!started.ok) return refusal(started);
@@ -254,7 +254,7 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       const account = await d.account();
       if (!account?.isAdmin) return notFound();
       const env = d.env();
-      const base = { enabled: env.enabled, keySet: Boolean(env.falKey), adminOnly: env.adminOnly, caps: { dailyUsd: env.dailyUsd, monthlyUsd: env.monthlyUsd } };
+      const base = { enabled: env.enabled, keySet: env.provider === "epoch" ? Boolean(env.epoch) : Boolean(env.falKey), provider: env.provider, adminOnly: env.adminOnly, caps: { dailyUsd: env.dailyUsd, monthlyUsd: env.monthlyUsd } };
       if (!d.convex()) return json({ ...base, spend: null, note: "Premium shots need the Convex backend." });
       const spend = await d.store.spend().catch(() => null);
       return json({ ...base, spend });

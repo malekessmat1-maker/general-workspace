@@ -31,12 +31,27 @@ test("tiers: Premium 24 credits a second (5 s = 120), Ultra 40 (8 s = 320); stor
 });
 
 test("config: env switch, admin-only by default, caps default to $10 / $30", () => {
-  assert.deepEqual(parsePremiumEnv({}), { enabled: false, falKey: null, adminOnly: true, dailyUsd: 10, monthlyUsd: 30 });
+  assert.deepEqual(parsePremiumEnv({}), { enabled: false, falKey: null, provider: "fal", epoch: null, adminOnly: true, dailyUsd: 10, monthlyUsd: 30 });
   assert.equal(parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true" }).enabled, false, "needs the key too");
   assert.equal(parsePremiumEnv({ FAL_KEY: "k" }).enabled, false, "needs the switch too");
   const on = parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", FAL_KEY: "k", PREMIUM_VIDEO_ADMIN_ONLY: "false", PREMIUM_DAILY_USD: "2.5", PREMIUM_MONTHLY_USD: "nope" });
-  assert.deepEqual(on, { enabled: true, falKey: "k", adminOnly: false, dailyUsd: 2.5, monthlyUsd: 30 });
+  assert.deepEqual(on, { enabled: true, falKey: "k", provider: "fal", epoch: null, adminOnly: false, dailyUsd: 2.5, monthlyUsd: 30 });
   assert.equal(parsePremiumEnv({ PREMIUM_DAILY_USD: "-1" }).dailyUsd, 10);
+});
+
+test("config: Epoch makes the shots when there's no fal key but Epoch is configured (or PREMIUM_PROVIDER=epoch)", () => {
+  const ep = { EPOCH_API_URL: "https://e.example", EPOCH_SERVICE_TOKEN: "t" };
+  const e = parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", ...ep });
+  assert.equal(e.enabled, true);
+  assert.equal(e.provider, "epoch");
+  assert.deepEqual(e.epoch, { url: "https://e.example", token: "t" });
+  assert.equal(parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", FAL_KEY: "k", ...ep }).provider, "fal", "fal wins when its key is set");
+  assert.equal(parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", FAL_KEY: "k", PREMIUM_PROVIDER: "epoch", ...ep }).provider, "epoch");
+  assert.equal(parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", PREMIUM_PROVIDER: "epoch" }).enabled, false, "Epoch must be configured");
+  assert.equal(modelFor("premium", false, "epoch"), "epoch/video/premium");
+  assert.equal(modelFor("ultra", true, "epoch"), "epoch/video/ultra");
+  assert.equal(estimateUsd("premium", 5, "epoch"), 0.15);
+  assert.equal(estimateUsd("ultra", 8, "epoch"), 0.4);
 });
 
 test("config: Kling 4.0 inputs per tier (720p / 1080p), image-to-video when there's a start image", () => {
@@ -367,7 +382,7 @@ test("jobs: what customers see of a shot has no model or provider ids", () => {
 
 const ADMIN: PremiumAccount = { id: UID, isAdmin: true };
 const CUSTOMER: PremiumAccount = { id: UID, isAdmin: false };
-const ON: PremiumEnv = { enabled: true, falKey: "k", adminOnly: false, dailyUsd: 10, monthlyUsd: 30 };
+const ON: PremiumEnv = { enabled: true, falKey: "k", provider: "fal", epoch: null, adminOnly: false, dailyUsd: 10, monthlyUsd: 30 };
 
 function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null; plan?: string | null; convex?: boolean; noStorage?: boolean; rows?: PremiumShot[]; files?: Record<string, Uint8Array>; limit?: Record<string, number> } = {}) {
   const m = memStore(o.rows ?? []);

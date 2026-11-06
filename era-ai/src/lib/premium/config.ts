@@ -1,3 +1,4 @@
+import { EPOCH_MODELS } from "./epoch-video.ts";
 import type { ShotAspect, ShotTier } from "./tiers.ts";
 
 /**
@@ -11,7 +12,12 @@ import type { ShotAspect, ShotTier } from "./tiers.ts";
  *   ultra    text  kling/v4/text-to-video  image  kling/v4/image-to-video   1080p  $0.235 a second
  * Inputs: prompt, duration (3-30 s), resolution (720p | 1080p); text also aspect_ratio (16:9 | 9:16 | 1:1 | 21:9),
  * image start_image_url (the shot takes the image's shape). Kling 4.0 makes no sound.
+ *
+ * Or Epoch, Era's own engine (PREMIUM_PROVIDER=epoch, or no FAL_KEY while Epoch is configured): Wan 2.2 on Modal, text
+ * to video only (epoch-video.ts). Premium 480p, Ultra 720p, both upscaled to 1080p; GPU cost about $0.03 / $0.05 a
+ * second. Customer prices (tiers.ts) are the same whichever provider makes the shot.
  */
+export type ShotProvider = "fal" | "epoch";
 
 const KLING_4 = { text: "kling/v4/text-to-video", image: "kling/v4/image-to-video" } as const;
 
@@ -20,20 +26,25 @@ export const MODELS: Readonly<Record<ShotTier, { text: string; image: string; us
   ultra: { ...KLING_4, usdPerSecond: 0.235, resolution: "1080p" },
 };
 
-export function modelFor(tier: ShotTier, withImage: boolean): string {
+/** Epoch's GPU cost per generated second (estimates for the spend caps; Epoch keeps its own ceilings too). */
+const EPOCH_USD_PER_SECOND: Record<ShotTier, number> = { premium: 0.03, ultra: 0.05 };
+
+export function modelFor(tier: ShotTier, withImage: boolean, provider: ShotProvider = "fal"): string {
+  if (provider === "epoch") return EPOCH_MODELS[tier];
   return withImage ? MODELS[tier].image : MODELS[tier].text;
 }
 
 /** Estimated provider cost of one shot (USD, rounded to the micro-dollar): what the spend caps add up. */
-export function estimateUsd(tier: ShotTier, seconds: number): number {
-  return Math.round(MODELS[tier].usdPerSecond * seconds * 1e6) / 1e6;
+export function estimateUsd(tier: ShotTier, seconds: number, provider: ShotProvider = "fal"): number {
+  const perSecond = provider === "epoch" ? EPOCH_USD_PER_SECOND[tier] : MODELS[tier].usdPerSecond;
+  return Math.round(perSecond * seconds * 1e6) / 1e6;
 }
 
-export type ShotRequest = { tier: ShotTier; prompt: string; durationS: number; aspect: ShotAspect; imageUrl: string | null };
+export type ShotRequest = { tier: ShotTier; prompt: string; durationS: number; aspect: ShotAspect; imageUrl: string | null; provider?: ShotProvider };
 
 /** The provider input for a shot (Kling 4.0 on fal; fal's own safety checks always apply). */
 export function buildInput(r: ShotRequest): { model: string; input: Record<string, unknown> } {
-  const model = modelFor(r.tier, Boolean(r.imageUrl));
+  const model = modelFor(r.tier, Boolean(r.imageUrl), r.provider);
   const base = { prompt: r.prompt, duration: r.durationS, resolution: MODELS[r.tier].resolution };
   return r.imageUrl
     ? { model, input: { ...base, start_image_url: r.imageUrl } } // the shot takes the image's shape
@@ -41,9 +52,12 @@ export function buildInput(r: ShotRequest): { model: string; input: Record<strin
 }
 
 export type PremiumEnv = {
-  /** PREMIUM_VIDEO_ENABLED=true and FAL_KEY set. */
+  /** PREMIUM_VIDEO_ENABLED=true and the provider configured (FAL_KEY for fal; EPOCH_API_URL + EPOCH_SERVICE_TOKEN for Epoch). */
   enabled: boolean;
   falKey: string | null;
+  /** PREMIUM_PROVIDER: "epoch" or "fal"; unset: fal when FAL_KEY is set, else Epoch when it is configured. */
+  provider: ShotProvider;
+  epoch: { url: string; token: string } | null;
   /** PREMIUM_VIDEO_ADMIN_ONLY: true unless set to "false" (pre-launch). */
   adminOnly: boolean;
   dailyUsd: number;
@@ -57,9 +71,17 @@ const usd = (raw: string | undefined, fallback: number) => {
 
 export function parsePremiumEnv(env: Record<string, string | undefined>): PremiumEnv {
   const falKey = env.FAL_KEY?.trim() || null;
+  const url = env.EPOCH_API_URL?.trim() ?? "";
+  const token = env.EPOCH_SERVICE_TOKEN?.trim() ?? "";
+  const epoch = /^https:\/\//.test(url) && token ? { url, token } : null;
+  const asked = env.PREMIUM_PROVIDER?.trim().toLowerCase();
+  const provider: ShotProvider = asked === "epoch" || asked === "fal" ? asked : !falKey && epoch ? "epoch" : "fal";
+  const ready = provider === "epoch" ? Boolean(epoch) : Boolean(falKey);
   return {
-    enabled: env.PREMIUM_VIDEO_ENABLED?.trim().toLowerCase() === "true" && Boolean(falKey),
+    enabled: env.PREMIUM_VIDEO_ENABLED?.trim().toLowerCase() === "true" && ready,
     falKey,
+    provider,
+    epoch,
     adminOnly: env.PREMIUM_VIDEO_ADMIN_ONLY?.trim().toLowerCase() !== "false",
     dailyUsd: usd(env.PREMIUM_DAILY_USD, 10),
     monthlyUsd: usd(env.PREMIUM_MONTHLY_USD, 30),

@@ -5,7 +5,8 @@ import { onConvex } from "@/lib/backend";
 import { currentPlan } from "@/lib/plan-access";
 import { getStorage, storageFor } from "@/lib/storage";
 import { serverRpc } from "@/lib/supabase/server";
-import { parsePremiumEnv } from "./config";
+import { parsePremiumEnv, type PremiumEnv } from "./config";
+import { createEpochShotClient } from "./epoch-video";
 import { createFalClient } from "./fal";
 import { startImageUrl } from "./image";
 import { IMAGE_URL_SECONDS, createShotJobs } from "./jobs";
@@ -35,11 +36,11 @@ function later(fn: () => Promise<void>) {
  */
 export async function sweepPremiumShots(token: string, limit = 20) {
   const env = parsePremiumEnv(process.env);
-  if (!env.enabled || !env.falKey) return { status: 200, body: { skipped: "premium video is off" } };
+  if (!env.enabled) return { status: 200, body: { skipped: "premium video is off" } };
   if (!onConvex()) return { status: 200, body: { skipped: "not on Convex" } };
   const store = createShotStore(serverRpc);
   if (!/^[a-f0-9]{48}$/.test(token) || !(await store.claimSweep(token).catch(() => false))) return { status: 404, body: { error: "Not found" } };
-  const jobs = premiumJobs(env.falKey, store);
+  const jobs = premiumJobs(env, store);
   const shots = await store.open(limit);
   const counts: Record<string, number> = { checked: shots.length, succeeded: 0, failed: 0, open: 0 };
   for (const shot of shots) {
@@ -56,9 +57,17 @@ async function imageUrl(key: string): Promise<string | null> {
   return startImageUrl({ readUrl: s.readUrl?.bind(s), objectSize: (k) => s.objectSize(k), open: (k) => s.open(k) }, key, IMAGE_URL_SECONDS).catch(() => null);
 }
 
-function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) {
+/** The shot provider's client: Epoch (Era's own engine) or fal, with the same interface. */
+function providerClient(env: PremiumEnv) {
+  return env.provider === "epoch" && env.epoch
+    ? createEpochShotClient({ url: env.epoch.url, token: env.epoch.token, timeoutMs: 30_000 })
+    : createFalClient({ key: env.falKey ?? "", timeoutMs: 30_000 });
+}
+
+function premiumJobs(env: PremiumEnv, store: ReturnType<typeof createShotStore>) {
   return createShotJobs({
-    fal: createFalClient({ key: falKey, timeoutMs: 30_000 }),
+    fal: providerClient(env),
+    provider: env.provider,
     store,
     put: async (k, body, contentType) => {
       const s = getStorage();
@@ -71,9 +80,10 @@ function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) 
 
 export function premiumRoutes(): PremiumRoutes {
   const env = () => parsePremiumEnv(process.env);
-  const key = env().falKey ?? "";
+  const e = env();
+  const key = `${e.provider}:${e.provider === "epoch" ? (e.epoch?.url ?? "") : (e.falKey ?? "")}`;
   if (cached?.key === key) return cached.routes;
-  const fal = createFalClient({ key, timeoutMs: 30_000 });
+  const fal = providerClient(e);
   const store = createShotStore(serverRpc);
   const storage = getStorage();
   const routes = createPremiumRoutes({
@@ -87,6 +97,7 @@ export function premiumRoutes(): PremiumRoutes {
     store,
     jobs: createShotJobs({
       fal,
+      provider: e.provider,
       store,
       put: async (k, body, contentType) => {
         const s = getStorage();
