@@ -49,12 +49,12 @@ test("epoch shots: job states map to fal's; failures and refusals become FalErro
   await assert.rejects(c.status("https://queue.fal.run/x"), (e) => e instanceof FalError && e.code === "bad_response");
 });
 
-test("epoch shots: the result is the asset's signed link once it's ready; not ready yet is a passing problem", async () => {
+test("epoch shots: the result is the asset's signed link as soon as it is stored; no link yet is a passing problem", async () => {
   const f = fakeFetch([
     { json: { state: "succeeded", result: { asset_id: "as_1" } } },
-    { json: { status: "processing" } },
+    { json: { status: "processing" } }, // no link yet
     { json: { state: "succeeded", result: { asset_id: "as_1" } } },
-    { json: { status: "ready", size: 3, download_url: "https://r2.example/v.mp4?sig" } },
+    { json: { status: "processing", size: 3, download_url: "https://r2.example/v.mp4?sig" } }, // stored, still analysed
     { bytes: new Uint8Array([1, 2, 3]) },
   ]);
   const c = createEpochShotClient(CFG, f.fn);

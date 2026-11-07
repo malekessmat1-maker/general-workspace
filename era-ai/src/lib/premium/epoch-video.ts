@@ -108,9 +108,10 @@ export function createEpochShotClient(cfg: EpochShotConfig, doFetch: typeof fetc
       const assetId = j.result?.asset_id;
       if (typeof assetId !== "string" || !assetId) throw new FalError(200, "bad_response", "Epoch job without a video");
       const a = await call<{ status?: unknown; download_url?: unknown; size?: unknown }>(`/v1/assets/${encodeURIComponent(assetId)}`);
-      // the clip is published as a new asset and analysed before its link appears: until then, ask again later
-      if (a.status !== "ready") throw new FalError(503, a.status === "failed" ? "bad_response" : "unavailable", `Epoch asset ${String(a.status)}`);
-      if (typeof a.download_url !== "string" || !/^https:\/\//.test(a.download_url)) throw new FalError(200, "bad_response", "Epoch asset without a download link");
+      // the link appears once the clip is stored (while its analysis may still run); until then, ask again later
+      if (a.status === "failed") throw new FalError(200, "bad_response", "Epoch asset failed");
+      if (typeof a.download_url !== "string") throw new FalError(503, "unavailable", `Epoch asset ${String(a.status)}, no link yet`);
+      if (!/^https:\/\//.test(a.download_url)) throw new FalError(200, "bad_response", "Epoch asset link isn't https");
       return { url: a.download_url, contentType: "video/mp4", fileSize: typeof a.size === "number" ? a.size : null };
     },
 

@@ -95,6 +95,8 @@ export type ShotDeps = {
   /** What the provider gets for a stored start image (a short-lived link or a data URI: image.ts), or null when it can't be read. */
   imageUrl: (key: string) => Promise<string | null>;
   now?: () => number;
+  /** How long a shot may take before it's failed and refunded (default SHOT_TIMEOUT_MS; Epoch's cold starts take longer). */
+  timeoutMs?: number;
   maxBytes?: number;
   log?: (evt: Record<string, unknown>) => void;
 };
@@ -145,7 +147,7 @@ export function createShotJobs(deps: ShotDeps) {
      */
     async refresh(shot: PremiumShot): Promise<PremiumShot> {
       if (isTerminal(shot.status)) return shot;
-      const expired = now() - Date.parse(shot.created_at) > SHOT_TIMEOUT_MS;
+      const expired = now() - Date.parse(shot.created_at) > (deps.timeoutMs ?? SHOT_TIMEOUT_MS);
       const tooLong = "This took too long. Your credits were returned.";
       if (shot.status === "preparing" || !shot.status_url) return expired ? fail(shot, tooLong) : shot;
       if (!expired && now() - Date.parse(shot.updated_at) < STALE_MS) return shot;

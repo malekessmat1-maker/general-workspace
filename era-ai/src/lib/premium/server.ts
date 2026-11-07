@@ -21,6 +21,9 @@ import { createShotStore } from "./store";
 
 let cached: { key: string; routes: PremiumRoutes } | null = null;
 
+/** Epoch's GPUs start cold when idle (a first shot can take ~15-20 minutes): give its shots longer than fal's. */
+const EPOCH_SHOT_TIMEOUT_MS = 25 * 60_000;
+
 function later(fn: () => Promise<void>) {
   const run = () => fn().catch((err) => console.error("[premium] background step failed:", (err as Error).message));
   try {
@@ -68,6 +71,7 @@ function premiumJobs(env: PremiumEnv, store: ReturnType<typeof createShotStore>)
   return createShotJobs({
     fal: providerClient(env),
     provider: env.provider,
+    timeoutMs: env.provider === "epoch" ? EPOCH_SHOT_TIMEOUT_MS : undefined,
     store,
     put: async (k, body, contentType) => {
       const s = getStorage();
@@ -98,6 +102,7 @@ export function premiumRoutes(): PremiumRoutes {
     jobs: createShotJobs({
       fal,
       provider: e.provider,
+      timeoutMs: e.provider === "epoch" ? EPOCH_SHOT_TIMEOUT_MS : undefined,
       store,
       put: async (k, body, contentType) => {
         const s = getStorage();
