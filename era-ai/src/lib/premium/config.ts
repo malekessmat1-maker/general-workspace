@@ -14,8 +14,9 @@ import type { ShotAspect, ShotTier } from "./tiers.ts";
  * image start_image_url (the shot takes the image's shape). Kling 4.0 makes no sound.
  *
  * Or Epoch, Era's own engine (PREMIUM_PROVIDER=epoch, or no FAL_KEY while Epoch is configured): Wan 2.2 on Modal, text
- * to video only (epoch-video.ts). Both tiers 480p for now (720p runs out of GPU memory), upscaled to 1080p; GPU cost about $0.03 / $0.05 a
- * second. Customer prices (tiers.ts) are the same whichever provider makes the shot.
+ * to video only (epoch-video.ts). Both tiers use Epoch's quality tier (the 14B model, fast mode) at 720p, upscaled to
+ * 1080p; one H100, about $0.15 a second as a ceiling (a cold start is most of it). Customer prices (tiers.ts) are the same
+ * whichever provider makes the shot.
  */
 export type ShotProvider = "fal" | "epoch";
 
@@ -27,7 +28,7 @@ export const MODELS: Readonly<Record<ShotTier, { text: string; image: string; us
 };
 
 /** Epoch's GPU cost per generated second (estimates for the spend caps; Epoch keeps its own ceilings too). */
-const EPOCH_USD_PER_SECOND: Record<ShotTier, number> = { premium: 0.03, ultra: 0.05 };
+const EPOCH_USD_PER_SECOND: Record<ShotTier, number> = { premium: 0.15, ultra: 0.15 };
 
 export function modelFor(tier: ShotTier, withImage: boolean, provider: ShotProvider = "fal"): string {
   if (provider === "epoch") return EPOCH_MODELS[tier];

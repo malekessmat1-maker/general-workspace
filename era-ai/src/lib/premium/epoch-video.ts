@@ -16,11 +16,11 @@ import { FalError, type FalClient, type FalCode, type FalStatus, type FalSubmitt
 
 export const EPOCH_SHOT_USER = "era-premium-shots";
 /**
- * The model ids premium shots use with Epoch. Both generate at 480p and are upscaled to 1080p: 720p runs out of memory
- * on Epoch's video GPU today (tested 2026-11-07), so Ultra differs by its longer lengths until that is fixed.
+ * The model ids premium shots use with Epoch. Both use Epoch's quality tier (its large video model, fast mode) at 720p,
+ * upscaled to 1080p; Ultra differs by its longer lengths.
  */
 export const EPOCH_MODELS = { premium: "epoch/video/premium", ultra: "epoch/video/ultra" } as const;
-const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "480p", [EPOCH_MODELS.ultra]: "480p" };
+const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "720p", [EPOCH_MODELS.ultra]: "720p" };
 
 export type EpochShotConfig = { url: string; token: string; timeoutMs?: number };
 
@@ -91,6 +91,7 @@ export function createEpochShotClient(cfg: EpochShotConfig, doFetch: typeof fetc
         seconds: Number(input.duration),
         aspect: input.aspect_ratio,
         resolution,
+        quality: "high",
       });
       if (typeof r.job_id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(r.job_id)) throw new FalError(200, "bad_response", "Epoch answered without a job id");
       const ref = `${base}/v1/jobs/${r.job_id}`; // https, as Era's shot records require

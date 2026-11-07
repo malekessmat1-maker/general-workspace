@@ -22,7 +22,7 @@ import { createShotStore } from "./store";
 let cached: { key: string; routes: PremiumRoutes } | null = null;
 
 /** Epoch's GPUs start cold when idle (a first shot can take ~15-20 minutes): give its shots longer than fal's. */
-const EPOCH_SHOT_TIMEOUT_MS = 25 * 60_000;
+const EPOCH_SHOT_TIMEOUT_MS = 35 * 60_000; // the large video model takes ~20 min from a cold start
 
 function later(fn: () => Promise<void>) {
   const run = () => fn().catch((err) => console.error("[premium] background step failed:", (err as Error).message));

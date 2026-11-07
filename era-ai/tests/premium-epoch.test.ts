@@ -27,7 +27,7 @@ test("epoch shots: submit posts a text-to-video job as the service user and retu
   assert.equal(f.calls[0].url, "https://epoch.example/v1/generate/video");
   assert.equal(f.calls[0].headers.Authorization, "Bearer tok");
   assert.equal(f.calls[0].headers["X-Epoch-User"], EPOCH_SHOT_USER);
-  assert.deepEqual(f.calls[0].body, { prompt: "a fox", seconds: 8, aspect: "16:9", resolution: "480p" });
+  assert.deepEqual(f.calls[0].body, { prompt: "a fox", seconds: 8, aspect: "16:9", resolution: "720p", quality: "high" });
 });
 
 test("epoch shots: a start image or an unknown model is refused before calling Epoch", async () => {

@@ -50,8 +50,8 @@ test("config: Epoch makes the shots when there's no fal key but Epoch is configu
   assert.equal(parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", PREMIUM_PROVIDER: "epoch" }).enabled, false, "Epoch must be configured");
   assert.equal(modelFor("premium", false, "epoch"), "epoch/video/premium");
   assert.equal(modelFor("ultra", true, "epoch"), "epoch/video/ultra");
-  assert.equal(estimateUsd("premium", 5, "epoch"), 0.15);
-  assert.equal(estimateUsd("ultra", 8, "epoch"), 0.4);
+  assert.equal(estimateUsd("premium", 5, "epoch"), 0.75);
+  assert.equal(estimateUsd("ultra", 8, "epoch"), 1.2);
 });
 
 test("config: Kling 4.0 inputs per tier (720p / 1080p), image-to-video when there's a start image", () => {
