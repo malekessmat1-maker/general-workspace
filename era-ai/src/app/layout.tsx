@@ -28,6 +28,8 @@ const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "itali
 const montserrat = Montserrat({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-montserrat", display: "swap", preload: false });
 const oswald = Oswald({ subsets: ["latin"], variable: "--font-oswald", display: "swap", preload: false });
 
+const IMPACT_SITE_VERIFICATION = "21fc2802-4584-488d-9ddd-0c2fb5c9a637";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: `${site.name} — Motion graphics & video editing`, template: `%s · ${site.name}` },
@@ -65,9 +67,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ThemeScript />
+        {/* Impact.com (BytePlus affiliate programme) site ownership check */}
+        <meta name="impact-site-verification" {...{ value: IMPACT_SITE_VERIFICATION }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <span hidden>Impact-Site-Verification: {IMPACT_SITE_VERIFICATION}</span>
         <AuthProviders>
           <Providers>
             <SiteHeader />
