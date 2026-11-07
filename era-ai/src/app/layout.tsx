@@ -72,7 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <span hidden>Impact-Site-Verification: {IMPACT_SITE_VERIFICATION}</span>
+        <span hidden>{`Impact-Site-Verification: ${IMPACT_SITE_VERIFICATION}`}</span>
         <AuthProviders>
           <Providers>
             <SiteHeader />
