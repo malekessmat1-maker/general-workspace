@@ -41,23 +41,30 @@ export const TAX_NOTE = "Prices in USD; any applicable taxes are shown at checko
 /** Shown where the legal name or address is required but not set yet. */
 export const legalPlaceholder = { owner: "[Legal name]", address: "[Business address]" } as const;
 
-/** Three places, in the order people use them: make a video, keep your style, see prices. */
+/**
+ * The top navigation: the all-in-one Studio first, then each tool on its own, then prices. `hint` is the one line the
+ * mobile menu shows under each name.
+ */
 export const primaryNav = [
-  { href: "/chat", label: "Studio" },
-  { href: "/creators", label: "My DNA" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/chat", label: "Studio", hint: "One prompt: Era makes the clips, the voice and the edit" },
+  { href: "/video", label: "AI Video", hint: "Generate AI video clips from a description" },
+  { href: "/voice", label: "Voice", hint: "Clone your voice, make a voiceover, dub a video" },
+  { href: "/edit", label: "Edit", hint: "Upload your footage and say how to edit it" },
+  { href: "/pricing", label: "Pricing", hint: "Plans and credits" },
 ] as const;
 
 export const footerNav = {
   Product: [
-    { href: "/style-lab", label: "Style Test" },
-    { href: "/chat", label: "Studio (chat with VIVI)" },
+    { href: "/chat", label: "Studio" },
+    { href: "/video", label: "AI Video" },
+    { href: "/voice", label: "Voice" },
+    { href: "/edit", label: "Edit your footage" },
     { href: "/create", label: "Create a video" },
-    { href: "/create?mode=edit", label: "Upload footage" },
+    { href: "/style-lab", label: "Style test" },
     { href: "/pricing", label: "Pricing & credits" },
     { href: "/pricing#priority", label: "Priority queue" },
     { href: "/developers", label: "API & MCP" },
-    { href: "/creators", label: "Era for Creators" },
+    { href: "/creators", label: "My DNA (your style)" },
   ],
   Explore: [
     { href: "/#looks", label: "Looks" },

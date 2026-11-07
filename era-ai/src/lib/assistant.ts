@@ -41,7 +41,7 @@ export const KNOWLEDGE: readonly Entry[] = [
   {
     topic: "styles",
     keys: ["style", "styles", "look", "looks", "dynamic", "popup", "pop-up", "hybrid", "full motion", "captions only", "ستايل", "شكل"],
-    answer: "Pick a style when you start: Captions (word-by-word captions on your footage), Hybrid (your footage plus motion graphics like lower thirds, call-outs and animated stats) or Full motion (a fully animated piece driven by your script or voiceover). Not sure? The style test plays a live example of each.",
+    answer: "There’s no mode to pick: describe what you want and attach your footage if you have some. With footage I edit it — captions, cuts, motion graphics like lower thirds and animated stats; without it I make a fully animated piece. Ask for AI clips or a voiceover in the same message and I’ll make those too. Not sure what you like? The style test plays a live example of each look.",
   },
   {
     topic: "professional",
@@ -81,7 +81,7 @@ export const KNOWLEDGE: readonly Entry[] = [
 
 const QUESTION = /[?؟]\s*$|^(how|what|why|when|where|which|who|do|does|is|are|should|will|ازاي|إزاي|ليه|ايه|إيه|امتى|فين|هل|مين|كام|بكام)\b/i;
 const POLITE_REQUEST = /^(can|could|would) you\b|^(please|pls)\b|^ممكن (ت|ن)/i;
-const EDIT = /\b(edits?|cut|trim|captions?|subtitles?|make (it|this|the|a|me)|turn (it|this)|add|remove|zooms?|reels?|tiktok|hook|music|transitions?|faster|slower|shorter|longer|bigger|smaller|colou?rs?|yellow|red|blue|green|white|pauses?|silence|intro|outro|professional|cinematic|hype|viral)\b|عدل|اقطع|قص|كابشن|اعمل|اعملي|ضيف|شيل|زووم|ريلز|اسرع|أسرع|أكبر|اكبر|أصفر|احمر|أحمر|بروفيشنال/i;
+const EDIT = /\b(edits?|cut|trim|captions?|subtitles?|make (it|this|the|a|me)|turn (it|this)|add|remove|zooms?|reels?|tiktok|hook|music|transitions?|faster|slower|shorter|longer|bigger|smaller|colou?rs?|yellow|red|blue|green|white|pauses?|silence|intro|outro|professional|cinematic|hype|viral|generate|voice[- ]?overs?|narrat\w*|ai (?:clips?|shots?|videos?|footage|b-?roll))\b|عدل|اقطع|قص|كابشن|اعمل|اعملي|ضيف|شيل|زووم|ريلز|اسرع|أسرع|أكبر|اكبر|أصفر|احمر|أحمر|بروفيشنال/i;
 const GREETING = /^(hi|hey|hello|yo|salam|thanks|thank you|ok|okay|السلام|سلام|اهلا|أهلا|مرحبا|شكرا|تمام)\b[!. ]*$/i;
 
 export function classify(message: string, hasProject: boolean): Intent {

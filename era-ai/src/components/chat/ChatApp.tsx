@@ -46,6 +46,9 @@ import type { PreviewPlan } from "./plan-types";
 import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
+import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
+import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
+import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -57,15 +60,10 @@ type Turn =
   | { id: string; kind: "job"; job: PublicClaudeJob }
   | { id: string; kind: "error"; text: string; code?: string }
   /** A free answer from VIVI (a question, not an edit). */
-  | { id: string; kind: "reply"; text: string; suggestions: string[] };
+  | { id: string; kind: "reply"; text: string; suggestions: string[] }
+  /** One prompt that needs more than an edit (AI clips, a voiceover): its plan, then its progress. */
+  | { id: string; kind: "studio"; gated: GatedPlan; state: StudioRunState; body: Record<string, unknown>; display: string };
 
-/** Styles have NO 1.5-credit hybrid surcharge — credit cost comes from Lite (1 cr), Medium (1 cr), or High Opus (1.5 cr). */
-const STYLES: readonly (readonly [Kind, string])[] = [
-  ["full_motion", "Motion graphics"],
-  ["hybrid", "Hybrid edit"],
-  ["caption_only", "Captions only"],
-  ["other", "Custom edit"],
-];
 const POLL_MS = 5000;
 /** Longest message the chat takes (the server allows the same). */
 const MAX_MESSAGE = 20_000;
@@ -112,7 +110,9 @@ export function ChatApp({
   const [loadingThreadId, setLoadingThreadId] = useState<string | null>(null);
 
   const [text, setText] = useState("");
-  const [style, setStyle] = useState<Kind>("full_motion");
+  // No mode to pick: with footage Era edits it (hybrid), without it makes motion graphics; a website sample or a
+  // hand-off from another page can still choose the style.
+  const [chosenStyle, setStyle] = useState<Kind | null>(null);
   const [effort, setEffort] = useState<EffortTier>("medium");
   const [brollMode, setBrollMode] = useState<BrollChoice>("no");
   // No style picker: VIVI takes motion, captions and transitions from the message unless a handoff sets them.
@@ -133,6 +133,7 @@ export function ChatApp({
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
   const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
+  const style: Kind = chosenStyle ?? (footage ? "hybrid" : "full_motion");
   const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -256,6 +257,8 @@ export function ChatApp({
     return () => clearInterval(timer);
   }, [locked, check]);
 
+  /** Set by a hand-off whose customer already pressed send (lib/chat-handoff.ts). */
+  const autoSend = useRef(false);
   // A prompt + EraBot choices + files handed over from the homepage or Create page lands in the box.
   useEffect(() => {
     if (exportId || !enabled) return;
@@ -278,7 +281,9 @@ export function ChatApp({
     } else if (p.mainVideoFile) {
       startUploadMainFootage(p.mainVideoFile);
     }
+    if (p.autoSend && p.prompt) autoSend.current = true;
   }, [exportId, enabled, startUploadMainFootage]);
+
 
   /** Reset state to start a fresh chat immediately (fixes New Chat button after history.replaceState). */
   function startNewChat() {
@@ -373,9 +378,9 @@ export function ChatApp({
     }
   }
 
-  async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean) {
+  async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean, echo = true): Promise<{ ok: true; jobId: string } | { ok: false; message: string }> {
     setSending(true);
-    setTurns((list) => [...list, { id: uid(), kind: "user", text: displayPrompt }]);
+    if (echo) setTurns((list) => [...list, { id: uid(), kind: "user", text: displayPrompt }]);
     try {
       const res = await fetch("/api/claude/jobs", {
         method: "POST",
@@ -388,11 +393,11 @@ export function ChatApp({
           const m = /needs ([\d.,]+) credits? and you have ([\d.,]+)/.exec(data.error ?? "");
           const num = (v: string) => Number(v.replace(/,/g, ""));
           setOutOfCredits({ need: m ? num(m[1]) : exportCost, have: m ? num(m[2]) : 0, prompt: displayPrompt });
-          setTurns((list) => list.slice(0, -1));
+          if (echo) setTurns((list) => list.slice(0, -1));
         } else {
           setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
         }
-        return;
+        return { ok: false, message: data.error ?? "Something went wrong." };
       }
       const job = data.job;
       setTurns((list) => [...list, { id: `j-${job.id}`, kind: "job", job }]);
@@ -403,11 +408,41 @@ export function ChatApp({
         window.history.replaceState(null, "", `/chat/${job.id}`);
       }
       void check();
+      return { ok: true, jobId: job.id };
     } catch {
       setTurns((list) => [...list, { id: uid(), kind: "error", text: "We couldn't reach the server. Check your connection and try again." }]);
+      return { ok: false, message: "We couldn't reach the server." };
     } finally {
       setSending(false);
     }
+  }
+
+  const patchStudio = (id: string, state: StudioRunState) =>
+    setTurns((list) => list.map((t) => (t.kind === "studio" && t.id === id ? { ...t, state } : t)));
+
+  /** Runs a confirmed studio plan: AI clips and voiceover first, then the edit with everything that was made. */
+  async function startStudio(id: string) {
+    const turn = turns.find((t): t is Extract<Turn, { kind: "studio" }> => t.kind === "studio" && t.id === id);
+    if (!turn || turn.state.status !== "confirm") return;
+    const { gated, body, display } = turn;
+    const deps = studioDeps(gated.clipTier ?? "premium", async (made) => {
+      const extra = clipAttachments(made.clips);
+      const attachments = [...((body.attachments as unknown[] | undefined) ?? []), ...extra];
+      return submit(
+        {
+          ...body,
+          ...(attachments.length ? { attachments } : {}),
+          ...(made.clips.length ? { brollAllowed: true } : {}),
+          ...(made.voiceover ? { voiceover: { key: made.voiceover.key, text: made.voiceover.text, voice: made.voiceover.voice } } : {}),
+        },
+        display,
+        true,
+        false,
+      );
+    });
+    const result = await runStudioPlan(gated.plan, deps, (progress) => patchStudio(id, { status: "running", progress }));
+    patchStudio(id, { status: "done", progress: result.progress, clips: result.clips, voiceover: result.voiceover, failures: result.failures });
+    window.dispatchEvent(new Event("era:credits"));
   }
 
   async function sendZeroCost(overridePrompt?: string) {
@@ -587,11 +622,11 @@ export function ChatApp({
           ? { transcript: transcript.trim() }
           : {};
       const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
+      const hadFootage = Boolean(footage?.key);
       setFootage(null);
       setPhotos([]);
       setExtraFootage([]);
-      return void submit(
-        {
+      const body: Record<string, unknown> = {
           type: "export",
           kind: footage?.key ? style : "full_motion",
           effort,
@@ -603,10 +638,16 @@ export function ChatApp({
           ...(combinedFrames.length ? { frames: combinedFrames } : {}),
           prompt: fullPrompt,
           ...mediaOrTranscript,
-        },
-        value,
-        true,
-      );
+        };
+      // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
+      // straight away, as before; anything more is shown first (AI clips spend credits) and runs on Start.
+      setSending(true);
+      const gated = await planStudio(value, { hasFootage: hadFootage, aspect, canEdit: enabled }).finally(() => setSending(false));
+      if (gated && !(isPlainEdit(gated.plan) && !gated.skipped.length)) {
+        setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "studio", gated, state: { status: "confirm" }, body, display: value }]);
+        return;
+      }
+      return void submit(body, value, true);
     }
 
     if (!canRevise) return;
@@ -642,6 +683,22 @@ export function ChatApp({
     }
   }
 
+  // A prompt sent from the homepage or Create page goes on by itself once its footage has finished uploading.
+  useEffect(() => {
+    if (!autoSend.current || !text.trim() || sending) return;
+    if (footage && !footage.key && !footage.error) return; // still uploading
+    if (footage?.error) {
+      autoSend.current = false; // let the customer see the failed upload first
+      return;
+    }
+    const timer = setTimeout(() => {
+      autoSend.current = false;
+      void send();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send() reads the latest state; this runs once per hand-off
+  }, [text, footage, sending]);
+
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -661,7 +718,7 @@ export function ChatApp({
           ? canRevise
             ? "Ask for changes, or drop additional footage/photos to insert mid-chat…"
             : "Start a new chat for another edit"
-          : "Describe the edit you want — B-roll, motion graphics, captions, transitions, SFX…";
+          : "Describe your video — e.g. “cut this into a 30s TikTok with captions and a voiceover saying …”";
   const revisionsUsed = jobs.filter((j) => j.type === "revision" && j.status !== "failed" && j.status !== "cancelled").length;
   const empty = turns.length === 0;
   const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
@@ -807,16 +864,16 @@ export function ChatApp({
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
                   <Sparkles className="size-6" aria-hidden />
                 </span>
-                <h1 className="t-h2 mt-5">What should we edit?</h1>
+                <h1 className="t-h2 mt-5">What are we making?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High. Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
+                  Say it in one message and attach your footage if you have some. Era works out the steps — AI clips, a voiceover, the edit — and shows you the plan before anything is charged.
                 </p>
                 {enabled && (
                   <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
                     {[
+                      "Edit my clip into a 30s TikTok, add two AI shots of a sunset and a voiceover saying “Golden hour hits different”",
                       "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll",
                       "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions",
-                      "A punchy 15-second ad for a software launch with bold kinetic type and glitch transitions",
                       "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines",
                     ].map((ex) => (
                       <li key={ex}>
@@ -846,6 +903,11 @@ export function ChatApp({
                     </div>
                   )}
                   {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} epochFeatures={epochFeatures} />}
+                  {t.kind === "studio" && (
+                    <Assistant>
+                      <StudioRun gated={t.gated} state={t.state} onStart={() => void startStudio(t.id)} onCancel={() => patchStudio(t.id, { status: "cancelled" })} />
+                    </Assistant>
+                  )}
                   {t.kind === "reply" && (
                     <Assistant>
                       <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
@@ -941,7 +1003,6 @@ export function ChatApp({
 
               {!exportId && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES} />
                   <Pick
                     label="Shape"
                     value={aspect}

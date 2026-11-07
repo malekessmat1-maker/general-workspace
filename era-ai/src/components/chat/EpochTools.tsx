@@ -151,7 +151,7 @@ function DubForm({ jobId, seconds, lipsyncAvailable, lipsyncUpgrade, onStarted }
       {!voices || !languages ? (
         error ? null : <p className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> Loading…</p>
       ) : voices.length === 0 ? (
-        <p className="text-muted">You need a verified voice first. <a href="/settings?tab=voice" className="font-medium underline underline-offset-4">Add your voice</a></p>
+        <p className="text-muted">You need a verified voice first. <a href="/voice" className="font-medium underline underline-offset-4">Add your voice</a></p>
       ) : (
         <>
           <div className="flex flex-col gap-2 sm:flex-row">
