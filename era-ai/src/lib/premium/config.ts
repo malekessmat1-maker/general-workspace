@@ -14,7 +14,7 @@ import type { ShotAspect, ShotTier } from "./tiers.ts";
  * image start_image_url (the shot takes the image's shape). Kling 4.0 makes no sound.
  *
  * Or Epoch, Era's own engine (PREMIUM_PROVIDER=epoch, or no FAL_KEY while Epoch is configured): Wan 2.2 on Modal, text
- * to video only (epoch-video.ts). Premium 480p, Ultra 720p, both upscaled to 1080p; GPU cost about $0.03 / $0.05 a
+ * to video only (epoch-video.ts). Both tiers 480p for now (720p runs out of GPU memory), upscaled to 1080p; GPU cost about $0.03 / $0.05 a
  * second. Customer prices (tiers.ts) are the same whichever provider makes the shot.
  */
 export type ShotProvider = "fal" | "epoch";

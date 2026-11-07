@@ -15,9 +15,12 @@ import { FalError, type FalClient, type FalCode, type FalStatus, type FalSubmitt
  */
 
 export const EPOCH_SHOT_USER = "era-premium-shots";
-/** The model ids premium shots use with Epoch: Premium generates at 480p, Ultra at 720p (both upscaled to 1080p). */
+/**
+ * The model ids premium shots use with Epoch. Both generate at 480p and are upscaled to 1080p: 720p runs out of memory
+ * on Epoch's video GPU today (tested 2026-11-07), so Ultra differs by its longer lengths until that is fixed.
+ */
 export const EPOCH_MODELS = { premium: "epoch/video/premium", ultra: "epoch/video/ultra" } as const;
-const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "480p", [EPOCH_MODELS.ultra]: "720p" };
+const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "480p", [EPOCH_MODELS.ultra]: "480p" };
 
 export type EpochShotConfig = { url: string; token: string; timeoutMs?: number };
 
