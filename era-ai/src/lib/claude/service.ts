@@ -140,6 +140,8 @@ export type SubmitRequest = {
   durationSeconds?: number | null;
   /** Captions, cuts or reframe only: runs on Haiku whatever the motion style. */
   focus?: JobFocus | null;
+  /** A voiceover already made for this edit (exports only): its words go to the planner, the audio to the render. */
+  voiceover?: { key: string; text: string; voice?: string };
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -301,6 +303,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       if (req.transitions?.length) input.transitions = req.transitions;
       if (req.sfxPack) input.sfxPack = req.sfxPack;
       if (req.attachments?.length) input.attachments = req.attachments;
+      if (req.type === "export" && req.voiceover) input.voiceover = { key: req.voiceover.key, text: req.voiceover.text, ...(req.voiceover.voice ? { voice: req.voiceover.voice } : {}) };
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;

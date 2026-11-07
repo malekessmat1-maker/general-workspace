@@ -406,3 +406,25 @@ test("service: preview gives the chat's player the exact spec and media a render
   assert.equal(renders.size, 0);
   assert.deepEqual(await service.preview("u2", "rev"), { ok: false, code: "not_found", reason: "That plan was not found." });
 });
+
+test("service: AI clips and a voiceover made from the same prompt go into the render; someone else's are ignored", async () => {
+  const input = {
+    kind: "full_motion" as const, type: "export" as const, prompt: "Cut the dead air\n\nFormat: 16:9", media: { key: "uploads/u1/2026-10-19/a.mov" },
+    attachments: [
+      { kind: "video" as const, key: "results/u1/shots/s1.mp4", name: "AI clip 1 — a sunset" },
+      { kind: "video" as const, key: "results/u2/shots/s9.mp4", name: "AI clip 2 — not mine" },
+    ],
+    voiceover: { key: "results/u1/voiceovers/v.mp3", text: "Golden hour hits different", voice: "adam" },
+  };
+  const { store } = fakeStore([job({ input })]);
+  let seen: Parameters<Parameters<typeof createRenderService>[0]["runner"]>[2] | null = null;
+  const service = createRenderService({ store, runner: async (_r, _t, spec) => {
+    seen = spec;
+    return { sandbox: "s" };
+  } });
+  assert.ok((await service.start("u1", "exp")).ok);
+  const keys = seen!.scenes.flatMap((s) => (s.media?.key ? [s.media.key] : []));
+  assert.deepEqual(keys, ["results/u1/shots/s1.mp4"]);
+  assert.equal(seen!.voiceover?.key, "results/u1/voiceovers/v.mp3");
+  assert.equal(seen!.voiceover?.text, "Golden hour hits different");
+});

@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { getAccount } from "@/lib/account";
 import { requirePlanFeature } from "@/lib/plan-access";
+import { getStorage } from "@/lib/storage";
+import { voiceoverKey } from "@/lib/studio/media";
 
 export const runtime = "nodejs";
 
@@ -42,6 +45,8 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as {
       text?: string;
       voice?: string;
+      /** Keep the audio in the customer's storage (for an edit to use): the answer then carries its `key`. */
+      save?: boolean;
     };
     const text = (body.text ?? "").trim().slice(0, 1200);
     if (!text) {
@@ -84,13 +89,23 @@ export async function POST(req: Request) {
     }
 
     const combined = audioBuffers.length > 0 ? Buffer.concat(audioBuffers) : null;
+    let key: string | null = null;
+    if (body.save) {
+      const account = await getAccount();
+      const storage = getStorage();
+      if (!combined || !account || !storage) {
+        return NextResponse.json({ error: "The voiceover couldn’t be made right now. Please try again in a minute." }, { status: 503 });
+      }
+      key = voiceoverKey(account.id, voiceKey, text);
+      await storage.put(key, new Uint8Array(combined), "audio/mpeg");
+    }
     const dataUrl = combined
       ? `data:audio/mpeg;base64,${combined.toString("base64")}`
       : `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text.slice(0, 190))}`;
 
     return NextResponse.json({
       success: true,
-      provider: combined ? "era-neural-tts-free" : "google-tts-stream-free",
+      provider: combined ? "era-voice" : "era-voice-stream",
       cost: 0,
       voice: voiceKey,
       voiceLabel: profile.label,
@@ -99,6 +114,7 @@ export async function POST(req: Request) {
       words,
       transcriptLine,
       audioUrl: dataUrl,
+      ...(key ? { key } : {}),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to synthesize voiceover";

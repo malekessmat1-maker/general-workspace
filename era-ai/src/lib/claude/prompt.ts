@@ -177,6 +177,8 @@ export type JobInput = {
   sfxPack?: string;
   /** Additional mid-chat or in-prompt media attachments (extra footage, photos to use/reference, SFX, reference video). */
   attachments?: PromptAttachment[];
+  /** A voiceover already recorded for this edit: the plan times the video to it (the render lays the audio in). */
+  voiceover?: { key: string; text: string; voice?: string };
 };
 
 const ephemeral = { type: "ephemeral" } as const;
@@ -205,6 +207,16 @@ function taskText(input: JobInput): string {
       .map((a) => `- ${a.kind.toUpperCase()} (${a.role ?? "use"}): "${a.name}"`)
       .join("\n");
     parts.push(`Attached prompt assets:\n${attDesc}`);
+    if (input.attachments.some((a) => a.kind === "video" && a.key && /^AI clip \d+/.test(a.name))) {
+      parts.push(
+        'The "AI clip" videos above were generated for this edit. Place each one as a "broll" overlay of about 2-4 seconds with "media": {"kind": "video", "query": "<the clip\'s exact name>"}, where it fits the story.',
+      );
+    }
+  }
+  if (input.voiceover) {
+    parts.push(
+      `A voiceover is already recorded for this video (about ${Math.max(2, Math.round(input.voiceover.text.split(/\s+/).length / 2.6))} seconds). Its words: "${input.voiceover.text.slice(0, 1_200)}". Set "voiceover": {"text": <those words>} and time the captions and scenes to it; do not write a different script.`,
+    );
   }
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
   parts.push(`Request:\n${input.prompt}`);

@@ -21,10 +21,13 @@ export async function GET(req: Request) {
   try {
     const r = await getRenderService().preview(account.id, jobId!);
     if (!r.ok) return jsonError(r.code === "not_found" ? 404 : 409, r.reason, { code: r.code });
+    const asset = (key: string) => `/api/claude/asset?key=${encodeURIComponent(key)}`;
+    const vo = r.spec.voiceover;
     const spec: RenderSpec = {
       ...r.spec,
+      ...(vo?.key ? { voiceover: { text: vo.text, ...(vo.voice ? { voice: vo.voice } : {}), url: asset(vo.key) } } : {}),
       scenes: r.spec.scenes.map((s) =>
-        s.media && !s.media.url && s.media.key ? { ...s, media: { ...s.media, url: `/api/claude/asset?key=${encodeURIComponent(s.media.key)}` } } : s,
+        s.media && !s.media.url && s.media.key ? { ...s, media: { ...s.media, url: asset(s.media.key) } } : s,
       ),
     };
     return NextResponse.json(

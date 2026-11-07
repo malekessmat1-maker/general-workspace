@@ -289,9 +289,13 @@ async function fetchMusic(spec) {
   }
 }
 
-/** Downloads or synthesises the plan's zero-cost neural voiceover when rendering without footage. */
+/**
+ * Downloads or synthesises the plan's voiceover when rendering without footage. A voiceover Era made for the edit
+ * (it comes in with the spec as a file://) is used with footage too: it is laid over the footage's own sound.
+ */
 async function fetchVoiceover(spec) {
-  if (spec.hasFootage || !spec.voiceover) return null;
+  if (!spec.voiceover) return null;
+  if (spec.hasFootage && !spec.voiceover.url?.startsWith("file://")) return null;
   const file = path.join(WORK, "voiceover.mp3");
   try {
     if (spec.voiceover.url?.startsWith("data:audio/")) {
@@ -343,6 +347,22 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     } else {
       await rm(muxed, { force: true });
     }
+  }
+  // A voiceover over footage: the footage's own sound sits well under it (ducked while the voiceover speaks).
+  if (hasAudio && voiceoverFile && spec.hasFootage) {
+    const mixed = `${file}.vomix.mp4`;
+    const rMix = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+      "-i", file, "-i", voiceoverFile,
+      "-filter_complex",
+      `[1:a]aformat=channel_layouts=stereo:sample_rates=48000,apad=whole_dur=${spec.duration},asplit=2[vo][key];` +
+        "[0:a]aformat=channel_layouts=stereo:sample_rates=48000,volume=0.6[bed];" +
+        "[bed][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=500[ducked];" +
+        "[ducked][vo]amix=inputs=2:duration=first:normalize=0[a]",
+      "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), mixed,
+    ]);
+    if (rMix.code === 0) await rename(mixed, file);
+    else await rm(mixed, { force: true });
   }
   const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
   const tmp = `${file}.audio.mp4`;

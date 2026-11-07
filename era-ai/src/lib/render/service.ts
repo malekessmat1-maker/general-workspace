@@ -3,6 +3,7 @@ import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
 import { startDecision, type RenderRow } from "./status.ts";
+import { applyStudioMedia } from "../studio/media.ts";
 
 /**
  * Renders a VIVI plan into a video:
@@ -97,7 +98,9 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         prompt: combinedPrompt,
         sfxPack,
       });
-      return { ok: true, job, exportJob, spec, mediaKey };
+      // AI clips and a voiceover made for this edit from the same prompt (lib/studio): only the customer's own keys.
+      const withStudio = applyStudioMedia(spec, { userId, attachments: job.input.attachments ?? exportJob.input.attachments, voiceover: exportJob.input.voiceover });
+      return { ok: true, job, exportJob, spec: withStudio, mediaKey };
     } catch (err) {
       if (err instanceof RenderSpecError) return { ok: false, code: kind === "full_motion" || mediaKey ? "invalid_plan" : "no_footage", reason: err.message };
       throw err;

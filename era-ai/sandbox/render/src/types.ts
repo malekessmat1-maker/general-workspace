@@ -118,7 +118,11 @@ export type RenderSpec = {
    */
   music?: { query: string; url?: string; credit?: string };
   /** Zero-cost AI neural voiceover track (mixed at -14 LUFS when hasFootage is false or narration is requested). */
-  voiceover?: { text: string; voice?: string; url?: string };
+  /**
+   * The voiceover: synthesised from `text`, or the customer's own recording. `key` is a private storage key (a
+   * voiceover Era made for this edit); Era hands the file to the sandbox and points `url` at it (file://).
+   */
+  voiceover?: { text: string; voice?: string; url?: string; key?: string };
   /** Fractions of the frame kept clear of captions and text. */
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */
