@@ -5,7 +5,7 @@ import { FalError, type FalClient, type FalCode, type FalStatus, type FalSubmitt
  * place of fal: the same interface as the fal client (submit / status / result / download), so the shot jobs, credits,
  * caps, refunds and storage (jobs.ts) don't change.
  *
- *   submit   POST {epoch}/v1/generate/video   → { job_id }          status/result "URLs" are "epoch:job:<id>"
+ *   submit   POST {epoch}/v1/generate/video   → { job_id }          status/result URLs: {epoch}/v1/jobs/<id>
  *   status   GET  {epoch}/v1/jobs/<id>         → queued | running | succeeded | failed | cancelled
  *   result   GET  {epoch}/v1/assets/<asset_id> → a signed download link (about 15 minutes)
  *
@@ -18,7 +18,6 @@ export const EPOCH_SHOT_USER = "era-premium-shots";
 /** The model ids premium shots use with Epoch: Premium generates at 480p, Ultra at 720p (both upscaled to 1080p). */
 export const EPOCH_MODELS = { premium: "epoch/video/premium", ultra: "epoch/video/ultra" } as const;
 const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "480p", [EPOCH_MODELS.ultra]: "720p" };
-const REF = /^epoch:job:([A-Za-z0-9_-]{1,80})$/;
 
 export type EpochShotConfig = { url: string; token: string; timeoutMs?: number };
 
@@ -69,10 +68,12 @@ export function createEpochShotClient(cfg: EpochShotConfig, doFetch: typeof fetc
     return json as T;
   }
 
+  /** The job id in one of our own job URLs ({epoch}/v1/jobs/<id>); anything else is refused. */
   function jobId(ref: string): string {
-    const m = REF.exec(ref);
-    if (!m) throw new FalError(0, "bad_response", "not an Epoch job reference");
-    return m[1];
+    const prefix = `${base}/v1/jobs/`;
+    const id = ref.startsWith(prefix) ? ref.slice(prefix.length) : "";
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new FalError(0, "bad_response", "not an Epoch job URL");
+    return id;
   }
 
   type Job = { state?: unknown; error?: unknown; result?: { asset_id?: unknown } | null };
@@ -89,7 +90,7 @@ export function createEpochShotClient(cfg: EpochShotConfig, doFetch: typeof fetc
         resolution,
       });
       if (typeof r.job_id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(r.job_id)) throw new FalError(200, "bad_response", "Epoch answered without a job id");
-      const ref = `epoch:job:${r.job_id}`;
+      const ref = `${base}/v1/jobs/${r.job_id}`; // https, as Era's shot records require
       return { requestId: r.job_id, statusUrl: ref, responseUrl: ref };
     },
 

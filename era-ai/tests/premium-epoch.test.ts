@@ -19,11 +19,11 @@ function fakeFetch(answers: Array<{ status?: number; json?: unknown; bytes?: Uin
 
 const CFG = { url: "https://epoch.example/", token: "tok" };
 
-test("epoch shots: submit posts a text-to-video job as the service user and returns epoch:job refs", async () => {
+test("epoch shots: submit posts a text-to-video job as the service user and returns its https job URLs", async () => {
   const f = fakeFetch([{ status: 202, json: { job_id: "gvid_1" } }]);
   const c = createEpochShotClient(CFG, f.fn);
   const r = await c.submit("epoch/video/ultra", { prompt: "a fox", duration: 8, aspect_ratio: "16:9", resolution: "1080p" });
-  assert.deepEqual(r, { requestId: "gvid_1", statusUrl: "epoch:job:gvid_1", responseUrl: "epoch:job:gvid_1" });
+  assert.deepEqual(r, { requestId: "gvid_1", statusUrl: "https://epoch.example/v1/jobs/gvid_1", responseUrl: "https://epoch.example/v1/jobs/gvid_1" });
   assert.equal(f.calls[0].url, "https://epoch.example/v1/generate/video");
   assert.equal(f.calls[0].headers.Authorization, "Bearer tok");
   assert.equal(f.calls[0].headers["X-Epoch-User"], EPOCH_SHOT_USER);
@@ -41,11 +41,12 @@ test("epoch shots: a start image or an unknown model is refused before calling E
 test("epoch shots: job states map to fal's; failures and refusals become FalErrors", async () => {
   const f = fakeFetch([{ json: { state: "queued" } }, { json: { state: "running" } }, { json: { state: "succeeded" } }, { json: { state: "failed", error: "moderation: refused" } }, { status: 429, json: { code: "rate_limited" } }]);
   const c = createEpochShotClient(CFG, f.fn);
-  assert.equal((await c.status("epoch:job:j1")).status, "IN_QUEUE");
-  assert.equal((await c.status("epoch:job:j1")).status, "IN_PROGRESS");
-  assert.equal((await c.status("epoch:job:j1")).status, "COMPLETED");
-  await assert.rejects(c.status("epoch:job:j1"), (e) => e instanceof FalError && e.code === "content_refused");
-  await assert.rejects(c.status("epoch:job:j1"), (e) => e instanceof FalError && e.code === "rate_limited");
+  assert.equal((await c.status("https://epoch.example/v1/jobs/j1")).status, "IN_QUEUE");
+  assert.equal((await c.status("https://epoch.example/v1/jobs/j1")).status, "IN_PROGRESS");
+  assert.equal((await c.status("https://epoch.example/v1/jobs/j1")).status, "COMPLETED");
+  await assert.rejects(c.status("https://epoch.example/v1/jobs/j1"), (e) => e instanceof FalError && e.code === "content_refused");
+  await assert.rejects(c.status("https://epoch.example/v1/jobs/j1"), (e) => e instanceof FalError && e.code === "rate_limited");
+  await assert.rejects(c.status("https://evil.example/v1/jobs/j1"), (e) => e instanceof FalError && e.code === "bad_response");
   await assert.rejects(c.status("https://queue.fal.run/x"), (e) => e instanceof FalError && e.code === "bad_response");
 });
 
@@ -58,8 +59,8 @@ test("epoch shots: the result is the asset's signed link as soon as it is stored
     { bytes: new Uint8Array([1, 2, 3]) },
   ]);
   const c = createEpochShotClient(CFG, f.fn);
-  await assert.rejects(c.result("epoch:job:j1"), (e) => e instanceof FalError && e.code === "unavailable");
-  const v = await c.result("epoch:job:j1");
+  await assert.rejects(c.result("https://epoch.example/v1/jobs/j1"), (e) => e instanceof FalError && e.code === "unavailable");
+  const v = await c.result("https://epoch.example/v1/jobs/j1");
   assert.deepEqual(v, { url: "https://r2.example/v.mp4?sig", contentType: "video/mp4", fileSize: 3 });
   assert.deepEqual([...(await c.download(v.url, 10))], [1, 2, 3]);
   assert.equal(f.calls[4].headers.Authorization, undefined, "the signed link is fetched without Epoch's token");
