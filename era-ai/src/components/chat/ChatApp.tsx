@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cleanPromptText } from "@/lib/chat/prompt-text";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import {
@@ -69,9 +70,6 @@ const POLL_MS = 5000;
 const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
 
-function cleanPromptText(raw: string | undefined): string {
-  return (raw ?? "").replace(/\n\nFormat: \S+$/, "").replace(/\n\nERA DNA — [\s\S]*$/, "");
-}
 
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
   return thread.flatMap((j) => [
@@ -380,7 +378,7 @@ export function ChatApp({
 
   async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean, echo = true): Promise<{ ok: true; jobId: string } | { ok: false; message: string }> {
     setSending(true);
-    if (echo) setTurns((list) => [...list, { id: uid(), kind: "user", text: displayPrompt }]);
+    if (echo) setTurns((list) => [...list, { id: uid(), kind: "user", text: cleanPromptText(displayPrompt) }]);
     try {
       const res = await fetch("/api/claude/jobs", {
         method: "POST",

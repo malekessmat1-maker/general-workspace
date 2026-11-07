@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
 import { publicJob } from "@/lib/claude/public";
-import { claudeRpc } from "@/lib/claude/server";
+import { claudeRpc, getClaudeService } from "@/lib/claude/server";
+import { expireStuckTranscripts } from "@/lib/claude/stuck";
 import { createSupabaseClaudeStore, notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError } from "@/lib/http";
 import { isRowId } from "@/lib/ids";
@@ -16,11 +17,16 @@ export async function GET(req: Request, ctx: RouteContext<"/api/claude/jobs/[id]
   const wantThread = url.searchParams.get("thread") === "1";
   try {
     const store = createSupabaseClaudeStore(claudeRpc);
+    const service = getClaudeService();
+    const expire = <T extends Parameters<typeof publicJob>[0]>(rows: T[]) =>
+      expireStuckTranscripts(rows, service ? (j, why) => service.failStuck(j, why) : null);
     if (wantThread) {
-      const rows = await store.getThread(id, account.id);
+      const found = await store.getThread(id, account.id);
+      const rows = found?.length ? await expire(found) : found;
       if (!rows?.length) {
-        const single = await store.getJob(id, account.id);
-        if (!single) return jsonError(404, "Not found.");
+        const one = await store.getJob(id, account.id);
+        if (!one) return jsonError(404, "Not found.");
+        const [single] = await expire([one]);
         return NextResponse.json(
           {
             job: publicJob(single),
@@ -37,8 +43,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/claude/jobs/[id]
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }
-    const job = await store.getJob(id, account.id);
-    if (!job) return jsonError(404, "Not found.");
+    const row = await store.getJob(id, account.id);
+    if (!row) return jsonError(404, "Not found.");
+    const [job] = await expire([row]);
     return NextResponse.json({ job: publicJob(job) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     if (notInstalled(err)) return jsonError(503, "Editing with VIVI isn't set up yet.", { code: "not_installed" });
