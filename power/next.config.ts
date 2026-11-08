@@ -33,8 +33,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["three"],
   env: {
     POWER_LATEST_MIGRATION: latestMigration ?? "",
-    // The Cloudflare build's own link unless the build sets another one (e.g. a custom domain later).
-    ...(cloudflare && !process.env.NEXT_PUBLIC_SITE_URL ? { NEXT_PUBLIC_SITE_URL: "https://power.power-studios.workers.dev" } : {}),
+    // The Cloudflare build's public domain unless the build sets another one.
+    ...(cloudflare && !process.env.NEXT_PUBLIC_SITE_URL ? { NEXT_PUBLIC_SITE_URL: "https://powerstudios.online" } : {}),
   },
   ...(cloudflare ? { images: { unoptimized: true } } : {}),
   // Migrations are read at runtime; make sure Vercel bundles them with every server function.

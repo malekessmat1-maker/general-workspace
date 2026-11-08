@@ -14,7 +14,7 @@
   // Non-secret settings. Secrets (DATABASE_URL, AUTH_SECRET, ADMIN_ACCESS_CODE, S3_*, payment and notification keys)
   // are set with `wrangler secret put` / the GitHub workflow, never here.
   "vars": {
-    "NEXT_PUBLIC_SITE_URL": "https://power.power-studios.workers.dev",
+    "NEXT_PUBLIC_SITE_URL": "https://powerstudios.online",
     "S3_REGION": "auto",
     "POWER_MAX_UPLOAD_GB": "20"
   },
