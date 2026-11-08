@@ -51,9 +51,18 @@ const nextConfig: NextConfig = {
       }
     : {}),
   async redirects() {
-    return mediaBase
-      ? [{ source: "/media/:file((?:.*/)?[^/]+\\.(?:mp4|webm))", destination: `${mediaBase}/media/:file`, permanent: false }]
-      : [];
+    return [
+      // One public address: www goes to the root domain.
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: "www.powerstudios.online" }],
+        destination: "https://powerstudios.online/:path*",
+        permanent: true,
+      },
+      ...(mediaBase
+        ? [{ source: "/media/:file((?:.*/)?[^/]+\\.(?:mp4|webm))", destination: `${mediaBase}/media/:file`, permanent: false }]
+        : []),
+    ];
   },
   async headers() {
     return [

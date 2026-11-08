@@ -6,8 +6,9 @@ import { RefundPolicyBody } from "@/components/home/RefundPolicyBody";
 import { REFUND_POLICY, SUPPORT_PHONE, SUPPORT_TEL } from "@/lib/refundPolicy";
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy · POWER",
-  description: "POWER's refund and cancellation policy for video editing, content creation and marketing services.",
+  title: "Refund & Cancellation Policy",
+  description: "POWER Studios' refund and cancellation policy for video editing, content creation and marketing services.",
+  alternates: { canonical: "/refund-policy" },
 };
 
 export default function RefundPolicyPage() {
