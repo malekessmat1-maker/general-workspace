@@ -1,0 +1,190 @@
+{
+ "duration_ms": 33400,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0104",
+   "time_ms": 3467,
+   "frame": 104,
+   "fps": 30,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "camera dives from the wall of uploads into the RAW_0001 tile"
+  },
+  {
+   "event_id": "e02_f0259",
+   "time_ms": 8633,
+   "frame": 259,
+   "fps": 30,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "full-frame raw shrinks into the editor program monitor; timeline slides up"
+  },
+  {
+   "event_id": "e03_f0333",
+   "time_ms": 11100,
+   "frame": 333,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "razor cursor presses on the clip (cut 1)"
+  },
+  {
+   "event_id": "e04_f0338",
+   "time_ms": 11267,
+   "frame": 338,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "razor cursor presses on the clip (cut 2)"
+  },
+  {
+   "event_id": "e05_f0342",
+   "time_ms": 11400,
+   "frame": 342,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "razor cursor presses on the clip (cut 3)"
+  },
+  {
+   "event_id": "e06_f0346",
+   "time_ms": 11533,
+   "frame": 346,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "razor cursor presses on the clip (cut 4)"
+  },
+  {
+   "event_id": "e07_f0371",
+   "time_ms": 12367,
+   "frame": 371,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "first caption word WITHOUT pops on",
+   "color": "white"
+  },
+  {
+   "event_id": "e08_f0391",
+   "time_ms": 13033,
+   "frame": 391,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "yellow highlight word WATCH pops on",
+   "color": "yellow"
+  },
+  {
+   "event_id": "e09_f0452",
+   "time_ms": 15067,
+   "frame": 452,
+   "fps": 30,
+   "type": "retention_zoom",
+   "source": "editor",
+   "visual_evidence": "punch-in zoom on the speaker"
+  },
+  {
+   "event_id": "e10_f0457",
+   "time_ms": 15233,
+   "frame": 457,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "lower third IMAN / IAG MEDIA slides in",
+   "sequence_id": "move_gfx"
+  },
+  {
+   "event_id": "e11_f0463",
+   "time_ms": 15433,
+   "frame": 463,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "callout FIRST WATCH / AGE 8 pops on",
+   "sequence_id": "move_gfx"
+  },
+  {
+   "event_id": "e12_f0494",
+   "time_ms": 16467,
+   "frame": 494,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "9:16 and 1:1 versions pop out beside the 16:9"
+  },
+  {
+   "event_id": "e13_f0506",
+   "time_ms": 16867,
+   "frame": 506,
+   "fps": 30,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "wall of phones and feeds pops in (12 cards, staggered)"
+  },
+  {
+   "event_id": "e14_f0606",
+   "time_ms": 20200,
+   "frame": 606,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "whip-pan: split screen whips out with motion blur, montage whips in"
+  },
+  {
+   "event_id": "e15_f0640",
+   "time_ms": 21333,
+   "frame": 640,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "THIS IS POWER title pops in on the cut"
+  },
+  {
+   "event_id": "e16_f0759",
+   "time_ms": 25300,
+   "frame": 759,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "EDITING slams in"
+  },
+  {
+   "event_id": "e17_f0778",
+   "time_ms": 25933,
+   "frame": 778,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "MOTION slams in"
+  },
+  {
+   "event_id": "e18_f0800",
+   "time_ms": 26667,
+   "frame": 800,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "GROWTH slams in"
+  },
+  {
+   "event_id": "e19_f0853",
+   "time_ms": 28433,
+   "frame": 853,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "NOW LIVE badge pops in"
+  },
+  {
+   "event_id": "e20_f0880",
+   "time_ms": 29333,
+   "frame": 880,
+   "fps": 30,
+   "type": "typing",
+   "source": "editor",
+   "visual_evidence": "powerstudios.online types on letter by letter"
+  }
+ ]
+}
