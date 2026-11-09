@@ -1,0 +1,105 @@
+{
+ "duration_ms": 35000,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0449",
+   "time_ms": 14967,
+   "frame": 449,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "glass P shatters; camera rushes through the burst into the screen corridor (motion-blurred camera transition)"
+  },
+  {
+   "event_id": "e02_f0548",
+   "time_ms": 18267,
+   "frame": 548,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "3D type HOOKS flies in beside the hero screen"
+  },
+  {
+   "event_id": "e03_f0593",
+   "time_ms": 19767,
+   "frame": 593,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "3D type MOVES sweeps in across the screen"
+  },
+  {
+   "event_id": "e04_f0628",
+   "time_ms": 20933,
+   "frame": 628,
+   "fps": 30,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "screens multiply 1 -> 2 -> 4 -> 8 (coordinated burst of displays popping in)"
+  },
+  {
+   "event_id": "e05_f0639",
+   "time_ms": 21300,
+   "frame": 639,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "3D type COMPOUNDS rises letter by letter"
+  },
+  {
+   "event_id": "e06_f0685",
+   "time_ms": 22833,
+   "frame": 685,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "hard cut + fast push-in on the creators screen"
+  },
+  {
+   "event_id": "e07_f0718",
+   "time_ms": 23933,
+   "frame": 718,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "hard cut + fast push-in on the streamers screen (dutch)"
+  },
+  {
+   "event_id": "e08_f0742",
+   "time_ms": 24733,
+   "frame": 742,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "hard cut + fast push-in on the brands screen"
+  },
+  {
+   "event_id": "e09_f0862",
+   "time_ms": 28733,
+   "frame": 862,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER wordmark pops in under the P-mark"
+  },
+  {
+   "event_id": "e10_f0883",
+   "time_ms": 29433,
+   "frame": 883,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "NOW LIVE badge with red dot pops in"
+  },
+  {
+   "event_id": "e11_f0905",
+   "time_ms": 30167,
+   "frame": 905,
+   "fps": 30,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "powerstudios.online types on letter by letter"
+  }
+ ]
+}

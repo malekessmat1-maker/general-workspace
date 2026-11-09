@@ -1,0 +1,10 @@
+{
+  "name": "power-3seconds",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.9.17 preview",
+    "check": "npx --yes hyperframes@0.9.17 check",
+    "render": "bash render.sh 16x9"
+  }
+}
