@@ -5,7 +5,7 @@
 | Courier Prime (Regular, Bold) | github.com/google/fonts `ofl/courierprime` | SIL Open Font License 1.1 (`assets/fonts/OFL-CourierPrime.txt`) | screenplay page, labels, RENDER readout, email |
 | Fraunces (variable, roman + italic) | github.com/google/fonts `ofl/fraunces` | SIL Open Font License 1.1 (`assets/fonts/OFL-Fraunces.txt`) | titles, wordmark, domain; set with its opsz / SOFT axes |
 | GSAP 3 (`vendor/gsap.min.js`) | gsap.com | GSAP Standard "no charge" licence | used only as the paused master clock |
-| Footage | POWER's own portfolio, `../POWER-LAUNCH-FILM/assets/portfolio/` | client-owned | iman-edit, level-complex, luke-podcast, mg-thumbnail-design, luke-edit, robert-doc, podcast-neon, chess-3d, level-medium (+ eric-edmonds, luke-podcast in 9:16). None of the forbidden clips. |
+| Footage | POWER's own portfolio, `../POWER-LAUNCH-FILM/assets/portfolio/` | client-owned | v2: iman-edit, eric-edmonds, luke-podcast, mg-thumbnail-design, luke-edit, robert-doc (panels); level-complex, mg-thumbnail-design, podcast-neon, luke-edit (montage); chess-3d graded warm (held shot). v1 also used level-medium. None of the forbidden clips. |
 | Voice-over | `production/vo/VO-eleven.mp3` (ElevenLabs, voice "Kai"), supplied by the client | client account | split into 11 lines by `src/cues.py` |
 | SFX | client pack `POWER_SFX_BOT_CLAUDE_PACK`, placed by its own engine | client-owned | see `production/sfx_plan.json`, `production/sfx_skip_report.md` |
 | Score, room tone, pencil foley | original numpy synthesis, `src/music.py` | original work for this film | nothing sampled |

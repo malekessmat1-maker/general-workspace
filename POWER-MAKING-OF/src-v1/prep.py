@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Rebuild the RAM-disk media cache (/dev/shm/pm/media is wiped on container restart):
+portfolio clips -> trimmed/slow-motion panel clips, the clean held frame for stage 8, watercolour underpaintings."""
+import os, subprocess, sys
+import numpy as np
+from PIL import Image, ImageFilter, ImageEnhance
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from config import PORT, SHM
+M = SHM + '/media'; os.makedirs(M, exist_ok=True)
+def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
+def frame(clip, t, size=None):
+    p = f'{M}/_f.png'; ff('-ss', f'{t:.3f}', '-i', f'{PORT}/{clip}.mp4', '-frames:v', '1', p); im = Image.open(p).convert('RGB'); im.load(); os.remove(p); return im
+ENC = ['-an', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-g', '15', '-r', '30']
+def cut(clip, ss, dur, out, vf=None):
+    if os.path.exists(f'{M}/{out}.mp4'): return
+    ff('-ss', f'{ss}', '-t', f'{dur}', '-i', f'{PORT}/{clip}.mp4', *(['-vf', vf] if vf else []), *ENC, f'{M}/{out}.mp4')
+# panel clips (film order). 16:9 panels; vertical sources are cropped to a 16:9 band that avoids their captions.
+cut('iman-edit', 4.25, 5.2, 'p0')                                                         # the creator (hero panel -> full bleed)
+cut('level-complex', 8.72, 0.78, 'p1', 'minterpolate=fps=150:mi_mode=blend,setpts=5*PTS') # watch macro, 5x slow motion (frame-blended)
+cut('luke-podcast', 0.30, 5.0, 'p2', 'crop=720:1180:0:0')                                 # vertical: plays inside the sketched phone
+cut('mg-thumbnail-design', 7.55, 5.0, 'p3')                                               # the play button
+cut('luke-edit', 10.38, 0.74, 'p4', 'crop=720:405:0:250,minterpolate=fps=150:mi_mode=blend,setpts=5*PTS')  # the crowd, 5x slow
+cut('robert-doc', 5.05, 5.0, 'p5')
+# montage (full bleed, after the frame breaks out of the page)
+cut('mg-thumbnail-design', 12.2, 1.2, 'm1'); cut('podcast-neon', 2.25, 1.2, 'm2'); cut('chess-3d', 11.2, 1.2, 'm3')
+cut('podcast-neon', 10.3, 1.2, 'v1'); cut('eric-edmonds', 1.55, 1.2, 'v2'); cut('luke-podcast', 9.3, 1.2, 'v3')
+# the held shot: the sunset wing in level-medium only exists under a burned-in caption, except two frames.
+# 3.367 s is clean but for the first caption stroke; patch that spot from 3.333 s (which only has a fading flare elsewhere).
+a = np.asarray(frame('level-medium', 3.367)).astype(float)
+from scipy.ndimage import gaussian_filter, binary_dilation
+h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]
+# the sky there is horizontal bands, so rebuild that spot row by row from the clean sky left and right of it
+x0, x1, y0, y1 = 350, 570, 290, 492
+fill = a.copy(); t = np.linspace(0, 1, x1 - x0)[None, :, None]
+L = gaussian_filter(a[y0:y1, x0 - 22:x0].mean(1), (3, 0))[:, None, :]; Rr = gaussian_filter(a[y0:y1, x1:x1 + 22].mean(1), (3, 0))[:, None, :]
+fill[y0:y1, x0:x1] = L * (1 - t) + Rr * t
+m = np.clip(2.2 - np.hypot((xx - 458) / 100, (yy - 392) / 96) * 2.2, 0, 1)[..., None]
+wing = Image.fromarray(np.clip(a * (1 - m) + fill * m, 0, 255).astype(np.uint8)).resize((2560, 1440), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+wing = ImageEnhance.Color(wing).enhance(1.12); wing.save(f'{M}/wing.jpg', quality=93)
+# watercolour underpaintings: each panel's footage as a loose wash on the paper (blurred, simplified, multiplied into the sheet)
+paper = np.asarray(Image.open(f'{M}/paper.jpg').convert('RGB').resize((640, 360))).astype(float) / 255
+rng = np.random.default_rng(5)
+from scipy.ndimage import gaussian_filter
+def wash(im, i):
+    im = im.resize((640, 360), Image.LANCZOS)
+    soft = im.filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(9)); mid = im.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(2.5))
+    im = Image.blend(soft, mid, 0.38)                                                       # wet-in-wet pools with a few firmer shapes
+    im = ImageEnhance.Color(im).enhance(1.7); x = np.asarray(im).astype(float) / 255
+    x = 1 - (1 - x ** 0.62) * 0.86                                                          # thin and luminous: the paper shows through
+    pool = gaussian_filter(rng.standard_normal((360, 640)), 26); pool = pool / np.abs(pool).max()
+    gran = gaussian_filter(rng.standard_normal((360, 640)), 0.9) * 0.045
+    x = np.clip(x * (1 + pool[..., None] * 0.10 + gran[..., None]) + np.clip(pool, 0, 1)[..., None] * 0.05, 0, 1)
+    out = paper * x * 1.02
+    Image.fromarray(np.clip(out * 255, 0, 255).astype(np.uint8)).save(f'{M}/wc{i}.jpg', quality=90)
+def first(name, t=0.9):
+    p = f'{M}/_f.png'; ff('-ss', f'{t}', '-i', f'{M}/{name}.mp4', '-frames:v', '1', p); im = Image.open(p).convert('RGB'); im.load(); os.remove(p); return im
+for i in (0, 1, 3, 4, 5): wash(first(f'p{i}', 1.6 if i == 0 else 1.0), i)
+ph = Image.new('RGB', (560, 315)); g = np.zeros((315, 560, 3)); g[..., 0] = np.linspace(70, 30, 560)[None]; g[..., 1] = np.linspace(48, 22, 560)[None]; g[..., 2] = np.linspace(150, 80, 560)[None]
+ph = Image.fromarray(g.astype(np.uint8)); scr = first('p2').resize((98, 240), Image.LANCZOS, box=(60, 0, 542, 1180)); ph.paste(scr, (157, 38)); wash(ph, 2)
+print('prep ok:', len(os.listdir(M)), 'files')

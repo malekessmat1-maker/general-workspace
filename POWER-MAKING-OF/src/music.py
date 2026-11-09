@@ -101,67 +101,88 @@ def lh(ch, t0, vel=0.42, gain=0.8, beats=4):                      # left hand: r
     for q in range(beats):
         m = [root + 12, vo[1], vo[2], vo[1]][q % 4]; s = felt(m, b * 1.6, vel * (1.1 if q == 0 else 0.85)); put(dry, s, t0 + q * b + rng.uniform(0, 0.01), gain, -0.15); put(wet, s, t0 + q * b, gain * 0.4)
 
-# ---- S0: 0 .. CUT : 16 beats, piano alone (motif D G Bm A), entering after the first breath
-bars0 = ['D', 'G', 'Bm', 'A']
-for i, ch in enumerate(bars0):
-    t0 = i * 4 * b
-    if i == 0: motif(ch, t0 + 2 * b, vel=0.36, steps=4, gain=0.8); continue          # the idea, half-stated, as the cursor blinks
-    motif(ch, t0, vel=0.42 + 0.05 * i, gain=0.9)
-    lh(ch, t0, vel=0.28 + 0.04 * i, gain=0.6, beats=4 if i > 1 else 2)
-# ---- S1: CUT .. SOUND : drums enter on the cut; motif with left hand
+def pizz(m, vel=0.6):
+    """pizzicato pluck: short, woody, a few quickly-dying partials"""
+    n = int(0.7 * SR); tt = np.arange(n) / SR; f0 = mtof(m); out = np.zeros(n)
+    for k in range(1, 7): out += np.sin(2 * np.pi * f0 * k * tt + k) / k ** 1.6 * np.exp(-tt / (0.22 / k ** 0.7))
+    return lp(out * np.minimum(1, tt / 0.003), 2600) * vel + lp(rng.standard_normal(n), 1200) * np.exp(-tt / 0.004) * 0.12 * vel
+def sub(m, dur):
+    n = int((dur + 0.4) * SR); tt = np.arange(n) / SR
+    return np.sin(2 * np.pi * mtof(m) * tt) * np.minimum(1, tt / 0.04) * np.where(tt > dur, np.exp(-(tt - dur) / 0.12), 1.0)
+def pz(ch, t0, beats=4, gain=0.3, pat=(0, 1, 2, 1)):                 # pizzicato answers the piano on the off-beats
+    root, vo = CH[ch]
+    for q in range(beats):
+        m = [root + 12, vo[1] + 0, vo[2], vo[3]][pat[q % 4]]; s_ = pizz(m, 0.6); put(dry, s_, t0 + q * b + e8 + rng.uniform(0, 0.008), gain, 0.3); put(wet, s_, t0 + q * b + e8, gain * 0.5, 0.3)
+KICKS = []; SNARES = []
+# ---- S0: 0 .. CUT : piano states the motif, pizzicato answers (still mono, thin)
+nb0 = int(round(CUT / b)); seq0 = ['D', 'G', 'A', 'A']
+for i in range((nb0 + 3) // 4):
+    t0 = i * 4 * b; ch = seq0[i]; beats = min(4, nb0 - i * 4)
+    if i == 0: motif(ch, t0 + b, vel=0.4, steps=6, gain=0.85); pz(ch, t0 + 2 * b, 2, 0.2); continue
+    motif(ch, t0, vel=0.44 + 0.06 * i, gain=0.9, steps=beats * 2); lh(ch, t0, vel=0.3 + 0.04 * i, gain=0.6, beats=beats); pz(ch, t0, beats, 0.26 + 0.05 * i)
+# ---- S1: CUT .. SOUND : the kit arrives on the cut
 nb1 = int(round((SOUND - CUT) / b)); seq1 = ['D', 'G', 'Bm', 'A', 'D']
 for q in range(nb1):
     at = CUT + q * b; ch = seq1[(q // 4) % 5]
-    if q % 4 == 0:
-        steps = min(8, (nb1 - q) * 2); motif(ch, at, vel=0.62, steps=steps, gain=1.0); lh(ch, at, vel=0.46, beats=min(4, nb1 - q))
+    if q % 4 == 0: steps = min(8, (nb1 - q) * 2); motif(ch, at, vel=0.62, steps=steps, gain=1.0); lh(ch, at, vel=0.46, beats=min(4, nb1 - q)); pz(ch, at, min(4, nb1 - q), 0.3)
     put(dry, kick(0.8), at, 0.5 if q % 2 == 0 else 0.0)
     if q % 2 == 1: put(dry, rim(), at, 0.22, 0.1); put(dry, brush(0.2), at, 0.16)
     for h in (0, 1): put(dry, shaker(), at + h * e8, 0.07 if h == 0 else 0.11, 0.2)
     if q % 4 == 3: put(dry, brush(0.12, 4200), at + e8 * 1.5, 0.1)
-put(dry, kick(1.0), CUT, 0.55); put(dry, rim(), CUT, 0.3); put(wet, tom(43), CUT, 0.25)        # the first hard cut
-for i, m in enumerate((45, 47, 50)): put(dry, tom(m), SOUND - b + i * b / 3, 0.22 + 0.06 * i)   # small fill into "sound"
-# ---- S2: SOUND .. SHOT : everything opens (A, the dominant, restless)
-for q in range(4):
-    at = SOUND + q * b
-    put(dry, kick(1.0), at, 0.75 if q % 2 == 0 else 0.35); put(dry, shaker(), at, 0.1, -0.5); put(dry, shaker(), at + e8, 0.16, 0.5)
-    if q % 2 == 1: put(dry, brush(0.24, 2600), at, 0.42, 0.05); put(dry, rim(), at, 0.2, -0.1)
-motif('A', SOUND, vel=0.8, gain=1.0, also_low=True, pan=0.25); lh('A', SOUND, vel=0.6)
-put(dry, bass(33, 2 * b - 0.05), SOUND, 0.5); put(dry, bass(33, b - 0.05), SOUND + 2 * b, 0.5); put(dry, bass(37, b - 0.05), SOUND + 3 * b, 0.5)
-pad = strings(CH['A'][1], 4 * b, att=0.5, rel=1.2, bright=2600); put(dry, pad, SOUND, 0.42); put(wet, pad, SOUND, 0.3)
+put(dry, kick(1.0), CUT, 0.55); put(dry, rim(), CUT, 0.3); put(wet, tom(43), CUT, 0.25)
+for i, m in enumerate((45, 47, 50)): put(dry, tom(m), SOUND - b + i * b / 3, 0.22 + 0.06 * i)
+# ---- S2: SOUND .. SHOT : five beats, everything opens: strings, sub, wide pad; a kick on every cut, snares on 2 and 4
+nb2 = int(round((SHOT - SOUND) / b))
+for q in range(nb2):
+    at = SOUND + q * b; put(dry, kick(1.0), at, 0.8); KICKS.append(at); put(dry, shaker(), at, 0.1, -0.5); put(dry, shaker(), at + e8, 0.16, 0.5)
+    if q % 2 == 1: put(dry, brush(0.26, 2500), at, 0.5, 0.05); put(dry, rim(), at, 0.24, -0.1); SNARES.append(at)
+put(dry, brush(0.2, 3000), SOUND + (nb2 - 0.5) * b, 0.4); SNARES.append(SOUND + (nb2 - 0.5) * b)
+motif('A', SOUND, vel=0.82, gain=1.0, also_low=True, pan=0.25); lh('A', SOUND, vel=0.6)
+s_ = felt(E5, b * 2, 0.8); put(dry, s_, SOUND + 4 * b, 0.9, 0.2); put(wet, s_, SOUND + 4 * b, 0.5)
+put(dry, bass(33, 2 * b - 0.05), SOUND, 0.5); put(dry, bass(33, b - 0.05), SOUND + 2 * b, 0.5); put(dry, bass(37, b - 0.05), SOUND + 3 * b, 0.5); put(dry, bass(40, b - 0.05), SOUND + 4 * b, 0.5)
+put(dry, sub(33, nb2 * b - 0.1), SOUND, 0.32)
+pad = strings(CH['A'][1] + [73], nb2 * b, att=0.35, rel=1.2, bright=2800, vib=0.6); put(dry, pad, SOUND, 0.46); put(wet, pad, SOUND, 0.32)
 # ---- S3: SHOT .. FEEL : suspension (G -> A), strings climb, the kit breathes out
-nb3 = int(round((FEEL - SHOT) / b)); g_beats = max(2, nb3 - 2)
-pad = strings(CH['G'][1] + [71], g_beats * b, att=1.4, rel=1.8, bright=1500, vib=0.5); put(dry, pad, SHOT, 0.36); put(wet, pad, SHOT, 0.36)
-pad = strings(CH['A'][1] + [76], (nb3 - g_beats) * b, att=0.9, rel=1.2, bright=2400, vib=0.8); put(dry, pad, SHOT + g_beats * b, 0.44); put(wet, pad, SHOT + g_beats * b, 0.4)
-put(dry, bass(31, g_beats * b - 0.05), SHOT, 0.42); put(dry, bass(33, (nb3 - g_beats) * b - 0.05), SHOT + g_beats * b, 0.46)
+nb3 = int(round((FEEL - SHOT) / b)); g_beats = max(1, nb3 - 2)
+pad = strings(CH['G'][1] + [71], g_beats * b, att=1.0, rel=1.8, bright=1500, vib=0.5); put(dry, pad, SHOT, 0.36); put(wet, pad, SHOT, 0.36)
+pad = strings(CH['A'][1] + [76], (nb3 - g_beats) * b, att=0.8, rel=1.2, bright=2400, vib=0.8); put(dry, pad, SHOT + g_beats * b, 0.44); put(wet, pad, SHOT + g_beats * b, 0.4)
+put(dry, bass(31, g_beats * b - 0.05), SHOT, 0.42); put(dry, bass(33, (nb3 - g_beats) * b - 0.05), SHOT + g_beats * b, 0.46); put(dry, sub(31, nb3 * b - 0.1), SHOT, 0.22)
 for q in range(nb3):
-    at = SHOT + q * b; put(dry, kick(0.6), at, 0.28 + 0.03 * q)
-    s = felt([G4, B4, D5, B4, A4, Cs5, E5, Cs5][q % 8] if q < g_beats else [A4, Cs5, E5, A4 + 12][(q - g_beats) % 4], b * 1.2, 0.45 + 0.04 * q); put(dry, s, at, 0.6, 0.2); put(wet, s, at, 0.4)
-rise = strings([81, 85], 2 * b, att=1.2, rel=0.5, bright=3200, vib=1); put(wet, rise, FEEL - 2 * b, 0.22)
-for i in range(6): put(dry, brush(0.1, 3600), FEEL - b + i * b / 6, 0.05 + 0.035 * i)           # soft brush roll into the lift
-# ---- S4: FEEL .. WHITE : the motif, fully orchestrated (D, then G)
-for i, ch in enumerate(['D', 'G']):
-    t0 = FEEL + i * 4 * b; nbar = 4 if i == 0 else 2
-    motif(ch, t0, vel=0.92, gain=1.05, also_low=True, pan=0.2, steps=nbar * 2); motif(ch, t0, vel=0.6, octave=12, gain=0.45, pan=-0.3, steps=nbar * 2)
-    lh(ch, t0, vel=0.66, gain=0.9, beats=nbar)
+    at = SHOT + q * b; put(dry, kick(0.6), at, 0.26 + 0.03 * q)
+    s_ = felt([G4, B4, D5, B4][q % 4] if q < g_beats else [A4, Cs5, E5, A4 + 12][(q - g_beats) % 4], b * 1.2, 0.45 + 0.05 * q); put(dry, s_, at, 0.6, 0.2); put(wet, s_, at, 0.4)
+    put(dry, pizz([55, 62, 59, 62][q % 4] if q < g_beats else [57, 64][q % 2], 0.5), at + e8, 0.22, -0.3)
+rise = strings([81, 85], 2 * b, att=1.1, rel=0.5, bright=3200, vib=1); put(wet, rise, FEEL - 2 * b, 0.22)
+for i in range(6): put(dry, brush(0.1, 3600), FEEL - b + i * b / 6, 0.05 + 0.035 * i)
+# ---- S4: FEEL .. WHITE : the motif, fully orchestrated
+nb4 = int(round((WHITE - FEEL) / b)); seq4 = ['D', 'G', 'Bm']
+for i in range((nb4 + 3) // 4):
+    t0 = FEEL + i * 4 * b; ch = seq4[i]; nbar = min(4, nb4 - i * 4)
+    motif(ch, t0, vel=0.92, gain=1.05, also_low=True, pan=0.2, steps=nbar * 2); motif(ch, t0, vel=0.6, octave=12, gain=0.45, pan=-0.3, steps=nbar * 2); lh(ch, t0, vel=0.66, gain=0.9, beats=nbar)
     pad = strings(CH[ch][1] + [CH[ch][1][2] + 12, CH[ch][1][3] + 12], nbar * b, att=0.25 if i == 0 else 0.5, rel=2.2, bright=3000, vib=1); put(dry, pad, t0, 0.5); put(wet, pad, t0, 0.42)
-    put(dry, bass(CH[ch][0] - 12, nbar * b - 0.05), t0, 0.62)
+    put(dry, bass(CH[ch][0] - 12, nbar * b - 0.05), t0, 0.62); put(dry, sub(CH[ch][0] - 12, nbar * b - 0.1), t0, 0.3)
     for q in range(nbar):
         at = t0 + q * b; put(dry, kick(1.0), at, 0.7 if q % 2 == 0 else 0.3); put(dry, shaker(), at, 0.08, -0.5); put(dry, shaker(), at + e8, 0.13, 0.5)
         if q % 2 == 1: put(dry, brush(0.26, 2400), at, 0.4)
-put(wet, tom(38), FEEL, 0.5); put(dry, brush(0.5, 5200), FEEL, 0.22)                               # the downbeat of the lift
-tail = strings([62, 66, 69], 0.2, att=0.05, rel=2.6, bright=1400); put(wet, tail, WHITE - 0.12, 0.3)   # the room rings on after the cut to white
-# ---- S5: WHITE .. INK : two bare notes
-nb5 = int(round((INK - WHITE) / b))
-for q, m in ((1, Fs4), (nb5 - 1, E4)):
-    s = felt(m, b * 2.2, 0.36); put(dry, s, WHITE + q * b, 0.8); put(wet, s, WHITE + q * b, 0.5)
-# ---- S6: INK .. end : the final chord, clean; a last echo of the motif
+put(wet, tom(38), FEEL, 0.5); put(dry, brush(0.5, 5200), FEEL, 0.22)
+tail = strings([62, 66, 69], 0.2, att=0.05, rel=2.6, bright=1400); put(wet, tail, WHITE - 0.12, 0.3)
+# ---- S5: WHITE .. INK : the cadence is prepared in the open: Em7 (ii) -> A7 (V), bare piano and one pizzicato
+nb5 = max(2, int(round((INK - WHITE) / b))); h5 = nb5 // 2
+for j, m in enumerate([52, 59, 62, 67]): s_ = felt(m, h5 * b * 1.3, 0.4); put(dry, s_, WHITE + b * 0.5 + j * 0.02, 0.7); put(wet, s_, WHITE + b * 0.5, 0.45)
+for j, m in enumerate([45, 55, 61, 64]): s_ = felt(m, (nb5 - h5) * b * 1.2, 0.46); put(dry, s_, WHITE + h5 * b + j * 0.02, 0.75); put(wet, s_, WHITE + h5 * b, 0.45)
+put(dry, pizz(57, 0.5), INK - e8, 0.28, 0.2); s_ = felt(Cs5, e8 * 1.5, 0.45); put(dry, s_, INK - e8, 0.6); put(wet, s_, INK - e8, 0.4)       # leading tone -> D
+# ---- S6: INK .. : resolution (I), strings bloom; a last echo under the address; a tiny tag on FADE OUT.
 for j, m in enumerate([38, 50, 57, 62, 66, 69, 74]):
-    s = felt(m, 5.5, 0.62 if j else 0.7); put(dry, s, INK + j * 0.014, 0.75, (j - 3) * 0.12); put(wet, s, INK + j * 0.014, 0.45, (j - 3) * 0.12)
-pad = strings([50, 57, 62, 66], D - INK - 2.2, att=0.9, rel=2.4, bright=1500, vib=0.4); put(dry, pad, INK, 0.3); put(wet, pad, INK, 0.3)
-put(dry, bass(26, 3.5), INK, 0.4)
-echo_at = INK + round((C['domain'] + 0.9 - INK) / b) * b
+    s_ = felt(m, 5.0, 0.64 if j else 0.72); put(dry, s_, INK + j * 0.014, 0.75, (j - 3) * 0.12); put(wet, s_, INK + j * 0.014, 0.45, (j - 3) * 0.12)
+pad = strings([50, 57, 62, 66], max(1.0, Bt['fadeout'] - INK - 1.0), att=0.9, rel=2.4, bright=1500, vib=0.4); put(dry, pad, INK, 0.3); put(wet, pad, INK, 0.3)
+put(dry, bass(26, 3.5), INK, 0.4); put(dry, sub(26, 2.5), INK, 0.2)
+echo_at = INK + round((C['domain'] + 0.8 - INK) / b) * b
 for st, m in ((0, Fs4 + 12), (1, A4 + 12), (2, D5 + 12)):
-    s = felt(m, b * 2, 0.3); put(dry, s, echo_at + st * e8, 0.55, 0.2); put(wet, s, echo_at + st * e8, 0.6, -0.2)
+    s_ = felt(m, b * 2, 0.3); put(dry, s_, echo_at + st * e8, 0.55, 0.2); put(wet, s_, echo_at + st * e8, 0.6, -0.2)
+FO = Bt['fadeout']
+for st, m, v_ in ((0, A4, 0.34), (1, Fs4, 0.3), (2.2, D4, 0.4)):                # the tag: A - F# - D, falling home
+    s_ = felt(m, 1.6, v_); put(dry, s_, FO + st * 0.2, 0.7, -0.1); put(wet, s_, FO + st * 0.2, 0.6)
+s_ = felt(50, 2.0, 0.3); put(dry, s_, FO + 0.44, 0.6); put(wet, s_, FO + 0.44, 0.5)
+json.dump({'kicks': [round(x, 4) for x in KICKS], 'snares': [round(x, 4) for x in SNARES]}, open(os.path.join(R, 'production/score_hits.json'), 'w'))
 
 # ---------------- space ----------------
 n_ir = int(2.4 * SR); tt = np.arange(n_ir) / SR
@@ -180,7 +201,7 @@ out = out * (1 - back) + (lp(hp(mono, 180), 4200)) * back
 
 # ---------------- desk ambience: room tone + graphite on paper (synthesised foley; the SFX pack has neither) ----------------
 room = lp(rng.standard_normal(N), 420) * 0.5 + bp(rng.standard_normal(N), 900, 2600) * 0.06
-room_env = (1 - np.clip((tg - (SOUND - 0.3)) / 0.5, 0, 1)) + np.clip((tg - WHITE) / 0.3, 0, 1) * (1 - np.clip((tg - (D - 1.2)) / 1.2, 0, 1)) * 0.8
+room_env = (1 - np.clip((tg - (SOUND - 0.3)) / 0.5, 0, 1)) + np.clip((tg - WHITE) / 0.3, 0, 1) * (1 - np.clip((tg - (D - 0.8)) / 0.8, 0, 1)) * 0.8
 amb[:, 0] += room * room_env * 0.011; amb[:, 1] += np.roll(room, 977) * room_env * 0.011
 def scratch(t0, t1, dens=1.0, seed=0, lvl=1.0):
     r = np.random.default_rng(seed); t = t0; nz = bp(r.standard_normal(int((t1 - t0 + 0.5) * SR)), 1800, 7500); base = int(t0 * SR)
@@ -189,13 +210,16 @@ def scratch(t0, t1, dens=1.0, seed=0, lvl=1.0):
         e = np.sin(np.linspace(0, np.pi, n)) ** 0.7 * (0.55 + 0.45 * np.abs(np.sin(np.linspace(0, r.uniform(8, 30), n))))
         seg = nz[i:i + n] * e[:len(nz[i:i + n])] * r.uniform(0.5, 1.0) * lvl
         put(amb, lp(seg, r.uniform(4500, 7000)), t, 0.035, r.uniform(-0.2, 0.2)); t += dur + r.uniform(0.0, 0.07) / dens
-u0 = C['t'][1] + 0.95
-scratch(u0, u0 + 0.6, 0.25, 1, 1.3)                                         # the underline: one long stroke
-scratch(C['draw0'], C['draw1'], 1.6, 2, 1.0)                               # six panels, time-lapse sketching
-scratch(C['logo'], C['logo'] + 1.08, 0.5, 3, 1.1)                           # the mark, in one line
-scratch(C['domain'] + 0.95, C['domain'] + 1.5, 0.3, 4, 1.0)                 # the line under the address
+u0 = C['t'][1] + 0.78
+scratch(u0, u0 + 0.5, 0.25, 1, 1.3)                                         # the underline: one stroke
+WT = [1.25, 0.9, 0.85, 0.85, 0.95, 0.8]; acc = 0.0
+for i, w_ in enumerate(WT):                                                 # six bursts, one per panel, with the pen-up gaps between them
+    p0 = C['draw0'] + acc / sum(WT) * (C['draw1'] - C['draw0']); p1 = C['draw0'] + (acc + w_) / sum(WT) * (C['draw1'] - C['draw0']) + 0.12; acc += w_
+    scratch(p0 + 0.02, p1 - 0.05, 2.4, 20 + i, 1.0 + 0.1 * (i % 2))
+scratch(C['logo'], C['logo'] + 0.74, 0.5, 3, 1.1)                            # the mark, in one line
+scratch(C['domain'] + 0.85, C['domain'] + 1.3, 0.3, 4, 1.0)                  # the line under the address
 out = out + amb
-fade = np.clip((D - 0.15 - tg) / 1.6, 0, 1)[:, None] ** 1.3; out *= fade
+fade = np.clip((D - 0.1 - tg) / 0.7, 0, 1)[:, None] ** 1.3; out *= fade
 out /= np.abs(out).max() * 1.05
 os.makedirs(SHM + '/audio', exist_ok=True); sf.write(SHM + '/audio/music.wav', out.astype(np.float32), SR, subtype='FLOAT')
 # envelope for the on-screen waveform (60 Hz, 0..1), normalised on the opened-up section

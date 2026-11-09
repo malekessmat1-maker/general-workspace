@@ -9,13 +9,15 @@ from config import R, PACK, SHM
 C = json.load(open(os.path.join(R, 'production/cues.json')))
 FPS = 30; DUR = int(round(C['D'] * 1000)); SEED = os.environ.get('SFX_SEED', '11')
 EV = [  # (seconds, type, evidence, extra)
-    (0.42, 'typing', 'FADE IN: / scene heading type on, letter by letter', {}),
+    (0.22, 'typing', 'FADE IN: / scene heading type on, letter by letter', {}),
     (C['type'][0][1] - 0.06, 'typing', 'the action line "This video doesn’t exist yet." types on with the VO', {}),
     (C['cut'], 'multi_popup', 'hard cut: six panels drop into the timeline strip (staggered cluster)', {}),
-    (C['push'], 'retention_zoom', 'camera pushes from the whole strip into the hero panel until it fills the frame', {}),
-    (C['ink'] + 0.34, 'popup', 'the red dot of the P-mark pops on', {}),
+    (C['pop'], 'popup', 'the six clips fold up into paper dioramas', {}),
+    (C['push'], 'retention_zoom', 'camera pushes into the hero diorama until its footage fills the frame', {}),
+    (C['ink'] + 0.32, 'popup', 'the red dot of the P-mark pops on', {}),
     (C['live'], 'popup', 'NOW LIVE badge pops in', {}),
     (C['domain'], 'typing', 'powerstudios.online types on letter by letter', {}),
+    (C['fadeout'], 'typing', 'FADE OUT. types on the script page', {}),
 ]
 events = []
 for i, (s, ty, ev, ex) in enumerate(EV):

@@ -1,69 +1,87 @@
 {
- "duration_ms": 39500,
+ "duration_ms": 33100,
  "fps": 30,
  "events": [
   {
-   "event_id": "e01_f0013",
-   "time_ms": 433,
-   "frame": 13,
+   "event_id": "e01_f0007",
+   "time_ms": 233,
+   "frame": 7,
    "fps": 30,
    "type": "typing",
    "source": "editor",
    "visual_evidence": "FADE IN: / scene heading type on, letter by letter"
   },
   {
-   "event_id": "e02_f0042",
-   "time_ms": 1400,
-   "frame": 42,
+   "event_id": "e02_f0024",
+   "time_ms": 800,
+   "frame": 24,
    "fps": 30,
    "type": "typing",
    "source": "editor",
    "visual_evidence": "the action line \"This video doesn\u2019t exist yet.\" types on with the VO"
   },
   {
-   "event_id": "e03_f0329",
-   "time_ms": 10967,
-   "frame": 329,
+   "event_id": "e03_f0241",
+   "time_ms": 8033,
+   "frame": 241,
    "fps": 30,
    "type": "multi_popup",
    "source": "editor",
    "visual_evidence": "hard cut: six panels drop into the timeline strip (staggered cluster)"
   },
   {
-   "event_id": "e04_f0492",
-   "time_ms": 16400,
-   "frame": 492,
+   "event_id": "e04_f0259",
+   "time_ms": 8633,
+   "frame": 259,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "the six clips fold up into paper dioramas"
+  },
+  {
+   "event_id": "e05_f0380",
+   "time_ms": 12667,
+   "frame": 380,
    "fps": 30,
    "type": "retention_zoom",
    "source": "editor",
-   "visual_evidence": "camera pushes from the whole strip into the hero panel until it fills the frame"
+   "visual_evidence": "camera pushes into the hero diorama until its footage fills the frame"
   },
   {
-   "event_id": "e05_f0957",
-   "time_ms": 31900,
-   "frame": 957,
+   "event_id": "e06_f0733",
+   "time_ms": 24433,
+   "frame": 733,
    "fps": 30,
    "type": "popup",
    "source": "editor",
    "visual_evidence": "the red dot of the P-mark pops on"
   },
   {
-   "event_id": "e06_f1037",
-   "time_ms": 34567,
-   "frame": 1037,
+   "event_id": "e07_f0808",
+   "time_ms": 26933,
+   "frame": 808,
    "fps": 30,
    "type": "popup",
    "source": "editor",
    "visual_evidence": "NOW LIVE badge pops in"
   },
   {
-   "event_id": "e07_f1062",
-   "time_ms": 35400,
-   "frame": 1062,
+   "event_id": "e08_f0833",
+   "time_ms": 27767,
+   "frame": 833,
    "fps": 30,
    "type": "typing",
    "source": "editor",
    "visual_evidence": "powerstudios.online types on letter by letter"
+  },
+  {
+   "event_id": "e09_f0952",
+   "time_ms": 31733,
+   "frame": 952,
+   "fps": 30,
+   "type": "typing",
+   "source": "editor",
+   "visual_evidence": "FADE OUT. types on the script page"
   }
  ]
 }

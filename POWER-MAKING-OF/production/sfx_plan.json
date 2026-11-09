@@ -3,82 +3,98 @@
   "seed": 11,
   "sfx_placements": [
     {
-      "event_id": "e01_f0013",
-      "event_time_ms": 433,
+      "event_id": "e01_f0007",
+      "event_time_ms": 233,
       "category": "digital_typing",
       "asset_id": "digital_typing_01",
       "asset_path": "assets/ready/digital_typing/digital_typing_01.wav",
-      "start_ms": 413,
-      "end_ms": 1818,
+      "start_ms": 213,
+      "end_ms": 1618,
       "duration_ms": 1405,
-      "gain_db": -12.48,
+      "gain_db": -11.19,
       "notes": "verified on-screen trigger"
     },
     {
-      "event_id": "e03_f0329",
-      "event_time_ms": 10967,
+      "event_id": "e03_f0241",
+      "event_time_ms": 8033,
       "category": "multi_popup",
       "asset_id": "multi_popup_01",
       "asset_path": "assets/ready/multi_popup/multi_popup_01.wav",
-      "start_ms": 10947,
-      "end_ms": 11352,
+      "start_ms": 8013,
+      "end_ms": 8418,
       "duration_ms": 405,
-      "gain_db": -9.86,
+      "gain_db": -9.7,
       "notes": "verified on-screen trigger"
     },
     {
-      "event_id": "e04_f0492",
-      "event_time_ms": 16400,
-      "category": "zoom",
-      "asset_id": "zoom_01",
-      "asset_path": "assets/ready/zoom/zoom_01.wav",
-      "start_ms": 16380,
-      "end_ms": 17925,
-      "duration_ms": 1545,
-      "gain_db": -6.5,
-      "notes": "verified on-screen trigger"
-    },
-    {
-      "event_id": "e05_f0957",
-      "event_time_ms": 31900,
+      "event_id": "e04_f0259",
+      "event_time_ms": 8633,
       "category": "popup",
       "asset_id": "popup_02",
       "asset_path": "assets/ready/popup/popup_02.wav",
-      "start_ms": 31880,
-      "end_ms": 32665,
+      "start_ms": 8613,
+      "end_ms": 9398,
       "duration_ms": 785,
       "gain_db": -9,
       "notes": "verified on-screen trigger"
     },
     {
-      "event_id": "e06_f1037",
-      "event_time_ms": 34567,
+      "event_id": "e05_f0380",
+      "event_time_ms": 12667,
+      "category": "zoom",
+      "asset_id": "zoom_01",
+      "asset_path": "assets/ready/zoom/zoom_01.wav",
+      "start_ms": 12647,
+      "end_ms": 14192,
+      "duration_ms": 1545,
+      "gain_db": -6.5,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e06_f0733",
+      "event_time_ms": 24433,
       "category": "popup",
       "asset_id": "popup_01",
       "asset_path": "assets/ready/popup/popup_01.wav",
-      "start_ms": 34547,
-      "end_ms": 34827,
+      "start_ms": 24413,
+      "end_ms": 24693,
       "duration_ms": 280,
       "gain_db": -9,
       "notes": "verified on-screen trigger"
     },
     {
-      "event_id": "e07_f1062",
-      "event_time_ms": 35400,
+      "event_id": "e07_f0808",
+      "event_time_ms": 26933,
+      "category": "popup",
+      "asset_id": "popup_03",
+      "asset_path": "assets/ready/popup/popup_03.wav",
+      "start_ms": 26913,
+      "end_ms": 27278,
+      "duration_ms": 365,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e08_f0833",
+      "event_time_ms": 27767,
       "category": "digital_typing",
       "asset_id": "digital_typing_01",
       "asset_path": "assets/ready/digital_typing/digital_typing_01.wav",
-      "start_ms": 35380,
-      "end_ms": 36785,
+      "start_ms": 27747,
+      "end_ms": 29152,
       "duration_ms": 1405,
-      "gain_db": -11.65,
+      "gain_db": -11.39,
       "notes": "verified on-screen trigger"
     }
   ],
   "skipped_events": [
     {
-      "event_id": "e02_f0042",
+      "event_id": "e02_f0024",
       "reason": "category_cooldown"
+    },
+    {
+      "event_id": "e09_f0952",
+      "reason": "collision_or_insufficient_video_length"
     }
   ],
   "usage_by_asset": {
@@ -92,7 +108,7 @@
     "multi_popup_01": 1,
     "popup_01": 1,
     "popup_02": 1,
-    "popup_03": 0,
+    "popup_03": 1,
     "popup_04": 0,
     "wrong_01": 0,
     "zoom_01": 1,
@@ -100,9 +116,9 @@
     "zoom_03": 0
   },
   "summary": {
-    "accepted": 6,
-    "skipped": 1,
-    "video_duration_ms": 39500,
+    "accepted": 7,
+    "skipped": 2,
+    "video_duration_ms": 33100,
     "overlaps_detected": 0,
     "source_policy": "Verified visual/editor events only; no audio on unverified frames."
   }

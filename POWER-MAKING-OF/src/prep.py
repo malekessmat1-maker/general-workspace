@@ -16,14 +16,17 @@ def cut(clip, ss, dur, out, vf=None):
     ff('-ss', f'{ss}', '-t', f'{dur}', '-i', f'{PORT}/{clip}.mp4', *(['-vf', vf] if vf else []), *ENC, f'{M}/{out}.mp4')
 # panel clips (film order). 16:9 panels; vertical sources are cropped to a 16:9 band that avoids their captions.
 cut('iman-edit', 4.25, 5.2, 'p0')                                                         # the creator (hero panel -> full bleed)
-cut('level-complex', 8.72, 0.78, 'p1', 'minterpolate=fps=150:mi_mode=blend,setpts=5*PTS') # watch macro, 5x slow motion (frame-blended)
-cut('luke-podcast', 0.30, 5.0, 'p2', 'crop=720:1180:0:0')                                 # vertical: plays inside the sketched phone
-cut('mg-thumbnail-design', 7.55, 5.0, 'p3')                                               # the play button
-cut('luke-edit', 10.38, 0.74, 'p4', 'crop=720:405:0:250,minterpolate=fps=150:mi_mode=blend,setpts=5*PTS')  # the crowd, 5x slow
-cut('robert-doc', 5.05, 5.0, 'p5')
-# montage (full bleed, after the frame breaks out of the page)
-cut('mg-thumbnail-design', 12.2, 1.2, 'm1'); cut('podcast-neon', 2.25, 1.2, 'm2'); cut('chess-3d', 11.2, 1.2, 'm3')
-cut('podcast-neon', 10.3, 1.2, 'v1'); cut('eric-edmonds', 1.55, 1.2, 'v2'); cut('luke-podcast', 9.3, 1.2, 'v3')
+cut('eric-edmonds', 2.20, 3.2, 'p1', 'crop=720:405:0:330')                             # the camera's subject (vertical source, 16:9 band clear of its captions)
+cut('luke-podcast', 0.30, 4.0, 'p2', 'crop=720:1180:0:0')                                 # vertical: plays inside the sketched phone
+cut('mg-thumbnail-design', 7.55, 4.0, 'p3')                                               # the play button
+cut('luke-edit', 10.38, 0.74, 'p4', 'crop=720:405:0:250,minterpolate=fps=60:mi_mode=blend,setpts=2*PTS')   # the crowd, half speed only
+cut('robert-doc', 5.05, 4.0, 'p5')
+# montage: one clip per beat after the hero breaks out of the page
+cut('level-complex', 8.72, 0.76, 'm0'); cut('mg-thumbnail-design', 12.2, 1.0, 'm1'); cut('podcast-neon', 2.25, 1.0, 'm2'); cut('luke-edit', 10.40, 0.72, 'm3', 'crop=720:405:0:250')
+cut('level-complex', 8.72, 0.76, 'v0'); cut('podcast-neon', 10.3, 1.0, 'v1'); cut('luke-podcast', 9.3, 1.0, 'v2'); cut('luke-edit', 10.40, 0.72, 'v3')
+# the held shot: real moving footage with no burned-in caption (chess-3d), graded warm so it lands as colour, not monochrome
+cut('chess-3d', 7.6, 6.4, 'feel', 'eq=contrast=1.06:brightness=0.015,colorbalance=rs=0.22:gs=0.05:bs=-0.26:rm=0.20:gm=0.04:bm=-0.20:rh=0.12:gh=0.04:bh=-0.10,eq=saturation=1.15')
+if not os.path.exists(f'{M}/loop.mp4'): import shutil; shutil.copy(f'{M}/p0.mp4', f'{M}/loop.mp4')     # replaced by a pass-1 excerpt of the film itself (render.sh)
 # the held shot: the sunset wing in level-medium only exists under a burned-in caption, except two frames.
 # 3.367 s is clean but for the first caption stroke; patch that spot from 3.333 s (which only has a fading flare elsewhere).
 a = np.asarray(frame('level-medium', 3.367)).astype(float)

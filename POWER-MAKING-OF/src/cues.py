@@ -34,39 +34,43 @@ def won(k, word):        # onset of a word inside line k (1-based), seconds afte
 d = [None] + [x['d'] for x in src]
 t = [None] * 12; e = [None] * 12; C = {}
 def put(k, at): t[k] = at; e[k] = at + d[k]
-put(1, 1.45)
-put(2, e[1] + 0.60)
-put(3, e[2] + 0.55)
-C['swap'] = e[2] + 0.05                      # storyboard sheet slides over the script
-C['draw0'] = t[3] + 0.20; C['draw1'] = C['draw0'] + 4.1
-put(4, C['draw1'] - 0.05)
+# ---- v2 pacing: no silence between sentences longer than ~1.8 s, except the one hold after "a feeling" (<= 3.5 s)
+put(1, 0.85)
+put(2, e[1] + 0.36)
+C['swap'] = e[2] - 0.30                      # the storyboard sheet is already sliding in as line 2 ends
+put(3, e[2] + 0.36)
+C['draw0'] = t[3] - 0.10; C['draw1'] = C['draw0'] + 1.85        # six panels in fast time-lapse bursts
+put(4, e[3] + 1.25)
 C['cut'] = t[4] + won(4, 'cut')              # first hard cut + first drum
-BEAT = C['cut'] / 16                         # the score's pulse: 16 beats of felt piano before the cut; every later section is whole beats
-grid = lambda x, a: a + max(1, round((x - a) / BEAT)) * BEAT
-C['lift'] = C['cut'] - 0.62
-put(5, C['cut'] + 0.80)
-C['move'] = t[5] + won(5, 'starts')
+BEAT = C['cut'] / 12                         # the score's pulse: 12 beats of piano + pizzicato before the cut
+grid = lambda x, a, q=1.0: a + max(1, round((x - a) / (BEAT * q))) * BEAT * q
+C['lift'] = C['cut'] - 0.50
+put(5, e[4] + 0.38)
+C['pop'] = t[5] + won(5, 'starts') - 0.25    # the clips fold up into paper dioramas
+C['move'] = C['pop'] + 0.45
 put(6, e[5] + 1.05)
-C['brush'] = t[6] + won(6, 'color') - 0.05
-C['sound'] = grid(max(e[6] + 0.5, C['brush'] + 2.55) + won(7, 'sound'), C['cut'])   # full-bleed + stereo opens, on a downbeat
+C['brush'] = t[6] + won(6, 'color') - 0.10
+C['sound'] = grid(e[6] + 1.40 + won(7, 'sound'), C['cut'], 0.5)   # full-bleed + stereo opens, on the beat grid
 put(7, C['sound'] - won(7, 'sound'))
-C['push'] = C['sound'] - 1.45
-C['shot'] = C['sound'] + 4 * BEAT            # UI falls away, the held shot
-C['feel'] = grid(C['shot'] + 0.40 + won(8, 'feeling'), C['shot'])                    # the lift; RENDER reaches 100 %
+C['push'] = C['sound'] - 1.05
+C['shot'] = C['sound'] + 5 * BEAT            # five cuts on five beats, then the held shot
+C['feel'] = grid(e[7] + 1.40 + won(8, 'feeling'), C['sound'], 0.5)                  # the lift; RENDER reaches 100 %
 put(8, C['feel'] - won(8, 'feeling'))
-C['white'] = C['feel'] + 6 * BEAT
-put(9, C['white'] + 0.45)
-C['ink'] = grid(e[9] + 0.35 + 1.15 + won(10, 'power'), C['white'])                   # the mark inks solid on the final chord
+C['white'] = grid(e[8] + 2.25, C['feel'], 0.5)
+put(9, C['white'] + 0.25)
+C['logo'] = e[9] + 0.2
+C['ink'] = grid(C['logo'] + 0.85, C['white'], 0.5)                                  # the mark inks solid on the cadence
 put(10, C['ink'] - won(10, 'power'))
-C['logo'] = t[10] - 1.15
 C['bar0'] = t[10] + won(10, 'make'); C['bar1'] = e[10] + 0.1
-put(11, e[10] + 0.55)
-C['live'] = t[11]; C['domain'] = t[11] + won(11, 'powerstudios') - 0.05; C['mail'] = e[11] - 0.2
-C['beats'] = dict(beat=BEAT, cut=C['cut'], sound=C['sound'], shot=C['shot'], feel=C['feel'], white=C['white'], ink=C['ink'])   # unrounded, for the score
+put(11, e[10] + 0.38)
+C['live'] = t[11]; C['domain'] = t[11] + won(11, 'powerstudios') - 0.05; C['mail'] = C['domain'] + 0.3
+C['twist'] = max(e[11] + 1.1, C['mail'] + 2.6)                                      # address readable >= 2.5 s before the camera pulls back
+C['fadeout'] = C['twist'] + 1.05
+C['beats'] = dict(beat=BEAT, cut=C['cut'], sound=C['sound'], shot=C['shot'], feel=C['feel'], white=C['white'], ink=C['ink'], fadeout=C['fadeout'])
 FPS = 30
 for k in C:
     if k != 'beats': C[k] = round(round(C[k] * FPS) / FPS, 4)      # every visual beat on a frame
-D = round((e[11] + 2.5) * FPS + 0.5) / FPS
+D = round((C['fadeout'] + 1.35) * FPS + 0.5) / FPS
 C['D'] = round(D, 4)
 C['type'] = [[w, round(t[1] + o, 3)] for w, o in src[0]['words']]   # typing follows the spoken words
 C['t'] = [round(x, 3) for x in t[1:]]; C['e'] = [round(x, 3) for x in e[1:]]
@@ -79,5 +83,8 @@ for k, x in enumerate(src, 1):
     seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     i0 = int((t[k] - pre) * SR); out[i0:i0 + len(seg)] += seg
 sf.write(SHM + '/audio/vo_placed.wav', out, SR, subtype='PCM_24')
-gaps = [round(t[k + 1] - e[k], 2) for k in range(1, 11)]
+gaps = [round(float(t[k + 1] - e[k]), 2) for k in range(1, 11)]
+C['gaps'] = gaps
+json.dump(C, open(os.path.join(R, 'production/cues.json'), 'w'), indent=1)
+open(os.path.join(R, 'production/pause_table.md'), 'w').write('# VO pause table (v2)\n\n| after line | pause (s) |\n|---:|---:|\n' + ''.join(f'| {k + 1} | {g:.2f} |\n' for k, g in enumerate(gaps)) + f'\nLead-in before line 1: {t[1]:.2f} s. After the last word: {D - e[11]:.2f} s (address hold, then the closing twist).\n')
 print('D', D, '\nline starts', C['t'], '\ngaps', gaps); print({k: v for k, v in C.items() if k not in ('type', 't', 'e', 'beats')}, 'bpm', round(60 / BEAT, 2))
