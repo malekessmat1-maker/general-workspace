@@ -309,7 +309,7 @@
     // end card
     const inEnd = t >= C.white - 0.001; end.style.display = inEnd ? 'block' : 'none';
     if (inEnd && LG) {
-      const job = $('job'), ji = seg(t, C.t[8] - 0.2, C.t[8] + 0.4, E.o3), jo = seg(t, C.logo - 0.6, C.logo - 0.2, E.i2);
+      const job = $('job'), ji = seg(t, C.white + 0.12, C.white + 0.5, E.o3), jo = V ? seg(t, C.logo - 0.1, C.logo + 0.25, E.i2) : seg(t, C.logo + 0.2, C.logo + 0.6, E.i2);
       job.style.opacity = (ji * (1 - jo)).toFixed(3); job.style.transform = 'translateY(' + ((1 - ji) * 16 - jo * 10).toFixed(2) + 'px)';
       const mv = seg(t, C.live - 0.1, C.live + 0.7, E.io), s = lerp(1, LG.s1, mv), ly = lerp(LG.y0, LG.y1, mv);
       logo.style.transform = 'translate(' + (LG.cx - LG.gw * s / 2).toFixed(2) + 'px,' + ly.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')'; logo.style.display = t >= C.logo - 0.05 ? 'block' : 'none';

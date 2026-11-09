@@ -146,7 +146,7 @@ html,body{{background:#F3EEE6;overflow:hidden}}
 #dom{{position:absolute;left:0;right:{'70px' if V else '0'};text-align:center;white-space:pre;font:440 {88 if V else 128}px/1 "Fraunces",serif;font-variation-settings:"opsz" 144,"SOFT" 40;letter-spacing:-.018em;color:#141416}}
 #dom u{{text-decoration:none;color:#E31737}}
 #domul{{position:absolute}}
-#mail{{position:absolute;left:0;right:{'70px' if V else '0'};text-align:center;font-size:{30 if V else 35}px;letter-spacing:.05em;color:#2A2A2C}}
+#mail{{position:absolute;left:0;right:{'70px' if V else '0'};text-align:center;font-size:{34 if V else 35}px;letter-spacing:.05em;color:#2A2A2C}}
 </style></head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{D}" data-width="{W}" data-height="{H}" data-fps="30">
