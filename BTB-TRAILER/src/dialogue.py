@@ -6,7 +6,7 @@ import json, os, subprocess, sys
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from edit import *
-C = json.load(open(os.path.join(R, 'production/cues.json'))); SR = 48000; A = SHM + '/audio/'; os.makedirs(A, exist_ok=True)
+C = json.load(open(os.environ.get('BTB_CUES', os.path.join(R, 'production/cues.json')))); SR = 48000; A = SHM + '/audio/'; os.makedirs(A, exist_ok=True); OUT = os.environ.get('BTB_AUDIO', A); os.makedirs(OUT, exist_ok=True)
 for k, v in (('ep', EP), ('intro', INTRO)):
     if not os.path.exists(A + k + '.wav'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', v, '-ac', '1', '-ar', str(SR), '-c:a', 'pcm_s16le', A + k + '.wav'], check=True)
 FX = {'ep': 'highpass=f=85,afftdn=nr=10:nf=-45:tn=1,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120:makeup=1',
@@ -23,4 +23,4 @@ for n in C['order']:
     s = int(round(c['t'] * SR)); out[s:s + len(x)] += x
     edge = lambda seg: round(20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9), 1)
     rep.append(f"{n:8s} t={c['t']:6.2f} src {c['in']:8.2f}-{c['out']:8.2f} gain-matched from {rms:6.1f} dB | first 20 ms {edge(x[:960])} dB, last 20 ms {edge(x[-960:])} dB, peak {20 * np.log10(np.abs(x).max()):.1f}")
-sf.write(A + 'dialogue.wav', out[:int(C['D'] * SR)].astype(np.float32), SR, subtype='PCM_24'); print('\n'.join(rep))
+sf.write(OUT + 'dialogue.wav', out[:int(C['D'] * SR)].astype(np.float32), SR, subtype='PCM_24'); print('\n'.join(rep))

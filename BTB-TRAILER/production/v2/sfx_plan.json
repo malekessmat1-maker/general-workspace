@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 4,
+  "sfx_placements": [
+    {
+      "event_id": "e01_f0215",
+      "event_time_ms": 7167,
+      "category": "digital_typing",
+      "asset_id": "digital_typing_01",
+      "asset_path": "assets/ready/digital_typing/digital_typing_01.wav",
+      "start_ms": 7147,
+      "end_ms": 8552,
+      "duration_ms": 1405,
+      "gain_db": -11.05,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e02_f0260",
+      "event_time_ms": 8667,
+      "category": "popup",
+      "asset_id": "popup_03",
+      "asset_path": "assets/ready/popup/popup_03.wav",
+      "start_ms": 8647,
+      "end_ms": 9012,
+      "duration_ms": 365,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e03_f0309",
+      "event_time_ms": 10300,
+      "category": "popup",
+      "asset_id": "popup_01",
+      "asset_path": "assets/ready/popup/popup_01.wav",
+      "start_ms": 10280,
+      "end_ms": 10560,
+      "duration_ms": 280,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e04_f0491",
+      "event_time_ms": 16367,
+      "category": "digital_typing",
+      "asset_id": "digital_typing_01",
+      "asset_path": "assets/ready/digital_typing/digital_typing_01.wav",
+      "start_ms": 16347,
+      "end_ms": 17752,
+      "duration_ms": 1405,
+      "gain_db": -11.28,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e05_f2046",
+      "event_time_ms": 68200,
+      "category": "popup",
+      "asset_id": "popup_04",
+      "asset_path": "assets/ready/popup/popup_04.wav",
+      "start_ms": 68180,
+      "end_ms": 68585,
+      "duration_ms": 405,
+      "gain_db": -9,
+      "notes": "verified on-screen trigger"
+    },
+    {
+      "event_id": "e06_f2078",
+      "event_time_ms": 69267,
+      "category": "click",
+      "asset_id": "click_01",
+      "asset_path": "assets/ready/click/click_01.wav",
+      "start_ms": 69247,
+      "end_ms": 69325,
+      "duration_ms": 78,
+      "gain_db": -10.22,
+      "notes": "verified on-screen trigger"
+    }
+  ],
+  "skipped_events": [],
+  "usage_by_asset": {
+    "camera_transition_01": 0,
+    "caption_01": 0,
+    "click_01": 1,
+    "correct_01": 0,
+    "digital_typing_01": 2,
+    "fire_transition_01": 0,
+    "glitch_transition_01": 0,
+    "multi_popup_01": 0,
+    "popup_01": 1,
+    "popup_02": 0,
+    "popup_03": 1,
+    "popup_04": 1,
+    "wrong_01": 0,
+    "zoom_01": 0,
+    "zoom_02": 0,
+    "zoom_03": 0
+  },
+  "summary": {
+    "accepted": 6,
+    "skipped": 0,
+    "video_duration_ms": 70867,
+    "overlaps_detected": 0,
+    "source_policy": "Verified visual/editor events only; no audio on unverified frames."
+  }
+}
