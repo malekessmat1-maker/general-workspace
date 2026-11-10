@@ -1,0 +1,33 @@
+{
+ "duration_ms": 37867,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0503",
+   "time_ms": 16767,
+   "frame": 503,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "beat 5: the strip stops; the calibration ticks and the CUT label snap on at the hairline"
+  },
+  {
+   "event_id": "e02_f0595",
+   "time_ms": 19833,
+   "frame": 595,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "beat 6: the caption word \"word.\" snaps on in the clip and on the caption track"
+  },
+  {
+   "event_id": "e03_f0766",
+   "time_ms": 25533,
+   "frame": 766,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "beat 8: the CHECKED / POWER seal presses in"
+  }
+ ]
+}

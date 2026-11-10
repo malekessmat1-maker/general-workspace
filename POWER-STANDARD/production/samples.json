@@ -1,0 +1,103 @@
+{
+ "meta": {
+  "hero": {
+   "clip": "level-medium",
+   "frame": 276
+  },
+  "plate1": {
+   "clip": "iman-luxury",
+   "frame": 165
+  },
+  "plate2": {
+   "clip": "podcast-neon",
+   "frame": 9
+  },
+  "plate3": {
+   "clip": "chess-3d",
+   "frame": 315
+  },
+  "cut": {
+   "clip": "robert-doc",
+   "first": 340,
+   "n": 12,
+   "cut_at": 346,
+   "diff_at_cut": 45.8,
+   "diff_before": 0.2
+  },
+  "clip6": {
+   "clip": "luke-raw",
+   "start_s": 2.0
+  }
+ },
+ "samples": {
+  "clip": "iman-luxury",
+  "a": {
+   "frame": 32,
+   "pts": [
+    [
+     690,
+     150
+    ],
+    [
+     1000,
+     300
+    ],
+    [
+     200,
+     330
+    ]
+   ],
+   "rgb": [
+    [
+     195,
+     151,
+     123
+    ],
+    [
+     10,
+     8,
+     4
+    ],
+    [
+     126,
+     127,
+     120
+    ]
+   ]
+  },
+  "b": {
+   "frame": 150,
+   "pts": [
+    [
+     636,
+     230
+    ],
+    [
+     40,
+     300
+    ],
+    [
+     874,
+     184
+    ]
+   ],
+   "rgb": [
+    [
+     193,
+     152,
+     128
+    ],
+    [
+     10,
+     8,
+     4
+    ],
+    [
+     128,
+     125,
+     124
+    ]
+   ]
+  }
+ }
+}

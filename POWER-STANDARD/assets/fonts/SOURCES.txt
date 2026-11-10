@@ -1,0 +1,4 @@
+Fonts fetched from https://github.com/google/fonts (main), both under the SIL Open Font License 1.1:
+- CormorantGaramond.ttf, CormorantGaramond-Italic.ttf  <- ofl/cormorantgaramond/CormorantGaramond[wght].ttf, CormorantGaramond-Italic[wght].ttf   (licence: OFL-CormorantGaramond.txt)
+- IBMPlexMono-Regular.ttf, IBMPlexMono-Medium.ttf      <- ofl/ibmplexmono/                                                             (licence: OFL-IBMPlexMono.txt)
+The italic is shipped but not used on screen.
