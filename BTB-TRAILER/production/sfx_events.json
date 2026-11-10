@@ -1,0 +1,186 @@
+{
+ "duration_ms": 64000,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0247",
+   "time_ms": 8233,
+   "frame": 247,
+   "fps": 30,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut from the full-screen interview to the framed card layout on cream"
+  },
+  {
+   "event_id": "e02_f0380",
+   "time_ms": 12667,
+   "frame": 380,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "numbered pill 01 \"First customer?\" pops in beside Jana"
+  },
+  {
+   "event_id": "e03_f0414",
+   "time_ms": 13800,
+   "frame": 414,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "numbered pill 02 \"Investors?\" pops in beside Jana"
+  },
+  {
+   "event_id": "e04_f0448",
+   "time_ms": 14933,
+   "frame": 448,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "numbered pill 03 \"Keep going?\" pops in beside Jana"
+  },
+  {
+   "event_id": "e05_f0537",
+   "time_ms": 17900,
+   "frame": 537,
+   "fps": 30,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "twelve question pills burst across the frame on \"so many questions\""
+  },
+  {
+   "event_id": "e06_f0711",
+   "time_ms": 23700,
+   "frame": 711,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "oxblood whip-wipe from Jana to the title"
+  },
+  {
+   "event_id": "e07_f0781",
+   "time_ms": 26033,
+   "frame": 781,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "oxblood whip-wipe from the title into the interview"
+  },
+  {
+   "event_id": "e08_f0796",
+   "time_ms": 26533,
+   "frame": 796,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "guest name lower third rises in"
+  },
+  {
+   "event_id": "e09_f0852",
+   "time_ms": 28400,
+   "frame": 852,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter pill 01 \"The idea\" pops in"
+  },
+  {
+   "event_id": "e10_f1030",
+   "time_ms": 34333,
+   "frame": 1030,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter pill 02 \"The money\" pops in"
+  },
+  {
+   "event_id": "e11_f1119",
+   "time_ms": 37300,
+   "frame": 1119,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter pill 03 \"The investors\" pops in"
+  },
+  {
+   "event_id": "e12_f1228",
+   "time_ms": 40933,
+   "frame": 1228,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter pill 04 \"The rejection\" pops in"
+  },
+  {
+   "event_id": "e13_f1442",
+   "time_ms": 48067,
+   "frame": 1442,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "chapter pill 05 \"The first step\" pops in"
+  },
+  {
+   "event_id": "e14_f1566",
+   "time_ms": 52200,
+   "frame": 1566,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "word pill \"First steps\" lands"
+  },
+  {
+   "event_id": "e15_f1588",
+   "time_ms": 52933,
+   "frame": 1588,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "word pill \"Failures\" lands"
+  },
+  {
+   "event_id": "e16_f1613",
+   "time_ms": 53767,
+   "frame": 1613,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "word pill \"Rejections\" lands"
+  },
+  {
+   "event_id": "e17_f1637",
+   "time_ms": 54567,
+   "frame": 1637,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "word pill \"Money\" lands"
+  },
+  {
+   "event_id": "e18_f1706",
+   "time_ms": 56867,
+   "frame": 1706,
+   "fps": 30,
+   "type": "type_switch",
+   "source": "editor",
+   "visual_evidence": "cut from the interview cutaways back to the framed card on cream"
+  },
+  {
+   "event_id": "e19_f1820",
+   "time_ms": 60667,
+   "frame": 1820,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "Subscribe button pops in"
+  },
+  {
+   "event_id": "e20_f1850",
+   "time_ms": 61667,
+   "frame": 1850,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "cursor presses the Subscribe button"
+  }
+ ]
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Behind the Business: channel trailer (9x16)</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Playfair Display";src:url("assets/fonts/PlayfairDisplay.ttf");font-weight:400 900;font-style:normal}
+@font-face{font-family:"Playfair Display";src:url("assets/fonts/PlayfairDisplay-Italic.ttf");font-weight:400 900;font-style:italic}
+@font-face{font-family:"Poppins";src:url("assets/fonts/Poppins-Regular.ttf");font-weight:400}
+@font-face{font-family:"Poppins";src:url("assets/fonts/Poppins-Medium.ttf");font-weight:500}
+@font-face{font-family:"Poppins";src:url("assets/fonts/Poppins-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"Poppins";src:url("assets/fonts/Poppins-Bold.ttf");font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#FAF2E7;overflow:hidden}
+#root{position:relative;width:100%;height:100%;overflow:hidden;background:#FAF2E7;font-family:"Poppins",sans-serif;color:#53060A}
+.sc{position:absolute;inset:0;overflow:hidden;visibility:hidden;background:#1a0507}
+.sc.cream{background:#FAF2E7 url(assets/media/paper.jpg) center/cover}
+[data-show]{visibility:hidden}
+.vw{position:absolute;inset:0;transform-origin:42% 38%} video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.shade{position:absolute;inset:0;pointer-events:none}
+.shade.low{background:linear-gradient(180deg,rgba(20,4,6,.34) 0%,rgba(20,4,6,0) 22%,rgba(20,4,6,0) 55%,rgba(20,4,6,.62) 100%)}
+.shade.ox{background:linear-gradient(180deg,rgba(60,6,10,.52),rgba(40,4,8,.66))}
+.cover{position:absolute;left:1236px;top:276px;width:760px;height:510px;background:#FAF2E7 url(assets/media/paper.jpg) center/cover;border-radius:34px 0 0 34px;box-shadow:0 26px 60px rgba(20,4,6,.45);padding:92px 0 0 70px;color:#53060A}
+.cover h2{font-family:"Playfair Display",serif;font-style:italic;font-weight:600;font-size:112px;line-height:1}.cover p{font-weight:500;font-size:40px;line-height:1.32;margin-top:34px}
+.frame{position:absolute;border-radius:30px;box-shadow:0 30px 70px rgba(83,6,10,.28),0 4px 14px rgba(83,6,10,.2)}
+.frame:before{content:"";position:absolute;inset:-16px;border:2px solid rgba(83,6,10,.55);border-radius:42px}
+.fin{position:absolute;inset:0;border-radius:30px;overflow:hidden;background:#3a2a22}
+.cap{position:absolute;text-align:center} .cap p{font-weight:600;line-height:1.22;letter-spacing:-.005em}
+.cap .w{display:inline-block;opacity:0;white-space:nowrap}
+.cap.onvid p{color:#fff;text-shadow:0 3px 14px rgba(20,4,6,.85),0 1px 2px rgba(20,4,6,.9)}
+.cap.onvid .hl,.cap.oncream .hl{background:#5E0A10;color:#FAF2E7;border-radius:16px;padding:.02em .3em .04em;margin:0 -.04em;font-weight:700;text-shadow:none;box-shadow:0 6px 18px rgba(20,4,6,.35)}
+.cap.oncream p{color:#53060A;font-weight:600}
+.cap.big p{font-family:"Playfair Display",serif;font-weight:700;color:#FAF2E7;line-height:1.08;letter-spacing:-.012em;text-shadow:0 6px 30px rgba(20,4,6,.6),0 2px 4px rgba(20,4,6,.55)}
+.cap.big .hl{font-style:italic;background:#5E0A10;border-radius:.2em;padding:0 .2em .06em;margin:.04em 0;box-shadow:0 10px 30px rgba(20,4,6,.45)}
+.pill{position:absolute;display:flex;align-items:center;gap:.42em;white-space:nowrap;background:#5E0A10;color:#FAF2E7;border-radius:.42em;padding:.3em .62em .3em .5em;font-weight:600;line-height:1.1;box-shadow:0 10px 26px rgba(40,4,8,.3),inset 0 1px 0 rgba(255,255,255,.12);rotate:var(--r,0deg)}
+.pill i{font-family:"Playfair Display",serif;font-style:italic;font-weight:500;opacity:.92} .pill b{width:1.5px;height:1em;background:rgba(250,242,231,.55)}
+.pill.q{background:#FAF2E7;color:#53060A;border:2px solid #53060A;font-weight:500;border-radius:999px;padding:.42em .85em;box-shadow:0 10px 24px rgba(83,6,10,.18)}
+.pill.q:nth-of-type(3n){background:#5E0A10;color:#FAF2E7}
+.pill.word{position:absolute;justify-content:center;background:none;box-shadow:none;padding:0}
+.pill.word span{font-family:"Playfair Display",serif;font-style:italic;font-weight:600;background:#5E0A10;border-radius:999px;padding:.08em .5em .16em;box-shadow:0 14px 40px rgba(20,4,6,.5)}
+.succ{position:absolute;text-align:center;font-family:"Playfair Display",serif;font-weight:700;color:#FAF2E7;text-shadow:0 6px 30px rgba(20,4,6,.6)} .succ span{position:relative;display:inline-block}
+.succ u{position:absolute;left:-3%;top:56%;height:.07em;width:106%;transform-origin:0 50%;background:#FAF2E7;border-radius:9px;box-shadow:0 2px 10px rgba(20,4,6,.5)}
+.lt{position:absolute} .lt h3{font-family:"Playfair Display",serif;font-style:italic;font-weight:500;color:#FAF2E7;line-height:1.05;text-shadow:0 4px 20px rgba(20,4,6,.7)}
+.lt h5{font-weight:500;letter-spacing:.16em;white-space:nowrap;color:#FAF2E7;margin-top:.7em;text-shadow:0 2px 10px rgba(20,4,6,.8)} .lt.dark{border-left:3px solid #c9404a;padding-left:26px}
+.lt.cream{background:#5E0A10;color:#FAF2E7;padding:14px 26px 14px 22px;border-radius:6px;box-shadow:0 10px 26px rgba(40,4,8,.3)} .lt.cream h4{font-weight:700;letter-spacing:.12em;line-height:1.1} .lt.cream h5{letter-spacing:.04em;margin-top:.25em;font-weight:400;text-shadow:none;font-size:22px}
+.ctr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.logo{position:relative} .logo svg{position:absolute;inset:0} .wmw{position:absolute;left:7.4%;top:30.2%;width:86%;overflow:hidden} .wm{display:block;width:100%}
+.endl{position:absolute} .endr{position:absolute;display:flex;flex-direction:column;gap:44px}
+.nfs{font-family:"Playfair Display",serif;font-weight:600;line-height:1.08;letter-spacing:-.01em} .motto{position:absolute;font-family:"Playfair Display",serif;font-weight:700;line-height:1.1;letter-spacing:-.012em} .motto .it{font-style:italic;font-weight:500}
+.sub{background:#5E0A10;color:#FAF2E7;border-radius:999px;font-weight:600;letter-spacing:.01em;box-shadow:0 14px 34px rgba(83,6,10,.32),inset 0 1px 0 rgba(255,255,255,.14)}
+#cursor{position:absolute;filter:drop-shadow(0 4px 8px rgba(20,4,6,.4))}
+#whip{position:absolute;top:-10%;left:0;width:140%;height:120%;background:#53060A url(assets/media/oxblood.jpg) center/cover;visibility:hidden;box-shadow:0 0 80px rgba(20,4,6,.5)}
+#grain{position:absolute;inset:0;background:url(assets/media/grain.png);opacity:.075;mix-blend-mode:overlay;pointer-events:none}
+#leak{position:absolute;inset:-20%;background:radial-gradient(closest-side at 78% 22%,rgba(255,170,90,.2),rgba(255,170,90,0) 70%);mix-blend-mode:screen;pointer-events:none}
+
+.cap.big{left:60px;width:900px;top:1040px;text-align:center} .cap.big p{font-size:118px}
+.cap.onvid{left:70px;width:880px;top:1250px} .cap.onvid p{font-size:58px}
+.cap.oncream{left:70px;width:880px;top:1078px} .cap.oncream p{font-size:62px;line-height:1.26}
+.pill.num,.pill.chap{font-size:40px} .pill.q{font-size:29px} .pill.word{font-size:92px;left:0;width:1020px}
+.succ{left:70px;width:880px;top:560px;font-size:104px}
+.motto{left:70px;width:880px;top:1100px;font-size:104px;text-align:center}
+.endl{left:190px;top:270px} .endr{left:90px;width:900px;top:1130px;align-items:center;text-align:center} .nfs{font-size:76px} .sub{font-size:48px;padding:26px 64px}
+#cursor{left:800px;top:1500px} .cap.endcap{top:1000px} .cap.endcap p{font-size:44px}
+.lt h3{font-size:74px} .lt h5{font-size:25px} .lt.cream h4{font-size:36px} .shade.wall{background:linear-gradient(180deg,rgba(20,4,6,0) 45%,rgba(20,4,6,.55) 68%,rgba(20,4,6,.5) 100%)}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="64.0000" data-width="1080" data-height="1920" data-fps="30">
+<div class="sc" id="s-cold" data-show="0.000,8.200"><div class="vw kb" data-kb="0.000,2.333,1.0,1.05"><video id="v-risk" class="clip " data-start="0.0000" data-duration="2.3330" data-media-start="0" data-track-index="11" src="assets/media/risk-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="2.333,2.067,1.0,1.05"><video id="v-lose" class="clip " data-start="2.3333" data-duration="2.0670" data-media-start="0" data-track-index="12" src="assets/media/lose-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="4.400,3.800,1.0,1.05"><video id="v-job" class="clip " data-start="4.4000" data-duration="3.8000" data-media-start="0" data-track-index="13" src="assets/media/job-9x16.mp4" muted playsinline preload="auto"></video></div><div class="shade wall"></div><div class="cap big" data-show="0.100,1.775"><p><span class="w" data-t="0.115">A</span> <span class="w" data-t="0.245">business</span> <span class="w" data-t="0.565">equals</span> <span class="w hl" data-t="1.105">risk.</span></p></div>
+<div class="cap big" data-show="1.775,2.293"><p><span class="w hl" data-t="1.825">Always.</span></p></div><div class="cap big" data-show="2.333,3.323"><p><span class="w" data-t="2.333">You</span> <span class="w" data-t="2.493">can</span> <span class="w hl" data-t="2.673">lose everything</span></p></div>
+<div class="cap big" data-show="3.323,4.360"><p><span class="w" data-t="3.373">very</span> <span class="w" data-t="3.633">quickly.</span></p></div><div class="cap big" data-show="4.400,5.910"><p><span class="w" data-t="4.400">He</span> <span class="w" data-t="5.340">said</span> <span class="w" data-t="5.640">that</span></p></div>
+<div class="cap big" data-show="5.910,6.630"><p><span class="w" data-t="5.960">I</span> <span class="w" data-t="6.140">will</span> <span class="w hl" data-t="6.260">never</span> <span class="w" data-t="6.420">find</span></p></div>
+<div class="cap big" data-show="6.630,7.790"><p><span class="w" data-t="6.680">a</span> <span class="w hl" data-t="6.840">job</span> <span class="w" data-t="6.980">here.</span></p></div></div>
+<div class="sc cream" id="s-jana" data-show="8.200,24.053">
+ <div class="frame" id="jcard" style="left:40px;top:170px;width:1000px;height:854px"><div class="fin"><video id="v-study" class="clip " data-start="8.2000" data-duration="9.4000" data-media-start="0" data-track-index="14" src="assets/media/study.mp4" muted playsinline preload="auto"></video><video id="v-ask" class="clip " data-start="17.6000" data-duration="6.5830" data-media-start="0" data-track-index="15" src="assets/media/ask.mp4" muted playsinline preload="auto"></video></div></div>
+ <div class="lt cream" style="left:74px;top:906px" data-show="8.550,17.500" data-fx="rise"><h4>JANA KAMEL</h4><h5>Host · Behind the Business</h5></div>
+ <div class="cap oncream" data-show="8.200,10.390"><p><span class="w" data-t="8.200">I</span> <span class="w" data-t="8.380">study</span> <span class="w hl" data-t="8.660">computer engineering.</span></p></div>
+<div class="cap oncream" data-show="10.390,11.510"><p><span class="w" data-t="10.440">I</span> <span class="w" data-t="10.460">spend</span> <span class="w" data-t="10.740">so</span> <span class="w" data-t="11.020">much</span> <span class="w" data-t="11.260">time</span></p></div>
+<div class="cap oncream" data-show="11.510,13.330"><p><span class="w" data-t="11.560">learning</span> <span class="w" data-t="11.940">how</span> <span class="w" data-t="12.160">to</span> <span class="w hl" data-t="12.320">build things,</span></p></div>
+<div class="cap oncream" data-show="13.330,14.230"><p><span class="w" data-t="13.380">but</span> <span class="w" data-t="13.480">rarely</span> <span class="w" data-t="13.780">anybody</span></p></div>
+<div class="cap oncream" data-show="14.230,15.150"><p><span class="w" data-t="14.280">ever</span> <span class="w" data-t="14.500">teaches</span> <span class="w" data-t="14.900">us</span></p></div>
+<div class="cap oncream" data-show="15.150,16.450"><p><span class="w" data-t="15.200">how</span> <span class="w" data-t="15.420">to</span> <span class="w" data-t="15.620">turn</span> <span class="w" data-t="15.820">those</span> <span class="w" data-t="16.100">things</span></p></div>
+<div class="cap oncream" data-show="16.450,17.550"><p><span class="w" data-t="16.500">into</span> <span class="w" data-t="16.940">a</span> <span class="w hl" data-t="17.060">business.</span></p></div><div class="cap oncream" data-show="17.600,19.430"><p><span class="w" data-t="17.600">I</span> <span class="w" data-t="17.820">have</span> <span class="w hl" data-t="18.000">so many questions,</span></p></div>
+<div class="cap oncream" data-show="19.430,20.130"><p><span class="w" data-t="19.480">and</span> <span class="w" data-t="19.620">instead</span> <span class="w" data-t="19.880">of</span> <span class="w" data-t="20.020">just</span></p></div>
+<div class="cap oncream" data-show="20.130,21.150"><p><span class="w hl" data-t="20.180">googling</span> <span class="w" data-t="20.640">them,</span></p></div>
+<div class="cap oncream" data-show="21.150,22.070"><p><span class="w" data-t="21.200">I</span> <span class="w" data-t="21.320">thought,</span></p></div>
+<div class="cap oncream" data-show="22.070,23.030"><p><span class="w" data-t="22.120">why</span> <span class="w" data-t="22.360">not</span> <span class="w hl" data-t="22.540">ask someone</span></p></div>
+<div class="cap oncream" data-show="23.030,23.983"><p><span class="w" data-t="23.080">who&#x27;s</span> <span class="w hl" data-t="23.380">done it before?</span></p></div>
+ <div class="pill num" style="left:84px;top:1272px" data-show="12.675,24.033" data-fx="pop" data-fly="21.970,-1"><i>01</i><b></b><span>First customer?</span></div><div class="pill num" style="left:84px;top:1362px" data-show="13.799,24.033" data-fx="pop" data-fly="22.020,-1"><i>02</i><b></b><span>Investors?</span></div><div class="pill num" style="left:84px;top:1452px" data-show="14.923,24.033" data-fx="pop" data-fly="22.070,-1"><i>03</i><b></b><span>Keep going?</span></div><div class="pill q" style="right:136px;top:1280px;--r:2deg" data-show="17.900,24.033" data-fx="pop" data-fly="21.970,1"><span>When are we really ready?</span></div><div class="pill q" style="left:60px;top:36px;--r:-3deg" data-show="17.985,24.033" data-fx="pop" data-fly="22.000,-1"><span>How did you finance everything?</span></div><div class="pill q" style="right:136px;top:104px;--r:2deg" data-show="18.070,24.033" data-fx="pop" data-fly="22.030,1"><span>What are investors looking for?</span></div><div class="pill q" style="left:70px;top:246px;--r:2deg" data-show="18.155,24.033" data-fx="pop" data-fly="22.060,-1"><span>How would they find this investor?</span></div><div class="pill q" style="right:136px;top:318px;--r:-2deg" data-show="18.240,24.033" data-fx="pop" data-fly="22.090,1"><span>Which set of skills is more important?</span></div><div class="pill q" style="left:56px;top:390px;--r:-2deg" data-show="18.325,24.033" data-fx="pop" data-fly="22.120,-1"><span>A really good MVP or a really good idea?</span></div><div class="pill q" style="right:136px;top:462px;--r:3deg" data-show="18.410,24.033" data-fx="pop" data-fly="22.150,1"><span>Should the product be 100% ready?</span></div><div class="pill q" style="left:50px;top:952px;--r:2deg" data-show="18.495,24.033" data-fx="pop" data-fly="22.180,-1"><span>What separates a startup that survives?</span></div><div class="pill q" style="right:136px;top:1012px;--r:-2deg" data-show="18.580,24.033" data-fx="pop" data-fly="22.210,1"><span>Should we know where our limits are?</span></div><div class="pill q" style="left:60px;top:534px;--r:-4deg" data-show="18.665,24.033" data-fx="pop" data-fly="22.240,-1"><span>Should we wait until it&#x27;s not risky?</span></div><div class="pill q" style="right:136px;top:1372px;--r:2deg" data-show="18.750,24.033" data-fx="pop" data-fly="22.270,1"><span>Where would you advise them to go?</span></div><div class="pill q" style="right:136px;top:1462px;--r:-2deg" data-show="18.835,24.033" data-fx="pop" data-fly="22.300,1"><span>Would you change anything?</span></div></div>
+<div class="sc cream" id="s-sting" data-show="23.913,26.333"><div class="ctr"><div class="logo" id="lg1" style="width:820px;height:820px"><svg viewBox="0 0 1000 1000" width="820" height="820"><circle class="ring2" cx="500" cy="500" r="493" fill="none" stroke="#53060A" stroke-width="1.6" opacity=".55"/><circle class="ring" cx="500" cy="500" r="481" fill="none" stroke="#53060A" stroke-width="7.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 500 500)"/></svg><div class="wmw"><img class="wm" src="assets/media/wordmark.png"></div></div></div></div>
+<div class="sc" id="s-proof" data-show="26.213,49.653"><div class="vw kb" data-kb="26.233,2.033,1.0,1.04"><video id="v-laugh" class="clip " data-start="26.2333" data-duration="2.0330" data-media-start="0" data-track-index="16" src="assets/media/laugh-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="28.267,5.933,1.0,1.04"><video id="v-biz" class="clip " data-start="28.2667" data-duration="5.9330" data-media-start="0" data-track-index="17" src="assets/media/biz-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="34.200,2.967,1.0,1.04"><video id="v-boot" class="clip " data-start="34.2000" data-duration="2.9670" data-media-start="0" data-track-index="18" src="assets/media/boot-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="37.167,3.633,1.0,1.04"><video id="v-inv" class="clip " data-start="37.1667" data-duration="3.6330" data-media-start="0" data-track-index="19" src="assets/media/inv-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="40.800,4.067,1.0,1.06"><video id="v-heart" class="clip " data-start="40.8000" data-duration="4.0670" data-media-start="0" data-track-index="20" src="assets/media/heart-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="44.867,3.067,1.06,1.16"><video id="v-gave" class="clip " data-start="44.8667" data-duration="3.0670" data-media-start="0" data-track-index="21" src="assets/media/gave-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="47.933,1.700,1.0,1.04"><video id="v-start" class="clip " data-start="47.9333" data-duration="1.7000" data-media-start="0" data-track-index="22" src="assets/media/start-9x16.mp4" muted playsinline preload="auto"></video></div><div class="shade low"></div><div class="lt dark" style="left:80px;top:1230px" data-show="26.533,28.246" data-fx="rise"><h3>Anna Grigorovich</h3><h5>CO-FOUNDER &amp; COO · LUMILIFE TECH</h5></div><div class="pill chap" style="left:70px;top:170px" data-show="28.387,34.180" data-fx="pop"><i>01</i><b></b><span>The idea</span></div><div class="cap onvid" data-show="28.327,30.047"><p><span class="w" data-t="28.377">Knowing</span> <span class="w" data-t="28.837">how</span> <span class="w" data-t="29.157">the</span> <span class="w hl" data-t="29.317">business operates</span></p></div>
+<div class="cap onvid" data-show="30.047,31.047"><p><span class="w" data-t="30.097">is</span> <span class="w" data-t="30.437">more</span> <span class="w" data-t="30.677">important</span></p></div>
+<div class="cap onvid" data-show="31.047,32.987"><p><span class="w" data-t="31.097">than</span> <span class="w" data-t="31.597">having</span> <span class="w" data-t="32.377">the</span> <span class="w hl" data-t="32.617">idea</span></p></div>
+<div class="cap onvid" data-show="32.987,34.160"><p><span class="w" data-t="33.037">or</span> <span class="w" data-t="33.277">having</span> <span class="w" data-t="33.497">a</span> <span class="w hl" data-t="33.637">product.</span></p></div><div class="pill chap" style="left:70px;top:170px" data-show="34.320,37.147" data-fx="pop"><i>02</i><b></b><span>The money</span></div><div class="cap onvid" data-show="34.230,34.650"><p><span class="w hl" data-t="34.280">Bootstrap</span></p></div>
+<div class="cap onvid" data-show="34.650,35.550"><p><span class="w" data-t="34.700">as</span> <span class="w" data-t="34.880">much</span> <span class="w" data-t="35.040">as</span> <span class="w" data-t="35.260">possible,</span></p></div>
+<div class="cap onvid" data-show="35.550,37.127"><p><span class="w" data-t="35.600">as</span> <span class="w hl" data-t="35.920">long</span> <span class="w" data-t="36.180">as</span> <span class="w" data-t="36.460">possible.</span></p></div><div class="pill chap" style="left:70px;top:170px" data-show="37.287,40.780" data-fx="pop"><i>03</i><b></b><span>The investors</span></div><div class="cap onvid" data-show="37.297,37.857"><p><span class="w" data-t="37.347">What</span> <span class="w" data-t="37.547">they&#x27;re</span> <span class="w" data-t="37.587">actually</span></p></div>
+<div class="cap onvid" data-show="37.857,39.057"><p><span class="w" data-t="37.907">looking</span> <span class="w" data-t="38.307">at</span></p></div>
+<div class="cap onvid" data-show="39.057,40.760"><p><span class="w" data-t="39.107">is</span> <span class="w" data-t="39.427">the</span> <span class="w hl" data-t="39.827">person.</span></p></div><div class="pill chap" style="left:70px;top:170px" data-show="40.920,47.597" data-fx="pop"><i>04</i><b></b><span>The rejection</span></div><div class="cap onvid" data-show="40.800,42.310"><p><span class="w" data-t="40.800">And</span> <span class="w" data-t="40.980">it</span> <span class="w" data-t="41.280">reached</span> <span class="w" data-t="42.140">me</span></p></div>
+<div class="cap onvid" data-show="42.310,43.250"><p><span class="w" data-t="42.360">very,</span> <span class="w" data-t="42.620">very</span> <span class="w" data-t="42.960">deeply</span></p></div>
+<div class="cap onvid" data-show="43.250,44.620"><p><span class="w" data-t="43.300">in</span> <span class="w" data-t="43.560">my</span> <span class="w hl" data-t="43.740">heart.</span></p></div><div class="pill chap" style="left:70px;top:170px" data-show="48.053,49.613" data-fx="pop"><i>05</i><b></b><span>The first step</span></div><div class="cap onvid" data-show="47.933,48.983"><p><span class="w" data-t="47.953">You</span> <span class="w" data-t="48.033">just</span> <span class="w" data-t="48.193">need</span> <span class="w" data-t="48.353">to</span> <span class="w hl" data-t="48.533">start.</span></p></div>
+<div class="cap onvid" data-show="48.983,49.593"><p><span class="w" data-t="49.033">That&#x27;s</span> <span class="w" data-t="49.213">it.</span></p></div><div class="cap onvid" data-show="44.867,47.647"><p><span class="w" data-t="44.867">I</span> <span class="w hl" data-t="46.127">never gave up.</span></p></div></div>
+<div class="sc" id="s-prom" data-show="49.633,56.853"><div class="vw kb" data-kb="49.633,2.420,1.03,1.09"><video id="v-b1" class="clip " data-start="49.6333" data-duration="2.4597" data-media-start="0" data-track-index="23" src="assets/media/b1-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="52.053,0.820,1.03,1.09"><video id="v-b2" class="clip " data-start="52.0530" data-duration="0.8600" data-media-start="0" data-track-index="24" src="assets/media/b2-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="52.873,0.820,1.03,1.09"><video id="v-b3" class="clip " data-start="52.8730" data-duration="0.8600" data-media-start="0" data-track-index="25" src="assets/media/b3-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="53.693,0.820,1.03,1.09"><video id="v-b4" class="clip " data-start="53.6930" data-duration="0.8600" data-media-start="0" data-track-index="26" src="assets/media/b4-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="54.513,0.400,1.03,1.09"><video id="v-b5" class="clip " data-start="54.5130" data-duration="0.4400" data-media-start="0" data-track-index="27" src="assets/media/b5-9x16.mp4" muted playsinline preload="auto"></video></div><div class="vw kb" data-kb="54.913,1.920,1.03,1.09"><video id="v-b6" class="clip " data-start="54.9130" data-duration="1.9603" data-media-start="0" data-track-index="28" src="assets/media/b6-9x16.mp4" muted playsinline preload="auto"></video></div><div class="shade ox"></div><div class="pill word" style="top:560px;--r:-2deg" data-show="52.193,56.833" data-fx="slam"><span>First steps</span></div><div class="pill word" style="top:710px;--r:1.5deg" data-show="52.933,56.833" data-fx="slam"><span>Failures</span></div><div class="pill word" style="top:860px;--r:-1.5deg" data-show="53.753,56.833" data-fx="slam"><span>Rejections</span></div><div class="pill word" style="top:1010px;--r:2deg" data-show="54.573,56.833" data-fx="slam"><span>Money</span></div><div class="succ" data-show="49.883,52.073" data-fx="rise"><span>Success stories<u data-strike="51.503"></u></span></div><div class="cap onvid" data-show="49.633,52.063"><p><span class="w" data-t="49.633">Not</span> <span class="w" data-t="49.933">just</span> <span class="w" data-t="50.233">the</span> <span class="w hl" data-t="50.393">success stories,</span> <span class="w" data-t="51.553">no.</span></p></div>
+<div class="cap onvid" data-show="52.063,52.883"><p><span class="w" data-t="52.113">The</span> <span class="w hl" data-t="52.253">first steps,</span></p></div>
+<div class="cap onvid" data-show="52.883,53.703"><p><span class="w" data-t="52.933">the</span> <span class="w hl" data-t="53.033">failures,</span></p></div>
+<div class="cap onvid" data-show="53.703,54.523"><p><span class="w" data-t="53.753">the</span> <span class="w hl" data-t="53.753">rejections,</span></p></div>
+<div class="cap onvid" data-show="54.523,54.923"><p><span class="w" data-t="54.573">the</span> <span class="w hl" data-t="54.693">money,</span></p></div>
+<div class="cap onvid" data-show="54.923,56.793"><p><span class="w" data-t="54.973">and</span> <span class="w" data-t="55.473">everything</span> <span class="w" data-t="55.873">in</span> <span class="w" data-t="56.113">between.</span></p></div></div>
+<div class="sc cream" id="s-stud" data-show="56.833,58.953">
+ <div class="frame" style="left:40px;top:170px;width:1000px;height:854px"><div class="fin"><video id="v-student" class="clip " data-start="56.8333" data-duration="2.1000" data-media-start="0" data-track-index="29" src="assets/media/student.mp4" muted playsinline preload="auto"></video></div></div>
+ <div class="motto"><div data-show="56.803,58.953" data-fx="rise">From a student,</div><div class="it" data-show="57.583,58.953" data-fx="rise">for students.</div></div></div>
+<div class="sc cream" id="s-end" data-show="58.933,65.000">
+ <div class="endl"><div class="logo" id="lg2" style="width:700px;height:700px"><svg viewBox="0 0 1000 1000" width="700" height="700"><circle class="ring2" cx="500" cy="500" r="493" fill="none" stroke="#53060A" stroke-width="1.6" opacity=".55"/><circle class="ring" cx="500" cy="500" r="481" fill="none" stroke="#53060A" stroke-width="7.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 500 500)"/></svg><div class="wmw"><img class="wm" src="assets/media/wordmark.png"></div></div></div>
+ <div class="endr"><div class="nfs" data-show="60.083,65.000" data-fx="rise">New founder stories.</div>
+  <div class="sub" id="subb" data-show="60.683,65.000" data-fx="pop"><span id="subt">Subscribe</span></div></div>
+ <svg id="cursor" viewBox="0 0 24 24" width="64" data-show="60.983,65.000"><path d="M5 2l14 11h-8l-4 8z" fill="#FAF2E7" stroke="#2a0306" stroke-width="1.6" stroke-linejoin="round"/></svg>
+ <div class="cap oncream endcap" data-show="58.933,65.000"><p><span class="w" data-t="58.933">Welcome</span> <span class="w" data-t="59.353">to</span> <span class="w" data-t="59.713">Behind</span> <span class="w" data-t="59.993">the</span> <span class="w" data-t="60.173">Business.</span></p></div></div>
+<div id="leak"></div><div id="whip"></div><div id="grain"></div>
+<audio id="mix" class="clip" data-start="0" data-duration="64.0000" data-track-index="1" src="assets/media/mix.wav"></audio>
+</div>
+<script>
+(function(){
+var C={"V": true, "W": 1080, "H": 1920, "D": 64.0, "TS": 23.9333, "TE": 58.9333, "L": 26.2333, "ck": 61.6833, "gv": 46.127, "S2": 8.2}, tl=gsap.timeline({paused:true}), $=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+$('[data-show]').forEach(function(el){
+  var p=el.getAttribute('data-show').split(','), t0=+p[0], t1=+p[1], fx=el.getAttribute('data-fx');
+  tl.set(el,{visibility:'visible'},t0); if(t1<C.D) tl.set(el,{visibility:'hidden'},t1);
+  if(fx==='pop') tl.fromTo(el,{scale:.5,opacity:0},{scale:1,opacity:1,duration:.34,ease:'back.out(2.2)'},t0);
+  if(fx==='slam') tl.fromTo(el,{scale:1.5,opacity:0},{scale:1,opacity:1,duration:.22,ease:'power4.out'},t0);
+  if(fx==='rise') tl.fromTo(el,{y:36,opacity:0},{y:0,opacity:1,duration:.42,ease:'power3.out'},t0);
+  var fly=el.getAttribute('data-fly'); if(fly){ var f=fly.split(','); tl.to(el,{x:(+f[1])*C.W*1.1,y:-60,rotation:(+f[1])*14,opacity:0,duration:.42,ease:'power3.in'},+f[0]); }
+});
+$('.cap .w').forEach(function(w){ var t=+w.getAttribute('data-t'), big=w.closest('.big');
+  if(big) tl.fromTo(w,{opacity:0,scale:1.28,y:10},{opacity:1,scale:1,y:0,duration:.16,ease:'power4.out'},t-0.03);
+  else tl.fromTo(w,{opacity:0,y:14},{opacity:1,y:0,duration:.16,ease:'power2.out'},t-0.04); });
+$('.kb').forEach(function(el){ var p=el.getAttribute('data-kb').split(','); tl.fromTo(el,{scale:+p[2]},{scale:+p[3],duration:+p[1],ease:'none'},+p[0]); });
+$('[data-strike]').forEach(function(u){ tl.fromTo(u,{scaleX:0},{scaleX:1,duration:.22,ease:'power3.out'},+u.getAttribute('data-strike')); });
+// card entrances
+tl.fromTo('#jcard',{scale:1.07,rotation:-1.2},{scale:1,rotation:0,duration:.6,ease:'power3.out'},C.S2);
+tl.to('#jcard',{scale:1.03,duration:1.6,ease:'power2.inOut'},C.TS-1.9);
+// whip wipes (cover the frame exactly on the cut)
+function whip(t,dir){ var w=document.getElementById('whip'); tl.set(w,{visibility:'visible'},t-0.24);
+  tl.fromTo(w,{x:-dir*C.W*1.45,skewX:-dir*12},{x:-dir*C.W*0.2,skewX:0,duration:.24,ease:'power2.in'},t-0.24);
+  tl.to(w,{x:dir*C.W*1.2,skewX:dir*12,duration:.26,ease:'power2.out'},t); tl.set(w,{visibility:'hidden'},t+0.27); }
+whip(C.TS,1); whip(C.L,-1);
+// logos
+function logo(id,t,dur){ tl.fromTo('#'+id+' .ring',{strokeDashoffset:1},{strokeDashoffset:0,duration:dur,ease:'power2.inOut'},t);
+  tl.fromTo('#'+id+' .ring2',{opacity:0},{opacity:.55,duration:.5},t+dur*0.6);
+  tl.fromTo('#'+id+' .wm',{yPercent:38,opacity:0},{yPercent:0,opacity:1,duration:.55,ease:'power3.out'},t+0.12);
+  tl.fromTo('#'+id,{scale:.9},{scale:1,duration:dur+0.5,ease:'power3.out'},t); }
+logo('lg1',C.TS+0.03,0.8); tl.to('#lg1',{scale:1.035,duration:1.4,ease:'none'},C.TS+1.3-0.37);
+logo('lg2',C.TE+0.03,0.9); tl.to('#lg2',{scale:1.035,duration:C.D-C.TE-1.45,ease:'none'},C.TE+1.45);
+// subscribe click
+var cur='#cursor', bx=C.V?-250:-330, by=C.V?-250:-260;
+tl.fromTo(cur,{x:120,y:160,opacity:0},{x:bx,y:by,opacity:1,duration:.62,ease:'power2.inOut'},C.ck-0.66);
+tl.to(cur,{scale:.82,duration:.07},C.ck).to(cur,{scale:1,duration:.12},C.ck+0.09);
+tl.to('#subb',{scale:.93,duration:.07},C.ck).to('#subb',{scale:1.04,backgroundColor:'#FAF2E7',color:'#53060A',boxShadow:'0 0 0 3px #53060A, 0 14px 34px rgba(83,6,10,.25)',duration:.16,ease:'back.out(3)'},C.ck+0.08).to('#subb',{scale:1,duration:.2},C.ck+0.26);
+tl.call(function(){},null,C.ck+0.09); tl.set('#subt',{textContent:'Subscribed ✓'},C.ck+0.09); tl.set('#subt',{textContent:'Subscribe'},0);
+tl.to('#leak',{xPercent:-8,yPercent:6,duration:C.D,ease:'none'},0);
+tl.to({}, {duration:.01}, C.D-0.01);
+window.__timelines["main"]=tl;
+})();
+</script>
+</body></html>
