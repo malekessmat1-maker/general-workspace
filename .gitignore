@@ -65,3 +65,4 @@ BTB-TRAILER/node_modules/
 BTB-TRAILER/assets/media/
 BTB-TRAILER/assets/audio/
 BTB-TRAILER/production/progress/
+**/__pycache__/
