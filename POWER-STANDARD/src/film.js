@@ -76,9 +76,9 @@
     tl.set('#s4', { opacity: 0 }, C.dark + 0.95); tl.set('#s8', { opacity: 1 }, C.dark + 0.95);
     tl.to(dark, { x: -W, duration: 0.9, ease: RAIL }, C.bone);
     const swap = (a, b, t) => {
-      tl.to([`#t${a}`, `#r${a}`, `#i${a}`], { opacity: 0, duration: 0.35 }, t); tl.to(`#i${a}`, { x: -40, duration: 0.35, ease: 'power1.in' }, t);
+      tl.to([`#r${a}`, `#i${a}`], { opacity: 0, duration: 0.35 }, t); tl.to(`#t${a}`, { opacity: 0, duration: 0.2 }, t);   // titles hand over without double exposure tl.to(`#i${a}`, { x: -40, duration: 0.35, ease: 'power1.in' }, t);
       tl.fromTo(`#i${b}`, { x: 40 }, { x: 0, duration: 0.6, ease: 'power2.out' }, t + 0.14);   // overlapped: the table is never empty
-      tl.to([`#t${b}`, `#r${b}`, `#i${b}`], { opacity: 1, duration: 0.5 }, t + 0.14);
+      tl.to([`#r${b}`, `#i${b}`], { opacity: 1, duration: 0.5 }, t + 0.14); tl.to(`#t${b}`, { opacity: 1, duration: 0.4 }, t + 0.2);
     };
 
     // ---- beat 5: the cut. the strip runs through the gate and stops with the cut on the hairline
