@@ -82,7 +82,7 @@ if want('assets'):
     f = np.frombuffer(raw, np.uint8).reshape(1920, 1080, 3).astype(float); box = (120, 760, 970, 1200)
     cr = f[box[1]:box[3], box[0]:box[2]]; cream = np.array([250., 242., 231.]); ink = np.array([83., 6., 8.])
     a = np.clip(((cream - cr) * (cream - ink)).sum(-1) / ((cream - ink) ** 2).sum(), 0, 1)
-    yy, xx = np.mgrid[box[1]:box[3], box[0]:box[2]]; a = a * (np.hypot(xx - 536.5, yy - 953.5) < 452)
+    yy, xx = np.mgrid[box[1]:box[3], box[0]:box[2]]; a = a * (np.hypot(xx - 536.5, yy - 953.5) < 438)
     for nm, col in (('wordmark.png', (83, 6, 8)), ('wordmark-cream.png', (250, 242, 231))):
         im = Image.fromarray(np.dstack([np.full(a.shape, col[0]), np.full(a.shape, col[1]), np.full(a.shape, col[2]), a * 255]).astype(np.uint8), 'RGBA'); im.resize((im.width * 2, im.height * 2), Image.LANCZOS).save(f'{M2}/{nm}')
     rng = np.random.default_rng(11)

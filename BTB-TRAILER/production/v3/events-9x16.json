@@ -1,0 +1,46 @@
+{
+ "duration_ms": 76567,
+ "fps": 30,
+ "events": [
+  {
+   "t": 7.167,
+   "type": "typing",
+   "why": "course catalogue entry \"BTB 101 / Behind the Business / Lecturer / Prerequisites\" sets on line by line"
+  },
+  {
+   "t": 8.65,
+   "type": "popup",
+   "why": "\"ENROLLED\" stamp lands on Jana's card"
+  },
+  {
+   "t": 10.29,
+   "type": "popup",
+   "why": "laptop / code window pops in on \"learning how to build things\""
+  },
+  {
+   "t": 16.353,
+   "type": "typing",
+   "why": "exam questions Q1-Q8 type onto the paper one after another"
+  },
+  {
+   "t": 69.267,
+   "type": "popup",
+   "why": "Subscribe button pops in"
+  },
+  {
+   "t": 70.267,
+   "type": "click",
+   "why": "cursor presses the Subscribe button"
+  },
+  {
+   "t": 71.583,
+   "type": "popup",
+   "why": "liquid-glass droplets start forming the POWER P-mark"
+  },
+  {
+   "t": 73.033,
+   "type": "popup",
+   "why": "POWER wordmark pops in under the glass mark"
+  }
+ ]
+}

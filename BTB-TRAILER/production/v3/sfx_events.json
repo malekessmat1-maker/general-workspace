@@ -1,0 +1,78 @@
+{
+ "duration_ms": 76567,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0215",
+   "time_ms": 7167,
+   "frame": 215,
+   "fps": 30,
+   "type": "typing",
+   "source": "editor",
+   "visual_evidence": "course catalogue entry \"BTB 101 / Behind the Business / Lecturer / Prerequisites\" sets on line by line"
+  },
+  {
+   "event_id": "e02_f0260",
+   "time_ms": 8667,
+   "frame": 260,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "\"ENROLLED\" stamp lands on Jana's card"
+  },
+  {
+   "event_id": "e03_f0309",
+   "time_ms": 10300,
+   "frame": 309,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "laptop / code window pops in on \"learning how to build things\""
+  },
+  {
+   "event_id": "e04_f0491",
+   "time_ms": 16367,
+   "frame": 491,
+   "fps": 30,
+   "type": "typing",
+   "source": "editor",
+   "visual_evidence": "exam questions Q1-Q8 type onto the paper one after another"
+  },
+  {
+   "event_id": "e05_f2078",
+   "time_ms": 69267,
+   "frame": 2078,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "Subscribe button pops in"
+  },
+  {
+   "event_id": "e06_f2108",
+   "time_ms": 70267,
+   "frame": 2108,
+   "fps": 30,
+   "type": "click",
+   "source": "editor",
+   "visual_evidence": "cursor presses the Subscribe button"
+  },
+  {
+   "event_id": "e07_f2147",
+   "time_ms": 71567,
+   "frame": 2147,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "liquid-glass droplets start forming the POWER P-mark"
+  },
+  {
+   "event_id": "e08_f2191",
+   "time_ms": 73033,
+   "frame": 2191,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "POWER wordmark pops in under the glass mark"
+  }
+ ]
+}
