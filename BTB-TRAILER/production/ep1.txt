@@ -1,0 +1,1038 @@
+[    0.0-    5.6] If you don't believe that your company can succeed and your product cannot succeed, you will not succeed, you will fail.
+[    5.6-   13.3] A business equals risk, always, always, because he said that I will never find a job here, right?
+[   13.3-   23.2] But I never gave up, actually the time is the current century and you just need to start, that's it.
+[   29.3-   36.5] We spend years preparing for our futures, we study, we work, we try really hard to become really good at something.
+[   36.5-   42.9] But something I've been wondering is when are we really ready to build something of our own?
+[   42.9-   51.0] Is it when we have enough money, when we have enough education, when we have enough connections or do we just simply store it?
+[   51.0-   56.1] I am Jana, a computer engineering student and the more I learn about technology,
+[   56.1-   61.1] the more I realize that I still don't know how to turn an idea into a real business.
+[   61.1-   66.6] And that's why I'm really excited to meet today's guest, Anna from LoomiLife.
+[   66.6-   75.9] Anna is the co-founder of LoomiLife. She didn't start out as an engineer or a programmer, her background is in law and business.
+[   75.9-   82.2] And yet today she's co-building LoomiLife 10, a startup working on something pretty ambitious,
+[   82.2-   86.6] an AI assistant supported by smart wearable technology.
+[   86.6-   94.0] And I couldn't help but wonder, how do you go from a background in law and business to building an AI startup?
+[   94.0-  101.5] How do you find the right people, finance the first steps and keep going even when things aren't working out?
+[  101.5-  111.0] And perhaps the question I'm most curious about is, do you really need to know how to build the technology to be the person who builds the company?
+[  111.0-  115.3] Today we're going to find out. Welcome to Behind the Business.
+[  115.3-  122.9] And a big thank you to our studio sponsor, The Space Kudum, for sponsoring the studio for this episode.
+[  122.9-  130.1] Okay, Anna, thank you so much for joining me. I'm very excited for this episode, so let's start.
+[  130.1-  138.1] And before we get into your journey, I just want to know a little bit more about you and what are you building with LoomiLife?
+[  138.2-  142.1] With LoomiLife, thank you very much, first of all, for hosting me here.
+[  142.1-  151.1] It's also a pleasure to be with you here and talk a little bit more about my journey, about LoomiLife, about the x6preneurial experience.
+[  151.1-  158.5] And LoomiLife is actually the exciting project that we are building for more than a year so far with my co-founders.
+[  158.5-  163.6] And LoomiLife, this is the digital AI system paired with the wearable devices,
+[  163.6-  169.7] with the mission to help everyone to stay one step ahead in their daily life, in their lifestyle,
+[  169.7-  174.4] to achieve their goals, to be on top of their own lives.
+[  174.4-  180.6] And this is a personalized assistant, so it's tailored for the needs of specific users.
+[  180.6-  184.5] And we're very excited about that. We're about to launch the product very soon.
+[  184.5-  190.6] Yeah, I'm really excited about it too. I mean, I read about it and it sounds like it's a really great idea.
+[  190.6-  196.8] And so Anna, before there was a company, there was just an idea, of course.
+[  196.8-  202.8] So I wanted to take me back to the moment when LoomiLife first was an idea.
+[  202.8-  209.2] So what happened when the idea came to you or how did you get involved with LoomiLife?
+[  211.0-  216.2] Before we started LoomiLife, we had already another business with my co-founder.
+[  216.2-  221.8] And as a small team, it was a small SME business in the fashion industry.
+[  221.8-  227.2] We had, of course, a lot of struggle to manage a lot of things.
+[  227.2-  230.4] For sure, it was more from the business perspective, but
+[  230.4-  235.1] also when business comes into your life, everything is kind of mixed at some point.
+[  235.1-  238.4] And in general, it's very hard to manage also the personal things,
+[  238.4-  241.8] because business sometimes takes much more priority.
+[  242.1-  245.2] And at some point, we just wish to have help.
+[  249.6-  253.2] It would be great to have help from a real person, for sure.
+[  253.2-  256.8] But if we look at the market, such assistance costs a lot of money.
+[  256.8-  258.4] It's a very well-paid job.
+[  259.3-  265.4] And as a small team, probably it was a bit hard to invest so much budget into this.
+[  265.4-  269.9] So we started thinking a little bit outside of the box, how we can manage ourselves.
+[  270.7-  275.2] But on the other hand side, managing everything ourselves is also probably not the best idea,
+[  275.2-  278.1] because you have to have priorities.
+[  278.6-  285.3] And we were thinking through all that and came up with the idea of a digital AI assistant.
+[  286.1-  289.3] And also considering that there are so many nowadays,
+[  289.3-  293.1] already applications, different areas, everything is so much fragmented
+[  293.1-  299.0] and actually doesn't solve the real problem, which is the mental overload of the people.
+[  299.3-  302.4] When you look into any kind of application,
+[  302.4-  304.9] usually the application tells you some information,
+[  304.9-  308.4] but usually the user has to figure out what to do with this information,
+[  308.4-  310.7] how to handle this, what's the next step.
+[  310.7-  313.7] And it's just a bunch of medical advice or something like this.
+[  313.7-  315.9] And you are, okay, what's the next now?
+[  315.9-  317.4] What's my next step there?
+[  318.4-  319.9] This was also a real problem.
+[  320.5-  324.5] And we thought that the assistant should be not just a chat,
+[  324.5-  328.8] but not like the agent that performs a task on the request of the user.
+[  329.1-  330.9] But be more the other way around.
+[  330.9-  335.1] Proactive, knowing the user, knowing the patterns, knowing the lifestyle,
+[  335.1-  340.7] knowing how the person lives, what he or she likes or dislikes.
+[  340.7-  345.4] The agent, the LumiLife AI, this is our AI,
+[  345.4-  351.6] adjusts based on the user needs and acts proactively whenever it really matters.
+[  352.3-  356.0] And in this way, keeps the user what they have all the time.
+[  356.0-  358.2] Yeah, I mean, that's actually a really great idea.
+[  358.7-  362.7] I think it's solving a really good problem from a lot of perspectives.
+[  362.7-  366.0] So it's solving problems for maybe business owners
+[  366.0-  369.3] who are mentally all the time, mentally overloaded.
+[  369.3-  371.4] And it's also solving problems for students
+[  371.4-  373.5] who are also overloaded all the time.
+[  373.5-  376.8] And it's just amazing to have like a personal AI assistant
+[  376.8-  379.1] where I don't have to constantly look at the screen
+[  379.1-  384.1] and give prompts and do a lot of things that mentally overloads me even more.
+[  384.9-  388.5] Okay, but when did it actually go from,
+[  388.5-  392.8] okay, this could be interesting to, okay, we're deciding, we are starting this.
+[  393.5-  395.3] What was this turning point that you said,
+[  395.3-  397.7] okay, this is not just an idea anymore, we need to start this?
+[  398.4-  404.2] Maybe because, again, the appearance of AI in our lives in general,
+[  404.2-  406.9] that at some point we started using also AI
+[  406.9-  410.1] without even having the LumiLife yet on paper.
+[  410.5-  413.5] But just for personal use, for business use,
+[  413.5-  416.6] we started using so much more AI to solve our own needs.
+[  417.3-  421.1] And we felt that if we don't understand how it works,
+[  421.7-  423.0] we will be behind as well.
+[  423.0-  426.4] So we started digging more into that, how it works,
+[  426.4-  429.1] how it functions, what benefits it gives.
+[  429.1-  434.5] And just thinking also how we can put it together with our idea of LumiLife
+[  434.5-  437.7] and also which is very important as well,
+[  437.7-  440.5] that it's not just an application paired with the wearable devices.
+[  441.1-  442.9] So it makes also the idea more strong,
+[  444.0-  446.9] because nowadays the AI went so much far.
+[  446.9-  451.6] And also if we talk about the software engineers, about the coding,
+[  451.6-  454.3] everything became much more fast and much more easier
+[  454.3-  457.3] also for the daily normal user, for the normal person.
+[  457.3-  460.4] For sure, without deep knowledge, it's very hard also to bring some,
+[  461.5-  465.0] the idea or to create something more meaningful
+[  465.0-  467.9] that you really understand it really works without any bugs,
+[  467.9-  469.3] doesn't crash us all the time.
+[  471.2-  478.1] But this kind of combination of software and hardware
+[  479.5-  480.9] gives us the ecosystem.
+[  482.1-  487.1] And on the other hand side, it gives also the AI more context
+[  487.1-  489.3] from the real life of people.
+[  489.3-  492.8] So AI nowadays, of course, you can talk to chat GPT
+[  492.8-  494.6] or whatever AI you use.
+[  494.6-  498.4] But very often, it's very disconnected from the real life.
+[  499.0-  501.8] And it can give you some general information
+[  501.8-  505.7] that searches on the internet and probably also analyzed.
+[  505.7-  510.7] But you as a user still need to put it on the pattern of your life,
+[  510.7-  513.1] how you will apply it, whether it fits or not.
+[  513.1-  515.2] So with the wearable devices, Lumi gives,
+[  516.2-  521.2] we gave Lumi more opportunity to see the life more like how it goes.
+[  521.9-  525.8] And give the glasses gave and gave her the opportunity
+[  525.8-  530.8] to see the life and context of the user through the glasses,
+[  530.8-  534.3] through the recording when the user clicks record or makes a picture.
+[  535.2-  537.8] And we also have the ring, which gives more context
+[  537.8-  541.3] from the biometrical biological perspective, how the user feels.
+[  541.3-  543.9] Yeah, actually, this is very interesting too,
+[  543.9-  547.4] how you are very, very integrated with this AI and Lumi life.
+[  548.0-  551.1] Because I know that something that really fascinated me
+[  551.1-  554.3] that your background is not in tech at all, it's in low on business.
+[  555.3-  558.2] That's actually really also fascinating and interesting
+[  558.2-  560.0] because I wanted to study low myself.
+[  560.7-  565.3] And I just wanted to know more about your experience
+[  565.3-  569.2] building Lumi life, like an AI and tech wearable company.
+[  569.9-  574.6] As a non-technical founder, what has your experience been like in that field?
+[  574.6-  577.9] Do you have to learn more about the tech field?
+[  577.9-  580.3] Or do you handle the other stuff of the business too?
+[  581.8-  585.3] That's true that I'm not a technical founder, I have a legal background.
+[  585.3-  588.1] I worked in a law field for more than 15 years.
+[  588.7-  591.2] And also having a lot of in-house experience
+[  591.2-  595.0] gave me more of the opportunity to understand the business more from inside.
+[  595.7-  598.1] And also not only from the legal perspective,
+[  598.1-  601.1] but everything is like one clock, how it appears,
+[  601.1-  602.9] how it intertwines with each other.
+[  602.9-  606.1] For sure, I'm not an expert in other areas so deep as in law.
+[  607.2-  610.1] But I'm not a tech founder.
+[  610.1-  613.5] And as a non-tech founder, if you have a tech idea
+[  613.5-  615.3] and you have no idea how to build it,
+[  615.3-  618.1] maybe you can use global or replicate or something
+[  618.1-  620.1] if you want to build an application.
+[  620.1-  623.7] But again, as I said, it's very important to understand the basics.
+[  623.7-  626.0] You understand how it goes, how to prompt,
+[  626.0-  629.8] how to structure architecture, how to fine tune, and so on and so forth.
+[  630.5-  633.3] For that, either there are two routes here.
+[  633.3-  635.1] Either you go in depth in that
+[  635.1-  638.5] and you will be drowned into this technical stuff
+[  638.5-  643.2] or you find a partner who either is willing to do this
+[  643.2-  644.5] or already has this knowledge.
+[  644.5-  645.5] I'd like to have one.
+[  647.5-  653.9] Yes, I have my co-founder Kastentyn is actually also coming
+[  653.9-  657.3] not from the technical background, interestingly, regionally.
+[  657.3-  659.2] He worked for Meta many years,
+[  659.2-  662.1] also having like product experience, marketing experience.
+[  662.9-  667.3] But he wanted really to dig deeper into that.
+[  667.3-  670.1] He succeeded in this very much.
+[  670.7-  674.0] And now we have also the CTO, so the tech team was growing.
+[  674.9-  678.0] And if you are alone, it's always challenging.
+[  678.7-  683.5] And as an advice, if you are a non-technical founder
+[  683.5-  686.3] or you're building something technical, find a partner.
+[  687.3-  689.4] Otherwise, it will be a little bit hard.
+[  689.4-  692.5] I mean, it's interesting because for me,
+[  692.5-  694.6] I always see the opposite problem.
+[  694.6-  697.3] So I'm studying for future engineering
+[  697.3-  701.7] and I always see students, engineering students,
+[  701.7-  703.9] who can build really amazing things
+[  703.9-  706.9] and really scalable, good products.
+[  706.9-  711.3] But they always like the business side and the low side
+[  711.3-  713.5] and they don't know how to handle everything.
+[  714.1-  718.6] And that made me think, do you think that
+[  720.1-  723.3] being more capable in business
+[  723.3-  726.8] gives you like an advantage
+[  726.8-  730.3] or being more capable in the business on the technical side?
+[  730.3-  733.7] So which one, which kind of set of skills
+[  733.7-  735.3] do you think is more important
+[  735.3-  737.5] when it comes to founding a company?
+[  739.3-  741.3] From my own experience, I can say that
+[  741.3-  743.1] knowing how the business operates
+[  743.1-  745.9] is more important than having the idea
+[  745.9-  746.9] or having a product.
+[  746.9-  748.2] Because if you know how,
+[  748.2-  750.9] if you want to learn how the business operates
+[  750.9-  754.4] and want to look into, everything gets much easier after.
+[  755.0-  757.3] And it doesn't matter what kind of products you're building.
+[  757.3-  758.9] If you know how to build the business,
+[  758.9-  761.5] how to scale, what steps should be done,
+[  761.5-  763.3] then you can build everything, really.
+[  763.3-  765.4] And it doesn't mean that you should be
+[  765.4-  768.1] an expert in every field, you can have a great idea.
+[  768.1-  770.1] But again, find the experts in this idea,
+[  770.1-  771.5] find the partner in this idea,
+[  771.5-  774.1] who will be also helping you to grow
+[  774.1-  776.4] and more responsible for the product development.
+[  777.0-  778.7] And for sure, a lot of students,
+[  778.7-  780.1] and maybe not a lot,
+[  780.1-  781.6] but majority of the students,
+[  781.6-  783.3] they don't understand how business works.
+[  784.3-  785.5] And this is totally normal.
+[  785.5-  788.0] I also didn't know back in time.
+[  788.0-  789.7] We also start at some point somewhere.
+[  790.8-  792.3] But it's just learning.
+[  792.3-  794.9] There's so much information nowadays, right?
+[  794.9-  796.7] There are so many also programs
+[  796.7-  799.6] that also the incubator programs,
+[  799.6-  801.2] which where you go really
+[  801.2-  803.0] from the inception from the idea
+[  803.0-  804.1] and be guided for sure.
+[  804.1-  806.5] It comes at some cost, let's say.
+[  807.7-  809.0] There's always a cost for everything.
+[  810.0-  811.9] But it can be also an option.
+[  811.9-  814.6] If someone is thinking where to start,
+[  814.6-  815.9] you can go to the incubator.
+[  815.9-  818.5] Or for example, we have Innovation AI Lab.
+[  818.5-  821.5] This is a platform and slash community
+[  821.5-  823.7] where we're actually sharing the knowledge
+[  823.7-  825.9] about the innovation, about the AI,
+[  825.9-  828.1] not only about how to build something,
+[  828.1-  830.4] but also from different perspectives.
+[  830.4-  833.5] For example, we're also offering the mentoring hours.
+[  833.5-  835.3] Okay, that's actually really great
+[  835.3-  837.4] because I think that would be really helpful
+[  837.5-  839.9] for a lot of students that you mentioned that.
+[  839.9-  843.5] Because I think most of the founders, they fail
+[  844.5-  847.8] because they lack the business background.
+[  847.8-  850.3] And they underestimated so much.
+[  850.3-  852.3] They think that it's really, really important
+[  852.3-  854.8] to be really technically capable
+[  854.8-  857.5] and to build a product or like a website
+[  857.5-  859.2] or maybe even a robot.
+[  859.2-  861.3] But they don't know anything
+[  861.3-  862.8] about the business side.
+[  862.8-  865.1] So they start like overbuilding their product
+[  865.1-  867.3] and making it much, much more better.
+[  867.7-  870.7] And another actually question I have is,
+[  870.7-  872.0] do you think it's more important
+[  872.0-  873.9] to have a really good MVP
+[  873.9-  876.9] that is really technically very strong
+[  876.9-  879.9] or to have a really good idea
+[  879.9-  881.4] and a really good business plan
+[  882.6-  884.1] and to sell the idea
+[  884.1-  886.2] before you actually start building the product?
+[  886.2-  890.5] So I think it depends on your starting point
+[  890.5-  895.1] and how much, let's say, finance
+[  895.1-  897.5] you can already invest in your product
+[  897.5-  898.7] and until which stage
+[  898.7-  900.0] because in the first stage
+[  900.0-  902.4] everyone finances from their own pockets, right?
+[  903.4-  905.7] There are always, always some limitations there
+[  906.6-  908.4] and about your strategy.
+[  908.4-  911.3] So you can think, for example,
+[  911.3-  914.4] to bring on board also investor
+[  914.4-  915.5] very early on stage
+[  915.5-  916.8] like an engine investor
+[  916.8-  919.4] or maybe you can even talk to your family in France
+[  919.4-  921.4] and also convince them to invest in you.
+[  921.4-  922.9] That's also possible.
+[  922.9-  924.1] A lot of people also do that.
+[  925.8-  928.9] However, I think, again,
+[  928.9-  930.0] everything comes at a cost.
+[  930.0-  932.8] So you are giving up part of your company
+[  932.8-  933.4] of your idea
+[  933.4-  935.3] or did to someone else at the very early stage.
+[  936.1-  937.7] And I would recommend everyone
+[  938.4-  940.3] if you can,
+[  940.3-  942.0] if you have capacities
+[  942.0-  943.3] financially, mentally,
+[  944.8-  946.4] bootstrap as much as possible
+[  946.4-  948.0] as long as possible
+[  948.0-  950.3] because there is some point
+[  950.3-  951.8] when the investor should come on board
+[  951.8-  952.6] because at some point
+[  952.6-  953.7] you cannot scale anymore.
+[  953.7-  954.5] You cannot grow.
+[  954.5-  957.1] There's also kind of a roof limit to that.
+[  957.1-  958.6] But until you reach it,
+[  958.6-  961.1] try to push it far as much as possible
+[  961.1-  961.9] because otherwise
+[  962.5-  964.3] it can be a little bit painful
+[  964.3-  966.4] if you bring investors
+[  966.4-  967.7] or someone else on board
+[  967.7-  969.0] who is like as an investor
+[  970.1-  971.5] be part of your company.
+[  971.5-  972.5] Yeah, I mean,
+[  974.4-  976.3] I saw actually one of your posts
+[  976.3-  977.1] that you mentioned
+[  977.1-  978.7] that you were actually raising
+[  978.7-  980.3] the first investment trend.
+[  981.0-  983.5] And talking about the investment,
+[  983.5-  986.0] it's really also interesting
+[  986.0-  988.1] because you already have a company,
+[  989.1-  990.5] a product under development.
+[  990.5-  993.3] And as I read,
+[  994.1-  995.1] planned better launch.
+[  995.9-  997.0] That's really exciting.
+[  997.0-  998.9] But how did you finance everything
+[  998.9-  999.7] to this point
+[  999.7- 1001.1] before any investments?
+[ 1001.1- 1002.6] Was it like you said?
+[ 1002.6- 1003.8] So in the first,
+[ 1003.8- 1005.3] the founders had to put money
+[ 1005.3- 1006.1] from their own pockets
+[ 1006.1- 1006.9] into the project?
+[ 1007.6- 1008.5] Yes, yes, yes.
+[ 1008.5- 1011.1] Everything starts from your own savings,
+[ 1011.1- 1011.7] let's say,
+[ 1011.7- 1012.9] or another sources
+[ 1012.9- 1014.5] that you can finance this idea.
+[ 1014.5- 1016.9] In the beginning is challenging
+[ 1016.9- 1017.6] for everyone.
+[ 1018.3- 1020.1] There are also some other options
+[ 1020.1- 1022.6] that founders can explore
+[ 1023.5- 1024.6] like a public funding,
+[ 1024.6- 1025.2] for example.
+[ 1025.2- 1027.0] There are a lot of grants,
+[ 1027.0- 1028.9] especially in European Union,
+[ 1028.9- 1030.1] on the European level,
+[ 1030.1- 1031.2] on the country level,
+[ 1031.2- 1032.5] or sometimes also
+[ 1032.5- 1033.5] at the university level.
+[ 1033.5- 1034.5] There are a lot of actually
+[ 1034.5- 1035.7] opportunities nowadays
+[ 1035.7- 1037.3] for young founders
+[ 1037.3- 1038.4] who are students
+[ 1038.4- 1039.3] or the graduates,
+[ 1040.1- 1041.3] especially in Germany.
+[ 1042.1- 1042.7] Unfortunately,
+[ 1042.7- 1043.9] it doesn't apply to me anymore.
+[ 1046.9- 1049.1] So what about Fumilife?
+[ 1049.1- 1051.3] We were funding ourselves,
+[ 1052.1- 1053.5] not from the public grant,
+[ 1053.5- 1055.5] because grants are amazing.
+[ 1056.3- 1058.6] However, in Germany,
+[ 1058.6- 1059.7] it's challenging
+[ 1059.7- 1060.6] because in generally,
+[ 1060.6- 1062.3] the country is very conservative
+[ 1062.3- 1063.6] and very risk averse.
+[ 1063.6- 1066.4] And it's a lot of bureaucracy.
+[ 1066.4- 1067.2] It takes time.
+[ 1067.2- 1068.3] If you need money now,
+[ 1068.3- 1069.5] it's not going to happen.
+[ 1070.1- 1070.8] It will happen
+[ 1070.8- 1072.1] maybe in six months,
+[ 1072.1- 1072.9] if you're lucky,
+[ 1073.4- 1074.8] because also a queue,
+[ 1074.8- 1074.9] right?
+[ 1074.9- 1075.7] There are a lot of people
+[ 1075.7- 1076.8] also applying for that.
+[ 1077.3- 1078.8] And everything comes also
+[ 1078.8- 1079.5] to the conditions
+[ 1079.5- 1081.7] that you should also fulfill.
+[ 1081.7- 1083.9] And maybe it sounds like,
+[ 1083.9- 1085.2] wow, interesting.
+[ 1085.2- 1085.9] You can try,
+[ 1086.6- 1088.4] but it's tricky.
+[ 1088.4- 1089.2] Yeah, I mean,
+[ 1089.2- 1090.7] I think you spoke publicly
+[ 1090.7- 1093.4] about the Gundung's bonus.
+[ 1093.4- 1096.1] Yeah, and how it's really,
+[ 1096.1- 1096.7] really painful.
+[ 1096.7- 1097.8] But I think bureaucracy
+[ 1097.8- 1098.6] here in Germany,
+[ 1099.5- 1100.3] whether it has to do
+[ 1100.3- 1101.3] with investment or not,
+[ 1101.3- 1102.8] is really hard a little bit.
+[ 1102.8- 1105.6] So I mean,
+[ 1105.6- 1107.1] so if a student right now
+[ 1107.1- 1108.8] wants to find an investor,
+[ 1108.8- 1109.3] actually,
+[ 1110.2- 1114.4] do you advise them
+[ 1114.4- 1115.7] to go somewhere?
+[ 1115.7- 1116.9] So somewhere specific
+[ 1116.9- 1117.9] to find this investor.
+[ 1117.9- 1120.0] So should they go to events?
+[ 1120.0- 1122.7] Or how would they find this investor?
+[ 1122.7- 1125.1] And what kind of product
+[ 1126.0- 1126.8] should they have
+[ 1126.8- 1127.7] to find this investor?
+[ 1127.7- 1128.5] Should the products
+[ 1128.5- 1130.0] be 100% ready?
+[ 1130.4- 1132.1] Or should they have just an MVP
+[ 1132.1- 1133.3] but a really good plan?
+[ 1133.9- 1137.0] Or what are these investors
+[ 1137.0- 1137.9] looking for more?
+[ 1138.7- 1141.5] They're looking at this early stage.
+[ 1141.5- 1143.5] They're looking not at the product.
+[ 1143.5- 1144.9] They're looking at the idea for sure.
+[ 1144.9- 1147.2] They're looking at whether
+[ 1147.2- 1149.1] you can bring this to the market,
+[ 1149.1- 1151.3] whether how was competition nowadays,
+[ 1151.3- 1152.7] what is unique in your idea.
+[ 1152.7- 1154.1] So they look at some Xbox
+[ 1154.1- 1155.1] of the product.
+[ 1155.1- 1156.3] They don't expect
+[ 1156.3- 1158.1] to have the product already ready
+[ 1158.1- 1158.9] at this stage,
+[ 1158.9- 1159.7] because it's simply
+[ 1159.7- 1160.6] also not possible.
+[ 1160.6- 1162.1] It's very realistic.
+[ 1162.1- 1164.1] What they're actually looking at
+[ 1164.1- 1165.4] is the person,
+[ 1166.0- 1167.3] is the founding team.
+[ 1167.3- 1168.9] Who is behind this?
+[ 1168.9- 1169.6] All these people,
+[ 1169.6- 1170.7] do they really understand
+[ 1170.7- 1171.7] what they're doing?
+[ 1171.7- 1173.0] Do they really understand
+[ 1173.0- 1174.1] how they want to go
+[ 1174.1- 1175.3] to the market?
+[ 1175.3- 1176.2] Do they understand?
+[ 1178.5- 1179.8] Are they in general
+[ 1179.8- 1182.1] capable of doing this business?
+[ 1182.1- 1183.7] Because at this point
+[ 1183.7- 1184.7] it's much more important,
+[ 1184.7- 1186.8] the personality of the founder.
+[ 1186.8- 1189.6] And to apply to the question
+[ 1189.6- 1192.0] where to meet the investors,
+[ 1192.0- 1193.9] it's through the networking, right?
+[ 1193.9- 1194.5] In the first place,
+[ 1194.5- 1196.5] networking is best for everything.
+[ 1196.5- 1198.1] Not only for finding investors,
+[ 1198.1- 1199.5] finding any opportunities,
+[ 1199.5- 1200.6] business opportunities,
+[ 1200.6- 1202.2] any like-minded people
+[ 1202.2- 1204.8] just to exchange some information,
+[ 1204.8- 1206.0] to also listen,
+[ 1206.0- 1207.1] what others are doing,
+[ 1207.1- 1208.5] to hear from others,
+[ 1208.5- 1209.5] exchange some thoughts.
+[ 1209.5- 1211.4] It's very, very useful.
+[ 1211.4- 1212.8] I recommend going everywhere.
+[ 1213.9- 1216.0] And there are so many free events.
+[ 1216.6- 1217.4] Yeah, you can go.
+[ 1218.4- 1219.1] There are also,
+[ 1219.7- 1221.4] if you already have a plan,
+[ 1221.4- 1223.1] if you already have an idea,
+[ 1223.8- 1225.6] more or less structured,
+[ 1225.6- 1227.3] there are also pitch competitions,
+[ 1227.3- 1228.2] pitch events,
+[ 1228.2- 1229.9] which are also kind of the opportunity
+[ 1229.9- 1230.9] to expose yourself
+[ 1230.9- 1232.0] to more visibility.
+[ 1232.0- 1232.9] And usually,
+[ 1232.9- 1234.5] investors also go to such events.
+[ 1235.1- 1238.0] Yeah, I think actually it's interesting
+[ 1238.0- 1239.7] that you mentioned also
+[ 1239.7- 1241.3] that this investor,
+[ 1241.3- 1244.0] so it's someone taking some shares
+[ 1244.0- 1244.9] from your company.
+[ 1245.7- 1248.0] And I wanted also to ask,
+[ 1248.0- 1249.7] do you think it's really important
+[ 1249.7- 1251.1] for the founder,
+[ 1251.1- 1252.6] whether it's technical founder
+[ 1252.6- 1253.9] or another founder,
+[ 1253.9- 1255.7] to have someone who understands
+[ 1255.7- 1257.6] the legal side on their team
+[ 1257.6- 1258.8] from the beginning?
+[ 1258.8- 1260.5] Because, for example,
+[ 1260.5- 1262.6] if I'm an international student,
+[ 1262.6- 1264.4] I'm studying my master's degree
+[ 1264.4- 1266.6] and I want to make a company
+[ 1266.6- 1268.1] and it's a tech company.
+[ 1268.6- 1269.7] And then, okay,
+[ 1269.7- 1270.9] there is investors
+[ 1270.9- 1272.1] and I want a co-founder
+[ 1272.1- 1273.7] and I want a lot of things.
+[ 1273.7- 1275.0] But do you think the legal side,
+[ 1275.0- 1276.1] it's also really important
+[ 1276.1- 1277.1] to understand
+[ 1277.1- 1278.5] how this is going to operate,
+[ 1278.5- 1280.3] tools going to have the shares,
+[ 1280.3- 1282.3] what are these investors really offering
+[ 1282.3- 1283.8] and is their offer really good
+[ 1283.8- 1286.5] or is it not good
+[ 1286.5- 1287.5] and I think it's good.
+[ 1287.5- 1289.4] So you must understand this.
+[ 1289.4- 1290.6] Yes, yes.
+[ 1290.6- 1292.5] This is extremely, extremely important
+[ 1292.5- 1294.6] because founders can be very excited
+[ 1294.6- 1295.7] about their idea,
+[ 1295.7- 1296.6] about their product,
+[ 1296.6- 1297.6] about the company.
+[ 1297.6- 1299.3] They can have a great vision.
+[ 1300.3- 1302.5] But what investors really,
+[ 1302.5- 1304.2] well, they care about the company for sure
+[ 1304.2- 1305.8] because it's their own interest
+[ 1305.8- 1307.3] to make it grow.
+[ 1307.3- 1308.9] So they have more return
+[ 1308.9- 1310.1] on their investment, right?
+[ 1311.3- 1312.7] And at the end,
+[ 1312.7- 1314.2] they just, let's say,
+[ 1315.0- 1315.6] I would say,
+[ 1315.6- 1316.7] like in plain words,
+[ 1316.7- 1317.7] after money, right?
+[ 1317.7- 1318.4] It's an investment.
+[ 1318.4- 1320.1] It's their business, right?
+[ 1320.1- 1322.5] They invest one triple x,
+[ 1322.5- 1323.5] 10x and so on,
+[ 1323.5- 1324.7] some exit at some point.
+[ 1325.7- 1328.2] And if you don't understand,
+[ 1328.2- 1328.8] first of all,
+[ 1328.8- 1329.7] their mindset,
+[ 1329.7- 1330.7] how they operate.
+[ 1330.7- 1331.9] If you don't understand
+[ 1331.9- 1332.5] the terms,
+[ 1332.5- 1334.1] what you're signing for, right?
+[ 1335.2- 1336.9] You can lose everything very quickly.
+[ 1337.5- 1337.8] Yeah.
+[ 1337.8- 1339.3] Maybe not at the beginning,
+[ 1339.3- 1340.5] but at some point,
+[ 1340.5- 1341.4] when especially
+[ 1341.4- 1343.2] there will be some exit situation,
+[ 1343.2- 1344.6] when we're not the first,
+[ 1344.6- 1345.6] the second round
+[ 1346.6- 1349.5] and or someone is deciding
+[ 1349.5- 1350.7] to sell the shares
+[ 1350.7- 1352.9] or any other triggering event happens.
+[ 1353.6- 1356.0] The founder can be left
+[ 1356.0- 1358.4] with very, very little, unfortunately,
+[ 1358.4- 1359.7] even though they are the driver
+[ 1359.7- 1360.4] of everything.
+[ 1360.4- 1361.3] Exactly, yes.
+[ 1362.2- 1364.0] That's really actually interesting.
+[ 1364.0- 1365.2] So okay,
+[ 1365.2- 1367.6] another scenario is a startup
+[ 1367.6- 1368.9] already has the funding
+[ 1368.9- 1370.1] and has the investment.
+[ 1370.1- 1373.0] And you actually also spoke publicly
+[ 1373.0- 1376.0] about startups in Berlin
+[ 1376.0- 1376.9] right now shutting down.
+[ 1377.7- 1379.7] So a lot of startups are shutting down.
+[ 1379.7- 1381.5] So in this situation
+[ 1381.5- 1383.4] where a startup already has an investment,
+[ 1383.4- 1384.9] already has everything,
+[ 1384.9- 1386.4] what do you think separates
+[ 1386.4- 1388.0] a startup that survives
+[ 1388.0- 1389.1] from a one that fails?
+[ 1389.1- 1390.9] Do you think it's the product quality
+[ 1390.9- 1391.8] at this point?
+[ 1392.1- 1393.4] Or the founder,
+[ 1394.4- 1395.3] the his character
+[ 1396.0- 1398.6] or anything else?
+[ 1398.6- 1400.1] You also said that the company
+[ 1400.1- 1402.7] must keep going for a lot of time
+[ 1403.7- 1404.9] using their own money.
+[ 1405.7- 1407.3] Do you think also what separates
+[ 1408.0- 1409.1] a company that survives
+[ 1409.1- 1410.1] from one that fails
+[ 1410.1- 1413.5] is just simply how long
+[ 1413.5- 1414.9] the company can afford
+[ 1414.9- 1416.0] to just keep trying?
+[ 1417.3- 1418.2] Yeah, in a way.
+[ 1418.5- 1422.0] I think that if you have
+[ 1422.0- 1423.4] from the beginning a bad product,
+[ 1423.4- 1424.9] probably look into this
+[ 1424.9- 1426.6] and maybe not go to the market yet.
+[ 1427.2- 1429.3] That's before testing is very important.
+[ 1430.9- 1433.5] But also I'm not suggesting
+[ 1433.5- 1434.9] to go into perfectionism.
+[ 1435.5- 1437.6] This is also not a good strategy.
+[ 1438.1- 1440.1] You can test also on real people,
+[ 1440.1- 1441.5] on real market, right?
+[ 1441.5- 1442.7] If you have already the product,
+[ 1442.7- 1443.7] just throw it in the market.
+[ 1444.3- 1445.6] Hear the feedback
+[ 1445.6- 1446.9] and learn from this feedback.
+[ 1446.9- 1448.1] This is very important.
+[ 1448.9- 1452.9] And I think what makes the company successful
+[ 1452.9- 1454.2] and keep on going,
+[ 1454.2- 1455.7] even everything is failing,
+[ 1455.7- 1457.1] the market is difficult.
+[ 1457.1- 1458.5] And I don't want to complain
+[ 1458.5- 1460.1] that now the market is difficult.
+[ 1460.9- 1462.9] There are different type of difficulties
+[ 1462.9- 1464.2] at any point of time, right?
+[ 1465.3- 1467.1] It's I think the mindset
+[ 1467.1- 1468.0] of the founders
+[ 1468.0- 1469.7] and the strategic thinking
+[ 1469.7- 1472.6] because and the winner thinking.
+[ 1472.6- 1473.5] It's very important.
+[ 1473.5- 1474.4] If you don't believe
+[ 1474.4- 1475.8] that your company can succeed
+[ 1475.8- 1477.2] and your product cannot succeed,
+[ 1477.2- 1478.1] you will not succeed.
+[ 1478.2- 1479.4] You will fail 100%.
+[ 1480.1- 1482.3] There will be a lot of challenges always.
+[ 1482.3- 1484.0] There is never like a lean line.
+[ 1484.0- 1484.9] It's always up and down
+[ 1484.9- 1486.6] like a roller coaster in business
+[ 1486.6- 1488.0] in every company.
+[ 1488.0- 1491.9] So you have to survive through all that
+[ 1491.9- 1493.3] and through all the challenges
+[ 1493.3- 1494.9] and learn from these challenges.
+[ 1495.5- 1496.6] If the customer says
+[ 1496.6- 1498.8] that your product has this and this
+[ 1498.8- 1499.8] and they're not happy.
+[ 1499.8- 1500.8] Okay, look at this.
+[ 1500.8- 1501.4] Is it true?
+[ 1502.0- 1502.9] Can you fix it?
+[ 1502.9- 1504.1] When can you fix it?
+[ 1504.1- 1506.9] If you over hire,
+[ 1506.9- 1508.4] it's also probably not a good thing
+[ 1508.4- 1510.0] because you're not looking into your budget.
+[ 1510.0- 1510.9] You're not looking
+[ 1510.9- 1512.3] how you're locating the budget
+[ 1512.3- 1513.3] in the correct way.
+[ 1513.3- 1514.6] So it's all the time keeping
+[ 1514.6- 1516.5] this wider picture
+[ 1516.5- 1518.0] of what's going on, right?
+[ 1518.0- 1518.9] In your company,
+[ 1518.9- 1521.3] also in the surrounding environment
+[ 1521.3- 1522.5] in your competitors.
+[ 1522.5- 1524.7] Also very important to mentor that
+[ 1524.7- 1526.5] because you can have amazing product
+[ 1526.5- 1529.4] but then someone releases something
+[ 1529.4- 1532.5] that was working in stealth
+[ 1532.5- 1534.6] and then you can be down, right?
+[ 1534.6- 1535.5] Very, very fast.
+[ 1536.0- 1538.5] So I think a successful company
+[ 1539.7- 1541.3] just has founders
+[ 1541.3- 1543.7] who are very agile, flexible,
+[ 1545.3- 1547.8] very, I would say patient,
+[ 1547.8- 1551.9] observant and strategic thinker.
+[ 1551.9- 1553.3] And they should really believe
+[ 1553.3- 1555.5] that the company can succeed.
+[ 1555.5- 1557.3] Yeah, I mean, it feels right now
+[ 1557.3- 1559.5] like we're talking about sports
+[ 1559.5- 1561.2] because I think business
+[ 1561.7- 1565.3] is somehow like sports.
+[ 1565.7- 1567.3] It's really, really competitive.
+[ 1567.3- 1569.8] You have to always monitor your opponent,
+[ 1569.8- 1572.3] see what this opponent is doing
+[ 1572.3- 1574.5] and how you can win.
+[ 1574.5- 1576.5] So because I played tennis
+[ 1576.5- 1577.5] for a long time
+[ 1577.5- 1578.9] and it feels just like
+[ 1578.9- 1580.1] playing tennis all over again
+[ 1580.1- 1581.2] but in another field.
+[ 1581.2- 1583.3] Yeah, on a bigger scale.
+[ 1583.3- 1584.0] Yeah, exactly.
+[ 1584.0- 1585.5] On a much bigger scale.
+[ 1586.2- 1588.8] And so you spoke about
+[ 1588.8- 1590.4] the founders being resilient
+[ 1590.4- 1592.4] and fighting for the idea.
+[ 1592.4- 1595.3] And I have a really good question.
+[ 1595.7- 1597.2] So people really admire
+[ 1597.2- 1598.9] a lot of successful founders
+[ 1598.9- 1600.9] for their resilience.
+[ 1600.9- 1602.1] But I think there are a lot
+[ 1602.1- 1604.5] of also other founders who failed
+[ 1604.5- 1606.3] that were very resilient.
+[ 1606.3- 1609.2] So do you think entrepreneurship
+[ 1609.2- 1611.3] makes us ignore our own limits?
+[ 1612.4- 1614.2] Or I mean, should we, yes,
+[ 1614.2- 1615.5] ignore our own limits
+[ 1615.5- 1617.5] or should we know
+[ 1617.5- 1619.3] where our limits are
+[ 1619.3- 1621.0] and then find someone
+[ 1622.7- 1624.0] who is good at the thing
+[ 1624.0- 1625.2] that we're not good at
+[ 1625.2- 1626.6] and then make a better team
+[ 1626.6- 1628.2] and then be better?
+[ 1628.2- 1630.3] Because I think that sometimes
+[ 1630.3- 1632.2] founders are really obsessed
+[ 1632.2- 1633.7] with their resilience idea.
+[ 1633.7- 1634.9] So they keep fighting
+[ 1634.9- 1635.9] and keep building and keep
+[ 1635.9- 1636.9] but they're just fighting
+[ 1636.9- 1637.7] and losing battle
+[ 1637.7- 1638.7] in the wrong place.
+[ 1638.7- 1640.1] So what do you think
+[ 1640.1- 1641.6] is more important, you know?
+[ 1642.1- 1643.6] I think both is important.
+[ 1643.6- 1645.0] It's important to be resilient
+[ 1645.0- 1648.1] in general to be able
+[ 1648.1- 1649.9] to overcome the challenges,
+[ 1649.9- 1651.3] right, go through the challenges.
+[ 1652.9- 1654.3] But on the other hand side,
+[ 1654.3- 1657.2] if you want to do
+[ 1657.2- 1658.2] everything by yourself,
+[ 1658.2- 1660.0] probably you will fail
+[ 1660.0- 1661.9] because the successful founder
+[ 1661.9- 1664.3] also knows how to delegate
+[ 1664.3- 1665.7] and knows what to delegate.
+[ 1665.7- 1667.7] It doesn't mean that you delegate
+[ 1667.7- 1669.5] and you never look into that again.
+[ 1669.5- 1671.4] No, this is not how it's working.
+[ 1671.4- 1672.6] You as a founder, for sure,
+[ 1672.6- 1673.9] you should have understanding
+[ 1673.9- 1675.2] as owner of the company
+[ 1675.2- 1676.7] of high level understanding
+[ 1676.7- 1679.2] what's going on in every section, you know?
+[ 1679.2- 1680.5] You don't need to be an expert
+[ 1681.0- 1682.7] but it's important to understand
+[ 1682.7- 1683.7] what others are doing.
+[ 1684.3- 1686.5] But it's very hard to learn
+[ 1686.5- 1688.4] everything by yourself, right?
+[ 1688.4- 1691.7] I mean, we have only 24 hours a day.
+[ 1691.7- 1694.3] And there are some priorities, definitely.
+[ 1696.1- 1698.5] And what is much more precious,
+[ 1698.5- 1700.7] the more you work in the business,
+[ 1700.7- 1703.2] the more you have challenges
+[ 1703.2- 1705.3] on the way is the time.
+[ 1705.3- 1707.9] The time to make the priorities,
+[ 1707.9- 1708.9] to take decisions,
+[ 1708.9- 1711.0] to focus on really what matters.
+[ 1711.5- 1713.4] And actually, the time
+[ 1713.4- 1716.8] is the current century, I would say.
+[ 1717.8- 1719.1] And in this case,
+[ 1719.1- 1720.6] delegation is very important.
+[ 1721.7- 1723.3] Yeah, I think I agree with you
+[ 1723.3- 1724.3] on this point very much.
+[ 1725.2- 1728.7] And I also think that behind founders,
+[ 1729.8- 1731.7] they are also humans, you know?
+[ 1731.7- 1735.1] And you also spoke about being said no to
+[ 1735.1- 1737.3] and the power of hearing no.
+[ 1737.8- 1739.0] So I wanted to ask you,
+[ 1739.7- 1743.4] was there any unknown
+[ 1743.4- 1744.6] that really got to you
+[ 1744.6- 1746.8] that really made you upset?
+[ 1746.8- 1749.0] Or was there some days
+[ 1749.0- 1750.1] where you felt like you wanted
+[ 1750.1- 1751.2] to stop all of this
+[ 1751.2- 1752.3] and just go back to sleep?
+[ 1752.3- 1753.7] You don't want to get up early
+[ 1753.7- 1754.4] and all of this?
+[ 1754.4- 1756.3] And how did you deal with this?
+[ 1757.0- 1758.1] I'll give you an example
+[ 1758.1- 1762.7] from my past years
+[ 1762.7- 1764.3] before I was into business.
+[ 1764.9- 1766.9] So I'm a Russian lawyer.
+[ 1766.9- 1767.7] I come from Russia.
+[ 1767.7- 1769.3] I live in Germany for 13 years.
+[ 1769.3- 1772.4] And that's why I don't recommend
+[ 1772.4- 1774.0] to be a lawyer if you want to switch
+[ 1774.0- 1774.6] to the countries
+[ 1774.6- 1775.7] and work internationally.
+[ 1775.7- 1776.5] It's quite hard.
+[ 1777.0- 1778.8] So many years ago,
+[ 1778.8- 1780.6] when I came to Germany,
+[ 1780.6- 1782.2] I studied here as well.
+[ 1782.2- 1784.5] And for sure, I wanted to find a job.
+[ 1784.5- 1786.2] And it was extremely challenging.
+[ 1786.2- 1787.9] It was extremely, extremely challenging.
+[ 1787.9- 1789.6] And I remember there was a situation
+[ 1789.6- 1792.1] when I met with one German lawyer
+[ 1792.1- 1793.2] from a law firm.
+[ 1793.2- 1795.0] And so we met in person.
+[ 1795.0- 1796.8] He came also from a different city.
+[ 1797.4- 1800.5] And I was excited about this talk.
+[ 1800.5- 1802.1] However, it ended up not so well
+[ 1802.1- 1803.0] at the end for me
+[ 1803.0- 1805.5] because he said that
+[ 1805.5- 1806.9] I will never find a job here.
+[ 1807.4- 1808.5] I will never find a job
+[ 1808.5- 1810.8] that there is no hopes here
+[ 1811.3- 1812.8] without full education,
+[ 1812.8- 1816.1] without speaking also
+[ 1816.1- 1817.9] on the native language as German.
+[ 1817.9- 1819.2] I speak German,
+[ 1819.2- 1821.0] but still he was more highlighting
+[ 1821.0- 1822.5] that it's not native speaker.
+[ 1823.3- 1825.2] And it reached me very,
+[ 1825.2- 1826.6] very deeply in my heart.
+[ 1827.5- 1831.3] But I never gave up.
+[ 1831.9- 1833.6] So I built a successful career here
+[ 1833.6- 1834.5] also as a lawyer
+[ 1834.5- 1837.5] and now building a new chapter
+[ 1837.5- 1838.9] of my life as a founder
+[ 1839.5- 1840.8] with a lot of challenges,
+[ 1840.8- 1843.5] with a lot of nows from investors,
+[ 1843.5- 1845.4] from partners, from others who
+[ 1845.4- 1846.4] there will be a lot of people
+[ 1846.4- 1847.8] who will not believe in you.
+[ 1847.8- 1851.4] They will not believe in your product,
+[ 1851.4- 1853.6] in your idea, what you're doing.
+[ 1853.6- 1854.9] Maybe even, unfortunately,
+[ 1854.9- 1856.1] sometimes your family,
+[ 1856.1- 1857.9] parents love my parents,
+[ 1857.9- 1860.0] but their mom's fathers,
+[ 1860.0- 1862.1] they're very caring, right?
+[ 1862.1- 1863.5] And they want only to the best,
+[ 1863.5- 1865.8] the safest way of living
+[ 1865.8- 1867.5] for the child, right?
+[ 1867.5- 1868.5] And in the beginning,
+[ 1868.5- 1869.4] entrepreneurship is like,
+[ 1869.4- 1870.7] wow, so scary.
+[ 1870.7- 1872.1] There's no security.
+[ 1872.1- 1874.2] You invest all your money somewhere
+[ 1874.2- 1875.3] and how you're going to live.
+[ 1876.5- 1878.0] But the most important is
+[ 1878.0- 1879.1] to learn from this now
+[ 1879.1- 1880.2] and never give up.
+[ 1880.2- 1881.4] I think you've tackled
+[ 1881.4- 1884.1] a really good problem here
+[ 1884.1- 1887.1] because a lot of international students,
+[ 1887.1- 1888.2] when they first come here
+[ 1888.2- 1890.0] and they want to build a life here,
+[ 1890.0- 1891.3] they face the same problem.
+[ 1891.9- 1894.1] Parents can be really, really supportive,
+[ 1894.1- 1896.9] but maybe sometimes I've seen people,
+[ 1896.9- 1898.8] their parents don't understand
+[ 1898.8- 1899.7] just what they're doing
+[ 1899.7- 1902.3] because it's a different life here.
+[ 1902.3- 1905.5] So every, I think, country
+[ 1905.5- 1907.4] has a different community,
+[ 1907.4- 1909.0] traditions and everything.
+[ 1909.0- 1911.2] So when you are building a whole life
+[ 1911.2- 1912.5] in a different country
+[ 1912.5- 1915.7] and then going into new things,
+[ 1916.5- 1918.1] it seems really, really scary
+[ 1918.1- 1920.5] and parents want to be really supportive,
+[ 1920.5- 1923.0] but sometimes they just don't even understand
+[ 1923.0- 1923.6] what you're doing.
+[ 1923.6- 1925.3] So they are supporting you,
+[ 1925.3- 1927.4] but you need guidance from someone else.
+[ 1927.4- 1929.3] You need guidance from someone
+[ 1929.3- 1931.1] who knows what you're going through,
+[ 1931.1- 1932.9] who achieved something
+[ 1934.9- 1936.7] and you need them to mentor you
+[ 1936.7- 1937.9] and you need them to guide you.
+[ 1937.9- 1939.0] And I think that's really,
+[ 1939.0- 1940.6] really actually important.
+[ 1940.6- 1942.8] And it's really impressive also
+[ 1942.8- 1944.7] that you did all of this as a woman
+[ 1944.7- 1946.7] because I don't think we find
+[ 1946.7- 1949.3] much woman entrepreneurs
+[ 1949.3- 1953.1] or even like, you know, founders.
+[ 1954.1- 1956.2] It's sometimes hard
+[ 1956.2- 1957.7] and people make it harder
+[ 1957.7- 1958.6] than it needs to be.
+[ 1958.6- 1962.1] I mean, we can do whatever they can do, you know?
+[ 1963.3- 1965.3] But tell me more about your experience
+[ 1965.3- 1968.6] that do you think that being a woman
+[ 1968.6- 1971.7] has somehow made it a little bit harder
+[ 1971.7- 1974.3] here in Germany or in the business
+[ 1974.3- 1976.9] because, you know, in the business environment
+[ 1976.9- 1980.1] or do you think that it was just the same
+[ 1980.1- 1981.2] as being a man?
+[ 1982.6- 1984.3] I would say it's not specifically harder
+[ 1984.3- 1985.5] here in Germany actually.
+[ 1987.0- 1988.1] In Germany, I would say,
+[ 1988.1- 1989.7] or in generally in Europe,
+[ 1989.7- 1993.1] the support for women is much better
+[ 1993.1- 1994.2] than it used to be.
+[ 1994.2- 1996.5] There are also just talking
+[ 1996.5- 1998.8] about the venture capital funds.
+[ 1998.8- 2000.6] There are also funds that invest
+[ 2000.6- 2002.3] only in female entrepreneurs
+[ 2002.3- 2004.5] or the requirement that in the founding team
+[ 2004.5- 2006.7] at least one female entrepreneur,
+[ 2006.7- 2008.0] right, the founder.
+[ 2008.0- 2010.8] So there is more attention to that.
+[ 2010.8- 2012.9] It's more support to that for sure.
+[ 2012.9- 2016.3] And I think it comes generally
+[ 2016.3- 2017.8] also from perspective
+[ 2017.8- 2019.0] of cultural perspective
+[ 2019.0- 2020.0] and regional perspective.
+[ 2020.0- 2020.9] It can differ a lot.
+[ 2021.4- 2022.3] It can differ a lot.
+[ 2022.3- 2023.6] And I'm sure, for example,
+[ 2023.6- 2025.7] in some other countries, other regions,
+[ 2025.7- 2027.5] for example, maybe GCC region
+[ 2028.1- 2030.1] will not mention Pacific country,
+[ 2030.1- 2034.4] but in general, I'm sure that the female founders
+[ 2034.4- 2036.6] face more challenges on their way
+[ 2036.6- 2038.1] than, for example, here in Europe.
+[ 2039.3- 2044.9] And I think it's maybe mentally harder
+[ 2044.9- 2046.1] for female in general
+[ 2046.1- 2047.2] to go through this journey
+[ 2047.2- 2048.9] just because of our nature, right?
+[ 2048.9- 2050.0] We are more emotional.
+[ 2050.0- 2051.7] We take things more personally.
+[ 2051.7- 2054.2] Maybe sometimes we need to build
+[ 2054.2- 2056.1] more resilience inside of us, right?
+[ 2056.1- 2058.5] The man by nature
+[ 2058.5- 2061.4] and everything is possible, honestly.
+[ 2061.4- 2062.8] Yeah, I think so.
+[ 2062.8- 2064.4] And after meeting you,
+[ 2064.4- 2066.4] I'm really sure everything is possible now.
+[ 2067.2- 2070.5] So I want you to also now imagine
+[ 2071.1- 2074.5] a 21 year old student
+[ 2074.5- 2077.1] and they have an idea
+[ 2077.1- 2079.7] and they can actually build the idea
+[ 2080.2- 2082.1] but they don't know where to start,
+[ 2082.1- 2083.5] how to finance it,
+[ 2083.5- 2086.9] how to sell it,
+[ 2088.1- 2089.7] the legal side of the business
+[ 2089.7- 2090.9] and everything.
+[ 2090.9- 2093.3] What would you advise them to do
+[ 2093.3- 2094.6] in the next seven days
+[ 2094.6- 2096.5] and or where would you advise them
+[ 2096.5- 2099.7] to go to take their idea to life?
+[ 2101.3- 2103.0] First of all, if you have an idea,
+[ 2103.9- 2105.7] we all have a lot of ideas.
+[ 2105.7- 2107.2] Everyone has a lot of ideas.
+[ 2107.2- 2109.6] It doesn't mean that this idea
+[ 2109.6- 2111.1] is a valid idea
+[ 2111.1- 2113.3] to monetize this idea, right?
+[ 2113.7- 2115.7] So this is the first thing that
+[ 2115.7- 2117.3] everyone should check, right?
+[ 2118.1- 2119.6] Is the idea a valid idea?
+[ 2120.1- 2121.5] What is on the market?
+[ 2121.5- 2124.0] Do people really need this product
+[ 2124.0- 2126.0] in this shape or in different shape?
+[ 2126.0- 2127.3] Maybe make a survey
+[ 2127.3- 2128.9] within your friend circle.
+[ 2128.9- 2130.9] Maybe just widen to your
+[ 2130.9- 2132.5] university communities, right?
+[ 2132.5- 2133.7] You can also ask around
+[ 2134.5- 2136.5] what are the pain points, actually,
+[ 2136.5- 2138.0] of people in this field
+[ 2138.0- 2139.1] that you're exploring.
+[ 2139.7- 2141.7] And once you figure out all that,
+[ 2141.7- 2143.4] then it's a valid idea, right?
+[ 2143.8- 2145.3] And then with this idea,
+[ 2145.3- 2147.8] you can think more about
+[ 2147.8- 2150.1] how you bring the idea
+[ 2150.1- 2151.3] into the shape, right?
+[ 2151.3- 2152.5] What is the product?
+[ 2152.5- 2153.7] Is it an application?
+[ 2153.7- 2155.2] Is it a physical product?
+[ 2157.3- 2158.5] How you want to reach
+[ 2158.5- 2159.8] the people with this?
+[ 2159.8- 2160.6] You don't need to go
+[ 2160.6- 2161.5] so much in detail.
+[ 2161.5- 2163.0] It's just a general understanding
+[ 2163.0- 2165.1] of these things, right?
+[ 2165.1- 2167.6] And for the deep understanding,
+[ 2167.6- 2168.2] also at this point,
+[ 2168.2- 2168.7] you don't need to
+[ 2168.7- 2169.9] understand the legal part.
+[ 2169.9- 2170.9] Yeah, not yet.
+[ 2171.7- 2172.2] Not yet.
+[ 2172.8- 2174.6] And I suggest that
+[ 2175.8- 2177.7] find the networking communities.
+[ 2177.7- 2179.3] There are also a lot of,
+[ 2179.3- 2179.8] for example,
+[ 2179.8- 2181.1] on the same Luma application,
+[ 2181.1- 2182.2] there are a lot of events
+[ 2182.2- 2184.5] also dedicated for the founders,
+[ 2184.5- 2186.2] free when experts come
+[ 2186.2- 2188.8] and they speak about certain topics
+[ 2190.2- 2192.0] or the incubator programs,
+[ 2192.0- 2192.6] and they said,
+[ 2193.3- 2195.3] or join innovation.
+[ 2197.3- 2200.1] Yeah, I mean, you also,
+[ 2200.1- 2201.7] I mean, do you really think
+[ 2201.7- 2204.2] that at this point in life,
+[ 2204.2- 2205.2] where a student wants
+[ 2205.2- 2206.4] to build something like this,
+[ 2207.1- 2210.5] business will be kind of risky.
+[ 2210.5- 2211.2] Do you think that,
+[ 2212.3- 2215.1] I mean, along the path of our lives,
+[ 2215.1- 2216.8] business will always be risky,
+[ 2216.8- 2218.9] or should we wait until
+[ 2218.9- 2220.6] it's not risky to build a business
+[ 2220.6- 2221.5] and then split it?
+[ 2222.1- 2224.0] No, business equals risk.
+[ 2224.0- 2224.9] Always, always.
+[ 2225.6- 2228.1] 20 years ago to 100 years ago,
+[ 2228.1- 2230.7] 100 years in the future from now,
+[ 2230.7- 2232.8] it will be always risky, right?
+[ 2233.4- 2235.4] This is just by default like this.
+[ 2235.4- 2236.3] And in general,
+[ 2236.3- 2237.1] I would say there is,
+[ 2238.1- 2240.2] in every point at life,
+[ 2240.2- 2242.4] there is no good moment for anything.
+[ 2242.4- 2243.6] If you sit and wait
+[ 2243.6- 2245.6] for the best moment to move,
+[ 2245.6- 2247.1] or the best moment to,
+[ 2247.1- 2247.9] I don't know,
+[ 2247.9- 2249.8] try your musician career
+[ 2249.8- 2250.9] or something like this,
+[ 2250.9- 2252.5] it will never come, right?
+[ 2252.5- 2253.6] You just need to start.
+[ 2253.6- 2254.0] That's it.
+[ 2254.0- 2256.4] Yeah, I agree with you.
+[ 2256.4- 2258.6] And my last question will be,
+[ 2259.3- 2261.3] if you would go back to before,
+[ 2261.3- 2262.8] like you built normal life,
+[ 2262.8- 2265.7] would you do it the same all over again,
+[ 2265.7- 2267.1] or would you change anything?
+[ 2269.5- 2273.1] No, I think I would do exactly the same.
+[ 2273.1- 2274.2] And to be honest,
+[ 2274.2- 2275.2] we went very fast.
+[ 2276.9- 2278.2] A little bit more than a year
+[ 2278.2- 2279.3] from the inception,
+[ 2279.3- 2280.3] from the idea,
+[ 2280.3- 2282.6] and we already have the product,
+[ 2282.6- 2283.6] we have the application,
+[ 2283.6- 2284.6] we have the wearables,
+[ 2284.6- 2286.8] already a great partnership
+[ 2286.8- 2288.7] with our manufacturer,
+[ 2288.7- 2289.7] with our factory.
+[ 2290.5- 2292.5] We are starting the Kickstarter
+[ 2292.5- 2295.1] very soon, 14th of November,
+[ 2295.1- 2296.9] and we also received
+[ 2296.9- 2298.9] already a lot of positive feedback.
+[ 2298.9- 2301.4] So I think we are very dedicated to that.
+[ 2302.6- 2303.8] I wish to have a little bit,
+[ 2303.8- 2305.2] maybe just in general,
+[ 2305.2- 2306.1] like everyone else,
+[ 2306.1- 2307.9] a little bit more resources, right?
+[ 2308.8- 2310.5] But everything will come.
+[ 2310.5- 2311.3] Everything will come.
+[ 2311.3- 2312.3] If you really believe
+[ 2312.3- 2313.3] that it's going to happen,
+[ 2313.3- 2313.8] it will happen.
+[ 2314.5- 2316.7] One thing from today's conversation,
+[ 2316.9- 2317.8] really stuck with me.
+[ 2317.8- 2319.0] You can learn how to build
+[ 2319.0- 2321.1] the most incredible technology
+[ 2321.1- 2322.2] in the whole world,
+[ 2322.2- 2323.3] but do you really know
+[ 2323.3- 2324.9] how to turn it into a business?
+[ 2324.9- 2326.0] And I made me realize
+[ 2326.0- 2327.6] that understanding customers,
+[ 2327.6- 2329.4] identifying opportunities,
+[ 2329.4- 2330.3] and knowing how
+[ 2330.3- 2332.3] to bring an idea to the market
+[ 2332.3- 2333.7] can be much more valuable
+[ 2333.7- 2334.6] than just knowing
+[ 2334.6- 2336.6] how to build the technology behind it.
+[ 2336.6- 2338.5] And as a computer engineering student,
+[ 2338.5- 2339.7] that's something I find
+[ 2339.7- 2340.9] particularly interesting.
+[ 2341.9- 2343.6] Because having an idea,
+[ 2343.6- 2344.8] building a product,
+[ 2344.8- 2346.1] and building a business
+[ 2346.1- 2348.1] are three completely different things.
+[ 2349.2- 2350.4] And that's exactly why
+[ 2350.4- 2351.7] I started this series,
+[ 2351.7- 2353.8] to understand the journey behind them.
+[ 2353.8- 2354.7] Thank you Anna
+[ 2354.7- 2356.5] for being my first guest,
+[ 2356.5- 2358.3] and I'll see you in the next episode
+[ 2358.3- 2359.8] of Behind the Business.
