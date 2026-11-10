@@ -18,14 +18,14 @@ DHAIR, DLAB = 'rgba(245,242,236,.30)', 'rgba(245,242,236,.74)'
 # ------------------------------------------------------------------ grid
 if not V:
     X0, X1 = 120, 1800                 # content column
-    LBL = 24                           # mono label size
-    HDR_Y, HDR_RULE, FTR_RULE, FTR_Y = 66, 112, 984, 1004
-    CX, CY = 960, 548                  # optical centre of the content field
+    LBL = 30                           # mono label size
+    HDR_Y, HDR_RULE, FTR_RULE, FTR_Y = 44, 98, 992, 1008
+    CX, CY = 960, 536                  # optical centre of the content field
 else:
-    X0, X1 = 130, 950                  # text stays out of the right 12 % and the bottom 20 %
-    LBL = 27
-    HDR_Y, HDR_RULE, FTR_RULE, FTR_Y = 150, 204, 1536, 226
-    CX, CY = 540, 880
+    X0, X1 = 60, 950                  # text stays out of the right 12 % and the bottom 20 %
+    LBL = 34
+    HDR_Y, HDR_RULE, FTR_RULE, FTR_Y = 158, 216, 1500, 234
+    CX, CY = 505, 890
 CWD = X1 - X0
 def px(**k): return ';'.join(f"{a.replace('_', '-')}:{v}px" if isinstance(v, (int, float)) else f"{a.replace('_', '-')}:{v}" for a, v in k.items())
 def box(x, y, w, h): return f'left:{x}px;top:{y}px;width:{w}px;height:{h}px'
@@ -45,8 +45,8 @@ def furniture(sfx, dark):
 
 # ------------------------------------------------------------------ beat 1-2: the index of services
 ITEMS = ['Websites', 'Ad buying', 'Logos', 'Apps', 'Print', 'Events', 'Video']
-if not V: L1 = dict(fs=62, rh=92, x=660, tx=770, w=600, big=250)
-else:     L1 = dict(fs=80, rh=122, x=190, tx=326, w=700, big=250)
+if not V: L1 = dict(fs=72, rh=100, x=580, tx=720, w=760, big=300)
+else:     L1 = dict(fs=100, rh=148, x=60, tx=210, w=890, big=290)
 L1['y'] = round(CY - 7 * L1['rh'] / 2)
 rows = ''
 for i, it in enumerate(ITEMS):
@@ -64,9 +64,9 @@ G['L1'] = dict(L1, vy=vy)
 
 # ------------------------------------------------------------------ beat 3: the frame
 hm = S['meta']['hero']
-if not V: HP = dict(w=1120, h=630, img='hero.jpg')
-else:     HP = dict(w=760, h=950, img='hero_v.jpg')
-HP['x'] = round(CX - HP['w'] / 2); HP['y'] = round(CY - HP['h'] / 2)
+if not V: HP = dict(w=1244, h=700, img='hero.jpg')
+else:     HP = dict(w=860, h=1075, img='hero_v.jpg')
+HP['x'] = round(CX - HP['w'] / 2); HP['y'] = round(CY - HP['h'] / 2) - (24 if not V else 20)
 def ticks(x, y, w, h, cls='ctick', g=10, l=18):
     o = ''
     for (cx, sx) in ((x, -1), (x + w, 1)):
@@ -84,31 +84,31 @@ G['HP'] = HP
 NAMES = ['Creators', 'Streamers', 'Brands']
 s4 = '<div id="s4">'
 if not V:
-    pw, ph, gap = 360, 450, 120; x0 = round(CX - (3 * pw + 2 * gap) / 2); y0 = 236
+    pw, ph, gap = 448, 560, 96; x0 = round(CX - (3 * pw + 2 * gap) / 2); y0 = 165
     for i in range(3):
         x = x0 + i * (pw + gap)
         s4 += (f'<div class="pl" id="pl{i}"><div class="plc" style="{box(x, y0, pw, ph)}"><img src="assets/media/plate{i + 1}.jpg"></div>'
                f'<div class="rule plr" style="left:{x}px;top:{y0 + ph + 30}px;width:{pw}px"></div>'
                f'<div class="mono plab" style="left:{x}px;top:{y0 + ph + 48}px">Plate {i + 1:02d}</div>'
-               f'<div class="serif pname" style="left:{x}px;top:{y0 + ph + 86}px;font-size:58px">{NAMES[i]}</div></div>')
+               f'<div class="serif pname" style="left:{x}px;top:{y0 + ph + 94}px;font-size:76px">{NAMES[i]}</div></div>')
 else:
-    pw, ph, pit = 460, 368, 400; y0 = round(CY - (2 * pit + ph) / 2)
+    pw, ph, pit = 465, 372, 404; y0 = round(CY - (2 * pit + ph) / 2)
     for i in range(3):
-        y = y0 + i * pit; tx = X0 + pw + 40
+        y = y0 + i * pit; tx = X0 + pw + 36
         s4 += (f'<div class="pl" id="pl{i}"><div class="plc" style="{box(X0, y, pw, ph)}"><img src="assets/media/plate{i + 1}_v.jpg"></div>'
                f'<div class="rule plr" style="left:{tx}px;top:{y}px;width:{X1 - tx}px"></div>'
-               f'<div class="mono plab" style="left:{tx}px;top:{y + 24}px">Plate {i + 1:02d}</div>'
-               f'<div class="serif pname" style="left:{tx}px;top:{y + 70}px;font-size:64px">{NAMES[i]}</div></div>')
+               f'<div class="mono plab" style="left:{tx}px;top:{y + 26}px">Plate {i + 1:02d}</div>'
+               f'<div class="serif pname" style="left:{tx}px;top:{y + 80}px;font-size:76px">{NAMES[i]}</div></div>')
 s4 += '</div>'
 
 # ------------------------------------------------------------------ inspection furniture: title + readout per instrument
 # the inspection field: every instrument hangs from YT and stands on YB; the title's cap line is YT, the readout's last rule is YB
-if not V: YT, YB = 268, 808; T = dict(x=X0, y=YT - 6, fs=88, rx=X0, rw=400, rh=60, ix=600, iw=1200)
-else:     YT, YB = 540, 1516; T = dict(x=X0, y=292, fs=104, rx=X0, rw=CWD, rh=56, ix=X0, iw=CWD)
+if not V: YT, YB = 190, 890; T = dict(x=X0, y=YT - 7, fs=100, rx=X0, rw=460, rh=72, ix=660, iw=1140)
+else:     YT, YB = 520, 1490; T = dict(x=X0, y=296, fs=112, rx=X0, rw=CWD, rh=64, ix=X0, iw=CWD)
 T['ry'] = YB - 3 * T['rh']; FCY = (YT + YB) // 2
 def title(n, name, idn):
     return (f'<div class="tblock" id="t{idn}"><div class="mono" style="left:{T["x"]}px;top:{T["y"]}px">Inspection {n} / 4</div>'
-            f'<div class="serif ttl" style="left:{T["x"] - 4}px;top:{T["y"] + (46 if not V else 54)}px;font-size:{T["fs"]}px">{name}</div></div>')
+            f'<div class="serif ttl" style="left:{T["x"] - 4}px;top:{T["y"] + (54 if not V else 60)}px;font-size:{T["fs"]}px">{name}</div></div>')
 def readout(idn, rws):
     o = f'<div class="rblock" id="r{idn}">'
     for i, (k, v, vid) in enumerate(rws):
@@ -120,16 +120,16 @@ def readout(idn, rws):
 
 # ------------------------------------------------------------------ beat 5: the cut
 cm = S['meta']['cut']; NFR = cm['n']; CUTI = cm['cut_at'] - cm['first']
-if not V: I5 = dict(fw=384, fh=216, gap=16, gx=T['ix'], gw=T['iw'], cy=FCY - 12, ly0=YT, ly1=YB)
-else:     I5 = dict(fw=400, fh=225, gap=16, gx=X0, gw=CWD, cy=880, ly0=YT + 60, ly1=1230)
+if not V: I5 = dict(fw=480, fh=270, gap=18, gx=T['ix'], gw=T['iw'], cy=FCY - 12, ly0=YT, ly1=YB)
+else:     I5 = dict(fw=435, fh=245, gap=20, gx=X0, gw=CWD, cy=890, ly0=YT, ly1=1262)   # two whole frames in the gate
 I5['pit'] = I5['fw'] + I5['gap']; I5['gy'] = I5['cy'] - I5['fh'] // 2
-gy0 = I5['gy'] - 40; gy1 = I5['gy'] + I5['fh'] + 66
+gy0 = I5['gy'] - 48; GH = I5['fh'] + 16 + round(LBL * 1.25) + 6; gy1 = I5['gy'] + GH + 30
 fr5 = ''.join(f'<div class="f5" style="left:{k * I5["pit"]}px;top:0;width:{I5["fw"]}px"><img src="assets/media/cut{k:02d}.jpg" style="width:{I5["fw"]}px;height:{I5["fh"]}px">'
               f'<div class="mono f5n">{cm["first"] + k:04d}</div></div>' for k in range(NFR))
 I5['hx'] = I5['gx'] + I5['gw'] // 2
 i5 = (f'<div class="inst" id="i5"><div class="rule" style="left:{I5["gx"]}px;top:{gy0}px;width:{I5["gw"]}px"></div>'
       f'<div class="rulerT" style="left:{I5["gx"]}px;top:{gy0 + 1}px;width:{I5["gw"]}px;background-size:{I5["pit"] / 8}px 9px"></div>'
-      f'<div id="gate" style="left:{I5["gx"]}px;top:{I5["gy"]}px;width:{I5["gw"]}px;height:{I5["fh"] + 44}px"><div id="strip">{fr5}</div></div>'
+      f'<div id="gate" style="left:{I5["gx"]}px;top:{I5["gy"]}px;width:{I5["gw"]}px;height:{GH}px"><div id="strip">{fr5}</div></div>'
       f'<div class="rule" style="left:{I5["gx"]}px;top:{gy1}px;width:{I5["gw"]}px"></div>'
       f'<div class="rulerB" style="left:{I5["gx"]}px;top:{gy1 - 9}px;width:{I5["gw"]}px;background-size:{I5["pit"] / 8}px 9px"></div>'
       f'<div class="redline" id="cutline" style="left:{I5["hx"] - 1}px;top:{I5["ly0"]}px;height:{I5["ly1"] - I5["ly0"]}px"></div>'
@@ -141,8 +141,8 @@ r5 = readout(5, [('Frame', f'{cm["first"]:04d}', 'r5a'), ('Cut', f'{cm["cut_at"]
 
 # ------------------------------------------------------------------ beat 6: the caption (waveform = this film's own VO around the word "word")
 wv = C['wave']; cap = C['cap']; wordf = round(C['word'] * 30)
-if not V: I6 = dict(px=T['ix'], py=YT, pw=432, ph=540, tx=T['ix'] + 512, tw=T['iw'] - 512, wy=FCY - 150, wh=200, capfs=38, wfs=40)
-else:     I6 = dict(px=X0, py=YT, pw=CWD, ph=500, tx=X0, tw=CWD, wy=1108, wh=104, capfs=46, wfs=46)
+if not V: I6 = dict(px=T['ix'], py=YT, pw=525, ph=700, tx=T['ix'] + 595, tw=T['iw'] - 595, wy=FCY - 200, wh=240, capfs=48, wfs=38)
+else:     I6 = dict(px=X0, py=YT, pw=CWD, ph=540, tx=X0, tw=CWD, wy=1084, wh=100, capfs=54, wfs=50)
 on_t = cap[2][1]; t0 = on_t - 0.24; t1 = wv['t1'] + 0.02
 n = len(wv['peaks']); pk = [p for i, p in enumerate(wv['peaks']) if t0 <= wv['t0'] + (i + .5) / n * (wv['t1'] - wv['t0']) <= t1]
 i_first = next(i for i in range(n) if wv['t0'] + (i + .5) / n * (wv['t1'] - wv['t0']) >= t0)
@@ -151,19 +151,19 @@ path = ''
 for j, p in enumerate(pk):
     tt = wv['t0'] + (i_first + j + .5) / n * (wv['t1'] - wv['t0']); a = max(1.0, p * I6['wh'] / 2)
     path += f'M{tx(tt):.1f} {I6["wh"] / 2 - a:.1f}V{I6["wh"] / 2 + a:.1f}'
-ry = I6['wy'] + I6['wh'] + (26 if not V else 20); ty = ry + (44 if not V else 26)
+ry = I6['wy'] + I6['wh'] + (30 if not V else 16); ty = ry + (48 if not V else 14)
 pm_ = max(pk); pk = [p / pm_ for p in pk]   # normalised to the loudest peak inside the window
 fpx = I6['tw'] / ((t1 - t0) * 30)
 words6 = ''.join(f'<div class="serif w6" id="w6{i}" style="left:{I6["tx"] + tx(cap[i][1]) + 10:.1f}px;top:{ty}px;font-size:{I6["wfs"]}px">{cap[i][0]}</div>' for i in (2, 3, 4))
 wx = I6['tx'] + tx(C['word'])
-capY = I6['py'] + I6['ph'] - (86 if not V else 96)
+capY = I6['py'] + I6['ph'] - (112 if not V else 100)
 i6 = (f'<div class="inst" id="i6"><div id="p6" style="{box(I6["px"], I6["py"], I6["pw"], I6["ph"])}">'
       f'<video id="v6" class="clip" data-start="{C["i6"]:.4f}" data-duration="{C["bone"] + 1.0 - C["i6"]:.4f}" data-media-start="0" data-track-index="3" src="assets/media/clip6.mp4" muted playsinline preload="auto"></video>'
       f'<div id="capsh"></div><div class="cap6" id="cap6a" style="top:{capY - I6["py"]}px;font-size:{I6["capfs"]}px"><span id="c60">Every</span> <span id="c61">caption,</span></div>'
       f'<div class="cap6" id="cap6b" style="top:{capY - I6["py"]}px;font-size:{I6["capfs"]}px"><span id="c62">on</span> <span id="c63">the</span> <span id="c64">word.</span></div></div>'
       f'<div class="pborder" style="{box(I6["px"], I6["py"], I6["pw"], I6["ph"])}"></div>'
       f'<div id="wavewrap" style="{box(I6["tx"], I6["wy"], I6["tw"], I6["wh"])}"><svg width="{I6["tw"]}" height="{I6["wh"]}" viewBox="0 0 {I6["tw"]} {I6["wh"]}"><path d="{path}" stroke="{BONE}" stroke-opacity=".82" stroke-width="1.4" fill="none"/></svg></div>'
-      f'<div class="mono wl" style="left:{I6["tx"]}px;top:{I6["wy"] - LBL * 1.25 - 14}px">Voice · waveform</div>'
+      + ('' if V else f'<div class="mono wl" style="left:{I6["tx"]}px;top:{I6["wy"] - LBL * 1.25 - 14}px">Voice · waveform</div>') +
       f'<div class="rule" id="rul6" style="left:{I6["tx"]}px;top:{ry}px;width:{I6["tw"]}px"></div>'
       f'<div class="rulerT" id="rul6t" style="left:{I6["tx"] + (tx(C["word"]) % fpx):.2f}px;top:{ry + 1}px;width:{I6["tw"] - (tx(C["word"]) % fpx):.2f}px;background-size:{fpx:.3f}px 9px"></div>'
       f'{words6}'
@@ -175,21 +175,21 @@ r6 = readout(6, [('Spoken', tc(wordf), 'r6a'), ('Caption', tc(wordf), 'r6b'), ('
 # ------------------------------------------------------------------ beat 7: the colour (swatches = patch means of the actual pixels, production/samples.json)
 sm = S['samples']; SN = ['Skin', 'Shadow', 'Highlight']
 bc = json.load(open(os.path.join(R, 'src/shots.json')))['b_crop']
-if not V: I7 = dict(sw=440, sh=248, ax=T['ix'], bx=T['ix'] + 460, sy=YT, scx=T['ix'] + 1076, scy=YT + 124, sr=124, sq=64)
-else:     I7 = dict(sw=400, sh=225, ax=X0, bx=X0 + 420, sy=YT, scx=X0 + 150, scy=1030, sr=150, sq=70)
+if not V: I7 = dict(sw=560, sh=315, ax=T['ix'], bx=T['ix'] + 580, sy=YT, scx=T['ix'] + 130, scy=YB - 130, sr=130, sq=88)
+else:     I7 = dict(sw=435, sh=245, ax=X0, bx=X0 + 455, sy=YT, scx=X0 + 170, scy=1050, sr=170, sq=96)
 def mark(pt, crop, ox, i):
     x = ox + (pt[0] - crop[0]) / (crop[2] - crop[0]) * I7['sw']; y = I7['sy'] + (pt[1] - crop[1]) / (crop[3] - crop[1]) * I7['sh']
-    return f'<div class="mk mk{i}" style="left:{x - 9:.1f}px;top:{y - 9:.1f}px"></div>'
+    return f'<div class="mk mk{i}" style="left:{x - 11:.1f}px;top:{y - 11:.1f}px"></div>'
 marks = ''.join(mark(sm['a']['pts'][i], (0, 0, 1280, 720), I7['ax'], i) + mark(sm['b']['pts'][i], bc, I7['bx'], i) for i in range(3))
 sws = ''
 for i in range(3):
     ca = 'rgb(%d,%d,%d)' % tuple(sm['a']['rgb'][i]); cb = 'rgb(%d,%d,%d)' % tuple(sm['b']['rgb'][i]); q = I7['sq']
     if not V:
-        x = I7['ax'] + i * 300; y = YB - q - 16 - round(LBL * 1.25)
+        x = I7['ax'] + 320 + i * 280; y = YB - q - 16 - round(LBL * 1.25)
         sws += (f'<div class="swg" id="swg{i}"><div class="sw swa" style="{box(x, y, q, q)};background:{ca}"></div><div class="sw swb" style="{box(x + q, y, q, q)};background:{cb}"></div>'
                 f'<div class="mono swl" style="left:{x}px;top:{y + q + 16}px">{SN[i]}</div></div>')
     else:
-        x = X1 - 2 * q; y = I7['scy'] - I7['sr'] + 14 + i * 100
+        x = X1 - 2 * q; y = I7['scy'] - I7['sr'] + 6 + i * 116
         sws += (f'<div class="swg" id="swg{i}"><div class="sw swa" style="{box(x, y, q, q)};background:{ca}"></div><div class="sw swb" style="{box(x + q, y, q, q)};background:{cb}"></div>'
                 f'<div class="mono swl" style="left:{I7["scx"] + I7["sr"] + 60}px;top:{y + round((q - LBL * 1.25) / 2)}px">{SN[i]}</div></div>')
 r_ = I7['sr']; import math
@@ -204,7 +204,7 @@ i7 = (f'<div class="inst" id="i7"><div class="shot" style="{box(I7["ax"], I7["sy
       f'<div class="pborder" style="{box(I7["ax"], I7["sy"], I7["sw"], I7["sh"])}"></div><div class="pborder" style="{box(I7["bx"], I7["sy"], I7["sw"], I7["sh"])}"></div>'
       f'<div class="mono wl" style="left:{I7["ax"]}px;top:{laby}px">Shot A</div><div class="mono wl" style="left:{I7["bx"]}px;top:{laby}px">Shot B</div>'
       f'{marks}{sws}{scope}'
-      + (f'<div class="mono wl" style="left:{I7["scx"] - r_}px;top:{I7["scy"] + r_ + 16}px;width:{2 * r_}px;text-align:center">Vectorscope</div>' if not V else '') + '</div>')
+      + (f'<div class="mono wl" style="left:{I7["scx"] - r_}px;top:{I7["scy"] + r_ + 16}px;width:{2 * r_}px;text-align:center">Vectorscope</div>' if False else '') + '</div>')
 G['I7'] = I7
 r7 = readout(7, [('Shot A', f'Frame {sm["a"]["frame"]:04d}', 'r7a'), ('Shot B', f'Frame {sm["b"]["frame"]:04d}', 'r7b'), ('Samples', 'Matched', 'r7c')])
 
@@ -213,17 +213,17 @@ CK = [('Cut', 'On the frame'), ('Captions', 'On the word'), ('Colour', 'Matched'
 PM = 'M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z'
 def pmark(size, fill=INK, dot=True, idn=''):
     return (f'<svg {idn} width="{size}" height="{size}" viewBox="0 0 100 100"><path fill-rule="evenodd" d="{PM}" fill="{fill}"/>' + (f'<circle cx="82" cy="82" r="9" fill="{RED}"/>' if dot else '') + '</svg>')
-if not V: I8 = dict(x=T['ix'], y=YT, w=700, rh=108, sx=T['ix'] + 950, sy=FCY, sr=140)
-else:     I8 = dict(x=X0, y=YT, w=CWD, rh=92, sx=CX, sy=1262, sr=150)
+if not V: I8 = dict(x=T['ix'], y=YT, w=720, rh=140, sx=T['ix'] + 930, sy=FCY, sr=185)
+else:     I8 = dict(x=X0, y=YT, w=CWD, rh=100, sx=CX, sy=1255, sr=185)
 ck = ''
 for i, (k, v) in enumerate(CK):
-    y = I8['y'] + i * I8['rh']; b = 24 if not V else 30; by = y + (I8['rh'] - b) // 2
+    y = I8['y'] + i * I8['rh']; b = 32 if not V else 38; by = y + (I8['rh'] - b) // 2
     ck += (f'<div class="rule" style="left:{I8["x"]}px;top:{y}px;width:{I8["w"]}px"></div>'
            f'<div class="cbox" style="{box(I8["x"], by, b, b)}"><svg width="{b}" height="{b}" viewBox="0 0 24 24"><path class="ctk" id="ctk{i}" d="M5.5 12.5l4.5 4.5 8.5-10" fill="none" stroke="{INK}" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></div>'
            f'<div class="mono ckk" style="left:{I8["x"] + b + 26}px;top:{y + round((I8["rh"] - LBL * 1.25) / 2)}px">{k}</div>'
            f'<div class="mono ckv" id="ckv{i}" style="right:{W - I8["x"] - I8["w"]}px;top:{y + round((I8["rh"] - LBL * 1.25) / 2)}px">{v}</div>')
 ck += f'<div class="rule" style="left:{I8["x"]}px;top:{I8["y"] + 5 * I8["rh"]}px;width:{I8["w"]}px"></div>'
-sr = I8['sr']; tr = sr * 0.775; fs_ = sr * .15; br = tr + fs_ * .70
+sr = I8['sr']; tr = sr * 0.775; fs_ = sr * .168; br = tr + fs_ * .70
 seal = (f'<div id="seal" style="{box(I8["sx"] - sr, I8["sy"] - sr, 2 * sr, 2 * sr)}"><svg width="{2 * sr}" height="{2 * sr}" viewBox="{-sr} {-sr} {2 * sr} {2 * sr}">'
         f'<defs><path id="sealt" d="M{-tr:.1f} 0A{tr:.1f} {tr:.1f} 0 0 1 {tr:.1f} 0"/><path id="sealb" d="M{-br:.1f} 0A{br:.1f} {br:.1f} 0 0 0 {br:.1f} 0"/>'
         f'<radialGradient id="sealg" cx="40%" cy="36%" r="78%"><stop offset="0" stop-color="#F2EEE6"/><stop offset="1" stop-color="#E4DFD4"/></radialGradient>'
@@ -237,10 +237,10 @@ s8 = f'<div id="s8">{title(4, "The export", 8)}<div id="ck">{ck}</div>{seal}</di
 G['I8'] = I8
 
 # ------------------------------------------------------------------ beat 9: the sentence; beat 10-11: the mark and the address
-if not V: s9 = f'<div id="s9" style="left:0;top:{CY - 110 - 8}px;width:{W}px;height:220px"><div id="sent" class="serif" style="font-size:138px;line-height:220px"><span id="sentA">One craft.</span> <span id="sentB">Done properly.</span></div></div>'
+if not V: s9 = f'<div id="s9" style="left:0;top:{CY - 110 - 8}px;width:{W}px;height:220px"><div id="sent" class="serif" style="font-size:144px;line-height:220px"><span id="sentA">One craft.</span> <span id="sentB">Done properly.</span></div></div>'
 else:     s9 = f'<div id="s9" style="left:0;top:{CY - 190}px;width:{W}px;height:380px"><div id="sent" class="serif" style="font-size:136px;line-height:180px"><span id="sentA" style="display:block">One craft.</span><span id="sentB" style="display:block">Done properly.</span></div></div>'
-if not V: M = dict(x0=72, y0=60, x1=W - 72, y1=H - 60, mk=104, wfs=40, ly=CY - 8 - 110, a1=74, a2=28, up=92)
-else:     M = dict(x0=64, y0=96, x1=W - 64, y1=H - 96, mk=128, wfs=48, ly=CY - 130, a1=82, a2=30, up=150)
+if not V: M = dict(x0=72, y0=60, x1=W - 72, y1=H - 60, mk=130, wfs=48, ly=CY - 8 - 130, a1=88, a2=32, up=100)
+else:     M = dict(x0=64, y0=96, x1=W - 64, y1=H - 96, mk=150, wfs=56, ly=CY - 150, a1=92, a2=34, up=150)
 def reg(x, y):
     return (f'<svg class="reg" style="left:{x - 22}px;top:{y - 22}px" width="44" height="44" viewBox="-22 -22 44 44"><circle r="9" fill="none" stroke="{INK}" stroke-opacity=".55" stroke-width="1"/><path d="M-20 0H20M0 -20V20" stroke="{INK}" stroke-opacity=".55" stroke-width="1"/></svg>')
 def crop(x, y, sx, sy, l=30, g=0):
@@ -251,8 +251,8 @@ lockh = M['mk'] + 34 + round(M['wfs'] * 1.2)
 s10 = (f'<div id="s10"><div id="marks">{marksx}</div>'
        f'<div id="lock" style="left:0;top:{M["ly"]}px;width:{W}px;height:{lockh}px"><div id="lmark" style="width:{M["mk"]}px;height:{M["mk"]}px;margin:0 auto">{pmark(M["mk"])}</div>'
        f'<div id="lword" class="serif" style="font-size:{M["wfs"]}px;margin-top:34px;line-height:1.2">POWER</div></div>'
-       f'<div id="addr1" class="serif" style="left:0;width:{W}px;top:{M["ly"] + lockh - M["up"] + (64 if not V else 84)}px;font-size:{M["a1"]}px">powerstudios.online</div>'
-       f'<div id="addr2" class="mono" style="left:0;width:{W}px;top:{M["ly"] + lockh - M["up"] + (64 if not V else 84) + round(M["a1"] * 1.2) + (26 if not V else 34)}px;font-size:{M["a2"]}px">contact@powerstudios.online</div></div>')
+       f'<div id="addr1" class="serif" style="left:0;width:{W}px;top:{M["ly"] + lockh - M["up"] + (76 if not V else 92)}px;font-size:{M["a1"]}px">powerstudios.online</div>'
+       f'<div id="addr2" class="mono" style="left:0;width:{W}px;top:{M["ly"] + lockh - M["up"] + (76 if not V else 92) + round(M["a1"] * 1.2) + (26 if not V else 34)}px;font-size:{M["a2"]}px">contact@powerstudios.online</div></div>')
 G['M'] = M
 
 CFG = dict(C={k: v for k, v in C.items() if k != 'wave'}, G=G, FMT=FMT)
@@ -297,7 +297,7 @@ html,body{{background:{BONE};overflow:hidden}}
 .ttl{{line-height:1;color:{BONE}}} #s8 .ttl{{color:{INK}}}
 .rk{{}} .rv{{color:{BONE} !important}}
 #gate{{overflow:hidden}} #strip{{left:0;top:0;height:100%;width:{NFR * (I5['fw'] + I5['gap'])}px}}
-.f5 img{{left:0;top:0;display:block}} .f5{{height:100%}} .f5n{{left:0;top:{I5['fh'] + 12}px;font-size:{LBL - 2}px}}
+.f5 img{{left:0;top:0;display:block}} .f5{{height:100%}} .f5n{{left:0;top:{I5['fh'] + 16}px}}
 .rulerT{{height:9px;background-image:linear-gradient(90deg,{DHAIR} 0 1px,transparent 1px);background-repeat:repeat-x}}
 .rulerB{{height:9px;background-image:linear-gradient(90deg,{DHAIR} 0 1px,transparent 1px);background-repeat:repeat-x}}
 .redline{{width:2px;background:{RED};transform-origin:50% 0}}
@@ -312,7 +312,7 @@ html,body{{background:{BONE};overflow:hidden}}
 #ph6{{width:1px;background:{BONE};opacity:0}}
 .wl{{}}
 .shot{{overflow:hidden}} .shot img{{left:0;top:0;width:100%;height:100%;object-fit:cover}}
-.mk{{width:18px;height:18px;border:1.5px solid {BONE};border-radius:50%;opacity:0;box-shadow:0 0 0 1px rgba(0,0,0,.35)}}
+.mk{{width:22px;height:22px;border:1.5px solid {BONE};border-radius:50%;opacity:0;box-shadow:0 0 0 1px rgba(0,0,0,.35)}}
 .sw{{outline:1px solid rgba(245,242,236,.34);outline-offset:-1px;opacity:0}} .swl{{opacity:0}}
 #scope img{{left:0;top:0;width:100%;height:100%;opacity:0}} #scope svg{{left:0;top:0}}
 /* beat 8 */

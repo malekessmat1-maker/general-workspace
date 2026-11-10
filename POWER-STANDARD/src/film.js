@@ -107,7 +107,7 @@
 
     // ---- beat 7: the colour. three samples from each shot; on "matched" the swatches close up, edge to edge
     swap(6, 7, C.i7);
-    const I7 = G.I7, gapx = V ? 18 : 16, dy = V ? 12 : 14;
+    const I7 = G.I7, gapx = 22, dy = 18;
     gsap.set('.swb', { x: gapx, y: dy }); gsap.set('#skinline', { opacity: 0 }); gsap.set('#r7c', { opacity: 0 });
     tl.to('#scA', { opacity: 1, duration: 0.6 }, C.i7 + 0.5); tl.to('#skinline', { opacity: 1, duration: 0.4 }, C.i7 + 0.7);
     for (let i = 0; i < 3; i++) {
