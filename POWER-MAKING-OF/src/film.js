@@ -21,7 +21,7 @@
   const B = F.BOARD, S = F.STRIP, SX0 = S.cx - S.w / 2, SY0 = S.cy - S.h / 2;
   function onSheet(sh, lx, ly, cx, cy, rot) { const x = lx - sh.w / 2, y = ly - sh.h / 2, c = Math.cos(rad(rot)), s = Math.sin(rad(rot)); return [cx + x * c - y * s, cy + x * s + y * c]; }
   const boardPt = (lx, ly) => onSheet(B, lx, ly, B.cx, B.cy, B.rot);
-  const wx = i => SX0 + F.TSLOT[0][0] + i * (F.TSLOT[1][0] - F.TSLOT[0][0]), wy = SY0 + F.TSLOT[0][1], xc = i => wx(i) + PW / 2;
+  const wx = i => SX0 + F.TSLOT[0][0] + i * (F.TSLOT[1][0] - F.TSLOT[0][0]), wy = SY0 + F.TSLOT[0][1], wyi = i => SY0 + F.TSLOT[i][1], xc = i => wx(i) + PW / 2;
   const DK = [0.34, 0.64, 0.94];                                    // where each layer of a diorama stands (back, subject, foreground)
 
   // ---------------------------------------------------------------- sketches + panels
@@ -40,7 +40,7 @@
   const WT = [1.25, 0.9, 0.85, 0.85, 0.95, 0.8], WS = WT.reduce((a, b) => a + b, 0), PA = []; { let a = 0; WT.forEach(w => { PA.push([C.draw0 + a / WS * (C.draw1 - C.draw0), C.draw0 + (a + w) / WS * (C.draw1 - C.draw0) + 0.12]); a += w; }); }
   const tooth = $('tooth'), paperimg = $('paperimg'), panels = [], tmpBy = {};
   // watercolour arrival (seconds after the brush touches the strip): flow-warped distance from the touch, dragged along the paper fibres
-  const touchL = [F.TSLOT[5][0] + PW * 0.62, F.TSLOT[5][1] + PH + 34], LAG = 0.42, ASPAN = C.push + 0.4 - LAG - C.brush;
+  const touchL = V ? [F.TSLOT[5][0] + PW * 0.5, F.TSLOT[5][1] + PH + 22] : [F.TSLOT[5][0] + PW * 0.62, F.TSLOT[5][1] + PH + 34], LAG = 0.42, ASPAN = C.push + 0.4 - LAG - C.brush;
   const dmax = Math.hypot(touchL[0] - F.TSLOT[0][0], touchL[1] - F.TSLOT[0][1]);
   function arrival(lx, ly) {
     const wxp = lx + (fbm(lx / 190, ly / 190) - 0.5) * 150, wyp = ly + (fbm(lx / 150 + 31, ly / 150 + 7) - 0.5) * 190;
@@ -142,7 +142,10 @@
   // the score, drawn in pencil on the A1 track
   const ENV = F.WAVE.env || [], EHZ = F.WAVE.hz || 60, a1 = $('a1');
   const envAt = t => { if (!ENV.length) return 0.3 + 0.3 * Math.abs(Math.sin(t * 9.1)) * Math.abs(Math.sin(t * 2.3 + 1)); const i = t * EHZ, a = Math.floor(i); return lerp(ENV[cl(a, 0, ENV.length - 1)] || 0, ENV[cl(a + 1, 0, ENV.length - 1)] || 0, i - a); };
-  const A1S = PX.Sketch(55); { const n = Math.floor(a1.width / 9); for (let j = 0; j < n; j++) { const e = Math.pow(envAt(j / n * D), 0.7), hgt = 3 + e * 32, x = 6 + j * 9; A1S.ln(['l', x, 40 - hgt, x + 0.6, 40 + hgt], { w: 0.9, a: 0.95, clean: 1, over: 0.3 }); } A1S.done(); }
+  const VOE = F.WAVE.vo || [], lane = (seed, env, gain) => { const sk = PX.Sketch(seed), L = V ? a1.height : a1.width, n = Math.floor(L / 8), mid = V ? 42 : 40;
+    for (let j = 0; j < n; j++) { const e = env.length ? Math.pow(env[Math.min(env.length - 1, Math.floor(j / n * env.length))] || 0, 0.7) : 0.3, hgt = 2 + e * gain, q = 5 + j * 8;
+      sk.ln(V ? ['l', mid - hgt, q, mid + hgt, q + 0.5] : ['l', q, mid - hgt, q + 0.5, mid + hgt], { w: 0.9, a: 0.95, clean: 1, over: 0.3 }); } return sk.done(); };
+  const A1S = lane(55, VOE, 34), A2S = lane(56, ENV, 30), a2 = $('a2');
   let a1Key = '';
 
   // ---------------------------------------------------------------- cameras
@@ -170,8 +173,10 @@
   // 3D camera over the strip: [Ex, Ey, Ez, tilt, yaw]
   // each pose is an eye + a look-at target, so every in-between frame is still a composed shot
   const zTop = V ? 0.86 : 0.84, ktx = V ? xc(4) + 40 : xc(3.3), kty = S.cy + (V ? 40 : 10), Ld = V ? 640 : 690, Ez = V ? 250 : 232;
-  const dH = V ? P3 * PH / H : P3 * PW / W / 1.012, hx = xc(0) + (V ? PW * 0.06 : 0), hy0 = wy + PH * DK[0];
+  const dH = V ? P3 * PH / H : P3 * PW / W / 1.012, hx = xc(0) + (V ? PW * 0.06 : 0), hy0 = wyi(0) + PH * DK[0];
+  const zTopV = Math.min(W / (S.w * 1.03), H / (S.h * 1.01));
   function cam3(t) {
+    if (V) return cam3v(t);
     const top = [ktx, kty, P3 / zTop / (1 + 0.14 * (1 - seg(t, C.cut, C.cut + 0.9, E.o5))), ktx, kty, 0];
     const u1 = seg(t, C.move + 0.1, C.brush + 0.1, E.io2), u2 = seg(t, C.brush + 0.2, C.push + 0.25, E.io2), u = u1 * 0.2 + u2 * 0.8, fx = lerp(lerp(xc(5) + 430, xc(4) + 150, u1), xc(1) + 110, u2);   // waits by the last clip for the brush, then travels with the ink
     const fly = [fx, wy + PH + Ld - 30 * u, Ez - 16 * u + Math.sin(t * 1.3) * 5, fx - 120, wy + PH * 0.62, 118];
@@ -181,7 +186,19 @@
     p = mix(p, [hx, hy0 + dH, PH / 2, hx, hy0, PH / 2], seg(t, pm - 0.1, C.sound, E.io));
     if (t > C.sound) p[1] -= dH * (0.02 * (t - C.sound) / BT + beatPulse(t));
     const dx = p[3] - p[0], dy = p[4] - p[1], hd = Math.hypot(dx, dy), th = Math.atan2(hd, p[2] - p[5]) * 180 / Math.PI, ps = hd > 1 && dy < -1 ? Math.atan(dx / dy) * 180 / Math.PI : 0;
-    return [p[0], p[1], p[2], th, ps];
+    return [p[0], p[1], p[2], th, ps, p[3], p[4]];
+  }
+  function cam3v(t) {
+    const top = [S.cx, S.cy, P3 / zTopV / (1 + 0.1 * (1 - seg(t, C.cut, C.cut + 0.9, E.o5))), S.cx, S.cy, 0];
+    const u1 = seg(t, C.move + 0.1, C.brush + 0.1, E.io2), u2 = seg(t, C.brush + 0.2, C.push + 0.25, E.io2), fy = lerp(lerp(wyi(5) + PH + 760, wyi(5) + PH + 640, u1), wyi(3) + PH + 620, u2);
+    const fly = [S.cx + 50 - 30 * u2, fy, 620 - 50 * u2 + Math.sin(t * 1.3) * 5, S.cx + 20, fy - 840, 90];
+    let p = mix(top, fly, seg(t, C.pop - 0.15, C.move + 0.5, E.io));
+    const pm = C.push + (C.sound - C.push) * 0.5;
+    p = mix(p, [hx, hy0 + dH * 3.4, PH / 2 + 14, hx, hy0, PH / 2], seg(t, C.push, pm + 0.1, E.io2));
+    p = mix(p, [hx, hy0 + dH, PH / 2, hx, hy0, PH / 2], seg(t, pm - 0.1, C.sound, E.io));
+    if (t > C.sound) p[1] -= dH * (0.02 * (t - C.sound) / BT + beatPulse(t));
+    const dx = p[3] - p[0], dy = p[4] - p[1], hd = Math.hypot(dx, dy), th = Math.atan2(hd, p[2] - p[5]) * 180 / Math.PI, ps = hd > 1 && dy < -1 ? Math.atan(dx / dy) * 180 / Math.PI : 0;
+    return [p[0], p[1], p[2], th, ps, p[3], p[4]];
   }
 
   // ---------------------------------------------------------------- typing (script page)
@@ -230,9 +247,9 @@
   for (let y = 0; y < stain.height; y++) for (let x = 0; x < stain.width; x++) { const j = y * stain.width + x; stA[j] = arrival((x + .5) * 4, (y + .5) * 4); stG[j] = 0.7 + 0.6 * vn(x / 1.7, y / 1.7) * vn(x / 9 + 5, y / 9); }
   function drawStain(tau) {
     const key = tau < -0.05 ? 'dry' : tau > ASPAN + 1.2 ? 'done' : tau.toFixed(3); if (key === stKey) return; stKey = key;
-    const d = stD.data, w = stain.width, n = w * stain.height, sl = F.TSLOT, pitch = sl[1][0] - sl[0][0];
+    const d = stD.data, w = stain.width, n = w * stain.height, sl = F.TSLOT, pitch = V ? sl[1][1] - sl[0][1] : sl[1][0] - sl[0][0];
     for (let j = 0; j < n; j++) { const dd = tau - stA[j]; if (dd <= 0) { d[j * 4 + 3] = 0; continue; }
-      const x = (j % w) * 4, fi = cl((x - sl[0][0]) / pitch, 0, 4.999), i0 = Math.floor(fi), u = fi - i0, c0 = HUE[i0], c1 = HUE[i0 + 1];
+      const x = V ? ((j - j % w) / w) * 4 : (j % w) * 4, fi = cl((x - sl[0][V ? 1 : 0]) / pitch, 0, 4.999), i0 = Math.floor(fi), u = fi - i0, c0 = HUE[i0], c1 = HUE[i0 + 1];
       const wet = dd >= 0.3 ? 1 : dd / 0.3, rim = dd < 0.06 ? dd / 0.06 : Math.max(0, 1 - (dd - 0.06) / 0.35), dry = 1 - 0.35 * cl((dd - 0.5) / 1.5);
       d[j * 4] = lerp(c0[0], c1[0], u) * (1 - rim * 0.45); d[j * 4 + 1] = lerp(c0[1], c1[1], u) * (1 - rim * 0.45); d[j * 4 + 2] = lerp(c0[2], c1[2], u) * (1 - rim * 0.4);
       d[j * 4 + 3] = Math.min(255, (wet * 0.44 * stG[j] * dry + rim * 0.34) * 255); }
@@ -285,13 +302,22 @@
   }
 
   // ---------------------------------------------------------------- the frame
-  const wA = $('wA'), wC = $('wC'), wE = $('wE'), wP = $('wP'), wL = $('wL'), wF = $('wF'), pw = $('paperworld'), board = $('board'), s3 = $('s3'), w3 = $('w3'), w3g = $('w3g'), w3h = $('w3h'), hs = $('hs');
+  const wA = $('wA'), wC = $('wC'), wE = $('wE'), wP = $('wP'), wL = $('wL'), wF = $('wF'), pw = $('paperworld'), board = $('board'), s3 = $('s3'), w3 = $('w3'), w3g = $('w3g'), w3h = $('w3h'), hs = $('hs'), tcEl = $('tc'), rbar = $('rbar'), fgb = $('fgb'), todA = $('todA'), todB = $('todB'), motes = $('motes');
   const pen = $('pen'), psh = $('psh'), brs = $('brs'), bsh = $('bsh'), pen2 = $('pen2'), psh2 = $('psh2'), hud = $('hud'), grain = $('grain'), flash = $('flash'), snare = $('snare');
   const feel = $('feel'), feelin = $('feelin'), mont = $('mont'), ulc = $('ul'), ulx = ulc.getContext('2d'); let ulKey = '', hudKey = '', grKey = '';
   const PEN_S = 0.56, lspans = Array.from(wm.children), RJ = [-3.2, 2.1, -1.4, 2.6, -2.2, 3.1];
   const PCT = [[0, 0], [C.t[1], 6], [C.draw0, 9], [C.draw1, 30], [C.cut, 34], [C.brush, 52], [C.sound, 72], [C.shot, 88], [C.feel, 100]];
   const pct = t => { for (let i = 1; i < PCT.length; i++) if (t <= PCT[i][0]) return lerp(PCT[i - 1][1], PCT[i][1], (t - PCT[i - 1][0]) / (PCT[i][0] - PCT[i - 1][0])); return 100; };
 
+  const NOTES = Array.from(document.querySelectorAll('.hw,.mk')).map(el => ({ el, at: +el.dataset.at, d: +el.dataset.d, svg: el.tagName.toLowerCase() === 'svg', k: '' }));
+  function notes(t) { NOTES.forEach(n => { const u = cl((t - n.at) / n.d), k = u.toFixed(3); if (k === n.k) return; n.k = k; n.el.style.visibility = u > 0 ? 'visible' : 'hidden';
+    if (n.svg) n.el.firstChild.setAttribute('stroke-dashoffset', (1 - u).toFixed(4)); else n.el.style.clipPath = 'inset(-25% ' + ((1 - u) * 100).toFixed(1) + '% -25% -6%)'; }); }
+  const TOD = [[0, [226, 234, 250]], [C.swap, [246, 244, 240]], [C.cut, [255, 247, 232]], [C.sound, [255, 232, 198]], [C.white, [255, 244, 228]], [C.twist + 1.2, [255, 230, 196]], [D, [255, 226, 190]]];
+  const tod = t => { for (let i = 1; i < TOD.length; i++) if (t <= TOD[i][0]) { const u = (t - TOD[i - 1][0]) / (TOD[i][0] - TOD[i - 1][0]); return 'rgb(' + TOD[i - 1][1].map((v, j) => Math.round(lerp(v, TOD[i][1][j], u))).join(',') + ')'; } return 'rgb(255,212,166)'; };
+  const MO = Array.from(motes.children).map((el, i) => ({ el, x: hash2(i, 1), y: hash2(i, 2), s: 0.12 + hash2(i, 3) * 0.5, v: 0.4 + hash2(i, 4), ph: hash2(i, 5) * 6.28 })); let todK = '';
+  function air(t, on) { motes.style.display = on ? 'block' : 'none'; if (!on) return; const c = tod(t); if (c !== todK) { todK = c; todA.style.background = todB.style.background = c; }
+    MO.forEach(m => { const x = ((m.x + t * 0.006 * m.v) % 1) * (W + 100) - 50 - (W * 0.25 - m.y * H * 0.2), y = ((m.y + 0.35 * m.x - t * 0.004 * m.v + 1) % 1) * (H * 0.8), a = (0.16 + 0.24 * Math.sin(t * 0.7 * m.v + m.ph)) * (m.s > 0.4 ? 0.6 : 1) * cl(1.3 - (x / W + y / H));
+      m.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + m.s.toFixed(3) + ')'; m.el.style.opacity = Math.max(0, a).toFixed(3); }); }
   function frame(t) {
     const inA = t < C.cut, inEnd = t >= C.white - 0.001, in3 = !inA && t < C.sound + BT - 0.0005, tau = t - C.brush;
     // ---------- the desk (2D): script, storyboard, and at the very end the pull-back
@@ -300,7 +326,7 @@
       const cam = camA(t), twisted = inEnd && t >= C.twist - 0.02, showDesk = inA || twisted;
       [wA, wC, wP, wL, wF].forEach(e => { e.style.display = showDesk ? 'block' : 'none'; }); wE.style.display = inEnd ? 'block' : 'none';
       [wA, wC, wE, wP, wL].forEach(e => setWorld(e, cam, 0)); setWorld(wF, cam, 0.22);
-      typing(t);
+      typing(t); notes(t); wL.style.marginLeft = (t * 4).toFixed(1) + 'px';
       const up = seg(t, U0, U1, E.io2), uk = up.toFixed(4); if (uk !== ulKey) { ulKey = uk; ulx.clearRect(0, 0, 1380, 132); if (up > 0) { PX.render(ulx, UL, 3, up, 0, null); PX.tooth(ulx, tooth, 1380, 132, 1.6); } }
       const bu = seg(t, C.swap, C.swap + 0.8, E.o5), bo = V ? [260, 2500] : [2200, 1000], bcx = B.cx + bo[0] * (1 - bu), bcy = B.cy + bo[1] * (1 - bu), brot = B.rot + 11 * (1 - bu);
       board.style.left = (bcx - B.w / 2) + 'px'; board.style.top = (bcy - B.h / 2) + 'px'; board.style.transform = 'rotate(' + brot.toFixed(3) + 'deg)';
@@ -321,8 +347,8 @@
     if (in3) {
       const c3 = cam3(t), flatHero = t >= C.push + (C.sound - C.push) * 0.5 + 0.1; hs.style.perspective = flatHero ? 'none' : P3 + 'px'; w3g.style.transform = w3.style.transform = w3h.style.transform = 'translateZ(' + P3 + 'px) rotateX(' + c3[3].toFixed(4) + 'deg) rotateZ(' + c3[4].toFixed(4) + 'deg) translate3d(' + (-c3[0]).toFixed(3) + 'px,' + (-c3[1]).toFixed(3) + 'px,' + (-c3[2]).toFixed(3) + 'px)';
       const st = t >= C.pop + 0.2 ? Math.floor((t - C.pop - 0.2) * 12) : -1, v = st >= 0 ? st % 3 : 0;       // stop-motion on twos
-      const ap = seg(t, C.cut + 0.2, C.cut + 1.0, E.io2), ak = ap.toFixed(3); if (ak !== a1Key) { a1Key = ak; const x = a1.getContext('2d'); x.clearRect(0, 0, a1.width, 80); if (ap > 0) { PX.render(x, A1S, 1, ap, 0, null); PX.tooth(x, tooth, a1.width, 80, 1.2); } }
-      drawStain(tau);
+      const ap = seg(t, C.cut + 0.2, C.cut + 1.0, E.io2), ak = ap.toFixed(3); if (ak !== a1Key) { a1Key = ak; [[a1, A1S, ap], [a2, A2S, seg(t, C.cut + 0.45, C.cut + 1.25, E.io2)]].forEach(q => { const x = q[0].getContext('2d'); x.clearRect(0, 0, q[0].width, q[0].height); if (q[2] > 0) { PX.render(x, q[1], 1, q[2], 0, null); PX.tooth(x, tooth, q[0].width, q[0].height, 1.2); } }); }
+      drawStain(tau); notes(t);
       if (flatHero) { w3h.style.transform = 'none'; w3h.style.left = '0px'; w3h.style.top = '0px'; } else { w3h.style.left = W / 2 + 'px'; w3h.style.top = H / 2 + 'px'; }
       for (let i = 0; i < 6; i++) {
         const p = panels[i], od = (5 - i) * 0.05, drop = 1 - seg(t, C.cut + od, C.cut + od + 0.36, E.i2), land = t - (C.cut + od + 0.36);
@@ -331,17 +357,26 @@
         const ch = la > 0.004 ? redrawLines(p, 1, v, st) : false; compose(p, la, tau, po, ch); if (po > 0.004) cutouts(p, wa, ch);
         p.ps.style.opacity = p.pf.style.opacity = po.toFixed(3);
         [p.pb, p.ps, p.pf].forEach((el, k) => {
-          const tk = tr0 - k * 0.06, r = tk <= 0 ? 0 : E.ob(cl(tk / 0.5)) + (tk > 0.5 ? 0.06 * Math.exp(-(tk - 0.5) * 7) * Math.sin((tk - 0.5) * 24) : 0), rc = cl(r), hy = wy + PH * (1 + (DK[k] - 1) * rc);
+          const tk = tr0 - k * 0.06, fd = V && i > 0 ? 1 - seg(t, C.push - 0.2 + (5 - i) * 0.03, C.push + 0.3 + (5 - i) * 0.03, E.io) : 1, r = (tk <= 0 ? 0 : E.ob(cl(tk / 0.5)) + (tk > 0.5 ? 0.06 * Math.exp(-(tk - 0.5) * 7) * Math.sin((tk - 0.5) * 24) : 0)) * fd, rc = cl(r), hy = wyi(i) + PH * (1 + (DK[k] - 1) * rc);
           const bounce = land > 0 && tk <= 0 ? 1 - 0.02 * Math.exp(-land * 16) * Math.cos(land * 34) : 1;
           if (i === 0 && flatHero) { const sc = P3 / (c3[1] - hy0); el.style.transformOrigin = '0 0'; el.style.transform = k === 0 ? 'translate(' + (W / 2 + (wx(0) - c3[0]) * sc).toFixed(3) + 'px,' + (H / 2 - c3[2] * sc * 0 - PH / 2 * sc).toFixed(3) + 'px) scale(' + sc.toFixed(5) + ')' : 'scale(0)'; p.g[k].style.opacity = 0; return; }
           if (i === 0) el.style.transformOrigin = '50% 100%';
           el.style.transform = 'translate3d(' + wx(i).toFixed(2) + 'px,' + (hy - PH - drop * 30).toFixed(2) + 'px,' + (1.2 + k * 0.8 + drop * 150).toFixed(2) + 'px) rotateX(' + (-90 * r).toFixed(3) + 'deg) rotateZ(' + (drop * RJ[i] * 1.2).toFixed(3) + 'deg) scale(' + bounce.toFixed(4) + ')';
+          const dd = V ? Math.abs(hy - c3[6]) : Math.abs(xc(i) - c3[5]), bl = (i === 0 && t > C.push) || rc < 0.5 ? 0 : Math.round(cl((dd - (V ? 520 : 460)) / 800) * 9) / 2, bk = bl ? 'blur(' + bl + 'px)' : 'none'; if (el._b !== bk) { el._b = bk; el.style.filter = bk; }
           const g = p.g[k]; g.style.transform = 'translate3d(' + (wx(i) + 12 * rc + drop * 40).toFixed(1) + 'px,' + (hy - 30 + drop * 50).toFixed(1) + 'px,1.1px)'; g.style.opacity = ((k === 0 ? 1 : po) * Math.max(rc * 0.55, k === 0 ? drop * 0.6 : 0)).toFixed(3);
         });
       }
-      $('ph').style.left = lerp(F.TSLOT[0][0] - 4, S.w - 40, seg(t, C.pop, C.sound)) + 'px';
+      if (V) $('ph').style.top = lerp(F.TSLOT[0][1] - 4, S.h - 40, seg(t, C.pop, C.sound)) + 'px'; else $('ph').style.left = lerp(F.TSLOT[0][0] - 4, S.w - 40, seg(t, C.pop, C.sound)) + 'px';
+      // the editor wakes up as the ink passes: clip tabs and the titles lane take their colours, the render bar turns green, the timecode counts
+      const fr = Math.floor(t * 30 + 1e-6), tcs = '00:00:' + String(Math.floor(fr / 30)).padStart(2, '0') + ':' + String(fr % 30).padStart(2, '0'); if (tcEl._k !== tcs) { tcEl._k = tcs; tcEl.textContent = tcs; }
+      for (let i = 0; i < 6; i++) { const on = tau > panels[i].avgA + 0.15, el = $('tab' + i); if (el._on !== on) { el._on = on; el.className = on ? 'tab on' : 'tab'; } }
+      const l2 = tau > ASPAN * 0.55, lv = $('lv2'); if (lv._on !== l2) { lv._on = l2; lv.classList.toggle('on', l2); }
+      const rp = (cl(tau / (ASPAN + 0.3)) * 100).toFixed(1), rk = rp + ''; if (rbar._k !== rk) { rbar._k = rk; rbar.style.background = 'linear-gradient(' + (V ? '0deg' : '270deg') + ',#3d9a5d ' + rp + '%,#c0503f ' + rp + '%)'; }
+      const fu = seg(t, C.move, C.push + 0.2), fo = seg(t, C.move - 0.2, C.move + 0.4) * (1 - seg(t, C.push, C.push + 0.4)); fgb.style.opacity = (0.92 * fo).toFixed(3);
+      fgb.style.transform = V ? 'translate(' + (-330 + fu * 60).toFixed(1) + 'px,' + (H * 0.74 + fu * 420).toFixed(1) + 'px)' : 'translate(' + (W * 0.86 - fu * W * 1.35).toFixed(1) + 'px,' + (H * 0.6).toFixed(1) + 'px)';
       const bd = brushStrip(t); brs.style.display = bsh.style.display = (t > C.brush - 0.65 && t < C.brush + 1.15) ? 'block' : 'none'; place(brs, bsh, bd.x, bd.y, bd.h, bd.ang, 0.62, 55, 4);
     }
+    air(t, inA || inEnd || in3);
     // ---------- montage on the beat: scale on kicks, light leaks on snares
     const inMont = t >= C.sound + BT - 0.001 && t < C.shot + 0.02; mont.style.display = inMont ? 'block' : 'none';
     mont.style.transform = 'scale(' + (1.014 + beatPulse(t) * 1.5 + 0.03 * (((t - C.sound) % BT) / BT)).toFixed(5) + ')';
@@ -396,7 +431,7 @@
   window.__frame = frame;
   function start() {
     layoutEnd(); const proxy = { t: 0 }, tl = gsap.timeline({ paused: true });
-    tl.to(proxy, { t: D, duration: D, ease: 'none', onUpdate: () => frame(proxy.t) }, 0); frame(0);
+    const ft = x => F.MBK ? F.MBA + x / F.MBK : x; tl.to(proxy, { t: F.DUR, duration: F.DUR, ease: 'none', onUpdate: () => frame(ft(proxy.t)) }, 0); frame(ft(0));
     window.__timelines = window.__timelines || {}; window.__timelines['main'] = tl;
   }
   const imgs = Array.from(document.images).concat([0, 1, 2, 3].map(i => { const im = new Image(); im.src = 'assets/media/grain' + i + '.jpg'; return im; }));

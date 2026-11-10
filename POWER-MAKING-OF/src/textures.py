@@ -36,9 +36,25 @@ def paper(n=1536, seed=1, base=(243, 238, 230)):
     lum = 1 + mott * 0.045 + fine * 0.016 - fib * 0.05 + gaussian_filter(r.standard_normal((n, n)), 3) * 0.03
     rgb = np.stack([lum * base[0], lum * base[1] * (1 - mott * 0.006), lum * base[2] * (1 - mott * 0.02)], -1)
     return rgb
-P = paper(); save(P, 'paper.jpg', 93)
+TEX = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/tex')
+def real(name, size, tint, contrast=1.0, rot=False):
+    """photographed CC0 texture (ambientCG), tiled seamlessly, re-tinted to the film's palette; None if the file is missing"""
+    f = os.path.join(TEX, name)
+    if not os.path.exists(f): return None
+    im = Image.open(f).convert('RGB')
+    if rot: im = im.rotate(90, expand=True)
+    a = np.asarray(im).astype(float); reps = (size[1] // a.shape[0] + 1, size[0] // a.shape[1] + 1, 1)
+    a = np.tile(a, reps)[:size[1], :size[0]]; m = a.mean((0, 1)); a = (a / m - 1) * contrast + 1
+    return a * np.array(tint)
+P = paper(); RP = real('Paper001.jpg', (1536, 1536), (243, 238, 230), 1.6)
+if RP is not None: P = RP * (0.985 + (P / np.array((243, 238, 230)) - 1) * 0.45)          # real paper grain + a few procedural fibres and mottling
+save(P, 'paper.jpg', 93)
 G = paper(1024, 5, (236, 232, 222))             # the timeline strip: a slightly cooler layout paper
+RG = real('Paper001.jpg', (1024, 1024), (233, 230, 221), 1.8)
+if RG is not None: G = RG * (0.99 + (G / np.array((236, 232, 222)) - 1) * 0.4)
 save(G, 'paper2.jpg', 92)
+K = real('Paper005.jpg', (1024, 1024), (196, 160, 112), 1.5)
+if K is not None: save(K * (1 + (fbm(1024, 1024, 4, 3, 8) - 0.5) * 0.08)[..., None], 'kraft.jpg', 90)
 
 # ---------- pencil tooth: alpha-erase mask so graphite skips the valleys of the paper ----------
 n = 512; r = np.random.default_rng(3)
@@ -57,6 +73,10 @@ v = 0.62 + rings * 0.20 + fine * 0.10 + (g2 - 0.5) * 0.22
 col = np.stack([v * 168 + 22, v * 122 + 14, v * 82 + 8], -1)
 for y in (372, 1118):                            # plank seams
     col[y - 2:y + 2] *= 0.72; col[y + 2:y + 5] *= 1.05
+RW = real('Wood049.jpg', (w, h), (150, 104, 68), 1.35)
+if RW is not None:
+    col = RW * (0.9 + (g2 - 0.5)[..., None] * 0.35)                 # real oak grain, with slow tonal drift so the tiling never reads
+    for y in (372, 1118): col[y - 2:y + 2] *= 0.7; col[y + 2:y + 5] *= 1.06
 save(col, 'desk.jpg', 88)
 
 # ---------- window light: soft warm pool + blurred mullion / leaf shadows (black RGBA, alpha = shadow) ----------
@@ -75,7 +95,7 @@ for _ in range(46):                              # leaves of a plant by the wind
     d.polygon(pts, fill=int(r.uniform(90, 170)))
 bars = gaussian_filter(np.asarray(im, float) / 255, 26)
 alpha = np.clip(sh * 0.50 + bars * 0.34 * (0.35 + pool), 0, 0.8)
-gob = np.zeros((h, w, 4)); gob[..., 0] = 36; gob[..., 1] = 24; gob[..., 2] = 14; gob[..., 3] = alpha * 255; save(gob, 'gobo.png')
+gob = np.zeros((h, w, 4)); gob[..., 0] = 26; gob[..., 1] = 26; gob[..., 2] = 40; gob[..., 3] = alpha * 255; save(gob, 'gobo.png')
 warm = np.zeros((h, w, 4)); warm[..., 0] = 255; warm[..., 1] = 236; warm[..., 2] = 200; warm[..., 3] = pool ** 1.6 * (1 - bars * 0.8) * 62; save(warm, 'light.png')
 
 # ---------- props (super-sampled, then blurred = depth of field) ----------
@@ -170,6 +190,12 @@ bim = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA').resize((1300,
 sh = np.zeros((110, 1300, 4)); sh[..., 0] = 34; sh[..., 1] = 22; sh[..., 2] = 12; sh[..., 3] = np.asarray(bim)[..., 3] * 0.55
 blur_rgba(Image.fromarray(sh.astype(np.uint8), 'RGBA'), 9).save(M + '/brush_shadow.png')
 
+# ---------- sticky note (yellow, slight curl shading) + a soft dust mote ----------
+n = 360; yy, xx = np.mgrid[0:n, 0:n] / n
+st = np.zeros((n, n, 4)); sh_ = 1 - 0.10 * xx * yy - 0.05 * (1 - yy) + gaussian_filter(np.random.default_rng(81).standard_normal((n, n)), 1.2) * 0.012
+st[..., 0] = 250 * sh_; st[..., 1] = 222 * sh_; st[..., 2] = 104 * sh_; st[..., 3] = 255; st[:14, :, :3] *= 0.94
+save(st, 'sticky.png')
+m = 64; yy, xx = np.mgrid[0:m, 0:m]; d = np.hypot(xx - m / 2, yy - m / 2) / (m / 2); mo = np.zeros((m, m, 4)); mo[..., :3] = (255, 240, 214); mo[..., 3] = np.clip(1 - d, 0, 1) ** 2 * 255; save(mo, 'mote.png')
 # ---------- film grain tiles + anamorphic light leak / bokeh for the held shot ----------
 for i in range(4):
     g = gaussian_filter(np.random.default_rng(60 + i).standard_normal((360, 640)), 0.75)

@@ -218,6 +218,19 @@ for i, w_ in enumerate(WT):                                                 # si
     scratch(p0 + 0.02, p1 - 0.05, 2.4, 20 + i, 1.0 + 0.1 * (i % 2))
 scratch(C['logo'], C['logo'] + 0.74, 0.5, 3, 1.1)                            # the mark, in one line
 scratch(C['domain'] + 0.85, C['domain'] + 1.3, 0.3, 4, 1.0)                  # the line under the address
+def swish(t0, dur, lo, hi, lvl, pan=0.0):
+    n = int(dur * SR); put(amb, bp(rng.standard_normal(n), lo, hi) * np.sin(np.linspace(0, np.pi, n)) ** 1.5, t0, lvl, pan)
+def thud(t0, f=90, lvl=0.05):
+    n = int(0.18 * SR); tt = np.arange(n) / SR; put(amb, np.sin(2 * np.pi * f * tt * (1 + 0.5 * np.exp(-tt * 40))) * np.exp(-tt / 0.035) + lp(rng.standard_normal(n), 800) * np.exp(-tt / 0.01) * 0.4, t0, lvl)
+thud(0.12, 70, 0.07)                                                        # a mug set down as the page waits
+swish(C['swap'], 0.7, 700, 3500, 0.035, 0.3)                                # the storyboard sheet slides over the script
+swish(C['lift'], 0.45, 1200, 6000, 0.035)                                   # six panels lift off the paper
+for i in range(6): thud(C['cut'] + 0.36 + (5 - i) * 0.05, 140 + 12 * i, 0.04)       # ...and land on the timeline, one by one
+for i in range(6): swish(C['pop'] + i * 0.07, 0.16, 1500, 7000, 0.03, (i - 2.5) / 3)  # paper unfolding
+swish(C['brush'], 0.5, 300, 1800, 0.035, 0.4)                               # the wet brush
+swish(C['twist'], 1.1, 400, 2500, 0.022); thud(C['twist'] + 1.0, 180, 0.02) # pull back; the pencil comes to rest
+for at in [FEEL, INK] + [i * 4 * b for i in range(1, 3)]:                   # sustain-pedal thump under the piano's big entries
+    n_ = int(0.25 * SR); put(out, lp(rng.standard_normal(n_), 150) * np.exp(-np.arange(n_) / SR / 0.05), at - 0.04, 0.02)
 out = out + amb
 fade = np.clip((D - 0.1 - tg) / 0.7, 0, 1)[:, None] ** 1.3; out *= fade
 out /= np.abs(out).max() * 1.05
@@ -225,5 +238,6 @@ os.makedirs(SHM + '/audio', exist_ok=True); sf.write(SHM + '/audio/music.wav', o
 # envelope for the on-screen waveform (60 Hz, 0..1), normalised on the opened-up section
 hz = 60; hop = SR // hz; m = np.abs(out).max(1); env = np.array([m[i:i + hop * 2].max() for i in range(0, N, hop)])
 ref = env[int(SOUND * hz):int((SHOT + 1) * hz)].max(); env = np.clip(env / ref, 0, 1)
-json.dump({'hz': hz, 'env': [round(float(x), 3) for x in env]}, open(os.path.join(R, 'production/wave.json'), 'w'))
+vo_, _sr = sf.read(SHM + '/audio/vo_placed.wav'); vm = np.abs(vo_); vh = len(vm) // 420; venv = np.array([vm[i * vh:(i + 1) * vh].max() for i in range(420)]); venv = venv / (venv.max() + 1e-9)
+json.dump({'hz': hz, 'env': [round(float(x), 3) for x in env], 'vo': [round(float(x), 3) for x in venv]}, open(os.path.join(R, 'production/wave.json'), 'w'))
 print('music ok', round(D, 2), 's, bpm', round(60 / b, 2))

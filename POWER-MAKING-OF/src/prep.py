@@ -11,9 +11,12 @@ def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
 def frame(clip, t, size=None):
     p = f'{M}/_f.png'; ff('-ss', f'{t:.3f}', '-i', f'{PORT}/{clip}.mp4', '-frames:v', '1', p); im = Image.open(p).convert('RGB'); im.load(); os.remove(p); return im
 ENC = ['-an', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-g', '15', '-r', '30']
+# one grade for all of POWER's footage: soft halation on the highlights, filmic contrast, a little warmth in the mids
+GRADE = "split[ga][gb];[gb]gblur=sigma=14,curves=all='0/0 0.55/0 1/1'[gg];[ga][gg]blend=all_mode=screen:all_opacity=0.32,eq=contrast=1.06:saturation=1.1,colorbalance=rm=0.035:bm=-0.03:rh=0.03:bh=-0.03,scale=trunc(iw/2)*2:trunc(ih/2)*2"
 def cut(clip, ss, dur, out, vf=None):
     if os.path.exists(f'{M}/{out}.mp4'): return
-    ff('-ss', f'{ss}', '-t', f'{dur}', '-i', f'{PORT}/{clip}.mp4', *(['-vf', vf] if vf else []), *ENC, f'{M}/{out}.mp4')
+    vf = (vf + ',' if vf else '') + GRADE
+    ff('-ss', f'{ss}', '-t', f'{dur}', '-i', f'{PORT}/{clip}.mp4', '-vf', vf, *ENC, f'{M}/{out}.mp4')
 # panel clips (film order). 16:9 panels; vertical sources are cropped to a 16:9 band that avoids their captions.
 cut('iman-edit', 4.25, 5.2, 'p0')                                                         # the creator (hero panel -> full bleed)
 cut('eric-edmonds', 2.20, 3.2, 'p1', 'crop=720:405:0:330')                             # the camera's subject (vertical source, 16:9 band clear of its captions)
@@ -22,8 +25,8 @@ cut('mg-thumbnail-design', 7.55, 4.0, 'p3')                                     
 cut('luke-edit', 10.38, 0.74, 'p4', 'crop=720:405:0:250,minterpolate=fps=60:mi_mode=blend,setpts=2*PTS')   # the crowd, half speed only
 cut('robert-doc', 5.05, 4.0, 'p5')
 # montage: one clip per beat after the hero breaks out of the page
-cut('level-complex', 8.72, 0.76, 'm0'); cut('mg-thumbnail-design', 12.2, 1.0, 'm1'); cut('podcast-neon', 2.25, 1.0, 'm2'); cut('luke-edit', 10.40, 0.72, 'm3', 'crop=720:405:0:250')
-cut('level-complex', 8.72, 0.76, 'v0'); cut('podcast-neon', 10.3, 1.0, 'v1'); cut('luke-podcast', 9.3, 1.0, 'v2'); cut('luke-edit', 10.40, 0.72, 'v3')
+cut('level-complex', 8.72, 0.76, 'm0'); cut('mg-thumbnail-design', 12.2, 1.0, 'm1'); cut('level-medium', 9.85, 1.0, 'm2'); cut('podcast-neon', 2.95, 1.0, 'm3', 'crop=720:405:0:0')
+cut('podcast-neon', 2.95, 1.0, 'v0'); cut('luke-type3', 2.2, 1.0, 'v1'); cut('eric-edmonds', 0.55, 1.0, 'v2'); cut('luke-edit', 10.40, 0.72, 'v3')
 # the held shot: real moving footage with no burned-in caption (chess-3d), graded warm so it lands as colour, not monochrome
 cut('chess-3d', 7.6, 6.4, 'feel', 'eq=contrast=1.06:brightness=0.015,colorbalance=rs=0.22:gs=0.05:bs=-0.26:rm=0.20:gm=0.04:bm=-0.20:rh=0.12:gh=0.04:bh=-0.10,eq=saturation=1.15')
 if not os.path.exists(f'{M}/loop.mp4'): import shutil; shutil.copy(f'{M}/p0.mp4', f'{M}/loop.mp4')     # replaced by a pass-1 excerpt of the film itself (render.sh)

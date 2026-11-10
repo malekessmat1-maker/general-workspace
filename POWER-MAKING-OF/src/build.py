@@ -9,6 +9,10 @@ V = FMT == '9x16'
 W, H = (1080, 1920) if V else (1920, 1080)
 C = json.load(open(os.path.join(R, 'production/cues.json')))
 D = C['D']
+# motion-blur pass: MBSEG="a,b" builds only that stretch of the film, slowed 8x, so a normal 30 fps render yields 240 sub-frames per second
+MBS = os.environ.get('MBSEG'); MBK = 8
+if MBS: MBA, MBB = [float(x) for x in MBS.split(',')]; DUR = round((MBB - MBA) * MBK, 4)
+else: MBA, MBB, DUR = 0.0, D, D
 wave_p = os.path.join(R, 'production/wave.json')
 WAVE = json.load(open(wave_p)) if os.path.exists(wave_p) else {'hz': 60, 'env': []}
 
@@ -23,9 +27,15 @@ else:
     BOARD = dict(w=1000, h=1330, cx=40, cy=330, rot=0.9); SLOT = [(45 + (i % 2) * 470, 128 + (i // 2) * 348) for i in range(6)]
     CAM = dict(a0=[-168, -440, 2.2, 0], a1=[-120, -300, 1.1, -1.6], a2=[40, 250, 1.015, 0.4], wide=[90, 70, 0.9, 0.3])
     DESK_A = (-1350, -1500, 2500, 4000)
-GAPX = 16; SW = 130 + 6 * (PW + GAPX) + 50; SH = 86 + PH + 150
-STRIP = dict(w=SW, h=SH, cx=7000, cy=0, rot=0); TSLOT = [(130 + i * (PW + GAPX), 86) for i in range(6)]; A1Y = 86 + PH + 26
-DESK_B = (7000 - 3000, -3000, 6000, 4400)
+CLIPNAME = ['iman_interview_A-cam.mov', 'eric_masterclass_v4.mov', 'luke_podcast_9x16.mp4', 'thumbnail_build_v2.mov', 'shibuya_broll_04.mov', 'kiyosaki_doc_ep2.mov']
+if not V:
+    GAPX = 16; SW = 130 + 6 * (PW + GAPX) + 50; LY = 128; SH = LY + PH + 250
+    TSLOT = [(130 + i * (PW + GAPX), LY) for i in range(6)]; A1Y = LY + PH + 22; A2Y = A1Y + 96; LANE = (SW - 160, 80)
+else:
+    PIT = PH + 36; SW = 148 + PW + 14 + 92 + 10 + 92 + 36; SH = 132 + 6 * PIT + 40
+    TSLOT = [(148, 132 + 28 + i * PIT) for i in range(6)]; A1X = 148 + PW + 14; A2X = A1X + 102; LANE = (84, 6 * PIT - 20); A1Y = 0
+STRIP = dict(w=SW, h=SH, cx=7000, cy=0, rot=0)
+DESK_B = (7000 - 3000, -3200, 6000, 5200)
 EW = W if not V else round(H * 16 / 9); EH = H; P3 = 1600
 RES = [3.0 if not V else 3.4, 1.5, 1.5, 1.5, 1.5, 1.5]          # canvas px per desk unit; the hero panel is pushed into
 LABEL = ['01 — THE CREATOR', '02 — CAMERA', '03 — PHONE', '04 — PRESS PLAY', '05 — THE CROWD', '06 — THE MARK']
@@ -39,11 +49,15 @@ vstart = [C['brush'] - 0.1 + 0.3 * (5 - i) for i in range(6)]
 vend = [C['sound'] + b_] + [C['sound'] + 0.12] * 5
 BEAT = b_
 MONT = (['v0', 'v1', 'v2', 'v3'] if V else ['m0', 'm1', 'm2', 'm3'])
-MPOS = (['50% 50%', '50% 50%', '50% 40%', '50% 50%'] if V else ['50% 50%', '50% 50%', '50% 22%', '50% 50%'])
+MPOS = ['50% 50%'] * 4
 
 def video(id_, src, t0, t1, ms, cls, style='', track=3):
+    rate = ''
+    if MBS:
+        if t1 <= MBA or t0 >= MBB: return ''
+        s_ = max(t0, MBA); ms = ms + (s_ - t0); t0, t1 = (s_ - MBA) * MBK, (min(t1, MBB) - MBA) * MBK; rate = f' data-playback-rate="{1 / MBK}"'
     return (f'<video id="{id_}" class="clip {cls}" data-start="{t0:.4f}" data-duration="{t1 - t0:.4f}" data-media-start="{ms:.3f}" '
-            f'data-track-index="{track}" src="assets/media/{src}.mp4" muted playsinline preload="auto" style="{style}"></video>')
+            f'data-track-index="{track}"{rate} src="assets/media/{src}.mp4" muted playsinline preload="auto" style="{style}"></video>')
 
 cards = ''; dio = ''; dio0 = ''
 for i in range(6):
@@ -64,19 +78,52 @@ loop = video('loopv', 'loop', C['twist'] + 1.0, D, 0.0, 'mv', 'object-position:5
 
 frames = ''.join(f'<div class="fr" style="left:{x}px;top:{y}px;width:{PW}px;height:{PH}px"></div>'
                  f'<div class="fl" style="left:{x}px;top:{y + PH + 12}px;width:{PW}px"><span>{LABEL[i]}</span><i></i><i></i></div>' for i, (x, y) in enumerate(SLOT))
-tslots = ''.join(f'<div class="ts" style="left:{x}px;top:{y}px;width:{PW}px;height:{PH}px"></div>' for (x, y) in TSLOT)
-tx0 = TSLOT[0][0]
-lanes = f'<div class="lane" style="top:{TSLOT[0][1] - 6}px;height:{PH + 12}px"><b>V1</b></div><div class="lane a1" style="top:{A1Y}px;height:96px"><b>A1</b><canvas id="a1" width="{round((SW - tx0 - 30) * 1.0)}" height="80" style="left:{tx0}px;width:{SW - tx0 - 30}px;height:80px"></canvas></div>'
-ticks = ''
-for j in range(0, int((SW - tx0 - 20) / 32)):
-    big = j % 4 == 0
-    ticks += f'<i style="left:{tx0 + j * 32}px;height:{16 if big else 8}px"></i>' + (f'<span style="left:{tx0 + j * 32 + 5}px">00:00:{j // 4:02d}:00</span>' if big and j % 8 == 0 else '')
+tslots = ''.join(f'<div class="ts" style="left:{x}px;top:{y}px;width:{PW}px;height:{PH}px"></div><div class="tab" id="tab{i}" style="left:{x}px;top:{y - 25}px">{CLIPNAME[i]}</div>' for i, (x, y) in enumerate(TSLOT))
+if not V:
+    tx0 = TSLOT[0][0]
+    lanes = (f'<div class="lane v2" id="lv2" style="top:{LY - 68}px;height:36px"><b>V2</b><u style="left:{tx0 + 40}px;width:210px">TITLE_01</u><u style="left:{tx0 + 1100}px;width:260px">LOWER-THIRD_iman</u><u style="left:{tx0 + 2520}px;width:200px">LOGO_STING</u></div>'
+             f'<div class="lane" style="top:{LY - 28}px;height:{PH + 34}px"><b>V1</b></div>'
+             f'<div class="lane a1" style="top:{A1Y}px;height:90px"><b>A1</b><canvas id="a1" width="{LANE[0]}" height="80" style="left:{tx0}px;top:5px;width:{LANE[0]}px;height:80px"></canvas></div>'
+             f'<div class="lane a1" style="top:{A2Y}px;height:90px"><b>A2</b><canvas id="a2" width="{LANE[0]}" height="80" style="left:{tx0}px;top:5px;width:{LANE[0]}px;height:80px"></canvas></div>')
+    ticks = ''.join(f'<i style="left:{tx0 + j * 32}px;height:{16 if j % 4 == 0 else 8}px"></i>' for j in range(int((SW - tx0 - 20) / 32)))
+    ruler = f'<div class="ruler" style="left:0;right:0;top:50px;height:26px;border-bottom:1.5px solid rgba(42,42,44,.55)">{ticks}<em style="left:{tx0 + 520}px"></em><em class="y" style="left:{tx0 + 1560}px"></em><em style="left:{tx0 + 2590}px"></em></div><div id="rbar" style="left:{tx0}px;top:80px;width:{SW - tx0 - 30}px;height:5px"></div>'
+else:
+    tx0 = TSLOT[0][1]
+    lanes = (f'<div class="lane vv" style="left:{TSLOT[0][0] - 8}px;width:{PW + 16}px"><b>V1</b></div><div class="lane vv v2" id="lv2" style="left:76px;width:58px"><b>V2</b><u style="top:300px;height:190px"></u><u style="top:1050px;height:240px"></u></div>'
+             f'<div class="lane vv a1" style="left:{A1X}px;width:92px"><b>A1</b><canvas id="a1" width="{LANE[0]}" height="{round(LANE[1])}" style="left:4px;top:{tx0 - 96}px;width:{LANE[0]}px;height:{LANE[1]}px"></canvas></div>'
+             f'<div class="lane vv a1" style="left:{A2X}px;width:92px"><b>A2</b><canvas id="a2" width="{LANE[0]}" height="{round(LANE[1])}" style="left:4px;top:{tx0 - 96}px;width:{LANE[0]}px;height:{LANE[1]}px"></canvas></div>')
+    ticks = ''.join(f'<i style="top:{tx0 + j * 32}px;width:{16 if j % 4 == 0 else 8}px"></i>' for j in range(int((SH - tx0 - 20) / 32)))
+    ruler = f'<div class="ruler vr" style="left:26px;top:0;bottom:0;width:26px;border-right:1.5px solid rgba(42,42,44,.55)">{ticks}<em style="top:{tx0 + 300}px"></em><em class="y" style="top:{tx0 + 980}px"></em></div><div id="rbar" style="left:58px;top:{tx0}px;width:5px;height:{SH - tx0 - 30}px"></div>'
 
 def img(name, x, y, w, rot=0, extra=''):
     return f'<img class="pr" src="assets/media/{name}" style="left:{x}px;top:{y}px;width:{w}px;transform:rotate({rot}deg);{extra}">'
 
+def hw(text, x, y, size, rot, at, dur=None, red=False, extra=''):
+    dur = dur or max(0.35, len(text) * 0.035)
+    return f'<div class="hw{" red" if red else ""}" data-at="{at:.3f}" data-d="{dur:.3f}" style="left:{x}px;top:{y}px;font-size:{size}px;transform:rotate({rot}deg);{extra}">{text}</div>'
+def mk(d, x, y, at, dur=0.3, red=False, w=200, h=80):
+    return f'<svg class="mk{" red" if red else ""}" data-at="{at:.3f}" data-d="{dur:.3f}" style="left:{x}px;top:{y}px" width="{w}" height="{h}"><path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="{d}"/></svg>'
+PAW = [1.25, 0.9, 0.85, 0.85, 0.95, 0.8]; pa = []; acc = 0
+for w_ in PAW: acc += w_; pa.append(C['draw0'] + acc / sum(PAW) * (C['draw1'] - C['draw0']) + 0.12)
+SHOTS = ['creator', 'camera', 'phone', 'play', 'crowd', 'mark']
+script_notes = (hw('open on the logo?', 392, 112, 30, -3, 0.35, 0.45) + mk('M2 22 C60 16 150 26 206 14', 388, 106, 0.95, 0.22, w=240, h=40)
+    + hw('hook in first 2s !', 318, 268, 36, -3, C['t'][0] + 0.9, 0.5, True) + mk('M44 40 C36 28 28 16 18 4 M18 4 l-1 14 M18 4 l12 7', 262, 232, C['t'][0] + 1.45, 0.25, True, 60, 46)
+    + hw('page 1 of 1', 800, 1340, 26, -2, 1.2, 0.3))
+bx_note = (1140, 96) if not V else (520, 86)
+board_notes = (hw('b-roll here', SLOT[4][0] + PW * 0.5, SLOT[4][1] + PH + 22, 32, -3, pa[4] - 0.2, 0.3, True) + mk('M4 30 C20 18 34 10 52 4 M52 4 l-13 2 M52 4 l-5 12', SLOT[4][0] + PW * 0.5 - 60, SLOT[4][1] + PH - 4, pa[4] + 0.05, 0.2, True, 60, 36)
+    + hw('cut the pause', SLOT[1][0] + PW * 0.42, SLOT[1][1] + PH + 20, 32, -2, C['lift'] - 0.45, 0.3) + mk('M4 14 C40 8 90 18 150 8', SLOT[1][0] + PW * 0.42, SLOT[1][1] + PH + 44, C['lift'] - 0.15, 0.15, w=160, h=24)
+    + hw('00:07', bx_note[0], bx_note[1] - 62, 30, -4, pa[0], 0.25) + mk('M70 8 C30 2 2 16 6 34 C12 54 80 52 92 30 C98 14 80 4 52 6', bx_note[0] - 14, bx_note[1] - 72, pa[0] + 0.25, 0.3, True, 100, 60)
+    + hw('made by POWER', BOARD['w'] - (400 if not V else 400), (30 if not V else BOARD['h'] - 84), 46, -4, C['twist'] + 1.3, 0.45) + mk('M4 22 l14 16 l30 -34', BOARD['w'] - (130 if not V else 130), (24 if not V else BOARD['h'] - 90), C['twist'] + 1.8, 0.2, True, 60, 44))
+sx, sy = (BOARD['cx'] + BOARD['w'] / 2 + 30, BOARD['cy'] - 430) if not V else (BOARD['cx'] + BOARD['w'] / 2 - 150, BOARD['cy'] + BOARD['h'] / 2 + 30)
+shots = f'<div class="sticky" style="left:{sx}px;top:{sy}px;transform:rotate(5deg)">' + hw('SHOTS', 22, 14, 34, -2, C['swap'] + 0.5, 0.25) + ''.join(
+    hw(f'{n}', 30, 50 + i * 28, 27, -1, C['swap'] + 0.6 + i * 0.07, 0.15) + mk('M2 12 l8 9 l16 -18', 160, 46 + i * 28, pa[i] - 0.02, 0.14, True, 30, 26) for i, n in enumerate(SHOTS)) + '</div>'
+sx2, sy2 = (BOARD['cx'] - BOARD['w'] / 2 - 250, BOARD['cy'] + 130) if not V else (BOARD['cx'] - BOARD['w'] / 2 - 60, BOARD['cy'] + BOARD['h'] / 2 + 60)
+exp_note = f'<div class="sticky" style="left:{sx2}px;top:{sy2}px;transform:rotate(-6deg)">' + hw('export 9:16', 24, 60, 44, -3, C['twist'] + 0.9, 0.4) + hw('+ 16:9', 60, 118, 44, -3, C['twist'] + 1.25, 0.25) + mk('M4 22 l14 16 l30 -34', 150, 160, C['twist'] + 1.6, 0.2, True, 60, 44) + '</div>'
+strip_notes = ((hw('music up', TSLOT[0][0] + 300, A2Y + 92, 40, -2, C['brush'] + 1.2, 0.35, True) + mk('M4 40 C10 24 22 12 40 4 M40 4 l-14 1 M40 4 l-3 14', TSLOT[0][0] + 250, A2Y + 60, C['brush'] + 1.5, 0.2, True, 50, 46)
+    + hw('v3 \u2192 client', SW - 420, 12, 34, -3, C['cut'] + 0.5, 0.35)) if not V else
+    (hw('music up', A2X - 40, SH - 44, 36, -3, C['brush'] + 1.2, 0.35, True) + hw('v3 \u2192 client', 180, 60, 34, -3, C['cut'] + 0.5, 0.35)))
 mm = int(D) // 60; ss = int(round(D)) % 60
-CFG = dict(V=V, W=W, H=H, D=D, C=C, PW=PW, PH=PH, K=k, RES=RES, BOARD=BOARD, SLOT=SLOT, STRIP=STRIP, TSLOT=TSLOT, CAM=CAM, PHONE=PHONE, BEAT=BEAT, WAVE=WAVE, EW=EW, EH=EH, P3=P3, A1Y=A1Y)
+CFG = dict(V=V, W=W, H=H, D=D, C=C, PW=PW, PH=PH, K=k, RES=RES, BOARD=BOARD, SLOT=SLOT, STRIP=STRIP, TSLOT=TSLOT, CAM=CAM, PHONE=PHONE, BEAT=BEAT, WAVE=WAVE, EW=EW, EH=EH, P3=P3, A1Y=A1Y, LANE=LANE, DUR=DUR, MBA=MBA, MBK=(MBK if MBS else 0))
 
 html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>POWER — This video doesn’t exist yet ({FMT})</title>
@@ -109,14 +156,27 @@ html,body{{background:#F3EEE6;overflow:hidden}}
 .fl i{{display:block;height:1px;background:rgba(60,66,80,.26);margin-top:13px}}
 #strip{{left:{7000 - SW/2}px;top:{-SH/2}px;width:{SW}px;height:{SH}px;background:#ECE8DE url(assets/media/paper2.jpg) center/600px}}
 #strip .hd{{position:absolute;left:28px;top:18px;font-size:12px;letter-spacing:.2em;color:rgba(42,42,44,.7);white-space:pre}}
-#strip .ruler{{position:absolute;left:0;right:0;top:50px;height:26px;border-bottom:1.5px solid rgba(42,42,44,.55)}}
+#strip .ruler{{position:absolute}} #strip .ruler em{{position:absolute;bottom:2px;border:7px solid transparent;border-top:11px solid #C0392B}} #strip .ruler em.y{{border-top-color:#d9a514}} #strip .vr i{{left:auto;right:0;height:1.2px !important;bottom:auto}} #strip .vr em{{bottom:auto;right:-2px;border:7px solid transparent;border-right:11px solid #C0392B}}
+#strip .tc{{left:auto;right:36px;font-size:17px;font-weight:700;letter-spacing:.08em;color:rgba(42,42,44,.85)}}
+#rbar{{position:absolute;background:#b9b3a6;border-radius:3px}}
+.tab{{position:absolute;height:21px;padding:2px 9px 0;font-size:12.5px;letter-spacing:.02em;white-space:nowrap;color:rgba(42,42,44,.8);border:1px solid rgba(42,42,44,.4);border-bottom:none;border-radius:4px 4px 0 0;background:rgba(42,42,44,.05)}} .tab.on{{background:#3b6fd4;color:#fff;border-color:#2c56ab}}
+.lane.vv{{top:96px;bottom:22px;right:auto;border:none;border-left:1.2px solid rgba(42,42,44,.38);border-right:1.2px solid rgba(42,42,44,.38)}} .lane.vv b{{left:50%;top:10px;margin:0 0 0 -12px}}
+.lane u{{position:absolute;top:5px;bottom:5px;text-decoration:none;font-size:11px;padding:6px 8px;color:rgba(42,42,44,.75);border:1px solid rgba(42,42,44,.45);border-radius:3px;background:rgba(42,42,44,.07);overflow:hidden}} .lane.vv u{{left:6px;right:6px;bottom:auto;padding:0}} .lane.on u{{background:#b25fd0;color:#fff;border-color:#8a3fa8}}
+@font-face{{font-family:"Caveat";src:url("assets/fonts/Caveat.ttf");font-weight:400 700}}
+.hw{{position:absolute;font-family:"Caveat",cursive;font-weight:500;color:#34343a;white-space:nowrap;transform-origin:0 50%;line-height:1}} .hw.red{{color:#bf3a2b}}
+.mk{{position:absolute;overflow:visible}} .mk path{{fill:none;stroke:#34343a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}} .mk.red path{{stroke:#bf3a2b}}
+.sticky{{position:absolute;width:230px;height:230px;background:url(assets/media/sticky.png) center/cover;box-shadow:1px 2px 3px rgba(30,16,6,.35),8px 14px 22px rgba(30,16,6,.28)}} .sticky .hw{{color:#2c2c30}}
+#kraft{{position:absolute;background:url(assets/media/kraft.jpg) center/cover;box-shadow:2px 3px 5px rgba(30,16,6,.35),12px 20px 40px rgba(30,16,6,.3)}}
+.tod{{position:absolute;inset:0;mix-blend-mode:multiply;pointer-events:none}}
+#motes{{position:absolute;inset:0;overflow:hidden}} #motes img{{position:absolute;left:0;top:0;width:64px;height:64px}}
+#fgb{{position:absolute;left:0;top:0;width:760px;filter:blur(7px)}}
 #strip .ruler i{{position:absolute;bottom:0;width:1.2px;background:rgba(42,42,44,.6)}} #strip .ruler span{{position:absolute;bottom:9px;font-size:9.5px;letter-spacing:.08em;color:rgba(42,42,44,.62)}}
 .lane{{position:absolute;left:22px;right:22px;border-top:1.2px solid rgba(42,42,44,.38);border-bottom:1.2px solid rgba(42,42,44,.38);background:rgba(42,42,44,.035)}}
 .lane b{{position:absolute;left:14px;top:50%;margin-top:-9px;font-size:15px;font-weight:700;letter-spacing:.1em;color:rgba(42,42,44,.75)}}
-.lane canvas{{position:absolute;top:8px}}
+.lane canvas{{position:absolute}}
 .ts{{position:absolute;border:1px dashed rgba(42,42,44,.3)}}
-#ph{{position:absolute;top:44px;width:2.5px;height:{SH - 60}px;background:#E31737;box-shadow:1px 2px 3px rgba(40,22,8,.35)}}
-#ph:before{{content:"";position:absolute;left:-8px;top:-2px;border:9.3px solid transparent;border-top:13px solid #E31737}}
+#ph{{position:absolute;top:44px;left:20px;width:{'2.5px' if not V else str(SW - 40) + 'px'};height:{str(SH - 60) + 'px' if not V else '2.5px'};background:#E31737;box-shadow:1px 2px 3px rgba(40,22,8,.35)}}
+#ph:before{{content:"";position:absolute;left:-8px;top:-2px;border:9.3px solid transparent;border-top:13px solid #E31737;display:{"block" if not V else "none"}}}
 .card{{position:absolute;left:0;top:0;width:{PW}px;height:{PH}px;transform-origin:50% 50%;will-change:transform}}
 .csh{{position:absolute;inset:0;background:rgba(40,22,8,.55);filter:blur(10px);will-change:transform,opacity}} .csh.soft{{filter:blur(30px)}}
 .p3{{position:absolute;left:0;top:0;width:{W}px;height:{H}px;perspective:{P3}px;perspective-origin:{W/2}px {H/2}px;overflow:hidden}}
@@ -169,14 +229,15 @@ html,body{{background:#F3EEE6;overflow:hidden}}
 #mail{{position:absolute;left:0;right:{'70px' if V else '0'};text-align:center;font-size:{34 if V else 35}px;letter-spacing:.05em;color:#2A2A2C}}
 </style></head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="{D}" data-width="{W}" data-height="{H}" data-fps="30">
+<div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="{W}" data-height="{H}" data-fps="30">
  <div class="scr" id="paperworld">
  <div class="world" id="wA">
   <div class="desk" style="left:{DESK_A[0]}px;top:{DESK_A[1]}px;width:{DESK_A[2]}px;height:{DESK_A[3]}px;background-image:url(assets/media/desk.jpg)"></div>
   {img('ring.png', -1010, -330, 330, 20)}{img('eraser.png', 1500 if not V else 420, 120 if not V else 1180, 250, -14)}
+  <div id="kraft" style="left:-720px;top:-640px;width:1260px;height:1560px;transform:rotate(-3.5deg)"></div>
   <div class="sheet" id="script">
    <div class="hole" style="top:160px"></div><div class="hole" style="top:695px"></div><div class="hole" style="top:1230px"></div>
-   <div class="ln" style="top:129px" id="ty0"></div><div class="ln" style="top:172.1px" id="ty1"></div><div class="ln" style="top:215.3px" id="ty2"></div><div class="ln" style="top:280px" id="ty3"></div>
+   <div class="ln" style="top:129px" id="ty0"></div><div class="ln" style="top:172.1px" id="ty1"></div><div class="ln" style="top:215.3px" id="ty2"></div><div class="ln" style="top:280px" id="ty3"></div>{script_notes}
    <canvas id="ul" width="1380" height="132"></canvas>
   </div>
   <div class="sheet" id="board">
@@ -184,8 +245,10 @@ html,body{{background:#F3EEE6;overflow:hidden}}
    <div class="meta">POWER STUDIOS  ·  STORYBOARD  ·  SHEET 01/01</div><div class="rule"></div>
    {frames}
    <canvas id="dust" width="{BOARD['w']}" height="{BOARD['h']}" style="left:0;top:0;width:{BOARD['w']}px;height:{BOARD['h']}px"></canvas>
+   {board_notes}
    {img('tape.png', -46, -30, 190, -38)}{img('tape.png', BOARD['w'] - 140, -26, 190, 34)}
   </div>
+  {shots}{exp_note}
  </div>
  <div class="world" id="wC">{cards}</div>
  <div class="world" id="wE"><div id="endw"><div id="end"><div id="endin">
@@ -207,19 +270,21 @@ html,body{{background:#F3EEE6;overflow:hidden}}
  <div class="world" id="wF">
   {img('cup.png', -985 if not V else -900, -1060 if not V else -1130, 560)}{img('ruler.png', -640 if not V else -900, 772 if not V else 1010, 1400, 7 if not V else -4)}
  </div>
- <div id="vig"></div>
+ <div class="tod" id="todA"></div><div id="vig"></div>
  </div>
  <div id="s3"><div class="p3"><div id="w3g">
   <div class="desk" style="left:{DESK_B[0]}px;top:{DESK_B[1]}px;width:{DESK_B[2]}px;height:{DESK_B[3]}px;background-image:url(assets/media/desk.jpg)"></div>
   <div class="sheet" id="strip">
-   <div class="hd">POWER_MAKING-OF_v2   \u00b7   SEQUENCE 01   \u00b7   24 fps</div>
-   <div class="ruler">{ticks}</div>{lanes}{tslots}
+   <div class="hd">POWER_launch_v3.prproj  /  SEQ 01  /  30 fps</div>
+   <div class="hd tc" id="tc">00:00:00:00</div>{ruler}{lanes}{tslots}
+   {strip_notes}
    <canvas id="stain" width="{round(SW / 4)}" height="{round(SH / 4)}"></canvas>
    <div id="ph"></div>
   </div>
   <img class="pr" src="assets/media/gobo.png" style="left:{DESK_B[0]}px;top:{DESK_B[1]}px;width:{DESK_B[2]}px;height:{DESK_B[3]}px;transform:translateZ(1px)"><img class="pr" src="assets/media/light.png" style="left:{DESK_B[0]}px;top:{DESK_B[1]}px;width:{DESK_B[2]}px;height:{DESK_B[3]}px;transform:translateZ(1px)">
   <img class="pr" id="bsh" src="assets/media/brush_shadow.png" style="left:0;top:0;transform-origin:0 50%"><img class="pr" id="brs" src="assets/media/brush.png" style="left:0;top:0;transform-origin:0 50%">
- </div></div><div class="p3"><div id="w3">{dio}</div></div><div class="p3" id="hs"><div id="w3h">{dio0}</div></div><div id="vig3" style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 46%,rgba(30,16,6,0) 50%,rgba(30,16,6,.4) 100%)"></div></div>
+ </div></div><div class="p3"><div id="w3">{dio}</div></div><div class="p3" id="hs"><div id="w3h">{dio0}</div></div><img id="fgb" src="assets/media/cup.png"><div class="tod" id="todB"></div><div id="vig3" style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 46%,rgba(30,16,6,0) 50%,rgba(30,16,6,.4) 100%)"></div></div>
+ <div id="motes">{''.join('<img src="assets/media/mote.png">' for _ in range(22))}</div>
  <div id="mont">{mont}</div>
  <div id="feel">
   <div id="feelin">{chess}</div>
