@@ -13,7 +13,7 @@ export const POST = handle(async (req: Request) => {
   if (codeAttemptsExceeded(ip)) throw new HttpError(429, "Too many attempts. Please wait 15 minutes and try again.");
   const { code } = Body.parse(await req.json().catch(() => ({})));
 
-  if (isAdminCode(code)) {
+  if (await isAdminCode(code)) {
     await createSession(await adminCodeUser());
     return NextResponse.json({ redirect: "/admin" });
   }

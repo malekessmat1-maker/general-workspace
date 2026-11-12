@@ -9,7 +9,7 @@ import { q, id } from "./db";
  *   TEAM_NOTIFY_WEBHOOK_URL                 → Slack/Discord-compatible webhook
  */
 
-export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review";
+export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review" | "business";
 
 export function notifyChannels() {
   const c: string[] = [];

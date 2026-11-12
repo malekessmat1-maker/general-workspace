@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: siteUrl, priority: 1 },
     { url: `${siteUrl}/try`, priority: 0.8 },
+    { url: `${siteUrl}/business`, priority: 0.8 },
     { url: `${siteUrl}/refund-policy`, priority: 0.3 },
   ];
 }

@@ -55,7 +55,7 @@ for (const pkg of Object.keys(EXPECTED)) {
     await expect(page.getByRole("tab", { name: /Style test/ })).toHaveAttribute("aria-selected", "true");
     const steps = page.getByRole("list", { name: "Style test steps" }).getByRole("listitem");
     const wantsAnim = EXPECTED[pkg].includes("animations");
-    await expect(steps).toHaveCount(wantsAnim ? 5 : 4);
+    await expect(steps).toHaveCount(wantsAnim ? 7 : 6);
     // Progress nodes: exactly the package's features, nothing extra.
     expect(await nodesOnPage(page)).toEqual([...EXPECTED[pkg]].sort());
     // API snapshot agrees.
@@ -71,9 +71,11 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   const early = await page.request.post("/api/uploads", { data: { projectId, filename: "a.mp4", mime: "video/mp4", size: 10, folder: "General" } });
   expect(early.status()).toBe(403);
   // Missing the animations answer on an animations package → rejected.
-  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
+  // Missing the sound effects answer → rejected.
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
   // Not a YouTube link → rejected.
-  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, sfx: false, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
 
   // Do it through the UI.
   await page.reload();
@@ -84,7 +86,14 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Custom/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
+  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  await page.getByRole("radio", { name: /No sound effects/ }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Yes, I want animations/ }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
+  // Brand visuals: upload a logo, or say there isn't one yet.
+  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  await page.getByLabel(/I don.t have a logo or brand visuals yet/).check();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Send YouTube links/ }).click();
   await page.fill("#ref-links", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
@@ -101,7 +110,7 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
 test("short package rejects an animations answer", async ({ page }) => {
   const { projectId } = await buy(page, "short-starter");
   const r = await page.request.post(`/api/booster/${projectId}/style-test`, {
-    data: { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
+    data: { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", animations: true, sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
   });
   expect(r.status()).toBe(400);
 });
@@ -195,5 +204,5 @@ test("pre-issued codes: inactive until a package is assigned, then open their ow
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
   expect(await nodesOnPage(page)).toEqual([...EXPECTED["short-full"]].sort());
-  expect(label).toMatch(/^C\d{3}$/);
+  expect(label).toMatch(/^P\d{3}$/);
 });

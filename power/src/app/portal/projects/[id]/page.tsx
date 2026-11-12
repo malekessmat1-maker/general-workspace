@@ -5,7 +5,7 @@ import { Lock, Sparkles } from "lucide-react";
 import { getUser, isStaff, AuthError } from "@/lib/server/auth";
 import { projectWorkspace } from "@/lib/server/portal-data";
 import { maxUploadBytes, storageMode } from "@/lib/server/storage";
-import { ensurePortalCode, getStyleTest, progressSnapshot, syncProgressNodes } from "@/lib/server/booster";
+import { ensurePortalCode, getStyleTest, listStyleImages, progressSnapshot, syncProgressNodes } from "@/lib/server/booster";
 import { categoryLabel, featuresFor, getPackage, FEATURES } from "@/lib/catalog";
 import { CAPTION_STYLES, EDIT_LEVELS, MOTION_TYPES, optionName } from "@/lib/styleOptions";
 import { PortalShell } from "@/components/portal/Shell";
@@ -16,6 +16,7 @@ import { DeliverableReview } from "@/components/portal/DeliverableReview";
 import { SupportForm } from "@/components/portal/SupportForm";
 import { BoosterTabs, type BoosterTab } from "@/components/booster/BoosterTabs";
 import { StyleTest } from "@/components/booster/StyleTest";
+import { StyleImages } from "@/components/booster/StyleImages";
 import { ProgressSection } from "@/components/booster/ProgressSection";
 import { LinkDrop } from "@/components/booster/LinkDrop";
 import { CopyCode, ResetStyleTest } from "@/components/booster/small";
@@ -40,7 +41,10 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
   const pkg = getPackage(packageId);
   const features = featuresFor(packageId);
   await syncProgressNodes(project.id, packageId);
-  const [code, style, progress] = await Promise.all([ensurePortalCode(project.id), getStyleTest(project.id), progressSnapshot(project.id)]);
+  const [code, style, progress, styleImagesRaw] = await Promise.all([ensurePortalCode(project.id), getStyleTest(project.id), progressSnapshot(project.id), listStyleImages(project.id)]);
+  const styleImages = styleImagesRaw.map((i) => ({ id: i.id, kind: i.kind, filename: i.filename, mime: i.mime }));
+  const brandImages = styleImages.filter((i) => i.kind === "brand");
+  const refDbImages = styleImages.filter((i) => i.kind === "reference");
   const staff = isStaff(user);
   const styleDone = !!style?.completed_at;
   const locked = !staff && !styleDone;
@@ -58,6 +62,7 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
       <Answer label="Editing level" value={optionName(EDIT_LEVELS, style.editing_level)} />
       <Answer label="Captions" value={optionName(CAPTION_STYLES, style.captions)} />
       <Answer label="Motion graphics" value={optionName(MOTION_TYPES, style.motion_graphics)} />
+      <Answer label="Sound effects" value={style.sfx == null ? "—" : style.sfx ? "Yes, wants sound effects" : "No sound effects"} />
       {features.includes("animations") && <Answer label="Animations" value={style.animations == null ? "—" : style.animations ? "Yes, wants animations" : "No animations"} />}
       <Answer
         label="References"
@@ -73,10 +78,28 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
               ))}
             </ul>
           ) : (
-            `${refImages.length} reference image${refImages.length === 1 ? "" : "s"} (folder “Style test references”)`
+            <>
+              {refDbImages.length + refImages.length} reference image{refDbImages.length + refImages.length === 1 ? "" : "s"}
+              {refDbImages.length > 0 && (
+                <div className="mt-3">
+                  <StyleImages projectId={project.id} kind="reference" initial={styleImages} label="" hint="" readOnly />
+                </div>
+              )}
+              {refImages.length > 0 && <span className="block text-[12px] font-normal text-stone">{refImages.length} more in the folder “Style test references”</span>}
+            </>
           )
         }
       />
+      <div className="rounded-2xl bg-paper p-4 sm:col-span-2">
+        <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone">Brand visuals</dt>
+        <dd className="mt-1.5 text-[14px] font-medium text-ink">
+          {brandImages.length ? (
+            <StyleImages projectId={project.id} kind="brand" initial={styleImages} label="Add more brand images" hint="Logo, colours, fonts" readOnly={staff} />
+          ) : (
+            "No brand images uploaded"
+          )}
+        </dd>
+      </div>
       <Answer label="Status" value={style.completed_at ? `Completed ${fmtDate(style.completed_at, true)}` : "Reset — waiting for the client"} />
     </dl>
   );
@@ -141,7 +164,7 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
               <p className="mt-4 text-[12.5px] text-stone">Want to change something? Tell us in the Uploads tab's notes or message POWER — we'll update it for you.</p>
             </Panel>
           ) : (
-            <StyleTest projectId={project.id} hasAnimations={features.includes("animations")} refImageCount={refImages.length} />
+            <StyleTest projectId={project.id} hasAnimations={features.includes("animations")} refImageCount={refImages.length} images={styleImages} />
           ),
 
           uploads: locked ? (

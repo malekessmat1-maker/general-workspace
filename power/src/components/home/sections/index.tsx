@@ -2,6 +2,7 @@
 import { Showcase } from "./Showcase";
 import { Services } from "./Services";
 import { Pricing } from "./Pricing";
+import { ForBusiness } from "./ForBusiness";
 import { Process } from "./Process";
 import { Boost } from "./Boost";
 import { PortalPreview } from "./PortalPreview";
@@ -16,6 +17,7 @@ export function HomeSections() {
       <Showcase />
       <Services />
       <Pricing />
+      <ForBusiness />
       <Process />
       <Boost />
       <PortalPreview />

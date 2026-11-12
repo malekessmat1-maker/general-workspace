@@ -11,6 +11,7 @@ const Body = z.object({
   animations: z.boolean().nullable().optional(),
   referenceMode: z.enum(["images", "links"]),
   referenceLinks: z.array(z.string().max(500)).max(20).default([]),
+  sfx: z.boolean({ message: "Tell us whether you want sound effects" }),
 });
 
 type Ctx = { params: Promise<{ id: string }> };

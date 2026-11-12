@@ -1,22 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Image as ImageIcon, Loader2, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Image as ImageIcon, Loader2, PlayCircle, Volume2, VolumeX } from "lucide-react";
 import { CAPTION_STYLES, EDIT_LEVELS, MOTION_TYPES, CUSTOM, isYouTubeUrl, optionName } from "@/lib/styleOptions";
 import { CaptionPreview } from "./previews/CaptionPreview";
 import { MotionPreview } from "./previews/MotionPreview";
 import { AnimationPreview } from "./previews/AnimationPreview";
-import { Uploader } from "@/components/portal/Uploader";
 import { mediaUrl } from "@/lib/media";
+import { StyleImages, type StyleImageItem } from "./StyleImages";
 
-type Step = "editing" | "captions" | "motion" | "animations" | "references";
+type Step = "editing" | "captions" | "motion" | "sfx" | "animations" | "brand" | "references";
+
+const STEP_LABEL: Record<Step, string> = {
+  editing: "Editing level",
+  captions: "Captions",
+  motion: "Motion graphics",
+  sfx: "Sound effects",
+  animations: "Animations",
+  brand: "Brand visuals",
+  references: "References",
+};
+
+/** A short synthesized whoosh + hit, so the client can hear what "sound effects" means. */
+function playSfxDemo() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ac = new Ctx();
+    const t = ac.currentTime;
+    const noise = ac.createBuffer(1, ac.sampleRate * 0.7, ac.sampleRate);
+    const ch = noise.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = noise;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(300, t);
+    bp.frequency.exponentialRampToValueAtTime(4000, t + 0.55);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    src.connect(bp).connect(g).connect(ac.destination);
+    src.start(t);
+    const osc = ac.createOscillator();
+    const og = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, t + 0.6);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 1.1);
+    og.gain.setValueAtTime(0.0001, t + 0.58);
+    og.gain.exponentialRampToValueAtTime(0.9, t + 0.62);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    osc.connect(og).connect(ac.destination);
+    osc.start(t + 0.58);
+    osc.stop(t + 1.25);
+    setTimeout(() => void ac.close(), 1600);
+  } catch {}
+}
 
 interface Draft {
   editing: string | null;
   captions: string | null;
   motion: string | null;
   animations: boolean | null;
+  sfx: boolean | null;
+  noBrand: boolean;
   refMode: "images" | "links" | null;
   links: string;
 }
@@ -25,16 +74,33 @@ const STEP_TITLE: Record<Step, { t: string; s: string }> = {
   editing: { t: "Pick your editing level", s: "Three cuts of the same interview. Each one loops, so watch them and tap the level you want for your videos." },
   captions: { t: "Pick your captions", s: "Tap the style you like most. None of them right? Choose Custom." },
   motion: { t: "Pick your motion graphics", s: "Three levels of on-screen graphics. Each example loops so you can compare." },
+  sfx: { t: "Do you want sound effects?", s: "Whooshes on transitions, hits on key words, pops on graphics. Tap “Hear an example” to listen." },
+  brand: { t: "Upload your brand visuals", s: "Your logo, brand colours, fonts or any brand images, so every edit looks like you." },
   animations: { t: "Do you want animations?", s: "Your package includes Blender 3D animation. Here's the difference it makes." },
   references: { t: "Show us what you like", s: "Upload reference images, or paste YouTube links to videos whose style you love." },
 };
 
-export function StyleTest({ projectId, hasAnimations, refImageCount }: { projectId: string; hasAnimations: boolean; refImageCount: number }) {
+export function StyleTest({
+  projectId,
+  hasAnimations,
+  refImageCount,
+  images = [],
+}: {
+  projectId: string;
+  hasAnimations: boolean;
+  /** Reference images uploaded earlier through file storage (older portals). */
+  refImageCount: number;
+  images?: StyleImageItem[];
+}) {
   const router = useRouter();
-  const steps: Step[] = ["editing", "captions", "motion", ...(hasAnimations ? (["animations"] as Step[]) : []), "references"];
+  const steps: Step[] = ["editing", "captions", "motion", "sfx", ...(hasAnimations ? (["animations"] as Step[]) : []), "brand", "references"];
   const key = `booster-style-${projectId}`;
   const [i, setI] = useState(0);
-  const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, refMode: null, links: "" });
+  const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, sfx: null, noBrand: false, refMode: null, links: "" });
+  const [brandCount, setBrandCount] = useState(images.filter((x) => x.kind === "brand").length);
+  const [refCount, setRefCount] = useState(images.filter((x) => x.kind === "reference").length);
+  const onBrand = useCallback((n: number) => setBrandCount(n), []);
+  const onRef = useCallback((n: number) => setRefCount(n), []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -55,7 +121,23 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
   const links = d.links.split(/\s+/).map((l) => l.trim()).filter(Boolean);
   const badLink = links.find((l) => !isYouTubeUrl(l));
   const canNext =
-    step === "editing" ? !!d.editing : step === "captions" ? !!d.captions : step === "motion" ? !!d.motion : step === "animations" ? d.animations !== null : d.refMode === "images" ? refImageCount > 0 : d.refMode === "links" ? links.length > 0 && !badLink : false;
+    step === "editing"
+      ? !!d.editing
+      : step === "captions"
+        ? !!d.captions
+        : step === "motion"
+          ? !!d.motion
+          : step === "sfx"
+            ? d.sfx !== null
+            : step === "animations"
+              ? d.animations !== null
+              : step === "brand"
+                ? brandCount > 0 || d.noBrand
+                : d.refMode === "images"
+                  ? refCount + refImageCount > 0
+                  : d.refMode === "links"
+                    ? links.length > 0 && !badLink
+                    : false;
 
   const submit = async () => {
     setBusy(true);
@@ -68,6 +150,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
         captions: d.captions,
         motionGraphics: d.motion,
         animations: hasAnimations ? d.animations : undefined,
+        sfx: d.sfx,
         referenceMode: d.refMode,
         referenceLinks: d.refMode === "links" ? links : [],
       }),
@@ -97,7 +180,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
             >
               <span className={`block h-1.5 rounded-full transition-colors duration-500 ${n < i ? "bg-ink" : n === i ? "bg-crimson" : "bg-mist"}`} />
               <span className={`mt-2 hidden font-mono text-[10px] uppercase tracking-[0.14em] sm:block ${n === i ? "text-ink" : "text-stone"}`}>
-                {String(n + 1).padStart(2, "0")} · {s === "motion" ? "Motion graphics" : s === "editing" ? "Editing level" : s[0].toUpperCase() + s.slice(1)}
+                {String(n + 1).padStart(2, "0")} · {STEP_LABEL[s]}
               </span>
             </button>
           </li>
@@ -146,6 +229,51 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
           </div>
         )}
 
+        {step === "sfx" && (
+          <div className="mt-7">
+            <div role="radiogroup" aria-label="Sound effects" className="grid gap-4 md:grid-cols-2">
+              {(
+                [
+                  { v: true, icon: Volume2, t: "Yes, add sound effects", s: "Whooshes, hits, pops and risers that make every cut and graphic land" },
+                  { v: false, icon: VolumeX, t: "No sound effects", s: "Keep it to your voice and music only" },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={String(o.v)}
+                  type="button"
+                  role="radio"
+                  aria-checked={d.sfx === o.v}
+                  onClick={() => setD({ ...d, sfx: o.v })}
+                  className={`flex items-start gap-4 rounded-[22px] p-5 text-left transition-all duration-300 ${d.sfx === o.v ? "bg-ink text-white shadow-[0_18px_40px_-18px_rgba(227,23,55,0.6)]" : "bg-paper text-ink hairline hover:bg-white"}`}
+                >
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${d.sfx === o.v ? "bg-crimson" : "bg-white hairline"}`}>
+                    <o.icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-semibold">{o.t}</span>
+                    <span className={`mt-0.5 block text-[13px] ${d.sfx === o.v ? "text-white/70" : "text-stone"}`}>{o.s}</span>
+                  </span>
+                  <span className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.sfx === o.v ? "bg-crimson" : "bg-white hairline"}`}>{d.sfx === o.v && <Check className="h-3 w-3" />}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={playSfxDemo} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium hairline hover:bg-paper">
+              <PlayCircle className="h-4 w-4 text-crimson" /> Hear an example
+            </button>
+          </div>
+        )}
+
+        {step === "brand" && (
+          <div className="mt-7">
+            <StyleImages projectId={projectId} kind="brand" initial={images} onChange={onBrand} label="Add your logo and brand images" hint="PNG, SVG, JPG, WebP or HEIC · up to 12 images · transparent logos welcome" />
+            <label className="mt-4 flex items-center gap-2.5 text-[13.5px]">
+              <input type="checkbox" checked={d.noBrand} onChange={(e) => setD({ ...d, noBrand: e.target.checked })} className="h-4 w-4 accent-crimson" />
+              I don&apos;t have a logo or brand visuals yet
+            </label>
+            {!brandCount && !d.noBrand && <p className="mt-2 text-[12px] text-stone">Upload at least one image, or tick the box to continue.</p>}
+          </div>
+        )}
+
         {step === "animations" && (
           <div role="radiogroup" aria-label="Animations" className="mt-7 grid gap-4 md:grid-cols-2">
             <OptionCard selected={d.animations === true} onSelect={() => setD({ ...d, animations: true })} name="Yes, I want animations" note="Blender 3D elements animated into your videos" large>
@@ -186,16 +314,8 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
             </div>
             {d.refMode === "images" && (
               <div className="mt-5">
-                <Uploader
-                  projectId={projectId}
-                  folders={["Style test references"]}
-                  fixedFolder="Style test references"
-                  accept=".jpg,.jpeg,.png,.webp,.gif,.heic"
-                  label="Drop reference images"
-                  hint="JPG, PNG, WebP, GIF or HEIC"
-                  compact
-                />
-                <p className="mt-2 text-[12px] text-stone">{refImageCount ? `${refImageCount} image${refImageCount === 1 ? "" : "s"} uploaded` : "Upload at least one image to continue."}</p>
+                <StyleImages projectId={projectId} kind="reference" initial={images} onChange={onRef} label="Add reference images" hint="Screenshots, mood boards, frames you like · JPG, PNG, WebP, GIF or HEIC" />
+                {refCount + refImageCount === 0 && <p className="mt-2 text-[12px] text-stone">Upload at least one image to continue.</p>}
               </div>
             )}
             {d.refMode === "links" && (
@@ -221,7 +341,7 @@ export function StyleTest({ projectId, hasAnimations, refImageCount }: { project
             <div className="mt-6 rounded-2xl bg-paper p-4 text-[13px] text-char">
               <p className="font-medium">Your picks</p>
               <p className="mt-1 text-stone">
-                Editing level: {optionName(EDIT_LEVELS, d.editing)} · Captions: {optionName(CAPTION_STYLES, d.captions)} · Motion graphics: {optionName(MOTION_TYPES, d.motion)}
+                Editing level: {optionName(EDIT_LEVELS, d.editing)} · Captions: {optionName(CAPTION_STYLES, d.captions)} · Motion graphics: {optionName(MOTION_TYPES, d.motion)} · Sound effects: {d.sfx === null ? "—" : d.sfx ? "Yes" : "No"} · Brand visuals: {brandCount ? `${brandCount} image${brandCount === 1 ? "" : "s"}` : "none yet"}
                 {hasAnimations && ` · Animations: ${d.animations === null ? "—" : d.animations ? "Yes" : "No"}`}
               </p>
             </div>

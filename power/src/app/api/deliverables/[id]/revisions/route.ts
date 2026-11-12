@@ -6,7 +6,12 @@ import { getAuthorizedProject } from "@/lib/server/access";
 import { handle, HttpError } from "@/lib/server/http";
 import { moveStage, notifyTeam } from "@/lib/server/boost";
 
-const Body = z.object({ body: z.string().trim().min(3, "Describe what should change").max(4000), timecodeSeconds: z.number().min(0).max(86400).nullable().optional() });
+const Body = z.object({
+  body: z.string().trim().min(3, "Describe what should change").max(4000),
+  timecodeSeconds: z.number().min(0).max(86400).nullable().optional(),
+  // Free text from the client, e.g. "0:45 - 1:10". Optional, but the form asks for it.
+  timeframe: z.string().trim().max(60).nullable().optional(),
+});
 
 export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const { id } = await ctx.params;
@@ -19,17 +24,18 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
   await getAuthorizedProject(user, d.project_id);
   if (user.role === "client" && !d.released) throw new HttpError(403, "Not accessible");
   const body = Body.parse(await req.json());
-  await q(`insert into revisions (id, deliverable_id, author_id, timecode_seconds, body) values ($1,$2,$3,$4,$5)`, [
+  await q(`insert into revisions (id, deliverable_id, author_id, timecode_seconds, body, timeframe) values ($1,$2,$3,$4,$5,$6)`, [
     newId("rev"),
     d.id,
     user.id,
     body.timecodeSeconds ?? null,
     body.body,
+    body.timeframe || null,
   ]);
   if (["delivered", "approved", "quality_review"].includes(d.stage)) {
     await moveStage(d.id, "revision_requested", user.name, { message: `${user.role === "client" ? "Client" : "Team"} requested changes on ${d.title}.` });
   }
   await q(`update deliverables set client_approved_at = null where id = $1`, [d.id]);
-  await notifyTeam(`✏️ Revision requested on ${d.title} by ${user.name}`);
+  await notifyTeam(`✏️ Revision requested on ${d.title} by ${user.name}${body.timeframe ? ` (at ${body.timeframe})` : ""}`);
   return NextResponse.json({ ok: true });
 });

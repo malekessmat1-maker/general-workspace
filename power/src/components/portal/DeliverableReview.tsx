@@ -1,13 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
 import { Check, Clock, Download, Loader2, MessageSquarePlus } from "lucide-react";
-import { formatTimecode, isVideoName } from "@/lib/uploads";
+import { formatTimecode, isVideoName, revisionWhen } from "@/lib/uploads";
 import { useApi } from "./useApi";
 
 export interface RevisionRow {
   id: string;
   body: string;
   timecode_seconds: number | null;
+  timeframe?: string | null;
   status: string;
   author_name: string;
   created_at: string;
@@ -22,20 +23,37 @@ export interface ReviewDeliverable {
   revisions: RevisionRow[];
 }
 
-/** Released delivery: preview player, timecoded change requests, approval and download. */
+/** Released delivery: preview player, the Revisions box (timeframe + what to change), approval and download. */
 export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverable; canApprove?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [tc, setTc] = useState<number | null>(null);
+  const [timeframe, setTimeframe] = useState("");
   const [body, setBody] = useState("");
-  const [open, setOpen] = useState(false);
+  const [askedNoTime, setAskedNoTime] = useState(false);
+  const [sent, setSent] = useState(false);
   const { call, busy, error } = useApi();
   const playable = d.asset && d.asset.status === "ready" && isVideoName(d.asset.filename);
 
+  /** Puts the player's current time into the timeframe box (start, or start – end if a start is already there). */
   const grabTime = () => {
-    const t = video.current?.currentTime ?? 0;
+    const t = formatTimecode(Math.round(video.current?.currentTime ?? 0));
     video.current?.pause();
-    setTc(Math.round(t * 10) / 10);
-    setOpen(true);
+    setTimeframe((cur) => (cur && !cur.includes("–") && cur !== t ? `${cur} – ${t}` : t));
+    setAskedNoTime(false);
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!timeframe.trim() && !askedNoTime) {
+      setAskedNoTime(true);
+      return;
+    }
+    if (await call(`/api/deliverables/${d.id}/revisions`, "POST", { body, timeframe: timeframe.trim() || null })) {
+      setBody("");
+      setTimeframe("");
+      setAskedNoTime(false);
+      setSent(true);
+      setTimeout(() => setSent(false), 4000);
+    }
   };
 
   return (
@@ -63,9 +81,6 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
                 <Download className="h-3.5 w-3.5" /> Download
               </a>
             )}
-            <button type="button" onClick={playable ? grabTime : () => (setTc(null), setOpen(true))} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-3.5 text-[12px] font-medium hover:bg-mist">
-              <MessageSquarePlus className="h-3.5 w-3.5" /> {playable ? "Comment at current time" : "Request changes"}
-            </button>
             {canApprove && !d.client_approved_at && d.stage === "delivered" && (
               <button type="button" disabled={busy} onClick={() => call(`/api/deliverables/${d.id}/approve`, "POST")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12px] font-medium text-white disabled:opacity-50">
                 <Check className="h-3.5 w-3.5" /> Approve
@@ -74,47 +89,58 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
           </div>
         </div>
 
-        {open && (
-          <form
-            className="mt-4 rounded-2xl bg-paper p-3"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (await call(`/api/deliverables/${d.id}/revisions`, "POST", { body, timecodeSeconds: tc })) {
-                setBody("");
-                setOpen(false);
-              }
-            }}
-          >
-            <div className="mb-2 flex items-center gap-2 text-[12px]">
-              {tc !== null ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-crimson px-2.5 py-1 font-mono text-white">
-                  <Clock className="h-3 w-3" /> {formatTimecode(tc)}
-                </span>
-              ) : (
-                <span className="text-stone">General note (no timecode)</span>
-              )}
-              {tc !== null && (
-                <button type="button" className="text-stone underline underline-offset-2" onClick={() => setTc(null)}>
-                  remove timecode
-                </button>
-              )}
-            </div>
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} required minLength={3} maxLength={4000} rows={3} autoFocus placeholder="Describe what should change…" aria-label="Revision request" className="w-full rounded-xl border border-line bg-white p-3 text-[13px] outline-none focus:border-ink" />
-            {error && <p className="mt-1 text-[12px] text-crimson" role="alert">{error}</p>}
-            <div className="mt-2 flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-full px-3 text-[12px] hover:bg-mist">Cancel</button>
-              <button disabled={busy} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12px] font-medium text-white disabled:opacity-50">
-                {busy && <Loader2 className="h-3 w-3 animate-spin" />} Send request
+        <form onSubmit={send} className="mt-4 rounded-2xl bg-paper p-3.5 sm:p-4" aria-labelledby={`rev-${d.id}`}>
+          <p id={`rev-${d.id}`} className="flex items-center gap-2 text-[14px] font-semibold">
+            <MessageSquarePlus className="h-4 w-4 text-crimson" /> Revisions
+          </p>
+          <p className="mt-1 text-[12.5px] text-stone">Tell us what to change. Add the timeframe so we know exactly where — it&apos;s optional, but it makes your revision faster.</p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 text-[12px] font-medium">
+              Timeframe <span className="font-normal text-stone">(optional)</span>
+              <input
+                value={timeframe}
+                onChange={(e) => {
+                  setTimeframe(e.target.value);
+                  setAskedNoTime(false);
+                }}
+                maxLength={60}
+                placeholder="e.g. 0:45 – 1:10"
+                className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 font-mono text-[13px] outline-none focus:border-ink"
+              />
+            </label>
+            {playable && (
+              <button type="button" onClick={grabTime} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-3 text-[12px] font-medium hairline hover:bg-mist">
+                <Clock className="h-3.5 w-3.5" /> Use video time
               </button>
-            </div>
-          </form>
-        )}
+            )}
+          </div>
+          <label className="mt-3 block text-[12px] font-medium">
+            What do you want changed?
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} required minLength={3} maxLength={4000} rows={3} placeholder="e.g. Make the captions bigger here and swap the music for something calmer." className="mt-1 w-full rounded-xl border border-line bg-white p-3 text-[13px] font-normal outline-none focus:border-ink" />
+          </label>
+          {askedNoTime && (
+            <p role="alert" className="mt-2 rounded-xl bg-[#fbf1dc] px-3 py-2 text-[12.5px] text-[#8a5a00]">
+              You didn&apos;t add a timeframe. Add one above so we know where in the video — or press Send again to send without it.
+            </p>
+          )}
+          {error && <p className="mt-1 text-[12px] text-crimson" role="alert">{error}</p>}
+          {sent && (
+            <p role="status" className="mt-2 text-[12.5px] text-[#14532d]">
+              Sent — the team is on it.
+            </p>
+          )}
+          <div className="mt-3 flex justify-end">
+            <button disabled={busy || body.trim().length < 3} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[12.5px] font-medium text-white disabled:opacity-40">
+              {busy && <Loader2 className="h-3 w-3 animate-spin" />} {askedNoTime ? "Send without timeframe" : "Send revision"}
+            </button>
+          </div>
+        </form>
 
         {d.revisions.length > 0 && (
           <ul className="mt-4 space-y-2 border-t border-line/70 pt-4">
             {d.revisions.map((r) => (
               <li key={r.id} className="flex gap-3 text-[13px]">
-                {r.timecode_seconds !== null ? (
+                {r.timecode_seconds !== null && !r.timeframe ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -129,7 +155,7 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
                     {formatTimecode(r.timecode_seconds)}
                   </button>
                 ) : (
-                  <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">note</span>
+                  <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{revisionWhen(r)}</span>
                 )}
                 <div className="min-w-0">
                   <p className="leading-snug">{r.body}</p>

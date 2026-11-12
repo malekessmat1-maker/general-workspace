@@ -10,7 +10,7 @@ import { PortalShell } from "@/components/portal/Shell";
 import { Chip, Empty, Meter, Panel, fmtDate } from "@/components/portal/ui";
 import { StageTrack } from "@/components/portal/StageTrack";
 import { SupportForm } from "@/components/portal/SupportForm";
-import { formatBytes, formatTimecode } from "@/lib/uploads";
+import { formatBytes, formatTimecode, revisionWhen } from "@/lib/uploads";
 
 export const metadata: Metadata = { title: "Client portal", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -162,7 +162,7 @@ export default async function PortalPage() {
               <ul className="space-y-3">
                 {revisions.map((r) => (
                   <li key={r.id} className="flex gap-3 text-[13px]">
-                    <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{r.timecode_seconds !== null ? formatTimecode(r.timecode_seconds) : "note"}</span>
+                    <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{revisionWhen(r)}</span>
                     <div className="min-w-0">
                       <p>{r.body}</p>
                       <p className="mt-0.5 text-[11px] text-stone">
