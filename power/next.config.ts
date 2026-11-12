@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -21,11 +21,20 @@ const mediaBase = (() => {
   return raw && /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(raw) ? raw : null;
 })();
 
-/** Newest migration file; the Cloudflare Worker checks the database has it (migrations run via `npm run db:migrate`). */
-const latestMigration = readdirSync(path.join(process.cwd(), "db", "migrations"))
-  .filter((f) => f.endsWith(".sql"))
-  .sort()
-  .at(-1);
+/**
+ * Migration files, bundled as db/migrations.bundle.json (regenerated here on every build/dev start) so every target —
+ * including Cloudflare Workers, which has no file system — applies them on first use.
+ */
+const migrationsDir = path.join(process.cwd(), "db", "migrations");
+const migrationFiles = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+const latestMigration = migrationFiles.at(-1);
+const bundle = JSON.stringify(migrationFiles.map((name) => ({ name, sql: readFileSync(path.join(migrationsDir, name), "utf8") })), null, 1) + "\n";
+const bundlePath = path.join(process.cwd(), "db", "migrations.bundle.json");
+let current = "";
+try {
+  current = readFileSync(bundlePath, "utf8");
+} catch {}
+if (current !== bundle) writeFileSync(bundlePath, bundle);
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

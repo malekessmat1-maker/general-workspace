@@ -214,6 +214,7 @@ export interface StyleTestRow {
   animations: boolean | null;
   reference_mode: "images" | "links" | null;
   reference_links: string | null;
+  sfx: boolean | null;
   completed_at: string | null;
 }
 
@@ -233,6 +234,7 @@ export interface StyleTestInput {
   animations?: boolean | null;
   referenceMode: "images" | "links";
   referenceLinks: string[];
+  sfx: boolean;
 }
 
 export async function submitStyleTest(projectId: string, packageId: string, input: StyleTestInput) {
@@ -242,6 +244,7 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   const hasAnimations = featuresFor(packageId).includes("animations");
   if (hasAnimations && typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
   if (!hasAnimations && input.animations != null) throw new HttpError(400, "Animations aren't included in this package");
+  if (typeof input.sfx !== "boolean") throw new HttpError(400, "Tell us whether you want sound effects");
 
   const links = input.referenceLinks.map((l) => l.trim()).filter(Boolean);
   if (input.referenceMode === "links") {
@@ -249,16 +252,20 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
     const bad = links.find((l) => !isYouTubeUrl(l));
     if (bad) throw new HttpError(400, `That isn't a YouTube link: ${bad}`);
   } else {
-    const imgs = await q(`select 1 from assets where project_id = $1 and folder = 'Style test references' and status = 'ready' limit 1`, [projectId]);
+    const imgs = await q(
+      `select 1 from style_test_images where project_id = $1 and kind = 'reference'
+       union all select 1 from assets where project_id = $1 and folder = 'Style test references' and status = 'ready' limit 1`,
+      [projectId],
+    );
     if (!imgs.length) throw new HttpError(400, "Upload at least one reference image");
   }
 
   await q(
-    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, completed_at, updated_at)
-     values ($1,$2,$3,$4,$5,$6,$7,now(),now())
+    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, sfx, completed_at, updated_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,now(),now())
      on conflict (project_id) do update set editing_level = excluded.editing_level, captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
-       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, completed_at = now(), updated_at = now()`,
-    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel],
+       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, sfx = excluded.sfx, completed_at = now(), updated_at = now()`,
+    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx],
   );
   const code = await ensurePortalCode(projectId);
   await q(
@@ -271,6 +278,54 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
     path: `/portal/projects/${projectId}`,
   });
   await bump(projectId);
+}
+
+/* Style test images (brand visuals and references), stored in the database so they work without file storage. */
+
+export type StyleImageKind = "brand" | "reference";
+export const STYLE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/heic", "image/heif"];
+export const STYLE_IMAGE_MAX_BYTES = 6 * 1024 * 1024;
+export const STYLE_IMAGE_MAX_COUNT = 12;
+
+export interface StyleImage {
+  id: string;
+  kind: StyleImageKind;
+  filename: string;
+  mime: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export function listStyleImages(projectId: string) {
+  return q<StyleImage>(`select id, kind, filename, mime, size_bytes, created_at from style_test_images where project_id = $1 order by created_at`, [projectId]);
+}
+
+export async function addStyleImage(projectId: string, kind: StyleImageKind, file: { name: string; type: string; bytes: Uint8Array }) {
+  if (!STYLE_IMAGE_TYPES.includes(file.type)) throw new HttpError(415, "Upload a JPG, PNG, WebP, GIF, SVG or HEIC image");
+  if (!file.bytes.length) throw new HttpError(400, "That file is empty");
+  if (file.bytes.length > STYLE_IMAGE_MAX_BYTES) throw new HttpError(413, "Images can be up to 6 MB each");
+  const [{ n }] = await q<{ n: number }>(`select count(*)::int as n from style_test_images where project_id = $1 and kind = $2`, [projectId, kind]);
+  if (n >= STYLE_IMAGE_MAX_COUNT) throw new HttpError(409, `You can add up to ${STYLE_IMAGE_MAX_COUNT} images here`);
+  const imageId = id("img");
+  const filename = file.name.replace(/[^\w.\- ()]+/g, "_").slice(-120) || "image";
+  await q(`insert into style_test_images (id, project_id, kind, filename, mime, size_bytes, data) values ($1,$2,$3,$4,$5,$6,$7)`, [
+    imageId,
+    projectId,
+    kind,
+    filename,
+    file.type,
+    file.bytes.length,
+    Buffer.from(file.bytes),
+  ]);
+  return imageId;
+}
+
+export async function getStyleImage(projectId: string, imageId: string) {
+  return one<{ filename: string; mime: string; data: Uint8Array }>(`select filename, mime, data from style_test_images where id = $1 and project_id = $2`, [imageId, projectId]);
+}
+
+export async function deleteStyleImage(projectId: string, imageId: string) {
+  await q(`delete from style_test_images where id = $1 and project_id = $2`, [imageId, projectId]);
 }
 
 export async function resetStyleTest(projectId: string) {

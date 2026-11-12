@@ -13,7 +13,7 @@ export const POST = handle(async (req: Request) => {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (codeAttemptsExceeded(ip)) throw new HttpError(429, "Too many attempts. Please wait 15 minutes and try again.");
   const { code } = Body.parse(await req.json().catch(() => ({})));
-  if (!isAdminCode(code)) throw new HttpError(401, "That admin code isn't right.");
+  if (!(await isAdminCode(code))) throw new HttpError(401, "That admin code isn't right.");
   await createSession(databaseAvailable() ? await adminCodeUser() : ADMIN_CODE_USER_ID);
   return NextResponse.json({ redirect: "/admin" });
 });

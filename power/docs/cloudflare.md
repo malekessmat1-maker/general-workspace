@@ -20,7 +20,7 @@ free-plan limit.
 | Doesn't run on Workers | What POWER does there |
 |---|---|
 | PGlite (embedded WASM Postgres writing to `.data/`) | Not bundled: the Cloudflare build aliases `@electric-sql/pglite` to an empty module. `DATABASE_URL` is required; without it pages that need data show the same "database not configured" state as on Vercel. |
-| Migrations read from `db/migrations` at request time (no file system on Workers) | Run `npm run db:migrate` once per release from a laptop or CI (the GitHub workflow does it). The Worker only checks that the newest migration is applied and otherwise answers with a clear error. |
+| Migrations read from `db/migrations` at request time (no file system on Workers) | The build bundles them into `db/migrations.bundle.json`; the Worker applies any missing ones on its first request (a single fast check after that). `npm run db:migrate` still works for applying them ahead of a deploy. |
 | `db/seed/client-codes.json` read with `fs` | Bundled at build time (hashes only). Demo accounts stay off: they are only seeded when `NODE_ENV` isn't production or `POWER_SEED_DEMO=true`. |
 | Sharing one DB socket between requests | The Worker opens a small `postgres` client per request (TCP via `nodejs_compat` / `cloudflare:sockets`). |
 | Local-disk uploads | Refused unless R2/S3 is configured, exactly like on Vercel. |
@@ -167,8 +167,8 @@ Never commit any of these; `wrangler.jsonc` holds only non-secret vars.
 
 - Migrations are plain SQL files in `db/migrations`, applied in name order and recorded in `schema_migrations`.
   `npm run db:migrate` is idempotent: it applies only files not yet recorded.
-- On Cloudflare they never run at request time. The build embeds the newest file name; if the database is behind,
-  the Worker logs and returns "Database schema is not up to date … run npm run db:migrate".
+- Every target (Cloudflare included) applies missing migrations on first use, from `db/migrations.bundle.json`, which
+  `next.config.ts` regenerates on each build. Write migrations to be re-runnable (`if not exists`).
 - Order for a release that adds a migration: run `db:migrate` first (the workflow does), then deploy. Keep migrations
   additive (new tables/columns with defaults) so the previous Worker version keeps working against the new schema;
   that's what makes rollback safe.
@@ -199,4 +199,12 @@ The live Worker is built by Cloudflare Workers Builds from this repository (no G
 | Build caching | on; preview builds off |
 
 Runtime secrets (`DATABASE_URL`, `AUTH_SECRET`, `ADMIN_ACCESS_CODE`) live on the Worker (Settings → Variables and Secrets)
-and survive deploys. Run new migrations before pushing code that needs them.
+and survive deploys. New migrations apply themselves on the first request after a deploy.
+
+## Client code sheet
+
+`db/seed/client-codes.json` holds the client portal codes as a lookup, a salted hash (for sign-in) and the code sealed
+with a key derived from the admin access code (so Admin → Client codes can reveal them after the admin types that
+code). The plaintext sheet never goes in the repository. To issue a new sheet (or after changing the admin access
+code): `ADMIN_ACCESS_CODE='…' node scripts/gen-client-codes.mjs 100 ~/codes.json`, commit the seed file, deploy.
+The studio also accepts the code the current sheet was sealed with as the admin access code.

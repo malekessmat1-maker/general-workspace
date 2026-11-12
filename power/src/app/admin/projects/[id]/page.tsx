@@ -9,7 +9,7 @@ import { stageOptions } from "@/lib/server/stage-options";
 import { maxUploadBytes, storageMode } from "@/lib/server/storage";
 import { getPackage, formatEgp } from "@/lib/catalog";
 import { AGREEMENT_LABEL, PAYMENT_LABEL, PUBLISHING_LABEL, PUBLISHING_STATUSES, STAGE_TONE, stageLabel } from "@/lib/portal";
-import { formatBytes, formatTimecode } from "@/lib/uploads";
+import { formatBytes, formatTimecode, revisionWhen } from "@/lib/uploads";
 import { Chip, Empty, Meter, Panel, fmtDate } from "@/components/portal/ui";
 import { PageHead } from "@/components/admin/Table";
 import { ActionButton, ActionSelect, NewDeliverable, QuotaAdjust, RequestChanges } from "@/components/admin/Actions";
@@ -167,7 +167,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
                         <ul className="mt-3 space-y-2 border-t border-line pt-3">
                           {dRevs.map((r) => (
                             <li key={r.id} className="flex items-start gap-2 text-[12px]">
-                              <span className="h-5 shrink-0 rounded-full bg-white px-2 font-mono text-[10px] leading-5 hairline">{r.timecode_seconds !== null ? formatTimecode(r.timecode_seconds) : "note"}</span>
+                              <span className="h-5 shrink-0 rounded-full bg-white px-2 font-mono text-[10px] leading-5 hairline">{revisionWhen(r)}</span>
                               <div className="min-w-0 flex-1">
                                 <p className={r.status === "resolved" ? "text-stone line-through" : ""}>{r.body}</p>
                                 <p className="text-[10px] text-stone">

@@ -67,3 +67,8 @@ export function formatTimecode(s: number) {
   const sec = Math.floor(s % 60);
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
+
+/** What part of the video a revision is about: the client's timeframe, else the timecode, else a general note. */
+export function revisionWhen(r: { timeframe?: string | null; timecode_seconds: number | null }) {
+  return r.timeframe?.trim() || (r.timecode_seconds !== null ? formatTimecode(r.timecode_seconds) : "note");
+}
