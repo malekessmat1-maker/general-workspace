@@ -6,6 +6,7 @@ import { timecode, VideoSources } from "./media/LoopVideo";
 import { Dialog } from "./Dialog";
 import { afterIntro } from "@/lib/introGate";
 import { EDIT_LEVELS } from "@/lib/styleOptions";
+import { mediaUrl } from "@/lib/media";
 
 // Raw: the interview exactly as recorded. Right side: the same seconds cut at three editing
 // levels (light, medium, complex). All four clips start on the same frame, so the raw video is the
@@ -295,7 +296,7 @@ export function BeforeAfter() {
           <h4 id="level-watch-title" className="mb-4 mt-1 pr-14 text-[22px] font-semibold tracking-[-0.03em]">
             {active.name} edit
           </h4>
-          {watch && <video key={active.full} src={active.full} poster={active.poster} controls autoPlay playsInline className="aspect-video w-full rounded-2xl bg-black" />}
+          {watch && <video key={active.full} src={mediaUrl(active.full)} poster={active.poster} controls autoPlay playsInline className="aspect-video w-full rounded-2xl bg-black" />}
         </div>
       </Dialog>
       <style>{`@keyframes levelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }`}</style>

@@ -6,7 +6,8 @@ import { TryPicker } from "@/components/try/TryPicker";
 
 export const metadata: Metadata = {
   title: "Try us out",
-  description: "Try POWER with a single long-form or short-form video, a motion graphic, a 3D animation, a launch video or a content strategy call.",
+  description: "Try POWER Studios with a single long-form or short-form video, a motion graphic, a 3D animation, a launch video or a content strategy call.",
+  alternates: { canonical: "/try" },
 };
 
 export default function TryPage() {

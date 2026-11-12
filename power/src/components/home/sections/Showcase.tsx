@@ -15,6 +15,7 @@ import { EditorTimeline } from "./media/EditorTimeline";
 import { VerticalShort, type ShortScript } from "./media/VerticalShort";
 import { LoopVideo } from "./media/LoopVideo";
 import { RepurposeMap, RetentionReview, ScriptDoc, TitlePackaging, TrialReels } from "./media/StrategyCards";
+import { mediaUrl } from "@/lib/media";
 
 export const SHOWCASE_CATEGORIES = [
   { id: "work", label: "Our Work" },
@@ -317,7 +318,7 @@ function FullReel({ m }: { m: Extract<Media, { type: "reel" }> }) {
   return (
     <div className="absolute inset-0 bg-black">
       <video
-        src={m.full}
+        src={mediaUrl(m.full)}
         poster={m.poster}
         controls
         autoPlay

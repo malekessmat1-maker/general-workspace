@@ -5,6 +5,7 @@ import { q, one, id } from "./db";
 import { hashPassword, verifyPassword, ADMIN_CODE_USER_ID } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
+import { onCloudflare } from "./runtime";
 import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
 import { CUSTOM, isCaptionChoice, isEditLevelChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
 
@@ -120,7 +121,10 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
 
 const bus = ((globalThis as unknown as { __boosterBus?: EventEmitter }).__boosterBus ??= new EventEmitter());
 bus.setMaxListeners(500);
+// In-process push for the SSE stream. Not used on Cloudflare Workers: a request may not write to another request's
+// stream there, so the stream's once-a-second database poll delivers every change instead.
 export const onProjectChange = (projectId: string, fn: () => void) => {
+  if (onCloudflare()) return () => {};
   bus.on(projectId, fn);
   return () => bus.off(projectId, fn);
 };

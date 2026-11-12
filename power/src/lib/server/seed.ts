@@ -2,8 +2,8 @@ import "server-only";
 import type { Driver } from "./db";
 import { hashPassword } from "./auth";
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+// Bundled at build time (lookups + salted hashes only), so seeding needs no file system — required on Cloudflare Workers.
+import clientCodes from "../../../db/seed/client-codes.json";
 
 const nid = (p: string) => `${p}_${randomBytes(9).toString("base64url")}`;
 
@@ -88,12 +88,8 @@ export async function seed(db: Driver) {
 
 /** Loads db/seed/client-codes.json (lookup + salted hash only — never plaintext codes). */
 async function seedClientCodes(db: Driver) {
-  let rows: { label: string; lookup: string; secretHash: string }[] = [];
-  try {
-    rows = JSON.parse(await readFile(path.join(process.cwd(), "db", "seed", "client-codes.json"), "utf8"));
-  } catch {
-    return;
-  }
+  const rows = clientCodes as { label: string; lookup: string; secretHash: string }[];
+  if (!rows.length) return;
   const have = await db.query<{ n: number }>(`select count(*)::int as n from client_codes`);
   if ((have[0]?.n ?? 0) >= rows.length) return;
   for (const r of rows) {
