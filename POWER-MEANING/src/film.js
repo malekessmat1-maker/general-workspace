@@ -581,7 +581,7 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
       if (i >= cols * rows) return; const x = (i % cols) * (pw + g), y = Math.floor(i / cols) * (phh + g), d = o.stag ? i * o.stag : 0, k = eo(pr(lt, d, d + .22)); if (lt < d) return;
       ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, phh); ctx.clip(); ctx.filter = `brightness(${o.bright || 1}) saturate(1.06)`;
       cover(ctx, pf(p[0], (p[1] || 0) + lt * 30), x, y, pw, phh, 1.14 - .1 * k + .025 * lt, .5, p[2] == null ? .35 : p[2]); ctx.filter = 'none';
-      if (k < 1) { ctx.fillStyle = `rgba(255,255,255,${.5 * (1 - k)})`; ctx.fillRect(x, y, pw, phh); }
+      if (k < 1) { ctx.fillStyle = `rgba(255,255,255,${.16 * (1 - k)})`; ctx.fillRect(x, y, pw, phh); }
       ctx.restore();
     });
   }
@@ -617,7 +617,7 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
       panels(WORK.slice(0, n).map((p, i) => [p[0], (p[1] || 0) + (t0 - (P(20).s - .05)) * 30, p[2]]), n === 1 ? 1 : (n === 2 && V ? 1 : 2), n === 4 ? 2 : (n === 2 && V ? 2 : 1), t0, { bright: 1.02 });
       const size = fit("That's the work.", 900, V ? 130 : 190, MW), cyy = H * (V ? .5 : .5); band(cyy, size * 2.3, .62);
       const ws = ph(20, [2]); caption(ws, W / 2, cyy, size, MW + 100, { weight: 900, shadow: true, slam: true });
-      flash(on(20, 2), .16, .5);
+      flash(on(20, 2), .1, .18);
     } else {
       const i = t >= P(23).s - .03 ? 2 : (t >= P(22).s - .03 ? 1 : 0), t0 = P(21 + i).s - .03, n = 21 + i;
       if (i < 2) panels(SETS[i], V ? 1 : 3, V ? 3 : 1, t0, { stag: .05 }); else panels(SETS[2], V ? 2 : 3, V ? 3 : 2, t0, { stag: .035 });
@@ -637,7 +637,7 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
           x += ms[j] + sp;
         });
       });
-      flash(t0, .14, .45);
+      flash(t0, .1, .14);
     }
   }
   // =====================================================================================  the close: liquid-glass P-mark
