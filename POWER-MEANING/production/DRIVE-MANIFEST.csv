@@ -1,0 +1,339 @@
+folder,title,id,size_bytes,mimeType,status
+(top level),.DS_Store,16KAGeYS0m4qs-YNH-5NBwlHgBAkoX9wk,14340,application/octet-stream,not fetched: macOS system file
+(top level),voiceover_take1.mp3,1zs3A6LoCl_cWbWrGvbF6if5LbdmPXZfG,1496744,audio/mpeg,fetched
+(top level),voiceover_take2.mp3,1_oMT3IoJbGQuAnShPaeZ9XIayWBAq3PM,1475010,audio/mpeg,fetched
+_sheets,bin1_flashy_0.jpg,14tqg1-2YMCxXX5qzQr6d6mzUG9D4dpNv,268482,image/jpeg,fetched
+_sheets,bin2_ads_0.jpg,1imTpntD1tuF87TPo_wQet1kKKwtM9c_j,255324,image/jpeg,fetched
+_sheets,bin2_ads_1.jpg,1gxA60hnZAySRSXUocrptfB1pZiFYkFUh,36935,image/jpeg,fetched
+_sheets,bin3_launch_0.jpg,1V1TcuoQ9inPjPkjqSYh4DD3H9c1-Wjhp,189212,image/jpeg,fetched
+_sheets,bin4_creator_0.jpg,1TIwzxlJfs6QDrt96AUmy3LALhnJOKOFU,233697,image/jpeg,fetched
+_sheets,bin4_creator_1.jpg,1TaapghdovcvMuC8TCXE-OvtoJ2TGjarn,85208,image/jpeg,fetched
+_sheets,bin5_human_0.jpg,1KXR_4vLanmm_vfBtvI0JpYfcKuIrDqSP,248749,image/jpeg,fetched
+_sheets,bin5_human_1.jpg,1RE5R--SbBn6cHsZAp99CHCOBKJfi3wCQ,70804,image/jpeg,fetched
+_sheets,bin6_quiet_0.jpg,1x35smHXI74CtutgyBAGcvTZvBeE1NWY1,246704,image/jpeg,fetched
+_sheets,info.txt,1ELc6VDpl3GGEp3zYuk8gQHR-gJAUCKDX,4698,text/plain,fetched
+_sheets,lic_0.jpg,18nVdh-HBkaZBY31dStgVDdwxW5ejgr6-,309152,image/jpeg,fetched
+_sheets,lic_1.jpg,1zQHYN_VhtnFm2YfVcXh_pUxNP3vWv3RG,315215,image/jpeg,fetched
+_sheets,lic_2.jpg,1okLyD60dKG4krjfIhoNaaDcf2SSn-5CB,307814,image/jpeg,fetched
+_sheets,lic_3.jpg,1D2RFx4bXPCJqXwqOEqd8HkC7xOIXgt22,267322,image/jpeg,fetched
+_sheets,t2,13x_HNd-WVswtUJ4rAZa_c0kq_BbOPrIQ,,application/vnd.google-apps.folder,folder
+_sheets,tmp,1rXT--LMrsZcWWbhyYG_G_dWt6wbPR5nn,,application/vnd.google-apps.folder,folder
+_sheets,v2,1SWzC2zGsVKuM19b3HCcmkFoAmGo9TJEW,,application/vnd.google-apps.folder,folder
+_sheets/tmp,bin1_flashy__digital_interface__1.jpg,1I2U3p22Bysiz6buuLqxpAdkIj9Yzmdwz,8208,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__digital_interface__2.jpg,1zrOqK9Egay0zG5dhhDhcRe2JfJAohawn,8213,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__digital_interface__3.jpg,1RYJG20aBPyJXPfk8XvtIIwYCVrojU7Q8,8196,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__digital_interface__4.jpg,1J8u8fWU4PjJnuuawZ-yRCegtEYKb8mck,8169,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__editing_reel2__3.jpg,1xMLvCRwTNK_-AeO2tusH3LZnrLO64--8,4116,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__editing_reel2__4.jpg,1Q_mrT6pGlOu7O03MgnfbI3CY_lNiOSIe,4328,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__editing_reel2__5.jpg,1I835awPY9JYAQWIAVSF44RqxE8umbNmN,4772,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__editing_reel2__6.jpg,1-5N7pgsSJyiRLGLEtp-m2iLznd2VRjIC,1903,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__tech_animation__1.jpg,1vWb8p6K0MTdym-vpPrG4O8uK2dJ8ixCE,4983,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__tech_animation__2.jpg,1mCV8fZ7pDEqUAHbq_DePK4R7NAxi-Ic3,4966,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__tech_animation__3.jpg,1-vBM2clZaJcIDCn-pEzgrU_Uh_QiUBb3,5177,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin1_flashy__tech_animation__4.jpg,1aTeDR7hlLl1m_WTAeI2C-iu1E4bfiwPI,5320,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__apple_watch_ad__1.jpg,1eu0R17md5MeZwCp9n6mqetQTVpchrAzb,4695,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__apple_watch_ad__2.jpg,1nCqzQxF10nDFRAS7Kro9ahGoxaI75v6s,5107,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__apple_watch_ad__3.jpg,1EP9c-Mizbe2Y7FAXZEG6CKsDkSl7HCqM,5061,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__apple_watch_ad__4.jpg,1tVbeyKPhLFSZ4GPgrVRHJERuJ7S6cATq,4155,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__ig_product_ads__1.jpg,1F7cEFrc3OHQAF6o0RXMU2fiyeZkQs2jF,4473,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__ig_product_ads__2.jpg,1Ru4XCXGEh89Q63WDz5UdUOx_AutNmghf,4264,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__ig_product_ads__3.jpg,1cw6Wo7hYidnxVmHRyAgVpIjkizSNX4ie,3090,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__ig_product_ads__6.jpg,1hFmTE30igq_UXTTtOib9uTpwdlwNpEA0,5451,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__samsung_ad__1.jpg,1eQNskF8Ruo2-jUOkZOdQS6TmuhGKvJT3,5066,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__samsung_ad__2.jpg,1qrCvwC-lMvVYrOivUTJ0lde_8bHEa6zu,3985,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin2_ads__samsung_ad__3.jpg,1339ZIpZS7Z9b7C73uR1mNxQUq410Cd8q,6391,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__product_launch__1.jpg,1zIKANzUlUa1gva0DEwOKA3pirz2YmNwH,5529,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__product_launch__2.jpg,1tC1Xsqre1PHZDtGkG3vJxlo6E6iUGUwk,3465,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__product_launch__3.jpg,15u40eK-WErvBRino2DxLdyNw3H2FOpzy,6444,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__product_launch__4.jpg,12Mp2xNn2QYlCEFOqhr8D8fXo96H6gb3_,5140,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__tech_reveal__1.jpg,1alF0z_EM9IM8UvP0p_Lp-a-t2qXA6lpK,2297,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__tech_reveal__2.jpg,1Tn4NKCSliP6KQfamEPp8xcZYIWiy_7PE,917,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__tech_reveal__3.jpg,1osPjFmvbZnFweSlv1FbQMV83EYFQUnUG,1279,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__tech_reveal__4.jpg,1WrXo1-Pf97sHCBlw2gUD2fo2WhwYI3aT,2791,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__vercel_launch__1.jpg,18hC3oh-_K9V7vL-kSI_MiAjoGXumK8e9,3439,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__vercel_launch__2.jpg,1cnWD4-7V7r3Zdb911M0quJNv-uFocvyF,4036,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__vercel_launch__3.jpg,11jbb8Z5R04VOU1NH4w8Qapihx06cTZon,4642,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin3_launch__vercel_launch__6.jpg,1fOf9C8vjU98gJmNVzhLqDEQ8C6Wb4uFG,2719,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__drone_edit__1.jpg,1LSwc0t-QzvUB-DSgJ58_0LTZ0f55DZXI,6825,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__drone_edit__4.jpg,15xbCyf3YJi-UCnrWOHcxoM2wYP4LcnlP,3514,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__drone_edit__5.jpg,1qJQKDsxIIhSfoLqjazbwrmZvY_rOfzdF,4970,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__drone_edit__6.jpg,10kbeUFd4DxgiM3tlzqxo8Iir1CvKdqWY,4971,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__tiktok_edits_comp__3.jpg,1CyWYYprR_WLBhoNtHJ7ije1Fef-ackBe,1372,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__tiktok_edits_comp__4.jpg,1Yc2AB7p2FeZlKze-K1ViRjznxK7m_Qcb,2800,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__tiktok_edits_comp__5.jpg,1VU1-S6PcSGvDE1PZYkRCs7VL8CWTEfcj,4157,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin4_creator__tiktok_edits_comp__6.jpg,1q39kcsXSqDrQlYOJPpcAgWfQcZFycJj_,3236,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__browsing_tablet__1.jpg,1zzkaFEx2WH96l2gV9IU8EwEHvfEVTIT2,4210,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__browsing_tablet__2.jpg,1GGHFeyG-V03ofYPr66g_csPw4LWo04Fl,4175,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__browsing_tablet__3.jpg,1D80MLkhI4-zdesQa8h7XbK-b6r3yQ20W,3449,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__browsing_tablet__6.jpg,1Kf7-S-OUYgvdYmA7Vglqq_6LIC7pUW1P,3971,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__eyes_man_working_at_night__1.jpg,1mHmiMqtTT93Xdlvhb4YFnuE7KvuHf0hg,3534,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__eyes_man_working_at_night__2.jpg,1Ddd8AfUitwOzXw6miEGdiERh7bjfO9dj,2680,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__eyes_man_working_at_night__3.jpg,164MkJqeybPLI8mllEmtUvbesPGZQhHNH,2617,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__eyes_man_working_at_night__6.jpg,1xcrRAd2bugLYitll3Vamakua5F9wN3b8,3672,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__man_scrolling_cellphone__1.jpg,1lAnxZHoyWs6MypgnIOY9sxjylze_gjHI,4407,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__man_scrolling_cellphone__2.jpg,1coWc5gIRM0zQ2gyZySh84fM4badyG5fY,4493,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__man_scrolling_cellphone__3.jpg,15mW1JCXORblEbIVsnoMqf2PYYVdQS_6j,3791,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__screen_reflects_on_glasses__4.jpg,18tfbYiUYSpC-00xvFjA-Ut8iYzqKZOAL,3051,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__screen_reflects_on_glasses__5.jpg,1880t57fYKfi36kipLv8VZBHtYPE_p9tZ,3173,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__screen_reflects_on_glasses__6.jpg,1rPPkrWcXscBni7yUuMsd-nDwRaSnJde5,3165,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_eyes_reading_news__1.jpg,19xcPwHQraJLBQ5E-5lG0QAtGL5U3Wl8U,3723,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_eyes_reading_news__2.jpg,1LGRvvOO7NYNSjVBYn6kexBBCfUdBhrbB,3887,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_eyes_reading_news__3.jpg,1dNj3u5gs3MULoS_iHu05uElbqdaOXpDV,3896,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_eyes_reading_news__4.jpg,11evAY6WGYB8cmbVcMc4mWQkvHZiSo6Ep,3974,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_face_dark_light__1.jpg,1-Pqb33LyYvfgRJWBWOEuSKssk3EfY965,4477,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_face_dark_light__2.jpg,1UXtmbWRSAXHtyMdwec97VKst5qSB9nD_,4308,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_face_dark_light__3.jpg,1e8ZZMmOtwZLMTah2jnECIUfIUp2TSaRo,4234,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_face_dark_light__4.jpg,1FmyI3kAz13HHRbu4kH5uKh3HVwIVrRiF,4008,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_watching_screen__2.jpg,1DepSO-XxIpbc0J3hMMP-OXLDDivFiPOy,4755,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_watching_screen__4.jpg,1OfJvYzvB2LtZGnMpvCLKlD38ayGXm1R9,4691,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_watching_screen__5.jpg,1i7THTpjz-Qe9phV3HvZxE2bPpyDCIJAA,4615,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin5_human__woman_watching_screen__6.jpg,1Th6yaf6-wFBFUXu8icjtZDIqC3ol3l_l,4855,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__contemplative_dark__1.jpg,1Lu3WgGCcf5fl-nrxvc3l2i4p4MeOr6k0,6033,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__contemplative_dark__2.jpg,1bo-5HGzUx9NoZFtXlHGF65XI4Ua120XU,6688,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__contemplative_dark__3.jpg,15b8PA4ixcax4xGIayb21shw4jj4C_zO8,5480,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__contemplative_dark__6.jpg,10toO2CH6O70kiIo4Cst2rMcoSF5XV9Vz,5659,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__light_and_shadow__1.jpg,1jOuskVGnzZ51tWhC8qp-qHJiX3t9TBym,7164,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__light_and_shadow__4.jpg,122GBCxGb2Q7_RMC3A0rc48AdWPj9ckVx,6724,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__light_and_shadow__5.jpg,1mf_KUSL2TeGEPh5bOhzbQfqi1llnrdmi,6730,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/tmp,bin6_quiet__light_and_shadow__6.jpg,1PPBk8_Zig7z8PybNJQ6msqhxwYV0rKui,6795,image/jpeg,not fetched: tiny per-frame thumbnail of previous contact sheets
+_sheets/v2,aw.jpg,1Y3EHZ5X9b9fNZvz1AzCziTlMR8svoM6j,79684,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin1_flashy_0.jpg,1Y65JOsUC9zFlDb9xKkAQ70cb3Wcx8Ktq,356069,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin1_flashy_1.jpg,1asIO9HbKS8AbUBDHEz2dlyhZ0UJlTj7z,138784,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin2_ads_0.jpg,1zff8v0RW-Ch6t6Pp9qm5QVJUfuz1guBu,370231,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin2_ads_1.jpg,1chZmZzvZFFTFrnQ1YzvuiJ01Phn-WAks,305346,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin2_ads_2.jpg,1HnNNkvpKL7IJEiYNWZhxscYIYcfTLjb1,210578,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin4_creator_0.jpg,1nToHU703qNSjdCywldAh8UHP7P2qTNgI,345884,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,bin4_creator_1.jpg,1vlUnLnDAwmVLPpi42WK3bXydDj8-AZ2R,282452,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,cut2.jpg,1Hn5ggj4m3_xOhF0EzUDTxMjvUZ29Pzm9,422175,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,end.jpg,1AlDPsEaxTFH0syM2Q9RrL0Lb76W9pvMv,3966,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,end2.jpg,1GwgvaBGJOy-ZTmR3G77VtIoxZbphUrXT,14259,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f1090.jpg,1huxmYfwoUtgiaezjXyqT9ISC2L8AjtQa,9916,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f1380.jpg,11xzJ-yG4neCH2V3vGLgxU6pgjy10ndtP,9173,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f801.jpg,1lZwWRQZk_hpVOIPRFs3d7OB9MJLISIsg,12641,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f863.jpg,1AbIdAt4lYIPYvi50tNYE087wMppmS_FT,11500,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f915.jpg,1rNU8ZKwIppTieImBkiyE7RFecl_LQ4q_,18002,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,f946.jpg,1_rHaXZT8dkKIF5or9Kj7AFMhcnBn72KP,20029,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,graded.jpg,12uWwK_zZndJba7JldxzTBHThMUdPtkM_,50588,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,intro.jpg,1GOAtIQbtz2RNkA1G1kJyzW9zXh7Br7FL,31620,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,master.jpg,1s5qHP-irTllJ54eGiV4UYmGIHbNoPnWd,338992,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,master2.jpg,10RIBALRT74DgKNLxk_drkSIeC4MI2GKo,376007,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,master3.jpg,1uMTkMJC5FOh0uTbBEDI120eM3Rz6oO5f,371607,image/jpeg,fetched
+_sheets/v2,patch.jpg,1IIrtH6ZL0nRy2GOUs6uFIfFbLRtlV9cu,52033,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,six.jpg,1I7ZacPOyebqHBrBqhnl3c7BN-PLCrgiG,111885,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,vert.jpg,1kGaRbwHPX3KiNksMY2u7QNnkEXKBfqf4,162001,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,vert2.jpg,1UZQp50Ym-xo6jZ38aASWUCB1zAytymq2,79506,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,vert3.jpg,1Gqi7ghPUtBDm9rW7CkDzVu3V5wODRFCt,77895,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,vert4.jpg,1C1PazegmXZi81pMCyct8Gw6LgTYmZylf,54859,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+_sheets/v2,word.jpg,12K7gmIwXHZxQp-PKCa9jIMkTfp_ifC4P,7379,image/jpeg,not fetched: previous-cut QA sheet (master3.jpg fetched as representative)
+bin1_flashy,ae_showreel.f251.webm,15FGXL8KdGMjk2C0tAdaFLnJvf3CKnweM,977833,video/webm,fetched
+bin1_flashy,color_grading_reel.f251.webm,1H1t58EalgTO7dq0zu6z-ZgDrkfHIfvXx,948696,video/webm,fetched
+bin1_flashy,data_visualization.mp4,1zP8jAN2qkNnfKK5mHE3LF8KOU7ktK4Jb,111,video/mp4,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+bin1_flashy,editing_reel2.f251.webm,1rt9aU3BxdrE8TBaLVNFL6JJ4CTAewiIQ,631985,video/webm,fetched
+bin1_flashy,motion_design.f251.webm,1MkudbRZ7dS5GWcFvpu__PFXRNs10hj9a,633467,video/webm,fetched
+bin1_flashy,smooth_transitions.f251.webm,1n7Xi9gxvfl1RmEf0u8UNqYH0IgBnn-u2,714847,video/webm,fetched
+bin2_ads,apple_ad_test.f251-7.webm,1m11R7K6B0SUt9NA_pG0iiF3zroiCYCB8,942361,video/webm,fetched
+bin2_ads,apple_watch_ad.f251.webm,1mI4fKAwQMYcu4D9yGFHxc36B7S4iKpCK,904056,video/webm,fetched
+bin2_ads,bmw_ad.f251.webm,1idZUw2MqmMdrYxLzV6Of0b6zgeYczbqp,719131,video/webm,fetched
+bin2_ads,car_commercial.f251.webm,1NraxrYjZINcXxFhyikVSWr6waXYt87tw,613284,video/webm,fetched
+bin2_ads,coca_cola_ad.f251.webm,1WJEDlEsI5ueJV52Jj4eqd3B8qif29oWN,934272,video/webm,fetched
+bin2_ads,ig_product_ads.f251.webm,12xmmYc1bQj3UijVGJGLyTMzqIgqkI7rV,563385,video/webm,fetched
+bin2_ads,jordan_ad.f251.webm,1CwORJenPWVf7GtO475R8Epl6dFkDPz2j,932156,video/webm,fetched
+bin2_ads,lifestyle_ad.f251.webm,1oRnZuT8__zfqhc1ZCUWWg1O_NUqKgvi2,878477,video/webm,fetched
+bin2_ads,nike_ad.f251.webm,1XaDvwVriKGUcRyd10rEj6f9RZH5pEE3M,954381,video/webm,fetched
+bin2_ads,perfume_ad.f251.webm,1YIVSplrEoRV6BZpXePFEpHxhTFvd7kRj,575578,video/webm,fetched
+bin2_ads,samsung_ad.f251.webm,1YV-Ym2okSlF9p6mqCcVPmGA5ktjSLkB0,439773,video/webm,fetched
+bin2_ads,sony_ad.f251.webm,1UCX0rnZX1MsM9p-xDte1HzA-8SR6I28P,336836,video/webm,fetched
+bin2_ads,sony_ad.f398.mp4,1t9SrtQ01j1NCfp9CLYtW9hpVtYTUYR3m,464755,video/mp4,fetched
+bin2_ads,sony_ad.mp4,1AtXWpNpffnctrGB9s7x2Z2wTc7LC8Ljq,804196,video/mp4,fetched
+bin2_ads,tiktok_viral_ads_comp.f251.webm,19qUs_Jdtmcwhc02F-lHSBnWzr9h18Iux,473379,video/webm,fetched
+bin3_launch,app_demo_tiktok.f251-12.webm,1rtr9nnHVPZNcUcuaChiaR6CpV_5jx-TA,318994,video/webm,fetched
+bin3_launch,product_animation.f251.webm,1WK_92Ok0hoM-ZMQGWieCBcvl5v9xeVZp,358038,video/webm,fetched
+bin3_launch,product_launch.f251.webm,1TcNvCE972m1O2sYFi7zXQuJtvaXRSmY_,350995,video/webm,fetched
+bin3_launch,startup_pitch_video.f251-12.webm,1RjVbel0ODM-jY4MiuS7aEILLFQ_pau5B,318994,video/webm,fetched
+bin4_creator,creator_vlog.f251.webm,1MwbFO42PBL921KpSKAgRlfRBI9naNbBo,1042620,video/webm,fetched
+bin4_creator,creator_vlog.f398.mp4,1L_BMLTn761sUPsJOmiSH4ACBALTZNLwB,482803,video/mp4,fetched
+bin4_creator,fashion_reel.f251.webm,1jixcY7McbpMJAdwz7I7_FiQ-wqg12U2P,377576,video/webm,fetched
+bin4_creator,fitness_creator.f251.webm.part,13L3KjxgQ_1AKAHiD9MBp9b4lER_gkCR2,64512,application/octet-stream,fetched
+bin4_creator,podcast_reels_comp.f251.webm,16R78B-CdsoOaOBy06U-wen0av57bGwXM,209623,video/webm,fetched
+bin4_creator,podcast_reels_comp.f397.mp4,1X1BPgVrF1N1nTj1tf6GYa34v_VWvcmQy,1028490,video/mp4,fetched
+bin6_quiet,abstract_dark_motion.mp4,1i7Tg2kZFAYYqRkWO3tQCtUcQf87ngqFq,111,video/mp4,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+bin6_quiet,minimal_light.mp4,1wqFM82y0qdq3Tp_4wIdoAfB4Iksf-1f4,111,video/mp4,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+bin6_quiet,soft_bokeh_dark.mp4,1Pe2O-3DILjUfDNX4X4PYM2ewsi58srjH,111,video/mp4,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+build,build.lua,1qNYrC30oRuTsqCrdu3Kivyl-vAK5CSCJ,6944,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,check.py,1k43BxFKcfkurY6Shc3pPIC11V_CTMa7r,986,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,edl.json,1a5499LXeX1At6OmYzr064p4M3Q187gEd,6307,application/json,fetched
+build,edl2.json,1oxZ13FORFS9LWtWq7pMFXNWjomdH_dMU,11720,application/json,fetched
+build,freeze.png,1uOxKQcHgjoaGH3Y6egUOQto4BXUGVOnG,1041404,image/png,fetched
+build,freeze51.png,1RfY0hYPOwNzFHQR-F5qb5RfKMT0iXglP,472285,image/png,fetched
+build,intro.wav,1Nwvhy4n8JHUBzYDUqSoo_UtY_oHR6fkL,880044,audio/wav,fetched
+build,lines4.txt,1fj_LKBZ1rAJz_Gf-z8-4TwqFzHXwmgLJ,965,text/plain,fetched
+build,make.py,1FYLW6YcpBSMJPCv8YO2IHG4FlYzrjMiE,4105,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,make2.py,1QvC-55JzwvZcYbS3wq8IaE3H8TObS7f0,5221,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,mix3.py,18g7mu72A_FAduJwE9qmQKJwWq6Zx5581,2903,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,mix4.py,17bv9-1AH8U7GhSz0FH2mMOIB4FC0wJEz,2904,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,mix5.py,1VU3aoiHr35eb5rT2Cf33zxstEN2K_siH,2910,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,overlays.json,1cIYnghijbsTupHVd3OW52FKAh3Euc6ge,958,application/json,fetched
+build,overlays.py,1ozwp4t14HOBl11yrw3DScHMHz4Ogxxbg,1665,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,overlays2.json,1lAr03Gt67QgV29pg4oYcC85DuVSUW4Hi,826,application/json,fetched
+build,overlays2.py,1JtwlUPDLDauHUcMrP7zcBRviYE1NqdAr,2928,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,patch4.py,1agDSxpj50YPuWU6pC2bjzzL8DTL2EPEs,1492,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_audio.lua,1eP7EOYn3tf4Vd5vR_fwwT9iZqB_f5S9L,1565,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_build.lua,1fzFKnqrKgoolBykjwNu0dQNmXUiFl4dY,7781,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_build.py,1EMnasWBxgV0C9M2v20iMMTJ3jTpasjOf,2272,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_clean.lua,1-yPsUmNpeT4M7BGdXVWTHuihLAE9YW5W,939,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_finish.lua,1I0NIELHDQ9zrwF6ao3_Z6eGpLLwTB4Ne,2565,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_fix.lua,1IjLrs71o9fiT6eROQqWWXd7_DKkJOH6F,2824,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_render.lua,1WldBLUjbJ3tscbhdoK97jPF31cR1K-BO,1224,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_swap.lua,1cejH9eKIdtnwzXFKEhdp6Qf-ciRaf7G3,1895,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,resolve_v6.lua,1wag1KNGqVprrJuoR58xg8WVBiGU8r6XW,1391,application/octet-stream,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,room1.wav,1ZuXpE05DjDtYf4LPSOb6O6DfXUS82BlJ,158838,audio/wav,fetched
+build,room2.wav,1UIatRjiQpGZelKXZLmgFG-kI_DUNSWvJ,158838,audio/wav,fetched
+build,room3.wav,18d3yZQ4Y3TIwg3ymDwZ4w2x-Vh5mvoOn,158838,audio/wav,fetched
+build,sheet2.py,10O_ODdetbWYuLg7zhyzk4pdz9Gs7gWXN,626,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,sheets.py,1LBJI9F-m_UYi6cpVH-FJvogScIYpIuhv,1631,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,timings.json,1-67iv9ybwKgVNnxntfyPOVx0JGXnmv3u,1273,application/json,fetched
+build,timings_v2_backup.json,1xWDdebzNizUFeDnvLL88R4oEKOo6C61k,1334,application/json,fetched
+build,txt,15i4LE8rSH9uuTfM36YrMDOQnaXFMj582,,application/vnd.google-apps.folder,folder
+build,v3,1B0n0MhtCZPSOii1_Dz8bsFKFil85t3YV,,application/vnd.google-apps.folder,folder
+build,v7,1i3SslM1Qid_7z6tQhtuZ6Q2D_VlM2rPI,,application/vnd.google-apps.folder,folder
+build,vertical.log,1ZRGpJ-vpADc5BgsN-waqyhjb6tfHAtKK,0,text/plain,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,vertical.py,1hEQJVS1k353Ni3bitRp0CwA84ghRQWkd,4414,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,vo.py,1IjNOSRLxqYz3c12KuSoeMJpFI_f3TDvr,1846,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,vo3.py,1fR1Yn9z-NyPgXuX609ZvYt8g7E-FF2Mw,4822,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,vo4.py,1K_Han50gGGjeJfU7Jv3hPAxypce2AmkP,4993,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build,vo5.py,18O5BzbYPscvNorbduLMa326F_3wMkTPI,4993,text/x-python-script,not fetched: build script/log (connector returns scripts inline as base64 text; make2.py was read inline; superseded by edl2.json)
+build/v3,_s.npy,1CQSYjd_f2bFE2cvJAeTcMe_j6QFCm1Y2,230528,application/octet-stream,fetched
+build/v3,_s.wav,12YiyoYoiEtqnfZVQ_XMc7c1A1uBUw3Dj,115244,audio/wav,fetched
+build/v3,_t.wav,1I4hiiNm3i3DXb5vyd9de7n5U90mnwWFG,102402,audio/wav,fetched
+build/v3,take4.mp3,10-_pJ0awHH89ET-PO9Kizo7yphibJwZY,956323,audio/mpeg,fetched
+build/v3,take5.mp3,1YbUfREB1qG1J7eh6aYlTfWHXFFRdgdgG,866880,audio/mpeg,fetched
+build/v3,takeA.mp3,1qITpZ5JyEbcz9TdOCYGzXu9o68pA-JrI,925812,audio/mpeg,fetched
+build/v3,takeB.mp3,17rJJosz1SRDKLSfoJKPxPzYFLmemwx_q,914109,audio/mpeg,fetched
+build/v3,tim4.json,1aMsfV04AaLoDggu3PBaqlLYvMSaQK6Kh,2141,application/json,fetched
+build/v3,tim5.json,17UW7AMRg3i239oRL_y3a7Bd5Yv24DIx7,2099,application/json,fetched
+build/v3,timA.json,1Wc5lGvs9t9QG5RCt1r9f__IRXx-lodre,2115,application/json,fetched
+build/v3,timB.json,1izE46KjXTEZWE4PrBBBYxbTbXklyIezq,2096,application/json,fetched
+exports,POWER_shot_list.md,12dq7DzsiPKi98UEDZf5HhdyV5osiFy7X,9068,text/markdown,fetched
+licensed,a_lemon_splash.bad,1eMpEJEEWzuk8FwYpQuzrHczBIx_MebuG,111,text/xml,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+licensed,f_neon_biker.bad,1RVNQXq1MYhXVG4yuGlHdAq0m_fqM7yZr,111,text/xml,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+licensed,h_couch_phone.bad,1EHVtrq6YU2zecp51v-EUBHSKizcf52VL,111,text/xml,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+licensed,q_light_leak.mp4,1XmiEwg_I879UGXuURX-VvZsbaiYkw2HF,937984,video/mp4,fetched
+licensed,q_smoke.bad,1Wfkx8zAzFf34gSRRWkVS9Lljz-ygs00g,111,text/xml,"fetched (verified: 111-byte AccessDenied XML error body, not media)"
+licensed,q_smoke.mp4,1JEKrEyUj9Y7venpGkziAYoVKugIlHDiJ,111,video/mp4,not fetched: 111-byte stub (same size as the verified AccessDenied XML error body; not media)
+overlays,CURIOSITY.png,1w4xT16EjnbEgRJd1Y2owOfdJMeYxZf8Q,11258,image/png,fetched
+overlays,CURIOSITY_b.png,1wtEVHr5ZGUsh9xepc6c2jU8nocruNsE2,11562,image/png,fetched
+overlays,FEAR_OF_MISSING.png,1Z27zMrpoCJ_ZoBaBLOPHSS8Bf9VN7gi-,12278,image/png,fetched
+overlays,FEAR_OF_MISSING_b.png,1mXRc8ZHqcqeobCaQUTVk_05KGPo0ibco,13510,image/png,fetched
+overlays,RELIEF.png,1y4w1eXo-aNrhECm22m1qvf0Io8mJEncZ,8780,image/png,fetched
+overlays,RELIEF_b.png,1s8eIMPjhcbKwFwH91N-WIXPGvjVfspsb,7338,image/png,fetched
+overlays,TENSION.png,1fAmCXkCR0mxXkjR9uhkJn_VdeBjdMOJx,10229,image/png,fetched
+overlays,TENSION_b.png,1fCDaAnxMgtDSyBTuKRTj9jMjPnObYGS6,9881,image/png,fetched
+overlays,dip_in_4f.mov,12b5wu1d9CCVLXJxPJjrKw6h7NuTyjTgj,83014,video/quicktime,fetched
+overlays,dip_in_6f.mov,1LLzNmb0u3MfOs98WCKYvr43j_Z2vSkoq,125170,video/quicktime,fetched
+overlays,dip_out_10f.mov,19kZDcWJAIyKv7qvYErnLDQQo4kB7B--r,208462,video/quicktime,fetched
+overlays,dip_out_14f.mov,1Al9tEusp1Ho1JMUQNG6KYzE5nTH71diC,291754,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,dip_out_6f.mov,1YMx6qy_9Q9EwLkOk668kvNPjZJQciKL-,124150,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,dip_out_8f.mov,1BDzjlkeoemwjRYYRzyJZ2MdnDcZj54r5,167326,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_in_4f.mov,18whxnjt0OLpWJEae6OW9LCGVOZpeNeNk,131958,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_in_6f.mov,1ngF6UOnv3SSWtMpESjvawjFWZFK595nk,197566,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_out_10f.mov,1vqAbIqzu_oSKGlsuFhhVNW0KnPhWPj7u,326782,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_out_14f.mov,1OQ63djJ-7yIFSvfDUIG1yjSES8QNjeyq,458014,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_out_6f.mov,113Sp68NYHzG0ZIV2svFZ8m6b6FDBgEuk,195550,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,fade_out_8f.mov,1hCMMR09vFt6FsoYHQDHnAGw3kxK7gGPm,261166,video/quicktime,not fetched: generic black dip/fade transition overlay (3 samples fetched)
+overlays,text_TENSION.mov,1xJpigZg2tfOB2vqrPMJRynrZ5bnVUjU3,994448,video/quicktime,fetched
+overlays,vignette.png,1uHTVJ6OMvA21agIbo3hHA7cDvUVOQJ4u,97002,image/png,fetched
+overlays,word_TENSION.mov,1yuvoraENza4IQbuInkl0HkFHpi-wb1LG,729248,video/quicktime,fetched
+shots,01_e_cursor_edit.mp4,1EACprgB0uBQPCHPsgrQVN--mnXC0AH_B,699156,video/mp4,fetched
+shots,08_l_devices.mp4,1qiRstKnzWilyZSC0LnA7S-uztUmfPEXU,808398,video/mp4,fetched
+shots,10_a_honey.mp4,1uXC7M9Xpv8defl4n9PkCc_TL_9QBIhqE,617370,video/mp4,fetched
+shots,11_c_podcast_women.mp4,1hVpJ6hQVjDgddNNE8F53lt-i57TP2-Aq,499759,video/mp4,fetched
+shots,13_a_red_car_close.mp4,1btp_Rh9BvRtiEG7pJgAtQxvJvffnns01,615616,video/mp4,fetched
+shots,14_e_color_correct.mp4,1bdYLmPNjLe5RLyXV-IimHrm17jF2KU5c,450630,video/mp4,fetched
+shots,15_f_cube_tunnel.mp4,1X85J-h6dPvfDFr3jFM2P4T1OGc8UoWYK,768752,video/mp4,fetched
+shots,16_a_juice.mp4,1iVCYf2M4dLMX63oNz2l60d4_o1hHOcrF,222193,video/mp4,fetched
+shots,17_c_podcast_talk.mp4,1T71osxPbdmsbfzhBw4DCa782cb66tu_k,286100,video/mp4,fetched
+shots,19_l_smarthome.mp4,12_PDHC-BKe-6pIaFjFZfQzizAGUZkgNB,314354,video/mp4,fetched
+shots,20_a_woman_car.mp4,1TUeQt9c6smLS0PJSibS19ZG1Zdc60F-K,191576,video/mp4,fetched
+shots,21_f_fireball.mp4,1v4BORl1lBj2tXJDwkah-c04QO7kmvDyl,555749,video/mp4,fetched
+shots,22_e_screen_edit.mp4,1MFtuMRNXgFARVSs-Du0Ro8nlMucQ_N66,309957,video/mp4,fetched
+shots,23_a_dress.mp4,1IBI4MiX16ifcRYLTwcNmpTMSM-oK-rLN,347734,video/mp4,fetched
+shots,24_f_screens_anim.mp4,1N1AL_aVV9iHfHea_4lS3kVuUyVOjQj0n,432594,video/mp4,fetched
+shots,25_l_circuit.mp4,15BmtTxFxO5kn7u108xEYre9M7QSIZb-j,272239,video/mp4,fetched
+shots,26_a_mascara.mp4,1hcqBmWiJ6WyvB0v19R4m1sg0HPA2ysm4,591685,video/mp4,fetched
+shots,27_f_purple_neon3d.mp4,1Yje4w3It2Qftl6lSNlcsOcWCNBiLyMLT,187937,video/mp4,fetched
+shots,28_c_mic.mp4,1lir46jSqnoDpzQs43Djd9Ha2eWWGqFTH,213306,video/mp4,fetched
+shots,29_f_fractal.mp4,1XqZsLb7e3MMyasibYiUbN--fvgD-q_eV,679275,video/mp4,fetched
+shots,30_a_skincare.mp4,1LjR--C3qK4fr9YcrRwrkf5i6yP-P48BU,213480,video/mp4,fetched
+shots,31_l_code.mp4,1Mvbjn6T5zAEncPiwxAF9S4Q65vSUUyJq,182067,video/mp4,fetched
+shots,32_f_abstract_seq.mp4,1V2zMhd5u9HcEffGxzof0ogTNGH5OAoNu,331876,video/mp4,fetched
+shots,33_e_timelapse_edit.mp4,1U4yBLmQnQA02XrBxoqc_yIQCzjGJEcq2,201675,video/mp4,fetched
+shots,34_f_particles.mp4,1kDae-Q0vNhu8DSbnJTSlGrioZAVRLNG3,394066,video/mp4,fetched
+shots,35_a_red_car_road.mp4,1QkX8xHzGoL6I4uhJW4df7u96cQFoKbh7,301977,video/mp4,fetched
+shots,36_l_worldmap.mp4,1weLbprxjOUjHs7VtAd8UKD9OiicAF_xx,806412,video/mp4,fetched
+shots,37_f_hacker_glitch.mp4,13DSQ6vRl7RpiFOCmSvpmUh-Tlpxp59tZ,144575,video/mp4,fetched
+shots,38_e_big_screen.mp4,171jemwAxaCnl2DoDmiNxaoNgsPV9IUM-,329224,video/mp4,fetched
+shots,41_dark_grey_eye_closeup.mp4,1g4Ehr2cp0Peew0EgGgb9OB2z_OCUUwuw,800016,video/mp4,fetched
+shots,44_e_cursor_edit.mp4,189w36qOvlQu7XBbiiSfwBbFOThURbTnd,900685,video/mp4,fetched
+shots,45_e_timelapse_edit.mp4,1mDcg4W05ScLf0yYerMZKBpf2fgpj4FaG,1020179,video/mp4,fetched
+shots,46_e_screen_edit.mp4,1gzKhQMlWFNboulGbwZaiGU4lfFDx3z7c,296037,video/mp4,fetched
+shots,50_f_neon_tunnel.mp4,1o5fw6buz3YieZR-Rb_MFx6z-CRDlrD4q,329361,video/mp4,fetched
+shots,51_a_white_car.mp4,1tttbpJb638pTX3C7k_pA0CQxQ44LJICx,238473,video/mp4,fetched
+shots,52_c_podcast_studio.mp4,1XzUK41Ppj5M4pfCe14mNoDcAytXt_Y-9,269972,video/mp4,fetched
+shots,54_a_honey.mp4,1pnudUEkWnpC2h66Gn_TlKQPH7A7yBXp3,211145,video/mp4,fetched
+shots,99_power_endcard.mp4,1NnqNQfN9IXgHU82u1uN_hox59msJszE3,18384,video/mp4,fetched
+shots2,01_editing_showreel.mp4,17XuES2V0dFd2dmJb-RqzIM6D-jHJZpD6,567746,video/mp4,fetched
+shots2,02_smooth_transitions.mp4,1arc_s-hxOSgrhJsuQ-ckjPxQ4wTVY_MU,1040773,video/mp4,fetched
+shots2,06_ae_showreel.mp4,1Wd7vCYYX0_pRRr5Q_iGoY83wHmotWoX8,233204,video/mp4,fetched
+shots2,09_mrbeast_short.mp4,1M4zTbR1oCytMqVD-Z9bzwhdmpx5M8I2v,464807,video/mp4,fetched
+shots2,11_figma_launch.mp4,1pdbFaqwbxWjLIvuef3BjGxaD8v89O26H,146032,video/mp4,fetched
+shots2,13_food_creator.mp4,1wgw7Q9Nat_EKH6xVTCT1w1CaQ3P9hXyU,344595,video/mp4,fetched
+shots2,15_stripe_launch.mp4,1l-WgfI6_cYIVRihzDRmpzoCCc1i6pI5R,319338,video/mp4,fetched
+shots2,16_ig_product_ads.mp4,14lyVh6UJX47gMkmMlBdRAkcJ_p8CuElI,534828,video/mp4,fetched
+shots2,17_talking_head_tiktok.mp4,1HEandDW0uvZGXGQhUdjv4jidPDcRhI2y,386276,video/mp4,fetched
+shots2,18_coca_cola_ad.mp4,1TiZ2HiVmxj05RRDTvhCbQWnIqJY0larT,886840,video/mp4,fetched
+shots2,19_podcast.mp4,1-G6uQ9CGkR81rWbQ0iP3GC44iRtoDKbe,251642,video/mp4,fetched
+shots2,20_porsche_ad.mp4,1iQ4kJ9ZqnyW-BmyHWh92vp1r52d105hB,485293,video/mp4,fetched
+shots2,21_editing_reel2.mp4,1dJvKf8M7E0sVYxPUoUiv8eq4elGi0i3U,533360,video/mp4,fetched
+shots2,22_perfume_ad.mp4,10HJRV3LLT--ttmSNSKlRqUnG39Gd3f1R,306196,video/mp4,fetched
+shots2,23_app_demo_tiktok.mp4,1j57MQA3GOQEYifV7zDXSH3zNvHHwGMTw,389128,video/mp4,fetched
+shots2,24_samsung_ad.mp4,1vasMWXCTqy8qT300xEBZSb8XTz_IIeRe,261947,video/mp4,fetched
+shots2,25_ali_abdaal_short.mp4,19HRc5dvN0IDGSHj395B6-mdEidOpYryR,374375,video/mp4,fetched
+shots2,26_apple_watch_ad.mp4,1EjIxCxjnogtgAIhHtitI6n1EsSImDgSY,697134,video/mp4,fetched
+shots2,27_motion_design.mp4,1M_pWtxOHPr17lJiggbJnZO5nAQ5D1VGG,195625,video/mp4,fetched
+shots2,28_sony_ad.mp4,18l_XMoqQj8fsvjiOrRdWBqP9ywlWqUQk,143225,video/mp4,fetched
+shots2,29_fashion_reel.mp4,1y0GcuTawGUbm3OcIMSu4iOzTqWnJrisJ,108071,video/mp4,fetched
+shots2,30_tiktok_viral_ads_comp.mp4,1RGD0MF9Uzy7vwXKil-E5wtVZ4qrJZvAO,354456,video/mp4,fetched
+shots2,31_drone_edit.mp4,1IH_F0xgDQHKsW9hEIlMZBP2NihWl9s6H,216865,video/mp4,fetched
+shots2,32_car_commercial.mp4,1D5N51KK5NKNb6SV8i9dNEsODXhmFq23A,167362,video/mp4,fetched
+shots2,33_gym_motivation_comp.mp4,1Xf_RqOwmmUQyb4MewBCGlqKdPEMGJIYZ,187720,video/mp4,fetched
+shots2,34_product_animation.mp4,1ZccQZNkIfUe6PDDobnCEYDQZEOb7KhsG,166361,video/mp4,fetched
+shots2,35_travel_tiktok_comp.mp4,1XpOk63pOUVlrCwmCkLbhKG2DTBpxubZE,433620,video/mp4,fetched
+shots2,36_lifestyle_ad.mp4,1GfpcZph9qm6LGH0_yCMYTBmx_Fjkrlx1,166053,video/mp4,fetched
+shots2,37_podcast_reels_comp.mp4,1GsrK4cU_v2Hh2Ex6Qkls7-kLUvKtFZsA,451016,video/mp4,fetched
+shots2,38_product_launch.mp4,12RDa4jtA3tNjRJ76EHY_b6JpYejuQbxn,120221,video/mp4,fetched
+shots2,39_music_video_edit.mp4,1gooWdMq4Bfu9yfKn6_8b19LJ_UbaSMbH,223310,video/mp4,fetched
+shots2,40_ai_product_launch.mp4,11XQgIQC9Cm7y3rjB1N5me71L9pEwjZt0,120902,video/mp4,fetched
+shots2,41_tiktok_edits_comp.mp4,1w6clfnb7jhbp0PNPP283BVyCUvVkK_zd,275544,video/mp4,fetched
+shots2,42_color_grading_reel.mp4,12RP4VO4Jtfv7kWfk8r8de5BboEZUMvBH,181538,video/mp4,fetched
+shots2,43_ig_reels_compilation.mp4,11DVlG4DrveKcYreLatKAFNkIOeIOnNRG,546566,video/mp4,fetched
+shots2,49_talking_head_tiktok.mp4,1d-zMFafA0TDd3qkNfwu0MVH6ipfzO5Xy,261216,video/mp4,fetched
+shots2,50_tech_review_short.mp4,1Y28nswvN4mAY9cQaS8_sZtoQ7v7MZLQf,669969,video/mp4,fetched
+shots2,51_speed_ramp_tiktok.mp4,1MgHTYOM-C_iVjSEo-BpCzhqmyhUYKtw3,249622,video/mp4,fetched
+shots2,55_nike_ad.mp4,1ACnAocClXCaXKrJyX5aHbYtPU_AKciSZ,60866,video/mp4,fetched
+shots2,56_apple_ad_test.mp4,1z4n7iV8uYt6OSMLGeonkizWzI_9JGVdM,296897,video/mp4,fetched
+shots2,57_mrbeast_short.mp4,1oIIig41kg9fSgAIWKaQzcwmLfYn8zl0s,143085,video/mp4,fetched
+shots2,58_coca_cola_ad.mp4,1JEl1VS_hB_IiRd2QOI4wJdnW0r5N7eDp,443015,video/mp4,fetched
+shots2,59_jordan_ad.mp4,1nPRK2TqQDWtNjujTKHBCGVKoGoOlcP_9,380564,video/mp4,fetched
+shots2,60_figma_launch.mp4,1lwhCLwvBHhFpAjmsw1g0W8RJ_YsQBrhw,131851,video/mp4,fetched
+shots2,60b_figma_launch.mp4,16Qgepn0uRFZh_dUFWGc8nKI7apsmSRma,120258,video/mp4,fetched
+shots2,61_premiere_reel.mp4,19_1sNX4AKDlXFneSRtrQ11AK_Dds7EGr,271198,video/mp4,fetched
+shots2,62_editing_reel2.mp4,1yLI904geh1Ha6KF2kmJwjikjYyl9rnYS,254932,video/mp4,fetched
+shots2,62b_editing_reel2.mp4,1qo8Q50dDNS8w-yvmlbmoG6TObkq1mJVe,201416,video/mp4,fetched
+shots2,99_power_endcard_v2.mp4,1d_L7xD9KVvlKEj6GyqpbYTvHO680Anig,215323,video/mp4,fetched
+sound_design,sub_hit.wav,1OQ-8no8lgjpm-MDI5t_7c5XmvcwDefdJ,35918,audio/wav,fetched
+text_cards,curiosity.png,13hq-_-R3lkWSCiSelKjUh7EcUsKMZ12e,11622,image/png,fetched
+text_cards,fear_of_missing.png,1lBy975CKi6kz_890hEDZMKWmIK42yk5I,11876,image/png,fetched
+text_cards,power_endcard.png,1kViZL2jB9aO_VBJ1axP9X-MgRfmF03c0,13320,image/png,fetched
+text_cards,power_mark_only.png,1Gbl5GVkgneZQ3k86it8v55wjdyg2QP-O,11401,image/png,fetched
+text_cards,relief.png,1qzVWyJH9clqbpPonGi4JOTjgUrFzu124,10882,image/png,fetched
+text_cards,tension.png,1eyA380mz86feQO3D84qwOw2p-s8II9ff,11263,image/png,fetched
