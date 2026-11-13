@@ -25,7 +25,18 @@ e = np.sqrt(np.maximum(0, uniform_filter1d((sp ** 2).mean(1), int(.05 * SR)))); 
 tgt = 1 - act * (1 - 10 ** (-8.0 / 20)); g = np.empty(N); cur = 1.0; a, r = np.exp(-1 / (.03 * SR)), np.exp(-1 / (.30 * SR))
 for i in range(N):
     x = tgt[i]; c = a if x < cur else r; cur = x + (cur - x) * c; g[i] = cur
-sec = np.ones(N); k0, k1 = int((KIN - .3) * SR), int(LOGO * SR); sec[k0:k1] = 10 ** (-3.5 / 20); sec = uniform_filter1d(sec, int(.2 * SR))   # the claim's hits sit under the voice
+# the pack's glitch must not ring into the black: the SFX stem is faded out by the cut and held silent until the first real word
+gs = np.ones(N); gs[iC - 144:iC] = np.linspace(1, 0, 144); gs[iC:int((T0 - .02) * SR)] = 0; sfx *= gs[:, None]
+SECS = (('decoy', 0, CUT), ('seen', T0, WALL0), ('mirror', WALL0, P(6)['s']), ('nothing', P(6)['s'], P(7)['s']), ('waste', P(7)['s'], TA), ('turn', TA, KIN), ('claim', KIN, LOGO), ('close', LOGO, D))
+def db(x): return 10 * np.log10((x ** 2).mean() + 1e-12)
+v = np.abs(sp).max(1) > 1e-3; sec = np.ones(N)
+for name, a0, a1 in SECS:                      # every section: voice at least 11 dB over the score while speaking
+    i0, i1 = int(a0 * SR), int(a1 * SR); vv = v[i0:i1]
+    if vv.sum() < SR * .2: continue
+    m = db(sp[i0:i1][vv]) - db(((mA + mB) * g[:, None])[i0:i1][vv] + 1e-9)
+    if m < 11.0: sec[i0:i1] = 10 ** (-(11.0 - m) / 20)
+for a0, a1, up in ((WALL0, P(6)['s'] - .15, 5.0), (P(7)['s'], TA, 6.0)): sec[int(a0 * SR):int(a1 * SR)] *= 10 ** (up / 20)   # the quiet beds of the mirror and the waste are lifted (still > 14 dB under the voice)
+sec = uniform_filter1d(sec, int(.15 * SR))
 bed = (mA + mB) * (g * sec)[:, None]
 mix = sp + bed + sfx * 0.42
 def tp(x): return 20 * np.log10(np.max(np.abs(resample_poly(x, 4, 1, axis=0))) + 1e-12)
@@ -42,9 +53,11 @@ for it in range(8):
     Lq, T = meter.integrated_loudness(out), tp(out)
     if abs(Lq + 14) < .1 and T <= -1.0: break
 nf = int(.25 * SR); out[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2
+go = np.ones(N); go[iC - 96:iC] = np.linspace(1, 0, 96); go[iC:int((T0 - .035) * SR)] = 0; out *= go[:, None]   # true digital silence under the black
 sf.write(A + 'mix.wav', out.astype(np.float32), SR, subtype='PCM_24')
-v = np.abs(vo).max(1) > 1e-3
-def db(x): return 10 * np.log10((x ** 2).mean() + 1e-12)
-print('mix:', round(meter.integrated_loudness(out), 2), 'LUFS', round(tp(out), 2), 'dBTP | VO over bed while speaking:', round(db(vo[v]) - db(bed[v]), 1), 'dB')
-for name, a0, a1 in (('wall', WALL0, P(6)['s']), ('nothing', P(6)['s'], P(7)['s']), ('waste', P(7)['s'], TA), ('turn', TA, KIN), ('claim', KIN, LOGO), ('close', LOGO, D)):
-    i0, i1 = int(a0 * SR), int(a1 * SR); vv = v[i0:i1]; print(f'  {name}: bed {db(bed[i0:i1]):.1f} dBFS, VO-bed {db(vo[i0:i1][vv]) - db(bed[i0:i1][vv] + 1e-9):.1f} dB')
+bedf = bed
+print('mix:', round(meter.integrated_loudness(out), 2), 'LUFS', round(tp(out), 2), 'dBTP')
+for name, a0, a1 in SECS:
+    i0, i1 = int(a0 * SR), int(a1 * SR); vv = v[i0:i1]
+    print(f'  {name}: bed {db(bedf[i0:i1]):.1f} dBFS' + (f', voice over bed {db(sp[i0:i1][vv]) - db(bedf[i0:i1][vv] + 1e-9):.1f} dB' if vv.sum() > SR * .2 else ''))
+i0, i1 = int((CUT + .005) * SR), int((T0 - .04) * SR); print('  black after the decoy: peak', round(20 * np.log10(np.abs(out[i0:i1]).max() + 1e-12), 1), 'dBFS')

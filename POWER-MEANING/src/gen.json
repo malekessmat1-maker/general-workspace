@@ -1,7 +1,157 @@
 {
- "_doc": "Generated human shots supplied in /dev/shm/pm/gen/<name>.mp4 (optional: the film falls back to designed graphics / portfolio for any that is missing). a = source second aligned to the slot anchor (thumb: the thumb is still as the eye shot begins; eye: the screen light clears on the word 'feel?'). k = source second where the kinetic-type background starts. b = brightness of the World B grade. hx/hy, vx/vy = crop centre (0..1) for 16:9 and 9:16.",
- "scroll-face": {"a": 0.6, "b": 1.75, "hx": 0.42, "hy": 0.4, "vx": 0.37, "vy": 0.4},
- "thumb": {"a": 3.0, "b": 0.62, "hx": 0.5, "hy": 0.5, "vx": 0.52, "vy": 0.5},
- "eye": {"a": 1.9, "k": 3.1, "b": 0.8, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
- "recognition": {"a": 2.4, "k": 2.4, "b": 1.55, "hx": 0.5, "hy": 0.35, "vx": 0.49, "vy": 0.35}
+ "_doc": "Generated human shots supplied in /dev/shm/pm/gen/<name>.mp4 (optional: the film falls back to designed graphics / portfolio for any that is missing). a = source second aligned to the slot anchor (thumb: the thumb is still as the eye shot begins; eye: the screen light clears on the word 'feel?'). k = source second where the kinetic-type background starts. b = brightness of the World B grade. hx/hy, vx/vy = crop centre (0..1) for 16:9 and 9:16. v2: ad-bottle / ad-car are the fake-ad shots of the decoy (World A, graded hot; a = source second at the slot start), subway is the held shot for 'You saw it a hundred times today'. v3 (client shots): screens = the wall of screens going dark until one is left (rect = measured centre/size of the last lit screen by source second; the film speed-ramps it to the VO and flies into that screen), goosebumps = the forearm on 'feel?', writer = hands on the keyboard for 'the only question that matters'.",
+ "scroll-face": {
+  "a": 0.6,
+  "b": 1.75,
+  "hx": 0.42,
+  "hy": 0.4,
+  "vx": 0.37,
+  "vy": 0.4
+ },
+ "thumb": {
+  "a": 3.0,
+  "b": 0.62,
+  "hx": 0.5,
+  "hy": 0.5,
+  "vx": 0.52,
+  "vy": 0.5
+ },
+ "eye": {
+  "a": 1.9,
+  "k": 3.1,
+  "b": 0.8,
+  "hx": 0.5,
+  "hy": 0.5,
+  "vx": 0.5,
+  "vy": 0.5
+ },
+ "recognition": {
+  "a": 2.4,
+  "k": 2.4,
+  "b": 1.55,
+  "hx": 0.5,
+  "hy": 0.35,
+  "vx": 0.49,
+  "vy": 0.35
+ },
+ "ad-bottle": {
+  "a": 0.72,
+  "a2": 2.7,
+  "b": 1.0,
+  "hx": 0.5,
+  "hy": 0.5,
+  "vx": 0.5,
+  "vy": 0.5
+ },
+ "ad-car": {
+  "a": 0.7,
+  "b": 1.0,
+  "hx": 0.5,
+  "hy": 0.5,
+  "vx": 0.44,
+  "vy": 0.55
+ },
+ "subway": {
+  "a": 0.15,
+  "b": 2.0,
+  "hx": 0.5,
+  "hy": 0.45,
+  "vx": 0.2,
+  "vy": 0.45
+ },
+ "screens": {
+  "b": 1.0,
+  "hx": 0.5,
+  "hy": 0.47,
+  "vx": 0.5,
+  "vy": 0.47,
+  "rect": [
+   [
+    5.0,
+    0.4997,
+    0.4921,
+    0.013,
+    0.0194
+   ],
+   [
+    6.0,
+    0.4995,
+    0.4915,
+    0.0156,
+    0.0226
+   ],
+   [
+    7.0,
+    0.4997,
+    0.4903,
+    0.0193,
+    0.0269
+   ],
+   [
+    8.0,
+    0.4997,
+    0.4889,
+    0.0245,
+    0.0352
+   ],
+   [
+    9.0,
+    0.4992,
+    0.4861,
+    0.0339,
+    0.0481
+   ],
+   [
+    10.0,
+    0.4987,
+    0.481,
+    0.0505,
+    0.0713
+   ],
+   [
+    10.5,
+    0.4984,
+    0.4778,
+    0.0625,
+    0.0852
+   ],
+   [
+    11.0,
+    0.4987,
+    0.4736,
+    0.0766,
+    0.1046
+   ],
+   [
+    11.5,
+    0.4979,
+    0.4697,
+    0.0927,
+    0.1264
+   ],
+   [
+    12.0,
+    0.4977,
+    0.4653,
+    0.1099,
+    0.1509
+   ]
+  ]
+ },
+ "goosebumps": {
+  "a": 3.3,
+  "b": 1.0,
+  "hx": 0.5,
+  "hy": 0.5,
+  "vx": 0.6,
+  "vy": 0.5
+ },
+ "writer": {
+  "a": 2.0,
+  "b": 1.15,
+  "hx": 0.5,
+  "hy": 0.55,
+  "vx": 0.47,
+  "vy": 0.6
+ }
 }

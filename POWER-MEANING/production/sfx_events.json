@@ -3,43 +3,70 @@
  "fps": 30,
  "events": [
   {
-   "event_id": "e01_f0086",
-   "time_ms": 2867,
-   "frame": 86,
+   "event_id": "e01_f0084",
+   "time_ms": 2800,
+   "frame": 84,
    "fps": 30,
    "type": "glitch_transition",
    "source": "editor",
-   "visual_evidence": "decoy: the picture tears into slices (glitch) and cuts to black"
+   "visual_evidence": "decoy: the fake ad tears into slices (glitch) for 6 frames, then cuts to black; the stem is muted from the cut on"
   },
   {
-   "event_id": "e02_f0144",
-   "time_ms": 4800,
-   "frame": 144,
+   "event_id": "e02_f0187",
+   "time_ms": 6233,
+   "frame": 187,
    "fps": 30,
-   "type": "multi_popup",
+   "type": "camera_transition",
    "source": "editor",
-   "visual_evidence": "mirror: look-alike ad tiles pop in one after another from the centre"
+   "visual_evidence": "mirror: cut from the subway carriage into the wall of look-alike ads, camera pulling back"
   },
   {
-   "event_id": "e03_f0380",
+   "event_id": "e03_f0203",
+   "time_ms": 6767,
+   "frame": 203,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "mirror: every tile re-cuts and the camera punches in on the first Same"
+  },
+  {
+   "event_id": "e04_f0268",
+   "time_ms": 8933,
+   "frame": 268,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "mirror: every tile re-cuts and the camera punches in on the third Same"
+  },
+  {
+   "event_id": "e05_f0380",
    "time_ms": 12667,
    "frame": 380,
    "fps": 30,
    "type": "popup",
    "source": "editor",
-   "visual_evidence": "waste: the yellow MORE EFFECTS bar shoots out"
+   "visual_evidence": "waste: the yellow MORE EFFECTS beam shoots out toward camera"
   },
   {
-   "event_id": "e04_f0436",
-   "time_ms": 14533,
-   "frame": 436,
+   "event_id": "e06_f0429",
+   "time_ms": 14300,
+   "frame": 429,
    "fps": 30,
-   "type": "multi_popup",
+   "type": "camera_transition",
    "source": "editor",
-   "visual_evidence": "waste: the posting grid fills, frame after frame"
+   "visual_evidence": "waste: whip from the budget beams to the wall of screens"
   },
   {
-   "event_id": "e05_f0583",
+   "event_id": "e07_f0556",
+   "time_ms": 18533,
+   "frame": 556,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "waste to turn: the camera flies into the last lit screen, which becomes the footage"
+  },
+  {
+   "event_id": "e08_f0583",
    "time_ms": 19433,
    "frame": 583,
    "fps": 30,
@@ -48,7 +75,7 @@
    "visual_evidence": "turn: the generic first line types onto the footage"
   },
   {
-   "event_id": "e06_f0709",
+   "event_id": "e09_f0709",
    "time_ms": 23633,
    "frame": 709,
    "fps": 30,
@@ -57,61 +84,61 @@
    "visual_evidence": "turn: cut from the scrolling thumb to the macro eye"
   },
   {
-   "event_id": "e07_f0765",
-   "time_ms": 25500,
-   "frame": 765,
+   "event_id": "e10_f0776",
+   "time_ms": 25867,
+   "frame": 776,
    "fps": 30,
    "type": "popup",
    "source": "editor",
-   "visual_evidence": "turn: the SAME FOOTAGE. NEW FIRST LINE. chip pops in"
+   "visual_evidence": "turn: the statement SAME FOOTAGE. pops in above the second take"
   },
   {
-   "event_id": "e08_f0801",
-   "time_ms": 26700,
-   "frame": 801,
+   "event_id": "e11_f0812",
+   "time_ms": 27067,
+   "frame": 812,
    "fps": 30,
    "type": "zoom",
    "source": "editor",
    "visual_evidence": "turn: retention zoom into the footage once the new first line has landed"
   },
   {
-   "event_id": "e09_f0842",
+   "event_id": "e12_f0842",
    "time_ms": 28067,
    "frame": 842,
    "fps": 30,
    "type": "zoom",
    "source": "editor",
-   "visual_evidence": "turn: layout switch to the side-by-side comparison of the two takes"
+   "visual_evidence": "turn: layout switch to the large side-by-side comparison"
   },
   {
-   "event_id": "e10_f0939",
+   "event_id": "e13_f0939",
    "time_ms": 31300,
    "frame": 939,
    "fps": 30,
    "type": "caption",
    "source": "editor",
-   "visual_evidence": "claim: the caption word Curiosity. lands"
+   "visual_evidence": "claim: the title word Curiosity. lands"
   },
   {
-   "event_id": "e11_f0977",
+   "event_id": "e14_f0977",
    "time_ms": 32567,
    "frame": 977,
    "fps": 30,
    "type": "caption",
    "source": "editor",
-   "visual_evidence": "claim: the caption word Recognition. lands"
+   "visual_evidence": "claim: the title word Recognition. lands"
   },
   {
-   "event_id": "e12_f1011",
+   "event_id": "e15_f1011",
    "time_ms": 33700,
    "frame": 1011,
    "fps": 30,
    "type": "caption",
    "source": "editor",
-   "visual_evidence": "claim: the caption word Meaning. lands"
+   "visual_evidence": "claim: the title word Meaning. lands"
   },
   {
-   "event_id": "e13_f1242",
+   "event_id": "e16_f1242",
    "time_ms": 41400,
    "frame": 1242,
    "fps": 30,

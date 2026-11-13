@@ -29,6 +29,13 @@ def kick(f0=120, f1=45, dur=.28):
 def boom(dur=2.4, f1=34):
     n = int(dur * SR); t = np.arange(n) / SR; f = f1 + 70 * np.exp(-t / .05); y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .55)
     return (y + .35 * lp(rng.standard_normal(n), 300) * np.exp(-t / .12)) * np.minimum(1, t / .003)
+def sub(dur=1.6, f=40):
+    n = int(dur * SR); t = np.arange(n) / SR; return np.sin(2 * np.pi * f * t) * np.exp(-t / (dur / 3)) * np.minimum(1, t / .006)
+def impact(dur=.9):
+    n = int(dur * SR); t = np.arange(n) / SR; return lp(rng.standard_normal(n), 2400) * np.exp(-t / .11) * np.minimum(1, t / .002)
+def swell(m_, dur):
+    n = int(dur * SR); t = np.arange(n) / SR; y = sum(saw(m_ + o, dur, 400 + 5200 * 1.0) for o in (0, 7, 12)) / 3; e = (t / dur) ** 2.5
+    cut = lp(y, 900) * (1 - t / dur) + y * (t / dur); return cut * e
 def riser(dur, f0=300, f1=7000):
     n = int(dur * SR); t = np.arange(n) / SR; x = rng.standard_normal(n); y = np.zeros(n); B = 2048
     for i in range(0, n, B):
@@ -81,25 +88,26 @@ while t < on(10, 4): add(kick(70, 42, .2), t, .16, 0, .05); add(pluck(62, .3), t
 n = int(1.2 * SR); tt = np.arange(n) / SR; add(np.sin(2 * np.pi * np.cumsum(hz(74) * 2 ** (-tt * 1.2)) / SR) * np.exp(-tt / .5) * np.minimum(1, tt / .02), on(10, 4), .07, .2, .8)
 # the turn: take A is dry (one held note); take B opens the warm pad, with a deep hit as it arrives
 pad((38, 45), TA, TB, .8, att=.6, rel=1.0, cut=500)
-add(boom(2.6), TB + .28, .5, 0, .15); add(piano(38), TB + .28, .10, 0, .6); add(piano(62), TB + .3, .06, .2, .8)
+add(boom(2.6), TB + .28, .5, 0, .15); add(boom(2.0, 36), LBEND, .6, 0, .15); add(impact(.5), LBEND, .12, 0, .4); add(piano(38), TB + .28, .10, 0, .6); add(piano(62), TB + .3, .06, .2, .8)
 pad((38, 45, 54, 57, 64), TB + .1, KIN, 1.25, att=1.4, rel=1.6, cut=1100)
 t = P(14)['s']; k = 0
 while t < KIN - .1: add(pluck((62, 69, 66, 69, 64, 69, 66, 73)[k % 8] , .4), t, .05 + .03 * (t - P(14)['s']) / (KIN - P(14)['s']), (-.3, .3)[k % 2], .6); t += .2; k += 1
 add(riser(1.6, 400, 6000), KIN - 1.6, .07, 0, .5)
 # the claim: one deep hit per word, the pulse keeps building, chords climb
 for i, (n_, ch) in enumerate(((16, (35, 47, 54, 59, 62)), (17, (31, 43, 50, 55, 59)), (18, (38, 45, 50, 57, 66)))):
-    tw = on(n_, 0); add(boom(2.2, 36 - i), tw, .62, 0, .15); add(piano(ch[0], 3.5), tw, .13, 0, .5); add(piano(ch[0] + 24, 3), tw, .06, .2, .7)
+    tw = on(n_, 0); add(boom(2.6, 34 - i), tw, .95, 0, .15); add(sub(1.6, 41 - 2 * i), tw, .5, 0, 0); add(impact(), tw, .22, 0, .5); add(piano(ch[0], 3.5), tw, .16, 0, .5); add(piano(ch[0] + 24, 3), tw, .07, .2, .7)
     pad(ch, tw, (on(n_ + 1, 0) if i < 2 else P(19)['s']), 1.2, att=.05, rel=1.2, cut=1500)
 pad((33, 45, 52, 57, 61), P(19)['s'], P(20)['s'], 1.0, att=.15, rel=.8, cut=1300); pad((31, 43, 50, 55, 62), P(20)['s'], P(21)['s'], 1.1, att=.1, rel=.8, cut=1500)
-add(boom(1.8), on(20, 2), .55, 0, .15)
+add(boom(1.8), on(20, 2), .8, 0, .15); add(impact(.6), on(20, 2), .16, 0, .4)
 t = P(19)['s']; k = 0
 while t < LOGO - .05: add(pluck((62, 66, 69, 74)[k % 4] + (12 if t > P(21)['s'] else 0), .35), t, .06 + .05 * (t - P(19)['s']) / (LOGO - P(19)['s']), (-.35, .35)[k % 2], .6); add(kick(80, 44, .18), t, .10 if k % 2 == 0 else 0, 0, .03); t += .175; k += 1
 for i, n_ in enumerate((21, 22, 23)):
     tw = P(n_)['s']; ch = ((35, 47, 54, 62, 66), (36 + 1, 49, 56, 61, 64), (33, 45, 52, 61, 64, 69))[i]
     add(boom(1.6, 38 + 2 * i), tw, .5 + .08 * i, 0, .15); pad(ch, tw, (P(n_ + 1)['s'] if i < 2 else LOGO), 1.2 + .2 * i, att=.04, rel=.6, cut=1600 + 400 * i)
-add(riser(LOGO - P(23)['s'], 500, 9000), P(23)['s'], .10, 0, .4)
+RZ = LOGO - P(22)['s']; add(riser(RZ, 300, 11000), P(22)['s'], .19, 0, .45); add(swell(50, RZ), P(22)['s'], .16, 0, .5)
+n = int(.9 * SR); tt = np.arange(n) / SR; add(np.sin(2 * np.pi * np.cumsum(60 * 2 ** (tt * 1.6)) / SR) * (tt / .9) ** 3, LOGO - .9, .30, 0, .1)
 # the close: resolve to D on the mark
-add(boom(3.5, 30), LOGO, .75, 0, .2); add(piano(26, 7), LOGO, .12, 0, .5); add(piano(38, 7), LOGO, .12, 0, .6)
+add(boom(4.0, 29), LOGO, 1.25, 0, .2); add(sub(2.6, 36.7), LOGO, .7, 0, 0); add(impact(1.4), LOGO, .42, 0, .7); add(piano(26, 7), LOGO, .17, 0, .5); add(piano(38, 7), LOGO, .16, 0, .6)
 for j, m in enumerate((62, 69, 74, 78, 81)): add(piano(m, 5), LOGO + .12 * j, .055, -.4 + .2 * j, .9)
 pad((26, 38, 45, 54, 57, 62), LOGO, D + 1, 1.25, att=.3, rel=2, cut=1200)
 add(piano(74, 4), P(27)['s'], .05, .2, .9); add(piano(81, 4), P(27)['words'][1]['show'], .04, -.2, .9)
@@ -115,7 +123,7 @@ out = outA * 1.0 + outB
 # nothing rings through "And you felt nothing": fade any tail to zero by its first word, until the waste begins
 g = np.ones(N); a0 = int((P(6)['s'] - .1) * SR); a1 = int(P(6)['s'] * SR); a2 = int((P(7)['s'] - .05) * SR)
 g[a0:a1] = np.linspace(1, 0, a1 - a0); g[a1:a2] = 0; out *= g[:, None]
-g = np.ones(N); g[iC:int((T0 + .2) * SR)] = 0; out *= g[:, None]
+g = np.ones(N); g[iC:int((T0 + .2) * SR)] = 0; g[iC - 96:iC] = np.linspace(1, 0, 96); out *= g[:, None]
 out = hp(out.T, 28).T[:int(D * SR)]
 f = int(1.0 * SR); out[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5
 out /= max(1e-9, np.abs(out).max()) / .7

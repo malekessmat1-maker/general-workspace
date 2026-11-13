@@ -9,22 +9,24 @@ from config import R, PACK, SHM, FPS
 from times import *
 DUR = int(round(D * 1000)); SEED = os.environ.get('SFX_SEED', '7')
 EV = [
-    (GLITCH, 'glitch_transition', 'decoy: the picture tears into slices (glitch) and cuts to black'),
-    (WALL0, 'multi_popup', 'mirror: look-alike ad tiles pop in one after another from the centre'),
-    (on(7, 2), 'popup', 'waste: the yellow MORE EFFECTS bar shoots out'),
-    (P(8)['s'], 'multi_popup', 'waste: the posting grid fills, frame after frame'),
+    (GLITCH, 'glitch_transition', 'decoy: the fake ad tears into slices (glitch) for 6 frames, then cuts to black; the stem is muted from the cut on'),
+    ((W0, 'camera_transition', 'mirror: cut from the subway carriage into the wall of look-alike ads, camera pulling back') if SUB else (WALL0, 'multi_popup', 'mirror: look-alike ad tiles appear')),
+    (SAME[0], 'zoom', 'mirror: every tile re-cuts and the camera punches in on the first Same'),
+    (SAME[2], 'zoom', 'mirror: every tile re-cuts and the camera punches in on the third Same'),
+    (on(7, 2), 'popup', 'waste: the yellow MORE EFFECTS beam shoots out toward camera'),
+    (P(8)['s'] - .25, 'camera_transition', 'waste: whip from the budget beams to the wall of screens'),
+    (TF0, 'camera_transition', 'waste to turn: the camera flies into the last lit screen, which becomes the footage'),
     (TA + .45, 'digital_typing', 'turn: the generic first line types onto the footage'),
-    (TB + .30, 'popup', 'turn: the SAME FOOTAGE. NEW FIRST LINE. chip pops in'),
-    (TZ, 'zoom', 'turn: retention zoom into the footage once the new first line has landed'),
-    (TC, 'zoom', 'turn: layout switch to the side-by-side comparison of the two takes'),
     (P(13)['s'] - .05, 'camera_transition', 'turn: cut from the scrolling thumb to the macro eye') if os.path.isfile(SHM + '/gen/eye.mp4') else None,
-    (on(16, 0), 'caption', 'claim: the caption word Curiosity. lands'),
-    (on(17, 0), 'caption', 'claim: the caption word Recognition. lands'),
-    (on(18, 0), 'caption', 'claim: the caption word Meaning. lands'),
+    (TB + .30, 'popup', 'turn: the statement SAME FOOTAGE. pops in above the second take'),
+    (TZ, 'zoom', 'turn: retention zoom into the footage once the new first line has landed'),
+    (TC, 'zoom', 'turn: layout switch to the large side-by-side comparison'),
+    (on(16, 0), 'caption', 'claim: the title word Curiosity. lands'),
+    (on(17, 0), 'caption', 'claim: the title word Recognition. lands'),
+    (on(18, 0), 'caption', 'claim: the title word Meaning. lands'),
     (on(24, 1), 'popup', 'close: the POWER wordmark sets under the glass mark'),
 ]
-events = []
-EV = sorted([x for x in EV if x]); 
+events = []; EV = sorted([x for x in EV if x])
 for i, (s, ty, ev) in enumerate(EV):
     f = int(round(s * FPS)); events.append({'event_id': f'e{i+1:02d}_f{f:04d}', 'time_ms': int(round(f / FPS * 1000)), 'frame': f, 'fps': FPS, 'type': ty, 'source': 'editor', 'visual_evidence': ev})
 ep = R + '/production/sfx_events.json'; json.dump({'duration_ms': DUR, 'fps': FPS, 'events': events}, open(ep, 'w'), indent=1)

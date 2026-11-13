@@ -7,12 +7,13 @@ window.boot = async function (fmt) {
   const W = fmt === 'v' ? 1080 : 1920, H = fmt === 'v' ? 1920 : 1080, c = document.getElementById('c'); c.width = W; c.height = H;
   const [C, CL] = await Promise.all([fetch('cues.json').then(r => r.json()), fetch('clips.json').then(r => r.json())]);
   await document.fonts.load('900 40px Montserrat'); await document.fonts.load('500 40px Montserrat'); await document.fonts.ready;
-  const li = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
-  const [a, b] = await Promise.all([li('glass-bg-a.jpg'), li('glass-bg-b.jpg')]);
-  const g = document.createElement('canvas'); g.width = W; g.height = H;
-  const box = fmt === 'v' ? [540, 600, 400] : [960, 330, 330];
-  const GL = window.POWERGlass(g, { imgA: b, imgB: b, box, form0: 0.05, form1: 1.05, set1: 1.6, sw0: 1.7, sw1: 2.7, bgFade0: 0.0, bgFade1: 0.6 });
-  window.film = window.FILM(c, g, C, CL, fmt, GL); window.cv = c; return { D: C.D, glass: !!GL, times: window.film.times };
+  // neutral backdrop for the glass shader (no footage, no silhouette): dark ink with two soft pools of light
+  const bd = document.createElement('canvas'); bd.width = 960; bd.height = 540; { const x = bd.getContext('2d'); x.fillStyle = '#0d0d12'; x.fillRect(0, 0, 960, 540);
+    for (const [cx, cy, r, col] of [[300, 200, 420, 'rgba(70,78,120,.55)'], [720, 380, 380, 'rgba(120,40,60,.35)']]) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 960, 540); } }
+  const g = document.createElement('canvas'); g.width = W; g.height = H; g.addEventListener('webglcontextlost', () => { window.GL_LOST = true; });
+  const box = fmt === 'v' ? [540, 640, 540] : [960, 335, 430];
+  const GL = window.POWERGlass(g, { imgA: bd, imgB: bd, box, form0: 0.05, form1: 1.05, set1: 1.6, sw0: 1.6, sw1: 2.5, bgFade0: 0.0, bgFade1: 0.5 });
+  window.film = window.FILM(c, g, C, CL, fmt, GL); window.cv = c; return { D: C.D, glass: !!GL, times: window.film.times, LOGO: window.film.times.LOGO };
 };
 window.frame = async function (t, q) { await window.film.render(t); return window.cv.toDataURL('image/jpeg', q || 0.93); };
 </script></body></html>

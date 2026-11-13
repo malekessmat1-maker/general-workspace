@@ -15,7 +15,7 @@ for src, name in ((R + '/src/film.js', 'film.js'), (R + '/src/page.html', 'page.
 if not os.path.exists(SITE + '/frames'): os.symlink(SHM + '/frames', SITE + '/frames')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-class TS(socketserver.ThreadingMixIn, socketserver.TCPServer): allow_reuse_address = True; daemon_threads = True
+class TS(socketserver.ThreadingMixIn, socketserver.TCPServer): allow_reuse_address = True; daemon_threads = True; request_queue_size = 1024
 srv = TS(('127.0.0.1', 0), functools.partial(Q, directory=SITE)); PORT = srv.server_address[1]; threading.Thread(target=srv.serve_forever, daemon=True).start()
 C = json.load(open(R + '/production/cues.json')); NF = int(round(C['D'] * FPS))
 stills = opt('--stills'); NWK = int(opt('--workers', 3))
@@ -27,18 +27,20 @@ async def main():
     logs = []
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
-        async def work(k):
+        LOGO = C['P'][23]['s'] - .62                      # the close (WebGL glass) is rendered by fresh pages of its own: software GL contexts do not survive the heavy 2D passes
+        async def work(k, part):
             pg = await br.new_page(viewport={'width': 400, 'height': 300})
-            pg.on('console', lambda m: print('console:', m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: print('PAGEERROR', e))
+            pg.on('console', lambda m: print('console:', m.text, m.location.get('url', '')[-50:]) if m.type == 'error' and 'INSUFFICIENT' not in m.text else None); pg.on('pageerror', lambda e: print('PAGEERROR', e))
             await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); info = await pg.evaluate('f => boot(f)', fmt)
-            if k == 0: print(info, flush=True)
-            mine = jobs[k::NWK]
+            if k == 0 and part == 0: print(info, flush=True)
+            mine = [j for j in jobs if (j[1] >= LOGO) == bool(part)][k::NWK]
             for n, (i, t) in enumerate(mine):
                 d = await pg.evaluate('([t,q]) => frame(t,q)', [t, 0.95])
                 open(f'{OUT}/{i:05d}.jpg', 'wb').write(base64.b64decode(d.split(',', 1)[1]))
-                if k == 0 and n % 150 == 0: print(f'  {fmt} worker0 {n}/{len(mine)}', flush=True)
-            logs.append(await pg.evaluate('film.LOG'))
-        await asyncio.gather(*[work(k) for k in range(NWK)]); await br.close()
+                if k == 0 and n % 150 == 0: print(f'  {fmt} part{part} worker0 {n}/{len(mine)}', flush=True)
+            logs.append(await pg.evaluate('film.LOG')); await pg.close()
+        for part in (0, 1): await asyncio.gather(*[work(k, part) for k in range(NWK)])
+        await br.close()
     if not stills:
         L = {}
         for lg in logs:

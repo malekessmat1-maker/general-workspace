@@ -14,9 +14,9 @@ one() {
   F=$1; K=$([ "$F" = 16x9 ] && echo h || echo v)
   python3 src/prep.py; rm -rf /dev/shm/pm/out/$K; python3 src/render.py $K --workers 3
   D=$(python3 -c "import json;print(json.load(open('production/cues.json'))['D'])")
-  ffmpeg -v error -y -framerate 30 -i /dev/shm/pm/out/$K/%05d.jpg -i /dev/shm/pm/audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 18 -maxrate 3700k -bufsize 7400k \
-    -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -ar 48000 -t "$D" -movflags +faststart /dev/shm/pm/POWER-MEANING-$F.mp4
-  cp /dev/shm/pm/POWER-MEANING-$F.mp4 exports/POWER-MEANING-$F.mp4; echo "wrote exports/POWER-MEANING-$F.mp4"
+  ffmpeg -v error -y -framerate 30 -i /dev/shm/pm/out/$K/%05d.jpg -i /dev/shm/pm/audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 19 -maxrate 3250k -bufsize 6500k \
+    -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -ar 48000 -t "$D" -movflags +faststart /dev/shm/pm/POWER-MEANING-$F-v2.mp4
+  [ "$(df --output=avail -k . | tail -1)" -gt 30000 ] && cp /dev/shm/pm/POWER-MEANING-$F-v2.mp4 exports/POWER-MEANING-$F-v2.mp4 && echo "wrote exports/POWER-MEANING-$F-v2.mp4" || echo "NOT COPIED (disk): /dev/shm/pm/POWER-MEANING-$F-v2.mp4"
 }
 [ -f production/words.json ] || words
 [ -f /dev/shm/pm/audio/mix.wav ] || audio

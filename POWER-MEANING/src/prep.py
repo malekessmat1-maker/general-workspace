@@ -25,10 +25,13 @@ for d in ('shots2', 'shots'):
         if b in SKIP: continue
         key = 'W_' + d + '_' + b; n = ex(key, f, 'scale=480:270', q=4); clips['wall'].append(dict(key=key, n=n, src=f'{d}/{b}'))
 # POWER's own portfolio (30 fps): key -> (source offset s, seconds)
-P = {'iman-raw': (0.0, 9.6), 'chess-3d': (4.0, 6.5), 'robert-doc': (2.0, 1.5), 'luke-raw': (2.0, 1.4), 'mg-thumbnail-design': (6.0, 1.8),
-     'level-complex': (3.0, 1.6), 'luke-type3': (2.0, 1.5), 'podcast-neon': (3.0, 1.5), 'luke-edit': (2.0, 2.2), 'eric-edmonds': (2.0, 1.5), 'luke-podcast': (5.0, 1.5)}
-for k, (ss, du) in P.items():
-    n = ex('P_' + k, f'{PORT}/{k}.mp4', 'fps=30', ss, du, q=3); clips['port'][k] = dict(key='P_' + k, n=n)
+P = {'iman-raw': ('iman-raw', 0.0, 9.6, None)}
+# v2: sharp, caption-free windows / regions of POWER's own work for the claim montage: key -> (file, offset s, seconds, crop)
+P.update({'iman-edit': ('iman-edit', 3.3, 2.8, None), 'chess': ('chess-3d', 6.2, 4.6, None), 'chess-b': ('chess-3d', 3.6, 2.4, None), 'thumbnail': ('mg-thumbnail-design', 6.6, 4.0, None),
+          'luke-edit': ('luke-edit', 0.1, 2.6, 'crop=720:700:0:60'), 'eric': ('eric-edmonds', 1.95, 1.7, 'crop=720:640:0:150'), 'neon': ('podcast-neon', 0.2, 2.0, 'crop=720:560:0:60'),
+          'luke-type3': ('luke-type3', 8.0, 1.4, 'crop=720:700:0:60'), 'robert': ('robert-doc', 5.7, 2.6, 'crop=620:720:60:0'), 'luke-raw': ('luke-raw', 2.0, 2.4, 'crop=720:760:0:40')})
+for k, (f, ss, du, cr) in P.items():
+    n = ex('P_' + k, f'{PORT}/{f}.mp4', 'fps=30' + (',' + cr if cr else ''), ss, du, q=2); clips['port'][k] = dict(key='P_' + k, n=n)
 # generated human shots (optional): the held emotional shots of World B
 G = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen.json'))); clips['gen'] = {}
 for k, g in G.items():
