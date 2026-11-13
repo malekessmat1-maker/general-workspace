@@ -6,6 +6,7 @@
 # Needs: client Drive footage in /dev/shm/cf (shots/, shots2/), ../POWER-LAUNCH-FILM (portfolio, glass shader, font, SFX pack), Playwright Chromium.
 set -euo pipefail
 cd "$(dirname "$0")"
+# TMPDIR must be on the RAM disk: Chromium leaves temp files behind and the root disk is nearly full (a full disk crashes every page)
 export TMPDIR=/dev/shm/pm/tmp; mkdir -p /dev/shm/pm/tmp /dev/shm/pm/audio /dev/shm/pm/out exports production/progress
 words() { [ -d /dev/shm/py/faster_whisper ] || (mkdir -p /dev/shm/py && TMPDIR=/dev/shm pip install -q --no-cache-dir --target /dev/shm/py faster-whisper)
           (cd /tmp && PYTHONPATH=/dev/shm/py HF_HOME=/dev/shm/hf python3 "$OLDPWD/src/words.py" > /dev/null); }
