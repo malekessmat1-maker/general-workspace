@@ -1,0 +1,7 @@
+{
+ "_doc": "Generated human shots supplied by the coordinator in /dev/shm/pm/gen/<name>.mp4 (optional: the film falls back to its original plan for any that is missing). a = source second aligned to the slot's anchor (scroll-face: the word 'nothing'; thumb: the thumb stops as take B arrives; eye: pupil tightens just after 'Curiosity'; recognition: the smile just after 'Recognition'). hx/hy and vx/vy = crop centre (0..1) for 16:9 and 9:16.",
+ "scroll-face": {"a": 1.0, "hx": 0.5, "hy": 0.4, "vx": 0.5, "vy": 0.4},
+ "thumb": {"a": 3.0, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
+ "eye": {"a": 3.0, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
+ "recognition": {"a": 3.0, "hx": 0.5, "hy": 0.4, "vx": 0.5, "vy": 0.4}
+}

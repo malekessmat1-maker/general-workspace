@@ -29,6 +29,12 @@ P = {'iman-raw': (0.0, 9.6), 'chess-3d': (4.0, 6.5), 'robert-doc': (2.0, 1.5), '
      'level-complex': (3.0, 1.6), 'luke-type3': (2.0, 1.5), 'podcast-neon': (3.0, 1.5), 'luke-edit': (2.0, 2.2), 'eric-edmonds': (2.0, 1.5), 'luke-podcast': (5.0, 1.5)}
 for k, (ss, du) in P.items():
     n = ex('P_' + k, f'{PORT}/{k}.mp4', 'fps=30', ss, du, q=3); clips['port'][k] = dict(key='P_' + k, n=n)
+# generated human shots (optional): the held emotional shots of World B
+G = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen.json'))); clips['gen'] = {}
+for k, g in G.items():
+    f = f'{SHM}/gen/{k}.mp4'
+    if k.startswith('_') or not os.path.isfile(f): continue
+    n = ex('G_' + k, f, 'fps=30,scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900', q=3); clips['gen'][k] = dict(key='G_' + k, n=n, **g)
 os.makedirs(SHM + '/site', exist_ok=True)
 json.dump(clips, open(SHM + '/clips.json', 'w'))
-print('clips', len(clips['decoy']), len(clips['wall']), len(clips['port']))
+print('clips', len(clips['decoy']), len(clips['wall']), len(clips['port']), 'gen:', sorted(clips['gen']))
