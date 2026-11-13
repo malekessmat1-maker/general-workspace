@@ -1,0 +1,114 @@
+{
+ "duration_ms": 48900,
+ "fps": 30,
+ "events": [
+  {
+   "event_id": "e01_f0086",
+   "time_ms": 2867,
+   "frame": 86,
+   "fps": 30,
+   "type": "glitch_transition",
+   "source": "editor",
+   "visual_evidence": "decoy: the picture tears into slices (glitch) and cuts to black"
+  },
+  {
+   "event_id": "e02_f0144",
+   "time_ms": 4800,
+   "frame": 144,
+   "fps": 30,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "mirror: look-alike ad tiles pop in one after another from the centre"
+  },
+  {
+   "event_id": "e03_f0380",
+   "time_ms": 12667,
+   "frame": 380,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "waste: the yellow MORE EFFECTS bar shoots out"
+  },
+  {
+   "event_id": "e04_f0436",
+   "time_ms": 14533,
+   "frame": 436,
+   "fps": 30,
+   "type": "multi_popup",
+   "source": "editor",
+   "visual_evidence": "waste: the posting grid fills, frame after frame"
+  },
+  {
+   "event_id": "e05_f0583",
+   "time_ms": 19433,
+   "frame": 583,
+   "fps": 30,
+   "type": "digital_typing",
+   "source": "editor",
+   "visual_evidence": "turn: the generic first line types onto the footage"
+  },
+  {
+   "event_id": "e06_f0716",
+   "time_ms": 23867,
+   "frame": 716,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "turn: the SAME FOOTAGE. NEW FIRST LINE. chip pops in"
+  },
+  {
+   "event_id": "e07_f0758",
+   "time_ms": 25267,
+   "frame": 758,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "turn: retention zoom into the footage once the new first line has landed"
+  },
+  {
+   "event_id": "e08_f0789",
+   "time_ms": 26300,
+   "frame": 789,
+   "fps": 30,
+   "type": "zoom",
+   "source": "editor",
+   "visual_evidence": "turn: layout switch to the side-by-side comparison of the two takes"
+  },
+  {
+   "event_id": "e09_f0939",
+   "time_ms": 31300,
+   "frame": 939,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "claim: the caption word Curiosity. lands"
+  },
+  {
+   "event_id": "e10_f0977",
+   "time_ms": 32567,
+   "frame": 977,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "claim: the caption word Recognition. lands"
+  },
+  {
+   "event_id": "e11_f1011",
+   "time_ms": 33700,
+   "frame": 1011,
+   "fps": 30,
+   "type": "caption",
+   "source": "editor",
+   "visual_evidence": "claim: the caption word Meaning. lands"
+  },
+  {
+   "event_id": "e12_f1242",
+   "time_ms": 41400,
+   "frame": 1242,
+   "fps": 30,
+   "type": "popup",
+   "source": "editor",
+   "visual_evidence": "close: the POWER wordmark sets under the glass mark"
+  }
+ ]
+}

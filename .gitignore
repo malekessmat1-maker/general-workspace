@@ -71,3 +71,12 @@ POWER-MEANING/production/vo/
 POWER-MEANING/node_modules/
 POWER-MEANING/assets/
 POWER-MEANING/production/progress/
+# POWER-MEANING: renders, voice-over audio and proof stills stay local
+POWER-MEANING/exports/
+POWER-MEANING/production/vo/
+POWER-MEANING/production/progress/
+POWER-MEANING/**/__pycache__/
+POWER-MEANING/**/*.mp4
+POWER-MEANING/**/*.mp3
+POWER-MEANING/**/*.wav
+POWER-MEANING/**/*.jpg
