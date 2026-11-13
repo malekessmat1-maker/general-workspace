@@ -87,11 +87,18 @@ t = P(7)['s'] + .1
 while t < on(10, 4): add(kick(70, 42, .2), t, .16, 0, .05); add(pluck(62, .3), t + .25, .05, .3, .5); t += .5
 n = int(1.2 * SR); tt = np.arange(n) / SR; add(np.sin(2 * np.pi * np.cumsum(hz(74) * 2 ** (-tt * 1.2)) / SR) * np.exp(-tt / .5) * np.minimum(1, tt / .02), on(10, 4), .07, .2, .8)
 # the turn: take A is dry (one held note); take B opens the warm pad, with a deep hit as it arrives
-pad((38, 45), TA, TB, .8, att=.6, rel=1.0, cut=500)
+pad((38, 45), TA, X0, .8, att=.6, rel=.6, cut=500)
+# the experiment: the score holds its breath. One thin high note, and a single soft heartbeat on each of the hard cuts
+pad((74,), X0, TB, .5, att=.4, rel=.5, cut=700)
+for tc in [E1] + SH: add(kick(64, 40, .26), tc, .26, 0, .05); add(kick(58, 38, .22), tc + .24, .15, 0, .05)
 add(boom(2.6), TB + .28, .5, 0, .15); add(boom(2.0, 36), LBEND, .6, 0, .15); add(impact(.5), LBEND, .12, 0, .4); add(piano(38), TB + .28, .10, 0, .6); add(piano(62), TB + .3, .06, .2, .8)
-pad((38, 45, 54, 57, 64), TB + .1, KIN, 1.25, att=1.4, rel=1.6, cut=1100)
+pad((38, 45, 54, 57, 64), TB + .1, R0, 1.25, att=1.0, rel=.5, cut=1100)
 t = P(14)['s']; k = 0
-while t < KIN - .1: add(pluck((62, 69, 66, 69, 64, 69, 66, 73)[k % 8] , .4), t, .05 + .03 * (t - P(14)['s']) / (KIN - P(14)['s']), (-.3, .3)[k % 2], .6); t += .2; k += 1
+while t < R0 - .1: add(pluck((62, 69, 66, 69, 64, 69, 66, 73)[k % 8] , .4), t, .05 + .03 * (t - P(14)['s']) / (R0 - P(14)['s']), (-.3, .3)[k % 2], .6); t += .2; k += 1
+# the rewind: the score runs backwards too (a reversed riser and a falling tone), then lands softly on the opening shot
+RW = R1 - R0; add(riser(RW, 300, 9000)[::-1].copy(), R0, .16, 0, .3); n = int(RW * SR); tt = np.arange(n) / SR
+add(np.sin(2 * np.pi * np.cumsum(880 * 2 ** (-tt * 3.0)) / SR) * np.minimum(1, tt / .03) * np.minimum(1, (RW - tt) / .08), R0, .09, 0, .3)
+add(boom(2.0, 34), R1, .5, 0, .15); add(piano(50, 3), R1, .08, 0, .7); pad((38, 45, 57, 62), R1, KIN, .9, att=.3, rel=.8, cut=900)
 add(riser(1.6, 400, 6000), KIN - 1.6, .07, 0, .5)
 # the claim: one deep hit per word, the pulse keeps building, chords climb
 for i, (n_, ch) in enumerate(((16, (35, 47, 54, 59, 62)), (17, (31, 43, 50, 55, 59)), (18, (38, 45, 50, 57, 66)))):
@@ -111,6 +118,7 @@ add(boom(4.0, 29), LOGO, 1.25, 0, .2); add(sub(2.6, 36.7), LOGO, .7, 0, 0); add(
 for j, m in enumerate((62, 69, 74, 78, 81)): add(piano(m, 5), LOGO + .12 * j, .055, -.4 + .2 * j, .9)
 pad((26, 38, 45, 54, 57, 62), LOGO, D + 1, 1.25, att=.3, rel=2, cut=1200)
 add(piano(74, 4), P(27)['s'], .05, .2, .9); add(piano(81, 4), P(27)['words'][1]['show'], .04, -.2, .9)
+add(piano(86, 3), HOOK, .05, .15, .9); add(piano(38, 4), HOOK, .09, 0, .6)                       # the callback: one last note on "hook"
 # ---------- room
 def room(sd):
     n = int(2.4 * SR); t = np.arange(n) / SR

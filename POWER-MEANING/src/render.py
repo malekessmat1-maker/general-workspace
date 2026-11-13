@@ -24,23 +24,34 @@ else:
     a, b = (int(x) for x in opt('--range', f'0,{NF}').split(',')); jobs = [(i, i / FPS) for i in range(a, b)]; OUT = f'{SHM}/out/{fmt}'
 os.makedirs(OUT, exist_ok=True)
 async def main():
-    logs = []
+    logs = []; done = set(); LOGO = C['P'][23]['s'] - .62
+    # the close (WebGL glass) is rendered by fresh pages of its own: software GL contexts do not survive the heavy 2D passes.
+    # A page that crashes is replaced and its frame retried; every frame reports the caption marks it added, so no mark is lost.
+    async def work(br, k, part):
+        mine = [j for j in jobs if (j[1] >= LOGO) == bool(part) and j[0] not in done][k::NWK]
+        if not mine: return
+        pg = await br.new_page(viewport={'width': 400, 'height': 300})
+        pg.on('console', lambda m: print('console:', m.text, m.location.get('url', '')[-50:]) if m.type == 'error' and 'INSUFFICIENT' not in m.text else None); pg.on('pageerror', lambda e: print('PAGEERROR', e))
+        async def frames(route):                 # frames are fulfilled straight from the RAM disk: the tiny HTTP server stalls under bursts of ~1000 requests
+            await route.fulfill(path=SHM + '/frames/' + route.request.url.split('/frames/', 1)[1].split('?')[0], content_type='image/jpeg')
+        await pg.route('**/frames/**', frames)
+        await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); info = await pg.evaluate('f => boot(f)', fmt)
+        for n, (i, t) in enumerate(mine):
+            d, nw = await pg.evaluate('([t,q]) => frame(t,q)', [t, 0.95])
+            open(f'{OUT}/{i:05d}.jpg', 'wb').write(base64.b64decode(d.split(',', 1)[1])); done.add(i); logs.append(nw)
+            if k == 0 and n % 150 == 0: print(f'  {fmt} part{part} worker0 {n}/{len(mine)}', flush=True)
+        await pg.close()
     async with async_playwright() as p:
-        br = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
-        LOGO = C['P'][23]['s'] - .62                      # the close (WebGL glass) is rendered by fresh pages of its own: software GL contexts do not survive the heavy 2D passes
-        async def work(k, part):
-            pg = await br.new_page(viewport={'width': 400, 'height': 300})
-            pg.on('console', lambda m: print('console:', m.text, m.location.get('url', '')[-50:]) if m.type == 'error' and 'INSUFFICIENT' not in m.text else None); pg.on('pageerror', lambda e: print('PAGEERROR', e))
-            await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); info = await pg.evaluate('f => boot(f)', fmt)
-            if k == 0 and part == 0: print(info, flush=True)
-            mine = [j for j in jobs if (j[1] >= LOGO) == bool(part)][k::NWK]
-            for n, (i, t) in enumerate(mine):
-                d = await pg.evaluate('([t,q]) => frame(t,q)', [t, 0.95])
-                open(f'{OUT}/{i:05d}.jpg', 'wb').write(base64.b64decode(d.split(',', 1)[1]))
-                if k == 0 and n % 150 == 0: print(f'  {fmt} part{part} worker0 {n}/{len(mine)}', flush=True)
-            logs.append(await pg.evaluate('film.LOG')); await pg.close()
-        for part in (0, 1): await asyncio.gather(*[work(k, part) for k in range(NWK)])
-        await br.close()
+        for attempt in range(12):
+            if len(done) == len(jobs): break
+            br = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
+            try:
+                for part in (0, 1): await asyncio.gather(*[work(br, k, part) for k in range(NWK)])
+            except Exception as e:
+                print(f'  renderer restarted after: {str(e).splitlines()[0][:90]} ({len(done)}/{len(jobs)} frames done)', flush=True)
+            try: await br.close()
+            except Exception: pass
+        assert len(done) == len(jobs), f'only {len(done)} of {len(jobs)} frames rendered'
     if not stills:
         L = {}
         for lg in logs:

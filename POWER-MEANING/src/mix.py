@@ -27,7 +27,7 @@ for i in range(N):
     x = tgt[i]; c = a if x < cur else r; cur = x + (cur - x) * c; g[i] = cur
 # the pack's glitch must not ring into the black: the SFX stem is faded out by the cut and held silent until the first real word
 gs = np.ones(N); gs[iC - 144:iC] = np.linspace(1, 0, 144); gs[iC:int((T0 - .02) * SR)] = 0; sfx *= gs[:, None]
-SECS = (('decoy', 0, CUT), ('seen', T0, WALL0), ('mirror', WALL0, P(6)['s']), ('nothing', P(6)['s'], P(7)['s']), ('waste', P(7)['s'], TA), ('turn', TA, KIN), ('claim', KIN, LOGO), ('close', LOGO, D))
+SECS = (('decoy', 0, CUT), ('seen', T0, WALL0), ('mirror', WALL0, P(6)['s']), ('nothing', P(6)['s'], P(7)['s']), ('waste', P(7)['s'], TA), ('turn A', TA, X0), ('experiment', X0, TB), ('take B', TB, R0), ('rewrite', R0, KIN), ('claim', KIN, LOGO), ('close', LOGO, BT0), ('callback', BT0, D))
 def db(x): return 10 * np.log10((x ** 2).mean() + 1e-12)
 v = np.abs(sp).max(1) > 1e-3; sec = np.ones(N)
 for name, a0, a1 in SECS:                      # every section: voice at least 11 dB over the score while speaking

@@ -3,7 +3,7 @@
 import json, os, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 L = json.load(open(f'{R}/production/caption_log_{sys.argv[1]}.json')); C = json.load(open(R + '/production/cues.json'))
-exp = sum(len(p['words']) for p in C['P']); rows = sorted(((v['first'] - v['onset']) * 1000, k, v) for k, v in L.items())
+exp = sum(len(p['words']) for p in C['P']) + sum(len(p['words']) for p in C.get('X', {}).values()); rows = sorted(((v['first'] - v['onset']) * 1000, k, v) for k, v in L.items())
 early = [r for r in rows if r[0] < -0.5]
 print(f"{len(rows)} timed words drawn (script has {exp}); early: {len(early)}; min {rows[0][0]:.0f} ms ({rows[0][1]}), max {rows[-1][0]:.0f} ms ({rows[-1][1]}), mean {sum(r[0] for r in rows)/len(rows):.0f} ms")
 if '-v' in sys.argv:
