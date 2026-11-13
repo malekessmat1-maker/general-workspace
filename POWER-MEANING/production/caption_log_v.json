@@ -67,147 +67,147 @@
 "p4w0:Same": {
 "first": 7.733333333333333,
 "show": 7.7333,
-"onset": 7.7232
+"onset": 7.7233
 },
 "p4w1:music.": {
 "first": 8.033333333333333,
 "show": 8.0333,
-"onset": 8.0001
+"onset": 8.0002
 },
 "p5w0:Same": {
 "first": 8.933333333333334,
 "show": 8.9333,
-"onset": 8.9125
+"onset": 8.9126
 },
 "p5w1:promise.": {
 "first": 9.233333333333333,
 "show": 9.2333,
-"onset": 9.2001
+"onset": 9.2002
 },
 "p6w0:And": {
 "first": 10.2,
 "show": 10.1667,
-"onset": 10.1606
+"onset": 10.1608
 },
 "p6w1:you": {
 "first": 10.333333333333334,
 "show": 10.3333,
-"onset": 10.3201
+"onset": 10.3202
 },
 "p6w2:felt": {
 "first": 10.5,
 "show": 10.4667,
-"onset": 10.4519
+"onset": 10.452
 },
 "p6w3:nothing.": {
 "first": 10.7,
 "show": 10.7,
-"onset": 10.6793
+"onset": 10.6794
 },
 "p7w0:Brands": {
 "first": 12.1,
 "show": 12.0667,
-"onset": 12.0418
+"onset": 12.0419
 },
 "p7w1:spend": {
 "first": 12.333333333333334,
 "show": 12.3333,
-"onset": 12.3234
+"onset": 12.3235
 },
 "p7w2:fortunes": {
 "first": 12.7,
 "show": 12.6667,
-"onset": 12.6613
+"onset": 12.6615
 },
 "p7w3:on": {
 "first": 13.133333333333333,
 "show": 13.1333,
-"onset": 13.1234
+"onset": 13.1235
 },
 "p7w4:videos": {
 "first": 13.5,
 "show": 13.4667,
-"onset": 13.4433
+"onset": 13.4434
 },
 "p7w5:like": {
 "first": 13.633333333333333,
 "show": 13.6333,
-"onset": 13.6234
+"onset": 13.6235
 },
 "p7w6:that.": {
 "first": 14,
 "show": 14,
-"onset": 13.9689
+"onset": 13.9691
 },
 "p8w0:Creators": {
 "first": 14.6,
 "show": 14.5667,
-"onset": 14.5483
+"onset": 14.5484
 },
 "p8w1:post": {
 "first": 14.933333333333334,
 "show": 14.9333,
-"onset": 14.928
+"onset": 14.9281
 },
 "p8w2:every": {
 "first": 15.2,
 "show": 15.1667,
-"onset": 15.1481
+"onset": 15.1482
 },
 "p8w3:day": {
 "first": 15.6,
 "show": 15.6,
-"onset": 15.5681
+"onset": 15.5682
 },
 "p9w0:and": {
 "first": 16.133333333333333,
 "show": 16.1333,
-"onset": 16.1151
+"onset": 16.1152
 },
 "p9w1:every": {
 "first": 16.3,
 "show": 16.2667,
-"onset": 16.2481
+"onset": 16.2482
 },
 "p9w2:night.": {
 "first": 16.533333333333335,
 "show": 16.5333,
-"onset": 16.5281
+"onset": 16.5282
 },
 "p10w0:And": {
 "first": 17.2,
 "show": 17.2,
-"onset": 17.1914
+"onset": 17.1915
 },
 "p10w1:most": {
 "first": 17.333333333333332,
 "show": 17.3333,
-"onset": 17.3014
+"onset": 17.3015
 },
 "p10w2:of": {
 "first": 17.5,
 "show": 17.5,
-"onset": 17.4747
+"onset": 17.4748
 },
 "p10w3:it": {
 "first": 17.7,
 "show": 17.6667,
-"onset": 17.6403
+"onset": 17.6404
 },
 "p10w4:disappears.": {
 "first": 17.833333333333332,
 "show": 17.8333,
-"onset": 17.8231
+"onset": 17.8232
 },
 "p11w0:Not": {
 "first": 19,
 "show": 19,
-"onset": 18.982
+"onset": 18.9821
 },
 "p11w1:because": {
 "first": 19.2,
 "show": 19.2,
-"onset": 19.177
+"onset": 19.1771
 },
 "p11w2:the": {
 "first": 19.433333333333334,
@@ -217,7 +217,7 @@
 "p11w3:footage": {
 "first": 19.633333333333333,
 "show": 19.6333,
-"onset": 19.6256
+"onset": 19.6257
 },
 "p11w4:was": {
 "first": 19.9,
@@ -227,301 +227,386 @@
 "p11w5:bad.": {
 "first": 20.1,
 "show": 20.1,
-"onset": 20.0857
+"onset": 20.0858
 },
 "p12w0:Because": {
 "first": 20.833333333333332,
 "show": 20.8333,
-"onset": 20.8028
+"onset": 20.8029
 },
 "p12w1:nobody": {
 "first": 21.033333333333335,
 "show": 21.0333,
-"onset": 21.0155
+"onset": 21.0156
 },
 "p12w2:asked": {
 "first": 21.3,
 "show": 21.2667,
-"onset": 21.2588
+"onset": 21.2589
 },
 "p12w3:the": {
 "first": 21.633333333333333,
 "show": 21.6333,
-"onset": 21.6248
+"onset": 21.6249
 },
 "p12w4:only": {
 "first": 21.9,
 "show": 21.9,
-"onset": 21.8755
+"onset": 21.8756
 },
 "p12w5:question": {
 "first": 22.133333333333333,
 "show": 22.1333,
-"onset": 22.1155
+"onset": 22.1156
 },
 "p12w6:that": {
 "first": 22.5,
 "show": 22.5,
-"onset": 22.4754
+"onset": 22.4755
 },
 "p12w7:matters.": {
 "first": 22.733333333333334,
 "show": 22.7333,
-"onset": 22.728
+"onset": 22.7281
 },
 "p13w0:What": {
 "first": 23.7,
 "show": 23.7,
-"onset": 23.6814
+"onset": 23.6815
 },
 "p13w1:does": {
 "first": 23.9,
 "show": 23.8667,
-"onset": 23.8355
+"onset": 23.8356
 },
 "p13w2:this": {
 "first": 24.033333333333335,
 "show": 24.0333,
-"onset": 24.0154
+"onset": 24.0156
 },
 "p13w3:make": {
 "first": 24.2,
 "show": 24.2,
-"onset": 24.1945
+"onset": 24.1947
 },
 "p13w4:someone": {
 "first": 24.4,
 "show": 24.4,
-"onset": 24.3832
+"onset": 24.3833
 },
 "p13w5:feel?": {
 "first": 24.733333333333334,
 "show": 24.7333,
-"onset": 24.7061
+"onset": 24.7062
 },
-"p14w0:People": {
-"first": 26.433333333333334,
-"show": 26.4333,
-"onset": 26.4124
+"A1w0:Watch.": {
+"first": 25.8,
+"show": 25.8,
+"onset": 25.7825
 },
-"p14w1:don't": {
-"first": 26.6,
-"show": 26.6,
-"onset": 26.5752
+"A2w0:Same": {
+"first": 26.7,
+"show": 26.7,
+"onset": 26.6731
 },
-"p14w2:follow": {
-"first": 26.833333333333332,
-"show": 26.8333,
-"onset": 26.827
+"A2w1:face.": {
+"first": 27,
+"show": 27,
+"onset": 26.996
 },
-"p14w3:the": {
-"first": 27.2,
-"show": 27.1667,
-"onset": 27.1446
+"A3w0:Different": {
+"first": 28,
+"show": 27.9667,
+"onset": 27.9412
 },
-"p14w4:best": {
-"first": 27.333333333333332,
-"show": 27.3333,
-"onset": 27.3176
+"A3w1:words.": {
+"first": 28.3,
+"show": 28.2667,
+"onset": 28.2659
 },
-"p14w5:edit.": {
-"first": 27.533333333333335,
-"show": 27.5333,
-"onset": 27.5259
+"A4w0:And": {
+"first": 29.4,
+"show": 29.3667,
+"onset": 29.3466
 },
-"p15w0:They": {
-"first": 28.2,
-"show": 28.2,
-"onset": 28.1984
+"A4w1:a": {
+"first": 29.533333333333335,
+"show": 29.5333,
+"onset": 29.5112
 },
-"p15w1:follow": {
-"first": 28.333333333333332,
-"show": 28.3333,
-"onset": 28.326
+"A4w2:different": {
+"first": 29.633333333333333,
+"show": 29.6333,
+"onset": 29.6207
 },
-"p15w2:the": {
-"first": 28.533333333333335,
-"show": 28.5333,
-"onset": 28.5182
-},
-"p15w3:first": {
-"first": 28.8,
-"show": 28.8,
-"onset": 28.7849
-},
-"p15w4:word": {
-"first": 29.033333333333335,
-"show": 29.0333,
-"onset": 29.0303
-},
-"p15w5:that": {
-"first": 29.333333333333332,
-"show": 29.3333,
-"onset": 29.3119
-},
-"p15w6:feels": {
-"first": 29.6,
-"show": 29.5667,
-"onset": 29.5397
-},
-"p15w7:like": {
-"first": 29.8,
-"show": 29.7667,
-"onset": 29.766
-},
-"p15w8:it": {
+"A4w3:story,": {
 "first": 30,
 "show": 30,
-"onset": 29.9753
+"onset": 29.9912
 },
-"p15w9:was": {
-"first": 30.133333333333333,
-"show": 30.1333,
-"onset": 30.1115
+"A5w0:every": {
+"first": 30.9,
+"show": 30.9,
+"onset": 30.8855
 },
-"p15w10:written": {
-"first": 30.233333333333334,
-"show": 30.2333,
-"onset": 30.206
-},
-"p15w11:for": {
-"first": 30.5,
-"show": 30.4667,
-"onset": 30.442
-},
-"p15w12:them.": {
-"first": 30.7,
-"show": 30.7,
-"onset": 30.6732
-},
-"p16w0:Curiosity.": {
+"A5w1:time.": {
 "first": 31.3,
-"show": 31.3,
-"onset": 31.284
+"show": 31.2667,
+"onset": 31.2408
 },
-"p17w0:Recognition.": {
-"first": 32.6,
-"show": 32.5667,
-"onset": 32.5485
+"p14w0:People": {
+"first": 32.8,
+"show": 32.7667,
+"onset": 32.7381
 },
-"p18w0:Meaning.": {
+"p14w1:don't": {
+"first": 32.93333333333333,
+"show": 32.9333,
+"onset": 32.9009
+},
+"p14w2:follow": {
+"first": 33.2,
+"show": 33.1667,
+"onset": 33.1527
+},
+"p14w3:the": {
+"first": 33.5,
+"show": 33.5,
+"onset": 33.4704
+},
+"p14w4:best": {
 "first": 33.7,
-"show": 33.7,
-"onset": 33.691
+"show": 33.6667,
+"onset": 33.6434
 },
-"p19w0:That's": {
-"first": 34.6,
-"show": 34.6,
-"onset": 34.5943
+"p14w5:edit.": {
+"first": 33.9,
+"show": 33.8667,
+"onset": 33.8516
 },
-"p19w1:not": {
+"p15w0:They": {
+"first": 34.53333333333333,
+"show": 34.5333,
+"onset": 34.5242
+},
+"p15w1:follow": {
+"first": 34.7,
+"show": 34.6667,
+"onset": 34.6518
+},
+"p15w2:the": {
 "first": 34.9,
 "show": 34.8667,
-"onset": 34.8436
+"onset": 34.844
 },
-"p19w2:decoration.": {
-"first": 35.1,
-"show": 35.0667,
-"onset": 35.0418
+"p15w3:first": {
+"first": 35.13333333333333,
+"show": 35.1333,
+"onset": 35.1106
 },
-"p20w0:That's": {
-"first": 36.03333333333333,
-"show": 36.0333,
-"onset": 36.0317
+"p15w4:word": {
+"first": 35.4,
+"show": 35.3667,
+"onset": 35.356
 },
-"p20w1:the": {
+"p15w5:that": {
+"first": 35.7,
+"show": 35.6667,
+"onset": 35.6377
+},
+"p15w6:feels": {
+"first": 35.9,
+"show": 35.8667,
+"onset": 35.8655
+},
+"p15w7:like": {
+"first": 36.1,
+"show": 36.1,
+"onset": 36.0918
+},
+"p15w8:it": {
 "first": 36.333333333333336,
 "show": 36.3333,
-"onset": 36.3023
+"onset": 36.301
 },
-"p20w2:work.": {
-"first": 36.43333333333333,
-"show": 36.4333,
-"onset": 36.4049
+"p15w9:was": {
+"first": 36.5,
+"show": 36.4667,
+"onset": 36.4372
 },
-"p21w0:Every": {
-"first": 37.13333333333333,
-"show": 37.1333,
-"onset": 37.1206
+"p15w10:written": {
+"first": 36.53333333333333,
+"show": 36.5333,
+"onset": 36.5318
 },
-"p21w1:second.": {
-"first": 37.43333333333333,
-"show": 37.4333,
-"onset": 37.4191
+"p15w11:for": {
+"first": 36.8,
+"show": 36.8,
+"onset": 36.7678
 },
-"p22w0:Every": {
-"first": 38.3,
-"show": 38.2667,
-"onset": 38.2374
+"p15w12:them.": {
+"first": 37,
+"show": 37,
+"onset": 36.999
 },
-"p22w1:word.": {
-"first": 38.53333333333333,
-"show": 38.5333,
-"onset": 38.5249
+"p16w0:Curiosity.": {
+"first": 37.63333333333333,
+"show": 37.6333,
+"onset": 37.6097
 },
-"p23w0:On": {
-"first": 39.333333333333336,
-"show": 39.3333,
-"onset": 39.3185
+"p17w0:Recognition.": {
+"first": 38.9,
+"show": 38.9,
+"onset": 38.8742
 },
-"p23w1:purpose.": {
-"first": 39.53333333333333,
-"show": 39.5333,
-"onset": 39.5049
+"p18w0:Meaning.": {
+"first": 40.03333333333333,
+"show": 40.0333,
+"onset": 40.0167
 },
-"p24w1:POWER.": {
+"p19w0:That's": {
+"first": 40.93333333333333,
+"show": 40.9333,
+"onset": 40.92
+},
+"p19w1:not": {
+"first": 41.2,
+"show": 41.2,
+"onset": 41.1694
+},
+"p19w2:decoration.": {
 "first": 41.4,
 "show": 41.4,
-"onset": 41.3767
+"onset": 41.3675
 },
-"p25w0:We": {
-"first": 42.233333333333334,
-"show": 42.2333,
-"onset": 42.204
+"p20w0:That's": {
+"first": 42.4,
+"show": 42.3667,
+"onset": 42.3574
 },
-"p25w1:don't": {
-"first": 42.333333333333336,
-"show": 42.3333,
-"onset": 42.314
-},
-"p25w2:make": {
-"first": 42.5,
-"show": 42.4667,
-"onset": 42.4359
-},
-"p25w3:visual": {
+"p20w1:the": {
 "first": 42.63333333333333,
 "show": 42.6333,
-"onset": 42.6229
+"onset": 42.628
 },
-"p25w4:hooks.": {
-"first": 42.93333333333333,
-"show": 42.9333,
-"onset": 42.9236
+"p20w2:work.": {
+"first": 42.733333333333334,
+"show": 42.7333,
+"onset": 42.7306
 },
-"p26w0:We": {
-"first": 43.7,
-"show": 43.6667,
-"onset": 43.645
+"p21w0:Every": {
+"first": 43.5,
+"show": 43.4667,
+"onset": 43.4463
 },
-"p26w1:make": {
+"p21w1:second.": {
 "first": 43.8,
 "show": 43.7667,
-"onset": 43.755
+"onset": 43.7447
+},
+"p22w0:Every": {
+"first": 44.6,
+"show": 44.5667,
+"onset": 44.563
+},
+"p22w1:word.": {
+"first": 44.9,
+"show": 44.8667,
+"onset": 44.8505
+},
+"p23w0:On": {
+"first": 45.7,
+"show": 45.6667,
+"onset": 45.6441
+},
+"p23w1:purpose.": {
+"first": 45.833333333333336,
+"show": 45.8333,
+"onset": 45.8305
+},
+"p24w1:POWER.": {
+"first": 47.733333333333334,
+"show": 47.7333,
+"onset": 47.7024
+},
+"p25w0:We": {
+"first": 48.53333333333333,
+"show": 48.5333,
+"onset": 48.5296
+},
+"p25w1:don't": {
+"first": 48.7,
+"show": 48.6667,
+"onset": 48.6396
+},
+"p25w2:make": {
+"first": 48.8,
+"show": 48.7667,
+"onset": 48.7615
+},
+"p25w3:visual": {
+"first": 49,
+"show": 48.9667,
+"onset": 48.9486
+},
+"p25w4:hooks.": {
+"first": 49.3,
+"show": 49.2667,
+"onset": 49.2493
+},
+"p26w0:We": {
+"first": 50,
+"show": 50,
+"onset": 49.9706
+},
+"p26w1:make": {
+"first": 50.1,
+"show": 50.1,
+"onset": 50.0806
 },
 "p26w2:psychological": {
-"first": 43.93333333333333,
-"show": 43.9333,
-"onset": 43.9048
+"first": 50.233333333333334,
+"show": 50.2333,
+"onset": 50.2304
 },
 "p26w3:ones.": {
-"first": 44.43333333333333,
-"show": 44.4333,
-"onset": 44.4309
+"first": 50.8,
+"show": 50.7667,
+"onset": 50.7565
 },
 "p27w0:powerstudios.online": {
-"first": 45.4,
-"show": 45.4,
-"onset": 45.3786
+"first": 51.733333333333334,
+"show": 51.7333,
+"onset": 51.7043
+},
+"B1w0:You're": {
+"first": 54,
+"show": 54,
+"onset": 53.9954
+},
+"B1w1:still": {
+"first": 54.3,
+"show": 54.3,
+"onset": 54.2692
+},
+"B1w2:here.": {
+"first": 54.43333333333333,
+"show": 54.4333,
+"onset": 54.4093
+},
+"B2w0:That's": {
+"first": 55.3,
+"show": 55.3,
+"onset": 55.282
+},
+"B2w1:the": {
+"first": 55.7,
+"show": 55.7,
+"onset": 55.6734
+},
+"B2w2:hook.": {
+"first": 55.8,
+"show": 55.7667,
+"onset": 55.7558
 }
 }
