@@ -20,9 +20,15 @@ one() {
   [ "$(df --output=avail -k . | tail -1)" -gt 30000 ] && cp /dev/shm/pm/POWER-MEANING-$F-v3.mp4 exports/POWER-MEANING-$F-v3.mp4 && echo "wrote exports/POWER-MEANING-$F-v3.mp4" || echo "NOT COPIED (disk): /dev/shm/pm/POWER-MEANING-$F-v3.mp4"
 }
 [ -f production/words.json ] || words
-[ -f /dev/shm/pm/audio/mix.wav ] || audio
+[ "${1:-all}" = v31 ] || [ -f /dev/shm/pm/audio/mix.wav ] || audio
+# v3.1 = the v3 pictures with the rebuilt soundtrack (src/sound31.py): no video render, the audio is remuxed with -c:v copy.
+v31() { python3 src/cues.py > /dev/null; python3 src/sound31.py
+  for p in 16x9:h 9x16:v; do n=${p%%:*}; k=${p##*:}; src=exports/POWER-MEANING-$n-v3.mp4; [ -f $src ] || src=exports/POWER-MEANING-$n-v3.1.mp4
+    ffmpeg -v error -y -i $src -i /dev/shm/pm/audio/mix_$k.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart /dev/shm/pm/POWER-MEANING-$n-v3.1.mp4
+    rm -f exports/POWER-MEANING-$n-v3.mp4; cp /dev/shm/pm/POWER-MEANING-$n-v3.1.mp4 exports/POWER-MEANING-$n-v3.1.mp4; echo "wrote exports/POWER-MEANING-$n-v3.1.mp4"; done; }
 case "${1:-all}" in
   audio) audio ;;
+  v31) v31 ;;
   qc) bash src/qc.sh 16x9; bash src/qc.sh 9x16 ;;
   16x9|9x16) one "$1" ;;
   all) audio; one 16x9; one 9x16 ;;
