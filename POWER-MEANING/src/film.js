@@ -16,7 +16,7 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
     if (im) { cache.delete(u); cache.set(u, im); return im; }
     missing.push(u); return null;
   }
-  function load(u) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { cache.set(u, im); res(); }; im.onerror = () => rej(new Error('missing ' + u)); im.src = u; }); }
+  function load(u, n = 0) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { cache.set(u, im); res(); }; im.onerror = () => n < 4 ? setTimeout(() => load(u, n + 1).then(res, rej), 120) : rej(new Error('missing ' + u)); im.src = u + (n ? '?r=' + n : ''); }); }
   const portFrame = (k, f) => img(CL.port[k].key, clamp(Math.floor(f), 0, CL.port[k].n - 1));
   function cover(im, x, y, w, h, z = 1, fx = .5, fy = .5) {       // draw image covering rect, zoom z
     if (!im) return; const s = Math.max(w / im.width, h / im.height) * z, sw = w / s, sh = h / s;
@@ -24,9 +24,9 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
   }
   // generated human shots (held emotional shots), graded into World B: darker, slightly desaturated
   const G = CL.gen || {};
-  function genShot(k, srcT, bright = .6, alpha = 1, z = 1.04) {
+  function genShot(k, srcT, bright = 1, alpha = 1, z = 1.04, fxo = null) {
     const g = G[k], im = img(g.key, clamp(Math.floor(srcT * 30), 0, g.n - 1)); if (alpha <= 0) return;
-    ctx.globalAlpha = alpha; ctx.filter = `saturate(.72) contrast(1.06) brightness(${bright})`; cover(im, 0, 0, W, H, z, V ? g.vx : g.hx, V ? g.vy : g.hy); ctx.filter = 'none'; ctx.globalAlpha = 1;
+    ctx.globalAlpha = alpha; ctx.filter = `saturate(.74) contrast(1.05) brightness(${(bright * (g.b || 1)).toFixed(3)})`; cover(im, 0, 0, W, H, z, fxo != null ? fxo : (V ? g.vx : g.hx), V ? g.vy : g.hy); ctx.filter = 'none'; ctx.globalAlpha = 1;
     const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${.55 * alpha})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   }
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
@@ -132,10 +132,10 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
   const TW = V ? 264 : 232, TH = TW * 9 / 16, TG = 8, SAME = [on(3, 0), on(4, 0), on(5, 0)], WALL0 = P(2).s, WALL1 = P(7).s - .12;
   function wall(t) {
     const zs = lerp(V ? 3.4 : 3.6, 1, eo(pr(t, WALL0, P(5).e))) * (1 - .05 * pr(t, P(5).e, WALL1));
-    if (G['scroll-face'] && t >= on(6, 3) - 1e-6) {                  // "nothing": cut from the wall to the person it was for
-      const out = pr(t, WALL1 - .3, WALL1), lt = t - on(6, 3); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-      genShot('scroll-face', G['scroll-face'].a + lt, .62, 1 - out, 1.03 + .03 * lt);
-      caption(ph(6, [3]), W / 2, V ? 1250 : 880, V ? 78 : 92, V ? 900 : 1700, { weight: 800, shadow: true, alpha: 1 - out }); return;
+    if (G['scroll-face'] && t >= P(6).s - 1e-6) {                  // "nothing": cut from the wall to the person it was for
+      const out = pr(t, WALL1 - .3, WALL1), lt = t - P(6).s; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      genShot('scroll-face', G['scroll-face'].a + lt, 1, 1 - out, 1.03 + .025 * lt);
+      caption(ph(6, [3]), W / 2, V ? 1250 : 880, V ? 78 : 92, V ? 900 : 1700, { weight: 800, shadow: true, alpha: 1 - out }); grain(.06); return;
     }
     wx.fillStyle = '#000'; wx.fillRect(0, 0, W, H);
     wx.save(); wx.translate(W / 2, H / 2); wx.scale(zs, zs);
@@ -202,10 +202,10 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
     bgB(t);
     if (t < P(8).s) { bars(t); cap(7, [2]); }
     else if (t < P(10).s - .08) { grid(t); caption([...ph(8, [2, 3]), ...ph(9, [1, 2])], W / 2, CAPY, CAPS, CAPW, { weight: 600 }); }
-    else { if (G.thumb) genShot('thumb', Math.max(0, G.thumb.a - 2.6 - (TA - t)), .34, pr(t, P(10).s - .08, P(10).s + .3)); grid(t); cap(10, [4], { shadow: true }); }
+    else { if (G.thumb) genShot('thumb', Math.max(0, t - P(10).s) * .8, .5, pr(t, P(10).s - .08, P(10).s + .3)); grid(t); cap(10, [4], { shadow: true }); }
   }
   // =====================================================================================  the turn: one clip, two first lines
-  const TA = P(11).s, TS = on(12, 1) + .3, TB = P(13).s - .1, TZ = P(13).e + .12, TC = P(14).s - .12, KIN = P(16).s;
+  const TA = P(11).s, TS = on(12, 1) + .3, TB = P(13).e + .05, TZ = TB + 1.5, TC = P(15).s - .12, TE = P(13).s - .05, KIN = P(16).s;
   const CARD = V ? { x: 40, y: 430, w: 1000, h: 562.5 } : { x: 400, y: 140, w: 1120, h: 630 };
   const CB = V ? { x: 40, y: 742, w: 1000, h: 562.5 } : { x: 876, y: 196, w: 944, h: 531 };
   const CA = V ? { x: 170, y: 262, w: 740, h: 416 } : { x: 100, y: 272, w: 700, h: 394 };
@@ -251,13 +251,15 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
       const kin = eio(pr(t, TA, TA + .38)), r = mix(cell(SURV), CARD, kin), sl = ei(pr(t, TS, TS + .3)), step = CARD.h + 60, feed = t > TS ? sl * step + Math.max(0, t - TS - .3) * step / .42 : 0;
       const rA = { ...r, y: r.y - feed };
       if (rA.y + rA.h > -20) clipCard(rA, (t - TA) * 30, { line: 'A', k: pr(t, TA + .45, TA + 1.35), border: kin < 1 ? `rgba(255,212,0,${1 - kin})` : null });
-      const TH0 = TS + .34; if (G.thumb && t >= TH0) genShot('thumb', G.thumb.a - (TB - t), .62, 1, 1.03);   // the scroll, until the thumb stops
+      const TH0 = TS + .34; if (G.eye && t >= TE) genShot('eye', G.eye.a + (t - on(13, 5)), 1, 1, 1.02 + .02 * (t - TE));   // the eye: the noise clears on "feel?"
+      else if (G.thumb && t >= TH0) genShot('thumb', G.thumb.a - ((G.eye ? TE : TB) - t), 1, 1, 1.03);   // the scroll, until the thumb stops
       else if (t > TS) for (let i = 1; i < 9; i++) { let y = CARD.y + i * step - feed; const stop = TB - .02; if (y < H + 40 && y > -CARD.h - 40) ghost(y, 1 - pr(t, stop - .25, stop)); }
       if (t < TS + .2) { if (t >= on(11, 3)) chip('THE FOOTAGE', CARD.x, chipY, { pop: pr(t, on(11, 3), on(11, 3) + .16), alpha: 1 - sl }); chip('GENERIC FIRST LINE', CARD.x + CARD.w, chipY, { right: true, pop: pr(t, TA + .45, TA + .6), alpha: 1 - sl }); }
-      if (t < P(12).s - .06) cap(11, [3]); else cap(12, [4, 5], { shadow: true });
+      if (t < P(12).s - .06) cap(11, [3]); else if (t < P(13).s - .06) cap(12, [4, 5], { shadow: true }); else caption(ph(13, [5]), W / 2, CAPY, CAPS * 1.15, CAPW, { weight: 700, shadow: true });
     } else {                                                        // take B: the identical picture, a first line written for someone
       const kc = eio(pr(t, TC, TC + .4)), rin = eo(pr(t, TB, TB + .32)), rB0 = mix(CARD, CB, kc), rB = { ...rB0, y: rB0.y + (1 - rin) * (H - CARD.y + 40) };
-      if (G.thumb) genShot('thumb', G.thumb.a + (t - TB), .62, 1 - pr(t, TB + .1, TB + .6), 1.03);
+      if (G.eye) genShot('eye', G.eye.a + (t - on(13, 5)), 1, 1 - pr(t, TB + .15, TB + .7), 1.02 + .02 * (t - TE));
+      else if (G.thumb) genShot('thumb', G.thumb.a + (t - TB), 1, 1 - pr(t, TB + .1, TB + .6), 1.03);
       const f = (t - TB) * 30, zoom = 1 + .07 * eio(pr(t, TZ, TZ + .3)) * (1 - kc), mk = pr(t, on(15, 3), on(15, 3) + .3);
       if (kc > 0) { ctx.globalAlpha = kc * (1 - .25 * mk); clipCard(CA, f, { line: 'A', k: 1, dim: 1 }); ctx.globalAlpha = 1;
         chip('GENERIC FIRST LINE', V ? CA.x : CA.x, CA.y - (V ? 70 : 72), { alpha: kc }); }
@@ -278,7 +280,7 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
   if (G.recognition) { KB[1] = [P(17).s, 'recognition', 1]; KB.splice(2, 1); }
   function kbg(t, bright = .34) {
     let c = KB[0]; for (const k of KB) if (t >= k[0]) c = k; const lt = t - c[0];
-    if (c[2]) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); genShot(c[1], G[c[1]].a - .4 + lt, .6, 1, 1.03 + .02 * lt); return { c, lt, im: null }; }
+    if (c[2]) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); genShot(c[1], G[c[1]].k + lt, .9, 1, (V ? 1.03 : 1.3) + .02 * lt, V ? null : .04); return { c, lt, im: null }; }
     const im = portFrame(c[1], lt * 30);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.filter = `blur(${V ? 14 : 12}px) brightness(${bright + .06}) saturate(.9)`; cover(im, 0, 0, W, H, 1.12 - .05 * eo(pr(lt, 0, .5)) + .02 * lt, .5, .3); ctx.filter = 'none';
     const v = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, Math.max(W, H) * .7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
@@ -295,9 +297,10 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
   function kinetic(t) {
     const cy = V ? 860 : 540;
     if (t < P(19).s - .05) {
-      kbg(t); const WS = ['Curiosity.', 'Recognition.', 'Meaning.'], size = fit('Recognition.', 900, V ? 150 : 210, MW), gap = size * 1.18;
+      kbg(t); const side = G.eye && G.recognition, sx = side && !V ? 560 : W / 2, sy = side && V ? 1285 : cy;
+      const WS = ['Curiosity.', 'Recognition.', 'Meaning.'], size = fit('Recognition.', 900, V ? 150 : 210, side && !V ? 900 : MW), gap = size * 1.18;
       let last = 0; WS.forEach((w, i) => { if (t >= on(16 + i, 0)) last = i; });
-      WS.forEach((w, i) => { const p = P(16 + i).words[0]; slam(w, p.show, p.on, `p${16 + i}w0:${w}`, W / 2, cy + (i - 1) * gap, size, i === last ? YEL : 'rgba(255,255,255,.92)'); });
+      WS.forEach((w, i) => { const p = P(16 + i).words[0]; slam(w, p.show, p.on, `p${16 + i}w0:${w}`, sx, sy + (i - 1) * gap, size, i === last ? YEL : 'rgba(255,255,255,.92)'); });
     } else if (t < P(20).s - .05) {
       kbg(t, .28); const ws = ph(19, []); if (V) ws[2].br = true; const size = V ? 104 : 118;
       const L = caption(ws, W / 2, cy, size, MW, { weight: 800, shadow: true, lh: 1.2 });
@@ -362,5 +365,5 @@ window.FILM = function (canvas, glassCanvas, C, CL, fmt, GL) {
     if (missing.length) { await Promise.all([...new Set(missing)].map(load)); missing = []; draw(t); }
     if (cache.size > 500) { let n = cache.size - 350; for (const k of cache.keys()) { if (n-- <= 0) break; cache.delete(k); } }
   }
-  return { render, LOG, times: { CUT, T0, WALL0, WALL1, TA, TS, TB, TZ, TC, KIN, LOGO, GLITCH } };
+  return { render, LOG, times: { CUT, T0, WALL0, WALL1, TA, TS, TE, TB, TZ, TC, KIN, LOGO, GLITCH } };
 };

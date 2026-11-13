@@ -34,7 +34,7 @@ G = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen
 for k, g in G.items():
     f = f'{SHM}/gen/{k}.mp4'
     if k.startswith('_') or not os.path.isfile(f): continue
-    n = ex('G_' + k, f, 'fps=30,scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900', q=3); clips['gen'][k] = dict(key='G_' + k, n=n, **g)
+    n = ex('G_' + k, f, 'fps=30,scale=1920:1080:flags=lanczos', q=3); clips['gen'][k] = dict(key='G_' + k, n=n, **g)
 os.makedirs(SHM + '/site', exist_ok=True)
 json.dump(clips, open(SHM + '/clips.json', 'w'))
 print('clips', len(clips['decoy']), len(clips['wall']), len(clips['port']), 'gen:', sorted(clips['gen']))

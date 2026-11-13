@@ -1,7 +1,7 @@
 {
- "_doc": "Generated human shots supplied by the coordinator in /dev/shm/pm/gen/<name>.mp4 (optional: the film falls back to its original plan for any that is missing). a = source second aligned to the slot's anchor (scroll-face: the word 'nothing'; thumb: the thumb stops as take B arrives; eye: pupil tightens just after 'Curiosity'; recognition: the smile just after 'Recognition'). hx/hy and vx/vy = crop centre (0..1) for 16:9 and 9:16.",
- "scroll-face": {"a": 1.0, "hx": 0.5, "hy": 0.4, "vx": 0.5, "vy": 0.4},
- "thumb": {"a": 3.0, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
- "eye": {"a": 3.0, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
- "recognition": {"a": 3.0, "hx": 0.5, "hy": 0.4, "vx": 0.5, "vy": 0.4}
+ "_doc": "Generated human shots supplied in /dev/shm/pm/gen/<name>.mp4 (optional: the film falls back to designed graphics / portfolio for any that is missing). a = source second aligned to the slot anchor (thumb: the thumb is still as the eye shot begins; eye: the screen light clears on the word 'feel?'). k = source second where the kinetic-type background starts. b = brightness of the World B grade. hx/hy, vx/vy = crop centre (0..1) for 16:9 and 9:16.",
+ "scroll-face": {"a": 0.6, "b": 1.75, "hx": 0.42, "hy": 0.4, "vx": 0.37, "vy": 0.4},
+ "thumb": {"a": 3.0, "b": 0.62, "hx": 0.5, "hy": 0.5, "vx": 0.52, "vy": 0.5},
+ "eye": {"a": 1.9, "k": 3.1, "b": 0.8, "hx": 0.5, "hy": 0.5, "vx": 0.5, "vy": 0.5},
+ "recognition": {"a": 2.4, "k": 2.4, "b": 1.55, "hx": 0.5, "hy": 0.35, "vx": 0.49, "vy": 0.35}
 }

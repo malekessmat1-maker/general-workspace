@@ -48,34 +48,43 @@
    "visual_evidence": "turn: the generic first line types onto the footage"
   },
   {
-   "event_id": "e06_f0716",
-   "time_ms": 23867,
-   "frame": 716,
+   "event_id": "e06_f0709",
+   "time_ms": 23633,
+   "frame": 709,
+   "fps": 30,
+   "type": "camera_transition",
+   "source": "editor",
+   "visual_evidence": "turn: cut from the scrolling thumb to the macro eye"
+  },
+  {
+   "event_id": "e07_f0765",
+   "time_ms": 25500,
+   "frame": 765,
    "fps": 30,
    "type": "popup",
    "source": "editor",
    "visual_evidence": "turn: the SAME FOOTAGE. NEW FIRST LINE. chip pops in"
   },
   {
-   "event_id": "e07_f0758",
-   "time_ms": 25267,
-   "frame": 758,
+   "event_id": "e08_f0801",
+   "time_ms": 26700,
+   "frame": 801,
    "fps": 30,
    "type": "zoom",
    "source": "editor",
    "visual_evidence": "turn: retention zoom into the footage once the new first line has landed"
   },
   {
-   "event_id": "e08_f0789",
-   "time_ms": 26300,
-   "frame": 789,
+   "event_id": "e09_f0842",
+   "time_ms": 28067,
+   "frame": 842,
    "fps": 30,
    "type": "zoom",
    "source": "editor",
    "visual_evidence": "turn: layout switch to the side-by-side comparison of the two takes"
   },
   {
-   "event_id": "e09_f0939",
+   "event_id": "e10_f0939",
    "time_ms": 31300,
    "frame": 939,
    "fps": 30,
@@ -84,7 +93,7 @@
    "visual_evidence": "claim: the caption word Curiosity. lands"
   },
   {
-   "event_id": "e10_f0977",
+   "event_id": "e11_f0977",
    "time_ms": 32567,
    "frame": 977,
    "fps": 30,
@@ -93,7 +102,7 @@
    "visual_evidence": "claim: the caption word Recognition. lands"
   },
   {
-   "event_id": "e11_f1011",
+   "event_id": "e12_f1011",
    "time_ms": 33700,
    "frame": 1011,
    "fps": 30,
@@ -102,7 +111,7 @@
    "visual_evidence": "claim: the caption word Meaning. lands"
   },
   {
-   "event_id": "e12_f1242",
+   "event_id": "e13_f1242",
    "time_ms": 41400,
    "frame": 1242,
    "fps": 30,

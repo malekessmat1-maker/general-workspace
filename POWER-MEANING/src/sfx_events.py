@@ -17,12 +17,14 @@ EV = [
     (TB + .30, 'popup', 'turn: the SAME FOOTAGE. NEW FIRST LINE. chip pops in'),
     (TZ, 'zoom', 'turn: retention zoom into the footage once the new first line has landed'),
     (TC, 'zoom', 'turn: layout switch to the side-by-side comparison of the two takes'),
+    (P(13)['s'] - .05, 'camera_transition', 'turn: cut from the scrolling thumb to the macro eye') if os.path.isfile(SHM + '/gen/eye.mp4') else None,
     (on(16, 0), 'caption', 'claim: the caption word Curiosity. lands'),
     (on(17, 0), 'caption', 'claim: the caption word Recognition. lands'),
     (on(18, 0), 'caption', 'claim: the caption word Meaning. lands'),
     (on(24, 1), 'popup', 'close: the POWER wordmark sets under the glass mark'),
 ]
 events = []
+EV = sorted([x for x in EV if x]); 
 for i, (s, ty, ev) in enumerate(EV):
     f = int(round(s * FPS)); events.append({'event_id': f'e{i+1:02d}_f{f:04d}', 'time_ms': int(round(f / FPS * 1000)), 'frame': f, 'fps': FPS, 'type': ty, 'source': 'editor', 'visual_evidence': ev})
 ep = R + '/production/sfx_events.json'; json.dump({'duration_ms': DUR, 'fps': FPS, 'events': events}, open(ep, 'w'), indent=1)
