@@ -66,3 +66,8 @@ BTB-TRAILER/assets/media/
 BTB-TRAILER/assets/audio/
 BTB-TRAILER/production/progress/
 **/__pycache__/
+POWER-MEANING/exports/
+POWER-MEANING/production/vo/
+POWER-MEANING/node_modules/
+POWER-MEANING/assets/
+POWER-MEANING/production/progress/
