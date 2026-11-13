@@ -1,0 +1,821 @@
+[
+ {
+  "t": 0.0,
+  "event": 0.0,
+  "label": "decoy: the ad opens on the bottle, gold erupts",
+  "src": "zoom_01, 0.25-1.25 s (whoosh, as recorded)",
+  "db": -12.4,
+  "fmt": "hv",
+  "dur": 1.0
+ },
+ {
+  "t": 0.8,
+  "event": 0.8,
+  "label": "decoy: flash cut",
+  "src": "popup_03, trimmed to the 0.16 s flash",
+  "db": -15.8,
+  "fmt": "hv",
+  "dur": 0.16
+ },
+ {
+  "t": 1.0,
+  "event": 0.97,
+  "label": "decoy: flash cut",
+  "src": "popup_01, trimmed to the 0.16 s flash",
+  "db": -15.8,
+  "fmt": "hv",
+  "dur": 0.16
+ },
+ {
+  "t": 1.1666666666666667,
+  "event": 1.14,
+  "label": "decoy: cut to the car drifting",
+  "src": "camera_transition_01 (as recorded)",
+  "db": -11.3,
+  "fmt": "hv",
+  "dur": 0.62
+ },
+ {
+  "t": 1.9666666666666666,
+  "event": 1.96,
+  "label": "decoy: flash cut",
+  "src": "popup_04, trimmed to the 0.16 s flash",
+  "db": -16.6,
+  "fmt": "hv",
+  "dur": 0.16
+ },
+ {
+  "t": 2.1333333333333333,
+  "event": 2.12,
+  "label": "decoy: flash cut",
+  "src": "popup_03 (-2 st), trimmed to the 0.16 s flash",
+  "db": -15.3,
+  "fmt": "hv",
+  "dur": 0.16
+ },
+ {
+  "t": 2.3,
+  "event": 2.28,
+  "label": "decoy: flash cut",
+  "src": "popup_01 (+2 st), trimmed to the 0.16 s flash",
+  "db": -15.9,
+  "fmt": "hv",
+  "dur": 0.16
+ },
+ {
+  "t": 2.466666666666667,
+  "event": 2.44,
+  "label": "decoy: back to the bottle, the cursor closes in on Skip ad",
+  "src": "zoom_03 (swell), trimmed to end on the cut",
+  "db": -12.7,
+  "fmt": "h",
+  "dur": 0.55
+ },
+ {
+  "t": 2.7666666666666666,
+  "event": 2.76,
+  "label": "idea 1 (9:16): the thumb swipes the ad off the frame",
+  "src": "zoom_01 from 0.3 s (whoosh, high-pass 180 Hz), cut dead at the black",
+  "db": -9.6,
+  "fmt": "v",
+  "dur": 0.24
+ },
+ {
+  "t": 2.933333333333333,
+  "event": 2.9333,
+  "label": "idea 1: the cursor presses Skip ad",
+  "src": "click_01 (as recorded)",
+  "db": -7.4,
+  "fmt": "h",
+  "dur": 0.08
+ },
+ {
+  "t": 2.933333333333333,
+  "event": 2.9333,
+  "label": "idea 1: the picture tears for two frames",
+  "src": "glitch_transition_01 (high-pass 300 Hz), cut dead at the black",
+  "db": -11.1,
+  "fmt": "h",
+  "dur": 0.06
+ },
+ {
+  "t": 4.833333333333333,
+  "event": 4.8007,
+  "label": "mirror: the subway carriage",
+  "src": "zoom_01 (-12 st, low-pass 700 Hz): a low room swell",
+  "db": -20.3,
+  "fmt": "hv",
+  "dur": 3.09
+ },
+ {
+  "t": 4.833333333333333,
+  "event": 4.8007,
+  "label": "mirror: whip into the wall of ads",
+  "src": "camera_transition_01 (as recorded)",
+  "db": -11.3,
+  "fmt": "hv",
+  "dur": 0.62
+ },
+ {
+  "t": 4.9,
+  "event": 4.8907,
+  "label": "mirror: the wall multiplies",
+  "src": "multi_popup_01 (as recorded)",
+  "db": -14.7,
+  "fmt": "hv",
+  "dur": 0.41
+ },
+ {
+  "t": 5.133333333333334,
+  "event": 5.1007,
+  "label": "mirror: tiles keep arriving",
+  "src": "multi_popup_01 (+3 st)",
+  "db": -17.5,
+  "fmt": "hv",
+  "dur": 0.34
+ },
+ {
+  "t": 6.8,
+  "event": 6.7667,
+  "label": "idea 4: Same is stamped (1 of 3) and every tile re-cuts",
+  "src": "popup_02 + popup_01 pitched -17 st and low-passed (the stamp hitting)",
+  "db": -8.9,
+  "fmt": "hv",
+  "dur": 0.79
+ },
+ {
+  "t": 7.733333333333333,
+  "event": 7.7333,
+  "label": "idea 4: Same is stamped (2 of 3) and every tile re-cuts",
+  "src": "popup_04 + popup_01 pitched -18 st and low-passed (the stamp hitting)",
+  "db": -9.5,
+  "fmt": "hv",
+  "dur": 0.79
+ },
+ {
+  "t": 8.233333333333333,
+  "event": 8.2333,
+  "label": "mirror: the wall keeps multiplying",
+  "src": "multi_popup_01 (-2 st)",
+  "db": -18.9,
+  "fmt": "hv",
+  "dur": 0.45
+ },
+ {
+  "t": 8.933333333333334,
+  "event": 8.9333,
+  "label": "idea 4: Same is stamped (3 of 3) and every tile re-cuts",
+  "src": "popup_01 + popup_01 pitched -19 st and low-passed (the stamp hitting)",
+  "db": -9.3,
+  "fmt": "hv",
+  "dur": 0.84
+ },
+ {
+  "t": 10.133333333333333,
+  "event": 10.1208,
+  "label": "mirror: the grey wall collapses into her phone",
+  "src": "zoom_01 0.2-0.9 s reversed (a suck-in), cut at the end of the collapse",
+  "db": -13.8,
+  "fmt": "hv",
+  "dur": 0.38
+ },
+ {
+  "t": 12.1,
+  "event": 12.0819,
+  "label": "waste: the budget beams extend",
+  "src": "multi_popup_01 (as recorded)",
+  "db": -15.3,
+  "fmt": "hv",
+  "dur": 0.41
+ },
+ {
+  "t": 12.7,
+  "event": 12.6667,
+  "label": "waste: the yellow MORE EFFECTS beam shoots past camera",
+  "src": "zoom_03 from 0.25 s + popup_03",
+  "db": -10.9,
+  "fmt": "hv",
+  "dur": 0.95
+ },
+ {
+  "t": 14.3,
+  "event": 14.2984,
+  "label": "waste: whip to the wall of screens",
+  "src": "camera_transition_01 (-3 st)",
+  "db": -12.5,
+  "fmt": "hv",
+  "dur": 0.74
+ },
+ {
+  "t": 16.266666666666666,
+  "event": 16.2526,
+  "label": "waste: screens switch off",
+  "src": "click_01 (-5 st)",
+  "db": -18.7,
+  "fmt": "hv",
+  "dur": 0.1
+ },
+ {
+  "t": 16.666666666666668,
+  "event": 16.6478,
+  "label": "waste: screens switch off",
+  "src": "click_01 (+2 st)",
+  "db": -19.3,
+  "fmt": "hv",
+  "dur": 0.07
+ },
+ {
+  "t": 16.933333333333334,
+  "event": 16.9227,
+  "label": "waste: screens switch off",
+  "src": "click_01 (-3 st)",
+  "db": -19.7,
+  "fmt": "hv",
+  "dur": 0.09
+ },
+ {
+  "t": 17.266666666666666,
+  "event": 17.2491,
+  "label": "waste: screens switch off",
+  "src": "click_01 (+4 st)",
+  "db": -20.5,
+  "fmt": "hv",
+  "dur": 0.06
+ },
+ {
+  "t": 17.633333333333333,
+  "event": 17.6271,
+  "label": "waste: screens switch off",
+  "src": "click_01 (-7 st)",
+  "db": -21.6,
+  "fmt": "hv",
+  "dur": 0.12
+ },
+ {
+  "t": 18.133333333333333,
+  "event": 18.1333,
+  "label": "idea 4: disappears. turns to dust",
+  "src": "zoom_01 0.3-1.2 s reversed, high-pass 1.2 kHz, reverb (airy)",
+  "db": -19.6,
+  "fmt": "hv",
+  "dur": 2.0
+ },
+ {
+  "t": 18.566666666666666,
+  "event": 18.5421,
+  "label": "waste to turn: the camera flies into the last lit screen",
+  "src": "fire_transition_01 (as recorded, from 0.12 s)",
+  "db": -9.6,
+  "fmt": "hv",
+  "dur": 1.52
+ },
+ {
+  "t": 19.066666666666666,
+  "event": 19.0421,
+  "label": "turn: the screen lands as the footage",
+  "src": "zoom_02 (-5 st, attack trimmed) + camera_transition_01 (-4 st, low-pass) + popup_04, reverb",
+  "db": -11.8,
+  "fmt": "hv",
+  "dur": 2.29
+ },
+ {
+  "t": 19.433333333333334,
+  "event": 19.4321,
+  "label": "turn: the generic first line types on (0.90 s)",
+  "src": "digital_typing_01 trimmed to the 0.90 s of typing",
+  "db": -14.7,
+  "fmt": "hv",
+  "dur": 0.9
+ },
+ {
+  "t": 19.866666666666667,
+  "event": 19.8533,
+  "label": "idea 4: footage is struck out by hand",
+  "src": "camera_transition_01 first 0.3 s reversed, high-pass 900 Hz (a pen stroke)",
+  "db": -16.8,
+  "fmt": "hv",
+  "dur": 0.2
+ },
+ {
+  "t": 19.933333333333334,
+  "event": 19.9333,
+  "label": "idea 4: feeling is handwritten above it",
+  "src": "digital_typing_01 (-9 st), trimmed to the 0.44 s of writing",
+  "db": -17.9,
+  "fmt": "hv",
+  "dur": 0.44
+ },
+ {
+  "t": 20.4,
+  "event": 20.3821,
+  "label": "turn: the generic line dies, attention drops",
+  "src": "wrong_01 (as recorded)",
+  "db": -11.9,
+  "fmt": "hv",
+  "dur": 0.46
+ },
+ {
+  "t": 20.866666666666667,
+  "event": 20.8529,
+  "label": "turn: swiped away",
+  "src": "zoom_01 from 0.35 s (whoosh), trimmed to the swipe",
+  "db": -12.4,
+  "fmt": "hv",
+  "dur": 0.42
+ },
+ {
+  "t": 21.2,
+  "event": 21.1929,
+  "label": "turn: the thumb keeps scrolling",
+  "src": "multi_popup_01 (-7 st, low-pass 2.5 kHz)",
+  "db": -20.2,
+  "fmt": "hv",
+  "dur": 0.61
+ },
+ {
+  "t": 22.133333333333333,
+  "event": 22.1133,
+  "label": "turn: cut to the writer",
+  "src": "camera_transition_01 (+2 st, low-pass 3 kHz)",
+  "db": -15.1,
+  "fmt": "hv",
+  "dur": 0.56
+ },
+ {
+  "t": 22.4,
+  "event": 22.3933,
+  "label": "turn: hands on the keyboard",
+  "src": "digital_typing_01 (-4 st): the keys under the shot",
+  "db": -20.6,
+  "fmt": "hv",
+  "dur": 1.77
+ },
+ {
+  "t": 23.633333333333333,
+  "event": 23.6315,
+  "label": "turn: cut to the eye",
+  "src": "zoom_03 (-5 st, from 0.2 s): a low swell",
+  "db": -13.4,
+  "fmt": "hv",
+  "dur": 1.41
+ },
+ {
+  "t": 24.2,
+  "event": 24.2,
+  "label": "turn: the screen light clears from the eye",
+  "src": "caption_01 (-5 st)",
+  "db": -19.6,
+  "fmt": "hv",
+  "dur": 0.51
+ },
+ {
+  "t": 24.733333333333334,
+  "event": 24.7333,
+  "label": "turn: goosebumps rise",
+  "src": "zoom_01 0.2-0.8 s reversed, stretched 1.5x, high-pass 700 Hz, reverb (a rising shiver)",
+  "db": -14.4,
+  "fmt": "hv",
+  "dur": 2.0
+ },
+ {
+  "t": 25.733333333333334,
+  "event": 25.7325,
+  "label": "idea 2: cut to the flat face (Watch.)",
+  "src": "popup_04 (-19 st, low-pass 420 Hz): a single pulse",
+  "db": -11.1,
+  "fmt": "hv",
+  "dur": 1.21
+ },
+ {
+  "t": 26.666666666666668,
+  "event": 26.6531,
+  "label": "idea 2: the three identical takes pop in",
+  "src": "multi_popup_01 (as recorded)",
+  "db": -13.5,
+  "fmt": "hv",
+  "dur": 0.41
+ },
+ {
+  "t": 27.933333333333334,
+  "event": 27.9112,
+  "label": "idea 2: first line 1 of 3 lands on the identical shot",
+  "src": "caption_01 + popup_03 (-19 st, low-pass 420 Hz)",
+  "db": -10.4,
+  "fmt": "hv",
+  "dur": 1.09
+ },
+ {
+  "t": 29.333333333333332,
+  "event": 29.3166,
+  "label": "idea 2: first line 2 of 3 lands on the identical shot",
+  "src": "caption_01 + popup_04 (-20 st, low-pass 420 Hz)",
+  "db": -11.4,
+  "fmt": "hv",
+  "dur": 1.29
+ },
+ {
+  "t": 30.866666666666667,
+  "event": 30.8555,
+  "label": "idea 2: first line 3 of 3 lands on the identical shot",
+  "src": "caption_01 + popup_01 (-21 st, low-pass 420 Hz)",
+  "db": -11.2,
+  "fmt": "hv",
+  "dur": 0.94
+ },
+ {
+  "t": 32.166666666666664,
+  "event": 32.1581,
+  "label": "turn: the same footage slides in",
+  "src": "zoom_01 from 0.3 s (whoosh), trimmed to the slide",
+  "db": -13.4,
+  "fmt": "hv",
+  "dur": 0.4
+ },
+ {
+  "t": 32.46666666666667,
+  "event": 32.4581,
+  "label": "turn: SAME FOOTAGE. pops in",
+  "src": "popup_04 (as recorded)",
+  "db": -13.0,
+  "fmt": "hv",
+  "dur": 0.41
+ },
+ {
+  "t": 32.6,
+  "event": 32.5781,
+  "label": "turn: the strong first line lands word by word (1.02 s)",
+  "src": "digital_typing_01 (-2 st), trimmed to the 1.02 s of the line",
+  "db": -15.7,
+  "fmt": "hv",
+  "dur": 1.02
+ },
+ {
+  "t": 32.8,
+  "event": 32.7781,
+  "label": "turn: DIFFERENT FIRST LINE. pops in",
+  "src": "popup_02 (+2 st)",
+  "db": -12.6,
+  "fmt": "hv",
+  "dur": 0.7
+ },
+ {
+  "t": 33.53333333333333,
+  "event": 33.5131,
+  "label": "turn: the line has landed, the card kicks",
+  "src": "correct_01 + zoom_02 (attack trimmed 90 ms) + camera_transition_01 (low-pass 900 Hz) + popup_01, reverb",
+  "db": -10.1,
+  "fmt": "hv",
+  "dur": 2.0
+ },
+ {
+  "t": 33.666666666666664,
+  "event": 33.6631,
+  "label": "turn: retention punch-in",
+  "src": "zoom_03 from 0.3 s",
+  "db": -14.4,
+  "fmt": "hv",
+  "dur": 0.91
+ },
+ {
+  "t": 34.46666666666667,
+  "event": 34.4642,
+  "label": "idea 3: the film scrubs backwards",
+  "src": "glitch_transition_01 + camera_transition_01 reversed, resampled with a falling pitch ramp over the 0.90 s rewind",
+  "db": -10.6,
+  "fmt": "hv",
+  "dur": 0.9
+ },
+ {
+  "t": 34.6,
+  "event": 34.5842,
+  "label": "idea 3: frames ticking back",
+  "src": "click_01 (+6 st)",
+  "db": -19.4,
+  "fmt": "hv",
+  "dur": 0.06
+ },
+ {
+  "t": 34.766666666666666,
+  "event": 34.7642,
+  "label": "idea 3: frames ticking back",
+  "src": "click_01 (+3 st)",
+  "db": -20.0,
+  "fmt": "hv",
+  "dur": 0.07
+ },
+ {
+  "t": 34.96666666666667,
+  "event": 34.9342,
+  "label": "idea 3: frames ticking back",
+  "src": "click_01 (+0 st)",
+  "db": -20.6,
+  "fmt": "hv",
+  "dur": 0.08
+ },
+ {
+  "t": 35.1,
+  "event": 35.0942,
+  "label": "idea 3: frames ticking back",
+  "src": "click_01 (-3 st)",
+  "db": -20.7,
+  "fmt": "hv",
+  "dur": 0.09
+ },
+ {
+  "t": 35.266666666666666,
+  "event": 35.2442,
+  "label": "idea 3: frames ticking back",
+  "src": "click_01 (-6 st)",
+  "db": -20.5,
+  "fmt": "hv",
+  "dur": 0.11
+ },
+ {
+  "t": 35.36666666666667,
+  "event": 35.3642,
+  "label": "idea 3: it lands on the opening shot",
+  "src": "zoom_02 (+3 st, attack trimmed) + fire_transition_01 (-7 st, from its peak) + popup_02, reverb",
+  "db": -11.7,
+  "fmt": "hv",
+  "dur": 2.5
+ },
+ {
+  "t": 35.46666666666667,
+  "event": 35.4642,
+  "label": "idea 3: INTRODUCING is crossed out",
+  "src": "wrong_01 (-3 st)",
+  "db": -12.4,
+  "fmt": "hv",
+  "dur": 0.55
+ },
+ {
+  "t": 35.666666666666664,
+  "event": 35.6642,
+  "label": "idea 3: SAME SHOT. NEW FIRST LINE. pops in",
+  "src": "popup_03 (as recorded)",
+  "db": -14.9,
+  "fmt": "hv",
+  "dur": 0.36
+ },
+ {
+  "t": 35.8,
+  "event": 35.7842,
+  "label": "idea 3: the chrome title drops away",
+  "src": "zoom_03 from 0.5 s (low-pass 600 Hz)",
+  "db": -17.4,
+  "fmt": "hv",
+  "dur": 0.4
+ },
+ {
+  "t": 36.0,
+  "event": 35.9842,
+  "label": "idea 3: the new first line types on (0.93 s)",
+  "src": "digital_typing_01 trimmed to the 0.93 s of typing",
+  "db": -15.6,
+  "fmt": "hv",
+  "dur": 0.93
+ },
+ {
+  "t": 37.63333333333333,
+  "event": 37.6333,
+  "label": "claim: Curiosity. hits",
+  "src": "zoom_02 (attack trimmed 90 ms) + camera_transition_01 (low-pass 900 Hz) + popup_01, reverb + caption_01 (+0 st)",
+  "db": -8.4,
+  "fmt": "hv",
+  "dur": 2.0
+ },
+ {
+  "t": 38.9,
+  "event": 38.9,
+  "label": "claim: Recognition. hits",
+  "src": "zoom_02 (-5 st, attack trimmed) + camera_transition_01 (-4 st, low-pass) + popup_04, reverb + caption_01 (-3 st)",
+  "db": -8.7,
+  "fmt": "hv",
+  "dur": 2.29
+ },
+ {
+  "t": 40.03333333333333,
+  "event": 40.0333,
+  "label": "claim: Meaning. hits",
+  "src": "zoom_02 (+3 st, attack trimmed) + fire_transition_01 (-7 st, from its peak) + popup_02, reverb + caption_01 (+4 st)",
+  "db": -9.0,
+  "fmt": "hv",
+  "dur": 2.5
+ },
+ {
+  "t": 40.9,
+  "event": 40.87,
+  "label": "claim: cut to the edit (That is not decoration.)",
+  "src": "camera_transition_01 (+3 st)",
+  "db": -14.3,
+  "fmt": "hv",
+  "dur": 0.53
+ },
+ {
+  "t": 41.7,
+  "event": 41.7,
+  "label": "claim: decoration is struck out",
+  "src": "wrong_01 (+2 st), trimmed",
+  "db": -14.6,
+  "fmt": "hv",
+  "dur": 0.3
+ },
+ {
+  "t": 42.333333333333336,
+  "event": 42.3074,
+  "label": "claim: first panel of work",
+  "src": "popup_01 (as recorded)",
+  "db": -15.7,
+  "fmt": "hv",
+  "dur": 0.28
+ },
+ {
+  "t": 42.63333333333333,
+  "event": 42.6333,
+  "label": "claim: second panel",
+  "src": "popup_03 (-3 st)",
+  "db": -14.6,
+  "fmt": "hv",
+  "dur": 0.43
+ },
+ {
+  "t": 42.733333333333334,
+  "event": 42.7333,
+  "label": "claim: four panels, WORK.",
+  "src": "zoom_02 (-5 st, attack trimmed) + camera_transition_01 (-4 st, low-pass) + popup_04, reverb + multi_popup_01",
+  "db": -9.4,
+  "fmt": "hv",
+  "dur": 2.29
+ },
+ {
+  "t": 43.43333333333333,
+  "event": 43.4163,
+  "label": "claim: new set of work panels (1 of 3)",
+  "src": "popup_04 + camera_transition_01 (-2 st, low-pass 1.5 kHz)",
+  "db": -12.5,
+  "fmt": "hv",
+  "dur": 0.7
+ },
+ {
+  "t": 43.5,
+  "event": 43.4667,
+  "label": "idea 4: the cursor locks Every into place",
+  "src": "click_01 (+0 st)",
+  "db": -14.0,
+  "fmt": "hv",
+  "dur": 0.08
+ },
+ {
+  "t": 43.8,
+  "event": 43.7667,
+  "label": "idea 4: the cursor locks second. into place",
+  "src": "click_01 (-2 st)",
+  "db": -13.1,
+  "fmt": "hv",
+  "dur": 0.09
+ },
+ {
+  "t": 44.53333333333333,
+  "event": 44.533,
+  "label": "claim: new set of work panels (2 of 3)",
+  "src": "popup_02 + camera_transition_01 (+0 st, low-pass 1.5 kHz)",
+  "db": -12.7,
+  "fmt": "hv",
+  "dur": 0.79
+ },
+ {
+  "t": 44.6,
+  "event": 44.5667,
+  "label": "idea 4: the cursor locks Every into place",
+  "src": "click_01 (+3 st)",
+  "db": -14.1,
+  "fmt": "hv",
+  "dur": 0.07
+ },
+ {
+  "t": 44.9,
+  "event": 44.8667,
+  "label": "idea 4: the cursor locks word. into place",
+  "src": "click_01 (-4 st)",
+  "db": -14.0,
+  "fmt": "hv",
+  "dur": 0.1
+ },
+ {
+  "t": 45.63333333333333,
+  "event": 45.6141,
+  "label": "claim: new set of work panels (3 of 3)",
+  "src": "popup_01 + camera_transition_01 (+2 st, low-pass 1.5 kHz)",
+  "db": -13.2,
+  "fmt": "hv",
+  "dur": 0.56
+ },
+ {
+  "t": 45.666666666666664,
+  "event": 45.6341,
+  "label": "claim: the last mosaic pushes in toward the logo",
+  "src": "zoom_01 0.1-1.3 s reversed and time-stretched to 1.13 s (the rise into the logo)",
+  "db": -13.0,
+  "fmt": "hv",
+  "dur": 1.13
+ },
+ {
+  "t": 45.7,
+  "event": 45.6667,
+  "label": "idea 4: the cursor locks On into place",
+  "src": "click_01 (+2 st)",
+  "db": -13.6,
+  "fmt": "hv",
+  "dur": 0.07
+ },
+ {
+  "t": 45.833333333333336,
+  "event": 45.8333,
+  "label": "idea 4: the cursor locks purpose. into place",
+  "src": "click_01 (-1 st)",
+  "db": -13.3,
+  "fmt": "hv",
+  "dur": 0.08
+ },
+ {
+  "t": 46.8,
+  "event": 46.7675,
+  "label": "close: the glass mark forms",
+  "src": "fire_transition_01 (as recorded) + zoom_02 (-12 st, attack trimmed) + fire_transition_01 (-12 st, from its peak), reverb",
+  "db": -7.5,
+  "fmt": "hv",
+  "dur": 3.69
+ },
+ {
+  "t": 47.733333333333334,
+  "event": 47.7333,
+  "label": "close: the POWER wordmark sets",
+  "src": "popup_02 + popup_01 (-12 st, low-pass)",
+  "db": -12.8,
+  "fmt": "hv",
+  "dur": 0.79
+ },
+ {
+  "t": 49.7,
+  "event": 49.6675,
+  "label": "close: a light sweep crosses the glass",
+  "src": "zoom_01 0.3-1.2 s, high-pass 900 Hz (airy)",
+  "db": -21.5,
+  "fmt": "hv",
+  "dur": 0.9
+ },
+ {
+  "t": 50.233333333333334,
+  "event": 50.2333,
+  "label": "close: psychological lights up",
+  "src": "caption_01 (+2 st)",
+  "db": -17.7,
+  "fmt": "hv",
+  "dur": 0.34
+ },
+ {
+  "t": 51.733333333333334,
+  "event": 51.7333,
+  "label": "close: the address lands",
+  "src": "popup_03 (as recorded)",
+  "db": -15.4,
+  "fmt": "hv",
+  "dur": 0.36
+ },
+ {
+  "t": 52.6,
+  "event": 52.5667,
+  "label": "close: the email lands",
+  "src": "caption_01 (-2 st)",
+  "db": -19.5,
+  "fmt": "hv",
+  "dur": 0.43
+ },
+ {
+  "t": 53.6,
+  "event": 53.5954,
+  "label": "idea 5: the Skip button is back",
+  "src": "popup_04 (-2 st)",
+  "db": -15.5,
+  "fmt": "hv",
+  "dur": 0.45
+ },
+ {
+  "t": 55.266666666666666,
+  "event": 55.242,
+  "label": "idea 5: the button greys out",
+  "src": "zoom_01 0.3-0.9 s reversed, low-pass 1.8 kHz",
+  "db": -18.5,
+  "fmt": "hv",
+  "dur": 0.5
+ },
+ {
+  "t": 55.8,
+  "event": 55.7667,
+  "label": "idea 5: the address pulses on hook.",
+  "src": "correct_01, reverb",
+  "db": -14.8,
+  "fmt": "hv",
+  "dur": 2.19
+ }
+]
