@@ -2,6 +2,14 @@
 // inside the range they saw here. All prices in Egyptian pounds (EGP). Edit the ranges here; the page and the
 // application API both read this file.
 
+import { getTrialItem } from "./trial";
+
+/** Prices shared with Try us out, so a service never costs two different amounts on the site. */
+const TRY = (id: string) => getTrialItem(id)!.priceEgp;
+const MOTION = TRY("motion-graphic"); // 1,099
+const THREE_D = TRY("3d-animation"); // 3,399
+const STRATEGY = TRY("strategy-call"); // 5,599
+
 export const BUSINESS_EMAIL = "contact@powerstudios.online";
 
 export const BUSINESS_STATUSES = ["new", "contacted", "quoted", "won", "lost"] as const;
@@ -32,13 +40,13 @@ export const BUSINESS_SERVICES: BusinessService[] = [
     tagline: "A cinematic film for a product, brand or event launch. Priced by length.",
     optionsLabel: "Length",
     options: [
-      { id: "15s", label: "15 seconds", note: "Teaser / ad cut", min: 4999, max: 7499 },
-      { id: "30s", label: "30 seconds", note: "Social launch spot", min: 8499, max: 12499 },
-      { id: "45s", label: "45 seconds", min: 11999, max: 16999 },
-      { id: "60s", label: "1 minute", note: "Full launch film", min: 14999, max: 21999 },
-      { id: "90s", label: "1.5 minutes", min: 21999, max: 31999 },
-      { id: "2m", label: "2 minutes", min: 28999, max: 41999 },
-      { id: "3m", label: "3 minutes", note: "Brand documentary length", min: 42999, max: 59999 },
+      { id: "15s", label: "15 seconds", note: "Teaser / ad cut", min: 3899, max: 5999 },
+      { id: "30s", label: "30 seconds", note: "Social launch spot", min: 6999, max: 9999 },
+      { id: "45s", label: "45 seconds", min: 9999, max: 13999 },
+      { id: "60s", label: "1 minute", note: "Full launch film", min: 12999, max: 18999 },
+      { id: "90s", label: "1.5 minutes", min: 18999, max: 26999 },
+      { id: "2m", label: "2 minutes", min: 24999, max: 34999 },
+      { id: "3m", label: "3 minutes", note: "Brand documentary length", min: 36999, max: 49999 },
     ],
     includes: ["Concept, script and storyboard", "Motion design, 3D and sound design", "Music licensing guidance", "Every aspect ratio you need"],
   },
@@ -48,10 +56,10 @@ export const BUSINESS_SERVICES: BusinessService[] = [
     tagline: "Animated explainers, product walkthroughs and on-brand graphics.",
     optionsLabel: "Length",
     options: [
-      { id: "15s", label: "15 seconds", min: 2999, max: 4999 },
-      { id: "30s", label: "30 seconds", min: 5499, max: 8999 },
-      { id: "60s", label: "1 minute", min: 9999, max: 15999 },
-      { id: "90s", label: "1.5 minutes", min: 14499, max: 22999 },
+      { id: "15s", label: "15 seconds", note: "One graphic, same price as Try us out", min: MOTION, max: 1999 },
+      { id: "30s", label: "30 seconds", min: 1999, max: 3499 },
+      { id: "60s", label: "1 minute", min: 3799, max: 5999 },
+      { id: "90s", label: "1.5 minutes", min: 5499, max: 8499 },
     ],
     includes: ["Script and style frames", "Custom animation in your brand", "Voiceover and sound design on request"],
   },
@@ -92,9 +100,9 @@ export const BUSINESS_SERVICES: BusinessService[] = [
     tagline: "Photoreal Blender 3D renders of your product, no photo shoot needed.",
     optionsLabel: "Length",
     options: [
-      { id: "15s", label: "15 seconds", min: 7999, max: 14999 },
-      { id: "30s", label: "30 seconds", min: 13999, max: 24999 },
-      { id: "60s", label: "1 minute", min: 24999, max: 42999 },
+      { id: "15s", label: "15 seconds", min: THREE_D, max: 5999 },
+      { id: "30s", label: "30 seconds", min: 5999, max: 9999 },
+      { id: "60s", label: "1 minute", min: 10999, max: 17999 },
     ],
     includes: ["3D model of your product", "Lighting, materials and camera moves", "Stills for ads and listings"],
   },
@@ -126,7 +134,7 @@ export const BUSINESS_SERVICES: BusinessService[] = [
     id: "strategy",
     name: "Content strategy",
     tagline: "A plan for what to post, where, and why — built around your goals.",
-    options: [{ id: "plan", label: "Strategy session + written plan", min: 4999, max: 9999 }],
+    options: [{ id: "plan", label: "Strategy session + written plan", min: STRATEGY, max: STRATEGY }],
     includes: ["Audit of your current content", "90-day content plan", "Follow-up call"],
   },
 ];
@@ -155,3 +163,9 @@ export function priceBusiness(picks: BusinessPick[]) {
 }
 
 export const startingPrice = (s: BusinessService) => Math.min(...s.options.map((o) => o.min));
+
+/** "3,899 – 5,999 EGP", or one price when the range is a single amount. */
+export const formatRange = (min: number, max: number) => {
+  const f = (n: number) => n.toLocaleString("en-US");
+  return min === max ? `${f(min)} EGP` : `${f(min)} – ${f(max)} EGP`;
+};

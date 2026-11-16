@@ -2,10 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Loader2, Mail, Plus } from "lucide-react";
-import { BUSINESS_EMAIL, BUSINESS_SERVICES, priceBusiness } from "@/lib/business";
-import { formatEgp, formatEgpNumber } from "@/lib/catalog";
-
-const range = (min: number, max: number) => `${formatEgpNumber(min)} – ${formatEgpNumber(max)} EGP`;
+import { BUSINESS_EMAIL, BUSINESS_SERVICES, formatRange as range, priceBusiness } from "@/lib/business";
+import { formatEgpNumber } from "@/lib/catalog";
 
 /** Pick services (and a length / type for each), see the price range, apply. POWER replies by email with a quote. */
 export function BusinessApply() {
@@ -187,7 +185,7 @@ export function BusinessApply() {
           )}
           <div className="mt-6 border-t border-white/15 pt-5">
             <p className="text-[12px] text-white/55">Estimated range</p>
-            <p className="mt-1 text-[1.7rem] font-medium leading-tight tracking-[-0.03em]">{lines.length ? `${formatEgp(min)} – ${formatEgpNumber(max)}` : "—"}</p>
+            <p className="mt-1 text-[1.7rem] font-medium leading-tight tracking-[-0.03em]">{lines.length ? range(min, max) : "—"}</p>
             <p className="mt-2 text-[12px] text-white/50">Your exact quote depends on the brief. It stays inside this range.</p>
           </div>
           {error && (

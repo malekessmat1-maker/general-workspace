@@ -1,6 +1,8 @@
 // "Try us out" — single services bought on their own. Prices were set in USD
-// (79.99 / 49.99 / 19.99 / 59.99 / 69.99 / 99.99) and converted to EGP at ~56.27 EGP per USD,
+// (79.99 / 49.99 / 19.99 / 59.99 / 99.99) and converted to EGP at ~56.27 EGP per USD,
 // rounded to a 99 ending like the main packages. The server always prices from this list.
+// Launch videos are sold only on the For businesses page (src/lib/business.ts). Motion graphics, 3D animation and the
+// strategy call are on both pages: the business ranges start at the prices here, so the two always match.
 
 export interface TrialItem {
   id: string;
@@ -49,15 +51,6 @@ export const TRIAL_ITEMS: TrialItem[] = [
     positioning: "One Blender 3D animated element.",
     includes: ["Modelled and animated in Blender", "Lit and rendered to match your footage", "Ready to drop into your edit"],
     video: false,
-  },
-  {
-    id: "launch-video",
-    name: "Launch video",
-    priceEgp: 3899,
-    unit: "per video",
-    positioning: "One high-energy launch or promo video.",
-    includes: ["Beat-synced cinematic edit", "Motion graphics and titles", "Music and sound design", "Formats for every platform"],
-    video: true,
   },
   {
     id: "strategy-call",
