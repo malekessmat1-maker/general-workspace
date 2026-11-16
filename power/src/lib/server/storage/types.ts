@@ -5,7 +5,7 @@ export interface CreatedUpload {
   partCount: number;
   /** For S3: presigned PUT URL per part (1-indexed order). For local: same-origin API endpoints. */
   partUrls: string[];
-  mode: "s3" | "local";
+  mode: "s3" | "local" | "r2";
 }
 
 export interface CompletedPart {
@@ -14,10 +14,10 @@ export interface CompletedPart {
 }
 
 export interface StorageAdapter {
-  mode: "s3" | "local";
+  mode: "s3" | "local" | "r2";
   createMultipart(args: { assetId: string; storageKey: string; mime: string; size: number }): Promise<CreatedUpload>;
-  /** Local adapter only — S3 parts go straight to the bucket. */
-  writePart?(storageKey: string, partNumber: number, data: Uint8Array): Promise<void>;
+  /** Local disk and R2 binding: parts come through the site. S3 parts go straight to the bucket. Returns the part's ETag. */
+  writePart?(storageKey: string, partNumber: number, data: Uint8Array, uploadId: string): Promise<string>;
   completeMultipart(args: { storageKey: string; uploadId: string; parts: CompletedPart[]; partCount: number }): Promise<void>;
   abortMultipart(args: { storageKey: string; uploadId: string }): Promise<void>;
   /** S3: presigned redirect. Local: null (stream via readStream). */
@@ -27,6 +27,6 @@ export interface StorageAdapter {
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
-    super("Storage not configured: set S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY to enable uploads in this environment.");
+    super("Storage not configured: bind an R2 bucket as POWER_FILES (wrangler.jsonc) or set S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.");
   }
 }

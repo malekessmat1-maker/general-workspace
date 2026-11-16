@@ -38,6 +38,8 @@ export async function logEvent(e: { projectId: string; deliverableId?: string | 
     `insert into pipeline_events (id, project_id, deliverable_id, stage, message, actor, simulated) values ($1,$2,$3,$4,$5,$6,$7)`,
     [id("evt"), e.projectId, e.deliverableId ?? null, e.stage, e.message, e.actor, e.simulated],
   );
+  // Every logged event changes what the client's BOOSTER shows: bump its version so open pages refresh live.
+  await q(`update projects set progress_version = progress_version + 1 where id = $1`, [e.projectId]);
 }
 
 export async function notifyTeam(text: string, opts?: Parameters<typeof notify>[1]) {

@@ -28,6 +28,7 @@ export function createLocalAdapter(): StorageAdapter {
       const dir = path.join(safeDir(storageKey), "parts");
       await mkdir(dir, { recursive: true });
       await writeFile(path.join(dir, String(partNumber).padStart(5, "0")), data);
+      return `local-${partNumber}`;
     },
     async completeMultipart({ storageKey, partCount }) {
       const dir = safeDir(storageKey);

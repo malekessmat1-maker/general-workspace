@@ -36,8 +36,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             BOOST pipeline: {pipelineConnected() ? "connected" : "not connected (manual)"}
           </p>
           <p>
-            <span className={`mr-2 inline-block h-1.5 w-1.5 rounded-full ${storage === "s3" ? "bg-emerald-400" : "bg-amber-400"}`} />
-            Storage: {storage === "s3" ? "S3/R2" : storage === "local" ? "local disk (dev)" : "not configured"}
+            <span className={`mr-2 inline-block h-1.5 w-1.5 rounded-full ${storage === "s3" || storage === "r2" ? "bg-emerald-400" : "bg-amber-400"}`} />
+            Storage: {storage === "r2" ? "Cloudflare R2 (connected)" : storage === "s3" ? "S3/R2" : storage === "local" ? "local disk (dev)" : "not configured"}
           </p>
         </div>
         <div className="absolute bottom-4 left-4 right-4 hidden lg:block">

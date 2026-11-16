@@ -25,16 +25,29 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   let closed = false;
   const stream = new ReadableStream({
     async start(controller) {
-      const push = async () => {
+      let off: () => void = () => {};
+      let poll: ReturnType<typeof setInterval> | undefined;
+      let ping: ReturnType<typeof setInterval> | undefined;
+      // Once the browser has gone, enqueue throws: stop everything instead of crashing the request.
+      const send = (text: string) => {
         if (closed) return;
         try {
-          const snap = await progressSnapshot(projectId);
-          if (snap.version !== lastVersion) {
-            lastVersion = snap.version;
-            controller.enqueue(enc.encode(`data: ${JSON.stringify(snap)}\n\n`));
-          }
+          controller.enqueue(enc.encode(text));
         } catch {
-          /* transient — next tick retries */
+          end();
+        }
+      };
+      const push = async () => {
+        if (closed) return;
+        let snap;
+        try {
+          snap = await progressSnapshot(projectId);
+        } catch {
+          return; /* transient — next tick retries */
+        }
+        if (snap.version !== lastVersion) {
+          lastVersion = snap.version;
+          send(`data: ${JSON.stringify(snap)}\n\n`);
         }
       };
       const check = async () => {
@@ -42,10 +55,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         if (v && v.progress_version !== lastVersion) await push();
       };
       await push();
-      const off = onProjectChange(projectId, () => void push());
-      const poll = setInterval(() => void check(), 1000);
-      const ping = setInterval(() => !closed && controller.enqueue(enc.encode(`: ping\n\n`)), 15000);
-      const end = () => {
+      if (closed) return;
+      off = onProjectChange(projectId, () => void push());
+      poll = setInterval(() => void check(), 1000);
+      ping = setInterval(() => send(`: ping\n\n`), 15000);
+      function end() {
         if (closed) return;
         closed = true;
         off();
@@ -54,7 +68,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         try {
           controller.close();
         } catch {}
-      };
+      }
       setTimeout(end, 55_000);
       req.signal.addEventListener("abort", end);
     },

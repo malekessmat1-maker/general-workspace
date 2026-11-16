@@ -11,6 +11,8 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Private bucket for client footage and finished edits (BOOSTER). Bound directly: no S3 keys needed.
+  "r2_buckets": [{ "binding": "POWER_FILES", "bucket_name": "power-files" }],
   // Non-secret settings. Secrets (DATABASE_URL, AUTH_SECRET, ADMIN_ACCESS_CODE, S3_*, payment and notification keys)
   // are set with `wrangler secret put` / the GitHub workflow, never here.
   "vars": {
