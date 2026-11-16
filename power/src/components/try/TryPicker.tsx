@@ -17,17 +17,12 @@ export function TryPicker() {
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const set = (id: string, n: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(MAX_TRIAL_QTY, n)) }));
 
-  const checkout = async () => {
+  const checkout = () => {
     setBusy(true);
     setError(null);
-    const r = await fetch("/api/checkout/trial", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items: selection }) }).catch(() => null);
-    const data = await r?.json().catch(() => null);
-    if (!r?.ok || !data?.redirectUrl) {
-      setBusy(false);
-      return setError(data?.error ?? "We couldn't start checkout. Please try again.");
-    }
-    window.location.assign(data.redirectUrl);
+    window.location.assign(`/checkout/try?items=${selection.map((l) => `${l.id}:${l.qty}`).join(",")}`);
   };
+
 
   return (
     <>

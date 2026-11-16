@@ -25,6 +25,7 @@ test("feature table: every package gets exactly what it paid for", () => {
 /** Buy through the real checkout path (demo sandbox) and land in BOOSTER. Returns code + project id. */
 async function buy(page: Page, packageId: string) {
   await page.goto(`/checkout/${packageId}`);
+  await page.getByRole("button", { name: /Pay .* EGP securely/ }).first().click();
   await page.waitForURL(/\/pay\/demo\//, { timeout: 30_000 });
   await page.getByRole("button", { name: /Simulate success/ }).click();
   await page.waitForURL(/\/welcome\//, { timeout: 30_000 });
