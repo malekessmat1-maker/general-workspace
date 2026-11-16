@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, CreditCard, ExternalLink, Loader2, Lock, ShieldCheck, Smartphone, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, X } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { formatPrice } from "@/lib/catalog";
 
@@ -14,7 +14,7 @@ export interface ReviewLine {
 }
 
 const AFTER = [
-  { t: "Pay securely", s: "By card in US dollars, right here on POWER — secured by Kashier." },
+  { t: "Pay securely", s: "Apple Pay or card, in US dollars, right here on POWER." },
   { t: "Get your portal code", s: "Your private BOOSTER portal opens the moment payment clears." },
   { t: "Take the style test", s: "Pick your editing level, captions, motion graphics and sound." },
   { t: "Upload & we get to work", s: "Send footage or a Drive link. Follow every step live." },
@@ -75,7 +75,13 @@ export function CheckoutReview({
     };
   }, [frame]);
 
-  const pay = async () => {
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    // Apple Pay is offered on Apple devices (iPhone, iPad, Mac).
+    setApple(/iPhone|iPad|Macintosh|Mac OS X/.test(navigator.userAgent));
+  }, []);
+
+  const pay = async (via: "card" | "apple" = "card") => {
     setBusy(true);
     setError(null);
     const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }).catch(() => null);
@@ -84,7 +90,7 @@ export function CheckoutReview({
       setBusy(false);
       return setError(data?.error ?? "We couldn't open the payment page. Please try again.");
     }
-    if (data.embedUrl) {
+    if (data.embedUrl && via === "card") {
       setBusy(false);
       return setFrame({ embedUrl: data.embedUrl, redirectUrl: data.redirectUrl });
     }
@@ -178,7 +184,7 @@ export function CheckoutReview({
             </div>
 
             <div className="hidden rounded-[32px] bg-white p-6 hairline sm:p-8 lg:block">
-              <PayBlock busy={busy} error={error} pay={pay} totalText={totalText} />
+              <PayBlock busy={busy} error={error} pay={pay} totalText={totalText} apple={apple} />
             </div>
           </section>
         </div>
@@ -188,13 +194,13 @@ export function CheckoutReview({
 
       {/* Phones: the pay button stays in reach */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
-        <PayBlock busy={busy} error={error} pay={pay} totalText={totalText} compact />
+        <PayBlock busy={busy} error={error} pay={pay} totalText={totalText} apple={apple} compact />
       </div>
     </main>
   );
 }
 
-function PayBlock({ busy, error, pay, totalText, compact }: { busy: boolean; error: string | null; pay: () => void; totalText: string; compact?: boolean }) {
+function PayBlock({ busy, error, pay, totalText, compact, apple }: { busy: boolean; error: string | null; pay: (via?: "card" | "apple") => void; totalText: string; compact?: boolean; apple?: boolean }) {
   return (
     <div>
       {error && (
@@ -204,7 +210,7 @@ function PayBlock({ busy, error, pay, totalText, compact }: { busy: boolean; err
       )}
       <button
         type="button"
-        onClick={pay}
+        onClick={() => pay("card")}
         disabled={busy}
         data-track="checkout:pay"
         className={`group flex w-full items-center justify-between rounded-full bg-crimson pl-6 pr-2 font-medium text-white shadow-[0_18px_40px_-16px_rgba(227,23,55,0.75)] transition hover:brightness-110 disabled:opacity-60 ${compact ? "h-14 text-[15px]" : "h-16 text-[16px]"}`}
@@ -216,9 +222,25 @@ function PayBlock({ busy, error, pay, totalText, compact }: { busy: boolean; err
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
         </span>
       </button>
+      {apple && (
+        <button
+          type="button"
+          onClick={() => pay("apple")}
+          disabled={busy}
+          data-track="checkout:applepay"
+          aria-label={`Pay ${totalText} with Apple Pay`}
+          className={`mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-black font-medium text-white transition hover:bg-[#1c1c1e] disabled:opacity-60 ${compact ? "h-12 text-[15px]" : "h-14 text-[16px]"}`}
+        >
+          Pay with
+          <svg viewBox="0 0 24 24" className="h-[1.15em] w-[1.15em] -translate-y-[1px]" fill="currentColor" aria-hidden="true">
+            <path d="M16.37 12.62c-.02-2.1 1.72-3.12 1.8-3.17-.98-1.43-2.5-1.63-3.04-1.65-1.29-.13-2.53.76-3.18.76-.66 0-1.67-.74-2.75-.72-1.41.02-2.72.82-3.44 2.09-1.47 2.55-.38 6.32 1.05 8.39.7 1.01 1.53 2.15 2.62 2.11 1.05-.04 1.45-.68 2.72-.68 1.27 0 1.63.68 2.74.66 1.13-.02 1.85-1.03 2.54-2.05.8-1.17 1.13-2.31 1.15-2.37-.03-.01-2.2-.84-2.21-3.37zM14.29 6.44c.58-.7.97-1.68.86-2.65-.83.03-1.84.55-2.44 1.25-.53.62-1 1.61-.88 2.56.93.07 1.87-.47 2.46-1.16z" />
+          </svg>
+          Pay
+        </button>
+      )}
       <p className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-stone ${compact ? "mt-2 text-[11px]" : "mt-4 text-[12.5px]"}`}>
         <span className="inline-flex items-center gap-1">
-          <CreditCard className="h-3.5 w-3.5" /> Visa, Mastercard &amp; Meeza
+          <CreditCard className="h-3.5 w-3.5" /> Apple Pay, Visa, Mastercard &amp; Meeza
         </span>
         <span className="inline-flex items-center gap-1">
           <ShieldCheck className="h-3.5 w-3.5" /> Processed by Kashier — POWER never sees your card
@@ -278,11 +300,9 @@ function PaymentSheet({ frame, totalText, title, onClose }: { frame: { embedUrl:
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[11.5px] text-stone">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-crimson" /> Encrypted by Kashier · POWER never sees your card
+            <ShieldCheck className="h-3.5 w-3.5 text-crimson" /> Encrypted · POWER never sees your card
           </span>
-          <a href={frame.redirectUrl} className="inline-flex shrink-0 items-center gap-1 font-medium text-ink underline underline-offset-2">
-            Full page <ExternalLink className="h-3 w-3" />
-          </a>
+          <span className="shrink-0 font-medium text-ink">Apple Pay · Visa · Mastercard</span>
         </div>
       </div>
     </div>
