@@ -1,6 +1,7 @@
 // POWER's refund & cancellation policy, exactly as written by POWER.
 // Shown in the footer and on /refund-policy.
 
+export const SUPPORT_EMAIL = "contact@powerstudios.online";
 export const SUPPORT_PHONE = "0122 911 9712";
 export const SUPPORT_TEL = "+201229119712";
 export const SUPPORT_WHATSAPP = "https://wa.me/201229119712";
