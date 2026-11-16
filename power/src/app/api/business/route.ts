@@ -3,8 +3,7 @@ import { z } from "zod";
 import { q, id } from "@/lib/server/db";
 import { handle, HttpError } from "@/lib/server/http";
 import { notify } from "@/lib/server/notify";
-import { BUSINESS_EMAIL, priceBusiness } from "@/lib/business";
-import { formatEgp } from "@/lib/catalog";
+import { BUSINESS_EMAIL, formatRange, priceBusiness } from "@/lib/business";
 
 const Body = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(120),
@@ -32,13 +31,13 @@ export const POST = handle(async (req: Request) => {
   const { lines, min, max } = priceBusiness(b.picks);
   if (!lines.length) throw new HttpError(400, "Pick at least one service");
   if (b.website) return NextResponse.json({ ok: true });
-  const services = lines.map((l) => `${l.service.name} — ${l.option.label} (${formatEgp(l.option.min)}–${formatEgp(l.option.max)})`).join("\n");
+  const services = lines.map((l) => `${l.service.name} — ${l.option.label} (${formatRange(l.option.min, l.option.max)})`).join("\n");
   const appId = id("biz");
   await q(
     `insert into business_applications (id, name, company, email, phone, services, details, estimate_min, estimate_max) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     [appId, b.name, b.company || null, b.email, b.phone || null, services, b.details || null, min, max],
   );
-  await notify(`💼 Business request from ${b.name}${b.company ? ` (${b.company})` : ""}: ${lines.map((l) => `${l.service.name} ${l.option.label}`).join(", ")} · ${formatEgp(min)}–${formatEgp(max)}`, {
+  await notify(`💼 Business request from ${b.name}${b.company ? ` (${b.company})` : ""}: ${lines.map((l) => `${l.service.name} ${l.option.label}`).join(", ")} · ${formatRange(min, max)}`, {
     kind: "business",
     path: "/admin/business",
   });
