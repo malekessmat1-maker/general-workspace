@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PaymentProvider, VerifiedPayment } from "./types";
 import { HttpError } from "../http";
+import { CURRENCY } from "@/lib/catalog";
 
 // Kashier hosted payment page integration (developers.kashier.io):
 //  - order hash: HMAC-SHA256(Payment API Key, "/?payment={mid}.{orderId}.{amount}.{currency}"), hex
@@ -11,6 +12,7 @@ import { HttpError } from "../http";
 // The Payment API Key differs between test and live mode: KASHIER_MODE must match the key.
 
 const CHECKOUT_URL = "https://checkout.kashier.io/";
+const EMBED_URL = "https://payments.kashier.io/";
 
 // Order of fields that Kashier signs on redirect/webhook callbacks.
 const SIGNED_FIELDS = [
@@ -34,7 +36,7 @@ const sameHex = (expected: string, given: string) => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
-/** Whole pounds are sent and signed without decimals (28099), anything else with two (28099.50). */
+/** Whole amounts are sent and signed without decimals (500), anything else with two (499.99). */
 const kashierAmount = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 const statusOf = (s: string | undefined): VerifiedPayment["status"] => {
@@ -56,7 +58,7 @@ export function createKashierProvider(): PaymentProvider {
     mode,
     async createCheckout(order, origin) {
       const amount = kashierAmount(order.amount_egp);
-      const currency = "EGP";
+      const currency = CURRENCY;
       const hash = hmacHex(apiKey, `/?payment=${mid}.${order.id}.${amount}.${currency}`);
       const url = new URL(CHECKOUT_URL);
       const params: Record<string, string> = {
@@ -69,12 +71,33 @@ export function createKashierProvider(): PaymentProvider {
         merchantRedirect: `${origin}/api/payments/kashier/callback`,
         serverWebhook: `${origin}/api/payments/kashier/webhook`,
         display: "en",
-        allowedMethods: "card,wallet",
+        // Mobile wallets only take Egyptian pounds.
+        allowedMethods: CURRENCY === "EGP" ? "card,wallet" : "card",
         failureRedirect: "true",
         redirectMethod: "get",
       };
       for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-      return { redirectUrl: url.toString(), mode };
+      // The embeddable form (what Kashier's own kashier-checkout.js loads), in POWER red.
+      const embed = new URL(EMBED_URL);
+      const e: Record<string, string> = {
+        mode,
+        paymentType: "iframe",
+        amount,
+        currency,
+        order: order.id,
+        merchantId: mid,
+        merchantRedirect: params.merchantRedirect,
+        serverWebhook: params.serverWebhook,
+        display: "en",
+        hash,
+        allowedMethods: params.allowedMethods,
+        redirectMethod: "get",
+        failureRedirect: "true",
+        brandColor: "#E31737",
+        description: "POWER Studios",
+      };
+      for (const [k, v] of Object.entries(e)) embed.searchParams.set(k, v);
+      return { redirectUrl: url.toString(), embedUrl: embed.toString(), mode };
     },
     async verifyCallback(p): Promise<VerifiedPayment> {
       const given = p.signature ?? "";

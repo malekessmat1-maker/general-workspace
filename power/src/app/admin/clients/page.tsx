@@ -1,6 +1,6 @@
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
-import { formatEgp } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 import { fmtDate } from "@/components/portal/ui";
 import { PageHead, Table } from "@/components/admin/Table";
 
@@ -30,8 +30,8 @@ export default async function ClientsPage() {
             <td>{r.brand ?? "—"}</td>
             <td className="font-mono">{r.projects}</td>
             <td className="font-mono">{r.orders}</td>
-            <td className="font-mono font-semibold">{formatEgp(r.paid)}</td>
-            <td className="font-mono text-stone">{r.demo ? formatEgp(r.demo) : "—"}</td>
+            <td className="font-mono font-semibold">{formatPrice(r.paid)}</td>
+            <td className="font-mono text-stone">{r.demo ? formatPrice(r.demo) : "—"}</td>
             <td className="whitespace-nowrap text-stone">{fmtDate(r.created_at)}</td>
           </tr>
         ))}

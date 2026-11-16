@@ -104,7 +104,7 @@ export function Footer() {
           <p>© {new Date().getFullYear()} POWER. All rights reserved.</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/refund-policy" className="hover:text-white">Refund &amp; Cancellation Policy</Link>
-            <span>Prices in EGP.</span>
+            <span>Prices in USD.</span>
           </p>
         </div>
         <div className="mt-6 flex justify-center">

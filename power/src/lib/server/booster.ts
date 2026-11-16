@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword, ADMIN_CODE_USER_ID } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
 import { onCloudflare } from "./runtime";
-import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
+import { categoryLabel, featuresFor, formatPrice, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
 import { CUSTOM, isCaptionChoice, isEditLevelChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
 
 /* ------------------------------------------------------------------ */
@@ -108,7 +108,7 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
       [id("evt"), project.id, `Client portal ${project.portal_code} created. Waiting for the style test.`],
     );
     await notify(
-      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatEgp(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
+      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatPrice(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
       { kind: "order", projectId: project.id, path: `/portal/projects/${project.id}` },
     );
   }
@@ -368,7 +368,7 @@ export async function resolveClientCode(input: string): Promise<CodeLoginResult>
   await q(
     `insert into orders (id, package_id, package_name, category, amount_egp, videos_included, payment_status, payment_provider, payment_mode)
      values ($1,$2,$3,$4,$5,$6,'offline','manual','offline') on conflict (id) do nothing`,
-    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceEgp, pkg.videos],
+    [orderId, pkg.id, pkg.name, pkg.category, pkg.price, pkg.videos],
   );
   const prov = await provisionPaidOrder(orderId, { portalCode: code });
   await q(`update client_codes set project_id = $2, claimed_at = coalesce(claimed_at, now()) where lookup = $1`, [row.lookup, prov.projectId]);

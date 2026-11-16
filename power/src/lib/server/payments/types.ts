@@ -4,6 +4,8 @@ export type PaymentMode = "live" | "test" | "demo";
 
 export interface CheckoutResult {
   redirectUrl: string;
+  /** Kashier: the same payment form for an iframe on POWER's own checkout page. */
+  embedUrl?: string;
   mode: PaymentMode;
 }
 

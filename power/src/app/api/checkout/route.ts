@@ -21,13 +21,13 @@ export const POST = handle(async (req: NextRequest) => {
   await q(
     `insert into orders (id, package_id, package_name, category, amount_egp, videos_included, payment_status, payment_provider, payment_mode, onboarding_token)
      values ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9)`,
-    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceEgp, pkg.videos, provider.id, provider.mode, token],
+    [orderId, pkg.id, pkg.name, pkg.category, pkg.price, pkg.videos, provider.id, provider.mode, token],
   );
   const order = (await one<OrderRow>(`select * from orders where id = $1`, [orderId]))!;
   const origin = siteOrigin(req.nextUrl.origin);
   try {
     const checkout = await provider.createCheckout(order, origin);
-    return NextResponse.json({ redirectUrl: checkout.redirectUrl, mode: checkout.mode });
+    return NextResponse.json({ redirectUrl: checkout.redirectUrl, embedUrl: checkout.embedUrl, mode: checkout.mode });
   } catch (e) {
     // Order is saved; the welcome page shows the problem and lets them retry.
     const message = e instanceof HttpError ? e.message : "Payment could not be started.";

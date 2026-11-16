@@ -30,7 +30,7 @@ export default function TryPage() {
               Start with <span className="font-bold">one.</span>
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">
-              Not ready for a package? Pick exactly what you want to try — a single video, a graphic, a 3D animation or a strategy call. All prices in Egyptian pounds (EGP).
+              Not ready for a package? Pick exactly what you want to try — a single video, a graphic, a 3D animation or a strategy call. All prices in US dollars (USD).
             </p>
           </div>
         </div>

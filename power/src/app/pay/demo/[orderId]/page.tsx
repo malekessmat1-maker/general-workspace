@@ -4,7 +4,7 @@ import { findOrderWithToken, isPaid } from "@/lib/server/orders";
 import { demoPaymentsAllowed } from "@/lib/server/payments/demo";
 import { kashierConfigured } from "@/lib/server/payments/kashier";
 import { DemoPayClient } from "@/components/order/DemoPayClient";
-import { formatEgp } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Payment sandbox", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function DemoPayPage({ params, searchParams }: { params: Pr
     <DemoPayClient
       orderId={order.id}
       token={t!}
-      amount={formatEgp(order.amount_egp)}
+      amount={formatPrice(order.amount_egp)}
       packageLabel={`${order.category === "long" ? "Long-form" : "Short-form"} ${order.package_name} · ${order.videos_included} videos`}
       alreadyPaid={isPaid(order)}
     />

@@ -43,3 +43,5 @@ Finished edits cut by POWER, shown in Selected Work, the before/after slider, Ab
 | `mg-*.mp4/.webm/.jpg` | Five motion-graphics pieces cut from POWER's motion reel |
 
 `*.mp4` / `*.webm` are muted card loops; `*-full.mp4` are the full edits with sound, played in the work modal.
+
+`btb-ep2.*` (in `public/clips/`, served by the site itself) and `media/real/btb-ep2.jpg`: Behind the Business, Episode 2 — a POWER podcast edit (cold open 0:36–0:50 as the card loop, first minute with sound in the work modal).

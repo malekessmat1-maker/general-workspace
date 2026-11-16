@@ -19,7 +19,7 @@ export default async function TryCheckoutPage({ searchParams }: { searchParams: 
       eyebrow="Try us out"
       title="Your order"
       subtitle="Single services, no package needed."
-      lines={lines.map((l) => ({ name: l.item.name, qty: l.qty, detail: `${l.item.unit}`, amount: l.item.priceEgp * l.qty }))}
+      lines={lines.map((l) => ({ name: l.item.name, qty: l.qty, detail: `${l.item.unit}`, amount: l.item.price * l.qty }))}
       total={total}
       includes={Array.from(new Set(lines.flatMap((l) => l.item.includes))).slice(0, 8)}
       note={lines.some((l) => l.item.video) ? "Videos count toward your BOOSTER portal, where you upload footage and follow every edit." : undefined}

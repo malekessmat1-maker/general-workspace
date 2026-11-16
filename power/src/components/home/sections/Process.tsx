@@ -41,7 +41,7 @@ const STAGES: Stage[] = [
       <div className="relative h-full">
         <div className="absolute inset-x-[12%] bottom-3 h-[38%] rounded-xl bg-white hairline">
           <span className="absolute inset-x-[15%] top-3 h-1.5 rounded bg-ink/80" />
-          <span className="absolute bottom-3 left-[15%] font-mono text-[8px] uppercase tracking-[0.14em] text-stone">Secure checkout · EGP</span>
+          <span className="absolute bottom-3 left-[15%] font-mono text-[8px] uppercase tracking-[0.14em] text-stone">Secure checkout · USD</span>
         </div>
         <div className="absolute left-1/2 h-[42%] w-[56%] -translate-x-1/2 rounded-xl bg-gradient-to-br from-crimson to-burgundy p-2.5 shadow-xl" style={{ ...t(on), top: on ? "26%" : "4%", transform: `translateX(-50%) rotate(${on ? 0 : -8}deg)` }}>
           <span className="block h-3 w-4 rounded-sm bg-white/70" />

@@ -42,5 +42,9 @@
  {
   "name": "0012_revision_replies.sql",
   "sql": "-- BOOSTER: the POWER team answers a revision request; the client sees the reply under their request.\nalter table revisions add column if not exists response text;\nalter table revisions add column if not exists responded_at timestamptz;\nalter table revisions add column if not exists responder_id text references users(id) on delete set null\n"
+ },
+ {
+  "name": "0013_order_currency.sql",
+  "sql": "-- Prices moved from Egyptian pounds to US dollars. Orders already in the database were in EGP; new orders are USD.\n-- (The amount column keeps its old name, amount_egp: it holds the amount in the order's own currency.)\nalter table orders add column if not exists currency text not null default 'EGP';\nalter table orders alter column currency set default 'USD'\n"
  }
 ]

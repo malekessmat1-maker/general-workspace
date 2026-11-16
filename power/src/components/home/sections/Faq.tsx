@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: "How do I pay?",
-    a: "All prices are in Egyptian pounds (EGP). Checkout runs through our payment provider, Kashier. The moment payment is confirmed you get your private client portal code and access to BOOSTER, your client portal.",
+    a: "All prices are in US dollars (USD). Checkout runs through our payment provider, Kashier. The moment payment is confirmed you get your private client portal code and access to BOOSTER, your client portal.",
   },
   {
     q: "How do I send large video files?",

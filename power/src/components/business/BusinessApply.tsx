@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Loader2, Mail, Plus } from "lucide-react";
 import { BUSINESS_EMAIL, BUSINESS_SERVICES, formatRange as range, priceBusiness } from "@/lib/business";
-import { formatEgpNumber } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 
 /** Pick services (and a length / type for each), see the price range, apply. POWER replies by email with a quote. */
 export function BusinessApply() {
@@ -95,7 +95,7 @@ export function BusinessApply() {
               </button>
 
               <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-stone">{on ? "Your range" : "From"}</p>
-              <p className="mt-1 text-[1.6rem] font-medium leading-none tracking-[-0.04em]">{on ? range(chosen.min, chosen.max) : `${formatEgpNumber(Math.min(...s.options.map((o) => o.min)))} EGP`}</p>
+              <p className="mt-1 text-[1.6rem] font-medium leading-none tracking-[-0.04em]">{on ? range(chosen.min, chosen.max) : formatPrice(Math.min(...s.options.map((o) => o.min)))}</p>
 
               {s.options.length > 1 && (
                 <div className="mt-5">

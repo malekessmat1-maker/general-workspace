@@ -1,6 +1,6 @@
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
-import { formatEgp, getPackage, categoryLabel } from "@/lib/catalog";
+import { formatPrice, getPackage, categoryLabel } from "@/lib/catalog";
 import { Stat, Panel, Empty } from "@/components/portal/ui";
 import { getTrialItem } from "@/lib/trial";
 import { PageHead } from "@/components/admin/Table";
@@ -63,8 +63,8 @@ export default async function AnalyticsPage() {
     `select
        count(*) filter (where payment_status = 'paid')::int as buyers_all,
        count(*) filter (where payment_status = 'paid' and ${LOCAL("paid_at")} >= ${MONTH_START})::int as buyers_month,
-       coalesce(sum(amount_egp) filter (where payment_status = 'paid'), 0)::float8 as revenue_all,
-       coalesce(sum(amount_egp) filter (where payment_status = 'paid' and ${LOCAL("paid_at")} >= ${MONTH_START}), 0)::float8 as revenue_month,
+       coalesce(sum(amount_egp) filter (where payment_status in ('paid', 'offline') and currency = 'USD'), 0)::float8 as revenue_all,
+       coalesce(sum(amount_egp) filter (where payment_status in ('paid', 'offline') and currency = 'USD' and ${LOCAL("coalesce(paid_at, created_at)")} >= ${MONTH_START}), 0)::float8 as revenue_month,
        count(*) filter (where payment_status = 'demo_paid')::int as demo_all,
        count(*)::int as started_all,
        count(*) filter (where ${LOCAL("created_at")} >= ${MONTH_START})::int as started_month
@@ -126,7 +126,7 @@ export default async function AnalyticsPage() {
 
       <p className="eyebrow mb-3">{monthName} · this month</p>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat accent label="Revenue this month" value={formatEgp(sales.revenue_month)} hint={`${num(sales.buyers_month)} paid ${sales.buyers_month === 1 ? "order" : "orders"}`} />
+        <Stat accent label="Revenue this month" value={formatPrice(sales.revenue_month)} hint={`${num(sales.buyers_month)} paid ${sales.buyers_month === 1 ? "order" : "orders"}`} />
         <Stat label="Visitors this month" value={num(traffic.visitors_month)} hint={`${num(traffic.views_month)} page views · ${num(traffic.visitors_today)} today`} />
         <Stat label="Clicks this month" value={num(traffic.clicks_month)} hint={`${num(traffic.choose_month)} on a "Choose" plan button`} />
         <Stat label="Buyers this month" value={num(sales.buyers_month)} hint={`Conversion ${pct(sales.buyers_month, traffic.visitors_month)} of visitors`} />
@@ -134,7 +134,7 @@ export default async function AnalyticsPage() {
 
       <p className="eyebrow mb-3 mt-8">All time</p>
       <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat accent label="Total revenue" value={formatEgp(sales.revenue_all)} hint={sales.demo_all ? `${num(sales.demo_all)} demo payments not counted` : "Only payments confirmed by Kashier count"} />
+        <Stat accent label="Total revenue" value={formatPrice(sales.revenue_all)} hint={sales.demo_all ? `${num(sales.demo_all)} demo payments not counted` : "Only payments confirmed by Kashier count"} />
         <Stat label="Total visitors" value={num(traffic.visitors_all)} hint={`${num(traffic.views_all)} page views`} />
         <Stat label="Total clicks" value={num(traffic.clicks_all)} hint={`${num(traffic.choose_all)} on "Choose" · ${num(sales.started_all)} checkouts started`} />
         <Stat label="Total buyers" value={num(sales.buyers_all)} hint={`Conversion ${pct(sales.buyers_all, traffic.visitors_all)} of visitors`} />
@@ -169,7 +169,7 @@ export default async function AnalyticsPage() {
               <li key={m.month}>
                 <div className="flex items-baseline justify-between text-[13px]">
                   <span className="font-medium">{m.month}</span>
-                  <span className="font-mono">{formatEgp(m.revenue)} <span className="text-stone">· {m.buyers}</span></span>
+                  <span className="font-mono">{formatPrice(m.revenue)} <span className="text-stone">· {m.buyers}</span></span>
                 </div>
                 <div className="mt-1.5 h-2 rounded-full bg-line/60">
                   <div className="h-2 rounded-full bg-crimson" style={{ width: `${(m.revenue / maxRevenue) * 100}%` }} />
@@ -212,7 +212,7 @@ export default async function AnalyticsPage() {
                 return (
                   <li key={p.package_id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
                     <span>{pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : p.package_id}</span>
-                    <span className="font-mono">{formatEgp(p.revenue)} <span className="text-stone">· {p.buyers} sold</span></span>
+                    <span className="font-mono">{formatPrice(p.revenue)} <span className="text-stone">· {p.buyers} sold</span></span>
                   </li>
                 );
               })}
