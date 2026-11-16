@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, ExternalLink, Loader2, Lock, ShieldCheck, Smartphone, X } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
-import { formatEgpNumber } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 
 export interface ReviewLine {
   name: string;
@@ -14,7 +14,7 @@ export interface ReviewLine {
 }
 
 const AFTER = [
-  { t: "Pay securely", s: "Card, mobile wallet or Apple Pay on Kashier's secure page." },
+  { t: "Pay securely", s: "By card in US dollars, right here on POWER — secured by Kashier." },
   { t: "Get your portal code", s: "Your private BOOSTER portal opens the moment payment clears." },
   { t: "Take the style test", s: "Pick your editing level, captions, motion graphics and sound." },
   { t: "Upload & we get to work", s: "Send footage or a Drive link. Follow every step live." },
@@ -51,6 +51,29 @@ export function CheckoutReview({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [frame, setFrame] = useState<{ embedUrl: string; redirectUrl: string } | null>(null);
+
+  // Kashier's form talks to this page: after paying it asks us to go to POWER's return address.
+  useEffect(() => {
+    if (!frame) return;
+    const onMessage = (e: MessageEvent) => {
+      if (!/^https:\/\/([a-z0-9-]+\.)?kashier\.io$/.test(e.origin)) return;
+      const m = e.data as { message?: string; params?: { redirectUrl?: string } };
+      if (m?.message === "urlRedirection" && m.params?.redirectUrl) {
+        const to = m.params.redirectUrl.replace(/&amp;/g, "&");
+        if (to.startsWith(window.location.origin + "/")) window.location.replace(to);
+      } else if (m?.message === "closeIframe") {
+        setFrame(null);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("message", onMessage);
+      document.body.style.overflow = prev;
+    };
+  }, [frame]);
 
   const pay = async () => {
     setBusy(true);
@@ -61,10 +84,14 @@ export function CheckoutReview({
       setBusy(false);
       return setError(data?.error ?? "We couldn't open the payment page. Please try again.");
     }
+    if (data.embedUrl) {
+      setBusy(false);
+      return setFrame({ embedUrl: data.embedUrl, redirectUrl: data.redirectUrl });
+    }
     window.location.assign(data.redirectUrl);
   };
 
-  const totalText = `${formatEgpNumber(total)} EGP`;
+  const totalText = formatPrice(total);
 
   return (
     <main className="min-h-dvh bg-paper px-4 pb-36 pt-6 text-ink sm:px-6 lg:px-10 lg:pb-16">
@@ -103,7 +130,7 @@ export function CheckoutReview({
                       </span>
                       {l.detail && <span className="mt-0.5 block text-[13px] text-white/55">{l.detail}</span>}
                     </span>
-                    <span className="whitespace-nowrap font-mono text-[14px] text-white/85">{formatEgpNumber(l.amount)} EGP</span>
+                    <span className="whitespace-nowrap font-mono text-[14px] text-white/85">{formatPrice(l.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -111,8 +138,8 @@ export function CheckoutReview({
               <div className="mt-6 flex items-end justify-between gap-4">
                 <span className="text-[13px] text-white/60">Total today</span>
                 <span className="text-right">
-                  <span className="block text-[clamp(2.2rem,5vw,3.2rem)] font-medium leading-none tracking-[-0.05em]">{formatEgpNumber(total)}</span>
-                  <span className="mt-1 block text-[12px] text-white/55">Egyptian pounds · one payment</span>
+                  <span className="block text-[clamp(2.2rem,5vw,3.2rem)] font-medium leading-none tracking-[-0.05em]">{formatPrice(total)}</span>
+                  <span className="mt-1 block text-[12px] text-white/55">US dollars · one payment</span>
                 </span>
               </div>
               {note && <p className="mt-4 rounded-2xl bg-white/[0.07] px-4 py-3 text-[13px] text-white/75">{note}</p>}
@@ -157,6 +184,8 @@ export function CheckoutReview({
         </div>
       </div>
 
+      {frame && <PaymentSheet frame={frame} totalText={totalText} title={title} onClose={() => setFrame(null)} />}
+
       {/* Phones: the pay button stays in reach */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <PayBlock busy={busy} error={error} pay={pay} totalText={totalText} compact />
@@ -189,10 +218,7 @@ function PayBlock({ busy, error, pay, totalText, compact }: { busy: boolean; err
       </button>
       <p className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-stone ${compact ? "mt-2 text-[11px]" : "mt-4 text-[12.5px]"}`}>
         <span className="inline-flex items-center gap-1">
-          <CreditCard className="h-3.5 w-3.5" /> Card
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Smartphone className="h-3.5 w-3.5" /> Mobile wallets
+          <CreditCard className="h-3.5 w-3.5" /> Visa, Mastercard &amp; Meeza
         </span>
         <span className="inline-flex items-center gap-1">
           <ShieldCheck className="h-3.5 w-3.5" /> Processed by Kashier — POWER never sees your card
@@ -207,6 +233,58 @@ function PayBlock({ busy, error, pay, totalText, compact }: { busy: boolean; err
           .
         </p>
       )}
+    </div>
+  );
+}
+
+/** Kashier's secure card form inside a POWER window — the customer never leaves powerstudios.online. */
+function PaymentSheet({ frame, totalText, title, onClose }: { frame: { embedUrl: string; redirectUrl: string }; totalText: string; title: string; onClose: () => void }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Secure payment" className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/75 backdrop-blur-sm sm:items-center sm:p-6">
+      <div className="flex h-[94dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] sm:h-[min(720px,92dvh)] sm:rounded-[28px]">
+        <div className="relative overflow-hidden bg-ink px-5 pb-5 pt-4 text-white">
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-crimson/45 blur-[70px]" />
+          <div className="relative flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-[14px] font-semibold">
+              <LogoMark className="h-6 w-6" color="#fff" /> POWER
+            </span>
+            <button type="button" onClick={onClose} aria-label="Close payment" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="relative mt-4 flex items-end justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/55">Paying for</span>
+              <span className="block truncate text-[16px] font-medium">{title}</span>
+            </span>
+            <span className="whitespace-nowrap text-[22px] font-semibold tracking-[-0.03em]">{totalText}</span>
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {!loaded && (
+            <div className="absolute inset-0 grid place-items-center">
+              <Loader2 className="h-7 w-7 animate-spin text-crimson" />
+            </div>
+          )}
+          {/* Kashier's own header (business name, close) sits above the form: it's covered by POWER's header instead. */}
+          <iframe
+            src={frame.embedUrl}
+            title="Kashier secure payment"
+            allow="payment"
+            onLoad={() => setLoaded(true)}
+            className={`absolute inset-x-0 -top-[104px] h-[calc(100%+104px)] w-full border-0 transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[11.5px] text-stone">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-crimson" /> Encrypted by Kashier · POWER never sees your card
+          </span>
+          <a href={frame.redirectUrl} className="inline-flex shrink-0 items-center gap-1 font-medium text-ink underline underline-offset-2">
+            Full page <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      </div>
     </div>
   );
 }

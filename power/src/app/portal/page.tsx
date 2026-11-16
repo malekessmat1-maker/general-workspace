@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, Download, Film, Image as ImageIcon, Link2 } from "lucide-react";
 import { getUser, isStaff } from "@/lib/server/auth";
 import { clientDashboard } from "@/lib/server/portal-data";
-import { formatEgp, getPackage } from "@/lib/catalog";
+import { formatPrice, getPackage } from "@/lib/catalog";
 import { AGREEMENT_LABEL, PAYMENT_LABEL, PUBLISHING_LABEL, type PublishingStatus } from "@/lib/portal";
 import { PortalShell } from "@/components/portal/Shell";
 import { Chip, Empty, Meter, Panel, fmtDate } from "@/components/portal/ui";
@@ -211,7 +211,7 @@ export default async function PortalPage() {
                         <p className="text-[13px] font-medium">
                           {o.category === "long" ? "Long-form" : "Short-form"} {o.package_name}
                         </p>
-                        <p className="font-mono text-[13px] font-semibold">{formatEgp(o.amount_egp)}</p>
+                        <p className="font-mono text-[13px] font-semibold">{formatPrice(o.amount_egp)}</p>
                       </div>
                       <p className="mt-0.5 font-mono text-[10px] text-stone">
                         #{o.id.slice(-8).toUpperCase()} · {fmtDate(o.created_at)}

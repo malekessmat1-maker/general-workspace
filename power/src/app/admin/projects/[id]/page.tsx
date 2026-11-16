@@ -7,7 +7,7 @@ import { requireStaffPage, isManager } from "@/lib/server/staff";
 import { projectWorkspace } from "@/lib/server/portal-data";
 import { stageOptions } from "@/lib/server/stage-options";
 import { maxUploadBytes, storageMode } from "@/lib/server/storage";
-import { getPackage, formatEgp } from "@/lib/catalog";
+import { getPackage, formatPrice } from "@/lib/catalog";
 import { AGREEMENT_LABEL, PAYMENT_LABEL, PUBLISHING_LABEL, PUBLISHING_STATUSES, STAGE_TONE, stageLabel } from "@/lib/portal";
 import { formatBytes, formatTimecode, revisionWhen } from "@/lib/uploads";
 import { Chip, Empty, Meter, Panel, fmtDate } from "@/components/portal/ui";
@@ -43,7 +43,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
       <p className="mb-3 text-[12px] text-stone">
         <Link href="/admin/projects" className="hover:text-ink">Projects</Link> / <span className="text-ink">{project.title}</span>
       </p>
-      <PageHead eyebrow={pkg ? `${pkg.category === "long" ? "Long-form" : "Short-form"} · ${pkg.name} · ${formatEgp(pkg.priceEgp)}` : "Project"} title={project.title}>
+      <PageHead eyebrow={pkg ? `${pkg.category === "long" ? "Long-form" : "Short-form"} · ${pkg.name} · ${formatPrice(pkg.price)}` : "Project"} title={project.title}>
         <Link href={`/portal/projects/${project.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[12px] font-medium hairline hover:bg-mist">
           Client view <ExternalLink className="h-3.5 w-3.5" />
         </Link>

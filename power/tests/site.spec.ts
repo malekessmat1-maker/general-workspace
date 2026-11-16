@@ -22,20 +22,20 @@ test("nav links scroll to sections and pricing carries into the order", async ({
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
   // POWER's checkout page first, then payment (demo sandbox locally, Kashier when configured).
   await expect(page).toHaveURL(/\/checkout\/long-full$/);
-  await expect(page.getByText("56,299").first()).toBeVisible();
-  await page.getByRole("button", { name: /Pay 56,299 EGP securely/ }).first().click();
+  await expect(page.getByText("$999.99").first()).toBeVisible();
+  await page.getByRole("button", { name: /Pay \$999\.99 securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
-  await expect(page.getByText("EGP 56,299").first()).toBeVisible();
+  await expect(page.getByText("$999.99").first()).toBeVisible();
 });
 
 test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
-    "long-starter": "EGP 28,099", "long-growth": "EGP 42,199", "long-full": "EGP 56,299",
-    "short-starter": "EGP 5,599", "short-growth": "EGP 14,099", "short-full": "EGP 28,099",
+    "long-starter": "$499.99", "long-growth": "$749.99", "long-full": "$999.99",
+    "short-starter": "$99.99", "short-growth": "$249.99", "short-full": "$499.99",
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
-    await page.getByRole("button", { name: /Pay .* EGP securely/ }).first().click();
+    await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
     await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
     await expect(page.getByText(price).first()).toBeVisible();
   }
@@ -111,14 +111,14 @@ test("try us out: pick single services, see the total, and pay that exact amount
   await page.getByRole("button", { name: /Add long-form video/ }).click();
   await page.getByRole("button", { name: /Add short-form video/ }).click();
   await page.getByRole("button", { name: /One more Short-form video/ }).click();
-  // 4,499 + 2 × 2,799
-  await expect(page.getByText("EGP 10,097").first()).toBeVisible();
+  // 79.99 + 2 × 49.99
+  await expect(page.getByText("$179.97").first()).toBeVisible();
   await page.getByRole("button", { name: /Continue to payment/ }).click();
   await expect(page).toHaveURL(/\/checkout\/try\?items=/);
-  await expect(page.getByText("10,097").first()).toBeVisible();
-  await page.getByRole("button", { name: /Pay 10,097 EGP securely/ }).first().click();
+  await expect(page.getByText("$179.97").first()).toBeVisible();
+  await page.getByRole("button", { name: /Pay \$179\.97 securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
-  await expect(page.getByText("EGP 10,097").first()).toBeVisible();
+  await expect(page.getByText("$179.97").first()).toBeVisible();
   // The server prices from its own catalog: unknown items are refused.
   const bad = await page.request.post("/api/checkout/trial", { data: { items: [{ id: "free-stuff", qty: 1 }] } });
   expect(bad.status()).toBe(400);

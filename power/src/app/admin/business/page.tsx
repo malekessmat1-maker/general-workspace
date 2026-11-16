@@ -1,7 +1,7 @@
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
 import { BUSINESS_STATUSES } from "@/lib/business";
-import { formatEgp } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 import { Chip, fmtDate } from "@/components/portal/ui";
 import { PageHead, Table } from "@/components/admin/Table";
 import { ActionSelect } from "@/components/admin/Actions";
@@ -46,8 +46,8 @@ export default async function BusinessRequestsPage() {
               {r.details && <p className="mt-2 whitespace-pre-wrap rounded-xl bg-paper p-2.5 text-[12px] text-char">{r.details}</p>}
             </td>
             <td className="whitespace-nowrap font-mono text-[12px] font-semibold">
-              {formatEgp(r.estimate_min)}
-              <br />– {formatEgp(r.estimate_max)}
+              {formatPrice(r.estimate_min)}
+              <br />– {formatPrice(r.estimate_max)}
             </td>
             <td>
               <ActionSelect url={`/api/admin/business/${r.id}`} field="status" value={r.status} options={BUSINESS_STATUSES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))} label={`Status for ${r.name}`} />

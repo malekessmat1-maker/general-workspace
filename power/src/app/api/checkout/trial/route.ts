@@ -28,7 +28,7 @@ export const POST = handle(async (req: NextRequest) => {
   const origin = siteOrigin(req.nextUrl.origin);
   try {
     const checkout = await provider.createCheckout(order, origin);
-    return NextResponse.json({ redirectUrl: checkout.redirectUrl, mode: checkout.mode });
+    return NextResponse.json({ redirectUrl: checkout.redirectUrl, embedUrl: checkout.embedUrl, mode: checkout.mode });
   } catch (e) {
     const message = e instanceof HttpError ? e.message : "Payment could not be started.";
     return NextResponse.json({ redirectUrl: orderUrl(origin, order), mode: provider.mode, paymentError: message });
