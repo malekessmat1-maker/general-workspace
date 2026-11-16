@@ -3,6 +3,7 @@ import { z } from "zod";
 import { q, one } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { getAuthorizedProject } from "@/lib/server/access";
+import { touchProject } from "@/lib/server/booster";
 import { handle, HttpError } from "@/lib/server/http";
 import { logEvent } from "@/lib/server/boost";
 import { PUBLISHING_STATUSES } from "@/lib/portal";
@@ -34,5 +35,6 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ id: st
     if (body.videosUsed > project.videos_total) throw new HttpError(400, "Usage can't exceed the package quota");
     await q(`update projects set videos_used = $2 where id = $1`, [project.id, body.videosUsed]);
   }
+  await touchProject(project.id);
   return NextResponse.json({ ok: true });
 });

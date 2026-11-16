@@ -62,6 +62,8 @@ export interface RevisionFull {
   body: string;
   timecode_seconds: number | null;
   timeframe: string | null;
+  response: string | null;
+  responded_at: string | null;
   status: string;
   author_name: string;
   author_role: string;
@@ -85,7 +87,7 @@ export async function deliverablesFor(projectIds: string[]) {
 export async function revisionsFor(deliverableIds: string[]) {
   if (!deliverableIds.length) return [];
   return q<RevisionFull>(
-    `select r.id, r.deliverable_id, r.body, r.timecode_seconds, r.timeframe, r.status, r.created_at, u.name as author_name, u.role as author_role, d.title as deliverable_title
+    `select r.id, r.deliverable_id, r.body, r.timecode_seconds, r.timeframe, r.response, r.responded_at, r.status, r.created_at, u.name as author_name, u.role as author_role, d.title as deliverable_title
      from revisions r join users u on u.id = r.author_id join deliverables d on d.id = r.deliverable_id
      where r.deliverable_id = any($1) order by r.created_at desc`,
     [deliverableIds],

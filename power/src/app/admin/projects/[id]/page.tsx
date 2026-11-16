@@ -170,6 +170,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
                               <span className="h-5 shrink-0 rounded-full bg-white px-2 font-mono text-[10px] leading-5 hairline">{revisionWhen(r)}</span>
                               <div className="min-w-0 flex-1">
                                 <p className={r.status === "resolved" ? "text-stone line-through" : ""}>{r.body}</p>
+                                {r.response && <p className="mt-1 rounded-lg bg-ink px-2 py-1 text-[11.5px] text-white">POWER: {r.response}</p>}
                                 <p className="text-[10px] text-stone">
                                   {r.author_name} ({r.author_role}) · {fmtDate(r.created_at, true)}
                                 </p>

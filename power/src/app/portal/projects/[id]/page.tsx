@@ -17,6 +17,7 @@ import { SupportForm } from "@/components/portal/SupportForm";
 import { BoosterTabs, type BoosterTab } from "@/components/booster/BoosterTabs";
 import { StyleTest } from "@/components/booster/StyleTest";
 import { StyleImages } from "@/components/booster/StyleImages";
+import { BoosterLive } from "@/components/booster/BoosterLive";
 import { ProgressSection } from "@/components/booster/ProgressSection";
 import { LinkDrop } from "@/components/booster/LinkDrop";
 import { CopyCode, ResetStyleTest } from "@/components/booster/small";
@@ -53,6 +54,8 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
   const refImages = files.filter((a) => a.folder === "Style test references" && a.status === "ready");
   const folders = Array.from(new Set(["General", ...files.map((a) => a.folder)]));
   const completed = deliverables.filter((d) => d.released);
+  const remaining = Math.max(0, project.videos_total - project.videos_used);
+  const inProgress = deliverables.filter((d) => !d.released).length;
   const mode = storageMode();
   const maxGb = Math.round(maxUploadBytes() / 1024 ** 3);
   const initial: BoosterTab = staff ? "progress" : !styleDone ? "style" : "uploads";
@@ -106,6 +109,7 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
 
   return (
     <PortalShell user={user} crumbs={[{ label: `BOOSTER · ${code}` }]}>
+      <BoosterLive projectId={project.id} version={progress.version} />
       {staff && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-[12.5px] text-white/80">
           <span className="flex items-center gap-2">
@@ -134,17 +138,26 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
               <CopyCode code={code!} dark />
             </div>
           </div>
-          <div className="rounded-[22px] bg-white/[0.06] p-5 ring-1 ring-white/10">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[12.5px] text-white/60">Videos delivered</span>
-              <span className="font-mono text-[15px] font-semibold">
-                {project.videos_used} <span className="text-white/40">/ {project.videos_total}</span>
-              </span>
+          <div className="rounded-[22px] bg-white/[0.06] p-5 ring-1 ring-white/10" aria-label="Video tracker">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: "Paid for", value: project.videos_total },
+                { label: "Completed", value: project.videos_used },
+                { label: "Still to do", value: remaining, accent: true },
+              ].map((x) => (
+                <div key={x.label} className="rounded-2xl bg-white/[0.06] px-2 py-3">
+                  <p className={`font-mono text-[24px] font-semibold leading-none ${x.accent ? "text-crimson" : ""}`}>{x.value}</p>
+                  <p className="mt-1.5 text-[11px] text-white/55">{x.label}</p>
+                </div>
+              ))}
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={project.videos_total} aria-valuenow={project.videos_used} aria-label="Videos delivered">
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={project.videos_total} aria-valuenow={project.videos_used} aria-label="Videos completed">
               <div className="h-full rounded-full bg-crimson transition-[width] duration-700" style={{ width: `${Math.min(100, (project.videos_used / Math.max(1, project.videos_total)) * 100)}%` }} />
             </div>
-            <p className="mt-3 text-[12px] text-white/55">Follow every part of your edit live in Progress.</p>
+            <p className="mt-3 text-[12px] text-white/55">
+              {inProgress ? `${inProgress} in progress right now · ` : ""}
+              {remaining === 0 ? "Every video in your package is done." : "Follow every part of your edit live in Progress."}
+            </p>
           </div>
         </div>
       </header>
@@ -228,8 +241,13 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
             <div className="space-y-4">
               {staff && (
                 <Panel eyebrow="Admin · Completed" title="Upload a finished edit for the client">
+                  <p className="mb-3 text-[12.5px] text-stone">
+                    {project.videos_used} of {project.videos_total} videos completed · <span className="font-medium text-ink">{remaining} still to do</span>
+                  </p>
                   {mode === "unconfigured" ? (
                     <p className="text-[13px] text-[#8a5a00]">Storage isn't configured yet.</p>
+                  ) : remaining === 0 ? (
+                    <p className="rounded-2xl bg-[#fbf1dc] p-3 text-[13px] text-[#8a5a00]">This client has received every video they paid for. Raise their total in the studio (Projects → this client → Package quota) to deliver more.</p>
                   ) : (
                     <Uploader projectId={project.id} folders={["Completed"]} completed maxGb={maxGb} label="Drop the edited video" hint="Released to the client as soon as the upload finishes · counts 1 video from their package" compact />
                   )}
@@ -241,13 +259,16 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
                     <DeliverableReview
                       key={d.id}
                       canApprove={user.role === "client"}
+                      staff={staff}
                       d={{
                         id: d.id,
                         title: d.title,
                         stage: d.stage,
                         client_approved_at: d.client_approved_at ? String(d.client_approved_at) : null,
                         asset: d.asset_id && d.asset_filename ? { id: d.asset_id, filename: d.asset_filename, status: d.asset_status ?? "" } : null,
-                        revisions: revisions.filter((r) => r.deliverable_id === d.id).map((r) => ({ ...r, created_at: String(r.created_at) })),
+                        revisions: revisions
+                          .filter((r) => r.deliverable_id === d.id)
+                          .map((r) => ({ ...r, created_at: String(r.created_at), responded_at: r.responded_at ? String(r.responded_at) : null })),
                       }}
                     />
                   ))}

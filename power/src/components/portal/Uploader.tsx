@@ -16,7 +16,7 @@ interface Item {
   assetId?: string;
   partUrls?: string[];
   partSize?: number;
-  mode?: "s3" | "local";
+  mode?: "s3" | "local" | "r2";
   doneParts: Map<number, string>;
   xhrs: Set<XMLHttpRequest>;
   canceled?: boolean;

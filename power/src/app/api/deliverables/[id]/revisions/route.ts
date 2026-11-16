@@ -3,6 +3,7 @@ import { z } from "zod";
 import { q, one, id as newId } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { getAuthorizedProject } from "@/lib/server/access";
+import { touchProject } from "@/lib/server/booster";
 import { handle, HttpError } from "@/lib/server/http";
 import { moveStage, notifyTeam } from "@/lib/server/boost";
 
@@ -37,5 +38,6 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
   }
   await q(`update deliverables set client_approved_at = null where id = $1`, [d.id]);
   await notifyTeam(`✏️ Revision requested on ${d.title} by ${user.name}${body.timeframe ? ` (at ${body.timeframe})` : ""}`);
+  await touchProject(d.project_id);
   return NextResponse.json({ ok: true });
 });

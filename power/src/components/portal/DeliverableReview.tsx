@@ -9,6 +9,8 @@ export interface RevisionRow {
   body: string;
   timecode_seconds: number | null;
   timeframe?: string | null;
+  response?: string | null;
+  responded_at?: string | null;
   status: string;
   author_name: string;
   created_at: string;
@@ -24,7 +26,7 @@ export interface ReviewDeliverable {
 }
 
 /** Released delivery: preview player, the Revisions box (timeframe + what to change), approval and download. */
-export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverable; canApprove?: boolean }) {
+export function DeliverableReview({ d, canApprove = true, staff = false }: { d: ReviewDeliverable; canApprove?: boolean; staff?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [timeframe, setTimeframe] = useState("");
   const [body, setBody] = useState("");
@@ -89,7 +91,7 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
           </div>
         </div>
 
-        <form onSubmit={send} className="mt-4 rounded-2xl bg-paper p-3.5 sm:p-4" aria-labelledby={`rev-${d.id}`}>
+        {!staff && <form onSubmit={send} className="mt-4 rounded-2xl bg-paper p-3.5 sm:p-4" aria-labelledby={`rev-${d.id}`}>
           <p id={`rev-${d.id}`} className="flex items-center gap-2 text-[14px] font-semibold">
             <MessageSquarePlus className="h-4 w-4 text-crimson" /> Revisions
           </p>
@@ -134,7 +136,7 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
               {busy && <Loader2 className="h-3 w-3 animate-spin" />} {askedNoTime ? "Send without timeframe" : "Send revision"}
             </button>
           </div>
-        </form>
+        </form>}
 
         {d.revisions.length > 0 && (
           <ul className="mt-4 space-y-2 border-t border-line/70 pt-4">
@@ -157,11 +159,18 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
                 ) : (
                   <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{revisionWhen(r)}</span>
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="leading-snug">{r.body}</p>
                   <p className="mt-0.5 text-[11px] text-stone">
-                    {r.author_name} · {new Date(r.created_at).toLocaleDateString()} · {r.status === "resolved" ? "Resolved" : "Open"}
+                    {r.author_name} · {new Date(r.created_at).toLocaleDateString()} · {r.status === "resolved" ? "Done" : "Open"}
                   </p>
+                  {r.response && (
+                    <div className="mt-2 rounded-xl bg-ink px-3 py-2 text-[12.5px] text-white">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-crimson">POWER replied</span>
+                      <p className="mt-0.5 leading-snug whitespace-pre-wrap">{r.response}</p>
+                    </div>
+                  )}
+                  {staff && <RevisionReply id={r.id} status={r.status} hasReply={!!r.response} />}
                 </div>
               </li>
             ))}
@@ -169,5 +178,46 @@ export function DeliverableReview({ d, canApprove = true }: { d: ReviewDeliverab
         )}
       </div>
     </article>
+  );
+}
+
+/** Admin: answer a revision request (the client sees it under their request) and mark it done or reopen it. */
+function RevisionReply({ id, status, hasReply }: { id: string; status: string; hasReply: boolean }) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(!hasReply && status !== "resolved");
+  const { call, busy, error } = useApi();
+  return (
+    <div className="mt-2">
+      {open ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await call(`/api/admin/revisions/${id}`, "PATCH", { response: text })) {
+              setText("");
+              setOpen(false);
+            }
+          }}
+          className="flex flex-col gap-2 sm:flex-row"
+        >
+          <input value={text} onChange={(e) => setText(e.target.value)} required maxLength={4000} placeholder="Reply to the client…" aria-label="Reply to this revision" className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[12.5px] outline-none focus:border-ink" />
+          <button disabled={busy || !text.trim()} className="h-9 rounded-full bg-ink px-3.5 text-[12px] font-medium text-white disabled:opacity-40">
+            Send reply
+          </button>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="text-[11.5px] font-medium text-stone underline underline-offset-2 hover:text-ink">
+          {hasReply ? "Reply again" : "Reply"}
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => call(`/api/admin/revisions/${id}`, "PATCH", { status: status === "resolved" ? "open" : "resolved" })}
+        className="mt-1.5 inline-flex h-7 items-center rounded-full bg-paper px-3 text-[11.5px] font-medium hover:bg-mist disabled:opacity-40"
+      >
+        {status === "resolved" ? "Reopen" : "Mark as done"}
+      </button>
+      {error && <p className="mt-1 text-[11.5px] text-crimson" role="alert">{error}</p>}
+    </div>
   );
 }
