@@ -57,7 +57,7 @@ export default async function AdminOverview() {
       {manager && money && rev && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Stat accent label={`Revenue · ${rev.monthLabel}`} value={formatEgp(rev.month)} hint={`${rev.monthOrders} paid order${rev.monthOrders === 1 ? "" : "s"} this month`} />
-          <Stat label="Revenue · all time" value={formatEgp(rev.total)} hint={money.demo ? `${formatEgp(money.demo)} in demo payments — not revenue` : "Only payments confirmed by the provider count"} />
+          <Stat label="Revenue · all time" value={formatEgp(rev.total)} hint={money.demo ? `${formatEgp(money.demo)} in demo payments — not revenue` : "Card payments + packages activated with a client code"} />
           <Stat label="Orders" value={money.orders} hint={`${money.clients} client accounts`} />
           <Stat label="Open support" value={money.support} hint={<Link href="/admin/support" className="underline underline-offset-2">View requests</Link>} />
         </div>

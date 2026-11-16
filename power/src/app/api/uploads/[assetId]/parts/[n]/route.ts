@@ -15,9 +15,17 @@ export const PUT = handle(async (req: Request, ctx: { params: Promise<{ assetId:
   if (!Number.isInteger(part) || part < 1 || part > (asset.part_count ?? 0)) throw new HttpError(400, "Invalid part number");
   const adapter = await storage();
   if (!adapter.writePart) throw new HttpError(400, "Parts upload directly to storage in this environment");
-  const data = new Uint8Array(await req.arrayBuffer());
   const expectedMax = asset.part_size ?? 0;
-  if (data.byteLength === 0 || data.byteLength > expectedMax) throw new HttpError(400, "Invalid part size");
-  const etag = await adapter.writePart(asset.storage_key!, part, data, asset.upload_id ?? "");
+  // Every part but the last is exactly part_size; the last is the remainder.
+  const expected = part < (asset.part_count ?? 0) ? expectedMax : Number(asset.size_bytes) - expectedMax * (part - 1);
+  const len = Number(req.headers.get("content-length") ?? NaN);
+  let etag: string;
+  if (adapter.mode === "r2" && req.body && len === expected) {
+    etag = await adapter.writePart(asset.storage_key!, part, req.body, asset.upload_id ?? "", len);
+  } else {
+    const data = new Uint8Array(await req.arrayBuffer());
+    if (data.byteLength === 0 || data.byteLength > expectedMax || data.byteLength !== expected) throw new HttpError(400, "Invalid part size");
+    etag = await adapter.writePart(asset.storage_key!, part, data, asset.upload_id ?? "", data.byteLength);
+  }
   return NextResponse.json({ ok: true, partNumber: part, etag });
 });

@@ -20,7 +20,7 @@ export default async function OrdersPage() {
       <PageHead eyebrow="Commerce" title="Orders & revenue" />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat accent label={`Revenue · ${rev.monthLabel}`} value={formatEgp(rev.month)} hint={`${rev.monthOrders} paid order${rev.monthOrders === 1 ? "" : "s"} this month (Cairo time)`} />
-        <Stat label="Revenue · all time" value={formatEgp(rev.total)} hint={`${rev.totalOrders} paid orders, confirmed by the payment provider`} />
+        <Stat label="Revenue · all time" value={formatEgp(rev.total)} hint={`${rev.totalOrders} paid orders · card payments + client-code packages`} />
         <Stat label="Demo payments" value={formatEgp(sum("demo_paid"))} hint="Development mode — no money moved" />
         <Stat label="Pending / failed" value={`${rows.filter((r) => r.payment_status === "pending").length} / ${rows.filter((r) => r.payment_status === "failed").length}`} />
       </div>
