@@ -17,7 +17,7 @@ export interface StorageAdapter {
   mode: "s3" | "local" | "r2";
   createMultipart(args: { assetId: string; storageKey: string; mime: string; size: number }): Promise<CreatedUpload>;
   /** Local disk and R2 binding: parts come through the site. S3 parts go straight to the bucket. Returns the part's ETag. */
-  writePart?(storageKey: string, partNumber: number, data: Uint8Array, uploadId: string): Promise<string>;
+  writePart?(storageKey: string, partNumber: number, data: Uint8Array | ReadableStream<Uint8Array>, uploadId: string, size: number): Promise<string>;
   completeMultipart(args: { storageKey: string; uploadId: string; parts: CompletedPart[]; partCount: number }): Promise<void>;
   abortMultipart(args: { storageKey: string; uploadId: string }): Promise<void>;
   /** S3: presigned redirect. Local: null (stream via readStream). */

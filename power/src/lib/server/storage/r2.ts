@@ -18,7 +18,7 @@ interface R2UploadedPart {
 }
 interface R2MultipartUpload {
   uploadId: string;
-  uploadPart(partNumber: number, value: ArrayBuffer | Uint8Array): Promise<R2UploadedPart>;
+  uploadPart(partNumber: number, value: ArrayBuffer | Uint8Array | ReadableStream<Uint8Array>): Promise<R2UploadedPart>;
   complete(parts: R2UploadedPart[]): Promise<unknown>;
   abort(): Promise<void>;
 }
@@ -51,8 +51,14 @@ export function createR2Adapter(): StorageAdapter {
       const partUrls = Array.from({ length: partCount }, (_, i) => `/api/uploads/${assetId}/parts/${i + 1}`);
       return { uploadId: up.uploadId, storageKey, partSize, partCount, partUrls, mode: "r2" };
     },
-    async writePart(storageKey, partNumber, data, uploadId) {
-      const part = await bucket().resumeMultipartUpload(storageKey, uploadId).uploadPart(partNumber, data);
+    async writePart(storageKey, partNumber, data, uploadId, size) {
+      // Stream the part straight into R2 (no copy in Worker memory, little CPU). R2 needs the length up front.
+      let body = data;
+      if (!(data instanceof Uint8Array)) {
+        const FLS = (globalThis as unknown as { FixedLengthStream?: new (n: number) => TransformStream<Uint8Array, Uint8Array> }).FixedLengthStream;
+        body = FLS ? data.pipeThrough(new FLS(size)) : new Uint8Array(await new Response(data).arrayBuffer());
+      }
+      const part = await bucket().resumeMultipartUpload(storageKey, uploadId).uploadPart(partNumber, body);
       return part.etag;
     },
     async completeMultipart({ storageKey, uploadId, parts, partCount }) {

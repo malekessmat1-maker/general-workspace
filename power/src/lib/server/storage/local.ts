@@ -27,7 +27,8 @@ export function createLocalAdapter(): StorageAdapter {
     async writePart(storageKey, partNumber, data) {
       const dir = path.join(safeDir(storageKey), "parts");
       await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, String(partNumber).padStart(5, "0")), data);
+      const bytes = data instanceof Uint8Array ? data : new Uint8Array(await new Response(data).arrayBuffer());
+      await writeFile(path.join(dir, String(partNumber).padStart(5, "0")), bytes);
       return `local-${partNumber}`;
     },
     async completeMultipart({ storageKey, partCount }) {
