@@ -20,7 +20,10 @@ test("nav links scroll to sections and pricing carries into the order", async ({
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
-  // Buy goes straight to payment (demo sandbox locally, Kashier when configured).
+  // POWER's checkout page first, then payment (demo sandbox locally, Kashier when configured).
+  await expect(page).toHaveURL(/\/checkout\/long-full$/);
+  await expect(page.getByText("56,299").first()).toBeVisible();
+  await page.getByRole("button", { name: /Pay 56,299 EGP securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
   await expect(page.getByText("EGP 56,299").first()).toBeVisible();
 });
@@ -32,6 +35,7 @@ test("all six packages go to payment with the right price", async ({ page }) => 
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
+    await page.getByRole("button", { name: /Pay .* EGP securely/ }).first().click();
     await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
     await expect(page.getByText(price).first()).toBeVisible();
   }
@@ -110,6 +114,9 @@ test("try us out: pick single services, see the total, and pay that exact amount
   // 4,499 + 2 × 2,799
   await expect(page.getByText("EGP 10,097").first()).toBeVisible();
   await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page).toHaveURL(/\/checkout\/try\?items=/);
+  await expect(page.getByText("10,097").first()).toBeVisible();
+  await page.getByRole("button", { name: /Pay 10,097 EGP securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
   await expect(page.getByText("EGP 10,097").first()).toBeVisible();
   // The server prices from its own catalog: unknown items are refused.
