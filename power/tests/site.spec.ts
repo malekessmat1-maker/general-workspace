@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { fillCheckout } from "./helpers";
 
 // Run against a server started with POWER_SEED_DEMO=true POWER_ALLOW_DEMO_PAYMENTS=true POWER_ALLOW_DEMO_AGREEMENTS=true.
 
@@ -23,6 +24,7 @@ test("nav links scroll to sections and pricing carries into the order", async ({
   // POWER's checkout page first, then payment (demo sandbox locally, Kashier when configured).
   await expect(page).toHaveURL(/\/checkout\/long-full$/);
   await expect(page.getByText("$999.99").first()).toBeVisible();
+  await fillCheckout(page);
   await page.getByRole("button", { name: /Pay \$999\.99 securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
   await expect(page.getByText("$999.99").first()).toBeVisible();
@@ -35,6 +37,7 @@ test("all six packages go to payment with the right price", async ({ page }) => 
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
+    await fillCheckout(page);
     await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
     await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
     await expect(page.getByText(price).first()).toBeVisible();
@@ -43,10 +46,10 @@ test("all six packages go to payment with the right price", async ({ page }) => 
 
 test("clients cannot reach the admin dashboard", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("tab", { name: "Email" }).click();
+  await page.getByRole("tab", { name: "Log in" }).click();
   await page.fill('input[type="email"]', "client@power.local");
   await page.fill('input[type="password"]', "power-client-demo");
-  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.getByRole("button", { name: /^log in$/i }).click();
   await page.waitForURL(/portal/);
   await page.goto("/admin");
   await expect(page).toHaveURL(/portal/);
@@ -82,10 +85,10 @@ test("analytics counts visits and plan clicks, and only admins can open it", asy
   const signIn = async (email: string, password: string) => {
     const page = await browser.newPage();
     await page.goto("/login");
-    await page.getByRole("tab", { name: "Email" }).click();
+    await page.getByRole("tab", { name: "Log in" }).click();
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
-    await page.getByRole("button", { name: /sign in/i }).click();
+    await page.getByRole("button", { name: /^log in$/i }).click();
     await page.waitForURL(/admin|portal/);
     return page;
   };
@@ -116,10 +119,48 @@ test("try us out: pick single services, see the total, and pay that exact amount
   await page.getByRole("button", { name: /Continue to payment/ }).click();
   await expect(page).toHaveURL(/\/checkout\/try\?items=/);
   await expect(page.getByText("$179.97").first()).toBeVisible();
+  await fillCheckout(page);
   await page.getByRole("button", { name: /Pay \$179\.97 securely/ }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
   await expect(page.getByText("$179.97").first()).toBeVisible();
   // The server prices from its own catalog: unknown items are refused.
   const bad = await page.request.post("/api/checkout/trial", { data: { items: [{ id: "free-stuff", qty: 1 }] } });
   expect(bad.status()).toBe(400);
+});
+
+test("checkout needs an email and the Terms box; the note says the code goes to that email", async ({ page }) => {
+  await page.goto("/checkout/long-starter");
+  await expect(page.getByText("You will receive your client portal code on this email")).toBeVisible();
+  await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
+  await expect(page.getByText("Enter your email — we send your client portal code there.").first()).toBeVisible();
+  await page.locator("#checkout-email").fill("buyer@example.com");
+  await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
+  await expect(page.getByText("Please agree to the Terms & Conditions to continue.").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout\/long-starter$/);
+  // The server refuses too.
+  expect((await page.request.post("/api/checkout", { data: { packageId: "long-starter" } })).status()).toBe(400);
+  expect((await page.request.post("/api/checkout", { data: { packageId: "long-starter", email: "a@b.co", acceptTerms: false } })).status()).toBe(400);
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { name: /Terms & Conditions/ })).toBeVisible();
+});
+
+test("sign up creates an account, logs in, and queues a welcome email", async ({ page, browser }) => {
+  const email = `new-${Date.now()}@example.com`;
+  await page.goto("/login?mode=signup");
+  await page.getByLabel("Full name").fill("Nour Test");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("super-secret-1");
+  await page.getByRole("button", { name: /Create my account/ }).click();
+  await page.waitForURL(/\/portal/);
+  await expect(page.getByText("Hello,")).toBeVisible();
+  // Signed-in clients get their email prefilled at checkout.
+  await page.goto("/checkout/short-starter");
+  await expect(page.locator("#checkout-email")).toHaveValue(email);
+  // The welcome email shows in Admin → Emails (logged as "Gmail not connected" until Gmail is connected).
+  const admin = await browser.newContext();
+  await admin.request.post("/api/auth/admin", { data: { code: process.env.E2E_ADMIN_CODE ?? "" } });
+  const ap = await admin.newPage();
+  await ap.goto("/admin/emails");
+  await expect(ap.getByText(`Welcome → ${email}`)).toBeVisible();
+  await admin.close();
 });

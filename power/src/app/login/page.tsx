@@ -5,14 +5,17 @@ import { getUser, isStaff } from "@/lib/server/auth";
 import { DEMO_ACCOUNTS, demoSeedEnabled } from "@/lib/server/seed";
 import { Logo } from "@/components/ui/Logo";
 import { LoginForm } from "@/components/portal/LoginForm";
+import { googleClient } from "@/lib/server/email";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; error?: string }> }) {
   const user = await getUser();
   if (user) redirect(isStaff(user) ? "/admin" : "/portal");
-  const { next } = await searchParams;
+  const { next, mode, error } = await searchParams;
+  const google = Boolean(await googleClient());
+  const initialMode = mode === "signup" ? "signup" : mode === "code" ? "code" : "login";
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
   const demo = demoSeedEnabled();
 
@@ -25,10 +28,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Logo />
         </Link>
         <div className="rounded-[28px] bg-white p-8 card-shadow hairline">
-          <p className="eyebrow">Client portal · Studio</p>
-          <h1 className="display mt-3 text-[40px]">Welcome back.</h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-stone">Enter your client portal code to open BOOSTER — upload footage, follow progress live and download finished videos.</p>
-          <LoginForm next={safeNext} />
+          <p className="eyebrow">Your POWER account</p>
+          <h1 className="display mt-3 text-[40px]">{initialMode === "signup" ? "Join POWER." : "Welcome back."}</h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-stone">
+            Log in or create an account to order and follow your projects. Already paid? Use your client code to open BOOSTER — upload footage, follow progress live and download
+            finished videos.
+          </p>
+          <LoginForm next={safeNext} google={google} initialMode={initialMode} initialError={error?.slice(0, 200)} />
         </div>
         {demo && (
           <div className="mt-5 rounded-[20px] border border-dashed border-crimson/40 bg-white/70 p-5 text-[13px]">

@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Accounts, orders and payment pages (some links carry private tokens) stay out of search.
-      disallow: ["/admin", "/admin-login", "/api/", "/checkout", "/login", "/order", "/pay/", "/portal", "/welcome/"],
+      disallow: ["/admin", "/admin-login", "/api/", "/checkout", "/login", "/order", "/pay/", "/portal", "/welcome/", "/invoice/"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
   };

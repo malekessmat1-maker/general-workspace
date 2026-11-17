@@ -15,7 +15,7 @@ export interface ReviewLine {
 
 const AFTER = [
   { t: "Pay securely", s: "Apple Pay or card, in US dollars, right here on POWER." },
-  { t: "Get your portal code", s: "Your private BOOSTER portal opens the moment payment clears." },
+  { t: "Get your portal code", s: "Shown instantly and emailed to you, with your invoice, the moment payment clears." },
   { t: "Take the style test", s: "Pick your editing level, captions, motion graphics and sound." },
   { t: "Upload & we get to work", s: "Send footage or a Drive link. Follow every step live." },
 ];
@@ -36,6 +36,7 @@ export function CheckoutReview({
   backLabel,
   endpoint,
   payload,
+  defaultEmail,
 }: {
   eyebrow: string;
   title: string;
@@ -47,8 +48,13 @@ export function CheckoutReview({
   backHref: string;
   backLabel: string;
   endpoint: string;
-  payload: unknown;
+  payload: Record<string, unknown>;
+  /** Signed-in client's email, prefilled. */
+  defaultEmail?: string;
 }) {
+  const [email, setEmail] = useState(defaultEmail ?? "");
+  const [agreed, setAgreed] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [frame, setFrame] = useState<{ embedUrl: string; redirectUrl: string } | null>(null);
@@ -82,9 +88,23 @@ export function CheckoutReview({
   }, []);
 
   const pay = async (via: "card" | "apple" = "card") => {
-    setBusy(true);
     setError(null);
-    const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }).catch(() => null);
+    const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    if (!okEmail || !agreed) {
+      const msg = !okEmail ? "Enter your email — we send your client portal code there." : "Please agree to the Terms & Conditions to continue.";
+      setDetailsError(msg);
+      setError(msg);
+      document.getElementById("checkout-details")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(!okEmail ? "checkout-email" : "checkout-terms")?.focus({ preventScroll: true });
+      return;
+    }
+    setDetailsError(null);
+    setBusy(true);
+    const r = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...payload, email: email.trim(), acceptTerms: true }),
+    }).catch(() => null);
     const data = await r?.json().catch(() => null);
     if (!r?.ok || !data?.redirectUrl) {
       setBusy(false);
@@ -181,6 +201,62 @@ export function CheckoutReview({
                   </li>
                 ))}
               </ol>
+            </div>
+
+            <div id="checkout-details" className="rounded-[32px] bg-white p-6 hairline sm:p-8">
+              <p className="eyebrow">Your details</p>
+              <label htmlFor="checkout-email" className="mt-4 block text-[13px] font-medium text-char">
+                Email address <span className="text-crimson">*</span>
+              </label>
+              <input
+                id="checkout-email"
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setDetailsError(null);
+                }}
+                aria-describedby="checkout-email-note"
+                aria-invalid={Boolean(detailsError && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))}
+                placeholder="you@example.com"
+                className="mt-1.5 h-12 w-full rounded-2xl border border-line bg-paper px-4 text-[15px] outline-none transition focus:border-ink focus:bg-white"
+              />
+              <p id="checkout-email-note" className="mt-2 flex items-start gap-1.5 text-[12.5px] leading-snug text-stone">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" aria-hidden="true" />
+                You will receive your client portal code on this email, along with your invoice.
+              </p>
+              <label className="mt-5 flex cursor-pointer items-start gap-3 text-[13.5px] leading-snug">
+                <input
+                  id="checkout-terms"
+                  type="checkbox"
+                  required
+                  checked={agreed}
+                  onChange={(e) => {
+                    setAgreed(e.target.checked);
+                    setDetailsError(null);
+                  }}
+                  className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#E31737]"
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link href="/terms" target="_blank" className="font-medium underline decoration-crimson underline-offset-2">
+                    Terms &amp; Conditions
+                  </Link>{" "}
+                  and the{" "}
+                  <Link href="/refund-policy" target="_blank" className="font-medium underline decoration-crimson underline-offset-2">
+                    Refund Policy
+                  </Link>
+                  . <span className="text-crimson">*</span>
+                </span>
+              </label>
+              {detailsError && (
+                <p role="alert" className="mt-3 rounded-xl bg-crimson/8 px-4 py-2.5 text-[13px] text-crimson">
+                  {detailsError}
+                </p>
+              )}
             </div>
 
             <div className="hidden rounded-[32px] bg-white p-6 hairline sm:p-8 lg:block">
