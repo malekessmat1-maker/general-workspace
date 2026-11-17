@@ -46,5 +46,9 @@
  {
   "name": "0013_order_currency.sql",
   "sql": "-- Prices moved from Egyptian pounds to US dollars. Orders already in the database were in EGP; new orders are USD.\n-- (The amount column keeps its old name, amount_egp: it holds the amount in the order's own currency.)\nalter table orders add column if not exists currency text not null default 'EGP';\nalter table orders alter column currency set default 'USD'\n"
+ },
+ {
+  "name": "0014_style_custom_notes.sql",
+  "sql": "-- Style test: what the client describes when they pick Custom (editing level, captions, motion graphics),\n-- plus anything else they want us to know. Stored as JSON text: {\"editing\":\"…\",\"captions\":\"…\",\"motion\":\"…\",\"extra\":\"…\"}.\nalter table style_tests add column if not exists custom_notes text\n"
  }
 ]

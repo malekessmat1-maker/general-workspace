@@ -18,7 +18,7 @@ const STEP_LABEL: Record<Step, string> = {
   motion: "Motion graphics",
   sfx: "Sound effects",
   animations: "Animations",
-  brand: "Brand visuals",
+  brand: "Brand visuals (optional)",
   references: "References",
 };
 
@@ -65,7 +65,7 @@ interface Draft {
   motion: string | null;
   animations: boolean | null;
   sfx: boolean | null;
-  noBrand: boolean;
+  notes: { editing: string; captions: string; motion: string; extra: string };
   refMode: "images" | "links" | null;
   links: string;
 }
@@ -75,7 +75,7 @@ const STEP_TITLE: Record<Step, { t: string; s: string }> = {
   captions: { t: "Pick your captions", s: "Tap the style you like most. None of them right? Choose Custom." },
   motion: { t: "Pick your motion graphics", s: "Three levels of on-screen graphics. Each example loops so you can compare." },
   sfx: { t: "Do you want sound effects?", s: "Whooshes on transitions, hits on key words, pops on graphics. Tap “Hear an example” to listen." },
-  brand: { t: "Upload your brand visuals", s: "Your logo, brand colours, fonts or any brand images, so every edit looks like you." },
+  brand: { t: "Upload your brand visuals", s: "Optional — your logo, brand colours, fonts or brand images, so every edit looks like you. No brand assets yet? Just continue." },
   animations: { t: "Do you want animations?", s: "Your package includes Blender 3D animation. Here's the difference it makes." },
   references: { t: "Show us what you like", s: "Upload reference images, or paste YouTube links to videos whose style you love." },
 };
@@ -96,7 +96,7 @@ export function StyleTest({
   const steps: Step[] = ["editing", "captions", "motion", "sfx", ...(hasAnimations ? (["animations"] as Step[]) : []), "brand", "references"];
   const key = `booster-style-${projectId}`;
   const [i, setI] = useState(0);
-  const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, sfx: null, noBrand: false, refMode: null, links: "" });
+  const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, sfx: null, notes: { editing: "", captions: "", motion: "", extra: "" }, refMode: null, links: "" });
   const [brandCount, setBrandCount] = useState(images.filter((x) => x.kind === "brand").length);
   const [refCount, setRefCount] = useState(images.filter((x) => x.kind === "reference").length);
   const onBrand = useCallback((n: number) => setBrandCount(n), []);
@@ -120,19 +120,21 @@ export function StyleTest({
   const step = steps[i];
   const links = d.links.split(/\s+/).map((l) => l.trim()).filter(Boolean);
   const badLink = links.find((l) => !isYouTubeUrl(l));
+  const notes = d.notes ?? { editing: "", captions: "", motion: "", extra: "" };
+  const described = (v: string | null, note: string) => !!v && (v !== CUSTOM || note.trim().length >= 10);
   const canNext =
     step === "editing"
-      ? !!d.editing
+      ? described(d.editing, notes.editing)
       : step === "captions"
-        ? !!d.captions
+        ? described(d.captions, notes.captions)
         : step === "motion"
-          ? !!d.motion
+          ? described(d.motion, notes.motion)
           : step === "sfx"
             ? d.sfx !== null
             : step === "animations"
               ? d.animations !== null
               : step === "brand"
-                ? brandCount > 0 || d.noBrand
+                ? true
                 : d.refMode === "images"
                   ? refCount + refImageCount > 0
                   : d.refMode === "links"
@@ -151,6 +153,7 @@ export function StyleTest({
         motionGraphics: d.motion,
         animations: hasAnimations ? d.animations : undefined,
         sfx: d.sfx,
+        customNotes: notes,
         referenceMode: d.refMode,
         referenceLinks: d.refMode === "links" ? links : [],
       }),
@@ -194,7 +197,7 @@ export function StyleTest({
 
         {step === "editing" && (
           <div role="radiogroup" aria-label="Editing level" className="mt-7 grid gap-4 md:grid-cols-2">
-            {[...EDIT_LEVELS.map((l) => ({ ...l, name: `${l.name} — ${l.tagline}` })), { id: CUSTOM, name: "Custom", note: "None of these — we'll talk", loop: "", poster: "" }].map((o) => (
+            {[...EDIT_LEVELS.map((l) => ({ ...l, name: `${l.name} — ${l.tagline}` })), { id: CUSTOM, name: "Custom", note: "None of these — describe your own", loop: "", poster: "" }].map((o) => (
               <OptionCard key={o.id} selected={d.editing === o.id} onSelect={() => setD({ ...d, editing: o.id })} name={o.name} note={o.note} large>
                 {o.loop ? (
                   <video poster={o.poster} muted loop autoPlay playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full bg-char object-cover">
@@ -209,24 +212,58 @@ export function StyleTest({
           </div>
         )}
 
+        {step === "editing" && d.editing === CUSTOM && (
+          <CustomNote
+            label="Describe the editing you want"
+            value={notes.editing}
+            onChange={(v) => setD({ ...d, notes: { ...notes, editing: v } })}
+          />
+        )}
+
         {step === "captions" && (
           <div role="radiogroup" aria-label="Caption style" className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {[...CAPTION_STYLES, { id: CUSTOM, name: "Custom", note: "None of these — we'll talk" }].map((o) => (
+            {[...CAPTION_STYLES, { id: CUSTOM, name: "Custom", note: "None of these — describe your own" }].map((o) => (
               <OptionCard key={o.id} selected={d.captions === o.id} onSelect={() => setD({ ...d, captions: o.id })} name={o.name} note={o.note}>
-                <CaptionPreview styleId={o.id} />
+                {o.id === CUSTOM ? (
+                  <div className="grid aspect-[9/16] w-full place-items-center bg-[radial-gradient(circle_at_50%_35%,rgba(227,23,55,0.35),transparent_60%),#0b0b0d] p-3 text-center text-white">
+                    <span>
+                      <span className="block text-[28px] leading-none">✍️</span>
+                      <span className="mt-3 block text-[13px] font-semibold leading-tight">Your own style</span>
+                      <span className="mt-1 block text-[11px] text-white/60">Describe it below</span>
+                    </span>
+                  </div>
+                ) : (
+                  <CaptionPreview styleId={o.id} />
+                )}
               </OptionCard>
             ))}
           </div>
         )}
 
+        {step === "captions" && d.captions === CUSTOM && (
+          <CustomNote
+            label="Describe the captions you want"
+            value={notes.captions}
+            onChange={(v) => setD({ ...d, notes: { ...notes, captions: v } })}
+          />
+        )}
+
         {step === "motion" && (
           <div role="radiogroup" aria-label="Motion graphics type" className="mt-7 grid gap-4 md:grid-cols-2">
-            {[...MOTION_TYPES, { id: CUSTOM, name: "Custom", note: "None of these — we'll talk" }].map((o) => (
+            {[...MOTION_TYPES, { id: CUSTOM, name: "Custom", note: "None of these — describe your own" }].map((o) => (
               <OptionCard key={o.id} selected={d.motion === o.id} onSelect={() => setD({ ...d, motion: o.id })} name={o.name} note={o.note} large>
                 <MotionPreview typeId={o.id} />
               </OptionCard>
             ))}
           </div>
+        )}
+
+        {step === "motion" && d.motion === CUSTOM && (
+          <CustomNote
+            label="Describe the motion graphics you want"
+            value={notes.motion}
+            onChange={(v) => setD({ ...d, notes: { ...notes, motion: v } })}
+          />
         )}
 
         {step === "sfx" && (
@@ -266,11 +303,7 @@ export function StyleTest({
         {step === "brand" && (
           <div className="mt-7">
             <StyleImages projectId={projectId} kind="brand" initial={images} onChange={onBrand} label="Add your logo and brand images" hint="PNG, SVG, JPG, WebP or HEIC · up to 12 images · transparent logos welcome" />
-            <label className="mt-4 flex items-center gap-2.5 text-[13.5px]">
-              <input type="checkbox" checked={d.noBrand} onChange={(e) => setD({ ...d, noBrand: e.target.checked })} className="h-4 w-4 accent-crimson" />
-              I don&apos;t have a logo or brand visuals yet
-            </label>
-            {!brandCount && !d.noBrand && <p className="mt-2 text-[12px] text-stone">Upload at least one image, or tick the box to continue.</p>}
+            <p className="mt-3 text-[12.5px] text-stone">{brandCount ? `${brandCount} image${brandCount === 1 ? "" : "s"} added.` : "Optional — you can skip this step and add brand images later."}</p>
           </div>
         )}
 
@@ -338,6 +371,15 @@ export function StyleTest({
                 )}
               </div>
             )}
+            <div className="mt-6">
+              <CustomNote
+                label="Anything else we should know?"
+                hint="Optional — describe the vibe, pacing, colours, things to avoid… in your own words."
+                value={notes.extra}
+                onChange={(v) => setD({ ...d, notes: { ...notes, extra: v } })}
+                optional
+              />
+            </div>
             <div className="mt-6 rounded-2xl bg-paper p-4 text-[13px] text-char">
               <p className="font-medium">Your picks</p>
               <p className="mt-1 text-stone">
@@ -399,5 +441,29 @@ function OptionCard({ selected, onSelect, name, note, children, large }: { selec
         <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full transition ${selected ? "bg-crimson" : "bg-white hairline"}`}>{selected && <Check className="h-3 w-3" />}</span>
       </div>
     </button>
+  );
+}
+
+/** Free-text box: what the client wants when no preset fits (or anything else). */
+function CustomNote({ label, hint, value, onChange, optional }: { label: string; hint?: string; value: string; onChange: (v: string) => void; optional?: boolean }) {
+  const short = !optional && value.trim().length < 10;
+  return (
+    <div className="mt-5 rounded-2xl bg-paper p-4 hairline sm:p-5">
+      <label className="block text-[14px] font-semibold">
+        {label}
+        {optional && <span className="font-normal text-stone"> (optional)</span>}
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={4}
+          maxLength={1500}
+          placeholder={optional ? "e.g. Fast cuts, warm colours, no emojis in captions…" : "e.g. Big white captions with a yellow highlight on key words, like my favourite channel…"}
+          className="mt-2 w-full rounded-xl border border-line bg-white p-3 text-[14px] font-normal outline-none focus:border-ink"
+        />
+      </label>
+      <p className={`mt-1.5 text-[12px] ${short ? "text-crimson" : "text-stone"}`}>
+        {hint ?? (short ? "Describe what you want in a sentence or two to continue." : "Great — the team will follow this exactly.")}
+      </p>
+    </div>
   );
 }
