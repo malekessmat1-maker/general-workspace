@@ -14,5 +14,9 @@ export async function applyVerifiedPayment(v: VerifiedPayment, provider: string)
   );
   // Payment confirmed → create the client's portal code and BOOSTER workspace straight away,
   // even if the customer never returns from the payment page.
-  if (v.status === "paid") await provisionPaidOrder(v.orderId);
+  if (v.status !== "paid") return;
+  // A refunded order stays refunded: a late or repeated "paid" event is acknowledged and ignored.
+  const now = await q<{ payment_status: string }>(`select payment_status from orders where id = $1`, [v.orderId]);
+  if (now[0]?.payment_status !== "paid") return;
+  await provisionPaidOrder(v.orderId);
 }
