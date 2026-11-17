@@ -50,5 +50,9 @@
  {
   "name": "0014_style_custom_notes.sql",
   "sql": "-- Style test: what the client describes when they pick Custom (editing level, captions, motion graphics),\n-- plus anything else they want us to know. Stored as JSON text: {\"editing\":\"…\",\"captions\":\"…\",\"motion\":\"…\",\"extra\":\"…\"}.\nalter table style_tests add column if not exists custom_notes text\n"
+ },
+ {
+  "name": "0015_update_links.sql",
+  "sql": "-- BOOSTER messages from the team can carry a link (a video preview, a Drive folder, a reference).\nalter table progress_updates add column if not exists link text\n"
  }
 ]

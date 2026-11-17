@@ -154,7 +154,7 @@ export interface ProgressNode {
 export interface ProgressSnapshot {
   version: number;
   nodes: ProgressNode[];
-  updates: { id: string; message: string; author: string | null; created_at: string }[];
+  updates: { id: string; message: string; link: string | null; author: string | null; created_at: string }[];
 }
 
 export async function progressSnapshot(projectId: string): Promise<ProgressSnapshot> {
@@ -177,8 +177,8 @@ export async function progressSnapshot(projectId: string): Promise<ProgressSnaps
     connected: !!byKey.get(k)?.connected,
     connectedAt: byKey.get(k)?.connected_at ? String(byKey.get(k)!.connected_at) : null,
   }));
-  const updates = await q<{ id: string; message: string; author: string | null; created_at: string }>(
-    `select u.id, u.message, us.name as author, u.created_at from progress_updates u left join users us on us.id = u.author_id
+  const updates = await q<{ id: string; message: string; link: string | null; author: string | null; created_at: string }>(
+    `select u.id, u.message, u.link, us.name as author, u.created_at from progress_updates u left join users us on us.id = u.author_id
      where u.project_id = $1 order by u.created_at desc limit 30`,
     [projectId],
   );
@@ -195,8 +195,8 @@ export async function setNodeConnected(projectId: string, packageId: string, key
   await bump(projectId);
 }
 
-export async function addProgressUpdate(projectId: string, message: string, userId: string) {
-  await q(`insert into progress_updates (id, project_id, author_id, message) values ($1,$2,$3,$4)`, [id("upd"), projectId, userId, message]);
+export async function addProgressUpdate(projectId: string, message: string, userId: string, link: string | null = null) {
+  await q(`insert into progress_updates (id, project_id, author_id, message, link) values ($1,$2,$3,$4,$5)`, [id("upd"), projectId, userId, message, link]);
   await bump(projectId);
 }
 
@@ -244,8 +244,8 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   if (!isCaptionChoice(input.captions)) throw new HttpError(400, "Pick a caption style (or Custom)");
   if (!isMotionChoice(input.motionGraphics)) throw new HttpError(400, "Pick a motion graphics type (or Custom)");
   const hasAnimations = featuresFor(packageId).includes("animations");
-  if (hasAnimations && typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
-  if (!hasAnimations && input.animations != null) throw new HttpError(400, "Animations aren't included in this package");
+  // Every client answers; on packages without 3D animation a "yes" means POWER sends a quote for it.
+  if (typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
   if (typeof input.sfx !== "boolean") throw new HttpError(400, "Tell us whether you want sound effects");
   const notes = Object.fromEntries(Object.entries(input.customNotes ?? {}).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v)) as Record<string, string>;
   for (const [field, value, name] of [["editing", input.editingLevel, "editing level"], ["captions", input.captions, "captions"], ["motion", input.motionGraphics, "motion graphics"]] as const) {
@@ -271,14 +271,15 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,now(),now())
      on conflict (project_id) do update set editing_level = excluded.editing_level, captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
        reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, sfx = excluded.sfx, custom_notes = excluded.custom_notes, completed_at = now(), updated_at = now()`,
-    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx, Object.keys(notes).length ? JSON.stringify(notes) : null],
+    [projectId, input.captions, input.motionGraphics, input.animations, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx, Object.keys(notes).length ? JSON.stringify(notes) : null],
   );
   const code = await ensurePortalCode(projectId);
   await q(
     `insert into pipeline_events (id, project_id, stage, message, actor, simulated) values ($1,$2,'style_test','Style test completed — uploads unlocked.','BOOSTER',false)`,
     [id("evt"), projectId],
   );
-  await notify(`🎨 Style test completed — client portal ${code}${input.editingLevel === CUSTOM || input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}`, {
+  const extraAnim = !hasAnimations && input.animations ? " · wants 3D animation (not in package — send a quote)" : "";
+  await notify(`🎨 Style test completed — client portal ${code}${input.editingLevel === CUSTOM || input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}${extraAnim}`, {
     kind: "style_test",
     projectId,
     path: `/portal/projects/${projectId}`,
