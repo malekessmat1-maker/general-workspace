@@ -9,6 +9,7 @@ import { testEmail } from "@/lib/server/emailTemplates";
 const Body = z.union([
   z.object({ clientId: z.string().trim().max(200), clientSecret: z.string().trim().max(200) }),
   z.object({ disconnect: z.literal(true) }),
+  z.object({ smtpUser: z.string().trim().toLowerCase().email(), smtpPass: z.string().max(64) }),
   z.object({ testTo: z.string().trim().email() }),
 ]);
 
@@ -24,7 +25,15 @@ export const POST = handle(async (req: Request) => {
     clearGmailCache();
     return NextResponse.json({ ok: true });
   }
+  if ("smtpUser" in body) {
+    const pass = body.smtpPass.replace(/\s+/g, "");
+    if (pass && !/^[a-z]{16}$/i.test(pass)) throw new HttpError(400, "An app password is 16 letters (e.g. abcd efgh ijkl mnop).");
+    await setSetting("smtp_user", pass ? body.smtpUser : null);
+    await setSetting("smtp_pass", pass || null);
+    return NextResponse.json({ ok: true });
+  }
   if ("disconnect" in body) {
+    await setSetting("smtp_pass", null);
     await setSetting("gmail_refresh_token", null);
     clearGmailCache();
     return NextResponse.json({ ok: true });

@@ -23,6 +23,7 @@ export function EmailSetup({
   const [cid, setCid] = useState("");
   const [secret, setSecret] = useState("");
   const [to, setTo] = useState("");
+  const [appPass, setAppPass] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const btn = "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium disabled:opacity-60";
   const step = "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink font-mono text-[11px] text-white";
@@ -42,7 +43,32 @@ export function EmailSetup({
         )}
       </h2>
 
-      <ol className="mt-4 space-y-5 text-[13px]">
+      <div className="mt-4 rounded-2xl bg-paper p-4 text-[13px]">
+        <p className="font-medium">Automatic emails — Gmail app password (quickest)</p>
+        <p className="mt-1 text-stone">
+          Signed in as contact@powerstudios.online, open{" "}
+          <a className="font-medium text-crimson underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">myaccount.google.com/apppasswords</a>, create one called “POWER
+          website” and paste the 16 letters here.
+        </p>
+        <form
+          className="mt-3 flex flex-wrap items-center gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setNote(null);
+            if (await call("/api/admin/emails", "POST", { smtpUser: "contact@powerstudios.online", smtpPass: appPass })) {
+              setAppPass("");
+              setNote("App password saved — send a test email below.");
+            }
+          }}
+        >
+          <input aria-label="Gmail app password" type="password" autoComplete="off" value={appPass} onChange={(e) => setAppPass(e.target.value)} placeholder={connected ? "Saved — paste a new one to replace" : "abcd efgh ijkl mnop"} className={`${input} w-64`} />
+          <button type="submit" disabled={busy || !appPass.trim()} className={`${btn} bg-ink text-white`}>
+            Save app password
+          </button>
+        </form>
+      </div>
+      <p className="mt-5 text-[13px] font-medium">Sign in with Google (and the alternative Gmail connection)</p>
+      <ol className="mt-3 space-y-5 text-[13px]">
         <li className="flex gap-3">
           <span className={step}>1</span>
           <div className="min-w-0">
