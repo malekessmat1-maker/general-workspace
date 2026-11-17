@@ -2,7 +2,7 @@
 'use strict';
 const W = 1920, H = 1080, G = '#3dff8a', CY = '#48e5ff', AM = '#ffb020', RD = '#ff2a44', BR = '#E31737', YL = '#FFD400';
 const COL = { g: G, a: AM, r: RD, c: CY };
-let MARK = null, C, F, fx, U, ux, TL, tx, GL, gx, NZ, nx, SCAN, imgs = new Map();
+let MARK = null, HL, hx, C, F, fx, U, ux, TL, tx, GL, gx, NZ, nx, SCAN, imgs = new Map();
 const PM = new Path2D('M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z');
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
 const eo = u => 1 - Math.pow(1 - cl(u), 3), g = (x, s) => Math.exp(-x * x / (2 * s * s));
@@ -10,7 +10,7 @@ const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s
 function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 async function boot() {
   C = await (await fetch('cues.json')).json();
-  F = document.getElementById('c'); fx = F.getContext('2d'); U = cv(W, H); ux = U.getContext('2d'); TL = cv(W, H); tx = TL.getContext('2d'); GL = cv(W / 2, H / 2); gx = GL.getContext('2d');
+  F = document.getElementById('c'); fx = F.getContext('2d'); U = cv(W, H); ux = U.getContext('2d'); TL = cv(W, H); tx = TL.getContext('2d'); GL = cv(W / 2, H / 2); gx = GL.getContext('2d'); HL = cv(W / 2, H / 2); hx = HL.getContext('2d');
   NZ = cv(480, 270); nx = NZ.getContext('2d'); SCAN = cv(4, 4); const s = SCAN.getContext('2d'); s.fillStyle = 'rgba(0,0,0,0.33)'; s.fillRect(0, 2, 4, 2);
   await Promise.all(['500 20px Mono', '700 20px Mono', '500 20px Mont', '800 20px Mont'].map(f => document.fonts.load(f))); return 1;
 }
@@ -187,7 +187,7 @@ async function drawUI(t) {
     MARK = settle > 0 ? [settle, MS / 100 * (lerp(.6, 1, eo(settle)) + .035 * pulse), LY, pulse] : null;
   }
   // glow: blurred copies of the trace layer under the sharp one
-  c.globalCompositeOperation = 'lighter'; c.filter = 'blur(14px)'; c.globalAlpha = .85; c.drawImage(TL, 0, 0); c.filter = 'blur(4px)'; c.globalAlpha = .8; c.drawImage(TL, 0, 0); c.filter = 'none'; c.globalAlpha = 1; c.drawImage(TL, 0, 0); c.globalCompositeOperation = 'source-over';
+  hx.globalCompositeOperation = 'copy'; hx.filter = 'blur(7px)'; hx.drawImage(TL, 0, 0, W / 2, H / 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85; c.drawImage(HL, 0, 0, W, H); hx.filter = 'blur(2px)'; hx.drawImage(TL, 0, 0, W / 2, H / 2); hx.filter = 'none'; c.globalAlpha = .8; c.drawImage(HL, 0, 0, W, H); c.globalAlpha = 1; c.drawImage(TL, 0, 0); c.globalCompositeOperation = 'source-over';   // glow passes at half resolution (same look, a third of the cost)
   if (MARK) { const [a, s, LY, pulse] = MARK; c.save(); c.translate(960, LY); c.scale(s, s); c.translate(-50, -50); c.globalAlpha = a; c.shadowColor = G; c.shadowBlur = 40 + 50 * pulse; c.fillStyle = '#eafff1'; c.fill(PM, 'evenodd'); c.shadowBlur = 0; c.fillStyle = BR; c.beginPath(); c.arc(82, 82, 9, 0, 7); c.fill(); c.restore(); c.globalAlpha = 1; }
   // texts that sit on top of the trace
   if (t >= C.CAUSE && t < C.CLEAR) { const s = 'Cause: nothing to feel.'; const n = Math.min(s.length, Math.floor((t - C.CAUSE) / .05)); const cur = Math.floor(t * 3) % 2 ? '_' : ' ';
