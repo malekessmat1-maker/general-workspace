@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { fillCheckout } from "./helpers";
 import { readFileSync, existsSync } from "node:fs";
 import { featuresFor, PACKAGES, FEATURE_KEYS } from "../src/lib/catalog";
 
@@ -25,6 +26,7 @@ test("feature table: every package gets exactly what it paid for", () => {
 /** Buy through the real checkout path (demo sandbox) and land in BOOSTER. Returns code + project id. */
 async function buy(page: Page, packageId: string) {
   await page.goto(`/checkout/${packageId}`);
+  await fillCheckout(page);
   await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
   await page.waitForURL(/\/pay\/demo\//, { timeout: 30_000 });
   await page.getByRole("button", { name: /Simulate success/ }).click();
@@ -123,6 +125,7 @@ async function adminPage(browser: Browser) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', ADMIN_CODE);
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/admin/);
@@ -174,6 +177,7 @@ test("clients can't open another client's BOOSTER", async ({ page }) => {
   const a = bought["long-starter"];
   const b = bought["short-full"];
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', a.code);
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
@@ -206,6 +210,7 @@ test("pre-issued codes: inactive until a package is assigned, then open their ow
 
   await page.context().clearCookies();
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', code.toLowerCase().replace(/-/g, " "));
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/portal\/projects\//);

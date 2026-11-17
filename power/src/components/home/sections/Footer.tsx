@@ -30,6 +30,7 @@ const COLS = [
       ["BOOST", "/#boost"],
       ["Contact", "/#contact"],
       ["Refund policy", "/refund-policy"],
+      ["Terms & Conditions", "/terms"],
     ],
   },
 ];
@@ -105,6 +106,7 @@ export function Footer() {
           <p>© {new Date().getFullYear()} POWER. All rights reserved.</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/refund-policy" className="hover:text-white">Refund &amp; Cancellation Policy</Link>
+            <Link href="/terms" className="hover:text-white">Terms &amp; Conditions</Link>
             <span>Prices in USD.</span>
           </p>
         </div>

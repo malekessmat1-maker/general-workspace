@@ -46,7 +46,7 @@ export default async function PortalPage() {
 
       {projects.length === 0 ? (
         <Panel title="No active projects yet">
-          <p className="text-[14px] text-stone">Once your order is paid and your agreement is complete, your dedicated workspace appears here.</p>
+          <p className="text-[14px] text-stone">Choose a plan to get started. The moment your payment clears, your private BOOSTER workspace appears here — and we email you your client code and invoice.</p>
           <Link href="/#pricing" className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
             Find your plan <ArrowUpRight className="h-4 w-4" />
           </Link>
@@ -209,16 +209,21 @@ export default async function PortalPage() {
                     <li key={o.id} className="rounded-2xl bg-paper p-3.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <p className="text-[13px] font-medium">
-                          {o.category === "long" ? "Long-form" : "Short-form"} {o.package_name}
+                          {o.category === "long" ? "Long-form " : o.category === "short" ? "Short-form " : ""}{o.package_name}
                         </p>
                         <p className="font-mono text-[13px] font-semibold">{formatPrice(o.amount_egp)}</p>
                       </div>
                       <p className="mt-0.5 font-mono text-[10px] text-stone">
                         #{o.id.slice(-8).toUpperCase()} · {fmtDate(o.created_at)}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <Chip tone={pay.tone}>{pay.label}</Chip>
                         <Chip tone={agr.tone}>{agr.label}</Chip>
+                        {(o.payment_status === "paid" || o.payment_status === "demo_paid") && (
+                          <Link href={`/invoice/${o.id}`} className="ml-auto text-[12px] font-medium text-crimson underline underline-offset-2">
+                            Invoice
+                          </Link>
+                        )}
                       </div>
                     </li>
                   );
@@ -227,7 +232,7 @@ export default async function PortalPage() {
             ) : (
               <Empty>No invoices yet.</Empty>
             )}
-            <p className="mt-3 text-[11px] leading-relaxed text-stone">Formal tax invoices are issued by the payment provider once live payments are enabled.</p>
+            <p className="mt-3 text-[11px] leading-relaxed text-stone">Every paid order comes with an invoice, also emailed to you.</p>
           </Panel>
 
           <Panel eyebrow="Support" title="Talk to the team">

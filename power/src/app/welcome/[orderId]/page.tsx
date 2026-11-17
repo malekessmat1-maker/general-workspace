@@ -29,6 +29,11 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
         <p className="mt-3 text-[14.5px] text-stone">
           {label} · {formatPrice(order.amount_egp)}. Your BOOSTER portal is ready. First stop: a 2-minute style test.
         </p>
+        {order.email && (
+          <p className="mt-2 text-[13.5px] text-stone">
+            We&apos;ve also emailed your client code and invoice to <span className="font-medium text-ink">{order.email}</span>.
+          </p>
+        )}
         <ClaimPortal orderId={order.id} token={t!} code={p.portalCode} />
       </>
     );

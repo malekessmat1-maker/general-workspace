@@ -1,4 +1,5 @@
 import "server-only";
+import { sendPurchaseEmail } from "./accountEmails";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { q, one, id } from "./db";
@@ -171,6 +172,8 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
       `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatPrice(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
       { kind: "order", projectId: project.id, path: `/portal/projects/${project.id}` },
     );
+    // Welcome to BOOSTER: the client code + the invoice, to the email given at checkout.
+    await sendPurchaseEmail(order.id, { code: project.portal_code, projectId: project.id });
   }
   return { projectId: project.id, userId: project.client_id, portalCode: project.portal_code };
 }
