@@ -76,7 +76,7 @@ const STEP_TITLE: Record<Step, { t: string; s: string }> = {
   motion: { t: "Pick your motion graphics", s: "Three levels of on-screen graphics. Each example loops so you can compare." },
   sfx: { t: "Do you want sound effects?", s: "Whooshes on transitions, hits on key words, pops on graphics. Tap “Hear an example” to listen." },
   brand: { t: "Upload your brand visuals", s: "Optional — your logo, brand colours, fonts or brand images, so every edit looks like you. No brand assets yet? Just continue." },
-  animations: { t: "Do you want animations?", s: "Your package includes Blender 3D animation. Here's the difference it makes." },
+  animations: { t: "Do you want animations?", s: "Blender 3D animation — objects, logos and scenes built and animated in 3D. Here's an example we made." },
   references: { t: "Show us what you like", s: "Upload reference images, or paste YouTube links to videos whose style you love." },
 };
 
@@ -93,7 +93,7 @@ export function StyleTest({
   images?: StyleImageItem[];
 }) {
   const router = useRouter();
-  const steps: Step[] = ["editing", "captions", "motion", "sfx", ...(hasAnimations ? (["animations"] as Step[]) : []), "brand", "references"];
+  const steps: Step[] = ["editing", "captions", "motion", "sfx", "animations", "brand", "references"];
   const key = `booster-style-${projectId}`;
   const [i, setI] = useState(0);
   const [d, setD] = useState<Draft>({ editing: null, captions: null, motion: null, animations: null, sfx: null, notes: { editing: "", captions: "", motion: "", extra: "" }, refMode: null, links: "" });
@@ -151,7 +151,7 @@ export function StyleTest({
         editingLevel: d.editing,
         captions: d.captions,
         motionGraphics: d.motion,
-        animations: hasAnimations ? d.animations : undefined,
+        animations: d.animations,
         sfx: d.sfx,
         customNotes: notes,
         referenceMode: d.refMode,
@@ -309,8 +309,20 @@ export function StyleTest({
 
         {step === "animations" && (
           <div role="radiogroup" aria-label="Animations" className="mt-7 grid gap-4 md:grid-cols-2">
-            <OptionCard selected={d.animations === true} onSelect={() => setD({ ...d, animations: true })} name="Yes, I want animations" note="Blender 3D elements animated into your videos" large>
-              <AnimationPreview choice="yes" />
+            <OptionCard
+              selected={d.animations === true}
+              onSelect={() => setD({ ...d, animations: true })}
+              name="Yes, I want animations"
+              note={hasAnimations ? "Blender 3D elements animated into your videos — included in your package" : "Blender 3D elements in your videos — not in your package, POWER will send you a quote"}
+              large
+            >
+              <div className="relative">
+                <video poster="/media/real/chess-still.jpg" muted loop autoPlay playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full bg-char object-cover">
+                  <source src={mediaUrl("/media/real/chess-3d.mp4")} type="video/mp4" />
+                  <source src={mediaUrl("/media/real/chess-3d.webm")} type="video/webm" />
+                </video>
+                <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur">Example · Puppeteer, Blender 3D</span>
+              </div>
             </OptionCard>
             <OptionCard selected={d.animations === false} onSelect={() => setD({ ...d, animations: false })} name="No animations" note="Keep it a clean edit without 3D animation" large>
               <AnimationPreview choice="no" />
@@ -384,7 +396,7 @@ export function StyleTest({
               <p className="font-medium">Your picks</p>
               <p className="mt-1 text-stone">
                 Editing level: {optionName(EDIT_LEVELS, d.editing)} · Captions: {optionName(CAPTION_STYLES, d.captions)} · Motion graphics: {optionName(MOTION_TYPES, d.motion)} · Sound effects: {d.sfx === null ? "—" : d.sfx ? "Yes" : "No"} · Brand visuals: {brandCount ? `${brandCount} image${brandCount === 1 ? "" : "s"}` : "none yet"}
-                {hasAnimations && ` · Animations: ${d.animations === null ? "—" : d.animations ? "Yes" : "No"}`}
+                {` · Animations: ${d.animations === null ? "—" : d.animations ? "Yes" : "No"}`}
               </p>
             </div>
           </div>

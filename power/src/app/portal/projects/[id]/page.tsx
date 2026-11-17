@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { Lock, Sparkles } from "lucide-react";
+import { ExternalLink, LifeBuoy, Lock, Mail, Sparkles } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/refundPolicy";
 import { getUser, isStaff, AuthError } from "@/lib/server/auth";
 import { projectWorkspace } from "@/lib/server/portal-data";
 import { maxUploadBytes, storageMode } from "@/lib/server/storage";
@@ -79,7 +80,7 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
         ));
       })()}
       <Answer label="Sound effects" value={style.sfx == null ? "—" : style.sfx ? "Yes, wants sound effects" : "No sound effects"} />
-      {features.includes("animations") && <Answer label="Animations" value={style.animations == null ? "—" : style.animations ? "Yes, wants animations" : "No animations"} />}
+      <Answer label="Animations" value={style.animations == null ? "—" : style.animations ? (features.includes("animations") ? "Yes, wants animations" : "Yes — not in package, send a quote") : "No animations"} />
       <Answer
         label="References"
         value={
@@ -149,6 +150,14 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-[12px] text-white/55">Your portal code</span>
               <CopyCode code={code!} dark />
+              {!staff && (
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`BOOSTER support — ${code}`)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-crimson px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:brightness-110"
+                >
+                  <LifeBuoy className="h-3.5 w-3.5" /> Support
+                </a>
+              )}
             </div>
           </div>
           <div className="rounded-[22px] bg-white/[0.06] p-5 ring-1 ring-white/10" aria-label="Video tracker">
@@ -174,6 +183,26 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
       </header>
+
+      {progress.updates[0] && (
+        <div className="-mt-4 mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 hairline">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink text-white">
+            <Mail className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-crimson">{staff ? "Your latest message to the client" : "Latest message from POWER"}</p>
+            <p className="truncate text-[13.5px] text-ink">{progress.updates[0].message}</p>
+          </div>
+          {progress.updates[0].link && (
+            <a href={progress.updates[0].link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[12.5px] font-medium text-white">
+              <ExternalLink className="h-3.5 w-3.5" /> Open link
+            </a>
+          )}
+          <a href="#progress" className="text-[12.5px] font-medium text-stone underline underline-offset-2 hover:text-ink">
+            All messages
+          </a>
+        </div>
+      )}
 
       <BoosterTabs
         initial={initial}

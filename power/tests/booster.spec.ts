@@ -55,8 +55,8 @@ for (const pkg of Object.keys(EXPECTED)) {
     await page.getByRole("link", { name: /Start the style test/ }).click();
     await expect(page.getByRole("tab", { name: /Style test/ })).toHaveAttribute("aria-selected", "true");
     const steps = page.getByRole("list", { name: "Style test steps" }).getByRole("listitem");
-    const wantsAnim = EXPECTED[pkg].includes("animations");
-    await expect(steps).toHaveCount(wantsAnim ? 7 : 6);
+    // Every client gets the animations question (on packages without it, "yes" asks POWER for a quote).
+    await expect(steps).toHaveCount(7);
     // Progress nodes: exactly the package's features, nothing extra.
     expect(await nodesOnPage(page)).toEqual([...EXPECTED[pkg]].sort());
     // API snapshot agrees.
@@ -112,12 +112,11 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   expect(short).toBeTruthy();
 });
 
-test("short package rejects an animations answer", async ({ page }) => {
+test("short package can ask for animations (POWER quotes it), and must answer", async ({ page }) => {
   const { projectId } = await buy(page, "short-starter");
-  const r = await page.request.post(`/api/booster/${projectId}/style-test`, {
-    data: { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", animations: true, sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
-  });
-  expect(r.status()).toBe(400);
+  const base = { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] };
+  expect((await page.request.post(`/api/booster/${projectId}/style-test`, { data: base })).status()).toBe(400);
+  expect((await page.request.post(`/api/booster/${projectId}/style-test`, { data: { ...base, animations: true } })).status()).toBe(200);
 });
 
 async function adminPage(browser: Browser) {
@@ -159,9 +158,11 @@ test("admin code opens the studio; admin connects a node and the client sees it 
   await expect(page.locator('[data-node="captions"]')).toHaveAttribute("data-connected", "true", { timeout: 8_000 });
 
   // Progress update shows up live too.
-  await admin.fill('input[aria-label="Progress update for the client"]', "Captions done — starting color");
-  await admin.getByRole("button", { name: "Post update" }).click();
-  await expect(page.getByText("Captions done — starting color")).toBeVisible({ timeout: 8_000 });
+  await admin.getByLabel("Message to the client").fill("Captions done — starting color");
+  await admin.getByLabel("Link for the client").fill("https://drive.google.com/file/d/preview-cut");
+  await admin.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Captions done — starting color").first()).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("link", { name: "Open link" }).first()).toHaveAttribute("href", "https://drive.google.com/file/d/preview-cut");
 
   // Clients can't connect nodes themselves.
   const clientTry = await page.request.post(`/api/booster/${projectId}/progress`, { data: { node: "color_grading", connected: true } });
