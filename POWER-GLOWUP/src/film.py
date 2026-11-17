@@ -62,7 +62,7 @@ def build(V):
     def barrage(slots, power_every, tags, moon_at=()):
         k = 0; prev = None
         for j, (a, b) in enumerate(slots):
-            if j in moon_at: n = moons[0] if j == moon_at[0] else moons[-1]
+            if j in moon_at: n = moons[0]
             elif power_every and k % power_every == power_every - 1: n = nxt_pw()
             else: n = nxt_ext()
             k += 1
