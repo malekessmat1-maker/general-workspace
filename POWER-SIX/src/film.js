@@ -113,7 +113,7 @@
         const SB = plane(PW * (V ? .62 : .27), PW * (V ? .62 : .27) * 160 / 600, TX.sub, { transparent: true });
         const pos = V ? [[0, 0], [0, -PH * .2], [0, PH * .05], [0, PH * .28], [0, -PH * .38]] : [[0, 0], [PW * .28, 0], [PW * .28, PH * .3], [-PW * .17, PH * .12], [-PW * .22, -PH * .2]];
         [L0, L1, AL, KN, SB].forEach((m, i) => { m.position.set(pos[i][0], HC + pos[i][1], 0.01 * i); m.renderOrder = i; g4.add(m); layers.push(m); });
-        knot = new THREE.Mesh(new THREE.TorusKnotGeometry(PH * .07, PH * .023, 160, 24, 2, 3), new THREE.MeshStandardMaterial({ color: 0xE31737, metalness: .55, roughness: .28, emissive: 0x2a0008 }));
+        knot = new THREE.Mesh(new THREE.TorusKnotGeometry(PH * (V ? .05 : .07), PH * (V ? .017 : .023), 160, 24, 2, 3), new THREE.MeshStandardMaterial({ color: 0xE31737, metalness: .55, roughness: .28, emissive: 0x2a0008 }));
         knot.position.set(V ? 0 : PW * .07, HC + (V ? PH * .14 : -PH * .02), 0); g4.add(knot); layers.push(knot);
         const l1 = new THREE.PointLight(0xfff0e0, 60, 0, 1.6); l1.position.set(-3, HC + 3, 4); g4.add(l1); const l2 = new THREE.PointLight(0x6080ff, 30, 0, 1.6); l2.position.set(4, HC - 2, 3); g4.add(l2); g4.add(new THREE.AmbientLight(0xffffff, .5)); }
       stageG[4].inner.add(posd(plane(PW, PH, TX.s5)));
@@ -135,7 +135,7 @@
     // ---------- stage drawing (each stage canvas is drawn at te = clamp(t) so any frame order gives the same picture) ----------
     function txt(c, s, x, y, size, weight = 700, color = '#fff', align = 'left', ls = 0) { c.font = `${weight} ${size}px ${F}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; if (c.letterSpacing !== undefined) c.letterSpacing = ls + 'px'; c.fillText(s, x, y); if (c.letterSpacing !== undefined) c.letterSpacing = '0px'; }
     function dIntro(t) { const c = cv.intro.getContext('2d'); const src = Math.min(11.9, 0.4 + t * 2.75);
-      const z = 1 + 1.7 * Math.pow(ss(2.1, INTRO_THRU + .05, t), 1.6); c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
+      const z = 1 + (V ? .8 : 1.7) * Math.pow(ss(2.1, INTRO_THRU + .05, t), 1.6); c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
       cover(c, fr('screens', src), 0, 0, CW, CH, z, .5, .52); }
     const WZ = [.41, .22];
     function dS1(t) { const c = cv.s1.getContext('2d'), lt = t - (A[0] - .5);
@@ -215,10 +215,10 @@
           if (done) { const wb = Math.sin((t - t0) * 30) * Math.exp(-(t - t0) * 5) * .5; c.save(); c.translate(-190, 0); c.rotate(wb); c.fillStyle = YEL; c.beginPath(); c.arc(0, -6, 20, Math.PI, 0); c.lineTo(22, 16); c.lineTo(-22, 16); c.closePath(); c.fill(); c.beginPath(); c.arc(0, 22, 6, 0, 7); c.fill(); c.restore(); }
           c.restore(); const cx = lerp(220, 120, ss(t0 - .5, t0 - .1, t)), cy = lerp(160, 100, ss(t0 - .5, t0 - .1, t)); if (t > t0 - .5 && t < t0 + .6) { c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy + 46); c.lineTo(cx + 13, cy + 34); c.lineTo(cx + 32, cy + 34); c.closePath(); c.fill(); c.stroke(); }
           c.globalAlpha = 1; } } }
-    const TILES = ['imanE', 'robE', 'lvlC', 'lukeE', 'btb', 'lux', 'lvlM', 'imanE', 'robE', 'btb'];
+    const TILES = ['imanE', 'robE', 'lvlC', 'lukeE', 'btb', 'lvlM', 'lvlM', 'imanE', 'robE', 'btb'];
     function calCells() { // [x, y, w, h, day] in canvas px
       const r = []; if (!V) { const cw = 188, x0 = 62; for (let row = 0; row < 2; row++) for (let d = 0; d < 7; d++) r.push([x0 + d * cw + 6, 104 + row * 128, cw - 12, 112, d, row]); }
-      else { for (let k = 0; k < 8; k++) { const col = k % 4, row = Math.floor(k / 4); r.push([40 + col * 186, 290 + row * 380, 172, 306, k, row]); } } return r; }
+      else { for (let k = 0; k < 8; k++) { const col = k % 4, row = Math.floor(k / 4); r.push([40 + col * 186, 290 + row * 320, 172, 262, k, row]); } } return r; }
     const THU = V ? 3 : 3;
     function dS5(t) { const c = cv.s5.getContext('2d'), lt = t - (A[4] - .4); c.fillStyle = '#0c0d10'; c.fillRect(0, 0, CW, CH);
       const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S', '']; const cells = calCells();
@@ -234,7 +234,7 @@
           if (lk > 0) { const sc = 1 + .6 * (1 - eo(lk)); c.save(); c.translate(x + w / 2, y + h - 22); c.scale(sc, sc); c.fillStyle = YEL; rr(c, -62, -18, 124, 36, 18); c.fill(); txt(c, 'THU 18:00', 0, 8, 19, 800, INK, 'center', 1); c.restore(); } }
       });
       // hook race
-      const hk = [['A', 'Six stages. Watch all six.'], ['B', 'You have seen this before.'], ['C', 'Stop. Look closer.']], y0 = V ? 1080 - 200 + 70 : 420, lh = V ? 64 : 102, bx = V ? 40 : 640, bw = V ? 730 : 560;
+      const hk = [['A', 'Six stages. Watch all six.'], ['B', 'You have seen this before.'], ['C', 'Stop. Look closer.']], y0 = V ? 960 : 420, lh = V ? 54 : 102, bx = V ? 40 : 640, bw = V ? 730 : 560;
       txt(c, 'HOOK TEST', V ? 40 : 62, y0 - (V ? 40 : 30), V ? 22 : 20, 800, 'rgba(255,255,255,.5)', 'left', 4);
       const r0 = ps(14) + .25, win = ps(15) + .35;
       hk.forEach(([k, s], i) => { const y = y0 + i * lh, sp = [1, .78, .66][i] + .05 * Math.sin(t * 7 + i * 2); const u = i === 0 ? eio((t - r0) / (win - r0)) : clamp(eio((t - r0) / (win - r0)) * sp * (1 - .1 * ss(win, win + .3, t))); const won = i === 0 && t >= win;
@@ -270,7 +270,7 @@
     const K0 = [1, 1, 1, 1.12, .55, 1.0], K1 = [.93, .93, .97, 1.0, 1.0, 1.42];
     function s5lat(k) { const cl = calCells()[THU], lx = ((cl[0] + cl[2] / 2) / CW - .5) * PW, ly = (.5 - (cl[1] + cl[3] / 2) / CH) * PH, w = 1 - ss(.42, 1, k); return [lx * w, ly * w]; }
     function pose(i, t) { const u = clamp((t - A[i]) / (L[i] - A[i])), k = lerp(K0[i], K1[i], i === 4 ? eio(clamp((t - A[i]) / 1.25)) : i === 5 ? eio(clamp((t - ps(18) + .3) / 1.4)) : u);
-      if (i === 3) return dwell(3, k, lerp(-.34, .3, eio(u)));
+      if (i === 3) return dwell(3, k, V ? lerp(-.16, .14, eio(u)) : lerp(-.34, .3, eio(u)));
       if (i === 4) return dwell(4, k, 0, s5lat(k));
       return dwell(i, k); }
     const UP = new THREE.Vector3(0, 1, 0);
