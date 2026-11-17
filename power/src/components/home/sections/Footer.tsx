@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight, Lock, MessageCircle, Mail } from "lucide-react";
+import { ArrowUpRight, Lock, Mail } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { RefundPolicyBody } from "@/components/home/RefundPolicyBody";
-import { REFUND_POLICY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL, SUPPORT_WHATSAPP } from "@/lib/refundPolicy";
+import { REFUND_POLICY, SUPPORT_EMAIL } from "@/lib/refundPolicy";
 
 const COLS = [
   {
@@ -91,19 +91,12 @@ export function Footer() {
               {SUPPORT_EMAIL}
             </a>
             <p className="mt-2 text-[14.5px] leading-relaxed text-stone">
-              Email POWER&apos;s support team about orders, deliveries, revisions, billing or anything else, and a real person from the team will reply. Prefer to talk? Call or WhatsApp{" "}
-              <a href={`tel:${SUPPORT_TEL}`} className="font-medium text-ink underline underline-offset-2">
-                {SUPPORT_PHONE}
-              </a>
-              .
+              Email POWER&apos;s support team about orders, deliveries, revisions, billing or anything else, and a real person from the team will reply.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row md:shrink-0">
             <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-transform hover:scale-[1.02]">
               <Mail size={16} /> Email POWER
-            </a>
-            <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-6 text-[15px] font-medium text-ink transition-colors hover:bg-ink hover:text-white">
-              <MessageCircle size={16} /> WhatsApp
             </a>
           </div>
         </div>

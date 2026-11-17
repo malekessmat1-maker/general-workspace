@@ -200,7 +200,7 @@ export default async function AnalyticsPage() {
               </tbody>
             </table>
           ) : (
-            <Empty>No clicks yet. Plan buttons, Contact POWER and WhatsApp are counted.</Empty>
+            <Empty>No clicks yet. Plan buttons and Contact POWER are counted.</Empty>
           )}
         </Panel>
 
