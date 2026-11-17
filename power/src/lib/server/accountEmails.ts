@@ -2,6 +2,7 @@ import "server-only";
 import { q, one } from "./db";
 import { categoryLabel, getPackage } from "@/lib/catalog";
 import { priceTrial } from "@/lib/trial";
+import { priceBusinessCheckout } from "@/lib/business";
 import { isMailable, purchaseEmailAlreadySent, sendEmail } from "./email";
 import { purchaseEmail, welcomeEmail, type InvoiceLine } from "./emailTemplates";
 
@@ -29,6 +30,14 @@ export function invoiceLines(o: InvoiceOrder): InvoiceLine[] {
     try {
       const t = priceTrial(JSON.parse(o.items) as { id: string; qty: number }[]);
       if (t.lines.length) return t.lines.map((l) => ({ name: l.item.name, detail: "Try POWER — single service", qty: l.qty, unit: l.item.price }));
+    } catch {
+      /* fall through */
+    }
+  }
+  if (o.category === "business" && o.items) {
+    try {
+      const b = priceBusinessCheckout(JSON.parse(o.items) as { service: string; option: string }[]);
+      if (b.lines.length) return b.lines.map((l) => ({ name: l.service.name, detail: `${l.option.label} — starting price`, qty: 1, unit: l.option.min }));
     } catch {
       /* fall through */
     }
@@ -106,7 +115,7 @@ export async function sendPurchaseEmail(orderId: string, portal: { code: string;
       site: site(),
       portalCode: portal.code,
       portalUrl: `${site()}/login`,
-      planName: pkg ? `${categoryLabel(pkg.category)} ${pkg.name} package` : o.package_name.replace(/^Try POWER: /, "Try POWER order: "),
+      planName: pkg && (pkg.category === "long" || pkg.category === "short") ? `${categoryLabel(pkg.category)} ${pkg.name} package` : o.category === "business" ? "business services order" : o.package_name.replace(/^Try POWER: /, "Try POWER order: "),
       invoiceNumber,
       invoiceUrl: invoiceUrl(o),
       orderId: o.id,

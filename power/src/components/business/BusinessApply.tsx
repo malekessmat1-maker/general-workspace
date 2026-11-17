@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Loader2, Mail, Plus } from "lucide-react";
-import { BUSINESS_EMAIL, BUSINESS_SERVICES, formatRange as range, priceBusiness } from "@/lib/business";
+import Link from "next/link";
+import { Check, Loader2, Lock, Mail, Plus } from "lucide-react";
+import { BUSINESS_EMAIL, BUSINESS_SERVICES, businessItemsParam, formatRange as range, priceBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/catalog";
 
-/** Pick services (and a length / type for each), see the price range, apply. POWER replies by email with a quote. */
+/** Pick services (and a length / type for each), then check out at the starting price — or email POWER for a tailored quote. */
 export function BusinessApply() {
   // service id → chosen option id
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -135,11 +136,14 @@ export function BusinessApply() {
         })}
       </div>
 
-      <form id="apply" onSubmit={submit} className="mt-14 grid gap-8 rounded-[32px] bg-white p-6 hairline sm:p-10 lg:grid-cols-[1fr_380px]">
+      <form id="apply" onSubmit={submit} className="mt-14 grid gap-8 rounded-[32px] bg-white p-6 hairline sm:p-10 lg:grid-cols-[1fr_400px]">
         <div>
-          <p className="eyebrow">Apply</p>
-          <h2 className="display mt-3 text-[34px] sm:text-[46px]">Tell us about your business.</h2>
-          <p className="mt-3 max-w-lg text-[14px] text-stone">We read every request and reply by email with a quote inside your range — no payment now.</p>
+          <p className="eyebrow">Checkout or talk to us</p>
+          <h2 className="display mt-3 text-[34px] sm:text-[46px]">Ready when you are.</h2>
+          <p className="mt-3 max-w-lg text-[14px] leading-relaxed text-stone">
+            <span className="font-medium text-ink">Check out now</span> at the starting price — card or Apple Pay, in US dollars — and the POWER team confirms your brief by email within one working day.
+            Prefer a tailored quote first? Fill in your details and <span className="font-medium text-ink">email POWER</span>.
+          </p>
           <div className="mt-7 grid gap-3 sm:grid-cols-2">
             <label className="text-[13px] font-medium">
               Your name
@@ -167,7 +171,7 @@ export function BusinessApply() {
         </div>
 
         <aside className="flex flex-col rounded-[24px] bg-ink p-6 text-white">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/55">Your request</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/55">Your order</p>
           {lines.length ? (
             <ul className="mt-4 space-y-3">
               {lines.map((l) => (
@@ -176,7 +180,10 @@ export function BusinessApply() {
                     <span className="block font-medium">{l.service.name}</span>
                     <span className="text-white/55">{l.option.label}</span>
                   </span>
-                  <span className="whitespace-nowrap font-mono text-[12px] text-white/80">{range(l.option.min, l.option.max)}</span>
+                  <span className="text-right">
+                    <span className="block whitespace-nowrap font-mono text-[12.5px] text-white">{formatPrice(l.option.min)}</span>
+                    {l.option.max > l.option.min && <span className="block whitespace-nowrap text-[11px] text-white/45">range {range(l.option.min, l.option.max)}</span>}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -184,19 +191,35 @@ export function BusinessApply() {
             <p className="mt-4 text-[13.5px] text-white/60">Pick one or more services above.</p>
           )}
           <div className="mt-6 border-t border-white/15 pt-5">
-            <p className="text-[12px] text-white/55">Estimated range</p>
-            <p className="mt-1 text-[1.7rem] font-medium leading-tight tracking-[-0.03em]">{lines.length ? range(min, max) : "—"}</p>
-            <p className="mt-2 text-[12px] text-white/50">Your exact quote depends on the brief. It stays inside this range.</p>
+            <p className="text-[12px] text-white/55">Total today · starting price</p>
+            <p className="mt-1 text-[2rem] font-medium leading-tight tracking-[-0.04em]">{lines.length ? formatPrice(min) : "—"}</p>
+            <p className="mt-2 text-[12px] leading-snug text-white/50">
+              {lines.length && max > min ? `Full range ${range(min, max)}. ` : ""}Any work beyond the starting scope is quoted by email before we do it.
+            </p>
           </div>
           {error && (
             <p role="alert" className="mt-4 rounded-xl bg-crimson/20 px-3 py-2 text-[12.5px] text-white">
               {error}
             </p>
           )}
-          <button disabled={busy || !lines.length} className="mt-6 inline-flex h-13 min-h-12 items-center justify-center gap-2 rounded-full bg-crimson px-6 text-[14.5px] font-medium text-white transition hover:brightness-110 disabled:opacity-40">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Apply &amp; email POWER <ArrowRight className="h-4 w-4" /></>}
+          <Link
+            href={lines.length ? `/checkout/business?items=${businessItemsParam(picks)}` : "#"}
+            aria-disabled={!lines.length}
+            data-track="cta:business:checkout"
+            className={`mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-crimson px-6 text-[14.5px] font-medium text-white transition hover:brightness-110 ${lines.length ? "" : "pointer-events-none opacity-40"}`}
+          >
+            <Lock className="h-4 w-4" /> Checkout{lines.length ? ` · ${formatPrice(min)}` : ""}
+          </Link>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-white/55">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+              <path d="M16.37 12.6c-.02-2.23 1.82-3.3 1.9-3.35-1.04-1.52-2.65-1.72-3.22-1.75-1.37-.14-2.68.81-3.37.81-.7 0-1.77-.79-2.91-.77-1.5.02-2.88.87-3.65 2.21-1.56 2.7-.4 6.7 1.12 8.89.74 1.07 1.62 2.27 2.77 2.23 1.11-.05 1.53-.72 2.88-.72 1.34 0 1.72.72 2.9.7 1.2-.02 1.96-1.09 2.69-2.17.85-1.24 1.2-2.450 1.22-2.51-.03-.01-2.33-.9-2.35-3.560zM14.2 6.07c.61-.74 1.020-1.77.91-2.8-.88.04-1.940.59-2.57 1.33-.56.65-1.06 1.7-.93 2.7.98.08 1.98-.5 2.59-1.23z" />
+            </svg>
+            Apple Pay or card · secured by Kashier
+          </p>
+          <button disabled={busy || !lines.length} className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/10 px-6 text-[14px] font-medium text-white transition hover:bg-white/15 disabled:opacity-40">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Mail className="h-4 w-4" /> Email POWER</>}
           </button>
-          <p className="mt-3 text-center text-[11.5px] text-white/45">Opens your email to {BUSINESS_EMAIL}</p>
+          <p className="mt-2 text-center text-[11.5px] text-white/45">For a tailored quote · opens your email to {BUSINESS_EMAIL}</p>
         </aside>
       </form>
     </>

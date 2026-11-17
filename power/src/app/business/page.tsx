@@ -6,7 +6,7 @@ import { BusinessApply } from "@/components/business/BusinessApply";
 
 export const metadata: Metadata = {
   title: "For businesses",
-  description: "Launch videos, motion graphics, logos, websites, 3D product animation and social content for businesses. Pick what you need, see the price range in USD, and apply.",
+  description: "Launch videos, motion graphics, logos, websites, 3D product animation and social content for businesses. Pick what you need, see the price in USD, and check out with card or Apple Pay — or email POWER for a quote.",
   alternates: { canonical: "/business" },
 };
 
@@ -29,7 +29,7 @@ export default function BusinessPage() {
             Pick it. <span className="font-bold">We&apos;ll build it.</span>
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-stone">
-            Choose what your business needs — a launch video, motion graphics, a logo, a website and more. You&apos;ll see the price range right away. Apply, and we email you a quote inside that range. All prices in US dollars (USD).
+            Choose what your business needs — a launch video, motion graphics, a logo, a website and more. You&apos;ll see the price right away. Check out securely with card or Apple Pay, or email POWER for a tailored quote. All prices in US dollars (USD).
           </p>
         </div>
 

@@ -1,4 +1,4 @@
-// "For businesses": services a business can apply for. No checkout — they apply, POWER emails them back with a quote
+// "For businesses": services a business can buy online (starting price) or ask about by email, with a quote
 // inside the range they saw here. All prices in US dollars (USD). Edit the ranges here; the page and the
 // application API both read this file.
 
@@ -167,3 +167,27 @@ export const startingPrice = (s: BusinessService) => Math.min(...s.options.map((
 
 /** "$69.99 – $109.99", or one price when the range is a single amount. */
 export const formatRange = (min: number, max: number) => (min === max ? formatPrice(min) : `${formatPrice(min)} – ${formatPrice(max)}`);
+
+/** Services that produce a video (count toward the client's BOOSTER video tracker). */
+const VIDEO_SERVICES = new Set(["launch-video", "motion-graphics", "3d-animation", "ads"]);
+
+/**
+ * Checkout price for business services: each picked option at its starting price (the low end of its range).
+ * POWER confirms the brief by email after payment and quotes any extra scope before doing it.
+ */
+export function priceBusinessCheckout(picks: BusinessPick[]) {
+  const { lines } = priceBusiness(picks);
+  const total = Math.round(lines.reduce((n, l) => n + l.option.min, 0) * 100) / 100;
+  const videos = lines.reduce((n, l) => n + (l.service.id === "social-content" ? Number(l.option.id) || 0 : VIDEO_SERVICES.has(l.service.id) ? 1 : 0), 0);
+  const label = lines.map((l) => `${l.service.name} (${l.option.label})`).join(", ");
+  return { lines, total, videos, label };
+}
+
+/** "launch-video:60s,website:landing" ⇄ picks */
+export const businessItemsParam = (picks: BusinessPick[]) => picks.map((p) => `${p.service}:${p.option}`).join(",");
+export const parseBusinessItems = (s: string): BusinessPick[] =>
+  s
+    .split(",")
+    .map((x) => x.split(":"))
+    .filter(([a, b]) => a && b)
+    .map(([service, option]) => ({ service: service!, option: option! }));

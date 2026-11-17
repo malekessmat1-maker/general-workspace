@@ -1,7 +1,7 @@
 // Single source of truth for POWER's packages. Prices are US dollars (USD) and are
 // re-validated on the server for every order — never trust a client price.
 
-export type PackageCategory = "long" | "short" | "trial";
+export type PackageCategory = "long" | "short" | "trial" | "business";
 export type PackageTier = "starter" | "growth" | "full";
 
 export interface PowerPackage {
@@ -195,8 +195,25 @@ export const TRIAL_PACKAGE: PowerPackage = {
   managedPosting: false,
 };
 
+/** "For businesses" orders: services from lib/business.ts at their starting price (amount lives on the order). */
+export const BUSINESS_PACKAGE: PowerPackage = {
+  id: "business",
+  category: "business",
+  tier: "starter",
+  name: "services",
+  price: 0,
+  videos: 0,
+  videoLabel: "Business services",
+  positioning: "Launch videos, motion graphics, logos, websites and more for businesses.",
+  includes: [],
+  details: [],
+  bestFor: "Businesses ordering specific creative services.",
+  scripting: false,
+  managedPosting: false,
+};
+
 export const getPackage = (id: string | null | undefined) =>
-  id === "trial" ? TRIAL_PACKAGE : PACKAGES.find((p) => p.id === id) ?? null;
+  id === "trial" ? TRIAL_PACKAGE : id === "business" ? BUSINESS_PACKAGE : PACKAGES.find((p) => p.id === id) ?? null;
 
 const priceNumber = (n: number) => {
   const digits = Number.isInteger(n) ? 0 : 2;
@@ -215,7 +232,7 @@ export const formatMoney = (n: number, currency?: string | null) => (currency &&
 /** "499.99" — for places that print the currency label separately. */
 export const formatPriceNumber = priceNumber;
 
-export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : c === "short" ? "Short-form" : "Try POWER");
+export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : c === "short" ? "Short-form" : c === "business" ? "Business" : "Try POWER");
 
 export const PRODUCTION_STAGES = [
   "upload_received",
@@ -267,6 +284,7 @@ export const PACKAGE_FEATURES: Record<string, FeatureKey[]> = {
   "short-growth": [...BASE, "scripts"],
   "short-full": [...BASE, "scripts", "posting"],
   trial: [...BASE],
+  business: [...BASE],
 };
 
 /** Features included in a package. Unknown packages get nothing extra — never more than they paid for. */
