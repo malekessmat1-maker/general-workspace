@@ -1,6 +1,7 @@
 "use client";
 import { SplitReveal, Rise } from "@/components/ui/Reveal";
 import { ColorField } from "./media/ColorField";
+import { LiquidLogo } from "./LiquidLogo";
 
 // Reference-1 inspired band: two rounded pills joined with concave fillets.
 const BAND_PATH =
@@ -14,6 +15,7 @@ const PILLARS = [
   { k: "Visual storytelling", v: "Structure, pacing and design that make ideas land." },
   { k: "Modern workflows", v: "A production pipeline coordinated by BOOST, reviewed by people." },
 ];
+
 
 export function About() {
   return (
@@ -30,6 +32,7 @@ export function About() {
         <div className="relative mt-14 md:mt-20">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] sm:aspect-[1200/460] sm:rounded-none" style={{ WebkitMaskImage: MASK, maskImage: MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}>
             <ColorField />
+            <LiquidLogo />
           </div>
           {/* text that lives in the negative space of the band, like the reference */}
           <div className="pointer-events-none absolute right-[3%] top-[4%] hidden w-[28%] sm:block">

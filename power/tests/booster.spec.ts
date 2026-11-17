@@ -11,8 +11,8 @@ const EXPECTED: Record<string, string[]> = {
   "long-growth": ["captions", "color_grading", "motion_graphics", "scripts"],
   "long-full": ["captions", "color_grading", "motion_graphics", "animations", "scripts", "hooks"],
   "short-starter": ["captions", "color_grading", "motion_graphics"],
-  "short-growth": ["captions", "color_grading", "motion_graphics"],
-  "short-full": ["captions", "color_grading", "motion_graphics", "posting"],
+  "short-growth": ["captions", "color_grading", "motion_graphics", "scripts"],
+  "short-full": ["captions", "color_grading", "motion_graphics", "scripts", "posting"],
 };
 
 test.describe.configure({ mode: "serial" });

@@ -96,6 +96,8 @@ export function purchaseEmail(o: {
   total: number;
   paymentRef: string | null;
   paymentMethod: string;
+  /** e.g. "unlimited revisions on every video" or "up to 3 revisions per video" */
+  revisions: string;
 }) {
   const subject = `Welcome to BOOSTER — your client code & invoice ${o.invoiceNumber}`;
   const date = o.paidAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -122,7 +124,7 @@ ${p("<strong>Your first steps</strong>")}
 <ol style="margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.7;color:#2A2A2E">
   <li>Complete the short style test — editing level, captions, sound and more.</li>
   <li>Upload your footage, or drop a Google Drive / Dropbox link.</li>
-  <li>Your first edit arrives within 24 hours — with up to 3 revisions per video.</li>
+  <li>Your first edit arrives within 24 hours — with ${esc(o.revisions)}.</li>
 </ol>
 
 <div style="margin:34px 0 0;border-top:1px solid #E7E7EA;padding-top:26px">
@@ -159,7 +161,7 @@ Open your BOOSTER: ${o.portalUrl}
 First steps:
 1. Complete the short style test.
 2. Upload your footage or send a Drive/Dropbox link.
-3. Your first edit arrives within 24 hours — up to 3 revisions per video.
+3. Your first edit arrives within 24 hours — with ${o.revisions}.
 
 INVOICE ${o.invoiceNumber} — PAID
 Date: ${date}

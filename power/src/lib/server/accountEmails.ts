@@ -116,6 +116,7 @@ export async function sendPurchaseEmail(orderId: string, portal: { code: string;
       total: Number(o.amount_egp),
       paymentRef: o.payment_reference,
       paymentMethod: o.payment_status === "demo_paid" ? "Demo payment (test)" : "Card · Kashier",
+      revisions: pkg && pkg.tier !== "starter" ? "unlimited revisions on every video" : "up to 3 revisions per video",
     });
     const problem = await verifyOrderCode(o.id, portal.code, portal.projectId).catch((e) => `check failed: ${e instanceof Error ? e.message : e}`);
     await sendEmail({
