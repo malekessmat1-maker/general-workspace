@@ -25,6 +25,7 @@ export const POST = handle(async (req: Request) => {
     return NextResponse.json({ ok: true, topic: body.topic || null });
   }
   if (!(await ntfyTopic())) throw new HttpError(400, "Save a topic first.");
-  await notify("✅ Test alert: POWER phone alerts are working.", { kind: "pipeline", path: "/admin/notifications" });
+  const r = await notify("✅ Test alert: POWER phone alerts are working.", { kind: "pipeline", path: "/admin/notifications" });
+  if (!r.delivered.includes("ntfy")) throw new HttpError(502, `The alert could not be sent (${r.errors.join("; ") || "no channel"}).`);
   return NextResponse.json({ ok: true });
 });
