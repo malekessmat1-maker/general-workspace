@@ -14,6 +14,7 @@ const PLANS = [
   { path: "/checkout/short-growth", plan: "Short-form Growth", videos: 0 },
   { path: "/checkout/short-full", plan: "Short-form Full Power", videos: 0 },
   { path: "/checkout/try?items=short-video:2,motion-graphic:1", plan: "Try POWER", videos: 0 },
+  { path: "/checkout/business?items=launch-video:60s,website:landing", plan: "Business", videos: 0 },
 ];
 
 type Bought = { email: string; plan: string; code: string; projectId: string; orderId: string };
@@ -36,7 +37,7 @@ async function buyAs(browser: Browser, path: string, email: string) {
   return { code, orderId };
 }
 
-test("seven customers buy every plan at the same time", async ({ browser }) => {
+test("eight customers buy every plan (and business services) at the same time", async ({ browser }) => {
   const results = await Promise.all(
     PLANS.map(async (p, i) => {
       const email = `client${i + 1}-${run}@example.com`;

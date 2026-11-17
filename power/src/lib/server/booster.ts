@@ -82,23 +82,26 @@ export async function claimClientCode(orderId: string, packageId: string): Promi
       [orderId, packageId],
     );
     if (claimed?.code_plain) return claimed.code_plain;
-    // Sheet used up: generate a new code with the next number.
-    for (let attempt = 0; attempt < 5; attempt++) {
+    // Sheet used up: generate a new code with the next number. Buyers paying at the same moment can race for
+    // the same number (the label is unique): the loser waits a moment and takes the next one.
+    const secret = randomCodeChars(8);
+    const secretHash = await hashPassword(secret);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 15 + Math.random() * 60));
       const lookup = randomCodeChars(4);
-      const secret = randomCodeChars(8);
       const code = `PWR-${lookup}-${secret.slice(0, 4)}-${secret.slice(4)}`;
       const n = await one<{ n: number }>(`select coalesce(max(nullif(regexp_replace(label, '\\D', '', 'g'), '')::int), 0)::int as n from client_codes where label like 'P%'`);
       const label = `P${String((n?.n ?? 0) + 1).padStart(3, "0")}`;
       try {
         await q(
           `insert into client_codes (lookup, label, secret_hash, package_id, assigned_at, order_id, code_plain) values ($1,$2,$3,$4,now(),$5,$6)`,
-          [lookup, label, await hashPassword(secret), packageId, orderId, code],
+          [lookup, label, secretHash, packageId, orderId, code],
         );
         return code;
       } catch (e) {
         const again = await mine();
         if (again) return again;
-        if (attempt === 4) throw e;
+        if (attempt === 39) throw e;
       }
     }
   } catch (e) {

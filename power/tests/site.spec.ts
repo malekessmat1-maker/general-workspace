@@ -176,3 +176,23 @@ test("the admin can still open Sign up: /login never redirects to the admin", as
   await expect(page.getByRole("button", { name: /Create my account/ })).toBeVisible();
   await expect(page.getByText("You're signed in as")).toBeVisible();
 });
+
+test("business services: pick, check out at the starting price, and the server re-prices it", async ({ page }) => {
+  await page.goto("/business");
+  const card = (n: string) => page.locator("div.rounded-\\[28px\\]").filter({ has: page.getByText(n, { exact: true }) });
+  await card("Launch video").getByRole("button").first().click();
+  await card("Launch video").getByRole("radio", { name: "1 minute" }).click();
+  await card("Website").getByRole("button").first().click();
+  // $229.99 + $269.99 = $499.98 (starting prices)
+  await expect(page.getByRole("link", { name: /Checkout · \$499\.98/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Email POWER/ })).toBeVisible();
+  await page.getByRole("link", { name: /Checkout · \$499\.98/ }).click();
+  await expect(page).toHaveURL(/\/checkout\/business\?items=/);
+  await expect(page.getByText("$499.98").first()).toBeVisible();
+  await fillCheckout(page);
+  await page.getByRole("button", { name: /Pay \$499\.98 securely/ }).first().click();
+  await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
+  // Unknown services are refused; the browser can't set the price.
+  const bad = await page.request.post("/api/checkout/business", { data: { picks: [{ service: "free", option: "x" }], email: "a@b.co", acceptTerms: true } });
+  expect(bad.status()).toBe(400);
+});
