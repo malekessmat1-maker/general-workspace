@@ -180,7 +180,7 @@ async function boot() {
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .017, 8), new THREE.MeshStandardMaterial({ color: 0x7c1226, roughness: .7 })));
     const c = cv(600, 300), g = c.getContext('2d'); g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, 600, 300); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(14, 14, 572, 272); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = 'italic 600 104px Corm'; g.fillText('Do not', 300, 128); g.fillText('resuscitate', 300, 234);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(.56, .28), new THREE.MeshBasicMaterial({ map: tex(c) })); sg.position.set(7.5, 1.2, z + .022); scene.add(sg); }
-  visitor(2.15, 1.0, 1.0); visitor(18.2, 1.15, .96); const wk = visitor(12.6, 1.5, 1.02); walkers.push(t => { const x = 12.6 + .42 * (t - 8); wk.position.x = x; wk.position.y = .012 * Math.abs(Math.sin(t * 5.2)); wk.userData.blob.position.x = x; });
+  visitor(2.15, 1.0, 1.0); visitor(18.2, 1.15, .96); const wk = visitor(12.6, 1.5, 1.02); walkers.push(t => { const x = 13.75 + .05 * (t - 10); /* strolls inside the gap between exhibits 4 and 5, never across a placard */ wk.position.x = x; wk.position.y = .012 * Math.abs(Math.sin(t * 5.2)); wk.userData.blob.position.x = x; });
   for (const [k, u, d, s] of [[0, -1.14, 1.2, 1.0], [0, 1.95, 1.5, .93], [1, -1.12, 1.2, .97], [1, 2.0, 1.45, 1.03], [2, -1.14, 1.2, 1.0], [2, 1.98, 1.4, .95], [3, -1.75, 1.3, .98], [3, 1.85, 1.5, 1.0]]) {
     const a = k * 45 * RAD, nx = Math.cos(a), nz = Math.sin(a), rx = -Math.sin(a), rz = Math.cos(a); const v = visitor(WCX + (AP - d) * nx + rx * u, WCZ + (AP - d) * nz + rz * u, s, 0x1d1a18); v.rotation.y = -a; }
   return 1;
