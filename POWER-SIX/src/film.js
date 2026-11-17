@@ -135,7 +135,7 @@
         const l1 = new THREE.PointLight(0xfff0e0, 60, 0, 1.6); l1.position.set(-3, HC + 3, 4); g4.add(l1); const l2 = new THREE.PointLight(0x6080ff, 30, 0, 1.6); l2.position.set(4, HC - 2, 3); g4.add(l2); g4.add(new THREE.AmbientLight(0xffffff, .5)); }
       { const g5 = stageG[4].inner; g5.add(posd(plane(PW, PH, TX.s5))); const rw = PW * (V ? .86 : .7), r = plane(rw, rw * (V ? 300 / 780 : 360 / 1400), TX.s5r, { transparent: true }); r.position.set(0, HC - PH * (V ? .12 : .13), 1.0); g5.add(r); }
       // struggle cards: in the world, 0.9 in front of the stage, upper third
-      for (let i = 1; i < 6; i++) { const w = PW * (V ? .9 : .5), m = plane(w, w * (V ? 340 / 1000 : 300 / 1600), TX['st' + i], { transparent: true }); m.position.set(0, HC + PH * (V ? .2 : .22), .9); m.renderOrder = 9; stageG[i].inner.add(m); stP[i] = m; }
+      for (let i = 1; i < 6; i++) { const w = PW * (V ? .76 : .5), m = plane(w, w * (V ? 340 / 1000 : 300 / 1600), TX['st' + i], { transparent: true }); m.position.set(0, HC + PH * (V ? .2 : .22), .9); m.renderOrder = 9; stageG[i].inner.add(m); stP[i] = m; }
       // the website tease: one plane in its own small scene, rendered over the glass backdrop
       webScene = new THREE.Scene(); webCam = new THREE.PerspectiveCamera(35, W / H, .1, 100); webCam.position.set(0, 0, 10);
       { const ww = V ? 1.95 : 7.0; webPlane = plane(ww, ww * (V ? 1320 / 720 : 962 / 1600), TX.web, { transparent: true, fog: false }); webScene.add(webPlane); }
@@ -317,7 +317,7 @@
     const NT = [0.55, 1.35, 2.0, 2.5, 2.9, 3.18, 3.4, 3.58, 3.72, 3.84, 3.94, 4.03, 4.11, 4.18, 4.24], STOP = 4.36;
     function dCold(t) {            // the cold open: their phone at night, the stack of notifications piling up
       const c = ctx; c.save(); c.fillStyle = '#050506'; c.fillRect(0, 0, W, H);
-      if (t >= STOP) { const a = ss(4.62, 4.95, t) * (1 - ss(CO - .55, CO - .2, t)); if (a > 0) { c.globalAlpha = a; c.shadowColor = 'rgba(255,255,255,.25)'; c.shadowBlur = 30; txt(c, 'Sound familiar?', W / 2, H / 2 + 20, V ? 84 : 76, 700, '#fff', 'center', 1); } c.restore(); return; }
+      if (t >= STOP) { const a = ss(4.62, 4.95, t) * (1 - ss(CO - .55, CO - .2, t)); if (a > 0) { c.globalAlpha = a; c.shadowColor = 'rgba(255,255,255,.25)'; c.shadowBlur = 30; const zz = 1 + .045 * (t - 4.6); c.translate(W / 2, H / 2); c.scale(zz, zz); c.translate(-W / 2, -H / 2); txt(c, 'Sound familiar?', W / 2, H / 2 + 20, V ? 84 : 76, 700, '#fff', 'center', 1); } c.restore(); return; }
       const n = NT.filter((x) => t >= x).length, z = 1 + .05 * t / STOP, fl = n ? Math.exp(-(t - NT[n - 1]) * 6) : 0;
       // the room: laptop glow on one side, dust in the air, the phone's light on the desk
       const lg = c.createRadialGradient(W * (V ? .1 : .16), H * .45, 10, W * (V ? .1 : .16), H * .45, W * (V ? .7 : .45)); lg.addColorStop(0, `rgba(70,95,160,${.32 + .04 * Math.sin(t * 13)})`); lg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = lg; c.fillRect(0, 0, W, H);
