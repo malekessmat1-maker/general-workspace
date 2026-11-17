@@ -55,6 +55,40 @@ export async function sendWelcomeEmail(user: { id: string; email: string; name: 
   await sendEmail({ ...m, to: user.email, kind: "welcome", userId: user.id });
 }
 
+/**
+ * Safety check before a client code is emailed: the code must open THIS order's BOOSTER (through the real
+ * code-login path), for the plan that was paid for, and no other portal. Returns a problem, or null when safe.
+ */
+export async function verifyOrderCode(orderId: string, code: string, projectId: string): Promise<string | null> {
+  const order = await one<{ package_id: string; videos_included: number }>(`select package_id, videos_included from orders where id = $1`, [orderId]);
+  if (!order) return "order not found";
+  const project = await one<{ id: string; order_id: string; portal_code: string; videos_total: number }>(
+    `select id, order_id, portal_code, videos_total from projects where id = $1`,
+    [projectId],
+  );
+  if (!project) return "BOOSTER portal not found";
+  if (project.order_id !== orderId) return "portal belongs to a different order";
+  if (project.portal_code !== code) return "code on the portal differs from the code being sent";
+  if (Number(project.videos_total) !== Number(order.videos_included)) return "portal video count doesn't match the plan paid for";
+  const holders = await q<{ id: string }>(`select id from projects where portal_code = $1`, [code]);
+  if (holders.length !== 1) return `code is attached to ${holders.length} portals`;
+  const sheet = await one<{ code_plain: string | null; package_id: string | null; project_id: string | null }>(
+    `select code_plain, package_id, project_id from client_codes where order_id = $1`,
+    [orderId],
+  );
+  if (sheet) {
+    if (sheet.code_plain && sheet.code_plain !== code) return "code sheet row for this order holds a different code";
+    if (sheet.package_id !== order.package_id) return "code sheet plan doesn't match the plan paid for";
+    if (sheet.project_id && sheet.project_id !== projectId) return "code sheet row points at a different portal";
+  }
+  // The exact path the client will use: type the code on /login.
+  const { resolveClientCode } = await import("./booster");
+  const login = await resolveClientCode(code);
+  if (!login.ok) return `code does not log in (${login.error})`;
+  if (login.projectId !== projectId) return "code logs into a different portal";
+  return null;
+}
+
 /** Client code + welcome to BOOSTER + invoice, once per paid order. Never throws. */
 export async function sendPurchaseEmail(orderId: string, portal: { code: string; projectId: string }) {
   try {
@@ -83,7 +117,22 @@ export async function sendPurchaseEmail(orderId: string, portal: { code: string;
       paymentRef: o.payment_reference,
       paymentMethod: o.payment_status === "demo_paid" ? "Demo payment (test)" : "Card · Kashier",
     });
-    await sendEmail({ ...m, to, kind: "purchase", orderId: o.id });
+    const problem = await verifyOrderCode(o.id, portal.code, portal.projectId).catch((e) => `check failed: ${e instanceof Error ? e.message : e}`);
+    await sendEmail({
+      ...m,
+      to,
+      kind: "purchase",
+      orderId: o.id,
+      portalCode: portal.code,
+      packageId: o.package_id,
+      projectId: portal.projectId,
+      keepText: true,
+      blocked: problem ? `Held — code check failed: ${problem}` : null,
+    });
+    if (problem) {
+      const { notify } = await import("./notify");
+      await notify(`⚠️ Purchase email for order ${o.id} was NOT sent: the client code check failed (${problem}). Check Admin → Emails.`, { kind: "order", projectId: portal.projectId, path: "/admin/emails" });
+    }
   } catch (e) {
     console.error("[email] purchase email failed", e);
   }

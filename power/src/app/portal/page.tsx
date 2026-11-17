@@ -20,6 +20,8 @@ export default async function PortalPage() {
   if (!user) redirect("/login?next=/portal");
   if (isStaff(user)) redirect("/admin");
   const { projects, deliverables, revisions, assets, orders } = await clientDashboard(user);
+  // BOOSTER is only for clients with a client code: a website account on its own doesn't open it.
+  if (projects.length === 0) redirect("/login?mode=code");
 
   const released = deliverables.filter((d) => d.released);
   const awaiting = released.filter((d) => d.stage === "delivered" && !d.client_approved_at);
