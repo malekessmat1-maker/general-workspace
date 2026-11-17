@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: "POWER Studios — Content that commands attention" },
   robots: { index: true, follow: true },
+  // Search Console / Bing Webmaster ownership codes (set in Cloudflare variables or here once issued).
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { HomeSections } from "@/components/home/sections";
+import { CURRENCY, PACKAGES, categoryLabel } from "@/lib/catalog";
+import { BUSINESS_EMAIL } from "@/lib/business";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -19,6 +21,18 @@ const structuredData = {
       logo: `${siteUrl}/icon.svg`,
       description:
         "A premium content production studio: long-form and short-form editing, motion design and Blender 3D, content strategy, scripting and distribution.",
+      email: BUSINESS_EMAIL,
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: BUSINESS_EMAIL, availableLanguage: ["English", "Arabic"] },
+      knowsAbout: ["Video editing", "YouTube editing", "Short-form video editing", "Podcast editing", "Motion graphics", "Blender 3D animation", "Content strategy"],
+      makesOffer: PACKAGES.filter((p) => p.category !== "trial").map((p) => ({
+        "@type": "Offer",
+        name: `${categoryLabel(p.category)} ${p.name} — ${p.videoLabel}`,
+        description: p.positioning,
+        price: p.price.toFixed(2),
+        priceCurrency: CURRENCY,
+        url: `${siteUrl}/#pricing`,
+        itemOffered: { "@type": "Service", name: `${categoryLabel(p.category)} video editing — ${p.name}` },
+      })),
     },
     {
       "@type": "WebSite",
