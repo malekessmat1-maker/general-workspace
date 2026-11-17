@@ -52,6 +52,63 @@ export async function ensurePortalCode(projectId: string) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Code sheet: every new client gets the next free code                */
+/* ------------------------------------------------------------------ */
+
+function randomCodeChars(n: number) {
+  const bytes = randomBytes(n);
+  let s = "";
+  for (let i = 0; i < n; i++) s += ALPHABET[bytes[i] % ALPHABET.length];
+  return s;
+}
+
+/**
+ * Gives a paid order its client code: the order's code if it already has one, else the next free code of the
+ * sheet (lowest label, never activated or used), else a newly generated code with the next P-number. Concurrent
+ * calls for the same order converge on one code (unique order_id).
+ */
+export async function claimClientCode(orderId: string, packageId: string): Promise<string> {
+  const mine = async () => (await one<{ code_plain: string | null }>(`select code_plain from client_codes where order_id = $1`, [orderId]))?.code_plain ?? null;
+  const have = await mine();
+  if (have) return have;
+  try {
+    const claimed = await one<{ code_plain: string }>(
+      `update client_codes set order_id = $1, package_id = $2, assigned_at = now()
+       where lookup = (select lookup from client_codes
+                       where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null
+                       order by length(label), label limit 1 for update skip locked)
+       returning code_plain`,
+      [orderId, packageId],
+    );
+    if (claimed?.code_plain) return claimed.code_plain;
+    // Sheet used up: generate a new code with the next number.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const lookup = randomCodeChars(4);
+      const secret = randomCodeChars(8);
+      const code = `PWR-${lookup}-${secret.slice(0, 4)}-${secret.slice(4)}`;
+      const n = await one<{ n: number }>(`select coalesce(max(nullif(regexp_replace(label, '\\D', '', 'g'), '')::int), 0)::int as n from client_codes where label like 'P%'`);
+      const label = `P${String((n?.n ?? 0) + 1).padStart(3, "0")}`;
+      try {
+        await q(
+          `insert into client_codes (lookup, label, secret_hash, package_id, assigned_at, order_id, code_plain) values ($1,$2,$3,$4,now(),$5,$6)`,
+          [lookup, label, await hashPassword(secret), packageId, orderId, code],
+        );
+        return code;
+      } catch (e) {
+        const again = await mine();
+        if (again) return again;
+        if (attempt === 4) throw e;
+      }
+    }
+  } catch (e) {
+    const again = await mine();
+    if (again) return again;
+    throw e;
+  }
+  throw new Error("Could not assign a client code");
+}
+
+/* ------------------------------------------------------------------ */
 /* Provisioning: payment confirmed → client account + BOOSTER project  */
 /* ------------------------------------------------------------------ */
 
@@ -75,7 +132,7 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
   const suffix = order.id.replace(/^ord_/, "");
   const userId = order.user_id ?? `usr_o${suffix}`;
   const projectId = `prj_o${suffix}`;
-  const code = opts.portalCode ?? generatePortalCode();
+  const code = opts.portalCode ?? (await claimClientCode(order.id, order.package_id));
 
   if (!order.user_id) {
     // Code-based client account. The email is a non-routable placeholder; clients sign in with their portal code.
@@ -100,6 +157,9 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
   );
   const project = await one<{ id: string; portal_code: string; client_id: string }>(`select id, portal_code, client_id from projects where order_id = $1`, [order.id]);
   if (!project) throw new Error("Project provisioning failed");
+
+  // The code sheet row now points at this client's portal (Admin → Client codes shows it as in use).
+  await q(`update client_codes set project_id = $2, claimed_at = coalesce(claimed_at, now()) where order_id = $1 and project_id is null`, [order.id, project.id]);
 
   if (inserted.length) {
     await syncProgressNodes(project.id, order.package_id);
