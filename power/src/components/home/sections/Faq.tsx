@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "What if I don't like the edit?",
-    a: "Every edit comes with 3 set revisions. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind, within those 3 rounds.",
+    a: "Every video comes with up to 3 revisions — 3 is the maximum. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind, within those 3 rounds.",
   },
   {
     q: "How fast are edits?",

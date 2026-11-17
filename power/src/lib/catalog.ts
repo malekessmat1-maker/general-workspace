@@ -38,7 +38,7 @@ export const PACKAGES: PowerPackage[] = [
       "Captions in the style you pick",
       "Graphics and motion elements as needed",
       "Delivery optimized for your platform",
-      "A structured revision process",
+      "Up to 3 revisions per video",
     ],
     details: [
       "You supply the footage — we shape it into a finished, publish-ready video.",

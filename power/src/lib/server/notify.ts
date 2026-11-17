@@ -6,20 +6,42 @@ import { q, id } from "./db";
  * fanned out to whichever phone/chat channels are configured:
  *   TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID  → Telegram message (free)
  *   NTFY_TOPIC (+ NTFY_SERVER, NTFY_TOKEN)  → ntfy push notification (free app)
+ *     — or the topic saved in Admin → Notifications → Phone alerts (app_settings.ntfy_topic)
  *   TEAM_NOTIFY_WEBHOOK_URL                 → Slack/Discord-compatible webhook
  */
 
 export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review" | "business";
 
-export function notifyChannels() {
+/** The ntfy topic phone alerts go to: the NTFY_TOPIC variable, else the one saved in the admin. */
+export async function ntfyTopic(): Promise<string | null> {
+  if (process.env.NTFY_TOPIC) return process.env.NTFY_TOPIC;
+  try {
+    const r = await q<{ value: string }>(`select value from app_settings where key = 'ntfy_topic'`);
+    return r[0]?.value || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function notifyChannels() {
   const c: string[] = [];
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) c.push("telegram");
-  if (process.env.NTFY_TOPIC) c.push("ntfy");
+  if (await ntfyTopic()) c.push("ntfy");
   if (process.env.TEAM_NOTIFY_WEBHOOK_URL) c.push("webhook");
   return c;
 }
 
-async function send(channel: string, text: string, url?: string) {
+const TITLES: Partial<Record<NotifyKind, string>> = {
+  order: "New order",
+  upload: "New upload",
+  link: "New link",
+  revision: "Revision request",
+  support: "New message",
+  business: "Business request",
+  style_test: "Style test done",
+};
+
+async function send(channel: string, text: string, url?: string, kind?: NotifyKind) {
   if (channel === "telegram") {
     const r = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
@@ -29,10 +51,11 @@ async function send(channel: string, text: string, url?: string) {
     if (!r.ok) throw new Error(`Telegram HTTP ${r.status}`);
   } else if (channel === "ntfy") {
     const server = (process.env.NTFY_SERVER || "https://ntfy.sh").replace(/\/$/, "");
-    const headers: Record<string, string> = { Title: "BOOSTER", Tags: "zap" };
+    const headers: Record<string, string> = { Title: `POWER - ${(kind && TITLES[kind]) || "BOOSTER"}`, Tags: "zap" };
+    if (kind === "order" || kind === "revision" || kind === "support") headers.Priority = "high";
     if (url) headers.Click = url;
     if (process.env.NTFY_TOKEN) headers.Authorization = `Bearer ${process.env.NTFY_TOKEN}`;
-    const r = await fetch(`${server}/${encodeURIComponent(process.env.NTFY_TOPIC!)}`, { method: "POST", headers, body: text });
+    const r = await fetch(`${server}/${encodeURIComponent((await ntfyTopic())!)}`, { method: "POST", headers, body: text });
     if (!r.ok) throw new Error(`ntfy HTTP ${r.status}`);
   } else if (channel === "webhook") {
     const r = await fetch(process.env.TEAM_NOTIFY_WEBHOOK_URL!, {
@@ -49,9 +72,9 @@ export async function notify(text: string, opts: { kind: NotifyKind; projectId?:
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
   const url = opts.path && base ? `${base}${opts.path}` : undefined;
   const delivered: string[] = [];
-  for (const ch of notifyChannels()) {
+  for (const ch of await notifyChannels()) {
     try {
-      await send(ch, text, url);
+      await send(ch, text, url, opts.kind);
       delivered.push(ch);
     } catch (e) {
       console.error(`[notify] ${ch} failed`, e);
