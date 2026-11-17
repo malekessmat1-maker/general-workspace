@@ -18,8 +18,8 @@ export interface CodeRow {
 }
 
 /** Client codes table. The codes stay hidden until an admin types the admin access code. */
-export function CodeSheet({ rows, options }: { rows: CodeRow[]; options: { value: string; label: string }[] }) {
-  const [codes, setCodes] = useState<Record<string, string> | null>(null);
+export function CodeSheet({ rows, options, known = {} }: { rows: CodeRow[]; options: { value: string; label: string }[]; known?: Record<string, string> }) {
+  const [codes, setCodes] = useState<Record<string, string> | null>(Object.keys(known).length ? known : null);
   const [access, setAccess] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,12 +47,12 @@ export function CodeSheet({ rows, options }: { rows: CodeRow[]; options: { value
       <div className="mb-4 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
         {codes ? (
           <p className="flex items-center gap-2 rounded-2xl bg-[#e9f7ef] px-4 py-3 text-[13px] text-[#14532d]">
-            <KeyRound className="h-4 w-4" /> Codes unlocked for this visit. They hide again when you leave the page.
+            <KeyRound className="h-4 w-4" /> {Object.keys(codes).length} client codes. Click a code to copy it.
           </p>
         ) : (
           <form onSubmit={unlock} className="rounded-2xl bg-white p-4 hairline">
             <label htmlFor="access-code" className="flex items-center gap-2 text-[13px] font-medium">
-              <Lock className="h-4 w-4" /> Enter the admin access code to show the client portal codes
+              <Lock className="h-4 w-4" /> Type your admin password once to show the client codes (they stay visible after that)
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
               <input

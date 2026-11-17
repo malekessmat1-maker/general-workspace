@@ -38,6 +38,17 @@ export async function unlockCodeSheet(code: string): Promise<Buffer | null> {
   return open(key, CODE_SHEET.verifier) === "power-admin" ? key : null;
 }
 
+/** Decrypts every sealed code with the sheet key and stores it for the admin Client codes page. */
+export async function materializeCodes(key: Buffer) {
+  const { q } = await import("./db");
+  const rows = await q<{ lookup: string; code_cipher: string | null }>(`select lookup, code_cipher from client_codes where code_cipher is not null and code_plain is null`);
+  for (const r of rows) {
+    const code = revealCode(key, r.code_cipher);
+    if (code) await q(`update client_codes set code_plain = $2 where lookup = $1`, [r.lookup, code]);
+  }
+  return rows.length;
+}
+
 /** Reveals one sealed client code with a key from unlockCodeSheet. */
 export const revealCode = (key: Buffer, cipher: string | null | undefined) => (cipher ? open(key, cipher) : null);
 
@@ -53,10 +64,13 @@ function matchesEnv(input: string) {
  * that code even before the environment variable is updated). Portal-code-shaped input skips the slower sheet check.
  */
 export async function isAdminCode(input: string) {
-  if (matchesEnv(input)) return true;
   const t = input.trim();
-  if (t.length < 16 || /^pwr/i.test(t)) return false;
-  return (await unlockCodeSheet(t)) !== null;
+  const env = matchesEnv(input);
+  if (!env && (t.length < 16 || /^pwr/i.test(t))) return false;
+  const key = t.length >= 16 && !/^pwr/i.test(t) ? await unlockCodeSheet(t) : null;
+  // Signing in with the code the sheet is sealed with also makes the client codes visible in the studio.
+  if (key) await materializeCodes(key).catch(() => null);
+  return env || key !== null;
 }
 
 // Per-instance limiter. Use a shared store (e.g. Upstash) when running several instances.

@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 
 export default async function CodesPage() {
   await requireStaffPage(["admin", "pm"], "/admin/codes");
-  const rows = await q<{ lookup: string; label: string; package_id: string | null; project_id: string | null; portal_code: string | null; claimed_at: string | null; sealed: boolean }>(
-    `select c.lookup, c.label, c.package_id, c.project_id, p.portal_code, c.claimed_at, (c.code_cipher is not null) as sealed
+  const rows = await q<{ lookup: string; label: string; package_id: string | null; project_id: string | null; portal_code: string | null; claimed_at: string | null; sealed: boolean; code_plain: string | null }>(
+    `select c.lookup, c.label, c.package_id, c.project_id, p.portal_code, c.claimed_at, (c.code_cipher is not null) as sealed, c.code_plain
      from client_codes c left join projects p on p.id = c.project_id order by c.label`,
   );
   const used = rows.filter((r) => r.project_id).length;
@@ -21,7 +21,7 @@ export default async function CodesPage() {
     <>
       <PageHead eyebrow="BOOSTER" title="Client codes">
         <p className="max-w-2xl text-[13px] text-stone">
-          Every code opens its own, separate BOOSTER portal. Pick a package to activate a code, then give the client that row&apos;s code: their portal is created the first time they use it. Codes stay hidden until you type the admin access code.
+          Every code opens its own, separate BOOSTER portal. Pick a package to activate a code, then give the client that row&apos;s code: their portal is created the first time they use it. Only admins and project managers can see this page.
         </p>
       </PageHead>
       <div className="mb-4 flex flex-wrap gap-2 text-[12px]">
@@ -31,6 +31,7 @@ export default async function CodesPage() {
       </div>
       <CodeSheet
         options={options}
+        known={Object.fromEntries(rows.filter((r) => r.code_plain).map((r) => [r.lookup, r.code_plain!]))}
         rows={rows.map((r) => {
           const pkg = getPackage(r.package_id);
           return {

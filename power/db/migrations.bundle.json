@@ -54,5 +54,9 @@
  {
   "name": "0015_update_links.sql",
   "sql": "-- BOOSTER messages from the team can carry a link (a video preview, a Drive folder, a reference).\nalter table progress_updates add column if not exists link text\n"
+ },
+ {
+  "name": "0016_code_plain.sql",
+  "sql": "-- Client codes readable by admins without typing the access code each time: filled in the first time an admin\n-- signs in (or unlocks the sheet) with the admin access code. Only admins and PMs can see them (Admin → Client codes).\nalter table client_codes add column if not exists code_plain text\n"
  }
 ]
