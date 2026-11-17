@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
-import { notifyChannels, ntfyTopic } from "@/lib/server/notify";
+import { getSetting, notifyChannels, telegramConfig } from "@/lib/server/notify";
 import { PhoneAlerts } from "@/components/admin/PhoneAlerts";
 import { Chip, fmtDate } from "@/components/portal/ui";
 import { PageHead } from "@/components/admin/Table";
@@ -15,7 +15,7 @@ export default async function NotificationsPage() {
     `select id, project_id, kind, message, delivered_to, created_at from notifications order by created_at desc limit 200`,
   );
   const channels = await notifyChannels();
-  const topic = await ntfyTopic();
+  const [bot, token, tg] = await Promise.all([getSetting("telegram_bot"), getSetting("telegram_token"), telegramConfig()]);
   return (
     <>
       <PageHead eyebrow="BOOSTER" title="Notifications">
@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
           {channels.length ? channels.map((c) => <Chip key={c} tone="green">{c}</Chip>) : <Chip tone="amber">not set up yet — use Phone alerts below</Chip>}
         </p>
       </PageHead>
-      <PhoneAlerts topic={topic} fromEnv={Boolean(process.env.NTFY_TOPIC)} />
+      <PhoneAlerts bot={bot} hasToken={Boolean(token)} connected={Boolean(tg)} fromEnv={Boolean(process.env.TELEGRAM_BOT_TOKEN)} />
       <ol className="space-y-2">
         {rows.length ? (
           rows.map((n) => (

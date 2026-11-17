@@ -12,20 +12,36 @@ import { q, id } from "./db";
 
 export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review" | "business";
 
-/** The ntfy topic phone alerts go to: the NTFY_TOPIC variable, else the one saved in the admin. */
-export async function ntfyTopic(): Promise<string | null> {
-  if (process.env.NTFY_TOPIC) return process.env.NTFY_TOPIC;
+/** A setting saved from the admin (app_settings), or null. */
+export async function getSetting(key: string): Promise<string | null> {
   try {
-    const r = await q<{ value: string }>(`select value from app_settings where key = 'ntfy_topic'`);
+    const r = await q<{ value: string }>(`select value from app_settings where key = $1`, [key]);
     return r[0]?.value || null;
   } catch {
     return null;
   }
 }
 
+export async function setSetting(key: string, value: string | null) {
+  if (value) await q(`insert into app_settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()`, [key, value]);
+  else await q(`delete from app_settings where key = $1`, [key]);
+}
+
+/** The ntfy topic phone alerts go to: the NTFY_TOPIC variable, else the one saved in the admin. */
+export async function ntfyTopic(): Promise<string | null> {
+  return process.env.NTFY_TOPIC || (await getSetting("ntfy_topic"));
+}
+
+/** Telegram bot + chat: the TELEGRAM_* variables, else the ones saved in Admin → Notifications → Phone alerts. */
+export async function telegramConfig(): Promise<{ token: string; chatId: string } | null> {
+  const token = process.env.TELEGRAM_BOT_TOKEN || (await getSetting("telegram_token"));
+  const chatId = process.env.TELEGRAM_CHAT_ID || (await getSetting("telegram_chat_id"));
+  return token && chatId ? { token, chatId } : null;
+}
+
 export async function notifyChannels() {
   const c: string[] = [];
-  if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) c.push("telegram");
+  if (await telegramConfig()) c.push("telegram");
   if (await ntfyTopic()) c.push("ntfy");
   if (process.env.TEAM_NOTIFY_WEBHOOK_URL) c.push("webhook");
   return c;
@@ -43,10 +59,12 @@ const TITLES: Partial<Record<NotifyKind, string>> = {
 
 async function send(channel: string, text: string, url?: string, kind?: NotifyKind) {
   if (channel === "telegram") {
-    const r = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const tg = (await telegramConfig())!;
+    const head = `POWER · ${(kind && TITLES[kind]) || "BOOSTER"}`;
+    const r = await fetch(`https://api.telegram.org/bot${tg.token}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: url ? `${text}\n${url}` : text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: tg.chatId, text: `${head}\n${text}${url ? `\n${url}` : ""}`, disable_web_page_preview: true }),
     });
     if (!r.ok) throw new Error(`Telegram HTTP ${r.status}`);
   } else if (channel === "ntfy") {
