@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getUser, isStaff } from "@/lib/server/auth";
 import { DEMO_ACCOUNTS, demoSeedEnabled } from "@/lib/server/seed";
 import { Logo } from "@/components/ui/Logo";
 import { LoginForm } from "@/components/portal/LoginForm";
+import { LogoutButton } from "@/components/portal/LogoutButton";
 import { googleClient } from "@/lib/server/email";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; error?: string }> }) {
   const user = await getUser();
-  if (user) redirect(isStaff(user) ? "/admin" : "/portal");
+  // Never bounce visitors away: someone already signed in (e.g. the admin) still sees Log in / Sign up,
+  // with a note saying who is signed in.
   const { next, mode, error } = await searchParams;
   const google = Boolean(await googleClient());
   const initialMode = mode === "signup" ? "signup" : mode === "code" ? "code" : "login";
@@ -27,6 +28,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Link href="/" className="mb-10 inline-flex" aria-label="POWER home">
           <Logo />
         </Link>
+        {user && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-white px-5 py-4 text-[13px] hairline">
+            <p className="text-stone">
+              You&apos;re signed in as <span className="font-medium text-ink">{isStaff(user) ? "POWER admin" : user.name}</span>.{" "}
+              <Link href={isStaff(user) ? "/admin" : "/portal"} className="font-medium text-ink underline decoration-crimson underline-offset-4">
+                {isStaff(user) ? "Open admin" : "Open my portal"}
+              </Link>
+            </p>
+            <LogoutButton />
+          </div>
+        )}
         <div className="rounded-[28px] bg-white p-8 card-shadow hairline">
           <p className="eyebrow">Your POWER account</p>
           <h1 className="display mt-3 text-[40px]">{initialMode === "signup" ? "Join POWER." : "Welcome back."}</h1>

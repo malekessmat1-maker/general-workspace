@@ -164,3 +164,11 @@ test("sign up creates an account, logs in, and queues a welcome email", async ({
   await expect(ap.getByText(`Welcome → ${email}`)).toBeVisible();
   await admin.close();
 });
+
+test("the admin can still open Sign up: /login never redirects to the admin", async ({ page }) => {
+  await page.request.post("/api/auth/admin", { data: { code: process.env.E2E_ADMIN_CODE ?? "" } });
+  await page.goto("/login?mode=signup");
+  await expect(page).toHaveURL(/\/login\?mode=signup/);
+  await expect(page.getByRole("button", { name: /Create my account/ })).toBeVisible();
+  await expect(page.getByText("You're signed in as")).toBeVisible();
+});
