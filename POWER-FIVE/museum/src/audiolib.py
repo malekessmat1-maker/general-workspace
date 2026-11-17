@@ -29,7 +29,7 @@ def truepeak(x): return 20 * np.log10(np.abs(resample_poly(x, 4, 1, axis=0)).max
 def limit(x, ceil):
     lim = db(ceil); pk = maximum_filter1d(np.abs(x).max(1), int(.006 * SR)); gr = np.minimum(1, lim / np.maximum(pk, 1e-9))
     gr = uniform_filter1d(gr, int(.003 * SR)); return x * gr[:, None]
-def master(x, target=-14.0, ceil=-1.0):
+def master(x, target=-14.0, ceil=-2.6):      # headroom for the AAC encode (its overshoot on the hits measured about 1 dB)
     m = pyln.Meter(SR); c = ceil - .5
     for _ in range(12):
         x = limit(x * db(target - m.integrated_loudness(x)), c); L, tp = m.integrated_loudness(x), truepeak(x)
