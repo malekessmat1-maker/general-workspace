@@ -142,6 +142,9 @@ test("checkout needs an email and the Terms box; the note says the code goes to 
   expect((await page.request.post("/api/checkout", { data: { packageId: "long-starter", email: "a@b.co", acceptTerms: false } })).status()).toBe(400);
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: /Terms & Conditions/ })).toBeVisible();
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: /Privacy Policy/ })).toBeVisible();
+  await expect(page.getByText("Your card details are entered on Kashier")).toBeVisible();
 });
 
 test("sign up creates an account, logs in, and queues a welcome email", async ({ page, browser }) => {

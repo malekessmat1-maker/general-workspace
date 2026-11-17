@@ -143,6 +143,17 @@ export function LoginForm({ next, google, initialMode = "login", initialError }:
           <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" />
           {errorBox}
           {submit("Create my account")}
+          <p className="text-center text-[12px] leading-snug text-stone">
+            By creating an account you agree to our{" "}
+            <a href="/terms" target="_blank" className="underline underline-offset-2">
+              Terms &amp; Conditions
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" target="_blank" className="underline underline-offset-2">
+              Privacy Policy
+            </a>
+            .
+          </p>
         </form>
       </>
     );

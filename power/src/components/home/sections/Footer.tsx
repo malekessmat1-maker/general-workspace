@@ -31,6 +31,7 @@ const COLS = [
       ["Contact", "/#contact"],
       ["Refund policy", "/refund-policy"],
       ["Terms & Conditions", "/terms"],
+      ["Privacy Policy", "/privacy"],
     ],
   },
 ];
@@ -107,6 +108,7 @@ export function Footer() {
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/refund-policy" className="hover:text-white">Refund &amp; Cancellation Policy</Link>
             <Link href="/terms" className="hover:text-white">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <span>Prices in USD.</span>
           </p>
         </div>

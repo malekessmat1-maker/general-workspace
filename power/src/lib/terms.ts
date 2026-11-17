@@ -69,7 +69,7 @@ export const TERMS = {
     {
       h: "10. Privacy and Communications",
       p: [
-        "We use your name, email and project information to provide the services, send your client code, invoices and service updates, and respond to you. We do not sell your personal information.",
+        "We use your name, email and project information to provide the services, send your client code, invoices and service updates, and respond to you. We do not sell your personal information. Our Privacy Policy (powerstudios.online/privacy) explains this in full and forms part of these Terms.",
       ],
     },
     {
