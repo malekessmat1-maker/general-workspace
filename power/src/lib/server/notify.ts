@@ -72,12 +72,14 @@ export async function notify(text: string, opts: { kind: NotifyKind; projectId?:
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
   const url = opts.path && base ? `${base}${opts.path}` : undefined;
   const delivered: string[] = [];
+  const errors: string[] = [];
   for (const ch of await notifyChannels()) {
     try {
       await send(ch, text, url, opts.kind);
       delivered.push(ch);
     } catch (e) {
       console.error(`[notify] ${ch} failed`, e);
+      errors.push(`${ch}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   console.info(`[BOOSTER notify] ${text}${delivered.length ? ` → ${delivered.join(", ")}` : " (no phone channel configured)"}`);
@@ -92,4 +94,5 @@ export async function notify(text: string, opts: { kind: NotifyKind; projectId?:
   } catch (e) {
     console.error("[notify] could not store notification", e);
   }
+  return { delivered, errors };
 }
