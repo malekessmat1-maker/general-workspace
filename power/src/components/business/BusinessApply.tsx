@@ -154,7 +154,7 @@ export function BusinessApply() {
               <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" className={`${field} mt-1.5`} />
             </label>
             <label className="text-[13px] font-medium">
-              Phone / WhatsApp <span className="font-normal text-stone">(optional)</span>
+              Phone <span className="font-normal text-stone">(optional)</span>
               <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" className={`${field} mt-1.5`} />
             </label>
             <label className="text-[13px] font-medium sm:col-span-2">
