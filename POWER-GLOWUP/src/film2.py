@@ -121,7 +121,7 @@ def build(V):
         add(ro, ft(ro + 1.25), type='text', txt='Raw in. POWER out.', bg='k', key='POWER'); cues.append(('impact_punch', ro, -12))
         wd = ft(ro + 1.25 + 0.15); add(ft(ro + 1.25), wd, type='black')
         add(wd, ft(wd + 3.6), type='word'); cues += [('glass_ring', wd, -16), ('impact_deep', wd, -14)]
-        sb = ft(wd + 3.6); add(sb, ft(sb + 3.9), type='search'); cues += [('typing', sb + 0.32, 1.45, -13), ('click', sb + 2.25, -10)]
+        sb = ft(wd + 3.6); add(sb, ft(sb + 3.9), type='search'); cues += [('typing', sb + 0.32, 1.9, -13), ('click', sb + 2.33, -10)]
         D = ft(sb + 3.9); music = dict(full=T0, stop=None, fade_end=D)
     else:
         units = [1] * 4 + [0.5] * 40 + [1 / 3] * 134; total = sum(units)
@@ -153,7 +153,7 @@ def build(V):
             t2 = ft(t + d * BEAT); add(ft(t), t2, type='text', txt=s, bg='w' if i % 2 == 0 else 'k'); cues.append(('impact_punch', t, -8 if i == 0 else -13)); t = t2
         wd = ft(t + 0.15); add(ft(t), wd, type='black')
         add(wd, ft(wd + 2.1), type='word'); cues += [('glass_ring', wd, -16), ('impact_deep', wd, -14)]
-        sb = ft(wd + 2.1); add(sb, ft(sb + 2.75), type='search'); cues += [('typing', sb + 0.32, 1.45, -13), ('click', sb + 2.25, -10)]
+        sb = ft(wd + 2.1); add(sb, ft(sb + 2.75), type='search'); cues += [('typing', sb + 0.32, 1.9, -13), ('click', sb + 2.33, -10)]
         D = ft(sb + 2.75); music = dict(full=T0, stop=stop, resume=r0, fade_end=D, keep=[(ap0, ap0 + AP['dur'] + 0.2), (bp, bp + 1.75)])
     shots.sort(key=lambda s: (s['t0'], s['type'] != 'black'))
     nimg = sum(1 for s in shots if s['type'] in ('img', 'power', 'pair'))
@@ -467,7 +467,7 @@ def bigtext(c, s, bg, p, key=None, behind=None):
             d.text((xx, y), pre, font=f, fill=fc); xx += d.textlength(pre, font=f); d.text((xx, y), key, font=f, fill=RED); xx += d.textlength(key, font=f); d.text((xx, y), post, font=f, fill=fc)
         else: centered(d, W, y, x, f, fc)
         y += lh
-    sc = 1.0 + 0.035 * p
+    sc = 1.0 + 0.07 * p
     return cv.resize((int(W * sc), int(H * sc)), Image.BICUBIC).crop((int(W * (sc - 1) / 2), int(H * (sc - 1) / 2), int(W * (sc - 1) / 2) + W, int(H * (sc - 1) / 2) + H))
 
 def grid_behind(c, plan):
@@ -503,17 +503,17 @@ def search(c, t):
     if t > 0.28:
         cxm, cym, rr = x0 + bh * 0.55, y0 + bh / 2 - 3, bh * 0.16
         d.ellipse([cxm - rr, cym - rr, cxm + rr, cym + rr], outline=(120, 120, 120), width=3); d.line([(cxm + rr * 0.7, cym + rr * 0.7), (cxm + rr * 1.6, cym + rr * 1.6)], fill=(120, 120, 120), width=3)
-        s = 'powerstudios.online'; n = max(0, min(len(s), int((t - 0.32) / 1.45 * len(s) + 0.999))) if t > 0.32 else 0
+        s = 'powerstudios.online'; n = max(0, min(len(s), int((t - 0.32) / 1.9 * len(s) + 0.999))) if t > 0.32 else 0
         f = font(MONT, 32 if not c.v else 42, 500); tx = x0 + bh * 1.0; ty = y0 + bh / 2 - (20 if not c.v else 26)
         d.text((tx, ty), s[:n], font=f, fill=(20, 20, 20)); cx = tx + d.textlength(s[:n], font=f) + 3
-        if int(t * 2.4) % 2 == 0 or t < 1.8: d.line([(cx, y0 + bh * 0.25), (cx, y0 + bh * 0.75)], fill=RED, width=3)
-        if t > 2.2:
-            pr = min(1, (t - 2.2) / 0.15); bx0 = x0 + bw - bh * 1.7
+        if int(t * 2.4) % 2 == 0 or t < 2.25: d.line([(cx, y0 + bh * 0.25), (cx, y0 + bh * 0.75)], fill=RED, width=3)
+        if t > 2.3:
+            pr = min(1, (t - 2.3) / 0.15); bx0 = x0 + bw - bh * 1.7
             d.rounded_rectangle([bx0, y0 + 8, x0 + bw - 8, y0 + bh - 8], radius=(bh - 16) // 2, fill=RED if pr >= 1 else (240, 120, 130))
             fb = font(MONT, 24 if not c.v else 32, 700); d.text((bx0 + (bh * 1.7 - 8 - d.textlength('GO', font=fb)) / 2, y0 + bh / 2 - (15 if not c.v else 20)), 'GO', font=fb, fill=(255, 255, 255))
-            rp = (t - 2.25) / 0.6
+            rp = (t - 2.35) / 0.6
             if 0 < rp < 1: R = 20 + 90 * rp; cxr, cyr = bx0 + bh * 0.8, y0 + bh / 2; d.ellipse([cxr - R, cyr - R, cxr + R, cyr + R], outline=(255, 160, 170), width=max(1, int(4 * (1 - rp))))
-    sc = 1.0 + 0.045 * min(1, t / 3.9)                    # slow continuous push so the card never sits dead
+    sc = 1.0 + 0.16 * ease(t / 3.9)                       # continuous push so the card never sits dead
     return cv.resize((int(W * sc), int(H * sc)), Image.BICUBIC).crop((int(W * (sc - 1) / 2), int(H * (sc - 1) / 2), int(W * (sc - 1) / 2) + W, int(H * (sc - 1) / 2) + H))
 
 def caption(c, d, words, t):
@@ -563,7 +563,7 @@ def render_frame(plan, c, t, i):
         return finish(cv, i, 5)
     if ty == 'live': return finish(draw_live(c, sh, t, i), i, 4)
     if ty == 'moon':
-        p = (t - sh['t0']) / (sh['t1'] - sh['t0']); cv = moon_img(c, sh['n'], 0.92 + 0.12 * p); d = ImageDraw.Draw(cv); fs = ann_size(c)
+        p = (t - sh['t0']) / (sh['t1'] - sh['t0']); cv = moon_img(c, sh['n'], 0.88 + 0.26 * ease(p)); d = ImageDraw.Draw(cv); fs = ann_size(c)
         d.text(c.safe(40, 40, 400, 4 * fs), 'LUNAR ECLIPSE / NASA\nGRADE: REC709\n' + f'00:00:{int(t + 10):02d}:{int(t * 24) % 24:02d}', font=font(MONO, fs), fill=(190, 190, 190), spacing=4)
         if p > 0.8: cv = glitch(cv, int(t * 97), 0.5 + 2.6 * (p - 0.8) / 0.2)
         return finish(cv, i, 4)

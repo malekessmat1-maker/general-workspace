@@ -15,7 +15,18 @@ assets() {
 }
 one() { V=$1; F=$2; python3 src/film.py $V $F --workers 4; [ -f /dev/shm/glow/audio/mix_$V.wav ] || python3 src/mix.py $V; bash src/mux.sh $V $F; }
 [ -f /dev/shm/glow/lib.json ] || assets
+v2() {   # v2 (exports/*-v2.mp4): bash render.sh v2
+  [ -d /dev/shm/py ] || true
+  [ -d /dev/shm/pyr/rembg ] || (TMPDIR=/dev/shm pip install -q --no-cache-dir --target /dev/shm/pyr rembg onnxruntime)
+  [ -f /dev/shm/u2net/isnet-general-use.onnx ] || (mkdir -p /dev/shm/u2net && curl -sSL -o /dev/shm/u2net/isnet-general-use.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx)
+  [ -f /dev/shm/glow/allimg.json ] || python3 -c "import glob,json,os;json.dump([os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/img/*.jpg'))],open('/dev/shm/glow/allimg.json','w'))"
+  [ -f /dev/shm/glow/lib2.json ] || (cd /tmp && PYTHONPATH=/dev/shm/pyr U2NET_HOME=/dev/shm/u2net python3 "$OLDPWD/src/prep2.py")
+  (cd /tmp && python3 "$OLDPWD/src/render3d2.py" crt && python3 "$OLDPWD/src/render3d2.py" objects)
+  bash src/prep_seq2.sh
+  for j in "B h" "A h" "B v" "A v"; do set -- $j; python3 src/film2.py $1 $2 --workers 4; [ -f /dev/shm/glow/audio/mix2_$1.wav ] || python3 src/mix2.py $1; bash src/mux2.sh $1 $2; done
+}
 case "${1:-all}" in
+  v2) v2 ;;
   assets) assets ;;
   A) python3 src/mix.py A; one A h; one A v ;;
   B) python3 src/mix.py B; one B h; one B v ;;

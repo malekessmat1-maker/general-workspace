@@ -67,7 +67,7 @@ if V == 'B':
     mix[~keep] = 0
 meter = pyln.Meter(SR)
 def tp(x): return 20 * np.log10(np.max(np.abs(resample_poly(x, 4, 1, axis=0))) + 1e-12)
-def limiter(x, ceil_db=-1.5, look=.002, rel=.06):
+def limiter(x, ceil_db=-2.0, look=.002, rel=.06):
     ceil = 10 ** (ceil_db / 20); up = resample_poly(x, 4, 1, axis=0); sr = SR * 4
     req = np.minimum(1.0, ceil / np.maximum(np.max(np.abs(up), 1), 1e-9)); req = minimum_filter1d(req, size=2 * int(look * sr) + 1)
     out = np.empty_like(req); gg = 1.0; rc = np.exp(-1 / (rel * sr))
@@ -77,7 +77,7 @@ def limiter(x, ceil_db=-1.5, look=.002, rel=.06):
 out = mix
 for it in range(6):
     out = out * 10 ** ((-14.0 - meter.integrated_loudness(out)) / 20); out = limiter(out)
-    if abs(meter.integrated_loudness(out) + 14) < .15 and tp(out) <= -1.0: break
+    if abs(meter.integrated_loudness(out) + 14) < .15 and tp(out) <= -1.6: break
 out = out[:N]; out[~keep[:len(out)]] = 0; out = out[:int(D * SR)]
 sf.write(f'{OUT}/mix2_{V}.wav', out.astype(np.float32), SR, subtype='PCM_24')
 print(V, 'mix2', round(meter.integrated_loudness(out), 2), 'LUFS', round(tp(out), 2), 'dBTP', 'D', D)

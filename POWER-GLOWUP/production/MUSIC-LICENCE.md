@@ -23,3 +23,8 @@ Considered and not used: Alex Morgan "Phonk Drift Racing Montage" (CC BY 4.0, FM
 ## Sound effects
 Recorded-style library re-downloaded from the existing ElevenLabs flow (no new generation): keyboard_typing, tv_off, whoosh_fast,
 camera_shutter, impact_deep, dust_gust, glass_ring, mouse_click, riser_short, impact_punch. No synthesized effects.
+
+## v2 additions
+- B's bridge plays ~1.75 s of POWER's own finished edit (level-complex-full.mp4, from 1.0 s) with its own audio. POWER portfolio material (spec edit); the speaker is not named. The burned-in name tag in the top-left of level-complex frames is blurred out in v2.
+- Effects in v2: same library (camera_shutter and mouse_click trimmed to 40-90 ms as cut ticks, keyboard_typing re-cut, riser_short into B's stop, impact_deep under A's breaths). No new sources, no synthesis.
+- Background removal used the rembg tool (MIT) with the IS-Net general-use weights (isnet-general-use.onnx, rembg release v0.0.0 on GitHub), run locally; no media sent anywhere.
