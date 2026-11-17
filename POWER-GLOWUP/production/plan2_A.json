@@ -107,8 +107,8 @@
 "t0": 2.533333333333333,
 "t1": 2.7666666666666666,
 "seed": 404357188,
-"raw": "iman-raw",
-"pw": "level-complex",
+"raw": "robert-raw",
+"pw": "robert-edit",
 "start": 243,
 "act": "wipe"
 },
@@ -198,7 +198,7 @@
 "t0": 3.3,
 "t1": 3.533333333333333,
 "seed": 168172820,
-"clip": "iman-edit",
+"clip": "robert-edit",
 "start": 269,
 "act": "punch"
 },
@@ -288,8 +288,8 @@
 "t0": 4.1,
 "t1": 4.3,
 "seed": 346762868,
-"clip": "iman-luxury",
-"start": 103,
+"clip": "btb-ep2",
+"start": 93,
 "act": "cut"
 },
 {
@@ -378,7 +378,7 @@
 "t0": 4.866666666666666,
 "t1": 5.1,
 "seed": 395978659,
-"clip": "level-complex",
+"clip": "iman-edit",
 "start": 109,
 "act": "crop"
 },
@@ -468,8 +468,8 @@
 "t0": 5.633333333333334,
 "t1": 5.866666666666666,
 "seed": 991050593,
-"raw": "robert-raw",
-"pw": "robert-edit",
+"raw": "luke-raw",
+"pw": "luke-edit",
 "start": 190,
 "act": "wipe"
 },
@@ -518,8 +518,8 @@
 "t0": 6.033333333333333,
 "t1": 6.266666666666667,
 "seed": 313876457,
-"raw": "luke-raw",
-"pw": "luke-edit",
+"raw": "iman-raw",
+"pw": "level-complex",
 "start": 86,
 "act": "wipe"
 },
@@ -657,8 +657,8 @@
 "t0": 7.6,
 "t1": 7.833333333333333,
 "seed": 475418569,
-"raw": "iman-raw",
-"pw": "iman-edit",
+"raw": "luke-raw",
+"pw": "luke-edit",
 "start": 252,
 "act": "wipe"
 },
@@ -707,8 +707,8 @@
 "t0": 8.033333333333333,
 "t1": 8.233333333333333,
 "seed": 357994767,
-"raw": "iman-raw",
-"pw": "level-complex",
+"raw": "robert-raw",
+"pw": "robert-edit",
 "start": 77,
 "act": "wipe"
 },
@@ -747,7 +747,7 @@
 "t0": 8.366666666666667,
 "t1": 8.6,
 "seed": 19477924,
-"clip": "robert-edit",
+"clip": "luke-edit",
 "start": 267,
 "act": "cut"
 },
@@ -837,8 +837,8 @@
 "t0": 9.166666666666666,
 "t1": 9.366666666666667,
 "seed": 320772804,
-"clip": "luke-edit",
-"start": 71,
+"clip": "stream-bg",
+"start": 36,
 "act": "cut"
 },
 {
@@ -927,8 +927,8 @@
 "t0": 9.933333333333334,
 "t1": 10.166666666666666,
 "seed": 761598756,
-"clip": "btb-ep2",
-"start": 68,
+"clip": "level-complex",
+"start": 231,
 "act": "caption_t"
 },
 {
@@ -1206,8 +1206,8 @@
 "t0": 12.566666666666666,
 "t1": 12.8,
 "seed": 90607398,
-"clip": "stream-bg",
-"start": 130,
+"clip": "robert-edit",
+"start": 259,
 "act": "track"
 },
 {
@@ -1296,8 +1296,8 @@
 "t0": 13.333333333333334,
 "t1": 13.566666666666666,
 "seed": 941147736,
-"clip": "iman-edit",
-"start": 94,
+"clip": "iman-luxury",
+"start": 44,
 "act": "caption_t"
 },
 {
@@ -1386,8 +1386,8 @@
 "t0": 14.1,
 "t1": 14.333333333333334,
 "seed": 147757908,
-"clip": "iman-luxury",
-"start": 49,
+"clip": "luke-edit",
+"start": 116,
 "act": "crop"
 },
 {
@@ -1475,10 +1475,10 @@
 "type": "power",
 "t0": 14.866666666666667,
 "t1": 15.1,
-"seed": 385824572,
-"clip": "level-complex",
-"start": 136,
-"act": "caption_t"
+"seed": 437226446,
+"clip": "btb-ep2",
+"start": 122,
+"act": "crop"
 },
 {
 "type": "img",
@@ -1563,30 +1563,30 @@
 "type": "power",
 "t0": 15.633333333333333,
 "t1": 15.866666666666667,
-"seed": 386893111,
-"clip": "luke-edit",
-"start": 204,
-"act": "crop"
+"seed": 851913430,
+"clip": "btb-ep2",
+"start": 119,
+"act": "cut"
 },
 {
 "type": "img",
 "t0": 15.866666666666667,
 "t1": 15.9,
-"seed": 626743562,
+"seed": 926092840,
 "src": "img",
 "n": "nasa_GSFC_20171208_Archive_e001262",
 "tags": "A",
-"off": 0
+"off": 5
 },
 {
 "type": "img",
 "t0": 15.9,
 "t1": 15.933333333333334,
-"seed": 422898087,
+"seed": 897311005,
 "src": "img",
 "n": "nasa_iss071e361950",
 "tags": "A",
-"off": 13
+"off": 12
 },
 {
 "type": "img",
@@ -1654,8 +1654,8 @@
 "t0": 16.4,
 "t1": 16.633333333333333,
 "seed": 181345389,
-"raw": "robert-raw",
-"pw": "robert-edit",
+"raw": "iman-raw",
+"pw": "iman-edit",
 "start": 289,
 "act": "wipe"
 },
@@ -2268,7 +2268,7 @@
 [
 "tick",
 14.866666666666667,
--15.162164481091729
+-17.2990049104568
 ],
 [
 "tick",
@@ -2278,7 +2278,17 @@
 [
 "tick",
 15.633333333333333,
--18.981280927767692
+-20.17307089772868
+],
+[
+"tick",
+15.866666666666667,
+-22.30935059238373
+],
+[
+"tick",
+15.9,
+-22.634308537431036
 ],
 [
 "tick",

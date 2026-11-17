@@ -28,7 +28,7 @@ OBJ3 = sorted(os.path.basename(d) for d in glob.glob(D3 + '/*_[wk]'))
 PW = {  # POWER clips: usable frame windows (no names, no brand lettering), face position (x,y fraction) for tracking
     'iman-edit': ((0, 340), (0.52, 0.32)), 'iman-luxury': ((20, 120), (0.5, 0.3)), 'level-complex': ((0, 340), (0.52, 0.32)),
     'robert-edit': ((0, 340), (0.42, 0.3)), 'luke-edit': ((0, 340), (0.5, 0.28)), 'btb-ep2': ((10, 140), (0.5, 0.33)), 'stream-bg': ((0, 215), (0.6, 0.25))}
-PAIRS = [('iman-raw', 'level-complex'), ('robert-raw', 'robert-edit'), ('luke-raw', 'luke-edit'), ('iman-raw', 'iman-edit')]
+PAIRS = [('robert-raw', 'robert-edit'), ('luke-raw', 'luke-edit'), ('iman-raw', 'level-complex'), ('luke-raw', 'luke-edit'), ('robert-raw', 'robert-edit'), ('iman-raw', 'iman-edit'), ('luke-raw', 'luke-edit')]
 _ic = {}
 def cached(key, fn):
     if key not in _ic:
@@ -66,7 +66,7 @@ def build(V):
     ip = [0]
     def nxt():
         it = pool[ip[0] % len(pool)]; ip[0] += 1; return it
-    pwc = [c for c in PW]; ipw = [0]; ipair = [0]
+    pwc = ['robert-edit', 'btb-ep2', 'iman-edit', 'luke-edit', 'stream-bg', 'level-complex', 'robert-edit', 'iman-luxury', 'luke-edit', 'btb-ep2']; ipw = [0]; ipair = [0]
     shots = []; cues = []
     def add(a, b, **kw):
         sh = dict(type='img', t0=a, t1=b, seed=rnd.randrange(1 << 30)); sh.update(kw); shots.append(sh); return sh
@@ -412,7 +412,7 @@ def draw_live(c, sh, t, i):
     if k >= 20: stage = 'PUNCH IN'
     if k >= 23:
         stage = 'POWER'; cv2, box2 = framed_clip(c, pw, 1.0 + 0.01 * k / n, 0, WHITE, pw.height > pw.width); cv = cv2; x0, y0, x1, y1 = box2; d = ImageDraw.Draw(cv)
-    if k in (5, 20, 23): cv = Image.blend(cv, Image.new('RGB', cv.size, (255, 255, 255)), 0.55); d = ImageDraw.Draw(cv)
+    if k in (5, 20, 23): cv = Image.blend(cv, Image.new('RGB', cv.size, (255, 255, 255)), 0.35); d = ImageDraw.Draw(cv)
     d.text((x0, y0 - 2.0 * fs), stage, font=F, fill=RED if stage == 'POWER' else (30, 30, 30))
     d.text((max(x0, x1 - 13 * fs), y0 - 1.7 * fs), f'LIVE EDIT  00:00:0{int(t) % 10}:{k:02d}', font=f, fill=(30, 30, 30))
     return cv
