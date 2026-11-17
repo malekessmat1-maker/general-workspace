@@ -30,7 +30,7 @@ async function buy(page: Page, packageId: string) {
   await page.getByRole("button", { name: /Simulate success/ }).click();
   await page.waitForURL(/\/welcome\//, { timeout: 30_000 });
   const code = (await page.locator("[data-portal-code]").innerText()).trim();
-  expect(code).toMatch(/^PWR-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  expect(code).toMatch(/^PWR-[2-9A-Z]{4}-[2-9A-Z]{4}(-[2-9A-Z]{4})?$/);
   await page.getByRole("button", { name: /Enter BOOSTER/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
   const projectId = page.url().split("/portal/projects/")[1].split(/[?#]/)[0];

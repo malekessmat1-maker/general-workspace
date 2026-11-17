@@ -10,12 +10,14 @@ export const dynamic = "force-dynamic";
 
 export default async function CodesPage() {
   await requireStaffPage(["admin", "pm"], "/admin/codes");
-  const rows = await q<{ lookup: string; label: string; package_id: string | null; project_id: string | null; portal_code: string | null; claimed_at: string | null; sealed: boolean; code_plain: string | null }>(
-    `select c.lookup, c.label, c.package_id, c.project_id, p.portal_code, c.claimed_at, (c.code_cipher is not null) as sealed, c.code_plain
+  const rows = await q<{ lookup: string; label: string; package_id: string | null; project_id: string | null; portal_code: string | null; claimed_at: string | null; sealed: boolean; code_plain: string | null; order_id: string | null }>(
+    `select c.lookup, c.label, c.package_id, c.project_id, p.portal_code, c.claimed_at, (c.code_cipher is not null or c.code_plain is not null) as sealed, c.code_plain, c.order_id
      from client_codes c left join projects p on p.id = c.project_id order by c.label`,
   );
   const used = rows.filter((r) => r.project_id).length;
   const ready = rows.filter((r) => r.package_id && !r.project_id).length;
+  const free = rows.filter((r) => !r.package_id && !r.project_id && r.code_plain).length;
+  const auto = rows.filter((r) => r.order_id).length;
   const options = [{ value: "", label: "Not activated" }, ...PACKAGES.map((p) => ({ value: p.id, label: `${categoryLabel(p.category)} ${p.name}` }))];
   return (
     <>
@@ -28,7 +30,12 @@ export default async function CodesPage() {
         <Chip tone="green">{used} in use</Chip>
         <Chip tone="amber">{ready} activated, unused</Chip>
         <Chip>{rows.length - used - ready} not activated</Chip>
+        <Chip tone={free ? undefined : "crimson"}>{free} free for new clients</Chip>
+        {auto > 0 && <Chip>{auto} given automatically at checkout</Chip>}
       </div>
+      <p className="mb-4 max-w-3xl rounded-2xl bg-white px-4 py-3 text-[13px] text-stone hairline">
+        <span className="font-medium text-ink">Automatic:</span> every client who pays online gets the next free code here (P001, P002, …) as their portal code. When the free codes run out, a new one is created for each new client (P101, P102, …) and appears in this list. You can still activate a code by hand for clients who pay you directly.
+      </p>
       <CodeSheet
         options={options}
         known={Object.fromEntries(rows.filter((r) => r.code_plain).map((r) => [r.lookup, r.code_plain!]))}
