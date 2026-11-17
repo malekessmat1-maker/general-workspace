@@ -215,6 +215,7 @@ export interface StyleTestRow {
   reference_mode: "images" | "links" | null;
   reference_links: string | null;
   sfx: boolean | null;
+  custom_notes: string | null;
   completed_at: string | null;
 }
 
@@ -235,6 +236,7 @@ export interface StyleTestInput {
   referenceMode: "images" | "links";
   referenceLinks: string[];
   sfx: boolean;
+  customNotes?: { editing?: string; captions?: string; motion?: string; extra?: string };
 }
 
 export async function submitStyleTest(projectId: string, packageId: string, input: StyleTestInput) {
@@ -245,6 +247,10 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   if (hasAnimations && typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
   if (!hasAnimations && input.animations != null) throw new HttpError(400, "Animations aren't included in this package");
   if (typeof input.sfx !== "boolean") throw new HttpError(400, "Tell us whether you want sound effects");
+  const notes = Object.fromEntries(Object.entries(input.customNotes ?? {}).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v)) as Record<string, string>;
+  for (const [field, value, name] of [["editing", input.editingLevel, "editing level"], ["captions", input.captions, "captions"], ["motion", input.motionGraphics, "motion graphics"]] as const) {
+    if (value === CUSTOM && (notes[field] ?? "").length < 10) throw new HttpError(400, `Describe the custom ${name} you want`);
+  }
 
   const links = input.referenceLinks.map((l) => l.trim()).filter(Boolean);
   if (input.referenceMode === "links") {
@@ -261,11 +267,11 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   }
 
   await q(
-    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, sfx, completed_at, updated_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,now(),now())
+    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, sfx, custom_notes, completed_at, updated_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,now(),now())
      on conflict (project_id) do update set editing_level = excluded.editing_level, captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
-       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, sfx = excluded.sfx, completed_at = now(), updated_at = now()`,
-    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx],
+       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, sfx = excluded.sfx, custom_notes = excluded.custom_notes, completed_at = now(), updated_at = now()`,
+    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx, Object.keys(notes).length ? JSON.stringify(notes) : null],
   );
   const code = await ensurePortalCode(projectId);
   await q(

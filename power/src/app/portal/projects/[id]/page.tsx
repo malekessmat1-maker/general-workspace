@@ -65,6 +65,19 @@ export default async function BoosterPage({ params }: { params: Promise<{ id: st
       <Answer label="Editing level" value={optionName(EDIT_LEVELS, style.editing_level)} />
       <Answer label="Captions" value={optionName(CAPTION_STYLES, style.captions)} />
       <Answer label="Motion graphics" value={optionName(MOTION_TYPES, style.motion_graphics)} />
+      {(() => {
+        let n: Record<string, string> = {};
+        try {
+          n = style.custom_notes ? JSON.parse(style.custom_notes) : {};
+        } catch {}
+        const rows = [["editing", "Custom editing level"], ["captions", "Custom captions"], ["motion", "Custom motion graphics"], ["extra", "Anything else"]].filter(([k]) => n[k]);
+        return rows.map(([k, label]) => (
+          <div key={k} className="rounded-2xl bg-ink p-4 text-white sm:col-span-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-crimson-soft">{label} — in their words</dt>
+            <dd className="mt-1.5 whitespace-pre-wrap text-[14px]">{n[k]}</dd>
+          </div>
+        ));
+      })()}
       <Answer label="Sound effects" value={style.sfx == null ? "—" : style.sfx ? "Yes, wants sound effects" : "No sound effects"} />
       {features.includes("animations") && <Answer label="Animations" value={style.animations == null ? "—" : style.animations ? "Yes, wants animations" : "No animations"} />}
       <Answer

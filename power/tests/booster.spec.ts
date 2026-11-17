@@ -86,20 +86,24 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   await page.getByRole("radio", { name: /Karaoke Highlight/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Custom/ }).click();
+  // Custom needs a description.
+  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  await page.getByLabel(/Describe the motion graphics you want/).fill("Clean lower thirds in my brand red, nothing flashy.");
   await page.getByRole("button", { name: /Continue/ }).click();
   await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
   await page.getByRole("radio", { name: /No sound effects/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Yes, I want animations/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
-  // Brand visuals: upload a logo, or say there isn't one yet.
-  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
-  await page.getByLabel(/I don.t have a logo or brand visuals yet/).check();
+  // Brand visuals are optional: continue without uploading.
+  await expect(page.getByRole("heading", { name: "Upload your brand visuals" })).toBeVisible();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Send YouTube links/ }).click();
   await page.fill("#ref-links", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await page.getByLabel(/Anything else we should know/).fill("Keep the pacing calm.");
   await page.getByRole("button", { name: /Finish style test/ }).click();
   await expect(page.getByText("Your style is locked in")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Clean lower thirds in my brand red, nothing flashy.")).toBeVisible();
   await page.getByRole("tab", { name: /Uploads/ }).click();
   await expect(page.getByText("Send us your footage")).toBeVisible();
 
