@@ -88,3 +88,15 @@ POWER-SIX/production/audio/
 POWER-SIX/assets/
 POWER-LAUNCH-FILM/exports/POWER-logos.zip
 POWER-LAUNCH-FILM/exports/POWER-logos-overview.jpg
+# POWER-GLOWUP: media stays local
+POWER-GLOWUP/exports/
+POWER-GLOWUP/production/audio/
+POWER-GLOWUP/production/progress/
+POWER-GLOWUP/assets/
+POWER-GLOWUP/**/__pycache__/
+POWER-GLOWUP/**/*.mp4
+POWER-GLOWUP/**/*.mp3
+POWER-GLOWUP/**/*.wav
+POWER-GLOWUP/**/*.jpg
+POWER-GLOWUP/**/*.png
+POWER-GLOWUP/src/three/three.module.min.js

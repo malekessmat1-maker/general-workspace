@@ -1,0 +1,1522 @@
+{
+"V": "B",
+"D": 38.1,
+"shots": [
+{
+"type": "crt",
+"t0": 0.0,
+"t1": 2.2,
+"lines": [
+"> make it look good_",
+"> make it look better_"
+]
+},
+{
+"type": "img",
+"t0": 2.2,
+"t1": 2.433333333333333,
+"n": "nasa_201012210002HQ",
+"seed": 457936653,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 2.433333333333333,
+"t1": 2.6666666666666665,
+"n": "nasa_201012210002HQ",
+"seed": 706426384,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 2.6666666666666665,
+"t1": 2.9,
+"n": "aic_196332",
+"seed": 159517225,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 2.9,
+"t1": 3.1333333333333333,
+"n": "nasa_PIA04216",
+"seed": 521866284,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 3.1333333333333333,
+"t1": 3.3666666666666667,
+"n": "nasa_GSFC_20171208_Archive_e000204",
+"seed": 973256992,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 3.3666666666666667,
+"t1": 3.6,
+"n": "nasa_624073main_1969-04-04_full",
+"seed": 291495024,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 3.6,
+"t1": 3.8,
+"n": "nasa_SSC-20100224-S00263S",
+"seed": 331003080,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 3.8,
+"t1": 4.033333333333333,
+"n": "3d_heart_w",
+"seed": 535794084,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.033333333333333,
+"t1": 4.166666666666667,
+"n": "aic_180921",
+"seed": 422173361,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.166666666666667,
+"t1": 4.266666666666667,
+"n": "aic_196336",
+"seed": 1036195670,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.266666666666667,
+"t1": 4.4,
+"n": "aic_148234",
+"seed": 222994021,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.4,
+"t1": 4.5,
+"n": "3d_burst_w",
+"seed": 547991985,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.5,
+"t1": 4.633333333333334,
+"n": "aic_155968",
+"seed": 551863351,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.633333333333334,
+"t1": 4.733333333333333,
+"n": "aic_65821",
+"seed": 1054413413,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.733333333333333,
+"t1": 4.866666666666666,
+"n": "nasa_201012210001HQ",
+"seed": 147695602,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.866666666666666,
+"t1": 4.966666666666667,
+"n": "nasa_iss071e361950",
+"seed": 159214593,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 4.966666666666667,
+"t1": 5.1,
+"n": "nasa_PIA13277",
+"seed": 438041301,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.1,
+"t1": 5.2,
+"n": "aic_66284",
+"seed": 883531812,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.2,
+"t1": 5.3,
+"n": "nasa_A76-0636",
+"seed": 378502111,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.3,
+"t1": 5.433333333333334,
+"n": "aic_80336",
+"seed": 282562725,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.433333333333334,
+"t1": 5.533333333333333,
+"n": "nasa_sl4-143-4706",
+"seed": 967110114,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.533333333333333,
+"t1": 5.666666666666667,
+"n": "3d_dna_w",
+"seed": 301393282,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.666666666666667,
+"t1": 5.766666666666667,
+"n": "aic_137222",
+"seed": 1019609983,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.766666666666667,
+"t1": 5.9,
+"n": "aic_57819",
+"seed": 72030577,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 5.9,
+"t1": 6.0,
+"n": "3d_ico_k",
+"seed": 1035593340,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.0,
+"t1": 6.133333333333334,
+"n": "nasa_S74-28295",
+"seed": 293358724,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.133333333333334,
+"t1": 6.233333333333333,
+"n": "aic_157149",
+"seed": 789792720,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.233333333333333,
+"t1": 6.366666666666666,
+"n": "aic_38930",
+"seed": 278194588,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.366666666666666,
+"t1": 6.466666666666667,
+"n": "aic_68769",
+"seed": 755557970,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.466666666666667,
+"t1": 6.6,
+"n": "nasa_SSC-20100224-S00263",
+"seed": 166793564,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.6,
+"t1": 6.7,
+"n": "aic_6826",
+"seed": 65003595,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.7,
+"t1": 6.8,
+"n": "aic_112097",
+"seed": 821054999,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.8,
+"t1": 6.866666666666666,
+"n": "aic_112097",
+"seed": 155153759,
+"dbl": true,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.866666666666666,
+"t1": 6.933333333333334,
+"n": "aic_7385",
+"seed": 552339814,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 6.933333333333334,
+"t1": 7.0,
+"n": "nasa_GSFC_20171208_Archive_e000153",
+"seed": 834160671,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.0,
+"t1": 7.033333333333333,
+"n": "nasa_PIA05445",
+"seed": 983023084,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.033333333333333,
+"t1": 7.1,
+"n": "nasa_PIA04921",
+"seed": 179920953,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.1,
+"t1": 7.166666666666667,
+"n": "nasa_iss045e013851",
+"seed": 666224560,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.166666666666667,
+"t1": 7.233333333333333,
+"n": "aic_146930",
+"seed": 494397207,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.233333333333333,
+"t1": 7.266666666666667,
+"n": "nasa_KSC-20190809-PH-NAS01_0001",
+"seed": 1044315514,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.266666666666667,
+"t1": 7.333333333333333,
+"n": "nasa_KSC-20190809-PH-NAS01_0001",
+"seed": 646462677,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.333333333333333,
+"t1": 7.4,
+"n": "aic_819",
+"seed": 364228583,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.4,
+"t1": 7.466666666666667,
+"n": "3d_murmur_w",
+"seed": 949042777,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.466666666666667,
+"t1": 7.5,
+"n": "aic_90996",
+"seed": 869209392,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.5,
+"t1": 7.566666666666666,
+"n": "nasa_A-25585",
+"seed": 925340562,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.566666666666666,
+"t1": 7.633333333333334,
+"n": "nasa_PIA04206",
+"seed": 430123544,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.633333333333334,
+"t1": 7.666666666666667,
+"n": "aic_135",
+"seed": 679650332,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.666666666666667,
+"t1": 7.733333333333333,
+"n": "nasa_GRC-2025-C-01605",
+"seed": 753219448,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.733333333333333,
+"t1": 7.8,
+"n": "aic_61581",
+"seed": 137737474,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.8,
+"t1": 7.866666666666666,
+"n": "nasa_as11-44-6626",
+"seed": 363201580,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.866666666666666,
+"t1": 7.9,
+"n": "3d_ring_w",
+"seed": 459734096,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.9,
+"t1": 7.966666666666667,
+"n": "nasa_iss072e518461",
+"seed": 1060589279,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 7.966666666666667,
+"t1": 8.033333333333333,
+"n": "aic_282",
+"seed": 971687694,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.033333333333333,
+"t1": 8.1,
+"n": "aic_148232",
+"seed": 597266123,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.1,
+"t1": 8.133333333333333,
+"n": "aic_148232",
+"seed": 603593977,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.133333333333333,
+"t1": 8.2,
+"n": "nasa_PIA24163",
+"seed": 41047037,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.2,
+"t1": 8.266666666666667,
+"n": "aic_148239",
+"seed": 407846860,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.266666666666667,
+"t1": 8.3,
+"n": "aic_7997",
+"seed": 509831958,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.3,
+"t1": 8.366666666666667,
+"n": "nasa_hubble-captures-vivid-auroras-in-jupiters-atmosphere_28000029525_o",
+"seed": 247615253,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.366666666666667,
+"t1": 8.433333333333334,
+"n": "nasa_201012210004HQ",
+"seed": 791740913,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.433333333333334,
+"t1": 8.5,
+"n": "aic_58410",
+"seed": 428082446,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.5,
+"t1": 8.533333333333333,
+"n": "aic_191961",
+"seed": 23121236,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.533333333333333,
+"t1": 8.6,
+"n": "aic_150828",
+"seed": 77685245,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.6,
+"t1": 8.666666666666666,
+"n": "3d_sphere_w",
+"seed": 742469994,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.666666666666666,
+"t1": 8.733333333333333,
+"n": "nasa_behemoth-black-hole-found-in-an-unlikely-place_26209716511_o",
+"seed": 341862999,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.733333333333333,
+"t1": 8.766666666666667,
+"n": "aic_141263",
+"seed": 480870580,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.766666666666667,
+"t1": 8.833333333333334,
+"n": "aic_106355",
+"seed": 833163947,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.833333333333334,
+"t1": 8.9,
+"n": "nasa_GSFC_20171208_Archive_e001465",
+"seed": 14445203,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.9,
+"t1": 8.966666666666667,
+"n": "aic_632",
+"seed": 736796449,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 8.966666666666667,
+"t1": 9.0,
+"n": "aic_22380",
+"seed": 440007311,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.0,
+"t1": 9.066666666666666,
+"n": "nasa_PIA01988",
+"seed": 265180007,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.066666666666666,
+"t1": 9.133333333333333,
+"n": "aic_189152",
+"seed": 188640023,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.133333333333333,
+"t1": 9.166666666666666,
+"n": "nasa_A-38524",
+"seed": 688042442,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.166666666666666,
+"t1": 9.233333333333333,
+"n": "aic_67306",
+"seed": 33603966,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.233333333333333,
+"t1": 9.3,
+"n": "3d_ribbons_w",
+"seed": 946828105,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.3,
+"t1": 9.366666666666667,
+"n": "aic_116363",
+"seed": 591109462,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.366666666666667,
+"t1": 9.4,
+"n": "aic_116363",
+"seed": 137561070,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.4,
+"t1": 9.466666666666667,
+"n": "aic_116363",
+"seed": 719416314,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.466666666666667,
+"t1": 9.533333333333333,
+"n": "aic_11791",
+"seed": 1010524190,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.533333333333333,
+"t1": 9.6,
+"n": "aic_136740",
+"seed": 945243330,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.6,
+"t1": 9.633333333333333,
+"n": "aic_136981",
+"seed": 184734070,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.633333333333333,
+"t1": 9.7,
+"n": "nasa_PIA02269",
+"seed": 623134636,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.7,
+"t1": 9.766666666666667,
+"n": "aic_106377",
+"seed": 352939598,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.766666666666667,
+"t1": 9.8,
+"n": "nasa_PIA14417",
+"seed": 550858310,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.8,
+"t1": 9.866666666666667,
+"n": "aic_157117",
+"seed": 447191085,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.866666666666667,
+"t1": 9.933333333333334,
+"n": "3d_galaxy_k",
+"seed": 586182305,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 9.933333333333334,
+"t1": 10.0,
+"n": "nasa_PIA25136",
+"seed": 245415766,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.0,
+"t1": 10.033333333333333,
+"n": "nasa_sl4-143-4707",
+"seed": 59604522,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.033333333333333,
+"t1": 10.1,
+"n": "nasa_sl4-143-4707",
+"seed": 860247454,
+"dbl": true,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.1,
+"t1": 10.166666666666666,
+"n": "nasa_PIA12235",
+"seed": 261844732,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.166666666666666,
+"t1": 10.233333333333333,
+"n": "aic_130670",
+"seed": 141519661,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.233333333333333,
+"t1": 10.266666666666667,
+"n": "nasa_PIA22244",
+"seed": 867925658,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.266666666666667,
+"t1": 10.333333333333334,
+"n": "nasa_as17-149-22857",
+"seed": 272660822,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.333333333333334,
+"t1": 10.4,
+"n": "nasa_PIA03734",
+"seed": 1023346223,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.4,
+"t1": 10.466666666666667,
+"n": "aic_143682",
+"seed": 900953674,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.466666666666667,
+"t1": 10.5,
+"n": "aic_15441",
+"seed": 278016342,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.5,
+"t1": 10.566666666666666,
+"n": "aic_64921",
+"seed": 76503807,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.566666666666666,
+"t1": 10.633333333333333,
+"n": "3d_ribbons_k",
+"seed": 610059349,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.633333333333333,
+"t1": 10.666666666666666,
+"n": "aic_144340",
+"seed": 1071213597,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.666666666666666,
+"t1": 10.733333333333333,
+"n": "3d_knot_w",
+"seed": 263675218,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.733333333333333,
+"t1": 10.8,
+"n": "nasa_PIA14052",
+"seed": 424619457,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.8,
+"t1": 10.866666666666667,
+"n": "nasa_GRC-2025-C-01605",
+"seed": 49929014,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.866666666666667,
+"t1": 10.9,
+"n": "nasa_PIA21958",
+"seed": 343014345,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.9,
+"t1": 10.966666666666667,
+"n": "nasa_GSFC_20171208_Archive_e000015",
+"seed": 468889624,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 10.966666666666667,
+"t1": 11.033333333333333,
+"n": "3d_parts_w",
+"seed": 293057856,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.033333333333333,
+"t1": 11.1,
+"n": "aic_181740",
+"seed": 746456332,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.1,
+"t1": 11.133333333333333,
+"n": "aic_184325",
+"seed": 676432501,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.133333333333333,
+"t1": 11.2,
+"n": "nasa_PIA10779",
+"seed": 417775643,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.2,
+"t1": 11.266666666666667,
+"n": "nasa_KSC-20190829-PH-NAS01_0001",
+"seed": 513994791,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.266666666666667,
+"t1": 11.3,
+"n": "3d_tree_w",
+"seed": 833006637,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.3,
+"t1": 11.366666666666667,
+"n": "nasa_DSC09386",
+"seed": 905444813,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.366666666666667,
+"t1": 11.433333333333334,
+"n": "3d_globe_k",
+"seed": 430883640,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.433333333333334,
+"t1": 11.5,
+"n": "nasa_PIA04623",
+"seed": 38136471,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.5,
+"t1": 11.533333333333333,
+"n": "3d_torus_k",
+"seed": 767913512,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.533333333333333,
+"t1": 11.6,
+"n": "nasa_A76-0634",
+"seed": 247841610,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.6,
+"t1": 11.666666666666666,
+"n": "nasa_201012210002HQ",
+"seed": 737653973,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.666666666666666,
+"t1": 11.733333333333333,
+"n": "aic_253",
+"seed": 405890063,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.733333333333333,
+"t1": 11.766666666666667,
+"n": "aic_196332",
+"seed": 52193981,
+"dbl": false,
+"glitch": true,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.766666666666667,
+"t1": 11.833333333333334,
+"n": "nasa_PIA04216",
+"seed": 1033534316,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "img",
+"t0": 11.833333333333334,
+"t1": 11.9,
+"n": "nasa_GSFC_20171208_Archive_e000204",
+"seed": 437902023,
+"dbl": false,
+"glitch": false,
+"tags": "B"
+},
+{
+"type": "black",
+"t0": 11.9,
+"t1": 12.2
+},
+{
+"type": "text",
+"t0": 12.2,
+"t1": 13.2,
+"txt": "Beautiful.",
+"bg": "k"
+},
+{
+"type": "black",
+"t0": 13.2,
+"t1": 13.5
+},
+{
+"type": "text",
+"t0": 13.5,
+"t1": 15.4,
+"txt": "Name one thing\nyou just saw.",
+"bg": "k"
+},
+{
+"type": "black",
+"t0": 15.4,
+"t1": 15.7
+},
+{
+"type": "text",
+"t0": 15.7,
+"t1": 16.5,
+"txt": "Exactly.",
+"bg": "k"
+},
+{
+"type": "black",
+"t0": 16.5,
+"t1": 16.8
+},
+{
+"type": "moonhold",
+"t0": 16.8,
+"t1": 27.7,
+"n": "nasa_201012210001HQ",
+"words": [
+[
+"That's",
+18.77
+],
+[
+"one",
+19.13
+],
+[
+"small",
+19.39
+],
+[
+"step",
+19.95
+],
+[
+"for",
+20.37
+],
+[
+"man.",
+20.69
+],
+[
+"One",
+22.5
+],
+[
+"giant",
+23.18
+],
+[
+"leap",
+23.86
+],
+[
+"for",
+24.14
+],
+[
+"mankind.",
+24.52
+]
+],
+"line": [
+"Everyone has seen the moon.",
+17.0,
+18.35
+],
+"after": [
+[
+"Same image.",
+25.5,
+26.4
+],
+[
+"Now it means something.",
+26.4,
+27.7
+]
+]
+},
+{
+"type": "text",
+"t0": 27.7,
+"t1": 28.633333333333333,
+"txt": "Visuals get seen.",
+"bg": "w"
+},
+{
+"type": "text",
+"t0": 28.633333333333333,
+"t1": 29.566666666666666,
+"txt": "Meaning gets\nremembered.",
+"bg": "k"
+},
+{
+"type": "text",
+"t0": 29.566666666666666,
+"t1": 30.5,
+"txt": "We don't make\nvisual hooks.",
+"bg": "w"
+},
+{
+"type": "text",
+"t0": 30.5,
+"t1": 31.9,
+"txt": "We make the reason\nthey stay.",
+"bg": "k"
+},
+{
+"type": "black",
+"t0": 31.9,
+"t1": 32.1
+},
+{
+"type": "word",
+"t0": 32.1,
+"t1": 34.8
+},
+{
+"type": "search",
+"t0": 34.8,
+"t1": 38.1
+}
+],
+"cues": [
+[
+"keyboard_typing",
+0.25,
+-10
+],
+[
+"keyboard_typing",
+1.05,
+-12
+],
+[
+"tv_off",
+2.08,
+-14
+],
+[
+"whoosh_fast",
+2.6666666666666665,
+-15
+],
+[
+"whoosh_fast",
+2.9,
+-15
+],
+[
+"whoosh_fast",
+4.266666666666667,
+-15
+],
+[
+"whoosh_fast",
+5.3,
+-15
+],
+[
+"whoosh_fast",
+5.766666666666667,
+-15
+],
+[
+"whoosh_fast",
+5.9,
+-15
+],
+[
+"whoosh_fast",
+6.366666666666666,
+-15
+],
+[
+"whoosh_fast",
+6.8,
+-15
+],
+[
+"whoosh_fast",
+7.8,
+-15
+],
+[
+"whoosh_fast",
+8.2,
+-15
+],
+[
+"whoosh_fast",
+8.733333333333333,
+-15
+],
+[
+"whoosh_fast",
+8.966666666666667,
+-15
+],
+[
+"whoosh_fast",
+10.633333333333333,
+-15
+],
+[
+"whoosh_fast",
+11.266666666666667,
+-15
+],
+[
+"whoosh_fast",
+11.433333333333334,
+-15
+],
+[
+"whoosh_fast",
+11.733333333333333,
+-15
+],
+[
+"riser_short",
+10.450000000000001,
+-14
+],
+[
+"apollo",
+18.5,
+0
+],
+[
+"impact_punch",
+27.7,
+-8
+],
+[
+"impact_punch",
+28.633333333333333,
+-12
+],
+[
+"impact_punch",
+29.566666666666666,
+-12
+],
+[
+"impact_punch",
+30.5,
+-12
+],
+[
+"glass_ring",
+32.1,
+-16
+],
+[
+"impact_deep",
+32.1,
+-14
+],
+[
+"keyboard_typing",
+35.349999999999994,
+-12
+],
+[
+"mouse_click",
+37.5,
+-10
+]
+],
+"music": {
+"in": 0.0,
+"full": 2.2,
+"stop": 11.9,
+"resume": 27.7,
+"fade_end": 38.1
+}
+}
