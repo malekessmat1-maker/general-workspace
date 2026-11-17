@@ -32,7 +32,7 @@ for i, (a, b, seg) in enumerate(parts):
     fc.append(f'[{i + 1}:v]setpts=PTS-STARTPTS[s{i}]'); lab.append(f'[s{i}]'); cur = b
 if cur < N: fc.append(f'[0:v]trim=start_frame={cur}:end_frame={N},setpts=PTS-STARTPTS[bz]'); lab.append('[bz]')
 fc.append(''.join(lab) + f'concat=n={len(lab)}:v=1:a=0[v]')
-subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-i', '/dev/shm/pm/audio/mix.wav', '-filter_complex', ';'.join(fc), '-map', '[v]', '-map', f'{len(parts) + 1}:a:0', '-r', str(FPS),
+subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-i', '/dev/shm/mk/audio/mix.wav', '-filter_complex', ';'.join(fc), '-map', '[v]', '-map', f'{len(parts) + 1}:a:0', '-r', str(FPS),
                 '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-maxrate', '13M', '-bufsize', '26M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000',
                 '-t', str(C['D']), '-movflags', '+faststart', OUT], check=True)
 for _, _, seg in parts: os.remove(seg)

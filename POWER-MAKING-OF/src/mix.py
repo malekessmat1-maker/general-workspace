@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mix VO (lines placed by src/cues.py) + original score (ducked under the VO) + client-pack SFX stem
--> /dev/shm/pm/audio/mix.wav, mastered to -14 LUFS integrated, <= -1 dBTP (4x oversampled true peak)."""
+-> /dev/shm/mk/audio/mix.wav, mastered to -14 LUFS integrated, <= -1 dBTP (4x oversampled true peak)."""
 import json, os, sys
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy.signal import resample_poly, butter, sosfilt

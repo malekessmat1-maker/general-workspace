@@ -3,6 +3,6 @@
 import os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VO = os.environ.get('POWER_VO') or os.path.join(R, 'production/vo/VO-eleven.mp3')
-SHM = '/dev/shm/pm'
+SHM = '/dev/shm/mk'
 PORT = os.path.abspath(os.path.join(R, '../POWER-LAUNCH-FILM/assets/portfolio'))
 PACK = os.path.abspath(os.path.join(R, '../POWER-LAUNCH-FILM/assets/sfx-pack/POWER_SFX_BOT_CLAUDE_PACK'))

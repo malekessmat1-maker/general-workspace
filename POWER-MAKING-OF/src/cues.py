@@ -2,7 +2,7 @@
 """VO take (config.VO) + word timings (production/words.json) -> the film's cue sheet.
  - splits the continuous take into the 11 script lines at the middle of each pause
  - places every line on the film timeline (picture-led breathing room; every visual beat hangs off a spoken word)
- - writes production/cues.json and /dev/shm/pm/audio/vo_placed.wav (48 kHz, lines at film time)"""
+ - writes production/cues.json and /dev/shm/mk/audio/vo_placed.wav (48 kHz, lines at film time)"""
 import json, os, subprocess, sys
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

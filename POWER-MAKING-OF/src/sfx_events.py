@@ -2,7 +2,7 @@
 """Cue sheet -> verified editor-event timeline for the client's SFX pack engine (POWER_SFX_BOT_CLAUDE_PACK), then run its
 engine/plan_and_render.py (collision-safe, shuffle-bag variation) to render the SFX-only stem. Every event is a keyframe of an
 on-screen action in src/film.js (source "editor", 30 fps). Nothing here is synthesised or fetched: pack assets only.
-Outputs: production/sfx_events.json, production/sfx_plan.json, production/sfx_skip_report.md, /dev/shm/pm/audio/sfx_stem.wav"""
+Outputs: production/sfx_events.json, production/sfx_plan.json, production/sfx_skip_report.md, /dev/shm/mk/audio/sfx_stem.wav"""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import R, PACK, SHM

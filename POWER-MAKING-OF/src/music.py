@@ -8,7 +8,7 @@ One motif in D major, on the film's own beat grid (production/cues.json -> beats
   feel .. white the motif returns fully orchestrated (strings, bass, soft drums)
   white .. ink  two bare piano notes
   ink ..        the final D chord on the logo, a last echo of the motif under the address
-Outputs /dev/shm/pm/audio/music.wav (48 kHz stereo) and production/wave.json (the envelope the on-screen waveform draws)."""
+Outputs /dev/shm/mk/audio/music.wav (48 kHz stereo) and production/wave.json (the envelope the on-screen waveform draws)."""
 import json, os, sys
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve

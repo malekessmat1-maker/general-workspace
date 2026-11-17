@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the RAM-disk media cache (/dev/shm/pm/media is wiped on container restart):
+"""Rebuild the RAM-disk media cache (/dev/shm/mk/media is wiped on container restart):
 portfolio clips -> trimmed/slow-motion panel clips, the clean held frame for stage 8, watercolour underpaintings."""
 import os, subprocess, sys
 import numpy as np
@@ -13,8 +13,18 @@ def frame(clip, t, size=None):
 ENC = ['-an', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-g', '15', '-r', '30']
 # one grade for all of POWER's footage: soft halation on the highlights, filmic contrast, a little warmth in the mids
 GRADE = "split[ga][gb];[gb]gblur=sigma=14,curves=all='0/0 0.55/0 1/1'[gg];[ga][gg]blend=all_mode=screen:all_opacity=0.32,eq=contrast=1.06:saturation=1.1,colorbalance=rm=0.035:bm=-0.03:rh=0.03:bh=-0.03,scale=trunc(iw/2)*2:trunc(ih/2)*2"
+# rebuild (container reset): portfolio clips no longer on POWER-LAUNCH-FILM/assets/portfolio are replaced, per output, by the closest clip the website still serves
+SUB = {'p1': ('btb-ep2', 0.3, 3.2, None), 'p2': ('luke-raw', 0.3, 4.0, 'crop=720:1180:0:0'), 'p3': ('iman-luxury', 1.0, 4.0, None), 'p5': ('robert-edit', 5.05, 4.0, None),
+       'm1': ('iman-luxury', 7.4, 1.0, None), 'm3': ('stream-bg', 0.5, 1.0, 'crop=540:304:0:200,scale=1280:720'), 'v0': ('stream-bg', 0.5, 1.0, None), 'v1': ('luke-edit', 2.2, 1.0, None),
+       'v2': ('btb-ep2', 0.55, 1.0, 'crop=405:720:420:0'),
+       # the held shot: chess-3d -> the clean, caption-free close-up of the watch in hand (iman-luxury-full, 60 fps), 4 s slowed to 6.4 s, cropped clear of its lower-third label
+       'feel': ('iman-luxury-full', 30.0, 4.0, 'crop=960:540:320:0,scale=1280:720:flags=lanczos,setpts=1.6*PTS')}
 def cut(clip, ss, dur, out, vf=None):
     if os.path.exists(f'{M}/{out}.mp4'): return
+    if not os.path.exists(f'{PORT}/{clip}.mp4') and out in SUB:
+        c2, ss, d2, v2 = SUB[out]; print(f'  substitute {out}: {clip} -> {c2}', flush=True); clip = c2
+        if out == 'feel': vf = v2 + ',' + vf.split(',', 0)[0] if vf else v2; dur = d2
+        else: vf = v2; dur = d2
     vf = (vf + ',' if vf else '') + GRADE
     ff('-ss', f'{ss}', '-t', f'{dur}', '-i', f'{PORT}/{clip}.mp4', '-vf', vf, *ENC, f'{M}/{out}.mp4')
 # panel clips (film order). 16:9 panels; vertical sources are cropped to a 16:9 band that avoids their captions.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # QC for an export: contact sheets (2 fps whole film; 6 fps around sketch->colour and around the logo), black/blank scan, loudness.
 set -euo pipefail; cd "$(dirname "$0")/.."
-F=${1:-16x9}; V=exports/POWER-MAKING-OF-$F-v3.mp4; O=/dev/shm/pm/qc/$F; mkdir -p $O
+F=${1:-16x9}; V=exports/POWER-MAKING-OF-$F-v3.mp4; O=/dev/shm/mk/qc/$F; mkdir -p $O
 C() { python3 -c "import json;print(json.load(open('production/cues.json'))['$1'])"; }
 if [ "$F" = 16x9 ]; then S=384:216; T2=10x8; T6=8x6; else S=216:384; T2=16x5; T6=12x4; fi
 DT="drawtext=text='%{pts\:hms}':x=4:y=4:fontsize=14:fontcolor=yellow:box=1:boxcolor=black@0.6"

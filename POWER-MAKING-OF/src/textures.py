@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Procedural desk-world textures -> /dev/shm/pm/media (all original, numpy/PIL; nothing fetched).
+"""Procedural desk-world textures -> /dev/shm/mk/media (all original, numpy/PIL; nothing fetched).
 paper, pencil tooth, oak desk, window-light gobo, props with baked depth of field, the pencil, film grain, anamorphic leaks."""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter, map_coordinates
-M = '/dev/shm/pm/media'; os.makedirs(M, exist_ok=True)
+M = '/dev/shm/mk/media'; os.makedirs(M, exist_ok=True)
 rng = np.random.default_rng(11)
 def fbm(h, w, oct=5, base=4, seed=0, ax=1.0, ay=1.0):
     r = np.random.default_rng(seed); out = np.zeros((h, w)); amp = 1.0; tot = 0
