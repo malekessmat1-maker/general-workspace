@@ -36,7 +36,7 @@ export const REFUND_POLICY = {
       p: [
         "All completed and delivered services are non-refundable, subject to applicable consumer protection laws.",
         "Customer dissatisfaction with creative choices, changes in personal preferences, or a decision to discontinue the project does not qualify for a refund.",
-        "Customers may request revisions according to the terms of their purchased package.",
+        "Customers may request up to 3 revisions per video (3 is the maximum).",
       ],
     },
     {

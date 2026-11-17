@@ -37,7 +37,11 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
     await moveStage(d.id, "revision_requested", user.name, { message: `${user.role === "client" ? "Client" : "Team"} requested changes on ${d.title}.` });
   }
   await q(`update deliverables set client_approved_at = null where id = $1`, [d.id]);
-  await notifyTeam(`✏️ Revision requested on ${d.title} by ${user.name}${body.timeframe ? ` (at ${body.timeframe})` : ""}`);
+  await notifyTeam(`✏️ Revision requested on ${d.title} by ${user.name}${body.timeframe ? ` (at ${body.timeframe})` : ""}: ${body.body.slice(0, 200)}`, {
+    kind: "revision",
+    projectId: d.project_id,
+    path: `/portal/projects/${d.project_id}#completed`,
+  });
   await touchProject(d.project_id);
   return NextResponse.json({ ok: true });
 });

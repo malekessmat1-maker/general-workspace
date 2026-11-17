@@ -13,6 +13,10 @@ export const POST = handle(async (req: Request) => {
   const body = Body.parse(await req.json());
   if (body.projectId) await getAuthorizedProject(user, body.projectId);
   await q(`insert into support_requests (id, project_id, user_id, subject, body) values ($1,$2,$3,$4,$5)`, [id("sup"), body.projectId ?? null, user.id, body.subject, body.body]);
-  await notifyTeam(`🛟 Support request from ${user.name}: ${body.subject}`);
+  await notifyTeam(`🛟 Message from ${user.name}: ${body.subject}`, {
+    kind: "support",
+    projectId: body.projectId ?? null,
+    path: body.projectId ? `/portal/projects/${body.projectId}` : "/admin/support",
+  });
   return NextResponse.json({ ok: true });
 });

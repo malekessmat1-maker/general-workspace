@@ -125,7 +125,7 @@ export function Pricing() {
         {/* The border sweep only animates while a card is hovered — an always-on conic gradient repainted every card every frame. */}
         <style>{`@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; } @keyframes price-sweep { to { --angle: 360deg; } } .price-card [data-sweep] { animation: price-sweep 4s linear infinite paused; } .price-card:hover [data-sweep] { animation-play-state: running; } @media (prefers-reduced-motion: reduce) { .price-card [data-sweep] { animation: none; } }`}</style>
         <ol aria-label="What happens after you pay" className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-full bg-paper px-5 py-3.5 text-[13.5px] text-char hairline">
-          {["Pay securely", "Get your portal code", "Upload your footage", "First edit in 24 hours — unlimited revisions guarantee"].map((step, i, all) => (
+          {["Pay securely", "Get your portal code", "Upload your footage", "First edit in 24 hours — up to 3 revisions"].map((step, i, all) => (
             <li key={step} className="flex items-center gap-3">
               <span className="flex items-center gap-2">
                 <span className="grid h-5 w-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-white">{i + 1}</span>
@@ -271,9 +271,6 @@ function PriceCard({ p }: { p: PowerPackage }) {
             <ArrowUpRight size={18} />
           </span>
         </Link>
-        <p className={`mt-3 text-center text-[12.5px] ${dark ? "text-white/55" : "text-stone"}`}>
-          That&apos;s <span className={`font-medium ${dark ? "text-white" : "text-ink"}`}>{formatPrice(Math.round((p.price / p.videos) * 100) / 100)}</span> per video
-        </p>
       </div>
     </div>
   );
