@@ -39,7 +39,7 @@ export const TERMS = {
       h: "5. Delivery and Revisions",
       p: [
         "We aim to deliver the first edit within 24 hours of receiving complete footage and your style choices, unless a different timeline is stated for your service. Timelines depend on you providing materials and feedback promptly.",
-        "Each video includes up to 3 revisions (3 is the maximum). Revision requests must relate to the original brief; new ideas, new footage or a change of direction may be quoted as additional work.",
+        "Revisions: Starter plans include up to 3 revisions per video; Growth and Full Power plans include unlimited revisions on every video. Revision requests must relate to the original brief; new ideas, new footage or a change of direction may be quoted as additional work.",
       ],
     },
     {

@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "What if I don't like the edit?",
-    a: "Every video comes with up to 3 revisions — 3 is the maximum. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind, within those 3 rounds.",
+    a: "Starter plans include up to 3 revisions per video; Growth and Full Power include unlimited revisions on every video. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind.",
   },
   {
     q: "How fast are edits?",
