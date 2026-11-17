@@ -100,3 +100,8 @@ POWER-GLOWUP/**/*.wav
 POWER-GLOWUP/**/*.jpg
 POWER-GLOWUP/**/*.png
 POWER-GLOWUP/src/three/three.module.min.js
+POWER-FIVE/*/exports/
+POWER-FIVE/*/assets/
+POWER-FIVE/*/production/audio/
+POWER-FIVE/*/production/progress/
+POWER-FIVE/exports/
