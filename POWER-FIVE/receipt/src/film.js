@@ -246,7 +246,7 @@ window.boot = async (cues) => {
   C = cues; B = C.B; await Promise.all(['118px VT', '700 250px Plex', '900 100px Mont', '800 50px Mont'].map(f => document.fonts.load(f))); await document.fonts.ready;
   out = cv(W, H); octx = out.getContext('2d'); document.body.appendChild(out); blurA = cv(W / 4, H / 4); blurB = cv(W / 4, H / 4); STAMP = stampArt();
   grainC = cv(W + 512, H + 512); const gg = grainC.getContext('2d'), id = gg.createImageData(grainC.width, grainC.height), r = rng(1); for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (r() - .5) * 200; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gg.putImageData(id, 0, 0);
-  build3D(); buildKF(); return { TH, ROW, KF };
+  build3D(); buildKF(); window.dbg = { renderer, tex, lights, THREE, paperF }; return { TH, ROW, KF };
 };
 window.frame = async (i, q) => { const T0 = performance.now();
   const t = i / C.FPS, bt = t / B, fl = C.flashes.find(f => i >= f.fa && i < f.fb);
