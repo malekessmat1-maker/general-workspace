@@ -5,6 +5,7 @@ import { revenue } from "@/lib/server/revenue";
 import { AGREEMENT_LABEL, PAYMENT_LABEL } from "@/lib/portal";
 import { Chip, Stat, fmtDate } from "@/components/portal/ui";
 import { PageHead, Table } from "@/components/admin/Table";
+import { RefundButton } from "@/components/admin/RefundButton";
 
 export const metadata = { title: "Orders & revenue" };
 
@@ -24,7 +25,7 @@ export default async function OrdersPage() {
         <Stat label="Demo payments" value={formatPrice(sum("demo_paid"))} hint="Development mode — no money moved" />
         <Stat label="Pending / failed" value={`${rows.filter((r) => r.payment_status === "pending").length} / ${rows.filter((r) => r.payment_status === "failed").length}`} />
       </div>
-      <Table head={["Order", "Customer", "Package", "Amount", "Payment", "Agreement", "Date"]} empty={!rows.length}>
+      <Table head={["Order", "Customer", "Package", "Amount", "Payment", "Agreement", "Date", ""]} empty={!rows.length}>
         {rows.map((r) => {
           const pay = PAYMENT_LABEL[r.payment_status] ?? { label: r.payment_status, tone: "neutral" as const };
           const agr = AGREEMENT_LABEL[r.agreement_status] ?? { label: r.agreement_status, tone: "neutral" as const };
@@ -32,10 +33,10 @@ export default async function OrdersPage() {
             <tr key={r.id}>
               <td className="font-mono text-[11px]">#{r.id.slice(-8).toUpperCase()}</td>
               <td>
-                <p className="font-medium">{r.name}</p>
+                <p className="font-medium">{r.name || r.email || "—"}</p>
                 <p className="text-[11px] text-stone">{r.email}{r.brand ? ` · ${r.brand}` : ""}</p>
               </td>
-              <td>{r.category === "trial" ? r.package_name : `${categoryLabel(r.category as "long" | "short")} ${r.package_name}`}</td>
+              <td>{r.category === "trial" || r.category === "business" ? r.package_name : `${categoryLabel(r.category as "long" | "short")} ${r.package_name}`}</td>
               <td className="font-mono font-semibold">{formatMoney(r.amount_egp, r.currency)}</td>
               <td>
                 <Chip tone={pay.tone}>{pay.label}</Chip>
@@ -43,6 +44,7 @@ export default async function OrdersPage() {
               </td>
               <td><Chip tone={agr.tone}>{agr.label}</Chip></td>
               <td className="whitespace-nowrap text-stone">{fmtDate(r.created_at)}</td>
+              <td>{r.payment_status === "paid" && <RefundButton orderId={r.id} />}</td>
             </tr>
           );
         })}
