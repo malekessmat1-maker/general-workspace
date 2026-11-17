@@ -244,8 +244,12 @@ export function CheckoutReview({
                   I agree to the{" "}
                   <Link href="/terms" target="_blank" className="font-medium underline decoration-crimson underline-offset-2">
                     Terms &amp; Conditions
+                  </Link>
+                  ,{" "}
+                  <Link href="/privacy" target="_blank" className="font-medium underline decoration-crimson underline-offset-2">
+                    Privacy Policy
                   </Link>{" "}
-                  and the{" "}
+                  and{" "}
                   <Link href="/refund-policy" target="_blank" className="font-medium underline decoration-crimson underline-offset-2">
                     Refund Policy
                   </Link>
