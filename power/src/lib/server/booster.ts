@@ -73,15 +73,24 @@ export async function claimClientCode(orderId: string, packageId: string): Promi
   const have = await mine();
   if (have) return have;
   try {
-    const claimed = await one<{ code_plain: string }>(
-      `update client_codes set order_id = $1, package_id = $2, assigned_at = now()
-       where lookup = (select lookup from client_codes
-                       where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null
-                       order by length(label), label limit 1 for update skip locked)
-       returning code_plain`,
-      [orderId, packageId],
-    );
-    if (claimed?.code_plain) return claimed.code_plain;
+    // Take the next free code from the sheet. The row lock (for update skip locked) makes simultaneous buyers take
+    // different rows, and "order_id is null" on the update means a row that is already someone's is never taken again.
+    // If another buyer grabbed the same row at the same instant, try the next free one.
+    for (let tries = 0; tries < 8; tries++) {
+      const claimed = await one<{ code_plain: string }>(
+        `update client_codes set order_id = $1, package_id = $2, assigned_at = now()
+         where order_id is null and project_id is null and lookup = (select lookup from client_codes
+                         where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null
+                         order by length(label), label limit 1 for update skip locked)
+         returning code_plain`,
+        [orderId, packageId],
+      );
+      if (claimed?.code_plain) return claimed.code_plain;
+      const already = await mine();
+      if (already) return already;
+      const free = await one(`select 1 from client_codes where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null limit 1`);
+      if (!free) break;
+    }
     // Sheet used up: generate a new code with the next number. Buyers paying at the same moment can race for
     // the same number (the label is unique): the loser waits a moment and takes the next one.
     const secret = randomCodeChars(8);
