@@ -13,7 +13,7 @@ const Body = z.object({
 
 const hits = new Map<string, number[]>();
 
-/** Create a client account and send the welcome email. */
+/** Create a POWER website account (not a client-portal login: BOOSTER opens only with a client code) and send the welcome email. */
 export const POST = handle(async (req: Request) => {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
@@ -27,5 +27,5 @@ export const POST = handle(async (req: Request) => {
   await q(`insert into users (id, email, name, password_hash, role) values ($1,$2,$3,$4,'client')`, [uid, body.email, body.name, await hashPassword(body.password)]);
   await createSession(uid);
   await sendWelcomeEmail({ id: uid, email: body.email, name: body.name });
-  return NextResponse.json({ redirect: "/portal" });
+  return NextResponse.json({ redirect: "/" });
 });

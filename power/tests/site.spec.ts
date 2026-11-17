@@ -50,9 +50,9 @@ test("clients cannot reach the admin dashboard", async ({ page }) => {
   await page.fill('input[type="email"]', "client@power.local");
   await page.fill('input[type="password"]', "power-client-demo");
   await page.getByRole("button", { name: /^log in$/i }).click();
-  await page.waitForURL(/portal/);
+  await page.waitForURL((u) => u.pathname === "/");
   await page.goto("/admin");
-  await expect(page).toHaveURL(/portal/);
+  await expect(page).not.toHaveURL(/\/admin/);
   const res = await page.request.patch("/api/admin/users/x", { data: { role: "admin" } });
   expect(res.status()).toBe(403);
 });
@@ -89,7 +89,7 @@ test("analytics counts visits and plan clicks, and only admins can open it", asy
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.getByRole("button", { name: /^log in$/i }).click();
-    await page.waitForURL(/admin|portal/);
+    await page.waitForURL((u) => u.pathname === "/" || /admin/.test(u.pathname));
     return page;
   };
 
@@ -151,8 +151,12 @@ test("sign up creates an account, logs in, and queues a welcome email", async ({
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("super-secret-1");
   await page.getByRole("button", { name: /Create my account/ }).click();
-  await page.waitForURL(/\/portal/);
-  await expect(page.getByText("Hello,")).toBeVisible();
+  // A website account lands on the home page — never in the client portal or the admin.
+  await page.waitForURL((u) => u.pathname === "/");
+  await page.goto("/portal");
+  await expect(page).toHaveURL(/\/login\?mode=code/);
+  await page.goto("/admin");
+  await expect(page).not.toHaveURL(/\/admin/);
   // Signed-in clients get their email prefilled at checkout.
   await page.goto("/checkout/short-starter");
   await expect(page.locator("#checkout-email")).toHaveValue(email);

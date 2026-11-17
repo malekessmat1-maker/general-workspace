@@ -32,8 +32,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-white px-5 py-4 text-[13px] hairline">
             <p className="text-stone">
               You&apos;re signed in as <span className="font-medium text-ink">{isStaff(user) ? "POWER admin" : user.name}</span>.{" "}
-              <Link href={isStaff(user) ? "/admin" : "/portal"} className="font-medium text-ink underline decoration-crimson underline-offset-4">
-                {isStaff(user) ? "Open admin" : "Open my portal"}
+              <Link href={isStaff(user) ? "/admin" : "/"} className="font-medium text-ink underline decoration-crimson underline-offset-4">
+                {isStaff(user) ? "Open admin" : "Back to POWER"}
               </Link>
             </p>
             <LogoutButton />
@@ -43,8 +43,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="eyebrow">Your POWER account</p>
           <h1 className="display mt-3 text-[40px]">{initialMode === "signup" ? "Join POWER." : "Welcome back."}</h1>
           <p className="mt-3 text-[14px] leading-relaxed text-stone">
-            Log in or create an account to order and follow your projects. Already paid? Use your client code to open BOOSTER — upload footage, follow progress live and download
-            finished videos.
+            {initialMode === "code"
+              ? "Your client portal (BOOSTER) opens with the client code we emailed you after payment."
+              : "Create your POWER account or log in. Already a client? Open your portal with the client code we emailed you after payment."}
           </p>
           <LoginForm next={safeNext} google={google} initialMode={initialMode} initialError={error?.slice(0, 200)} />
         </div>

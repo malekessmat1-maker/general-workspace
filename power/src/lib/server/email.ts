@@ -148,10 +148,22 @@ export async function sendEmail(m: {
   kind: string;
   orderId?: string | null;
   userId?: string | null;
+  /** Client code tracking (purchase emails). */
+  portalCode?: string | null;
+  packageId?: string | null;
+  projectId?: string | null;
+  /** Keep a copy of the plain-text body in the log (what exactly the client received). */
+  keepText?: boolean;
+  /** Set when a safety check failed: the email is NOT sent, only logged as "blocked". */
+  blocked?: string | null;
 }) {
   let status = "sent";
   let error: string | null = null;
   if (!isMailable(m.to)) return { ok: false, error: "No real email address" };
+  if (m.blocked) {
+    status = "blocked";
+    error = m.blocked;
+  } else
   try {
     const smtp = await smtpConfig();
     if (smtp) {
@@ -198,7 +210,8 @@ export async function sendEmail(m: {
   }
   try {
     await q(
-      `insert into email_log (id, kind, to_email, subject, status, error, order_id, user_id) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      `insert into email_log (id, kind, to_email, subject, status, error, order_id, user_id, portal_code, package_id, project_id, body_text)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         id("eml"),
         m.kind,
@@ -208,6 +221,10 @@ export async function sendEmail(m: {
         error,
         m.orderId ?? null,
         m.userId ?? null,
+        m.portalCode ?? null,
+        m.packageId ?? null,
+        m.projectId ?? null,
+        m.keepText ? m.text : null,
       ],
     );
   } catch (e) {

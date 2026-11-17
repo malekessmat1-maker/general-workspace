@@ -70,5 +70,9 @@
  {
   "name": "0019_accounts_emails.sql",
   "sql": "-- Client accounts (sign up / Google), checkout email + terms, automatic emails and invoices.\nalter table users add column if not exists google_sub text;\ncreate unique index if not exists users_google_sub_idx on users(google_sub);\nalter table orders add column if not exists terms_accepted_at timestamptz;\nalter table orders add column if not exists invoice_number text;\ncreate table if not exists email_log (\n  id text primary key,\n  kind text not null,\n  to_email text not null,\n  subject text not null,\n  status text not null,\n  error text,\n  order_id text,\n  user_id text,\n  created_at timestamptz not null default now()\n);\n-- One purchase email per order, even when payment is confirmed twice (webhook + redirect).\ncreate unique index if not exists email_log_purchase_idx on email_log(order_id) where kind = 'purchase' and status = 'sent';\ncreate index if not exists email_log_created_idx on email_log(created_at desc)\n"
+ },
+ {
+  "name": "0020_code_tracking.sql",
+  "sql": "-- Track exactly which client code went to which customer, for which plan and order (Admin → Emails → Client codes sent).\nalter table email_log add column if not exists portal_code text;\nalter table email_log add column if not exists package_id text;\nalter table email_log add column if not exists project_id text;\nalter table email_log add column if not exists body_text text\n"
  }
 ]

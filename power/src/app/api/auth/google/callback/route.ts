@@ -50,6 +50,6 @@ export async function GET(req: NextRequest) {
     await sendWelcomeEmail({ id: uid, email: g.profile.email, name: g.profile.name });
   }
   await createSession(user.id);
-  const dest = g.next || (STAFF_ROLES.includes(user.role) ? "/admin" : "/portal");
+  const dest = STAFF_ROLES.includes(user.role) ? g.next || "/admin" : "/";
   return NextResponse.redirect(`${origin}${dest}`);
 }
