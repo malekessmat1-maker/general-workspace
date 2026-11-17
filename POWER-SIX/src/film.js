@@ -277,7 +277,7 @@
     let qTop; { const c0 = new THREE.PerspectiveCamera(); c0.position.set(0, 10, 0); c0.up.set(0, 0, -1); c0.lookAt(0, 0, 0); qTop = c0.quaternion.clone(); }
     const PCX = 54 - 50, PCZ = 51 - 50;
     function topPose(t) { // overhead: frame the P big, then rise until the mark sits exactly in the glass box
-      const hP = V ? 99.2 / 2 / TANH : 74.4 / 2 / TANH, box = V ? [540, 590, 500] : [960, 335, 430], upp = 100 / box[2], hF = (H * upp) / 2 / TANH;
+      const hP = V ? 124 / 2 / TANH : 74.4 / 2 / TANH, box = V ? [540, 590, 500] : [960, 335, 430], upp = 100 / box[2], hF = (H * upp) / 2 / TANH;
       const u = eio((t - FILL0 + .1) / (GLASS_IN + .35 - FILL0 + .1)), z0 = 1.03 - .03 * clamp((t - TOP) / (FILL0 - TOP));
       const p0 = new THREE.Vector3(PCX, hP * z0, PCZ + (V ? 4 : 0)), p1 = new THREE.Vector3(-(box[0] - W / 2) * upp, hF, -(box[1] - H / 2) * upp);
       return p0.lerp(p1, u); }
