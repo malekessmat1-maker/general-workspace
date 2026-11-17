@@ -1,0 +1,96 @@
+{
+ "BPM": 101.0,
+ "B": 0.594059405940594,
+ "FPS": 30,
+ "MUSIC_OFFSET": 4.139524752475247,
+ "flashes": [
+  {
+   "name": "hook",
+   "a": 11,
+   "b": 12,
+   "fa": 196,
+   "fb": 214
+  },
+  {
+   "name": "deadair",
+   "a": 15,
+   "b": 16,
+   "fa": 267,
+   "fb": 285
+  },
+  {
+   "name": "colour",
+   "a": 19,
+   "b": 20,
+   "fa": 339,
+   "fb": 356
+  },
+  {
+   "name": "captions",
+   "a": 22,
+   "b": 23,
+   "fa": 392,
+   "fb": 410
+  },
+  {
+   "name": "sound",
+   "a": 25,
+   "b": 26,
+   "fa": 446,
+   "fb": 463
+  },
+  {
+   "name": "motion",
+   "a": 28,
+   "b": 29,
+   "fa": 499,
+   "fb": 517
+  },
+  {
+   "name": "strategy",
+   "a": 30.25,
+   "b": 31,
+   "fa": 539,
+   "fb": 552
+  },
+  {
+   "name": "posting",
+   "a": 32.25,
+   "b": 33,
+   "fa": 575,
+   "fb": 588
+  },
+  {
+   "name": "revisions",
+   "a": 34.25,
+   "b": 35,
+   "fa": 610,
+   "fb": 624
+  }
+ ],
+ "header": {
+  "start": 0.5,
+  "logo": 3.0,
+  "power": 4.5,
+  "studio": 5.5,
+  "order1": 6.25,
+  "order2": 7.0,
+  "rule": 7.5
+ },
+ "rule2": 36,
+ "total": 39.5,
+ "totalHold": 40.5,
+ "small1": 42,
+ "small2": 43.5,
+ "endFeedA": 44.5,
+ "endFeedB": 46.5,
+ "tear": 47,
+ "liftEnd": 49,
+ "strikeA": 49.5,
+ "strikeB": 50,
+ "sendA": 50.5,
+ "sendB": 51.25,
+ "stamp": 52,
+ "END": 56,
+ "D": 33.266666666666666
+}
