@@ -17,8 +17,8 @@ GRADE = "split[ga][gb];[gb]gblur=sigma=14,curves=all='0/0 0.55/0 1/1'[gg];[ga][g
 SUB = {'p1': ('btb-ep2', 0.3, 3.2, None), 'p2': ('luke-raw', 0.3, 4.0, 'crop=720:1180:0:0'), 'p3': ('iman-luxury', 1.0, 4.0, None), 'p5': ('robert-edit', 5.05, 4.0, None),
        'm1': ('iman-luxury', 7.4, 1.0, None), 'm3': ('stream-bg', 0.5, 1.0, 'crop=540:304:0:200,scale=1280:720'), 'v0': ('stream-bg', 0.5, 1.0, None), 'v1': ('luke-edit', 2.2, 1.0, None),
        'v2': ('btb-ep2', 0.55, 1.0, 'crop=405:720:420:0'),
-       # the held shot: chess-3d -> the clean, caption-free close-up of the watch in hand (iman-luxury-full, 60 fps), 4 s slowed to 6.4 s, cropped clear of its lower-third label
-       'feel': ('iman-luxury-full', 30.0, 4.0, 'crop=960:540:320:0,scale=1280:720:flags=lanczos,setpts=1.6*PTS')}
+       # the held shot: chess-3d -> Iman with the watch in hand (iman-luxury-full, 60 fps), real speed, cropped clear of its lower-third label and of the burned-in caption on the right
+       'feel': ('iman-luxury-full', 29.6, 6.4, 'crop=800:450:20:60,scale=1280:720:flags=lanczos')}
 def cut(clip, ss, dur, out, vf=None):
     if os.path.exists(f'{M}/{out}.mp4'): return
     if not os.path.exists(f'{PORT}/{clip}.mp4') and out in SUB:
