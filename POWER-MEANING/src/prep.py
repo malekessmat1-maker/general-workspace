@@ -30,6 +30,12 @@ P = {'iman-raw': ('iman-raw', 0.0, 9.6, None)}
 P.update({'iman-edit': ('iman-edit', 3.3, 2.8, None), 'chess': ('chess-3d', 6.2, 4.6, None), 'chess-b': ('chess-3d', 3.6, 2.4, None), 'thumbnail': ('mg-thumbnail-design', 6.6, 4.0, None),
           'luke-edit': ('luke-edit', 0.1, 2.6, 'crop=720:700:0:60'), 'eric': ('eric-edmonds', 1.95, 1.7, 'crop=720:640:0:150'), 'neon': ('podcast-neon', 0.2, 2.0, 'crop=720:560:0:60'),
           'luke-type3': ('luke-type3', 8.0, 1.4, 'crop=720:700:0:60'), 'robert': ('robert-doc', 5.7, 2.6, 'crop=620:720:60:0'), 'luke-raw': ('luke-raw', 2.0, 2.4, 'crop=720:760:0:40')})
+# rebuild (container reset): the portfolio clips that are no longer on POWER-LAUNCH-FILM/assets/portfolio are replaced by the closest clip the website still serves
+SUB = {'chess': ('level-complex', 7.0, 4.6, None), 'chess-b': ('level-medium', 7.6, 2.4, None), 'thumbnail': ('iman-luxury', 6.0, 4.0, None),
+       'eric': ('btb-ep2', 1.0, 1.7, 'crop=500:720:350:0'), 'neon': ('stream-bg', 0.5, 2.0, None), 'luke-type3': ('luke-edit', 6.0, 1.4, 'crop=720:700:0:60'),
+       'robert': ('robert-edit', 5.7, 2.6, 'crop=620:720:200:0')}
+for k, v in SUB.items():
+    if not os.path.isfile(f'{PORT}/{P[k][0]}.mp4'): print(f'  substitute {k}: {P[k][0]} -> {v[0]}'); P[k] = v
 for k, (f, ss, du, cr) in P.items():
     n = ex('P_' + k, f'{PORT}/{f}.mp4', 'fps=30' + (',' + cr if cr else ''), ss, du, q=2); clips['port'][k] = dict(key='P_' + k, n=n)
 # generated human shots (optional): the held emotional shots of World B

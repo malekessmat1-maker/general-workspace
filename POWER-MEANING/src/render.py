@@ -11,7 +11,8 @@ def opt(k, d=None): return A[A.index(k) + 1] if k in A else d
 SITE = SHM + '/site'; os.makedirs(SITE, exist_ok=True)
 for src, name in ((R + '/src/film.js', 'film.js'), (R + '/src/page.html', 'page.html'), (LF + '/src/v8/glass.js', 'glass.js'), (LF + '/assets/typography/montserrat/Montserrat-VF.ttf', 'Montserrat-VF.ttf'),
                   (LF + '/assets/v8/stills/glass-bg-a.jpg', 'glass-bg-a.jpg'), (LF + '/assets/v8/stills/glass-bg-b.jpg', 'glass-bg-b.jpg'), (R + '/production/cues.json', 'cues.json'), (SHM + '/clips.json', 'clips.json')):
-    shutil.copyfile(src, f'{SITE}/{name}')
+    if os.path.exists(src): shutil.copyfile(src, f'{SITE}/{name}')       # glass-bg stills are not used by page.html (it draws its own backdrop)
+    elif 'glass-bg' not in name: raise FileNotFoundError(src)
 if not os.path.exists(SITE + '/frames'): os.symlink(SHM + '/frames', SITE + '/frames')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -46,7 +47,7 @@ async def main():
     async with async_playwright() as p:
         for attempt in range(40):
             if len(done) == len(jobs): break
-            br = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
+            br = await p.chromium.launch(executable_path=os.environ.get('PW_CHROMIUM') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
             try:
                 for part in (0, 1): await asyncio.gather(*[work(br, k, part) for k in range(NWK)])
             except Exception as e:

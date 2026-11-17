@@ -16,16 +16,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import R, SHM, PACK, FPS
 from times import *
 SR = 48000; N = int(D * SR); rng = np.random.default_rng(31); AUD = SHM + '/audio/'
-RAW = {}
-for cat in sorted(os.listdir(PACK + '/assets/ready')):
-    for f in sorted(os.listdir(f'{PACK}/assets/ready/{cat}')):
-        x, sr = sf.read(f'{PACK}/assets/ready/{cat}/{f}', always_2d=True); assert sr == SR; RAW[f[:-4]] = x.astype(np.float64)
-assert len(RAW) == 16
 import subprocess
 GDIR = R + '/production/sfx-gen/'
 def gen(name, a=0.0, b=None):                    # a generated library file, decoded to 48 kHz stereo and trimmed to the stated window
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', GDIR + name + '.mp3', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).reshape(-1, 2).astype(np.float64)
     return x[int(a * SR):(None if b is None else int(b * SR))].copy()
+RAW = {}; PACKSUB = {}
+if os.path.isdir(PACK + '/assets/ready'):
+    for cat in sorted(os.listdir(PACK + '/assets/ready')):
+        for f in sorted(os.listdir(f'{PACK}/assets/ready/{cat}')):
+            x, sr = sf.read(f'{PACK}/assets/ready/{cat}/{f}', always_2d=True); assert sr == SR; RAW[f[:-4]] = x.astype(np.float64)
+else:
+    # rebuild (container reset): the client's 16-sound pack is lost. Each pack sound is replaced by the nearest sound of the generated library
+    # (a trimmed window of one recording, no synthesis). Only popup_01-04, multi_popup_01, click_01, caption_01, digital_typing_01, correct_01
+    # and wrong_01 are placed in v3.1; the zooms and transitions are loaded but never placed.
+    def _f(x, fo=.02): x = x.copy(); n = int(.002 * SR); m = int(fo * SR); x[:n] *= np.linspace(0, 1, n)[:, None]; x[-m:] *= np.linspace(1, 0, m)[:, None]; return x
+    S = {'popup_01': ('mouse_click', .25, .42), 'popup_02': ('mouse_click', .25, .42), 'popup_03': ('whoosh_fast', .125, .21), 'popup_04': ('camera_shutter', .770, 1.165),
+         'multi_popup_01': ('keyboard_typing', 0, .32), 'click_01': ('mouse_click', .258, .315), 'caption_01': ('stamp', .498, .70), 'digital_typing_01': ('keyboard_typing', 0, .52),
+         'correct_01': ('glass_ring', 0, .8), 'wrong_01': ('tv_off', 0, .56), 'zoom_01': ('whoosh_heavy', 0, .4), 'zoom_02': ('riser_short', .545, .87), 'zoom_03': ('whoosh_fast', .654, .76),
+         'fire_transition_01': ('braam', 0, 1.2), 'camera_transition_01': ('camera_shutter', .770, 1.165), 'glitch_transition_01': ('channel_surfing', .07, .6)}
+    for k, (g, a, b) in S.items(): RAW[k] = _f(gen(g, a, b)); PACKSUB[k] = f'{g} {a:.2f}-{b:.2f} s'
+assert len(RAW) == 16
 # ---------------------------------------------------------------- processing (all of it acts on the recordings)
 def pitch(x, st): return resample(x, max(8, int(len(x) / 2 ** (st / 12))), axis=0)            # resampling: pitch and length change together
 def seg(x, a=0.0, b=None): return x[int(a * SR):(None if b is None else int(b * SR))].copy()
@@ -64,6 +75,7 @@ CLK, CAP, TYP, OK, NO = RAW['click_01'], RAW['caption_01'], RAW['digital_typing_
 EV = []
 def E(t, label, x, desc, db, fmt='hv', pan=0.0):
     db = db + float(rng.uniform(-.7, .7)); x = norm(x, db); l, r = np.cos((pan + 1) * np.pi / 4) * 1.414, np.sin((pan + 1) * np.pi / 4) * 1.414
+    for k, v in PACKSUB.items(): desc = desc.replace(f'P {k}', f'G {v} (replaces lost pack {k})')
     EV.append(dict(t=fr(t), event=round(t, 4), label=label, src=desc, db=round(db, 1), fmt=fmt, dur=round(len(x) / SR, 2), x=x * np.array([l, r])))
 # ================================================================ the library, trimmed to true onsets (measured on the files)
 SPLASH = fade(gen('liquid_splash', 0, .78), .002, .1); DRIFT = lp(np.tanh(gen('car_drift', 0, 1.77) * .5), 9000);     # car_drift is clipped at source: attenuated, soft-limited, top rolled off
