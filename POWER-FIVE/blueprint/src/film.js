@@ -39,7 +39,7 @@ function Dim(x1, y1, x2, y2, label, size = 28, o = {}) { const a = Math.atan2(y2
   const p = prog(.3, o); if (p > 0 && label) { g.save(); g.translate((x1 + x2) / 2, (y1 + y2) / 2); let r = a; if (r > TAU / 4 || r < -TAU / 4) r += Math.PI; g.rotate(r); g.font = `400 ${size}px AD`; const w = g.measureText(label).width; g.fillStyle = o.c || INK; g.textAlign = 'left'; g.fillText(label.slice(0, Math.ceil(label.length * cl(p))), -w / 2, -10); g.restore(); } }
 function Balloon(n, x, y, t0, r = 36) { const u = (NOW - t0) / .28; if (u <= 0) return; const s = back(u); g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = PAPER; g.globalCompositeOperation = 'source-over'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.globalCompositeOperation = 'multiply'; poly(arc(0, 0, r, -1, TAU - .9), 1, W3); g.font = `700 44px OS`; g.fillStyle = INK; g.textAlign = 'center'; g.fillText(String(n), 0, 15); g.restore(); }
 // ---------- camera ----------
-const KEYS = [[0, -3330, -235, .94, 0], [8, -1460, 150, 1.5, .8], [12, -342, -898, 1.5, .65], [16, 47, 1020, 1.5, .65], [20, 1260, 555, 1.5, .65], [24, 1063, -895, 1.5, .65], [28, 2260, -190, 1.5, .65], [33, 350, 20, .43, 1.1], [36, 20, 26, .97, 1.7], [47.9, -3800, -20, 1.22, 1.0], [50.8, -3300, 880, 1, 1.0]];
+const KEYS = [[0, -3330, -235, .94, 0], [8, -1460, 150, 1.5, .8], [12, -342, -898, 1.5, .65], [16, 47, 1020, 1.5, .65], [20, 1260, 555, 1.5, .65], [24, 1063, -895, 1.5, .65], [28, 2260, -190, 1.5, .65], [33, 350, 20, .43, 1.1], [36, 20, 26, .97, 1.7], [48.7, -3800, -20, 1.22, .8], [51.8, -3300, 880, 1, 1.0]];
 function cam(t) { const bt = t / B; let x = KEYS[0][1], y = KEYS[0][2], z = KEYS[0][3]; for (const [kb, kx, ky, kz, mv] of KEYS) { if (!mv) continue; const u = sm((bt - (kb - mv)) / mv); if (u <= 0) break; x = lerp(x, kx, u); y = lerp(y, ky, u); z = Math.exp(lerp(Math.log(z), Math.log(kz), u)); }
   let last = KEYS[0]; for (const k of KEYS) if (bt >= k[0]) last = k; const since = Math.min(bt - last[0], 12), dr = last[3] > .9 && last[0] != 36 ? 1 + .009 * since : 1; x += 3 * since * (hash(last[0]) - .5) * 2; y += (last[0] > 50 ? .6 : 1.5) * since;
   let sx = 0, sy = 0; const ts = t - C.STAMP; if (ts >= 0 && ts < .6) { const e = Math.exp(-ts * 9) * 16; sx = e * Math.sin(ts * 95); sy = e * Math.cos(ts * 80); } const tc = t - C.CLUNK; if (tc >= 0 && tc < .4) sy += Math.exp(-tc * 12) * 7 * Math.cos(tc * 70);
@@ -79,7 +79,7 @@ async function world(t) {
   NOW = t; const bt = t / B, k = cam(t); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const m = new DOMMatrix().translate(W / 2, H / 2).rotate(k.r * 180 / Math.PI).scale(k.z).translate(-k.x, -k.y); paperPat.setTransform(m.scale(1.6)); g.fillStyle = paperPat; g.fillRect(0, 0, W, H); g.setTransform(m);
   // the machine's aperture: the one thing on the sheet that is not drawn
-  if (t >= C.FIG3 - .05 && bt < 49) { const names = ['lk', 're', 'lc', 'il'], ns = [41, 60, 60, 57]; let ci = 0; for (let i = 0; i < 4; i++) if (t >= C.CL[i]) ci = i; const b = await bmp(`frames/${names[ci]}/${String(cl(Math.floor((t - C.CL[ci]) * 30), 0, ns[ci] - 1) + 1).padStart(4, '0')}.jpg`), u = sm((t - C.FIG3 - .25) / 1.3), on = sm((t - C.FIG3 + .05) / .3);
+  if (t >= C.FIG3 - .05 && bt < 50) { const names = ['lk', 're', 'lc', 'il'], ns = [48, 60, 60, 57]; let ci = 0; for (let i = 0; i < 4; i++) if (t >= C.CL[i]) ci = i; const b = await bmp(`frames/${names[ci]}/${String(cl(Math.floor((t - C.CL[ci]) * 30), 0, ns[ci] - 1) + 1).padStart(4, '0')}.jpg`), u = sm((t - C.FIG3 - .25) / 1.3), on = sm((t - C.FIG3 + .05) / .3);
     vx.filter = `grayscale(${(1 - u).toFixed(3)}) contrast(${lerp(1.5, 1.04, u).toFixed(3)}) brightness(${lerp(1.15, 1, u).toFixed(3)})`; vx.drawImage(b, 0, 0, 960, 540); vx.filter = 'none'; b.close(); if (u < 1) { vx.globalCompositeOperation = 'multiply'; vx.globalAlpha = 1 - u; vx.fillStyle = '#e9dcbb'; vx.fillRect(0, 0, 960, 540); vx.globalCompositeOperation = 'screen'; vx.globalAlpha = (1 - u) * .9; vx.fillStyle = dotPat; vx.fillRect(0, 0, 960, 540); vx.globalAlpha = 1; vx.globalCompositeOperation = 'source-over'; }
     g.save(); g.globalAlpha = on; g.beginPath(); g.roundRect(-308, -168, 616, 336, 8); g.clip(); g.drawImage(vidC, -320, -180, 640, 360); g.restore(); }
   g.globalCompositeOperation = 'multiply';
@@ -98,11 +98,11 @@ async function world(t) {
     pen(2.9); const ex = -3310, ey = -470; S([...arc(ex, ey, 46, Math.PI + .5, TAU - .5, 30), ...arc(ex, ey, 46, .5, Math.PI - .5, 30).map(([x, y]) => [x, y])], .25, W2); Ci(ex + 6, ey, 13, .08, W2); const pd = prog(.05); if (pd > 0) { g.fillStyle = INK; g.beginPath(); g.arc(ex + 8, ey, 6, 0, TAU); g.fill(); }
     S(ln(ex + 60, ey - 4, -2500, -600), .5, W1, { dash: [14, 10] }); Arrow(-2500, -600, Math.atan2(-600 - ey + 4, -2500 - ex - 60), 16); Tx('ATTENTION (ELSEWHERE)', -2830, -630, 28, .3); Tx('FIG. 1:', -3190, 210, 50, .15, { f: 'OS', w: 700, at: 3.3 }); Tx('THE PROBLEM.', -3000, 210, 46, .25, { at: 3.45 }); }
   // ---- FIG. 2: the invention ----
-  if (bt > 6.8 && bt < 49.2) { const col = t < C.COLL ? 0 : (() => { const u = (t - C.COLL) / (C.CLUNK - C.COLL); return u >= 1 ? 1 : 1 - Math.pow(1 - sm(u), 1.5); })(), run = Math.max(0, t - C.CLUNK - .15), lab = 1 - sm((t - C.OVER - .2 * B) / (.7 * B));
+  if (bt > 6.8 && bt < 50.2) { const col = t < C.COLL ? 0 : (() => { const u = (t - C.COLL) / (C.CLUNK - C.COLL); return u >= 1 ? 1 : 1 - Math.pow(1 - sm(u), 1.5); })(), run = Math.max(0, t - C.CLUNK - .15), lab = 1 - sm((t - C.OVER - .2 * B) / (.7 * B));
     if (t > C.OVER - .2) { g.save(); partBody(C.OVER + .1); g.restore(); if (t > C.CLUNK) { pen(C.CLUNK + .2); Tx('POWER', -372, 262, 22, .1, { f: 'OS', w: 700 }); } }
     PARTS.forEach((p, i) => { const t0 = C.PARTS[i], tl = t - t0; if (tl < -.25) return; const x = p.A[0] + p.E[0] * (1 - col), y = p.A[1] + p.E[1] * (1 - col), test = bump((tl - 1.45) / .55);
       if (col < 1) { pen(t0 + .5); S(ln(x, y, p.A[0], p.A[1]), .5, W1, { dash: [26, 8, 4, 8] }); }
-      g.save(); g.translate(x, y); p.f(t0 - .15, run, col > 0 ? 0 : test); g.restore();
+      g.save(); g.translate(x, y); p.f(t0 - .38, run, col > 0 ? 0 : test); g.restore();
       const bx = x + lerp(p.N[0], p.L[0], lab > 0 ? 1 - sm(col * 2) : 0), by = y + lerp(p.N[1], p.L[1], lab > 0 ? 1 - sm(col * 2) : 0), d = Math.hypot(bx - x, by - y), ux = (x - bx) / d, uy = (y - by) / d; pen(t0 + .1); S(ln(bx + ux * 36, by + uy * 36, bx + ux * Math.min(d * .55, d - 60), by + uy * Math.min(d * .55, d - 60)), .15, W1); Balloon(i + 1, bx, by, t0);
       if (lab > 0) { g.save(); g.globalAlpha = lab; Tx(p.t, bx + 56, by + 16, 50, .25, { f: 'OS', w: 700, at: t0 + .05 }); p.d.forEach((s, j) => Tx(s, bx + 56, by + 74 + j * 52, 44, .3, { at: t0 + .3 + j * .28 })); g.restore(); } });
     if (t >= C.CLUNK) { Tx('FIG. 2: ASSEMBLED.', -905, -452, 44, .4, { f: 'OS', w: 700, at: C.CLUNK + .1 }); }
@@ -137,7 +137,7 @@ async function boot() {
 }
 async function frame1(t, q) {
   // motion blur on camera moves: several sub-frame samples averaged
-  const a = cam(t), b2 = cam(t + 1 / 30), sp = Math.hypot((b2.x - a.x) * a.z, (b2.y - a.y) * a.z) + Math.abs(Math.log(b2.z / a.z)) * 900, n = Math.max(1, Math.min(16, Math.ceil(sp / 9)));
+  const a = cam(t), b2 = cam(t + 1 / 30), sp = Math.hypot((b2.x - a.x) * a.z, (b2.y - a.y) * a.z) + Math.abs(Math.log(b2.z / a.z)) * 900, n = Math.max(1, Math.min(24, Math.ceil(sp / 8)));
   for (let i = 0; i < n; i++) { await world(t + (n > 1 ? (i / n - .5 + .5 / n) * .6 / 30 : 0)); ox.globalAlpha = 1 / (i + 1); ox.drawImage(acc, 0, 0); } ox.globalAlpha = 1;
   // the lamp over the table, grain, edge falloff
   ox.globalCompositeOperation = 'multiply'; const lg = ox.createRadialGradient(700, 380, 200, 960, 540, 1300); lg.addColorStop(0, '#fffdf6'); lg.addColorStop(.55, '#f0e6d2'); lg.addColorStop(1, '#a8977a'); ox.fillStyle = lg; ox.fillRect(0, 0, W, H); ox.globalCompositeOperation = 'source-over';

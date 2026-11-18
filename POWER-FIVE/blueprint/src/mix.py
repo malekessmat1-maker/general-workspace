@@ -24,7 +24,7 @@ scratch(.1, .6, -14); scratch(.25, 2.5, -17, .9, True); scratch(1.3, 2.2, -15); 
 # six parts on the beat: whip in, balloon pop, the part draws, the label is lettered, the mechanism is tried once
 for i, t0 in enumerate(C['PARTS']):
     whip(t0 - .62 * b); tick(t0, -8, 1.4); B.put(fade(pitch(gr[:int(.5 * SR)], (1.0, 1.122, 1.26, 1.335, 1.498, 1.682)[i]), .002, .3), t0, -19)
-    scratch(t0 - .15, 1.35, -14); scratch(t0 + .05, .9, -18, 1, True); ratchet(t0 + 1.45, 3 + i % 2, -12, (.8, .7, 1.1, .9, 1.0, 1.2)[i])
+    scratch(t0 - .38, 1.5, -14); scratch(t0 + .05, .9, -18, 1, True); ratchet(t0 + 1.45, 3 + i % 2, -12, (.8, .7, 1.1, .9, 1.0, 1.2)[i])
     if i == 1: B.put(shut, t0 + 1.6, -12)
 # overview, the body draws, the collapse (ratchets closing in), the clunk
 whip(C['OVER'] - .9 * b, -15); scratch(C['OVER'] + .1, 1.0, -13)
@@ -40,12 +40,12 @@ B.put(fade(pitch(wf[:int(.8 * SR)], 1.1), .3, .1), C['STOP'] - .8, -16); scratch
 scratch(C['SIGHT'], .35, -15); B.put(fade(pitch(gr[:int(.8 * SR)], 1.498), .002, .5), C['SIGHT'] + .33, -15)
 # GRANTED
 B.put(fade(pitch(wf[:int(.5 * SR)], 1.2), .15, .03), C['STAMP'] - .32, -12); B.put(stamp, C['STAMP'], +1); B.put(S('impact_deep'), C['STAMP'], -3); B.put(fade(cut(S('liquid_splash'), 0, .45), .002, .2), C['STAMP'] + .06, -13)
-whip(C['STATUS'] - 1.1 * b, -15); scratch(C['STATUS'], .3, -9, 1.4); scratch(C['STATUS'] + .3, .7, -13, 1, True)
+whip(C['STATUS'] - .9 * b, -15); scratch(C['STATUS'], .3, -9, 1.4); scratch(C['STATUS'] + .3, .7, -13, 1, True)
 # final plate
-whip(C['PLATE'] - .9 * b, -15); scratch(C['PLATE'] - .15, 1.7, -14); B.put(pitch(punch, 1.1), C['FILL'], -9); B.put(fade(pitch(gr, .75), .002, 1.0), C['FILL'], -16); scratch(C['L1'], .7, -17, 1, True)
+whip(C['PLATE'] - .8 * b, -15); scratch(C['PLATE'] - .15, 1.7, -14); B.put(pitch(punch, 1.1), C['FILL'], -9); B.put(fade(pitch(gr, .75), .002, 1.0), C['FILL'], -16); scratch(C['L1'], .7, -17, 1, True)
 B.put(pitch(punch, .9), C['L2'], -7); scratch(C['L2'], .5, -15); scratch(C['L2'] + .4, .45, -10, 1.3); scratch(C['L3'], .45, -17, 1, True); scratch(C['L3'] + .5, .4, -15); tick(C['L3'] + .9, -10, 1.4)
 x = B.x; x[-int(.25 * SR):] *= np.linspace(1, 0, int(.25 * SR))[:, None]
-x, Lu, TP = master(x); sf.write(SHM + '/mix.wav', x, SR, subtype='PCM_24')
+x, Lu, TP = master(x, ceil=-3.5); sf.write(SHM + '/mix.wav', x, SR, subtype='PCM_24')
 sg = lambda a, c: 20 * np.log10(np.sqrt((x[int(a * SR):int(c * SR)] ** 2).mean()) + 1e-9)
 print(f'mix: {Lu:.2f} LUFS, true peak {TP:.2f} dBTP | rms dBFS: title {sg(0, C["PARTS"][0]):.1f} parts {sg(C["PARTS"][0], C["OVER"]):.1f} assembly {sg(C["OVER"], C["FIG3"]):.1f} in operation {sg(C["FIG3"], C["STAMP"]):.1f} stamp {sg(C["STAMP"], C["STAMP"] + 1):.1f} plate {sg(C["PLATE"], C["END"]):.1f}')
 from analyze import flux; from scipy.signal import resample_poly as rp
