@@ -82,5 +82,9 @@
  {
   "name": "0022_code_uniqueness.sql",
   "sql": "-- Belt and braces: the database itself refuses to let one client code belong to two clients.\n--   client_codes.lookup (primary key) and label are already unique; order_id is unique (0017);\n--   projects.portal_code is unique (0004). Add: the full code and the portal it opens are unique too.\n-- Each index is only created when existing data already satisfies it, so this can never block the site from starting.\ndo $$ begin if not exists (select 1 from client_codes where code_plain is not null group by code_plain having count(*) > 1) then execute 'create unique index if not exists client_codes_code_plain_idx on client_codes(code_plain) where code_plain is not null'; end if; end $$;\ndo $$ begin if not exists (select 1 from client_codes where project_id is not null group by project_id having count(*) > 1) then execute 'create unique index if not exists client_codes_project_idx on client_codes(project_id) where project_id is not null'; end if; end $$\n"
+ },
+ {
+  "name": "0023_free_video.sql",
+  "sql": "-- \"Apply for a free video\": applications are emailed to contact@powerstudios.online and listed in Admin → Free videos.\ncreate table if not exists free_video_applications (\n  id text primary key,\n  name text not null,\n  email text not null,\n  channel text,\n  platform text,\n  idea text not null,\n  footage_link text,\n  status text not null default 'new',\n  created_at timestamptz not null default now()\n);\ncreate index if not exists free_video_created_idx on free_video_applications(created_at desc)\n"
  }
 ]

@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { fillCheckout } from "./helpers";
+import { salePrice } from "../src/lib/sale";
+import { formatPrice } from "../src/lib/catalog";
+
+/** What the customer pays (sale price while a sale is on), formatted, and the matching Pay button. */
+const $ = (...full: number[]) => formatPrice(Math.round(full.reduce((n, f) => n + salePrice(f), 0) * 100) / 100);
+const payBtn = (amount: string) => new RegExp(`Pay ${amount.replace(/[$.]/g, "\\$&")} securely`);
 
 // Run against a server started with POWER_SEED_DEMO=true POWER_ALLOW_DEMO_PAYMENTS=true POWER_ALLOW_DEMO_AGREEMENTS=true.
 
@@ -23,17 +29,17 @@ test("nav links scroll to sections and pricing carries into the order", async ({
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
   // POWER's checkout page first, then payment (demo sandbox locally, Kashier when configured).
   await expect(page).toHaveURL(/\/checkout\/long-full$/);
-  await expect(page.getByText("$999.99").first()).toBeVisible();
+  await expect(page.getByText($(999.99)).first()).toBeVisible();
   await fillCheckout(page);
-  await page.getByRole("button", { name: /Pay \$999\.99 securely/ }).first().click();
+  await page.getByRole("button", { name: payBtn($(999.99)) }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
-  await expect(page.getByText("$999.99").first()).toBeVisible();
+  await expect(page.getByText($(999.99)).first()).toBeVisible();
 });
 
 test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
-    "long-starter": "$499.99", "long-growth": "$749.99", "long-full": "$999.99",
-    "short-starter": "$99.99", "short-growth": "$249.99", "short-full": "$499.99",
+    "long-starter": $(499.99), "long-growth": $(749.99), "long-full": $(999.99),
+    "short-starter": $(99.99), "short-growth": $(249.99), "short-full": $(499.99),
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
@@ -114,15 +120,16 @@ test("try us out: pick single services, see the total, and pay that exact amount
   await page.getByRole("button", { name: /Add long-form video/ }).click();
   await page.getByRole("button", { name: /Add short-form video/ }).click();
   await page.getByRole("button", { name: /One more Short-form video/ }).click();
-  // 79.99 + 2 × 49.99
-  await expect(page.getByText("$179.97").first()).toBeVisible();
+  // 79.99 + 2 × 49.99, at sale prices while a sale is on
+  const tryTotal = $(79.99, 49.99, 49.99);
+  await expect(page.getByText(tryTotal).first()).toBeVisible();
   await page.getByRole("button", { name: /Continue to payment/ }).click();
   await expect(page).toHaveURL(/\/checkout\/try\?items=/);
-  await expect(page.getByText("$179.97").first()).toBeVisible();
+  await expect(page.getByText(tryTotal).first()).toBeVisible();
   await fillCheckout(page);
-  await page.getByRole("button", { name: /Pay \$179\.97 securely/ }).first().click();
+  await page.getByRole("button", { name: payBtn(tryTotal) }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
-  await expect(page.getByText("$179.97").first()).toBeVisible();
+  await expect(page.getByText(tryTotal).first()).toBeVisible();
   // The server prices from its own catalog: unknown items are refused.
   const bad = await page.request.post("/api/checkout/trial", { data: { items: [{ id: "free-stuff", qty: 1 }] } });
   expect(bad.status()).toBe(400);
@@ -186,16 +193,52 @@ test("business services: pick, check out at the starting price, and the server r
   await card("Launch video").getByRole("button").first().click();
   await card("Launch video").getByRole("radio", { name: "1 minute" }).click();
   await card("Website").getByRole("button").first().click();
-  // $229.99 + $269.99 = $499.98 (starting prices)
-  await expect(page.getByRole("link", { name: /Checkout · \$499\.98/ })).toBeVisible();
+  // $229.99 + $269.99 starting prices (at sale prices while a sale is on)
+  const bizTotal = $(229.99, 269.99);
+  const bizBtn = new RegExp(`Checkout · ${bizTotal.replace(/[$.]/g, "\\$&")}`);
+  await expect(page.getByRole("link", { name: bizBtn })).toBeVisible();
   await expect(page.getByRole("button", { name: /Email POWER/ })).toBeVisible();
-  await page.getByRole("link", { name: /Checkout · \$499\.98/ }).click();
+  await page.getByRole("link", { name: bizBtn }).click();
   await expect(page).toHaveURL(/\/checkout\/business\?items=/);
-  await expect(page.getByText("$499.98").first()).toBeVisible();
+  await expect(page.getByText(bizTotal).first()).toBeVisible();
   await fillCheckout(page);
-  await page.getByRole("button", { name: /Pay \$499\.98 securely/ }).first().click();
+  await page.getByRole("button", { name: payBtn(bizTotal) }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
   // Unknown services are refused; the browser can't set the price.
   const bad = await page.request.post("/api/checkout/business", { data: { picks: [{ service: "free", option: "x" }], email: "a@b.co", acceptTerms: true } });
   expect(bad.status()).toBe(400);
+});
+
+test("Black Friday: half price on cards, checkout shows the discount and charges the sale price", async ({ page }) => {
+  test.skip(salePrice(100) === 100, "no sale running");
+  await page.goto("/checkout/long-growth");
+  await expect(page.getByText(/Black Friday discount/)).toBeVisible();
+  await expect(page.getByText("$749.99").first()).toBeVisible(); // struck-through full price
+  await expect(page.getByText($(749.99)).first()).toBeVisible();
+  await fillCheckout(page);
+  await page.getByRole("button", { name: payBtn($(749.99)) }).first().click();
+  await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
+  await expect(page.getByText($(749.99)).first()).toBeVisible();
+});
+
+test("apply for a free video: button on the home page, form sends the application", async ({ page, browser }) => {
+  await page.goto("/free-video");
+  await expect(page.getByRole("heading", { name: /Apply for a free video/ })).toBeVisible();
+  const email = `fv-${Date.now()}@example.com`;
+  await page.getByLabel(/Your name/).fill("Sara Test");
+  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/channel or page/).fill("youtube.com/@saratest");
+  await page.getByLabel(/Main platform/).selectOption("YouTube");
+  await page.getByLabel(/What video would you like/).fill("A 10 minute travel vlog edit with captions and music.");
+  await page.getByRole("button", { name: /Apply for a free video/ }).click();
+  await expect(page.getByText("Application sent.")).toBeVisible();
+  const admin = await browser.newContext();
+  await admin.request.post("/api/auth/admin", { data: { code: process.env.E2E_ADMIN_CODE ?? "" } });
+  const ap = await admin.newPage();
+  await ap.goto("/admin/free-videos");
+  await expect(ap.getByText(email)).toBeVisible();
+  await ap.goto("/admin/emails");
+  await expect(ap.getByText("Free video application → POWER → contact@powerstudios.online")).toBeVisible();
+  await expect(ap.getByText(`Free video · confirmation → ${email}`)).toBeVisible();
+  await admin.close();
 });

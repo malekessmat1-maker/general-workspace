@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { HomeSections } from "@/components/home/sections";
 import { CURRENCY, PACKAGES, categoryLabel } from "@/lib/catalog";
+import { salePrice } from "@/lib/sale";
 import { BUSINESS_EMAIL } from "@/lib/business";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -28,7 +29,7 @@ const structuredData = {
         "@type": "Offer",
         name: `${categoryLabel(p.category)} ${p.name} — ${p.videoLabel}`,
         description: p.positioning,
-        price: p.price.toFixed(2),
+        price: salePrice(p.price).toFixed(2),
         priceCurrency: CURRENCY,
         url: `${siteUrl}/#pricing`,
         itemOffered: { "@type": "Service", name: `${categoryLabel(p.category)} video editing — ${p.name}` },

@@ -1,3 +1,4 @@
+import { SaleBanner } from "@/components/SaleBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -31,6 +32,7 @@ export default function BusinessPage() {
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-stone">
             Choose what your business needs — a launch video, motion graphics, a logo, a website and more. You&apos;ll see the price right away. Check out securely with card or Apple Pay, or email POWER for a tailored quote. All prices in US dollars (USD).
           </p>
+          <SaleBanner className="mt-5" />
         </div>
 
         <BusinessApply />

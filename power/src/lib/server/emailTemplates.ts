@@ -182,3 +182,61 @@ export function testEmail(site: string) {
     text: "Automatic emails are working. Welcome and purchase emails will now go out automatically.",
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Apply for a free video                                              */
+/* ------------------------------------------------------------------ */
+
+export interface FreeVideoApp {
+  name: string;
+  email: string;
+  channel?: string | null;
+  platform?: string | null;
+  idea: string;
+  footageLink?: string | null;
+}
+
+/** To POWER (contact@): the full application. Reply goes straight to the applicant. */
+export function freeVideoToPower(a: FreeVideoApp, site: string) {
+  const subject = `Free video application — ${a.name}`;
+  const row = (k: string, v?: string | null) =>
+    v ? `<tr><td valign="top" style="padding:7px 14px 7px 0;font-size:13px;color:${STONE};white-space:nowrap">${k}</td><td style="padding:7px 0;font-size:14px">${esc(v).replace(/\n/g, "<br>")}</td></tr>` : "";
+  const body = `${eyebrow("New application")}${h1("Free video application")}
+${p(`<strong>${esc(a.name)}</strong> applied for a free video on powerstudios.online. Reply to this email to answer them directly.`)}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px">
+${row("Name", a.name)}${row("Email", a.email)}${row("Channel / page", a.channel)}${row("Platform", a.platform)}${row("Footage link", a.footageLink)}${row("Video idea", a.idea)}
+</table>
+${button(`${site}/admin/free-videos`, "See all applications")}`;
+  const text = `Free video application — ${a.name}
+
+Name: ${a.name}
+Email: ${a.email}
+Channel / page: ${a.channel || "—"}
+Platform: ${a.platform || "—"}
+Footage link: ${a.footageLink || "—"}
+
+Video idea:
+${a.idea}
+
+Reply to this email to answer ${a.name} directly.
+${site}/admin/free-videos`;
+  return { subject, html: layout({ preheader: `${a.name} applied for a free video.`, body, site }), text };
+}
+
+/** To the applicant: we got it. */
+export function freeVideoReceived(a: FreeVideoApp, site: string) {
+  const first = a.name.trim().split(/\s+/)[0] || "there";
+  const subject = "We received your free video application — POWER Studios";
+  const body = `${eyebrow("Application received")}${h1(`Thanks, ${esc(first)}.`)}
+${p("Your application for a free video is in. The POWER team reviews every application personally — if your idea is a fit, we’ll email you with the next steps, usually within a few working days.")}
+${p("In the meantime, have a look at what we create and the plans available.")}
+${button(`${site}/#work`, "See our work")}
+${p("— The POWER Studios team")}`;
+  const text = `Thanks, ${first}.
+
+Your application for a free video is in. The POWER team reviews every application personally — if your idea is a fit, we'll email you with the next steps, usually within a few working days.
+
+See our work: ${site}/#work
+— The POWER Studios team`;
+  return { subject, html: layout({ preheader: "Your free video application is in.", body, site }), text };
+}

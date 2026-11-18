@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowRight, RotateCcw, Gift } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { scrollToHash } from "@/components/SmoothScroll";
@@ -91,6 +91,13 @@ export function Hero({ revealed, cardsVisible, direct, onReplay }: Props) {
               <MagneticButton variant="light" onClick={() => scrollToHash("#pricing")}>
                 Find Your Plan
               </MagneticButton>
+              <a
+                href="/free-video"
+                data-track="cta:free-video:hero"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-crimson/40 bg-white px-5 text-[14px] font-medium text-crimson transition hover:bg-crimson hover:text-white sm:h-14 sm:px-6"
+              >
+                <Gift className="h-4 w-4" /> Apply for a free video
+              </a>
             </div>
           </div>
         </div>

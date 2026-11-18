@@ -1,3 +1,4 @@
+import { SaleBanner } from "@/components/SaleBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -32,6 +33,7 @@ export default function TryPage() {
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">
               Not ready for a package? Pick exactly what you want to try — a single video, a graphic, a 3D animation or a strategy call. All prices in US dollars (USD).
             </p>
+            <SaleBanner className="mt-5" />
           </div>
         </div>
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Loader2, Minus, Plus } from "lucide-react";
 import { TRIAL_ITEMS, MAX_TRIAL_QTY, priceTrial } from "@/lib/trial";
 import { formatPrice, formatPriceNumber } from "@/lib/catalog";
+import { SALE, saleActive, salePrice } from "@/lib/sale";
 
 export function TryPicker() {
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -42,8 +43,16 @@ export function TryPicker() {
               <h2 className="mt-6 text-[1.9rem] font-medium tracking-[-0.04em]">{it.name}</h2>
               <p className="mt-1 text-[14px] text-stone">{it.positioning}</p>
 
-              <div className="mt-8 flex items-end gap-2">
-                <span className="text-[clamp(2.8rem,4.6vw,3.8rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(it.price)}</span>
+              {saleActive() && (
+                <p className="mt-7 flex items-center gap-2">
+                  <span className="text-[16px] text-stone line-through">{formatPrice(it.price)}</span>
+                  <span className="rounded-full bg-crimson px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">
+                    {SALE.label} −{SALE.percent}%
+                  </span>
+                </p>
+              )}
+              <div className={`flex items-end gap-2 ${saleActive() ? "mt-2" : "mt-8"}`}>
+                <span className="text-[clamp(2.8rem,4.6vw,3.8rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(salePrice(it.price))}</span>
                 <span className="mb-1.5 text-[13px] text-stone">USD</span>
               </div>
               <p className="mt-3 inline-flex w-fit rounded-full bg-white px-3 py-1.5 text-[13px] font-medium hairline">{it.unit}</p>
@@ -64,7 +73,7 @@ export function TryPicker() {
                       <Minus size={16} />
                     </button>
                     <span className="text-[15px] font-medium" aria-live="polite">
-                      {n} · {formatPrice(it.price * n)}
+                      {n} · {formatPrice(Math.round(salePrice(it.price) * n * 100) / 100)}
                     </span>
                     <button
                       type="button"

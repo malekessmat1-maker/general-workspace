@@ -221,7 +221,7 @@ const priceNumber = (n: number) => {
 };
 
 /** "$499.99" */
-export const formatPrice = (n: number) => `$${priceNumber(n)}`;
+export const formatPrice = (n: number) => (n < 0 ? `−$${priceNumber(-n)}` : `$${priceNumber(n)}`);
 
 /** Currency of every price on the site and every new order. */
 export const CURRENCY: string = "USD";

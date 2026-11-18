@@ -25,7 +25,19 @@ export interface InvoiceOrder {
   updated_at: string | null;
 }
 
+/** Full-price lines for an order, plus a discount line when the customer paid less (e.g. a Black Friday sale). */
 export function invoiceLines(o: InvoiceOrder): InvoiceLine[] {
+  const lines = fullPriceLines(o);
+  const full = Math.round(lines.reduce((n, l) => n + l.unit * l.qty, 0) * 100) / 100;
+  const paid = Number(o.amount_egp);
+  if (full - paid > 0.004) {
+    const pct = Math.round((1 - paid / full) * 100);
+    lines.push({ name: `Discount${pct > 0 ? ` (${pct}% off)` : ""}`, detail: "Promotional price applied at checkout", qty: 1, unit: -Math.round((full - paid) * 100) / 100 });
+  }
+  return lines;
+}
+
+function fullPriceLines(o: InvoiceOrder): InvoiceLine[] {
   if (o.category === "trial" && o.items) {
     try {
       const t = priceTrial(JSON.parse(o.items) as { id: string; qty: number }[]);
@@ -43,7 +55,10 @@ export function invoiceLines(o: InvoiceOrder): InvoiceLine[] {
     }
   }
   const pkg = getPackage(o.package_id);
-  return [{ name: pkg ? `${categoryLabel(pkg.category)} ${pkg.name} package` : o.package_name, detail: pkg?.videoLabel, qty: 1, unit: Number(o.amount_egp) }];
+  const listed = pkg && pkg.price > 0 ? pkg.price : Number(o.amount_egp);
+  // Orders from before a price change keep what they paid as the line price.
+  const unit = listed >= Number(o.amount_egp) ? listed : Number(o.amount_egp);
+  return [{ name: pkg ? `${categoryLabel(pkg.category)} ${pkg.name} package` : o.package_name, detail: pkg?.videoLabel, qty: 1, unit }];
 }
 
 /** Stable, human-friendly invoice number: INV-YYYYMMDD-XXXXXX (from the order id). */

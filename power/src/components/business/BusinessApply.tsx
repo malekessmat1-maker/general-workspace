@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Loader2, Lock, Mail, Plus } from "lucide-react";
 import { BUSINESS_EMAIL, BUSINESS_SERVICES, businessItemsParam, formatRange as range, priceBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/catalog";
+import { SALE, saleActive, salePrice as sp } from "@/lib/sale";
 
 /** Pick services (and a length / type for each), then check out at the starting price — or email POWER for a tailored quote. */
 export function BusinessApply() {
@@ -17,6 +18,9 @@ export function BusinessApply() {
 
   const picks = Object.entries(picked).map(([service, option]) => ({ service, option }));
   const { lines, min, max } = useMemo(() => priceBusiness(picks), [picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What they pay (sale prices when a sale is on).
+  const saleMin = Math.round(lines.reduce((n, l) => n + sp(l.option.min), 0) * 100) / 100;
+  const saleMax = Math.round(lines.reduce((n, l) => n + sp(l.option.max), 0) * 100) / 100;
 
   const toggle = (id: string) =>
     setPicked((p) => {
@@ -32,9 +36,9 @@ export function BusinessApply() {
       `Hi POWER,`,
       ``,
       `I'd like a quote for:`,
-      ...lines.map((l) => `• ${l.service.name} — ${l.option.label} (${range(l.option.min, l.option.max)})`),
+      ...lines.map((l) => `• ${l.service.name} — ${l.option.label} (${range(sp(l.option.min), sp(l.option.max))})`),
       ``,
-      `Estimated range: ${range(min, max)}`,
+      `Estimated range: ${range(saleMin, saleMax)}${saleActive() ? ` (${SALE.label} ${SALE.percent}% off)` : ""}`,
       ``,
       form.details ? `About the project:\n${form.details}\n` : "",
       `${form.name}${form.company ? `, ${form.company}` : ""}`,
@@ -95,8 +99,14 @@ export function BusinessApply() {
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${on ? "bg-crimson text-white" : "bg-white hairline"}`}>{on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
               </button>
 
-              <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-stone">{on ? "Your range" : "From"}</p>
-              <p className="mt-1 text-[1.6rem] font-medium leading-none tracking-[-0.04em]">{on ? range(chosen.min, chosen.max) : formatPrice(Math.min(...s.options.map((o) => o.min)))}</p>
+              <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-stone">
+                {on ? "Your range" : "From"}
+                {saleActive() && <span className="ml-2 rounded-full bg-crimson px-2 py-0.5 text-[9.5px] text-white">{SALE.label} −{SALE.percent}%</span>}
+              </p>
+              {saleActive() && (
+                <p className="mt-1.5 text-[14px] text-stone line-through">{on ? range(chosen.min, chosen.max) : formatPrice(Math.min(...s.options.map((o) => o.min)))}</p>
+              )}
+              <p className="mt-1 text-[1.6rem] font-medium leading-none tracking-[-0.04em]">{on ? range(sp(chosen.min), sp(chosen.max)) : formatPrice(sp(Math.min(...s.options.map((o) => o.min))))}</p>
 
               {s.options.length > 1 && (
                 <div className="mt-5">
@@ -181,8 +191,9 @@ export function BusinessApply() {
                     <span className="text-white/55">{l.option.label}</span>
                   </span>
                   <span className="text-right">
-                    <span className="block whitespace-nowrap font-mono text-[12.5px] text-white">{formatPrice(l.option.min)}</span>
-                    {l.option.max > l.option.min && <span className="block whitespace-nowrap text-[11px] text-white/45">range {range(l.option.min, l.option.max)}</span>}
+                    {saleActive() && <span className="block whitespace-nowrap font-mono text-[11px] text-white/40 line-through">{formatPrice(l.option.min)}</span>}
+                    <span className="block whitespace-nowrap font-mono text-[12.5px] text-white">{formatPrice(sp(l.option.min))}</span>
+                    {l.option.max > l.option.min && <span className="block whitespace-nowrap text-[11px] text-white/45">range {range(sp(l.option.min), sp(l.option.max))}</span>}
                   </span>
                 </li>
               ))}
@@ -191,10 +202,11 @@ export function BusinessApply() {
             <p className="mt-4 text-[13.5px] text-white/60">Pick one or more services above.</p>
           )}
           <div className="mt-6 border-t border-white/15 pt-5">
-            <p className="text-[12px] text-white/55">Total today · starting price</p>
-            <p className="mt-1 text-[2rem] font-medium leading-tight tracking-[-0.04em]">{lines.length ? formatPrice(min) : "—"}</p>
+            <p className="text-[12px] text-white/55">Total today · starting price{saleActive() ? ` · ${SALE.label} −${SALE.percent}%` : ""}</p>
+            {saleActive() && lines.length > 0 && <p className="mt-1 text-[14px] text-white/40 line-through">{formatPrice(min)}</p>}
+            <p className="mt-1 text-[2rem] font-medium leading-tight tracking-[-0.04em]">{lines.length ? formatPrice(saleMin) : "—"}</p>
             <p className="mt-2 text-[12px] leading-snug text-white/50">
-              {lines.length && max > min ? `Full range ${range(min, max)}. ` : ""}Any work beyond the starting scope is quoted by email before we do it.
+              {lines.length && max > min ? `Full range ${range(saleMin, saleMax)}. ` : ""}Any work beyond the starting scope is quoted by email before we do it.
             </p>
           </div>
           {error && (
@@ -208,7 +220,7 @@ export function BusinessApply() {
             data-track="cta:business:checkout"
             className={`mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-crimson px-6 text-[14.5px] font-medium text-white transition hover:brightness-110 ${lines.length ? "" : "pointer-events-none opacity-40"}`}
           >
-            <Lock className="h-4 w-4" /> Checkout{lines.length ? ` · ${formatPrice(min)}` : ""}
+            <Lock className="h-4 w-4" /> Checkout{lines.length ? ` · ${formatPrice(saleMin)}` : ""}
           </Link>
           <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-white/55">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
