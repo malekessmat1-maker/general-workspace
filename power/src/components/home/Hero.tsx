@@ -58,6 +58,7 @@ export function Hero({ revealed, cardsVisible, direct, onReplay }: Props) {
     <section id="top" ref={root} className="relative flex min-h-[100svh] flex-col overflow-hidden pt-[88px] sm:pt-[104px]">
       <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-6 pt-4 sm:pt-8 lg:grid-cols-12 lg:gap-10">
+          <p className="hero-fade eyebrow -mb-2 lg:col-span-12">POWER Studios · Video editing &amp; content production</p>
           <h1 className="display text-[clamp(44px,7.4vw,112px)] text-ink lg:col-span-8" aria-label="Content that commands attention.">
             {headline.map((line, li) => (
               <span key={li} className="line-mask" aria-hidden="true">
