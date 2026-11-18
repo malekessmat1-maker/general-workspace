@@ -41,3 +41,9 @@ A 1 fps contact sheet and a 5 fps sheet of the busiest 6 s, both actually looked
 
 ## Report (prose)
 Final path, duration, size; the timeline as built; music track with source, licence and exact attribution line; measured QC; what is weak, plainly.
+
+## Addendum for the second set of five (board, captions, algo, blueprint, ransom)
+- Music already used and NOT to be reused: "Memory Cache Reset" (Aldous Ichnite); Kevin MacLeod's "Sneaky Snitch", "Wallpaper", "Itty Bitty 8 Bit", "8bit Dungeon Boss", "Funkorama", "Voltaic", "Unseen Horrors", "Gymnopedie No. 1", "Lobby Time". Prefer variety of artists/sources where a good CC BY/CC0 track exists (freemusicarchive.org, ccmixter.org, archive.org netlabels as well as incompetech).
+- Third-party marks in POWER's own footage: the iman clips show an "IAG MEDIA" backdrop sign in their side-angle shots, and level-complex has a speaker name burned into its top-left corner. Crop so neither is ever in frame (prefer a tighter crop to a blur patch). Check your stills for them.
+- Lessons from the first set: any flash or insert meant to be understood needs at least ~0.8 s; reading time is 0.3 s per word with a 1 s minimum; small labels must still be >= 44 px at 1080p or be purely decorative; avoid flat white frames longer than 1 frame; the last card must show "powerstudios.online" large and hold >= 2 s; say plainly in the report what you could not verify by ear.
+- These five are made at the client's request to "use your max potential": spend the effort on finish (lighting, texture, motion, timing, wit) rather than on length. 30-40 s each.
