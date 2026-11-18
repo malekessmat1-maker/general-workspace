@@ -200,7 +200,7 @@ function backdrop() {
 let KEYS;
 function keys() { const k = (b, x, y, w, yaw, pit = 0) => ({ t: B(b), x, y, w, yaw, pit });
   KEYS = [k(-1, 14.6, 3.3, 29, -9, 2), k(6.3, 17.5, 3.7, 31, -5, 1), k(8.3, 25.7, 10.6, 53.5, 4), k(24.5, 25.7, 11.6, 52, -3), k(26.3, 30.5, 15.6, 42, -5, -1), k(30, 30.5, 16.2, 40.5, -3, -1), k(31.6, 25.7, 12.2, 52.5, 3), k(36.6, 25.7, 12.6, 51.5, 1),
-    k(38, 19, 3.4, 34, -6, 2), k(40.5, 18.2, 3.6, 31, -3, 1), k(43.6, 16.5, 3.7, 33, 4, 1), k(47, 25.7, 7.2, 70, 8, -2), k(49, 25.7, 8.6, 64, 3, -1), k(53.6, 25.7, 12.4, 51, -2),
+    k(38, 19, 3.4, 34, -6, 2), k(40.5, 18.2, 3.6, 31, -3, 1), k(43.6, 16.5, 3.7, 33, 4, 1), k(46.6, 25.7, 7.4, 66, 8, -2), k(48.6, 25.7, 10.4, 55, 3, -1), k(53.6, 25.7, 12.6, 49.5, -2),
     k(55, 12.2, 13.7, 27, -7), k(57.8, 12.6, 13.7, 25.5, -4), k(59.4, 29.2, 14.6, 30, 3), k(62.2, 29.6, 14.6, 28.5, 6), k(63.4, 42.2, 12, 27, 9), k(66.2, 41.6, 12, 25.5, 6), k(68, 25.7, 10.6, 57, -3), k(72.6, 25.7, 11.2, 53, 0),
     k(74.2, 25.7, 14.3, 43, -3), k(80, 25.7, 14.3, 40, 3), k(82, 25.7, 5.6, 58, -4, 0), k(91.5, 25.7, 5.4, 54.5, 3, 0)];
 }
@@ -258,7 +258,3 @@ async function frame(t, q) {
   return out.toDataURL('image/jpeg', q || .93);
 }
 window.boot = boot; window.frame = frame;
-window.prof = async t => { const o = {}, P = () => performance.now(); let a = P(); const c = camAt(t), X = c.x - BW / 2; const need = 1920 / c.w * 1.08 / U, L = LV.find(l => l.k >= need) || LV[2];
-  drawBoard(t, { X }, L); L.g.getImageData(0, 0, 1, 1); o.board = P() - a; a = P(); renderer.render(scene, camera); renderer.getContext().finish(); o.gl = P() - a; a = P();
-  ox.drawImage(GLc, 0, 0); ox.getImageData(0, 0, 1, 1); o.blit = P() - a; a = P(); blx.filter = 'brightness(.82) contrast(2.1) blur(7px)'; blx.drawImage(out, 0, 0, W / 4, H / 4); blx.filter = 'none'; blx.getImageData(0, 0, 1, 1); o.bloom = P() - a; a = P();
-  out.toDataURL('image/jpeg', .93); o.jpg = P() - a; o.k = L.k; return o; };

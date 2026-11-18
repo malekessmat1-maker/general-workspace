@@ -19,5 +19,5 @@ LINKS = [SHM + '/frames']
 CUES = R + '/production/cues.json'
 CLACKS = R + '/production/unused.json'
 # edit shots: name, source, in-point, seconds, crop (every crop keeps the burned-in name strip, the timecode and the backdrop sign out of frame)
-SHOTS = [('raw', 'iman-raw', 0.0, 11.5, '960:402:40:60'), ('A', 'level-complex', 0.42, 2.0, '1180:494:50:62'), ('C', 'level-complex', 5.0, 1.5, '960:402:40:64'), ('B', 'level-complex', 3.0, 2.0, '1200:502:40:70'),
-         ('D', 'level-complex', 8.5, 0.9, '1200:502:40:100'), ('E', 'level-complex', 10.0, 2.0, '880:368:40:80'), ('G', 'iman-edit', 2.9, 2.0, '960:402:40:64')]
+SHOTS = [('raw', 'iman-raw', 0.0, 11.5, '960:402:40:60'), ('A', 'level-complex', 0.42, 2.0, '1180:494:50:62'), ('C', 'level-complex', 5.0, 1.5, '960:402:40:64'), ('B', 'level-complex', 3.0, 1.7, '1200:502:40:70'),
+         ('D', 'level-complex', 8.5, 0.9, '1200:502:40:100'), ('E', 'level-complex', 10.0, 2.0, '720:300:40:70'), ('G', 'iman-edit', 2.9, 2.0, '960:402:40:64')]
