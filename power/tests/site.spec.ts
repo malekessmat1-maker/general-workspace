@@ -238,7 +238,7 @@ test("apply for a free video: button on the home page, form sends the applicatio
   await ap.goto("/admin/free-videos");
   await expect(ap.getByText(email)).toBeVisible();
   await ap.goto("/admin/emails");
-  await expect(ap.getByText("Free video application → POWER → contact@powerstudios.online")).toBeVisible();
+  await expect(ap.getByText("Free video application → POWER → contact@powerstudios.online").first()).toBeVisible();
   await expect(ap.getByText(`Free video · confirmation → ${email}`)).toBeVisible();
   await admin.close();
 });
