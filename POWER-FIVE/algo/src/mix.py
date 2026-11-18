@@ -61,7 +61,7 @@ B.put(fade(pitch(wf, 1.2), .005, .2), C['COLL'], -9); B.put(fade(S('tv_off'), .0
 typing(C['L1'], .45, -13); B.put(pitch(punch, .9), C['L2'], -6); B.put(pitch(click, 1.0), C['L2'], -8); B.put(pitch(chirp, 1.26), C['L2'] + .25, -14); typing(C['L3'], .45, -13)
 B.put(fade(S('power_down'), .005, .5)[:int(.58 * SR)], C['END'], -9); B.put(S('impact_deep')[:int(.58 * SR)], C['END'], -6)
 x = B.x; x[-int(.2 * SR):] *= np.linspace(1, 0, int(.2 * SR))[:, None]
-x, Lu, TP = master(x); sf.write(SHM + '/mix.wav', x, SR, subtype='PCM_24')
+x, Lu, TP = master(x, ceil=-4.4); sf.write(SHM + '/mix.wav', x, SR, subtype='PCM_24')
 sg = lambda a, c: 20 * np.log10(np.sqrt((x[int(a * SR):int(c * SR)] ** 2).mean()) + 1e-9)
 print(f'mix: {Lu:.2f} LUFS, true peak {TP:.2f} dBTP | rms dBFS: boot {sg(0, C["EYE"]):.1f} sorting {sg(C["EYE"], H0):.1f} stutter {sg(H0 + .3, HK - .2):.1f} hooked {sg(HK, WD):.1f} wide {sg(WD, C["COLL"]):.1f} card {sg(C["CARD"], C["END"]):.1f}')
 from analyze import flux; from scipy.signal import resample_poly as rp
