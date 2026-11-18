@@ -3,6 +3,7 @@ import { ArrowUpRight, Lock, Mail } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { RefundPolicyBody } from "@/components/home/RefundPolicyBody";
 import { REFUND_POLICY, SUPPORT_EMAIL } from "@/lib/refundPolicy";
+import { SOCIAL } from "@/lib/social";
 
 const COLS = [
   {
@@ -54,6 +55,20 @@ export function Footer() {
           <div>
             <LogoMark className="h-10 w-10" color="#fff" />
             <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/55">From the first frame to the final post — content that commands attention.</p>
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="POWER Studios on social media">
+              {SOCIAL.map((s) => (
+                <li key={s.name}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-[13.5px] font-medium text-white transition hover:bg-white/15"
+                  >
+                    {s.name} <span className="text-white/50">{s.handle}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {COLS.map((c) => (
