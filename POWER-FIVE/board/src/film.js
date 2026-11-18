@@ -147,12 +147,16 @@ function buildHousing() {
   gloss = cv(BW * U / 4, BH * U / 4); const q = gloss.getContext('2d'); q.filter = 'blur(26px)';
   for (let i = 0; i < 26; i++) { const a = .5 + .5 * hash(i + 40); q.fillStyle = hash(i + 70) > .55 ? `rgba(255,214,150,${a})` : `rgba(150,190,255,${a})`; q.beginPath(); q.ellipse(hash(i + 3) * gloss.width * 1.4 - .2 * gloss.width, hash(i + 11) * gloss.height, 30 + 90 * hash(i + 23), 14 + 22 * hash(i + 31), -.2, 0, 7); q.fill(); }
 }
-function pSign(g, t) {                                     // the P mark as a lightbox left of the title
-  const x = 1.5 * U, y = (M + .1) * U, s = 4.75 * U, q = t - PON; let L = q < 0 ? 0 : q < .5 ? [0, 1, .15, 1, .3, 1][Math.floor(q / .085) % 6] * .9 : 1;
+const psC = new Map();
+function pSign(g, t) {                                     // the P mark as a lightbox left of the title (pre-rendered per brightness step: canvas shadows are slow at this size)
+  const q = t - PON; let L = q < 0 ? 0 : q < .5 ? [0, 1, .15, 1, .3, 1][Math.floor(q / .085) % 6] * .9 : 1;
   if (t > B(84)) L = 1 + .25 * Math.sin((t - B(84)) * 5);
-  g.save(); g.translate(x, y); g.fillStyle = '#060607'; g.beginPath(); g.roundRect(-.18 * U, -.18 * U, s + .36 * U, s + .36 * U, .5 * U); g.fill(); g.scale(s / 100, s / 100);
-  g.fillStyle = L > 0 ? `rgb(${lerp(40, 255, cl(L))},${lerp(40, 252, cl(L))},${lerp(44, 246, cl(L))})` : '#2a2b2f'; if (L > 0) { g.shadowColor = `rgba(255,240,230,${.8 * cl(L)})`; g.shadowBlur = 40 * L; } g.fill(PM, 'evenodd'); if (L > 0) g.fill(PM, 'evenodd');
-  g.shadowColor = L > 0 ? 'rgba(255,30,60,1)' : 'transparent'; g.shadowBlur = 50 * L; g.fillStyle = L > 0 ? `rgb(${lerp(70, 255, cl(L))},${lerp(18, 40, cl(L))},${lerp(24, 70, cl(L))})` : '#3a1218'; g.beginPath(); g.arc(82, 82, 9, 0, 7); g.fill(); if (L > 0) g.fill(); g.restore();
+  const key = Math.round(L * 16); L = key / 16; let c = psC.get(key);
+  if (!c) { const s = 4.75 * U, pad = 1.2 * U; c = cv(s + 2 * pad, s + 2 * pad); const h = c.getContext('2d'); h.translate(pad, pad);
+    h.fillStyle = '#060607'; h.beginPath(); h.roundRect(-.18 * U, -.18 * U, s + .36 * U, s + .36 * U, .5 * U); h.fill(); h.scale(s / 100, s / 100);
+    h.fillStyle = L > 0 ? `rgb(${lerp(40, 255, cl(L))},${lerp(40, 252, cl(L))},${lerp(44, 246, cl(L))})` : '#2a2b2f'; if (L > 0) { h.shadowColor = `rgba(255,240,230,${.8 * cl(L)})`; h.shadowBlur = 40 * L; } h.fill(PM, 'evenodd'); if (L > 0) h.fill(PM, 'evenodd');
+    h.shadowColor = L > 0 ? 'rgba(255,30,60,1)' : 'transparent'; h.shadowBlur = 50 * L; h.fillStyle = L > 0 ? `rgb(${lerp(70, 255, cl(L))},${lerp(18, 40, cl(L))},${lerp(24, 70, cl(L))})` : '#3a1218'; h.beginPath(); h.arc(82, 82, 9, 0, 7); h.fill(); if (L > 0) h.fill(); psC.set(key, c); }
+  g.drawImage(c, 1.5 * U - 1.2 * U, (M + .1) * U - 1.2 * U);
 }
 function lamp(g, t) {
   const x = 29.3 * U, y = (M + 1.5) * U, r = .52 * U, q = t - LAMP, L = q < 0 || t > B(46.5) ? 0 : (q < .12 ? q / .12 : .72 + .28 * Math.cos(q * 2 * Math.PI / (2 * C.BEAT)));
@@ -217,9 +221,9 @@ async function boot() {
   const ld = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
   for (let v = 0; v < 3; v++) vimg[v] = await Promise.all(Array.from({ length: VID[v].N }, (_, i) => ld(`frames/${VID[v].n}/${String(i).padStart(4, '0')}.jpg`)));
   out = document.getElementById('c'); ox = out.getContext('2d');
-  GLc = cv(W, H); renderer = new THREE.WebGLRenderer({ canvas: GLc, antialias: window.NOAA ? false : true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true }); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  GLc = cv(W, H); renderer = new THREE.WebGLRenderer({ canvas: GLc, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true }); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(28, W / H, 1, 900);
-  const T = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const T = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t; };
   LV = [.5, .73, 1].map(k => { const c = cv(BW * U * k, BH * U * k), h = cv(c.width, c.height); h.getContext('2d').drawImage(housing, 0, 0, c.width, c.height); return { k: c.width / (BW * U), c, g: c.getContext('2d'), h, tex: T(c) }; });
   bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: LV[0].tex })); scene.add(bm);
   const dark = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: .7, metalness: .3 }), box = (w, h, d, x, y, z, m = dark) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
@@ -254,3 +258,7 @@ async function frame(t, q) {
   return out.toDataURL('image/jpeg', q || .93);
 }
 window.boot = boot; window.frame = frame;
+window.prof = async t => { const o = {}, P = () => performance.now(); let a = P(); const c = camAt(t), X = c.x - BW / 2; const need = 1920 / c.w * 1.08 / U, L = LV.find(l => l.k >= need) || LV[2];
+  drawBoard(t, { X }, L); L.g.getImageData(0, 0, 1, 1); o.board = P() - a; a = P(); renderer.render(scene, camera); renderer.getContext().finish(); o.gl = P() - a; a = P();
+  ox.drawImage(GLc, 0, 0); ox.getImageData(0, 0, 1, 1); o.blit = P() - a; a = P(); blx.filter = 'brightness(.82) contrast(2.1) blur(7px)'; blx.drawImage(out, 0, 0, W / 4, H / 4); blx.filter = 'none'; blx.getImageData(0, 0, 1, 1); o.bloom = P() - a; a = P();
+  out.toDataURL('image/jpeg', .93); o.jpg = P() - a; o.k = L.k; return o; };

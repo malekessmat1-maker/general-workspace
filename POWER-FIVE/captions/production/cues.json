@@ -1,0 +1,127 @@
+{
+ "D": 39.489,
+ "BEAT": 0.5715,
+ "PH": 0.019,
+ "T2": 17.2,
+ "TT": 14.914,
+ "TC": 30.916,
+ "SWIPE": 10.9,
+ "P1": [
+  [
+   0.7,
+   "[viewer is listening]"
+  ],
+  [
+   2.3,
+   "[viewer is... still listening]"
+  ],
+  [
+   4.0,
+   "[viewer wonders what's for dinner]"
+  ],
+  [
+   5.7,
+   "[viewer remembers an embarrassing thing from 2016]"
+  ],
+  [
+   7.9,
+   "[viewer checks the time]"
+  ],
+  [
+   9.1,
+   "[thumb begins to itch]"
+  ],
+  [
+   10.3,
+   "[thumb moves]"
+  ],
+  [
+   11.25,
+   "[viewer has left]"
+  ],
+  [
+   12.5,
+   "[silence]"
+  ],
+  [
+   13.6,
+   "[a cricket, somewhere]"
+  ]
+ ],
+ "P2": [
+  [
+   0,
+   "[viewer stops scrolling]"
+  ],
+  [
+   3.5,
+   "[viewer leans in]"
+  ],
+  [
+   6.5,
+   "[dinner is forgotten]"
+  ],
+  [
+   10,
+   "[viewer says \"wait, what?\" out loud]"
+  ],
+  [
+   13,
+   "[viewer rewinds]"
+  ],
+  [
+   17,
+   "[viewer sends it to three friends]"
+  ],
+  [
+   20.5,
+   "[viewer checks who made this]"
+  ]
+ ],
+ "CUTS": [
+  [
+   0,
+   "A",
+   1.0
+  ],
+  [
+   3.5,
+   "C",
+   0.875
+  ],
+  [
+   6.5,
+   "B",
+   1.0
+  ],
+  [
+   10,
+   "D",
+   0.52
+  ],
+  [
+   14,
+   "D",
+   0.52
+  ],
+  [
+   17,
+   "E",
+   1.0
+  ],
+  [
+   20.5,
+   "G",
+   1.0
+  ]
+ ],
+ "N": {
+  "raw": 345,
+  "A": 60,
+  "C": 45,
+  "B": 60,
+  "D": 27,
+  "E": 60,
+  "G": 60
+ }
+}
