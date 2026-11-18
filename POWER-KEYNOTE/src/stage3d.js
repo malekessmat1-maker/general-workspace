@@ -41,7 +41,7 @@ paintBg(1);
 function radial(stops, size = 512) { const c = cvs(size, size), x = c.getContext('2d'); const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); stops.forEach(([p, col]) => g.addColorStop(p, col)); x.fillStyle = g; x.fillRect(0, 0, size, size); return ctex(c); }
 const flat = (w, h, mat, ro) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = ro; scene.add(m); return m; };
 // the floor is a dark, partly transparent sheet over the mirrored product: the reflection fades with distance; far away the sheet itself fades into the backdrop
-export const floor = flat(70, 70, new T.MeshBasicMaterial({ map: radial([[0, 'rgba(7,7,9,0.40)'], [0.07, 'rgba(6,6,8,0.62)'], [0.2, 'rgba(5,5,7,0.94)'], [0.42, 'rgba(4,4,5,0.9)'], [0.75, 'rgba(3,3,4,0)'], [1, 'rgba(3,3,4,0)']]), transparent: true, depthWrite: false }), 5); floor.position.y = FLOOR;
+export const floor = flat(70, 70, new T.MeshBasicMaterial({ map: radial([[0, 'rgba(7,7,9,0.28)'], [0.07, 'rgba(6,6,8,0.55)'], [0.2, 'rgba(5,5,7,0.94)'], [0.42, 'rgba(4,4,5,0.9)'], [0.75, 'rgba(3,3,4,0)'], [1, 'rgba(3,3,4,0)']]), transparent: true, depthWrite: false }), 5); floor.position.y = FLOOR;
 export const pool = flat(22, 14, new T.MeshBasicMaterial({ map: radial([[0, 'rgba(255,255,255,0.16)'], [0.35, 'rgba(255,255,255,0.06)'], [1, 'rgba(255,255,255,0)']]), transparent: true, depthWrite: false, blending: T.AdditiveBlending }), 6); pool.position.y = FLOOR + .002;
 
 // ---- geometry
@@ -61,7 +61,7 @@ export function makeSlab(w, h, texW, texH) {
   const hc = cvs(48, Math.round(48 * h / w)), hx2 = hc.getContext('2d'), htex = new T.CanvasTexture(hc); htex.colorSpace = T.SRGBColorSpace;
   const halo = new T.Mesh(face(w + 2 * m - .05, h + 2 * m - .05, rad - .03), new T.MeshBasicMaterial({ map: htex, toneMapped: false })); halo.position.z = -0.006; halo.visible = INSIDE; g.add(halo);
   const gloss = new T.Mesh(face(w, h, rad - m), new T.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.07, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .5, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); gloss.position.z = zf + .006; gloss.renderOrder = 8; g.add(gloss); gloss.visible = !INSIDE;
-  const dot = new T.Mesh(new T.SphereGeometry(0.052, 24, 16), new T.MeshStandardMaterial({ color: 0xE31737, emissive: 0xE31737, emissiveIntensity: 1.6, roughness: .25 })); dot.scale.z = .5; dot.position.set(w / 2 + m - .13, -h / 2 - m + .13, zf + .012); g.add(dot);
+  const dot = new T.Mesh(new T.SphereGeometry(0.052, 24, 16), new T.MeshStandardMaterial({ color: 0xE31737, emissive: 0xE31737, emissiveIntensity: 1.6, roughness: .25, transparent: true })); dot.scale.z = .5; dot.position.set(w / 2 + m - .13, -h / 2 - m + .13, zf + .012); g.add(dot);
   // mirror image under the floor (cheap materials: no transmission)
   const mg = new T.Group(); scene.add(mg);
   const mGlass = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x1a1b20, roughness: .12, metalness: .9, envMapIntensity: .9, side: T.DoubleSide })); mg.add(mGlass);
@@ -74,7 +74,7 @@ export function makeSlab(w, h, texW, texH) {
     sync() {                                                  // mirror, shadow and glow follow the slab
       mg.visible = shadow.visible = glow.visible = g.visible; if (!g.visible) return;
       mg.position.set(g.position.x, 2 * FLOOR - g.position.y, g.position.z); mg.rotation.set(-g.rotation.x, g.rotation.y, -g.rotation.z); mg.scale.set(g.scale.x, -g.scale.y, g.scale.z);
-      mScreen.position.z = screen.position.z; mScreen.visible = screen.visible; mGlass.position.z = glass.position.z;
+      mScreen.position.z = INSIDE && Math.abs(screen.position.z) < .01 ? zf + .004 : screen.position.z; mScreen.visible = screen.visible; mGlass.position.z = glass.position.z;
       const lift = g.position.y - h * g.scale.y / 2 - FLOOR, k = 1 / (1 + Math.max(0, lift) * 1.6);
       shadow.position.set(g.position.x, FLOOR + .004, g.position.z); shadow.scale.set(g.scale.x * (1 + lift * .3), g.scale.y * (0.8 + lift * .5), 1); shadow.material.opacity = .95 * k; shadow.rotation.z = g.rotation.y;
       glow.position.set(g.position.x + Math.sin(g.rotation.y) * 1.2, FLOOR + .003, g.position.z + Math.cos(g.rotation.y) * 1.3); glow.scale.set(g.scale.x, g.scale.y, 1); glow.rotation.z = g.rotation.y;

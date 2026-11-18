@@ -84,7 +84,7 @@ function chip(x, s, cx, cy, red, p = 1) { if (p <= 0) return; x.save(); x.font =
   if (red) { const g = x.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, GR[0]); g.addColorStop(1, GR[2]); x.fillStyle = g; } else x.fillStyle = 'rgba(12,12,14,.72)'; x.fill(); if (!red) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2.5; x.stroke(); } x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 1, 3); x.restore(); }
 // render the 3D scene into pc with bloom + depth-of-field (blurred copy through a mask)
 function shoot(o = {}) {
-  const { bloom = .13, blur = 9, dof = 'floor', env = 1, rot = 0, bg = 1, tint = 0 } = o;
+  const { bloom = .09, blur = 9, dof = 'floor', env = 1, rot = 0, bg = 1, tint = 0 } = o;
   scene.environmentIntensity = env; scene.environmentRotation.set(0, rot, 0); paintBg(bg, tint); pool.material.opacity = cl(env); SW.sync(); ST.sync(); render();
   px.globalCompositeOperation = 'source-over'; px.globalAlpha = 1; px.filter = 'none'; px.drawImage(glc, 0, 0);
   hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, 960, 540); hx.filter = `blur(${blur}px)`; hx.drawImage(glc, 0, 0, 960, 540); hx.filter = 'none';
@@ -134,8 +134,8 @@ async function sOpen(t) {                                     // 0 .. 10: audito
     hide(); const lit = oC(seg(t, tA, tA + .5)), f = Math.floor(seg(t, tA, 99) * 87 * 30) % NW; const im = await img('W', f); SW.bright = lit; faceDraw(SW, im, 0); SW.setGlow(...avg(im), .55 * lit);
     const push = ioC(seg(t, 2.3, 7.3)), settle = oC(seg(t, tA, tA + 1.6));
     place(SW, 0, -.36 + .025 * Math.sin(t * 1.3), 0, lerp(-.62, -.34, seg(t, 2.3, 10)) + .0, lerp(.02, -.02, settle), 1);
-    camera(0, lerp(.1, -.05, push), lerp(12.5, 7.35, push) - .25 * settle, 0, -.74, 0);
-    shoot({ env: lerp(.75, 1, lit), rot: lerp(-2.1, 1.9, ioC(seg(t, 2.6, 6.9))) * (1 - lit), bg: lerp(.3, 1, lit), tint: lit * .5, bloom: lerp(.2, .13, lit) });
+    camera(0, lerp(.1, -.05, push), lerp(12.5, 8.15, push) - .25 * settle, 0, -.9, 0);
+    shoot({ env: lerp(.75, 1, lit), rot: lerp(-2.1, 1.9, ioC(seg(t, 2.6, 6.9))) * (1 - lit), bg: lerp(.3, 1, lit), tint: lit * .5, bloom: lerp(.2, .09, lit) });
   }
   const z = t < 2.3 ? lerp(1, 1.035, t / 2.3) : lerp(1.035, 4 / 3, ioC(seg(t, 2.3, 6.6)));
   if (z < 4 / 3 - 1e-4) {
@@ -145,7 +145,7 @@ async function sOpen(t) {                                     // 0 .. 10: audito
   } else ctx.drawImage(pc, 0, 0);
   fadeBlack(1 - seg(t, 0, .55));
   subtitle(t, 'Good morning.', wt(0), wt(1) + .75); subtitle(t, 'Today, we’re introducing something', wt(2), wt(6) - .02); subtitle(t, 'we think you’re going to love.', wt(6), wt(11) + .5);
-  if (t >= tA) { bottomBand(770, 900, .9 * seg(t, tA, tA + .4)); wordmark(t, 960, 968, 150, tA, tP); }
+  if (t >= tA) { bottomBand(810, 930, .9 * seg(t, tA, tA + .4)); wordmark(t, 960, 990, 140, tA, tP); }
   // a hairline flash on the reveal
   const fl = seg(t, tA, tA + .5); if (fl > 0 && fl < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${.22 * (1 - oC(fl))})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 }
@@ -205,7 +205,7 @@ async function sCaps(t) {                                     // 19 .. 21: macro
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 12; x.fillText(w[0], 0, 26); x.restore(); });
   ST.tex.needsUpdate = true;
   const u = seg(t, 19, 21); place(ST, -.1, -.2, 0, lerp(-.52, -.34, u), -.03, 1); camera(lerp(1.3, 1.0, u), -.75, lerp(5.6, 5.2, u), -.12, -.62, 0, 26);
-  shoot({ dof: 'macro', blur: 11, tint: .6, bloom: .14 }); ctx.drawImage(pc, 0, 0);
+  shoot({ dof: 'macro', blur: 11, tint: .6, bloom: .1 }); ctx.drawImage(pc, 0, 0);
 }
 async function sM3D(t) {                                      // 21 .. 24: exploded view and back
   hide(); const tM = on(44, 'Motion (label)'), t3 = on(46, '3D (label)'), tB = on(47, 'Built in.');
@@ -270,10 +270,10 @@ async function sSizes(t) {                                    // 28 .. 32
 async function sHero(t) {                                     // 32 .. 35: hero with the promise
   hide(); const tA = on(58, 'Attention (hero)'), tP = on(59, 'PRO (hero)'), u = seg(t, 32, 35);
   const im = await img('W', (Math.floor((t - 32) * 30) + 125) % NW); faceDraw(SW, im);
-  place(SW, 1.2, -.28 + .025 * Math.sin(t * 1.3), 0, lerp(-.78, -.56, u), lerp(.03, 0, u), .94); camera(lerp(-1.25, -1.05, u), -.75, lerp(7.9, 7.4, u), .05, -.5, 0, 26);
+  place(SW, 1.38, -.28 + .025 * Math.sin(t * 1.3), 0, lerp(-.78, -.56, u), lerp(.03, 0, u), .94); camera(lerp(-1.25, -1.05, u), -.75, lerp(7.9, 7.4, u), .05, -.5, 0, 26);
   shoot({ tint: .7, blur: 9 }); ctx.drawImage(pc, 0, 0);
   const g = ctx.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, 'rgba(3,3,4,.75)'); g.addColorStop(1, 'rgba(3,3,4,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 900, H);
-  wordmark(t, 110, 500, 132, tA, tP, 'left');
+  wordmark(t, 110, 500, 120, tA, tP, 'left');
   line(t, [{ s: 'First', t: on(60, 'First edit in 24 hours.') }, { s: 'edit', t: wt(61) }, { s: 'in', t: wt(62) }, { s: '24', t: on(63, '24'), g: true }, { s: 'hours.', t: wt(64), g: true }], 114, 640, { size: 70, w: 600, align: 'left' });
 }
 function sAvail(t) {                                          // 35 .. 38
@@ -293,10 +293,10 @@ async function sYours(t) {                                    // 40 .. 44: it's 
   const [fin, raw] = await Promise.all([img('W', f), img('R', f)]); const x = SW.fx, wp = ioC(seg(t, tW, tW + .95));
   if (t < tY) faceDraw(SW, fin, 0); else { faceDraw(SW, raw, 0); if (wp > 0) { const wx = wp * 1010 - 25; x.save(); x.beginPath(); x.rect(0, 0, wx, 540); x.clip(); x.drawImage(fin, 0, 0, 960, 540); x.restore();
       if (wp < 1) { const g = x.createLinearGradient(wx - 70, 0, wx + 8, 0); g.addColorStop(0, 'rgba(255,90,70,0)'); g.addColorStop(.85, 'rgba(255,120,90,.55)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(wx - 70, 0, 78, 540); } const a = avg(fin); SW.setGlow(lerp(avg(raw)[0], a[0], wp), lerp(avg(raw)[1], a[1], wp), lerp(avg(raw)[2], a[2], wp), .55); }
-    chip(x, 'RAW', 846 - 30, 28, false, seg(t, tY + .05, tY + .3) * (1 - seg(wp, .8, .95))); if (wp > .12) chip(x, 'PRO', 30, 28, true, seg(wp, .12, .4)); SW.tex.needsUpdate = true; }
+    chip(x, 'RAW', 770, 34, false, seg(t, tY + .05, tY + .3) * (1 - seg(wp, .8, .95))); if (wp > .12) chip(x, 'PRO', 46, 34, true, seg(wp, .12, .4)); SW.tex.needsUpdate = true; }
   const u = seg(t, 40, 44), sw = t >= tY ? 1 - oE(seg(t, tY, tY + .35)) : 0;
   place(SW, 0, -.3 + .02 * Math.sin(t * 1.3), 0, lerp(-.2, .12, ioC(u)), 0, 1 + .012 * sw); camera(0, -.1, lerp(7.9, 7.2, u), 0, -.78, 0);
-  shoot({ tint: wp * .7, bg: lerp(.6, 1, wp), bloom: .13 + .1 * sw }); ctx.drawImage(pc, 0, 0); bottomBand(790, 910, .92);
+  shoot({ tint: wp * .7, bg: lerp(.6, 1, wp), bloom: .09 + .1 * sw }); ctx.drawImage(pc, 0, 0); bottomBand(790, 910, .92);
   line(t, [{ s: 'It’s', t: tI }, { s: 'your', t: tY, g: true }, { s: 'footage.', t: tF }], 960, 985, { size: 112, w: 700 });
   fadeBlack(1 - seg(t, 40.0, 40.5)); if (t < tI + .4) line(t, [{ s: 'It’s', t: tI }], 960, 985, { size: 112, w: 700, a: 0 });
 }
