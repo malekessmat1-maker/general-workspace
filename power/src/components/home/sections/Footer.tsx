@@ -14,6 +14,16 @@ const COLS = [
     ],
   },
   {
+    h: "Services",
+    links: [
+      ["YouTube video editing", "/services/youtube-video-editing"],
+      ["Short-form editing", "/services/short-form-video-editing"],
+      ["Podcast editing", "/services/podcast-video-editing"],
+      ["Motion graphics", "/services/motion-graphics"],
+      ["Blender 3D animation", "/services/blender-3d-animation"],
+    ],
+  },
+  {
     h: "Start",
     links: [
       ["Pricing", "/#pricing"],
@@ -45,7 +55,7 @@ export function Footer() {
             <LogoMark className="h-10 w-10" color="#fff" />
             <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/55">From the first frame to the final post — content that commands attention.</p>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {COLS.map((c) => (
               <div key={c.h}>
                 <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white/40">{c.h}</p>

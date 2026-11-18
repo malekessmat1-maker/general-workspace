@@ -9,18 +9,18 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "POWER Studios — Content that commands attention", template: "%s · POWER Studios" },
+  title: { default: "POWER Studios — Video Editing & Content Production Studio", template: "%s · POWER Studios" },
   description:
-    "POWER Studios is a premium content production studio: long-form and short-form editing, motion design and Blender 3D, content strategy, scripting and distribution.",
-  keywords: ["POWER Studios", "video editing", "short-form editing", "motion graphics", "Blender animation", "content strategy", "YouTube editing"],
+    "POWER Studios (powerstudios.online) is a premium video editing and content production studio for creators and brands: long-form and short-form editing, motion graphics, Blender 3D, content strategy and posting.",
+  keywords: ["POWER Studios", "POWER", "powerstudios", "Power Studios video editing", "video editing", "short-form editing", "motion graphics", "Blender animation", "content strategy", "YouTube editing"],
   openGraph: {
     type: "website",
     siteName: "POWER Studios",
-    title: "POWER Studios — Content that commands attention",
+    title: "POWER Studios — Video Editing & Content Production Studio",
     description: "From the first frame to the final post, POWER Studios turns your ideas and footage into content worth watching.",
     url: siteUrl,
   },
-  twitter: { card: "summary_large_image", title: "POWER Studios — Content that commands attention" },
+  twitter: { card: "summary_large_image", title: "POWER Studios — Video Editing & Content Production Studio" },
   robots: { index: true, follow: true },
   // Search Console / Bing Webmaster ownership codes (set in Cloudflare variables or here once issued).
   verification: {

@@ -18,6 +18,8 @@ const structuredData = {
       "@id": `${siteUrl}/#organization`,
       name: "POWER Studios",
       alternateName: ["POWER", "Power Studios", "powerstudios"],
+      slogan: "Content that commands attention.",
+      areaServed: "Worldwide",
       url: siteUrl,
       logo: `${siteUrl}/icon.svg`,
       description:
@@ -39,7 +41,7 @@ const structuredData = {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       name: "POWER Studios",
-      alternateName: ["POWER", "Power Studios"],
+      alternateName: ["POWER", "Power Studios", "powerstudios", "powerstudios.online"],
       url: siteUrl,
       publisher: { "@id": `${siteUrl}/#organization` },
     },
