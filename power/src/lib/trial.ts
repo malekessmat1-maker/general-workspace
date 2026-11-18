@@ -1,3 +1,4 @@
+import { salePrice } from "./sale";
 // "Try us out" — single services bought on their own, in US dollars. The server always prices from this list.
 // Launch videos are sold only on the For businesses page (src/lib/business.ts). Motion graphics, 3D animation and the
 // strategy call are on both pages: the business ranges start at the prices here, so the two always match.
@@ -68,9 +69,12 @@ export const getTrialItem = (id: string) => TRIAL_ITEMS.find((i) => i.id === id)
 export function priceTrial(selection: { id: string; qty: number }[]) {
   const lines = selection
     .map((s) => ({ item: getTrialItem(s.id), qty: Math.floor(s.qty) }))
-    .filter((l): l is { item: TrialItem; qty: number } => !!l.item && l.qty >= 1 && l.qty <= MAX_TRIAL_QTY);
-  const total = lines.reduce((n, l) => n + l.item.price * l.qty, 0);
+    .filter((l): l is { item: TrialItem; qty: number } => !!l.item && l.qty >= 1 && l.qty <= MAX_TRIAL_QTY)
+    // `each` is what the customer pays per item (sale price when a sale is on).
+    .map((l) => ({ ...l, each: salePrice(l.item.price) }));
+  const total = Math.round(lines.reduce((n, l) => n + l.each * l.qty, 0) * 100) / 100;
+  const fullTotal = Math.round(lines.reduce((n, l) => n + l.item.price * l.qty, 0) * 100) / 100;
   const videos = lines.reduce((n, l) => n + (l.item.video ? l.qty : 0), 0);
   const label = lines.map((l) => `${l.qty} × ${l.item.name}`).join(", ");
-  return { lines, total, videos, label };
+  return { lines, total, fullTotal, videos, label };
 }

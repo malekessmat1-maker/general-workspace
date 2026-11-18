@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Send } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { PACKAGES, formatPrice, formatPriceNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
+import { SALE, saleActive, salePrice } from "@/lib/sale";
+import { SaleBanner } from "@/components/SaleBanner";
 import { SplitReveal } from "@/components/ui/Reveal";
 
 export function Pricing() {
@@ -88,6 +90,7 @@ export function Pricing() {
             <p className="eyebrow mb-5">Pricing · 04</p>
             <SplitReveal as="h2" text="Choose your level of POWER." className="display text-[clamp(2.4rem,6vw,5.2rem)]" bold={["POWER."]} />
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in US dollars (USD).</p>
+            <SaleBanner className="mt-5" />
           </div>
 
           <div role="radiogroup" aria-label="Package category" className="relative flex w-full rounded-full bg-paper p-1.5 hairline sm:w-auto">
@@ -216,8 +219,16 @@ function PriceCard({ p }: { p: PowerPackage }) {
       <h3 className="relative mt-6 text-[1.9rem] font-medium tracking-[-0.04em]">{p.name}</h3>
       <p className={`relative mt-1 text-[14px] ${dark ? "text-white/60" : "text-stone"}`}>{p.positioning}</p>
 
-      <div className="relative mt-8 flex items-end gap-2">
-        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(p.price)}</span>
+      {saleActive() && (
+        <p className="relative mt-7 flex items-center gap-2">
+          <span className={`text-[17px] line-through ${dark ? "text-white/45" : "text-stone"}`}>{formatPrice(p.price)}</span>
+          <span className="rounded-full bg-crimson px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">
+            {SALE.label} −{SALE.percent}%
+          </span>
+        </p>
+      )}
+      <div className={`relative flex items-end gap-2 ${saleActive() ? "mt-2" : "mt-8"}`}>
+        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(salePrice(p.price))}</span>
         <span className={`mb-1.5 text-[13px] ${dark ? "text-white/50" : "text-stone"}`}>USD</span>
       </div>
       <p className={`relative mt-3 inline-flex w-fit rounded-full px-3 py-1.5 text-[13px] font-medium ${dark ? "bg-white/10" : "bg-white hairline"}`}>{p.videoLabel}</p>
@@ -264,7 +275,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
           href={`/checkout/${p.id}`}
           prefetch={false}
           className={`flex h-14 w-full items-center justify-between rounded-full pl-6 pr-2 text-[15px] font-medium transition-colors ${dark ? "bg-crimson text-white hover:bg-[#c8102e]" : "bg-ink text-white hover:bg-char"}`}
-          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatPrice(p.price)}`}
+          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatPrice(salePrice(p.price))}`}
         >
           Choose {p.name}
           <span className={`grid h-10 w-10 place-items-center rounded-full transition-transform duration-500 group-hover:rotate-45 ${dark ? "bg-white text-crimson" : "bg-white text-ink"}`}>

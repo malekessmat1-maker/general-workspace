@@ -10,7 +10,7 @@ import { q, id } from "./db";
  *   TEAM_NOTIFY_WEBHOOK_URL                 → Slack/Discord-compatible webhook
  */
 
-export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review" | "business";
+export type NotifyKind = "upload" | "link" | "order" | "style_test" | "revision" | "support" | "pipeline" | "review" | "business" | "free_video";
 
 /** A setting saved from the admin (app_settings), or null. */
 export async function getSetting(key: string): Promise<string | null> {
@@ -55,6 +55,7 @@ const TITLES: Partial<Record<NotifyKind, string>> = {
   support: "New message",
   business: "Business request",
   style_test: "Style test done",
+  free_video: "Free video application",
 };
 
 async function send(channel: string, text: string, url?: string, kind?: NotifyKind) {

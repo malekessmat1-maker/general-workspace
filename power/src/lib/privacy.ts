@@ -3,7 +3,7 @@
 
 export const PRIVACY = {
   title: "POWER — Privacy Policy",
-  effective: "Effective Date: November 17, 2026",
+  effective: "Effective Date: November 18, 2026",
   intro: [
     "This Privacy Policy explains what personal information POWER Studios (“POWER”, “we”, “us”) collects when you use powerstudios.online, create an account, buy our services or use your BOOSTER client portal — and how we use, share and protect it.",
     "We collect only what we need to run our services. We do not sell your personal information.",
@@ -57,9 +57,10 @@ export const PRIVACY = {
       ],
     },
     {
-      h: "5. Your Footage and Content",
+      h: "5. Your Footage, Content and Our Social Media",
       p: [
-        "Files you upload are stored privately and are visible only to you (through your client code) and to the POWER team working on your project. We use them only to deliver your services. Delivered videos may be shown in our portfolio only as described in our Terms & Conditions, and you can ask us not to.",
+        "Files you upload are stored privately and are visible only to you (through your client code) and to the POWER team working on your project. We use them only to deliver your services. We do not publish your raw footage or private files.",
+        "Finished work: as set out in our Terms & Conditions, POWER has the right to publish the videos and other work we create for you — in full or in part — on POWER’s social media pages (such as Instagram, TikTok, YouTube, Facebook, X and LinkedIn), on our website and in our portfolio, and to credit or tag you, your brand or your channel. This means your name, brand or channel, and anyone appearing in the finished video, may be visible publicly in those posts.",
       ],
     },
     {

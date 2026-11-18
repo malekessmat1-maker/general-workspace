@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { BUSINESS_SERVICES, startingPrice } from "@/lib/business";
 import { formatPrice } from "@/lib/catalog";
+import { salePrice } from "@/lib/sale";
 
 /** Homepage band pointing businesses to their own page. */
 export function ForBusiness() {
@@ -28,7 +29,7 @@ export function ForBusiness() {
               <li key={s.id}>
                 <Link href="/business" className="block h-full rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 transition hover:bg-white/[0.12]">
                   <span className="block text-[14px] font-medium leading-tight">{s.name}</span>
-                  <span className="mt-1.5 block font-mono text-[11px] text-white/55">from {formatPrice(startingPrice(s))}</span>
+                  <span className="mt-1.5 block font-mono text-[11px] text-white/55">from {formatPrice(salePrice(startingPrice(s)))}</span>
                 </Link>
               </li>
             ))}

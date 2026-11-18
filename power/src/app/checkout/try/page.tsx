@@ -15,7 +15,7 @@ export default async function TryCheckoutPage({ searchParams }: { searchParams: 
     .split(",")
     .map((s) => s.split(":"))
     .map(([id, qty]) => ({ id: id ?? "", qty: Number(qty ?? 1) }));
-  const { lines, total } = priceTrial(selection);
+  const { lines, total, fullTotal } = priceTrial(selection);
   if (!lines.length) redirect("/try");
   const user = await getUser();
   return (
@@ -25,6 +25,7 @@ export default async function TryCheckoutPage({ searchParams }: { searchParams: 
       subtitle="Single services, no package needed."
       lines={lines.map((l) => ({ name: l.item.name, qty: l.qty, detail: `${l.item.unit}`, amount: l.item.price * l.qty }))}
       total={total}
+      fullTotal={fullTotal}
       includes={Array.from(new Set(lines.flatMap((l) => l.item.includes))).slice(0, 8)}
       note={lines.some((l) => l.item.video) ? "Videos count toward your BOOSTER portal, where you upload footage and follow every edit." : undefined}
       backHref="/try"

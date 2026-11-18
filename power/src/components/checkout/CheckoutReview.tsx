@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, X } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { formatPrice } from "@/lib/catalog";
+import { SALE } from "@/lib/sale";
 
 export interface ReviewLine {
   name: string;
@@ -30,6 +31,7 @@ export function CheckoutReview({
   subtitle,
   lines,
   total,
+  fullTotal,
   includes,
   note,
   backHref,
@@ -43,6 +45,8 @@ export function CheckoutReview({
   subtitle?: string;
   lines: ReviewLine[];
   total: number;
+  /** Price before the sale; when higher than `total`, a discount row and the old price are shown. */
+  fullTotal?: number;
   includes: string[];
   note?: string;
   backHref: string;
@@ -161,9 +165,19 @@ export function CheckoutReview({
                 ))}
               </ul>
 
+              {fullTotal != null && fullTotal > total && (
+                <div className="flex items-center justify-between gap-4 border-b border-white/10 py-4">
+                  <span className="inline-flex items-center gap-2 text-[14px] font-medium">
+                    <span className="rounded-full bg-crimson px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">−{SALE.percent}%</span>
+                    {SALE.label} discount
+                  </span>
+                  <span className="whitespace-nowrap font-mono text-[14px] text-crimson-soft">−{formatPrice(Math.round((fullTotal - total) * 100) / 100)}</span>
+                </div>
+              )}
               <div className="mt-6 flex items-end justify-between gap-4">
                 <span className="text-[13px] text-white/60">Total today</span>
                 <span className="text-right">
+                  {fullTotal != null && fullTotal > total && <span className="block text-[15px] text-white/45 line-through">{formatPrice(fullTotal)}</span>}
                   <span className="block text-[clamp(2.2rem,5vw,3.2rem)] font-medium leading-none tracking-[-0.05em]">{formatPrice(total)}</span>
                   <span className="mt-1 block text-[12px] text-white/55">US dollars · one payment</span>
                 </span>

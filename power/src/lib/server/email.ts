@@ -105,13 +105,14 @@ function mime(
   html: string,
   text: string,
   from: string,
+  replyTo: string = SENDER_EMAIL,
 ) {
   const boundary = `pwr_${Math.random().toString(36).slice(2)}`;
   const wrap = (s: string) => b64(s).replace(/.{76}/g, "$&\r\n");
   return [
     `From: ${encodeHeader(SENDER_NAME)} <${from}>`,
     `To: ${to}`,
-    `Reply-To: ${SENDER_EMAIL}`,
+    `Reply-To: ${/^[^\s@<>]+@[^\s@<>]+$/.test(replyTo) ? replyTo : SENDER_EMAIL}`,
     `Subject: ${encodeHeader(subject)}`,
     "MIME-Version: 1.0",
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -154,6 +155,8 @@ export async function sendEmail(m: {
   projectId?: string | null;
   /** Keep a copy of the plain-text body in the log (what exactly the client received). */
   keepText?: boolean;
+  /** Where replies go (default: contact@). */
+  replyTo?: string;
   /** Set when a safety check failed: the email is NOT sent, only logged as "blocked". */
   blocked?: string | null;
 }) {
@@ -174,13 +177,13 @@ export async function sendEmail(m: {
         pass: smtp.pass,
         from: smtp.user,
         to: m.to,
-        message: mime(m.to, m.subject, m.html, m.text, smtp.user),
+        message: mime(m.to, m.subject, m.html, m.text, smtp.user, m.replyTo),
       });
     } else {
       const token = await accessToken();
       const from = (await getSetting("gmail_sender")) || SENDER_EMAIL;
       const raw = Buffer.from(
-        mime(m.to, m.subject, m.html, m.text, from),
+        mime(m.to, m.subject, m.html, m.text, from, m.replyTo),
         "utf8",
       ).toString("base64url");
       const r = await fetch(

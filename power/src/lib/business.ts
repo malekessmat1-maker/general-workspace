@@ -4,6 +4,7 @@
 
 import { getTrialItem } from "./trial";
 import { formatPrice } from "./catalog";
+import { salePrice } from "./sale";
 
 /** Prices shared with Try us out, so a service never costs two different amounts on the site. */
 const TRY = (id: string) => getTrialItem(id)!.price;
@@ -177,10 +178,11 @@ const VIDEO_SERVICES = new Set(["launch-video", "motion-graphics", "3d-animation
  */
 export function priceBusinessCheckout(picks: BusinessPick[]) {
   const { lines } = priceBusiness(picks);
-  const total = Math.round(lines.reduce((n, l) => n + l.option.min, 0) * 100) / 100;
+  const total = Math.round(lines.reduce((n, l) => n + salePrice(l.option.min), 0) * 100) / 100;
+  const fullTotal = Math.round(lines.reduce((n, l) => n + l.option.min, 0) * 100) / 100;
   const videos = lines.reduce((n, l) => n + (l.service.id === "social-content" ? Number(l.option.id) || 0 : VIDEO_SERVICES.has(l.service.id) ? 1 : 0), 0);
   const label = lines.map((l) => `${l.service.name} (${l.option.label})`).join(", ");
-  return { lines, total, videos, label };
+  return { lines, total, fullTotal, videos, label };
 }
 
 /** "launch-video:60s,website:landing" ⇄ picks */
