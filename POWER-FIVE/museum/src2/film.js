@@ -33,7 +33,7 @@ function cam(t) {
     const xh = ENDX - 5.4, a = sm((t - C.DOOR) / C.TURN), tp = C.DOOR + C.TURN + C.HOLD, e = wingPose(C.TW);
     const hold = (t - C.DOOR - C.TURN) / C.HOLD; let xx = lerp(x, xh, a) + .35 * cl(hold) ;
     if (t > tp) { const u = (t - tp) / (C.TC - tp), w = (t - C.TC) / (C.TW - C.TC); xx = t < C.TC ? lerp(xh + .35, ENDX + .5, u * u) : lerp(ENDX + .5, e.x, 1 - Math.pow(1 - cl(w), 2.2)); }
-    x = xx; z = lerp(DS, 3.0, a); yaw = lerp(-90, t > C.TC ? lerp(0, e.yaw, sm((t - C.TC) / (C.TW - C.TC))) : 0, a); pitch = 3.2 * a * (1 - sm((t - tp) / .5)); focus = Math.max(1.5, ENDX - x); range = 3;
+    x = xx; z = lerp(DS, 3.0, a); yaw = lerp(-90, t > C.TC ? lerp(0, e.yaw, sm((t - C.TC) / (C.TW - C.TC))) : 0, a); pitch = 3.2 * a * (1 - sm((t - tp) / .5)); focus = t > C.TC - .25 ? WCX + AP - x : Math.max(1.5, ENDX - x); range = t > C.TC - .25 ? 6 : 3;
   }
   return { x, z, yaw, pitch, y: 1.55, focus, range };
 }
@@ -245,7 +245,7 @@ async function boot() {
     const ge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.58, .56, .48)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 })); ge.position.copy(gl.position); G.add(ge);
     const dust = std(0x8f8c84, 1); mesh(new THREE.TorusGeometry(.15, .022, 10, 40), dust, px2, 1.25, pz, G); mesh(new THREE.CylinderGeometry(.012, .012, .2, 8), dust, px2, 1.02, pz, G); mesh(new THREE.CylinderGeometry(.09, .1, .02, 16), dust, px2, .93, pz, G);
     plaque(G, 1.48, 2.3, .84, [["Artist's tools", .135, 'italic 600 $px Corm'], ['(unused strategy', .1, '500 $px Corm'], ['not pictured)', .1, '500 $px Corm']], { border: true }); }
-  person(2.1, 1.0, .3, { i: 1, tote: true }); const wk = person(13.8, 1.25, Math.PI / 2, { i: 2 }); dyn.push(t => { wk.position.x = 13.7 + .05 * (t - 10); });
+  person(2.1, 1.0, .3, { i: 1, tote: true }); const wk = person(13.8, 1.25, Math.PI / 2, { i: 2 }); 
   // end wall: the door to the NEW WING
   { const P = panel(7, CH, 256), G = grp(ENDX, 3.5, -Math.PI / 2); paintWall(P, false); pool(P, -.5, 2.6, 2.6, 2.2, .6, true);
     P.g.fillStyle = '#1a1a1c'; P.g.fillRect(P.X(-1.47), P.Y(2.42), 1.94 * P.ppm, 2.42 * P.ppm); P.g.clearRect(P.X(-1.4), P.Y(2.35), 1.8 * P.ppm, 2.35 * P.ppm + 2);
@@ -299,14 +299,15 @@ async function frame1(t, q) {
   const p = cam(t), d = V3(Math.cos(p.yaw * RAD) * Math.cos(p.pitch * RAD), Math.sin(p.pitch * RAD), Math.sin(p.yaw * RAD) * Math.cos(p.pitch * RAD)), cp = V3(p.x, p.y, p.z);
   camera.position.copy(cp); camera.lookAt(cp.clone().add(d)); camera.updateMatrixWorld();
   // the door event: red light swells out of the new wing while the camera holds on the sign
-  const hd = cl((t - C.DOOR - C.TURN * .5) / (C.HOLD + C.TURN * .5)), red = t < C.TC + .6 ? (.25 + .75 * hd * hd) * sm((t - C.DOOR) / .6) * (1 + .12 * Math.sin(t * 9)) * (1 - sm((t - C.TC) / .6)) : 0;
+  const hd = cl((t - C.DOOR - C.TURN * .5) / (C.HOLD + C.TURN * .5)), red = t < C.TC + .6 ? (.25 + .75 * hd * hd) * sm((t - C.DOOR) / .6) * (1 + .12 * Math.sin(t * 9)) * (1 - sm((t - C.TC + .15) / .3)) : 0;
   L.red.intensity = 26 * red; O.glow.material.opacity = .5 * red; O.beam.material.opacity = .32 * red; floor.material.uniforms.red.value = red;
   // ticket
   let focus = p.focus, range = p.range;
   if (t >= C.TICK - .05) { const u = eo((t - C.TICK) / .5), right = V3(-d.z, 0, d.x), pos = cp.clone().add(d.clone().multiplyScalar(1.02)).add(V3(0, lerp(-.95, -.02, u), 0)).add(right.multiplyScalar(lerp(.25, 0, u))); O.ticket.visible = true; O.ticket.position.copy(pos); O.ticket.lookAt(cp.clone().add(V3(0, -.02, 0))); O.ticket.rotateZ(lerp(-.5, -.035, u) + .008 * Math.sin(t * 2)); O.ticket.rotateX(lerp(-.6, 0, u)); focus = lerp(focus, 1.02, u); range = lerp(range, .9, u); } else O.ticket.visible = false;
   const gl = renderer.getContext();
+  if (!O.shadowsDone) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; O.shadowsDone = 1; }      // the scene is static: shadow maps are rendered once per page
   scene.overrideMaterial = null; floor.onBeforeRender = O.refl; renderer.setClearColor(0x0c0c0d, 1); renderer.render(scene, camera); gl.finish(); shx.globalCompositeOperation = 'copy'; shx.drawImage(GLc, 0, 0);
-  cocMat.uniforms.focus.value = focus; cocMat.uniforms.range.value = range; for (const m of NOCOC) { m.userData.v = m.visible; m.visible = false; } scene.overrideMaterial = cocMat; floor.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(cocRT); renderer.render(scene, camera); renderer.readRenderTargetPixels(cocRT, 0, 0, W / 2, H / 2, cocBuf); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null; floor.onBeforeRender = O.refl; for (const m of NOCOC) m.visible = m.userData.v;
+  cocMat.uniforms.focus.value = focus; cocMat.uniforms.range.value = range; for (const m of NOCOC) { m.userData.v = m.visible; m.visible = false; } scene.overrideMaterial = cocMat; floor.onBeforeRender = () => {}; renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(cocRT); renderer.render(scene, camera); renderer.readRenderTargetPixels(cocRT, 0, 0, W / 2, H / 2, cocBuf); renderer.setRenderTarget(null); scene.overrideMaterial = null; floor.onBeforeRender = O.refl; for (const m of NOCOC) m.visible = m.userData.v;
   cocX.putImageData(new ImageData(new Uint8ClampedArray(cocBuf.buffer), W / 2, H / 2), 0, 0); mkx.globalCompositeOperation = 'copy'; mkx.filter = 'blur(3px)'; mkx.setTransform(1, 0, 0, -1, 0, H / 2); mkx.drawImage(cocC, 0, 0); mkx.setTransform(1, 0, 0, 1, 0, 0); mkx.filter = 'none';
   blx.globalCompositeOperation = 'copy'; blx.filter = 'blur(6px)'; blx.drawImage(SHc, 0, 0, W / 2, H / 2); blx.filter = 'none'; blx.globalCompositeOperation = 'destination-in'; blx.drawImage(MK, 0, 0);
   // grade (the dead wing is drained, colour returns at the door) + bloom + grain
@@ -314,7 +315,7 @@ async function frame1(t, q) {
   c.filter = `saturate(${lerp(.62, 1.12, warm).toFixed(3)}) contrast(${lerp(1.05, 1.08, warm).toFixed(3)}) brightness(${lerp(.98, 1.03, warm).toFixed(3)})`; c.drawImage(SHc, 0, 0); c.drawImage(BL, 0, 0, W, H); c.filter = 'none';
   bx.filter = 'blur(10px) brightness(1.1)'; bx.drawImage(out, 0, 0, W / 4, H / 4); bx.filter = 'none'; c.globalCompositeOperation = 'screen'; c.globalAlpha = lerp(.12, .07, warm); c.drawImage(bloomC, 0, 0, W, H); c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over'; const vg = c.createRadialGradient(960, 540, 560, 960, 540, 1230); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(8,6,4,${lerp(.5, .36, warm)})`); c.fillStyle = vg; c.fillRect(0, 0, W, H);
-  if (t > C.TC - .12 && t < C.TC + .35) { const u = Math.abs(t - C.TC) / .35; c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,70,80,${.5 * (1 - u)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
+  if (t > C.TC - .12 && t < C.TC + .35) { const u = Math.abs(t - C.TC) / .35; c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,70,80,${.22 * (1 - u)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
   const id = gx2.createImageData(640, 360), dd = id.data; let s = (Math.round(t * 30) * 7919 + 13) % 2147483647; for (let i = 0; i < dd.length; i += 4) { s = (s * 48271) % 2147483647; const v = s & 255; dd[i] = dd[i + 1] = dd[i + 2] = v; dd[i + 3] = 255; } gx2.putImageData(id, 0, 0);
   c.globalCompositeOperation = 'overlay'; c.globalAlpha = .07; c.drawImage(grainC, 0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   const fi = t < .4 ? 1 - sm(t / .4) : t > C.D - .35 ? sm((t - (C.D - .35)) / .3) : 0; if (fi > 0) { c.fillStyle = `rgba(0,0,0,${fi})`; c.fillRect(0, 0, W, H); }
