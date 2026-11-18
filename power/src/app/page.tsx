@@ -3,6 +3,7 @@ import { HomeExperience } from "@/components/home/HomeExperience";
 import { HomeSections } from "@/components/home/sections";
 import { CURRENCY, PACKAGES, categoryLabel } from "@/lib/catalog";
 import { salePrice } from "@/lib/sale";
+import { SOCIAL } from "@/lib/social";
 import { BUSINESS_EMAIL } from "@/lib/business";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -19,6 +20,7 @@ const structuredData = {
       name: "POWER Studios",
       alternateName: ["POWER", "Power Studios", "powerstudios"],
       slogan: "Content that commands attention.",
+      sameAs: SOCIAL.map((s) => s.url),
       areaServed: "Worldwide",
       url: siteUrl,
       logo: `${siteUrl}/icon.svg`,
