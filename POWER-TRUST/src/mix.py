@@ -17,7 +17,8 @@ mb.put(fade(cut(mu, MUS2_FILE - .02, MUS2_FILE + (D - MUS2_AT) + .1), .02, .5), 
 OPEN = rms(vo, 3.5, 5.3) - 10.5 - rms(mus, 0.1, 3.0); gdb = np.full(N, OPEN); rows = []
 segs = [(at - .05, at + b - a + .1) for a, b, at, _ in VOSEG] + [(cat, cat + 1.7)]
 for a, b in segs:
-    v = rms(vo + clipx, a, b); m = rms(mus, a, b); gph = min(OPEN - 5, v - 14.5 - m); i, j = int((a - .25) * SR), int((b + .35) * SR); gdb[i:j] = np.minimum(gdb[i:j], gph)
+    v = rms(vo + clipx, a, b); m = rms(mus, a, b); gph = min(OPEN + 2, v - 14.5 - m) if a > T['B8'] else min(OPEN - 5, v - 14.5 - m); i, j = int((a - .25) * SR), int((b + .35) * SR); gdb[i:j] = np.minimum(gdb[i:j], gph)
+gdb[int(47.7 * SR):] = OPEN + 4                                  # the resolution rings out in the clear
 gdb = uniform_filter1d(uniform_filter1d(gdb, int(.5 * SR)), int(.25 * SR)); mus = mus * db(gdb)[:, None]
 B = Bus(D); B.x += vo + clipx + mus
 # room tone, looped with crossfades, a little more present in the cold open and the held pause

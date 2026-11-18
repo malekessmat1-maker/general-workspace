@@ -5,7 +5,7 @@ set -e; cd "$(dirname "$0")"; SHM=/dev/shm/trust; OUT=../exports/POWER-TRUST-16x
 for f in "CormorantGaramond" "CormorantGaramond-Italic"; do [ -f ../assets/fonts/$f.ttf ] || curl -sSL -o ../assets/fonts/$f.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/$f%5Bwght%5D.ttf"; done
 [ -d $SHM/frames/rawslow ] || python3 prep.py
 python3 cues.py > /dev/null
-python3 render.py --workers 3 $1
+python3 render.py --workers 3 --resume
 python3 mix.py
 ffmpeg -v error -y -framerate 30 -i $SHM/out/%05d.jpg -i $SHM/mix.wav -c:v libx264 -preset slow -crf 17 -maxrate 3600k -bufsize 7200k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 256k -movflags +faststart -shortest $OUT
 ls -la $OUT

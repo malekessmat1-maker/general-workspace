@@ -74,7 +74,7 @@ async function sReplay(t, n) {
 async function sD1(t, n) { bg(t); if (n < 330) await pic('blink', 14 + n - 280, { z: 1.03 + .03 * (n - 280) / 50, cx: .5, cy: .5 }); else await pic('man', n - 330, { z: 1.02, cx: .62, cy: .3 }); }
 async function tile(seq, i, x, y, w, h, cxs) { const m = await im(seq, i), sh = 780, sw = sh * w / h; g.drawImage(m, cl(cxs * 1920 - sw / 2, 0, 1920 - sw), 12, sw, sh, x, y, w, h); }
 async function sRev1(t, n) {
-  bg(t); const u = t - T.REV1, N = [317, 320, 323, 326, 329, 330, 333], tw = 222, gp = 21, th = 330, y = 352, k = 1 + .014 * u / 2.5;
+  bg(t); const u = t - T.REV1, N = [317, 320, 323, 326, 329, 330, 333], tw = 222, gp = 21, th = 330, y = 380, k = 1 + .014 * u / 2.5;
   g.save(); g.globalAlpha = 1 - sm((u - 2.28) / .22); g.translate(960, 540); g.scale(k, k); g.translate(-960, -540);
   const ry = y + th + 34.5; hair(M, ry, W - M, ry, eo((u - .1) / .8), IV, .4, 1);
   for (let i = 0; i < 7; i++) {
@@ -192,10 +192,10 @@ async function sB6(t, n) {
 }
 async function sB7(t, n) { bg(t); await pic('jog', 27 + n - 1217, { z: 1.06 + .03 * (n - 1217) / 88, cx: .42, cy: .55 }); }
 function sB8(t, n) {
-  bg(t); const cx = 960, S = 1.5, my = 258, pd = eio((t - 43.62) / 1.5), af = sm((t - T.CHORD) / .55), capP = C.CAPS.find(c => c[1].startsWith('We’re'))[0], capU = C.CAPS.find(c => c[1].startsWith('powerstudios'))[0];
+  bg(t); const cx = 960, S = 1.5, my = 258, pd = eio((t - 43.53) / 1.35), af = sm((t - T.CHORD) / .55), capP = C.CAPS.find(c => c[1].startsWith('We’re'))[0], capU = C.CAPS.find(c => c[1].startsWith('powerstudios'))[0];
   g.save(); g.translate(cx - 50 * S, my); g.scale(S, S);
   if (af > 0) { g.globalAlpha = af; g.fillStyle = IV; g.fill(PM, 'evenodd'); }
-  g.globalAlpha = 1 - af * .85; g.strokeStyle = GOLD; g.lineWidth = 1.5 / S; g.setLineDash([640 * pd, 700]); g.stroke(PM); g.setLineDash([]);
+  g.globalAlpha = 1 - af * .85; g.strokeStyle = GOLD; g.lineWidth = 2 / S; g.setLineDash([640 * pd, 700]); g.stroke(PM); g.setLineDash([]);
   if (af > 0) { g.globalAlpha = af; g.fillStyle = RED; g.beginPath(); g.arc(82, 82, 9 * (0.6 + .4 * eo((t - T.CHORD) / .4)), 0, 7); g.fill(); }
   g.restore();
   const up = t - capP, aw = sm(up / .5); caps('POWER', cx, 488, 44, IV, aw, 'center', lerp(.78, .56, eo(up / 1.2)), 500);
