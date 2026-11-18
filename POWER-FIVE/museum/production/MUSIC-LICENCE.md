@@ -19,3 +19,10 @@ http://creativecommons.org/licenses/by/4.0/
 
 Sound effects: POWER-MEANING/production/sfx-gen (recorded-style library). Footsteps are low-passed, pitched slices of impact_punch, stamp and heartbeat; no oscillator or noise generator is used.
 Fonts: Cormorant Garamond (OFL, github.com/google/fonts), Montserrat (OFL). Three.js r170 (MIT).
+
+## v2 (POWER-MUSEUM-16x9-v2.mp4)
+
+Same two tracks, same licence and attribution lines as above.
+- "Gymnopedie No. 1" is used at its original speed (no time-stretch): 0 s to 19.8 s, fading out under the door event. The picture is timed to it instead (one exhibit every four piano beats, 3.12 s).
+- "Lobby Time" enters on a bar line at the threshold (20.3 s) and runs to the end.
+- Added sounds, all from the recorded library: a crowd bed (subway_ambience, band-limited), camera_shutter for the phone photos, riser_long / dust_gust / whoosh for the door.

@@ -1,0 +1,114 @@
+{
+ "BPM": 101.0,
+ "B": 0.594059405940594,
+ "FPS": 30,
+ "MUSIC_OFFSET": 4.139524752475247,
+ "flashes": [
+  {
+   "name": "hook",
+   "a": 9.5,
+   "b": 11,
+   "fa": 169,
+   "fb": 196
+  },
+  {
+   "name": "deadair",
+   "a": 12.5,
+   "b": 14,
+   "fa": 223,
+   "fb": 250
+  },
+  {
+   "name": "colour",
+   "a": 15.5,
+   "b": 17,
+   "fa": 276,
+   "fb": 303
+  },
+  {
+   "name": "captions",
+   "a": 18.5,
+   "b": 20,
+   "fa": 330,
+   "fb": 356
+  },
+  {
+   "name": "sound",
+   "a": 21.5,
+   "b": 23,
+   "fa": 383,
+   "fb": 410
+  },
+  {
+   "name": "motion",
+   "a": 24.5,
+   "b": 26,
+   "fa": 437,
+   "fb": 463
+  },
+  {
+   "name": "strategy",
+   "a": 28,
+   "b": 29,
+   "fa": 499,
+   "fb": 517
+  },
+  {
+   "name": "posting",
+   "a": 29,
+   "b": 30,
+   "fa": 517,
+   "fb": 535
+  },
+  {
+   "name": "revisions",
+   "a": 30,
+   "b": 31,
+   "fa": 535,
+   "fb": 552
+  }
+ ],
+ "header": {
+  "start": 2,
+  "logo": 3.5,
+  "power": 4.5,
+  "studio": 5.25,
+  "rule0": 5.5,
+  "cash1": 6,
+  "cash2": 6.5,
+  "order1": 7,
+  "order2": 7.5,
+  "rule": 7.75
+ },
+ "triple": [
+  26.67,
+  27.33,
+  28
+ ],
+ "rule2": 32,
+ "total1": 34,
+ "total": 36,
+ "saved": 38,
+ "first": 39,
+ "tip": 40,
+ "gag1a": 41,
+ "gag1": 42.25,
+ "gag2a": 42.5,
+ "gag2": 43.5,
+ "endFeedA": 45,
+ "endFeedB": 46.75,
+ "clunk": 46.75,
+ "tearA": 47,
+ "tearB": 48,
+ "slap": 48,
+ "strikeA": 50,
+ "strikeB": 50.5,
+ "sendA": 51,
+ "sendB": 52,
+ "tick1": 53,
+ "tick2": 54,
+ "stamp": 56,
+ "END": 60,
+ "D": 35.63333333333333,
+ "cutF": 855
+}

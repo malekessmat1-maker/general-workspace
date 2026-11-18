@@ -19,7 +19,7 @@ FL, SH, CL = C['FLAT'], C['SHOCK'], C['CLOSE']
 # room tone all the way (the "silence" is a room, not digital black)
 rt = S('room_tone'); n = len(rt); x = int(.2 * SR); w = np.ones(n); w[:x] = np.linspace(0, 1, x); w[-x:] = np.linspace(1, 0, x); room = np.zeros((int((D + 2) * SR), 2)); i = 0
 while i + n < len(room): room[i:i + n] += rt * w[:, None]; i += n - x
-B.put(fade(room[:int(D * SR)], .4, .5), 0, -31)
+B.put(fade(room[:int(D * SR)], .4, .5), 0, -15)
 # thin, unsettling bed: only the top of "Unseen Horrors", and slowed reversed ring swells that end on each weaker beat
 uh = filt(cut(load(MUSIC + '/Unseen_Horrors.mp3'), 20.0, 20.0 + 8.6), 'high', 700, 4); B.put(fade(uh, 1.5, .25), .2, +6)
 sw = pitch(S('glass_ring')[int(.117 * SR):], .5)[::-1]

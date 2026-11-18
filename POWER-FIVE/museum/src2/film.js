@@ -9,6 +9,7 @@ const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s
 const PM = new Path2D('M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z');
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 let cocRT, cocBuf, cocC, cocX;
+const NOCOC = [];          // light cones and glows: drawn in the picture, left out of the depth-of-field mask
 let C, renderer, scene, camera, out, ox, GLc, SHc, shx, MK, mkx, BL, blx, bloomC, bx, grainC, gx2, cocMat, floor, screens = [], dyn = [], O = {}, L = {};
 const CH = 3.8, ENDX = 22, WCX = ENDX + 6, WCZ = 3, AP = 5, SIDE = 2 * AP * Math.tan(22.5 * RAD), DS = 3.3, DW = 2.85;      // settle distances: hall, wing
 function cv(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
@@ -167,7 +168,7 @@ function ticketCanvas() {                                      // ticket stub en
 function cone(from, to, r, col, op) {                           // a track light's beam in the gallery haze
   const d = to.clone().sub(from), len = d.length(), geo = new THREE.ConeGeometry(r, len, 28, 1, true); geo.translate(0, -len / 2, 0);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, map: cone.t || (cone.t = (() => { const c = cv(4, 128), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })()), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  m.position.copy(from); m.quaternion.setFromUnitVectors(V3(0, -1, 0), d.normalize()); scene.add(m);
+  m.position.copy(from); m.quaternion.setFromUnitVectors(V3(0, -1, 0), d.normalize()); scene.add(m); NOCOC.push(m);
   const can = mesh(new THREE.CylinderGeometry(.055, .075, .2, 16), FRAME_M, from.x, from.y, from.z); can.quaternion.copy(m.quaternion); can.castShadow = false; return m;
 }
 // ---------- build ----------
@@ -236,7 +237,7 @@ async function boot() {
   { const xs = [6.55, 7.95], z = .9; for (const x of xs) { mesh(new THREE.CylinderGeometry(.022, .022, 1.02, 14), BRASS, x, .51, z); mesh(new THREE.CylinderGeometry(.15, .17, .03, 24), BRASS, x, .015, z); mesh(new THREE.SphereGeometry(.04, 16, 12), BRASS, x, 1.04, z); }
     const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(V3(lerp(xs[0], xs[1], u), 1.0 - .1 * Math.sin(Math.PI * u), z)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .017, 8), std(0x7c1226, .7), 0, 0, 0);
     const G = grp(7.25, z + .03, 0); plaque(G, 0, .9, .62, [['Do not', .11, 'italic 600 $px Corm'], ['resuscitate', .11, 'italic 600 $px Corm']], { border: true });
-    const ch = new THREE.Group(); ch.position.set(9.32, 0, .55); ch.rotation.y = Math.PI - .45; scene.add(ch); mesh(new THREE.BoxGeometry(.42, .04, .42), OAK, 0, .46, 0, ch); mesh(new THREE.BoxGeometry(.42, .5, .04), OAK, 0, .75, -.19, ch); for (const [x, z2] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) mesh(new THREE.BoxGeometry(.04, .46, .04), OAK, x, .23, z2, ch); }
+    const ch = new THREE.Group(); ch.position.set(9.32, 0, .55); ch.rotation.y = -.45; scene.add(ch); const CW = std(0x7a5c3c, .6); mesh(new THREE.BoxGeometry(.42, .04, .42), CW, 0, .46, 0, ch); mesh(new THREE.BoxGeometry(.42, .14, .03), CW, 0, .93, -.19, ch); for (const x of [-.18, .18]) mesh(new THREE.BoxGeometry(.04, 1.0, .04), CW, x, .5, -.19, ch); for (const x of [-.18, .18]) mesh(new THREE.BoxGeometry(.04, .46, .04), CW, x, .23, .18, ch); }
   { const G = grp(12, 0, 0); mesh(new THREE.BoxGeometry(.5, .95, .4), std(0xe6e6e2, .9), 1.62, .475, .3, G); const ac = new THREE.Mesh(new THREE.BoxGeometry(.4, .34, .3), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .05, transparent: true, opacity: .2 })); ac.position.set(1.62, 1.12, .3); G.add(ac);
     mesh(new THREE.BoxGeometry(.2, .012, .1), std(0x222222, .5), 1.62, 1.3, .3, G); plaque(G, 1.56, 2.02, .7, [['Suggested', .12, '500 $px Corm'], ['donation:', .12, '500 $px Corm'], ['one like.', .155, 'italic 600 $px Corm']], { border: true }); }
   { const G = grp(16, 0, 0), px2 = 1.5, pz = .45; mesh(new THREE.BoxGeometry(.6, .92, .5), std(0xe6e6e2, .9), px2, .46, pz, G);                    // vitrine: one dusty ring light
@@ -255,7 +256,7 @@ async function boot() {
     const jm = new THREE.MeshStandardMaterial({ color: 0xb09a7c, roughness: 1 }); for (const z of [2.1, 3.9]) { const j = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.35), jm); j.position.set(ENDX + .5, 1.175, z); j.rotation.y = z < 3 ? 0 : Math.PI; scene.add(j); }
     const top = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.8), jm); top.rotation.x = Math.PI / 2; top.position.set(ENDX + .5, 2.35, 3); scene.add(top);
     O.glow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.4), new THREE.MeshBasicMaterial({ map: haloTex('255,40,60'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); O.glow.position.set(-.5, 1.5, .02); G.add(O.glow);
-    O.beam = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.35), new THREE.MeshBasicMaterial({ color: 0xff2238, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); O.beam.position.set(ENDX + .9, 1.175, 3); O.beam.rotation.y = -Math.PI / 2; scene.add(O.beam); }
+    O.beam = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.35), new THREE.MeshBasicMaterial({ color: 0xff2238, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); O.beam.position.set(ENDX + .9, 1.175, 3); O.beam.rotation.y = -Math.PI / 2; scene.add(O.beam); NOCOC.push(O.glow, O.beam); }
   // ---- the POWER wing ----
   const WING = [
     { main: ['lc', 146, 0], second: ['lk', 360, 'v'], pl: [['Same footage.', 't'], ['Edited by POWER.', 'm'], ['Status: still being watched.', 's']] },
@@ -272,7 +273,7 @@ async function boot() {
       const pu = two ? 1.02 : .98; ao(P, pu, 1.6, 1.25, .6, .12); label(G, pu, 1.6, 1.22, d.pl, true, .86); cone(fromC, toW, 1.35, 0xffe6c4, .06); }
     else if (hi) { pool(P, 0, 2.0, 2.4, 2.0, .9, true); ao(P, -.62, 1.62, 1.42, 1.3 * 9 / 16 + .12);
       frame(G, -.62, 1.62, 1.3, 1.3 * 9 / 16, screen(640, 360, C.A[3], C.D + 1, (s, t) => markScreen(s, t))); label(G, .8, 1.62, 1.12, [['Your next video.', 't'], ['Reserved.', 's']], true, .86);
-      const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshBasicMaterial({ map: haloTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); halo.position.set(-.62, 1.62, .012); G.add(halo);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshBasicMaterial({ map: haloTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); halo.position.set(-.62, 1.62, .012); G.add(halo); NOCOC.push(halo);
       dyn.push(t => { halo.material.opacity = .5 * eo((t - C.LIT) / .5) * (1 + .12 * Math.sin((t - C.LIT) * 13.4)); }); cone(fromC, toW, 1.35, 0xffe6c4, .06); }
     else { pool(P, 0, 2.1, 2.0, 1.8, .7, true); }
     if (k === 4) { P.g.fillStyle = '#1a1a1c'; P.g.fillRect(P.X(-.97), P.Y(2.42), 1.94 * P.ppm, 2.42 * P.ppm); P.g.clearRect(P.X(-.9), P.Y(2.35), 1.8 * P.ppm, 2.35 * P.ppm + 2); }
@@ -305,7 +306,7 @@ async function frame1(t, q) {
   if (t >= C.TICK - .05) { const u = eo((t - C.TICK) / .5), right = V3(-d.z, 0, d.x), pos = cp.clone().add(d.clone().multiplyScalar(1.02)).add(V3(0, lerp(-.95, -.02, u), 0)).add(right.multiplyScalar(lerp(.25, 0, u))); O.ticket.visible = true; O.ticket.position.copy(pos); O.ticket.lookAt(cp.clone().add(V3(0, -.02, 0))); O.ticket.rotateZ(lerp(-.5, -.035, u) + .008 * Math.sin(t * 2)); O.ticket.rotateX(lerp(-.6, 0, u)); focus = lerp(focus, 1.02, u); range = lerp(range, .9, u); } else O.ticket.visible = false;
   const gl = renderer.getContext();
   scene.overrideMaterial = null; floor.onBeforeRender = O.refl; renderer.setClearColor(0x0c0c0d, 1); renderer.render(scene, camera); gl.finish(); shx.globalCompositeOperation = 'copy'; shx.drawImage(GLc, 0, 0);
-  cocMat.uniforms.focus.value = focus; cocMat.uniforms.range.value = range; scene.overrideMaterial = cocMat; floor.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(cocRT); renderer.render(scene, camera); renderer.readRenderTargetPixels(cocRT, 0, 0, W / 2, H / 2, cocBuf); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null; floor.onBeforeRender = O.refl;
+  cocMat.uniforms.focus.value = focus; cocMat.uniforms.range.value = range; for (const m of NOCOC) { m.userData.v = m.visible; m.visible = false; } scene.overrideMaterial = cocMat; floor.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(cocRT); renderer.render(scene, camera); renderer.readRenderTargetPixels(cocRT, 0, 0, W / 2, H / 2, cocBuf); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null; floor.onBeforeRender = O.refl; for (const m of NOCOC) m.visible = m.userData.v;
   cocX.putImageData(new ImageData(new Uint8ClampedArray(cocBuf.buffer), W / 2, H / 2), 0, 0); mkx.globalCompositeOperation = 'copy'; mkx.filter = 'blur(3px)'; mkx.setTransform(1, 0, 0, -1, 0, H / 2); mkx.drawImage(cocC, 0, 0); mkx.setTransform(1, 0, 0, 1, 0, 0); mkx.filter = 'none';
   blx.globalCompositeOperation = 'copy'; blx.filter = 'blur(6px)'; blx.drawImage(SHc, 0, 0, W / 2, H / 2); blx.filter = 'none'; blx.globalCompositeOperation = 'destination-in'; blx.drawImage(MK, 0, 0);
   // grade (the dead wing is drained, colour returns at the door) + bloom + grain
