@@ -49,7 +49,7 @@ function post(n, t) {
   const f = Math.min(sm(t / .5), sm((C.D - t) / .45)); if (f < 1) { g.fillStyle = `rgba(4,3,3,${1 - f})`; g.fillRect(0, 0, W, H); }
 }
 function sub(t) {
-  for (const [s, txt, e] of C.CAPS) { if (t < s || t >= e || t >= T.B8) continue; const u = t - s, a = sm(u / .22) * sm((e - t) / .25); serif(txt, 960, 1016, 52, IV, a, 'center', 500, '', (1 - eo(u / .6)) * 2.2); }
+  for (const [s, txt, e] of C.CAPS) { if (t < s || t >= e || t >= T.B8) continue; const u = t - s, a = sm(u / .22) * sm((e - t) / .25); serif(txt, 960, 1024, 60, IV, a, 'center', 500, '', (1 - eo(u / .6)) * 2.2); }
 }
 // ---------- scenes ----------
 const zA = n => 1.03 + .035 * (n - 87) / 68, zB = n => 1.02 + .03 * (n - 155) / 50;
@@ -74,7 +74,7 @@ async function sReplay(t, n) {
 async function sD1(t, n) { bg(t); if (n < 330) await pic('blink', 14 + n - 280, { z: 1.03 + .03 * (n - 280) / 50, cx: .5, cy: .5 }); else await pic('man', n - 330, { z: 1.02, cx: .62, cy: .3 }); }
 async function tile(seq, i, x, y, w, h, cxs) { const m = await im(seq, i), sh = 780, sw = sh * w / h; g.drawImage(m, cl(cxs * 1920 - sw / 2, 0, 1920 - sw), 12, sw, sh, x, y, w, h); }
 async function sRev1(t, n) {
-  bg(t); const u = t - T.REV1, N = [317, 320, 323, 326, 329, 330, 333], tw = 222, gp = 21, th = 330, y = 380, k = 1 + .014 * u / 2.5;
+  bg(t); const u = t - T.REV1, N = [313, 317, 321, 325, 329, 330, 334], tw = 240, gp = 20, th = 400, y = 322, M = 60, k = 1 + .014 * u / 2.5;
   g.save(); g.globalAlpha = 1 - sm((u - 2.28) / .22); g.translate(960, 540); g.scale(k, k); g.translate(-960, -540);
   const ry = y + th + 34.5; hair(M, ry, W - M, ry, eo((u - .1) / .8), IV, .4, 1);
   for (let i = 0; i < 7; i++) {
@@ -136,67 +136,66 @@ async function sD4(t, n) {
   g.restore();
 }
 async function sB4(t, n) { bg(t); if (n < 893) await pic('recog', 110 - (893 - n), { z: 1.03 + .05 * (n - 805) / 88, cx: .5, cy: .35 }); else await pic('goose', 186 + (n - 893), { z: 1.04 + .04 * (n - 893) / 50, cx: .6, cy: .5 }); }
-const PL = { x: 64, y: 338, w: 880, h: 368 }, PR = { x: 976, y: 338, w: 880, h: 368 }, INS = { x: 240, y: 150, w: 1440, h: 603 };
+const PL = { x: 16, y: 318, w: 938, h: 392 }, PR = { x: 966, y: 318, w: 938, h: 392 }, INS = { x: 240, y: 150, w: 1440, h: 603 };
 const mix = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), w: lerp(a.w, b.w, u), h: lerp(a.h, b.h, u) });
 async function sB5(t, n) {
   bg(t); const u = t - T.B5, a = sm(u / .6), i = n - 943, ar = 1 - sm((t - 33.5) / .8), sl = eio((t - 33.5) / .9), e = eio((t - 34.25) / 1.15), dy = (1 - eo(u / .8)) * 14;
-  if (ar > 0) { const r = { ...PL, x: PL.x - 90 * sl, y: PL.y + dy }; await pic('rawslow', i, { r, a: a * ar, dim: .35 * sl }); caps('As shot', r.x, r.y + r.h + 46, 24, IV, .7 * ar * sm((u - .9) / .5), 'left', .26); hair(r.x, r.y + r.h + 14.5, r.x + 40 * eo((u - .8) / .5), r.y + r.h + 14.5, 1, IV, .5 * ar, 1); }
+  if (ar > 0) { const r = { ...PL, x: PL.x - 90 * sl, y: PL.y + dy }; await pic('rawslow', i, { r, a: a * ar, dim: .35 * sl }); caps('As shot', r.x + 44, r.y + r.h + 46, 24, IV, .7 * ar * sm((u - .9) / .5), 'left', .26); hair(r.x + 44, r.y + r.h + 14.5, r.x + 44 + 40 * eo((u - .8) / .5), r.y + r.h + 14.5, 1, IV, .5 * ar, 1); }
   const r = mix({ ...PR, y: PR.y + dy }, FULL, e); await pic('lcslow', i, { r, a });
-  caps('As edited', PR.x, PR.y + PR.h + 46, 24, GOLD, .9 * ar * sm((u - .9) / .5), 'left', .26); hair(PR.x, PR.y + PR.h + 14.5, PR.x + 40 * eo((u - .8) / .5), PR.y + PR.h + 14.5, 1, GOLD, .8 * ar, 1);
+  caps('As edited', PR.x + 44, PR.y + PR.h + 46, 24, GOLD, .9 * ar * sm((u - .9) / .5), 'left', .26); hair(PR.x + 44, PR.y + PR.h + 14.5, PR.x + 44 + 40 * eo((u - .8) / .5), PR.y + PR.h + 14.5, 1, GOLD, .8 * ar, 1);
 }
 // ---------- the signature image: one hundred marks ----------
 function buildSig() {
-  const m = [], S = C.SIG, add = (z, f) => m.push({ z, f });           // z: where in the cascade (0..1); f(p, P) draws with progress p; P maps picture coordinates (1920x804) to the screen
+  const m = [], G = {}, S = C.SIG; let grp = 'picture'; const add = (z, f) => { m.push({ z, f }); G[grp] = (G[grp] || 0) + 1; };           // z: where in the cascade (0..1); f(p, P) draws with progress p; P maps picture coordinates (1920x804) to the screen
   const tick = (x1, y1, x2, y2, w) => (p, P) => { const a = P(x1, y1), b = P(x2, y2); hair(a[0], a[1], b[0], b[1], p, GOLD, .95, w || 1.25); };
   const lab = (s, x, y, al = 'left', sz = 14) => (p, P) => { const a = P(x, y); caps(s, a[0], a[1], sz, GOLD, p * .9, al, .24); };
   const both = (...fs) => (p, P) => fs.forEach(f => f(p, P));
   for (const [x, y, sx, sy] of [[26, 26, 1, 1], [1894, 26, -1, 1], [26, 778, 1, -1], [1894, 778, -1, -1]]) add(.02, both(tick(x, y, x + 46 * sx, y), tick(x, y, x, y + 46 * sy)));                 // 4 frame corners
   for (const x of [640, 1280]) { add(.05, tick(x, 0, x, 20)); add(.07, tick(x, 804, x, 784)); } for (const y of [268, 536]) { add(.06, tick(0, y, 20, y)); add(.08, tick(1920, y, 1900, y)); }     // 8 thirds
   for (const [x, y, sx, sy] of [[795, 70, 1, 1], [1125, 70, -1, 1], [795, 440, 1, -1], [1125, 440, -1, -1]]) add(.12, both(tick(x, y, x + 30 * sx, y), tick(x, y, x, y + 30 * sy)));                // 4 face corners
-  add(.15, both(tick(700, 232, 1150, 232, 1), lab('Eye line', 688, 237, 'right')));
+  add(.15, both(tick(700, 232, 1150, 232, 1), lab('Punch-in', 688, 237, 'right')));
   add(.17, both(tick(948, 258, 972, 258), tick(960, 246, 960, 270)));
-  ['Balance', 'Skin', 'Contrast', 'Glow', 'Grain'].forEach((s, i) => { const x = 1180 + i * 132, y = 640; add(.2 + i * .03, (p, P) => { const a = P(x, y); ring(a[0], a[1], 15, GOLD, .95, p); diamond(a[0], a[1], 3, GOLD, p, true); caps(s, a[0], a[1] + 40, 13, GOLD, p * .9, 'center', .22); }); if (i < 4) add(.22 + i * .03, tick(x + 22, y, x + 110, y)); });   // 5 grade nodes + 4 links
+  for (let i = 0; i < 5; i++) { const x = 1180 + i * 132, y = 640; add(.2 + i * .03, (p, P) => { const a = P(x, y); ring(a[0], a[1], 15, GOLD, .95, p); diamond(a[0], a[1], 3, GOLD, p, true); serif('0' + (i + 1), a[0], a[1] + 40, 19, GOLD, p * .9, 'center', 600); if (!i) caps('Grade', a[0] - 30, a[1] + 5, 13, GOLD, p * .9, 'right', .22); }); if (i < 4) add(.22 + i * .03, tick(x + 22, y, x + 110, y)); }   // 5 grade nodes + 4 links, no invented values
   add(.3, tick(1179, 142, 1776, 142, 1)); add(.32, tick(1269, 258, 1689, 258, 1));
   add(.31, both(tick(1160, 40, 1160, 262), tick(1160, 40, 1172, 40), tick(1160, 262, 1172, 262))); add(.33, both(tick(1796, 40, 1796, 262), tick(1796, 40, 1784, 40), tick(1796, 262, 1784, 262)));
-  add(.35, both(tick(1479, 262, 1479, 330, 1), lab('Caption in 00:01:25', 1479, 352, 'center')));
-  for (const x of [1269, 1374, 1479, 1584, 1689]) add(.36, tick(x, 268, x, 278, 1));                                                                                                            // 5 kerning ticks
+  add(.35, both(tick(1479, 262, 1479, 330, 1), lab('Caption in 00:01:25', 1479, 352, 'center')));                                                                                              // measured: frame 55
+  for (const x of [1269, 1374, 1479, 1584, 1689]) add(.36, tick(x, 268, x, 278, 1));                                                                                                            // 5 letter-spacing ticks
   add(.4, (p, P) => { const a = P(300, 438), b = P(444, 438); ring(a[0], a[1], b[0] - a[0], GOLD, .9, p); });
   add(.42, (p, P) => { const a = P(300, 438), b = P(372, 404); hair(a[0], a[1], b[0], b[1], p, GOLD, .95, 1.25); diamond(b[0], b[1], 5, GOLD, p); });
-  add(.43, both(tick(300, 596, 300, 640, 1), lab('Keyframe, ease out', 300, 662, 'center')));
+  add(.43, both(tick(300, 596, 300, 640, 1), lab('Motion graphic', 300, 662, 'center')));
   for (const [x, y, sx, sy] of [[100, 216, 1, 1], [500, 216, -1, 1], [100, 690, 1, -1], [500, 690, -1, -1]]) add(.44, both(tick(x, y, x + 22 * sx, y), tick(x, y, x, y + 22 * sy)));               // 4 card corners
   add(.46, (p, P) => { const a = P(192, 80), b = P(1728, 724); g.save(); g.globalAlpha *= p * .5; g.strokeStyle = GOLD; g.lineWidth = 1; g.setLineDash([3, 7]); g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.restore(); });
-  add(.47, both(tick(560, 120, 700, 190, 1), lab('Key, soft', 548, 116, 'right')));
-  add(.48, both(tick(1290, 470, 1150, 400, 1), lab('Fill, minus one stop', 1302, 478, 'left')));
-  // timeline: x 240..1680 = the first 12 s of the edit; real cuts, real word timings, real waveform
-  const X = s => 240 + s * 120, TL = (f) => (p) => f(p);
+  // timeline: x 240..1680 = the first 12 s of the edit; measured cuts, measured word timings, measured waveform and levels
+  grp = 'timeline'; const X = s => 240 + s * 120, TL = (f) => (p) => f(p);
   add(.5, TL(p => { hair(240, 792.5, 1680, 792.5, p, GOLD, .9, 1); for (let s = 0; s <= 12; s++) { if (s / 12 > p) break; hair(X(s) + .5, 792.5, X(s) + .5, 800.5, 1, GOLD, .9, 1); } }));
   add(.52, TL(p => { g.save(); g.globalAlpha *= p * .9; g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(240.5, 808.5, 1440 * p, 24); g.restore(); }));
-  S.cuts.forEach((c, i) => add(.54 + i * .012, TL(p => { hair(X(c) + .5, 804, X(c) + .5, 804 + 33 * p, 1, GOLD, 1, 1.5); diamond(X(c) + .5, 804, 3.5, GOLD, p, true); })));
-  const ch = []; for (let i = 0; i < S.words.length; i += 3) ch.push([S.words[i][0], S.words[Math.min(i + 2, S.words.length - 1)][1]]);
-  ch.slice(0, 14).forEach(([a, b], i) => add(.6 + i * .012, TL(p => { const xa = X(a) + 2.5, xb = X(b) - 2.5, y = 852.5; hair(xa, y, lerp(xa, xb, p), y, 1, GOLD, .9, 1); hair(xa, y - 7, xa, y + 7, p); if (p > .9) hair(xb, y - 7, xb, y + 7, 1); })));
-  add(.7, TL(p => wave(S.pk, 240, 1680, 892, 17, p, GOLD, .85)));
-  add(.72, TL(p => { hair(240, 909, 240 + 44 * p, 909 - 34 * p, 1, GOLD, 1, 1.25); })); add(.74, TL(p => { hair(1680, 909, 1680 - 60 * p, 909 - 34 * p, 1, GOLD, 1, 1.25); }));
-  S.cuts.slice(0, 6).forEach((c, i) => add(.75 + i * .01, TL(p => { g.save(); g.globalAlpha *= p; g.strokeStyle = GOLD; g.lineWidth = 1.25; g.beginPath(); g.moveTo(X(c) - 16, 872); g.quadraticCurveTo(X(c), 884, X(c) + 16, 872); g.stroke(); g.restore(); })));   // audio cross-fades at the cuts
-  add(.8, TL(p => { const x = X(62 / 30) + .5; hair(x, 932, x, 932 - 150 * p, 1, IV, .9, 1.25); }));
-  let k = 0; while (m.length < 100) { const row = k % 2, s = .35 + (k >> 1) * (11.3 / 12) * (24 / Math.max(1, 100 - m.length + k)) * .5 + row * .21, kk = k; add(.82 + (k % 12) * .012, TL(p => diamond(X(.4 + ((kk * 0.618) % 1) * 11.2) + .5, 922 + (kk % 2) * 0, 4.5 * p, GOLD, p, kk % 3 === 0))); k++; }
-  m.length = 100; return m;
+  add(.8, TL(p => { const x = X(62 / 30) + .5; hair(x, 934, x, 934 - 152 * p, 1, IV, .9, 1.25); }));
+  grp = 'cuts'; S.cuts.forEach((c, i) => add(.54 + i * .012, TL(p => { hair(X(c) + .5, 804, X(c) + .5, 804 + 33 * p, 1, GOLD, 1, 1.5); diamond(X(c) + .5, 804, 3.5, GOLD, p, true); })));
+  grp = 'captions'; const ch = []; for (let i = 0; i < S.words.length; i += 3) ch.push([S.words[i][0], S.words[Math.min(i + 2, S.words.length - 1)][1]]);
+  ch.forEach(([a, b], i) => add(.6 + i * .012, TL(p => { const xa = X(a) + 2.5, xb = X(b) - 2.5, y = 850.5; hair(xa, y, lerp(xa, xb, p), y, 1, GOLD, .9, 1); hair(xa, y - 7, xa, y + 7, p); if (p > .9) hair(xb, y - 7, xb, y + 7, 1); })));
+  grp = 'audio'; add(.7, TL(p => wave(S.pk, 240, 1680, 892, 16, p, GOLD, .85)));
+  add(.72, TL(p => { hair(240, 908, 240 + 44 * p, 908 - 32 * p, 1, GOLD, 1, 1.25); })); add(.74, TL(p => { hair(1680, 908, 1680 - 60 * p, 908 - 32 * p, 1, GOLD, 1, 1.25); }));
+  const mx = Math.max(...S.pk); for (let s = 0; s < 12; s++) { const lv = S.pk.slice(s * 40, s * 40 + 40).reduce((a, b) => a + b, 0) / 40 / mx; add(.76 + s * .008, TL(p => { const x = X(s + .5) + .5; hair(x, 934, x, 934 - (4 + 26 * lv) * p, 1, GOLD, 1, 3); })); }   // level per second
+  grp = 'words'; const R = 100 - m.length; if (R < 0 || R > S.words.length) throw new Error('signature marks: ' + m.length);
+  for (let i = 0; i < R; i++) { const wd = S.words[Math.floor(i * S.words.length / R)]; add(.84 + i * .008, TL(p => { const x = X(wd[0]) + .5; hair(x, 864, x, 864 + 7 * p, 1, GOLD, 1, 1.25); })); }   // caption-in tick per spoken word
+  if (m.length !== 100) throw new Error('signature marks: ' + m.length); m.groups = G; return m;
 }
 async function sB6(t, n) {
   bg(t); const u = t - T.B6, e = eio((t - 37.4) / .65), r = mix(FULL, INS, e), z = 1 + .03 * u / 4.4; await pic('lcslow', 100, { r, z });
   const P = (px, py) => [r.x + r.w / 2 + (px - 960) * z * r.w / 1920, r.y + r.h / 2 + (py - 402) * z * r.h / 804];
   SIG = SIG || buildSig(); const ts = 38.03, fo = 1 - sm((t - 40.0) / .45); if (t < ts || fo <= 0) return;
   g.save(); g.globalAlpha = fo; g.beginPath(); g.rect(0, 0, W, 960); g.clip(); g.shadowColor = 'rgba(8,6,4,.6)'; g.shadowBlur = 3;
-  ['V1', 'CC', 'A1', 'KF'].forEach((s, i) => caps(s, 222, [826, 857, 897, 927][i], 13, GOLD, .8 * sm((t - ts - .35) / .3), 'right', .2));
+  ['V1', 'CC', 'A1', 'LV'].forEach((s, i) => caps(s, 222, [826, 857, 897, 931][i], 13, GOLD, .8 * sm((t - ts - .35) / .3), 'right', .2));
   for (const mk of SIG) { const p = eo((t - ts - mk.z * .78) / .3); if (p > 0) mk.f(p, P); }
   g.restore();
 }
 async function sB7(t, n) { bg(t); await pic('jog', 27 + n - 1217, { z: 1.06 + .03 * (n - 1217) / 88, cx: .42, cy: .55 }); }
 function sB8(t, n) {
-  bg(t); const cx = 960, S = 1.5, my = 258, pd = eio((t - 43.53) / 1.35), af = sm((t - T.CHORD) / .55), capP = C.CAPS.find(c => c[1].startsWith('We’re'))[0], capU = C.CAPS.find(c => c[1].startsWith('powerstudios'))[0];
+  bg(t); const cx = 960, S = 1.5, my = 258, pd = eio((t - 43.53) / .9), af = sm((t - 43.95) / 1.2), capP = C.CAPS.find(c => c[1].startsWith('We’re'))[0], capU = C.CAPS.find(c => c[1].startsWith('powerstudios'))[0];
   g.save(); g.translate(cx - 50 * S, my); g.scale(S, S);
   if (af > 0) { g.globalAlpha = af; g.fillStyle = IV; g.fill(PM, 'evenodd'); }
   g.globalAlpha = 1 - af * .85; g.strokeStyle = GOLD; g.lineWidth = 2 / S; g.setLineDash([640 * pd, 700]); g.stroke(PM); g.setLineDash([]);
-  if (af > 0) { g.globalAlpha = af; g.fillStyle = RED; g.beginPath(); g.arc(82, 82, 9 * (0.6 + .4 * eo((t - T.CHORD) / .4)), 0, 7); g.fill(); }
+  if (t > T.CHORD) { g.globalAlpha = sm((t - T.CHORD) / .3); g.fillStyle = RED; g.beginPath(); g.arc(82, 82, 9 * (0.6 + .4 * eo((t - T.CHORD) / .4)), 0, 7); g.fill(); }
   g.restore();
   const up = t - capP, aw = sm(up / .5); caps('POWER', cx, 488, 44, IV, aw, 'center', lerp(.78, .56, eo(up / 1.2)), 500);
   hair(cx - 44 * eo((t - T.CHORD - .1) / .7), 528.5, cx + 44 * eo((t - T.CHORD - .1) / .7), 528.5, t > T.CHORD + .1 ? 1 : 0, GOLD, .95, 1.5);
@@ -223,4 +222,4 @@ async function frame(t, q) {
   sub(t); post(n, t);
   return out.toDataURL('image/jpeg', q || .93);
 }
-window.boot = boot; window.frame = frame; window.sigCount = () => { SIG = SIG || buildSig(); return SIG.length; };
+window.boot = boot; window.frame = frame; window.sigCount = () => { SIG = SIG || buildSig(); return { total: SIG.length, groups: SIG.groups }; };

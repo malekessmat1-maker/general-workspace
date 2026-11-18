@@ -55,3 +55,4 @@ SHOTS = [
     ('lcslow', PORTF + '/level-complex-full.mp4', 'trim=start_frame=12:end_frame=64,setpts=(PTS-STARTPTS)*2,' + MI, '1180:494:50:62', 'eq=saturation=0.94,colorbalance=rm=0.02:bm=-0.04'),
     ('rawslow', PORTF + '/iman-raw.mp4', 'trim=start_frame=12:end_frame=64,setpts=(PTS-STARTPTS)*2,' + MI, '1280:536:0:40', 'eq=saturation=0.94,colorbalance=rm=0.02:bm=-0.04'),
 ]
+CLACKS = R + '/production/unused.json'

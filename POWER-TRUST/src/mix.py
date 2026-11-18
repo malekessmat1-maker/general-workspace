@@ -14,7 +14,7 @@ mu = load(MUSIC); mb = Bus(D)
 s1 = cut(mu, MUS1, MUS1 + MUS1_OUT[1]); g1 = np.clip((MUS1_OUT[1] - np.arange(len(s1)) / SR) / (MUS1_OUT[1] - MUS1_OUT[0]), 0, 1) ** 2; mb.put(s1 * g1[:, None], 0)
 mb.put(fade(cut(mu, MUS2_FILE - .02, MUS2_FILE + (D - MUS2_AT) + .1), .02, .5), MUS2_AT - .02); mus = mb.x
 # the fader: open level where nobody speaks; under each phrase, low enough that the voice sits >= 13 dB above the score
-OPEN = rms(vo, 3.5, 5.3) - 10.5 - rms(mus, 0.1, 3.0); gdb = np.full(N, OPEN); rows = []
+OPEN = rms(vo, 3.5, 5.3) - 8 - rms(mus, 0.1, 3.0); gdb = np.full(N, OPEN); rows = []
 segs = [(at - .05, at + b - a + .1) for a, b, at, _ in VOSEG] + [(cat, cat + 1.7)]
 for a, b in segs:
     v = rms(vo + clipx, a, b); m = rms(mus, a, b); gph = min(OPEN + 2, v - 14.5 - m) if a > T['B8'] else min(OPEN - 5, v - 14.5 - m); i, j = int((a - .25) * SR), int((b + .35) * SR); gdb[i:j] = np.minimum(gdb[i:j], gph)
