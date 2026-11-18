@@ -9,6 +9,7 @@ const eo = u => 1 - Math.pow(1 - cl(u), 3), g = (x, s) => Math.exp(-x * x / (2 *
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), mixv = (a, b, u) => a.clone().lerp(b, u);
 function cv(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+let cocRT, cocBuf, cocC, cocX;
 let C, out, ox, U, ux, TL, tx, HL, hx, SCR, sx, PH, px, CARD, kx, GLc, renderer, scene, camera, cocMat, SH, shx, MK, mkx, BL, blx, NZ, nx, SCAN, MARK = null;
 let T = {}, L = {}, O = {};
 // ================= the attention signal =================
@@ -71,7 +72,7 @@ async function drawPhone(t) {
   if (t < 15.5) { cover(await fr('ir', Math.round((t - 15) * 30), 69), 1.06); }
   else if (t >= C.CLOSE) { cover(await fr('re', Math.round((t - C.CLOSE + 4) * 30) % 360, 360)); }
   else if (k === 'HOOK') { cover(await fr('ir', 15 + Math.round(d * 30), 69), 1.22 - .04 * d, 0, 26);
-    if (d < 1.25) { const s = 1 + 1.6 * (1 - eo(d / .13)); c.save(); c.translate(w / 2, h * .56); c.rotate(-.05); c.scale(s, s); c.font = '900 150px Mont'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 22; c.strokeStyle = '#0B0B0D'; c.strokeText('WATCH THIS.', 0, 0); c.fillStyle = YL; c.fillText('WATCH THIS.', 0, 0); c.restore(); } }
+    if (d < 1.25) { const s = 1 + 1.6 * (1 - eo(d / .13)); c.save(); c.translate(w / 2, h * .56); c.rotate(-.05); c.scale(s, s); c.font = '900 122px Mont'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 20; c.strokeStyle = '#0B0B0D'; c.strokeText('WATCH THIS.', 0, 0); c.fillStyle = YL; c.fillText('WATCH THIS.', 0, 0); c.restore(); } }
   else if (k === 'CUTS') { const n = Math.floor(d / .25), q = d - n * .25, S = [['re', 90], ['lcC', 2], ['il', 8], ['re', 180], ['lcB', 12], ['ir', 20], ['re', 270], ['lcC', 14]][n % 8]; cover(await fr(S[0], S[1] + Math.round(q * 30), S[0] === 're' ? 360 : 29), n % 2 ? 1.22 : 1.0);
     if (q < .034) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, 0, w, h); } }
   else if (k === 'CAPTIONS') { cover(await fr('re', 15 + Math.round(d * 30), 360)); }
@@ -243,6 +244,7 @@ function build() {
   L.hemi = new THREE.HemisphereLight(0x4a6fa8, 0x0a1018, .6); scene.add(L.hemi);
   L.sun = new THREE.DirectionalLight(0x9ab8ff, .25); L.sun.position.set(-5.2, 3.3, .9); L.sun.target.position.set(.2, .6, 0); L.sun.castShadow = true; L.sun.shadow.mapSize.set(2048, 2048); const sc = L.sun.shadow.camera; sc.left = -3; sc.right = 3; sc.top = 3; sc.bottom = -3; sc.near = .5; sc.far = 12; L.sun.shadow.bias = -.0006; L.sun.shadow.radius = 5; scene.add(L.sun); scene.add(L.sun.target);
   // depth-of-field pass: circle of confusion written to alpha
+  cocRT = new THREE.WebGLRenderTarget(W / 2, H / 2); cocBuf = new Uint8Array(W / 2 * H / 2 * 4); cocC = cv(W / 2, H / 2); cocX = cocC.getContext('2d');
   cocMat = new THREE.ShaderMaterial({ uniforms: { focus: { value: 1 }, range: { value: 1 } }, blending: THREE.NoBlending, side: THREE.DoubleSide,
     vertexShader: 'varying float vZ; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform float focus; uniform float range; varying float vZ; void main(){ float a = clamp((abs(vZ - focus) - 0.06 * focus) / range, 0.0, 1.0); gl_FragColor = vec4(a, a, a, a); }' });
@@ -281,7 +283,7 @@ function animate(t) {
   const pos = O.curG.attributes.position, a0 = O.cur0, A = ds >= 0 ? .16 * Math.exp(-ds * 1.3) : 0;
   for (let i = 0; i < pos.count; i++) { const x = a0[i * 3], y = a0[i * 3 + 1], hang = (1.075 - y) / 2.15; pos.setZ(i, .055 * Math.sin(x * 21 + .9 * Math.sin(y * 1.4)) + .012 * hang * Math.sin(t * .9 + x * 3) + A * hang * Math.sin(x * 5 - ds * 9) ); pos.setX(i, x + A * .25 * hang * Math.sin(ds * 6 + y * 2)); }
   pos.needsUpdate = true; O.curG.computeVertexNormals();
-  T.scr.needsUpdate = true; T.ph.needsUpdate = true; T.card.needsUpdate = true;
+  T.scr.needsUpdate = true; T.ph.needsUpdate = true;
 }
 // ================= boot + one frame =================
 async function boot() {
@@ -293,13 +295,13 @@ async function boot() {
   build(); return 1;
 }
 async function frame(t, q) {
-  await drawPhone(t); await drawUI(t); drawCard(t); animate(t);
+  await drawPhone(t); await drawUI(t); if (t >= C.CARD - .1 || !O.cardDone) { drawCard(t); T.card.needsUpdate = true; O.cardDone = 1; } animate(t);
   const k = cam(t); camera.position.copy(k.p); camera.fov = k.fov; camera.updateProjectionMatrix(); camera.up.set(Math.sin(k.roll), Math.cos(k.roll), 0); camera.lookAt(k.q); camera.updateMatrixWorld();
   const gl = renderer.getContext();
   scene.overrideMaterial = null; renderer.setClearColor(0x05080a, 1); renderer.render(scene, camera); gl.finish(); shx.globalCompositeOperation = 'copy'; shx.drawImage(GLc, 0, 0);
-  cocMat.uniforms.focus.value = k.focus; cocMat.uniforms.range.value = k.range; scene.overrideMaterial = cocMat; renderer.setClearColor(0xffffff, 1); const sh = renderer.shadowMap.enabled; renderer.shadowMap.autoUpdate = false; renderer.render(scene, camera); gl.finish(); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null;
+  cocMat.uniforms.focus.value = k.focus; cocMat.uniforms.range.value = k.range; scene.overrideMaterial = cocMat; renderer.setClearColor(0xffffff, 1); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(cocRT); renderer.render(scene, camera); renderer.readRenderTargetPixels(cocRT, 0, 0, W / 2, H / 2, cocBuf); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null;
   // depth of field: blurred copy shown through the circle-of-confusion mask
-  mkx.globalCompositeOperation = 'copy'; mkx.filter = 'blur(3px)'; mkx.drawImage(GLc, 0, 0, W / 2, H / 2); mkx.filter = 'none';
+  cocX.putImageData(new ImageData(new Uint8ClampedArray(cocBuf.buffer), W / 2, H / 2), 0, 0); mkx.globalCompositeOperation = 'copy'; mkx.filter = 'blur(3px)'; mkx.setTransform(1, 0, 0, -1, 0, H / 2); mkx.drawImage(cocC, 0, 0); mkx.setTransform(1, 0, 0, 1, 0, 0); mkx.filter = 'none';
   blx.globalCompositeOperation = 'copy'; blx.filter = 'blur(7px)'; blx.drawImage(SH, 0, 0, W / 2, H / 2); blx.filter = 'none'; blx.globalCompositeOperation = 'destination-in'; blx.drawImage(MK, 0, 0);
   const c = ox, fi = Math.round(t * 30); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.drawImage(SH, 0, 0); c.drawImage(BL, 0, 0, W, H);
   // bloom (the screens spill into the dark room), flash, grain, vignette
