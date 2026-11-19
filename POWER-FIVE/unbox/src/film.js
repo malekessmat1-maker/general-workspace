@@ -1,7 +1,7 @@
 // UNBOXING YOUR NEXT VIDEO: every frame is a pure function of the frame index.
 // Three.js product set (matte box, stone, glass slabs, paper goods), soft-box environment, one shadowed key, depth pass -> depth of field in the 2D post, type overlay at native 1080p.
 import * as THREE from './three.module.min.js';
-const W = 1920, H = 1080, QS = new URLSearchParams(location.search), GW = +(QS.get('gw') || 1200), GH = GW * 9 / 16, AA = QS.get('aa') !== '0', SHT = QS.get('sh') || 'pcf';
+const W = 1920, H = 1080, QS = new URLSearchParams(location.search), GW = +(QS.get('gw') || 960), GH = GW * 9 / 16, AA = QS.get('aa') !== '0', SHT = QS.get('sh') || 'pcf';
 const RED = '#E31737', NB = '#0B0B0D', IVORY = '#f2ede3', INK = '#17161a';
 const PMARK = 'M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z';
 let C, renderer, scene, cam, glc, out, octx, bea, cM, cA, cB, cD, cocMat, grainC, ENV, L = {}, P = {}, I = {}, motes = [];
@@ -77,7 +77,7 @@ function build() {
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x020203); cam = new THREE.PerspectiveCamera(26, GW / GH, .2, 80);
   ENV = buildEnv(); scene.environment = ENV;
   // lights: soft overhead key (shadowed), warm rim, cool fill, light inside the box
-  L.key = new THREE.SpotLight(0xfff4e6, 5.2, 0, .44, .85, 0); L.key.position.set(-1.6, 10.5, 3.2); L.key.target.position.set(0, .4, .2); L.key.castShadow = true; L.key.shadow.mapSize.set(1024, 1024); L.key.shadow.radius = 5; L.key.shadow.bias = -.0006; L.key.shadow.camera.near = 4; L.key.shadow.camera.far = 20; scene.add(L.key, L.key.target);
+  L.key = new THREE.SpotLight(0xfff4e6, 5.2, 0, .44, .85, 0); L.key.position.set(-1.6, 10.5, 3.2); L.key.target.position.set(0, .4, .2); L.key.castShadow = true; L.key.shadow.mapSize.set(768, 768); L.key.shadow.radius = 5; L.key.shadow.bias = -.0006; L.key.shadow.camera.near = 4; L.key.shadow.camera.far = 20; scene.add(L.key, L.key.target);
   L.rim = new THREE.DirectionalLight(0xffb888, 1.1); L.rim.position.set(6, 3.2, -6); scene.add(L.rim);
   L.fill = new THREE.DirectionalLight(0xbcd0ff, .22); L.fill.position.set(-6, 3, 5); scene.add(L.fill);
   L.inner = new THREE.PointLight(0xffe2c4, 0, 4.5, 1.6); L.inner.position.set(0, .8, 0); scene.add(L.inner);

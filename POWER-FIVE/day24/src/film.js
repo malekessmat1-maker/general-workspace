@@ -243,8 +243,8 @@ async function sDeliver(t, a) {
 function endCard(t) {
   const t0 = b(73), u = t - t0, a = eio(u / .5); if (a <= 0) return; g.save(); g.globalAlpha = a; g.fillStyle = CH; g.fillRect(0, 0, W, H);
   const [c1, c2] = skyAt((6.2 + u * .28) % 24), gl = g.createLinearGradient(0, 560, 0, H); gl.addColorStop(0, 'rgba(17,16,19,0)'); gl.addColorStop(1, c2); g.globalAlpha = a * .5; g.fillStyle = gl; g.fillRect(0, 560, W, 520);
-  const sx = 960, sy = 1150 - u * 14, rg = g.createRadialGradient(sx, sy, 0, sx, sy, 760); rg.addColorStop(0, 'rgba(255,190,120,.55)'); rg.addColorStop(.35, 'rgba(227,23,55,.16)'); rg.addColorStop(1, 'rgba(227,23,55,0)'); g.globalAlpha = a; g.fillStyle = rg; g.fillRect(0, 0, W, H);
-  const cx = 960, cy = 232, r = 104, pa = eo((u - .15) / .5); g.save(); g.globalAlpha = a * pa; g.strokeStyle = 'rgba(242,236,224,.14)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.strokeStyle = RED; g.lineCap = 'round'; g.shadowColor = 'rgba(227,23,55,.8)'; g.shadowBlur = 18; const fr = cl((u - .2) / 3.6); g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - Math.pow(1 - fr, 2.2))); g.stroke(); g.restore();
+  const sx = 960, sy = 1170 - u * 34, rg = g.createRadialGradient(sx, sy, 0, sx, sy, 760); rg.addColorStop(0, 'rgba(255,190,120,.55)'); rg.addColorStop(.35, 'rgba(227,23,55,.16)'); rg.addColorStop(1, 'rgba(227,23,55,0)'); g.globalAlpha = a; g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  const cx = 960, cy = 232, r = 104, pa = eo((u - .15) / .5); g.save(); g.globalAlpha = a * pa; g.strokeStyle = 'rgba(242,236,224,.14)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.strokeStyle = RED; g.lineCap = 'round'; g.shadowColor = 'rgba(227,23,55,.8)'; g.shadowBlur = 18; const fr = cl((u - .2) / 4.6); g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - Math.pow(1 - fr, 2.2))); g.stroke(); g.restore();
   const ps = 104 * (.8 + .2 * back(cl((u - .15) / .5))); pmark(cx - ps / 2, cy - ps / 2, ps, '#fff', pa);
   const l1 = eo((u - .4) / .5); txt('Send it raw. Get it back finished.', 960, 478 + (1 - l1) * 16, 62, { w: 500, a: l1, al: 'center' });
   const us = (t - C.CAPS[C.CAPS.length - 1][0]), l2 = eo(us / .45); if (us > 0) { const s = 'powerstudios.online', wd = tw(s, 122, 700, -.01); txt(s, 960, 660 + (1 - l2) * 18, 122, { w: 700, a: l2, al: 'center', col: '#fff', tr: -.01 }); g.fillStyle = RED; rr(960 - wd / 2, 692, wd * eo((us - .15) / .7), 8, 4); g.fill(); }
@@ -266,7 +266,7 @@ async function frame(t, q = .93) {
     const st = { h: h, lamp: Math.max(1 - sm((t - b(10.3)) / .18), sm((hh - 12.15) / .12) * (1 - sm((hh - 14.5) / .12))), lid: t < b(40) ? 1 - eio((t - b(9)) / .5) : eio((t - b(68)) / .45), phone: sm((t - b(63) - .7) / .2), toast: cl((t - b(63) - .75) / .45), toastOut: 1 - sm((t - b(68) + .3) / .3),
       sleep: sm((hh - 14.6) / .5) * (1 - sm((hh - 23.2) / .4)), book: sm((hh - 12.3) / .3) * (1 - sm((hh - 14.4) / .3)), cup: Math.max(sm((1.6 - hh) / .4) * sm(t / .4), sm((hh - 6.2) / .3) * (1 - sm((hh - 8.5) / .4)), sm((h - 23.9) / .12)), steam: 1 };
     room(t, st); panel();
-    for (let i = 0; i < STG.length; i++) { const s = STG[i][0], e = i + 1 < STG.length ? STG[i + 1][0] : 99, a = Math.min(i ? sm((t - s + .02) / .22) : 1, 1 - sm((t - e + .2) / .2)); if (a > 0 && t >= s - .02) await STG[i][1](t, a); }
+    for (let i = 0; i < STG.length; i++) { const s = STG[i][0], e = i + 1 < STG.length ? STG[i + 1][0] : 99, a = i ? lerp(.45, 1, sm((t - s) / .16)) : 1; if (t >= s - 1e-4 && t < e - 1e-4) await STG[i][1](t, a); }
     dial(t); subs(t);
   }
   endCard(t); post(n, t); return out.toDataURL('image/jpeg', q);
