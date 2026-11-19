@@ -26,9 +26,9 @@ void main(){ vec2 uv = (vUv - .5) / zoom + .5;
   vec2 d = uv - .5; float r2 = dot(d,d); vec2 o = d * ca * (.4 + r2*5.);
   vec3 c = vec3(texture2D(tD, uv + o).r, texture2D(tD, uv).g, texture2D(tD, uv - o).b);
   vec3 bl = vec3(0.); vec2 px = 1. / vec2(1280., 720.);
-  for (int i = 0; i < 4; i++) { float l = 2.5 + float(i); float s = exp2(l) * .5; vec2 j = vec2(mod(float(i),2.)-.5, floor(float(i)/2.)-.5);
-    vec3 a = (textureLod(tD, uv + j*px*s, l).rgb + textureLod(tD, uv - j*px*s, l).rgb + textureLod(tD, uv + vec2(-j.y,j.x)*px*s, l).rgb + textureLod(tD, uv - vec2(-j.y,j.x)*px*s, l).rgb) * .25;
-    bl += a * smoothstep(.55, 2.2, max(a.r, max(a.g, a.b))) * (.34 - .04*float(i)); }
+  for (int i = 0; i < 3; i++) { float l = 3. + float(i) * 1.3; float s = exp2(l) * .5; vec2 j = vec2(mod(float(i),2.)-.5, floor(float(i)/2.)-.5);
+    vec3 a = (textureLod(tD, uv + j*px*s, l).rgb + textureLod(tD, uv - j*px*s, l).rgb) * .5;
+    bl += a * smoothstep(.55, 2.2, max(a.r, max(a.g, a.b))) * (.44 - .05*float(i)); }
   c += bl * 1.25;
   c = aces(c * 1.05);
   float lu = dot(c, vec3(.3,.59,.11));
@@ -37,7 +37,7 @@ void main(){ vec2 uv = (vUv - .5) / zoom + .5;
   c = mix(c, vec3(lu*.82), desat);
   c = pow(c, vec3(1./2.2));
   c *= 1. - .5 * smoothstep(.32, .95, length(d * vec2(1.15,1.)));
-  c += (h(vUv*vec2(1920.,1080.)) - .5) * .05; c += flash;
+  c += (h(vUv*vec2(1280.,720.)) - .5) * .05; c += flash;
   gl_FragColor = vec4(c, 1.); }`;
 // ---------- drawn textures ----------
 function skyTex(night) { const c = cv(1024, 512), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 512);
@@ -142,9 +142,9 @@ function build() {
   O.letBack = box(scene, 24, 8.4, .5, lam(0x15101f), 22, 52.5, -110.9); O.letLegs = [box(scene, .5, 5, .5, lam(0x15101f), 14, 46.2, -110.9), box(scene, .5, 5, .5, lam(0x15101f), 30, 46.2, -110.9)];
 }
 export async function init(cues) {
-  C = cues; b = C.b; GLc = cv(W, H);
-  renderer = new THREE.WebGLRenderer({ canvas: GLc, antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.toneMapping = THREE.NoToneMapping;
-  rt = new THREE.WebGLRenderTarget(RW, RH, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.LinearSRGBColorSpace });
+  C = cues; b = C.b; GLc = cv(RW, RH);
+  renderer = new THREE.WebGLRenderer({ canvas: GLc, antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(RW, RH, false); renderer.toneMapping = THREE.NoToneMapping;
+  rt = new THREE.WebGLRenderTarget(RW, RH, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.LinearSRGBColorSpace });
   build();
   postMat = new THREE.ShaderMaterial({ uniforms: { tD: { value: rt.texture }, time: { value: 0 }, desat: { value: 0 }, ca: { value: .004 }, haze: { value: 1 }, zoom: { value: 1 }, night: { value: 0 }, flash: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: POST_F, depthTest: false, depthWrite: false });
   postScene = new THREE.Scene(); postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat)); postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
