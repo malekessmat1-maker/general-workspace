@@ -36,8 +36,8 @@ async def main():
         await pg.close()
     async with async_playwright() as p:
         if '--dump' in A:
-            br = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas']); pg = await br.new_page(); await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); await pg.evaluate('boot()')
-            json.dump(await pg.evaluate(os.environ.get('EXPR', 'clacks()')), open(os.environ.get('DUMPTO', CLACKS), 'w')); await br.close(); print('clacks dumped'); return
+            br = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas']); pg = await br.new_page(); await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); await pg.wait_for_function('!!window.boot && !!window.frame', timeout=60000); await pg.evaluate('boot()')
+            json.dump(await pg.evaluate(os.environ.get('EXPR', '(async()=>{for(let t=0;t<%s;t+=0.25) await frame(t,0.3); return statements()})()' % D)), open(os.environ.get('DUMPTO', CLACKS), 'w')); await br.close(); print('statements dumped'); return
         for attempt in range(30):
             if len(done) == len(jobs): break
             br = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--disable-web-security'])
