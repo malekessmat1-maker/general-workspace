@@ -24,12 +24,12 @@ async def main():
         mine = [i for i in jobs if i not in done][k::NWK]
         if not mine: return
         pg = await br.new_page(viewport={'width': 400, 'height': 300}); pg.on('console', lambda m: print('console:', m.text[:300]) if m.type == 'error' else None); pg.on('pageerror', lambda e: print('PAGEERROR', e))
-        await pg.goto(f'http://127.0.0.1:{PORT}/page.html'); await pg.wait_for_function('() => !!window.boot'); info = await pg.evaluate('c => boot(c)', C)
+        await pg.goto(f'http://127.0.0.1:{PORT}/page.html' + os.environ.get('UNBOX_Q', '')); await pg.wait_for_function('() => !!window.boot'); info = await pg.evaluate('c => boot(c)', C)
         if k == 0: print('  boot', info, flush=True)
         for n, i in enumerate(mine):
             d = await asyncio.wait_for(pg.evaluate('([i,q]) => frame(i,q)', [i, 0.93]), 120)
             open(name(i), 'wb').write(base64.b64decode(d.split(',', 1)[1])); done.add(i)
-            if stills: print('   ms', i, round(await pg.evaluate('window.lastMs')), flush=True)
+            if stills: print('   ms', i, round(await pg.evaluate('window.lastMs')), await pg.evaluate('window.lastParts'), flush=True)
             if k == 0 and n % 50 == 0: print(f'  worker0 {n}/{len(mine)}', flush=True)
         await pg.close()
     async with async_playwright() as p:

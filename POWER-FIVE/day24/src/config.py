@@ -35,5 +35,5 @@ SHOTS = [
     ('rawF', 'iman-raw', 0, 2.3, MI, 'null', '960:540'), ('editF', 'iman-edit', 0, 2.3, MI, 'null', '960:540'),
     ('rawS', 'iman-raw', 2.4, 12, 'null', SIDE, '960:540'),
     ('lcF', 'level-complex', 0.3, 2.3, 'null', LCC, '960:540'), ('lcP', 'level-complex', 3.0, 4.3, 'null', LCC, '960:540'),
-    ('lc3', 'level-complex', 8.4, 9.3, MI, LCC, '960:540'),
+    ('lc3', 'level-complex', 8.7, 9.5, MI, LCC, '960:540'),
 ]
