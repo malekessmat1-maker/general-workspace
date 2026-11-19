@@ -93,7 +93,7 @@ env = np.ones(N) * .8; a, b = int(C['flat0'] * SR), int(C['ret0'] * SR); env[a:b
 k = int(1.2 * SR); env[:k] *= np.linspace(0, 1, k) ** 1.5; k = int(1.0 * SR); env[-k:] *= np.linspace(1, 0, k) ** 1.5
 meter = pyln.Meter(SR); mus = mus * env[:, None]; mus *= 10 ** ((-25.0 - meter.integrated_loudness(mus)) / 20)
 fxg = 10 ** (-3.5 / 20) / np.abs(fx).max(); mix = mus + fx * fxg
-def limit(x, ceil=10 ** (-2.6 / 20)):
+def limit(x, ceil=10 ** (-3.8 / 20)):
     pk = np.abs(x).max(1); w = int(.004 * SR); mm = np.array([pk[max(0, i - w):i + w + 1].max() for i in range(0, len(pk), 16)]).repeat(16)[:len(pk)]
     g = np.minimum(1, ceil / np.maximum(mm, 1e-9)); g = signal.filtfilt(np.ones(96) / 96, [1], np.minimum.reduce([g, np.roll(g, 48), np.roll(g, -48)])); return x * np.minimum(g, ceil / np.maximum(pk, 1e-9))[:, None]
 for _ in range(5): mix = mix * 10 ** ((-14.0 - meter.integrated_loudness(mix)) / 20); mix = limit(mix)

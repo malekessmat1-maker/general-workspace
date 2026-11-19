@@ -151,12 +151,12 @@ function build() {
     const fs = new THREE.Shape(); fs.moveTo(-ew / 2, 0); fs.lineTo(ew / 2, 0); fs.lineTo(.06, -.56); fs.quadraticCurveTo(0, -.6, -.06, -.56); fs.closePath(); const fp = new THREE.Group(); fp.position.set(0, eh / 2, .013); const flap = sh(new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshStandardMaterial({ color: 0xe4ded2, roughness: .75, side: THREE.DoubleSide, envMapIntensity: .35 }))); fp.add(flap);
     const wax = new THREE.Mesh(new THREE.SphereGeometry(.105, 28, 14), new THREE.MeshStandardMaterial({ color: 0xd0122e, roughness: .22, metalness: .1, envMapIntensity: 1.3 })); wax.scale.z = .22; wax.position.set(0, -.5, .008); fp.add(wax); G.add(fp); G.fp = fp;
     const f = paper(780, 510, IVORY, 43), h = f.getContext('2d'); txt(h, 'Change anything.', 390, 150, 76, 400, INK); h.fillStyle = RED; h.fillRect(360, 186, 60, 3); txt(h, 'As many times', 390, 290, 66, 300, INK); txt(h, 'as you like.', 390, 376, 66, 300, INK);
-    G.note = paperItem(1.3, .85, f, paper(780, 510, IVORY, 44)); G.add(G.note); add('env', G, { box: V(0, .2, 0), pres: V(0, 2.42, 3.0), lay: V(-4.75, .03, 2.2) }); }
+    G.note = paperItem(1.3, .85, f, paper(780, 510, IVORY, 44)); G.add(G.note); add('env', G, { box: V(0, .2, 0), pres: V(0, 2.4, 2.4), lay: V(-4.75, .03, 2.2) }); }
   // shipping label
   { const c = paper(1100, 700, '#f4f0e6', 51), g = c.getContext('2d'); g.strokeStyle = INK; g.lineWidth = 5; g.strokeRect(30, 30, 1040, 640); g.lineWidth = 3; g.beginPath(); g.moveTo(30, 232); g.lineTo(1070, 232); g.moveTo(30, 420); g.lineTo(1070, 420); g.stroke();
     txt(g, 'TO:', 70, 170, 56, 500, '#6f6a61', 'left', 6); txt(g, 'YOU', 330, 178, 124, 700, INK, 'left', 6);
     txt(g, 'FROM:', 70, 360, 56, 500, '#6f6a61', 'left', 6); txt(g, 'POWER', 330, 368, 124, 700, INK, 'left', 6); g.fillStyle = INK; markPath(g, 960, 325, 110); g.fillStyle = RED; g.beginPath(); g.arc(960 - 55 + 90.2, 325 - 55 + 90.2, 9.9, 0, 7); g.fill();
-    txt(g, 'ARRIVES:', 70, 500, 56, 500, '#6f6a61', 'left', 6); txt(g, '24 HOURS', 380, 512, 96, 700, RED, 'left', 4); txt(g, 'AFTER YOU SEND FOOTAGE', 70, 622, 68, 600, INK, 'left', 3);
+    txt(g, 'ARRIVES:', 70, 500, 56, 500, '#6f6a61', 'left', 6); txt(g, '24 HOURS', 420, 512, 96, 700, RED, 'left', 4); txt(g, 'AFTER YOU SEND FOOTAGE', 70, 620, 58, 600, INK, 'left', 2);
     P.label = paperItem(2.2, 1.4, c, paper(550, 350, '#efe9dd', 52)); P.label.visible = false; scene.add(P.label); }
   // depth -> circle of confusion (alpha), rendered small
   cocMat = new THREE.ShaderMaterial({ uniforms: { focus: { value: 5 }, nearR: { value: 1 }, farR: { value: 2 }, safe: { value: .2 } }, side: THREE.DoubleSide, blending: THREE.NoBlending,
@@ -220,7 +220,7 @@ function update(t) {
     S.piv.forEach((pv, i) => { const r = i == 0 ? 0 : (i % 2 ? -a : a); pv.rotation.y = r; cum += r; ext = x + Math.cos(cum) * S.pw; x = ext; }); S.rotation.y = lerp(0, .17, o) * (t > cu.v1 - .3 ? 1 - ss(cu.v1 - .3, cu.v1, t) : 1); S.position.x = -ext / 2 * o - (1 - o) * S.pw / 2; }
   { const k = I.plan, cu = k.c, B = k.g.bk, o = eio(seg(t, cu.a0, cu.a1)) * (1 - eio(seg(t, cu.r0 - .2, cu.r0 + .2))); B.pv.rotation.y = -o * 3.02 * (t > cu.v0 ? lerp(1, 1.035, ss(cu.v0, cu.v1, t)) : 1); B.position.x = o * B.bw / 2; }
   { const k = I.env, cu = k.c, G = k.g, back_ = 1 - eio(seg(t, cu.r0 - .25, cu.r0 + .15)), fo = eio(seg(t, cu.a0, cu.a0 + .42)) * back_, no = eo(seg(t, cu.a0 + .4, cu.a1)) * back_, side = eio(seg(t, cu.v0, cu.v1)) * back_;
-    G.fp.rotation.x = -fo * 2.95; G.note.visible = fo > .5; G.note.position.set(lerp(0, 1.62, side), lerp(.0, .78, no) * (1 - side), lerp(.014, .13, no) * (1 - side) + .016 * side); G.note.bend(.02 * Math.sin(Math.PI * no)); }
+    G.fp.rotation.x = -fo * 2.95; G.note.visible = fo > .5; G.note.position.set(lerp(0, 1.62, side), lerp(.0, .64, no) * (1 - side), lerp(.014, .13, no) * (1 - side) + .016 * side); G.note.bend(.02 * Math.sin(Math.PI * no)); }
   // --- label card ---
   { const u = seg(t, c.label0, c.label1); P.label.visible = t >= c.label0; if (P.label.visible) { const e = eio(u), a = V(1.4, 4.6, 2.6), b = V(.1, TOP + .03, .1); P.label.position.copy(a.lerp(b, e)); P.label.position.y += Math.sin(Math.PI * e) * .2; const s = seg(t, c.label1, c.label1 + .5); P.label.quaternion.copy(Q(-.6, .5, .3).slerp(Q(-Math.PI / 2, 0, 0).multiply(Q(0, 0, .055)), eio(Math.min(1, u * 1.15)))); P.label.bend(.1 * (1 - e) + .035 * Math.sin(Math.PI * Math.min(1, s * 1.2)) * (1 - s)); } }
   // --- video on the glass ---
