@@ -39,7 +39,7 @@ CLACKS = R + '/production/statements.json'
 # slab reels: name, [(source, in, seconds, crop)], output size. Crops keep the burned-in name strip (top-left of level-complex), its timecode and the backdrop sign out of frame.
 F = '1120:630:80:64'; S = '960:540:40:64'
 REELS = [
-    ('W', [('level-complex', 0.3, 1.87, F), ('level-complex', 4.6, 1.7, S), ('level-complex', 6.8, 1.2, S)], '960:540'),   # 56 + 51 + 36 frames; the front shot ends before the cut to the side angle (frame 58 on), whose wide crop would show the backdrop sign; the edit's own white flash transitions (around 3.0 s and 8.5 s) are left out
+    ('W', [('level-complex', 0.3, 1.87, F), ('level-complex', 4.83, 1.47, S), ('level-complex', 6.8, 1.2, S)], '960:540'),   # 57 + 44 + 36 frames; the second part starts after the edit's white flash at 4.6-4.8 s; the front shot ends before the cut to the side angle (frame 58 on), whose wide crop would show the backdrop sign; the edit's own white flash transitions (around 3.0 s and 8.5 s) are left out
     ('R', [('iman-raw', 0.3, 1.87, F)], '960:540'),          # the same front shot, raw: 56 frames, all before its cut to the side angle
     ('T', [('luke-edit', 0.0, 9.0, '720:1280:0:0')], '540:960'),
 ]

@@ -15,7 +15,7 @@ window.statements = () => STM;
 // ---------- images (footage reels on the RAM disk)
 const cache = new Map();
 function img(reel, i) { const k = `frames/${reel}/${String(i).padStart(4, '0')}.jpg`; if (!cache.has(k)) { if (cache.size > 90) cache.delete(cache.keys().next().value); cache.set(k, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('missing ' + k)); im.src = k; })); } return cache.get(k); }
-const NW = 143, NR = 56, NT = 270;
+const NW = 137, NR = 56, NT = 270;
 const pp = (f, n) => { f = Math.floor(f) % (2 * n - 2); return f < n ? f : 2 * n - 2 - f; };       // ping-pong
 const one = mk(1, 1), ox = one.getContext('2d', { willReadFrequently: true });
 function avg(im) { ox.drawImage(im, 0, 0, 1, 1); const d = ox.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255]; }
@@ -135,7 +135,7 @@ async function sOpen(t) {                                     // 0 .. 10: audito
     const push = ioC(seg(t, 2.3, 7.3)), settle = oC(seg(t, tA, tA + 1.6));
     place(SW, 0, -.36 + .025 * Math.sin(t * 1.3), 0, lerp(-.62, -.34, seg(t, 2.3, 10)) + .0, lerp(.02, -.02, settle), 1);
     camera(0, lerp(.1, -.05, push), lerp(12.5, 8.15, push) - .25 * settle, 0, -.9, 0);
-    shoot({ env: lerp(.75, 1, lit), rot: lerp(-2.1, 1.9, ioC(seg(t, 2.6, 6.9))) * (1 - lit), bg: lerp(.3, 1, lit), tint: lit * .5, bloom: lerp(.2, .09, lit) });
+    shoot({ env: lerp(.75, 1, lit), rot: lerp(-1.25, 1.0, ioC(seg(t, 2.6, 6.9))) * (1 - lit), bg: lerp(.3, 1, lit), tint: lit * .5, bloom: lerp(.2, .09, lit) });
   }
   const z = t < 2.3 ? lerp(1, 1.035, t / 2.3) : lerp(1.035, 4 / 3, ioC(seg(t, 2.3, 6.6)));
   if (z < 4 / 3 - 1e-4) {
@@ -260,7 +260,7 @@ function sBento(t) {                                          // 24 .. 28
 }
 async function sSizes(t) {                                    // 28 .. 32
   hide(); const tTwo = on(53, 'Two sizes.'), tL = on(55, 'Long'), tS = on(57, 'Short');
-  const [a, b] = await Promise.all([img('W', (Math.floor((t - 28) * 30) + 56) % NW), img('T', Math.floor((t - 28) * 30) % NT)]); faceDraw(SW, a); faceDraw(ST, b);
+  const [a, b] = await Promise.all([img('W', (Math.floor((t - 28) * 30) + 57) % NW), img('T', Math.floor((t - 28) * 30) % NT)]); faceDraw(SW, a); faceDraw(ST, b);
   const inn = oE(seg(t, 28, 28.9)), u = seg(t, 28, 32), s = .74;
   place(SW, -1.5 - (1 - inn) * 5, -.48 + .02 * Math.sin(t * 1.3), 0, lerp(.42, .3, u) + (1 - inn) * .5, 0, s); place(ST, 1.8 + (1 - inn) * 5, .04 + .02 * Math.sin(t * 1.3 + 1), 0, lerp(-.42, -.3, u) - (1 - inn) * .5, 0, s);
   camera(0, .05, lerp(9.2, 8.7, u), .02, -.35, 0); shoot({ tint: .5 }); ctx.drawImage(pc, 0, 0); bottomBand(840, 950, .92);
@@ -271,7 +271,7 @@ async function sSizes(t) {                                    // 28 .. 32
 }
 async function sHero(t) {                                     // 32 .. 35: hero with the promise
   hide(); const tA = on(58, 'Attention (hero)'), tP = on(59, 'PRO (hero)'), u = seg(t, 32, 35);
-  const im = await img('W', (Math.floor((t - 32) * 30) + 107) % NW); faceDraw(SW, im);
+  const im = await img('W', (Math.floor((t - 32) * 30) + 101) % NW); faceDraw(SW, im);
   place(SW, 1.38, -.28 + .025 * Math.sin(t * 1.3), 0, lerp(-.78, -.56, u), lerp(.03, 0, u), .94); camera(lerp(-1.25, -1.05, u), -.75, lerp(7.9, 7.4, u), .05, -.5, 0, 26);
   shoot({ tint: .7, blur: 9 }); ctx.drawImage(pc, 0, 0);
   const g = ctx.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, 'rgba(3,3,4,.75)'); g.addColorStop(1, 'rgba(3,3,4,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 900, H);
