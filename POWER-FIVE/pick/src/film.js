@@ -1,7 +1,7 @@
 // PICK ONE: a three-second game played on the viewer. Every frame is a pure function of the frame index (canvas 2D).
 const W = 1920, H = 1080, RED = '#E31737', YEL = '#FFD400', NB = '#0B0B0D', GOLD = '#FFC233';
 const PMARK = new Path2D('M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z');
-let C, B, T, RD, out, octx, GS, gsx, clips = {}, grainC, DUST = [], TILES = [];
+let C, B, T, RD, out, octx, GS, gsx, clips = {}, grainC, DUST = [], TILES = [], CONE = [], GLOW = {};
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, u) => a + (b - a) * u;
 const eo = u => 1 - Math.pow(1 - cl(u), 3), eio = u => { u = cl(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 const back = u => { u = cl(u); const c = 2.2; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
@@ -33,9 +33,8 @@ function stage(g, t, heat = 0, warm = 0) {
   g.save(); g.globalCompositeOperation = 'screen';
   const cones = [[180, -.42, 'rgba(255,205,120,', .9], [1740, .42, 'rgba(255,205,120,', 1.3], [620, -.12, 'rgba(255,60,90,', 2.1], [1300, .12, 'rgba(255,60,90,', 2.9]];
   for (const [x0, a0, col, ph] of cones) {
-    const a = a0 + .09 * Math.sin(t * .8 + ph) + heat * .05 * Math.sin(t * 3 + ph), L = 1500, hw = 190 + 40 * heat;
-    g.save(); g.translate(x0, -60); g.rotate(-a); const cg = g.createLinearGradient(0, 0, 0, L); cg.addColorStop(0, col + (.26 + .1 * heat) + ')'); cg.addColorStop(.6, col + '.06)'); cg.addColorStop(1, col + '0)');
-    g.fillStyle = cg; g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(hw, L); g.lineTo(-hw, L); g.closePath(); g.filter = 'blur(26px)'; g.fill(); g.restore();
+    const a = a0 + .09 * Math.sin(t * .8 + ph) + heat * .05 * Math.sin(t * 3 + ph), spr = col.includes('205') ? CONE[0] : CONE[1];
+    g.save(); g.translate(x0, -60); g.rotate(-a); g.globalAlpha = Math.min(1, .72 + .28 * heat); g.drawImage(spr, -300 * (1 + .2 * heat), -40, 600 * (1 + .2 * heat), 1580); g.restore();
   }
   g.restore();
   // glossy floor
@@ -65,7 +64,8 @@ function pmark(g, x, y, s, col = RED, dot = '#F4F4F6') { g.save(); g.translate(x
 function panel(g, img, cx, cy, w, h, o = {}) {
   const sc = o.sc || 1; g.save(); g.translate(cx, cy); g.rotate(o.rot || 0); g.scale(sc, sc); const x = -w / 2, y = -h / 2, tall = o.tall, rad = tall ? 40 : 20, bz = tall ? 13 : 0;
   if (o.glow) {
-    const p = .75 + .25 * Math.sin((o.t || 0) * 9); g.save(); g.shadowColor = `rgba(255,190,40,${.95 * o.glow})`; g.shadowBlur = 90 * p; rr(g, x - bz - 6, y - bz - 6, w + 2 * bz + 12, h + 2 * bz + 12, rad + bz + 6); g.fillStyle = `rgba(255,200,60,${o.glow})`; g.fill(); g.shadowColor = `rgba(227,23,55,${.8 * o.glow})`; g.shadowBlur = 150; g.fill(); g.restore();
+    const p = .8 + .2 * Math.sin((o.t || 0) * 9), key = w + 'x' + h; if (!GLOW[key]) { const m = 260, c = cv((w + 2 * bz + 2 * m) / 2, (h + 2 * bz + 2 * m) / 2), q = c.getContext('2d'); q.scale(.5, .5); q.translate(m, m); q.shadowColor = 'rgba(255,190,40,.95)'; q.shadowBlur = 80; rr(q, -6, -6, w + 2 * bz + 12, h + 2 * bz + 12, rad + bz + 6); q.fillStyle = 'rgba(255,200,60,1)'; q.fill(); q.shadowColor = 'rgba(227,23,55,.8)'; q.shadowBlur = 140; q.fill(); GLOW[key] = [c, m]; }
+    const [gc, m] = GLOW[key]; g.save(); g.globalAlpha = o.glow * p; g.drawImage(gc, x - bz - m, y - bz - m, gc.width * 2, gc.height * 2); g.restore();
   } else { g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 50; g.shadowOffsetY = 26; rr(g, x - bz, y - bz, w + 2 * bz, h + 2 * bz, rad + bz); g.fillStyle = '#000'; g.fill(); g.restore(); }
   if (tall) { rr(g, x - bz, y - bz, w + 2 * bz, h + 2 * bz, rad + bz); const bg = g.createLinearGradient(x, y, x + w, y + h); bg.addColorStop(0, '#34343a'); bg.addColorStop(.5, '#0e0e11'); bg.addColorStop(1, '#2a2a30'); g.fillStyle = bg; g.fill(); }
   g.save(); rr(g, x, y, w, h, rad); g.clip(); g.fillStyle = '#000'; g.fillRect(x, y, w, h);
@@ -286,6 +286,7 @@ window.boot = async (c) => {
   await Promise.all([400, 700, 800, 900].map(w => document.fonts.load(`${w} 40px Mont`))); await document.fonts.ready;
   for (const k of Object.keys(c.clips)) clips[k] = await Promise.all(Array.from({ length: c.clips[k] }, (_, i) => loadImg(`clips/${k}/${String(i).padStart(3, '0')}.jpg`)));
   grainC = cv(512, 512); const gg = grainC.getContext('2d'), id = gg.createImageData(512, 512); let s = 12345; for (let i = 0; i < id.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; const v = s >>> 24; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gg.putImageData(id, 0, 0);
+  for (const col of ['rgba(255,205,120,', 'rgba(255,60,90,']) { const c = cv(300, 790), q = c.getContext('2d'); q.scale(.5, .5); q.translate(300, 40); const cg = q.createLinearGradient(0, 0, 0, 1500); cg.addColorStop(0, col + '.36)'); cg.addColorStop(.6, col + '.07)'); cg.addColorStop(1, col + '0)'); q.fillStyle = cg; q.filter = 'blur(26px)'; q.beginPath(); q.moveTo(-14, 0); q.lineTo(14, 0); q.lineTo(210, 1500); q.lineTo(-210, 1500); q.closePath(); q.fill(); CONE.push(c); }
   for (let k = 0; k < 70; k++) DUST.push({ x: hash(k, 1) * W, y: hash(k, 2) * H, vx: 6 + hash(k, 3) * 14, vy: 5 + hash(k, 4) * 18, r: 1 + hash(k, 5) * 2.6, a: .08 + hash(k, 6) * .3, f: .3 + hash(k, 7), p: hash(k, 8) * 6 });
   return { ok: 1, frames: Math.round(c.D * c.FPS) };
 };

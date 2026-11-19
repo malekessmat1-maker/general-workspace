@@ -1,7 +1,7 @@
 // UNBOXING YOUR NEXT VIDEO: every frame is a pure function of the frame index.
 // Three.js product set (matte box, stone, glass slabs, paper goods), soft-box environment, one shadowed key, depth pass -> depth of field in the 2D post, type overlay at native 1080p.
 import * as THREE from './three.module.min.js';
-const W = 1920, H = 1080, QS = new URLSearchParams(location.search), GW = +(QS.get('gw') || 1440), GH = GW * 9 / 16, AA = QS.get('aa') !== '0', SHT = QS.get('sh') || 'pcf';
+const W = 1920, H = 1080, QS = new URLSearchParams(location.search), GW = +(QS.get('gw') || 1200), GH = GW * 9 / 16, AA = QS.get('aa') !== '0', SHT = QS.get('sh') || 'pcf';
 const RED = '#E31737', NB = '#0B0B0D', IVORY = '#f2ede3', INK = '#17161a';
 const PMARK = 'M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z';
 let C, renderer, scene, cam, glc, out, octx, bea, cM, cA, cB, cD, cocMat, grainC, ENV, L = {}, P = {}, I = {}, motes = [];
@@ -66,7 +66,7 @@ function makeSlab(w, h, tw, th, engrave) {
   const screen = new THREE.Mesh(face(w, h, .04), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); screen.position.z = 0; screen.renderOrder = 2;
   const band = sh(new THREE.Mesh(ringGeo(ow + .012, oh + .012, rad, .02, .085).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: .28, metalness: 1, envMapIntensity: 1.5 }))); band.position.z = .0425;
   G.add(backing, screen, body, gloss, band);
-  if (engrave) { const c = cv(1400, 80), g = c.getContext('2d'); txt(g, engrave, 700, 56, 44, 600, '#1b1c20', 'center', 9); const e = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .097), new THREE.MeshBasicMaterial({ map: ctex(c), transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide })); e.rotation.x = Math.PI / 2; e.position.set(0, -(oh / 2 + .0075), 0); e.renderOrder = 6; G.add(e); G.eng = e; }
+  if (engrave) { const c = cv(1400, 80), g = c.getContext('2d'); g.fillStyle = '#0b0b0d'; g.beginPath(); g.roundRect(60, 6, 1280, 68, 34); g.fill(); txt(g, engrave, 700, 56, 40, 600, '#e4e8ee', 'center', 8); const e = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .097), new THREE.MeshBasicMaterial({ map: ctex(c), transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide })); e.rotation.x = Math.PI / 2; e.position.set(0, -(oh / 2 + .0075), 0); e.renderOrder = 6; G.add(e); G.eng = e; }
   G.fx = fx; G.tex = tex; G.fc = fc; G.t = t; G.screen = screen; return G;
 }
 
@@ -125,8 +125,8 @@ function build() {
     const b = paper(900, 600, IVORY, 22), h = b.getContext('2d'); txt(h, 'FROM', 450, 150, 40, 500, '#8b867c', 'center', 14); h.fillStyle = RED; h.fillRect(420, 180, 60, 3); txt(h, 'raw footage', 450, 318, 100, 300, INK); txt(h, 'you sent yesterday.', 450, 440, 80, 300, INK);
     add('card', paperItem(1.5, 1.0, f, b), { box: V(0, .945, 0), pres: V(0, 2.52, 4.1), lay: V(-4.5, .012, .45) }); }
   // 2, 3 slabs
-  add('slab', makeSlab(2.4, 1.35, 640, 360, 'CUT  ·  GRADED  ·  CAPTIONED  ·  SCORED'), { box: V(0, .78, 0), pres: V(0, 2.6, 3.0), lay: V(3.95, .09, -1.4), arc: .7 });
-  add('vert', makeSlab(.84, 1.493, 360, 640), { box: V(0, .6, 0), pres: V(0, 2.66, 3.2), lay: V(5.9, .09, -1.33) });
+  add('slab', makeSlab(2.4, 1.35, 640, 360, 'CUT  ·  GRADED  ·  CAPTIONED  ·  SCORED'), { box: V(0, .78, 0), pres: V(0, 2.6, 3.0), lay: V(3.85, .09, -1.4), arc: .7 });
+  add('vert', makeSlab(.84, 1.493, 360, 640), { box: V(0, .6, 0), pres: V(0, 2.66, 3.2), lay: V(5.75, .09, -1.33) });
   // 4 hook strip
   { const G = new THREE.Group(), pw = .56, ph = .4, back = new THREE.MeshStandardMaterial({ color: 0xece6da, roughness: .8, envMapIntensity: .3 }), edge = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: .8 }); let parent = G; G.piv = []; G.texs = [];
     for (let i = 0; i < 6; i++) { const pv = new THREE.Group(); pv.position.x = i ? pw : 0; parent.add(pv); const c = cv(560, 400), tex = ctex(c); G.texs.push([c, tex]);
@@ -151,7 +151,7 @@ function build() {
     const fs = new THREE.Shape(); fs.moveTo(-ew / 2, 0); fs.lineTo(ew / 2, 0); fs.lineTo(.06, -.56); fs.quadraticCurveTo(0, -.6, -.06, -.56); fs.closePath(); const fp = new THREE.Group(); fp.position.set(0, eh / 2, .013); const flap = sh(new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshStandardMaterial({ color: 0xe4ded2, roughness: .75, side: THREE.DoubleSide, envMapIntensity: .35 }))); fp.add(flap);
     const wax = new THREE.Mesh(new THREE.SphereGeometry(.105, 28, 14), new THREE.MeshStandardMaterial({ color: 0xd0122e, roughness: .22, metalness: .1, envMapIntensity: 1.3 })); wax.scale.z = .22; wax.position.set(0, -.5, .008); fp.add(wax); G.add(fp); G.fp = fp;
     const f = paper(780, 510, IVORY, 43), h = f.getContext('2d'); txt(h, 'Change anything.', 390, 150, 76, 400, INK); h.fillStyle = RED; h.fillRect(360, 186, 60, 3); txt(h, 'As many times', 390, 290, 66, 300, INK); txt(h, 'as you like.', 390, 376, 66, 300, INK);
-    G.note = paperItem(1.3, .85, f, paper(780, 510, IVORY, 44)); G.add(G.note); add('env', G, { box: V(0, .2, 0), pres: V(0, 2.5, 3.5), lay: V(-4.75, .03, 2.2) }); }
+    G.note = paperItem(1.3, .85, f, paper(780, 510, IVORY, 44)); G.add(G.note); add('env', G, { box: V(0, .2, 0), pres: V(0, 2.42, 3.0), lay: V(-4.75, .03, 2.2) }); }
   // shipping label
   { const c = paper(1100, 700, '#f4f0e6', 51), g = c.getContext('2d'); g.strokeStyle = INK; g.lineWidth = 5; g.strokeRect(30, 30, 1040, 640); g.lineWidth = 3; g.beginPath(); g.moveTo(30, 232); g.lineTo(1070, 232); g.moveTo(30, 420); g.lineTo(1070, 420); g.stroke();
     txt(g, 'TO:', 70, 170, 56, 500, '#6f6a61', 'left', 6); txt(g, 'YOU', 330, 178, 124, 700, INK, 'left', 6);
@@ -210,7 +210,7 @@ function update(t) {
     p.needsUpdate = true; m.geometry.computeVertexNormals(); m.visible = t < c.lidR1; }
   // --- items ---
   let pw = 0, focusItem = null;
-  { const k = I.card, cu = k.c, fl = eio(seg(t, cu.a0, cu.a1)); k.qPa = Q(-.27, Math.PI, 0); k.qL = Q(-Math.PI / 2, 0, 0).multiply(Q(0, Math.PI, 0)); k.qBr = k.qL; const w = poseItem(k, t); if (w > pw) { pw = w; focusItem = k; }
+  { const k = I.card, cu = k.c, fl = eio(seg(t, cu.a0, cu.a1)); k.qPa = Q(.27, Math.PI, 0); k.qL = Q(-Math.PI / 2, 0, 0).multiply(Q(0, Math.PI, 0)); k.qBr = k.qL; const w = poseItem(k, t); if (w > pw) { pw = w; focusItem = k; }
     k.g.bend(.05 * Math.sin(Math.PI * seg(t, cu.l0, cu.l1 + .3)) - .07 * Math.sin(Math.PI * fl) + .04 * Math.sin(Math.PI * seg(t, cu.v0, cu.v1))); }
   { const k = I.slab, cu = k.c; k.qPa = Q(-1.12, .0, 0); k.pPa = V(0, 2.62, 3.7); const w = poseItem(k, t); if (w > pw) { pw = w; focusItem = k; }
     if (t >= cu.l1 && t < cu.v0) { const sw = Math.sin(Math.PI * seg(t, cu.l1, cu.a0)) * .16 - Math.sin(Math.PI * 2 * seg(t, cu.a0, cu.a1)) * .2; k.g.quaternion.multiply(Q(0, sw, 0)); } }
@@ -274,7 +274,7 @@ function overlay(t, st) {
   const fa = fade(t, c.flat1 - .25, c.ret0 + .1, .35);
   if (fa > .003) {
     const lab = (s, v, i) => { const a = fa * ss(0, .3, t - (c.flat1 - .2) - i * .07), [x, y] = proj(v); g.save(); g.globalAlpha = a; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 14; txt(g, s, x, y + 34, 44, 300, '#f5f2ec', 'center', 1.5); g.shadowBlur = 0; g.fillStyle = 'rgba(245,242,236,.55)'; g.fillRect(x - 22, y - 22, 44, 1.5); g.restore(); };
-    lab('Your video', V(3.95, 0, -.34), 0); lab('The short', V(5.9, 0, -.34), 1); lab('The plan', V(4.78, 0, 2.52), 2); lab('30 hooks', V(.25, 0, 2.98), 3); lab('Posted for you', V(0, 0, 1.6), 4); lab('Unlimited revisions', V(-3.95, 0, 2.98), 5);
+    lab('Your video', V(3.85, 0, -.34), 0); lab('The short', V(5.75, 0, -.34), 1); lab('The plan', V(4.78, 0, 2.52), 2); lab('30 hooks', V(.25, 0, 2.98), 3); lab('Posted for you', V(0, 0, 1.6), 4); lab('Unlimited revisions', V(-3.95, 0, 2.98), 5);
     const ta = fade(t, c.flatTitle, c.ret0 + .1, .4); g.save(); g.globalAlpha = ta; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 20; txt(g, 'Everything in the box.', W / 2, 150 + (1 - ta) * 8, 58, 500, '#fff', 'center', 1); const a2 = ta * ss(c.flatTitle + .5, c.flatTitle + .9, t); g.globalAlpha = a2; txt(g, 'Nothing left for you to do.', W / 2, 228 + (1 - a2) * 8, 50, 300, '#f5f2ec', 'center', 1); g.restore();
   }
   // end card
@@ -297,7 +297,7 @@ window.boot = async (cues) => {
 };
 window.frame = async (i, q) => {
   const T0 = performance.now(), t = i / C.FPS, st = await update(t);
-  renderer.setViewport(0, 0, GW, GH); renderer.setScissorTest(false); renderer.render(scene, cam);
+  const TU = performance.now(); renderer.setViewport(0, 0, GW, GH); renderer.setScissorTest(false); renderer.render(scene, cam); renderer.getContext().finish(); const TR = performance.now();
   const b = bea.getContext('2d'); b.globalCompositeOperation = 'copy'; b.drawImage(glc, 0, 0); const T1 = performance.now();
   // depth pass -> circle of confusion in alpha, then three blur levels masked by it
   const qw = GW / 4, qh = GH / 4; renderer.setViewport(0, 0, qw, qh); renderer.setScissor(0, 0, qw, qh); renderer.setScissorTest(true); const bg = scene.background; scene.background = null; renderer.setClearColor(0xffffff, 1); scene.overrideMaterial = cocMat; renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; scene.overrideMaterial = null; scene.background = bg; renderer.setScissorTest(false);
@@ -309,7 +309,7 @@ window.frame = async (i, q) => {
   { const a = cD.getContext('2d'); a.globalCompositeOperation = 'copy'; a.filter = 'blur(5px) brightness(.9) contrast(1.5)'; a.drawImage(bea, 0, 0, cD.width, cD.height); a.filter = 'none'; octx.globalCompositeOperation = 'screen'; octx.globalAlpha = .16; octx.drawImage(cD, 0, 0, W, H); octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 1; }
   // end card: the set falls out of focus behind the type
   const e = ss(C.end0 - .1, C.end1, t); if (e > 0) { const a = cB.getContext('2d'); a.globalCompositeOperation = 'copy'; a.filter = 'blur(7px) brightness(.42)'; a.drawImage(out, 0, 0, cB.width, cB.height); a.filter = 'none'; octx.globalAlpha = e; octx.drawImage(cB, 0, 0, W, H); octx.globalAlpha = 1; }
-  overlay(t, st); grain(t, .05);
+  octx.getImageData(0, 0, 1, 1); const TP = performance.now(); overlay(t, st); grain(t, .05);
   const fi = ss(0, .35, t) * (1 - ss(C.D - .3, C.D, t) * .0); if (fi < 1) { octx.fillStyle = `rgba(0,0,0,${1 - fi})`; octx.fillRect(0, 0, W, H); }
-  const d = out.toDataURL('image/jpeg', q); window.lastMs = performance.now() - T0; window.lastParts = [T1 - T0, T2 - T1, performance.now() - T2].map(Math.round); return d;
+  const d = out.toDataURL('image/jpeg', q); window.lastMs = performance.now() - T0; window.lastParts = [TU - T0, TR - TU, T1 - TR, T2 - T1, TP - T2, performance.now() - TP].map(Math.round); return d;
 };
