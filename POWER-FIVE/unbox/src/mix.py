@@ -89,7 +89,7 @@ fx = fx[:N]
 MF = R + '/assets/music/bassimat-859546.mp3'; whole = load(MF, 20, 900); m = whole.mean(1); hop = SR; rms = np.sqrt(np.array([np.mean(m[i:i + hop] ** 2) for i in range(0, len(m) - hop, hop)]) + 1e-12)
 win = int(D) + 2; cand = [(np.std(20 * np.log10(rms[i:i + win])), i) for i in range(0, len(rms) - win) if np.mean(rms[i:i + win]) >= np.median(rms)]; START = min(cand)[1]
 mus = whole[START * SR:START * SR + N].copy(); mus = filt(mus, 60, 9000)
-env = np.ones(N) * .8; a, b = int(C['flat0'] * SR), int(C['ret0'] * SR); env[a:b] = 1.25; env[int(C['end0'] * SR):] = 1.1; env = signal.filtfilt(np.ones(SR) / SR, [1], env)
+env = np.ones(N) * .8; a, b = int(C['flat0'] * SR), int(C['ret0'] * SR); env[a:b] = 1.25; env[int(C['end0'] * SR):] = 1.1; cs = np.cumsum(np.pad(env, (SR // 2, SR // 2), 'edge')); env = (cs[SR:] - cs[:-SR])[:N] / SR; env = np.pad(env, (0, N - len(env)), 'edge')
 k = int(1.2 * SR); env[:k] *= np.linspace(0, 1, k) ** 1.5; k = int(1.0 * SR); env[-k:] *= np.linspace(1, 0, k) ** 1.5
 meter = pyln.Meter(SR); mus = mus * env[:, None]; mus *= 10 ** ((-25.0 - meter.integrated_loudness(mus)) / 20)
 fxg = 10 ** (-3.5 / 20) / np.abs(fx).max(); mix = mus + fx * fxg
