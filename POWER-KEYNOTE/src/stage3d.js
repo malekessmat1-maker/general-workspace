@@ -20,9 +20,9 @@ function buildEnv() {
   const box = (w, h, col, int, pos, look) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(int), side: T.DoubleSide })); m.position.set(...pos); m.lookAt(...look); s.add(m); return m; };
   s.add(new T.Mesh(new T.SphereGeometry(40, 32, 16), new T.MeshBasicMaterial({ color: 0x040405, side: T.BackSide })));
   box(9, 4.2, 0xffffff, 7.5, [0, 8, 2.5], [0, 0, 0]);            // key: overhead soft box, slightly forward
-  box(1.3, 9, 0xfff4ea, 6, [-9, 1.5, 3], [0, 0.5, 0]);           // left strip
-  box(1.0, 9, 0xeaf2ff, 6, [9, 2, -1], [0, 0.5, 0]);             // right strip, cooler
-  box(7, 1.2, 0xe31737, 3.2, [0, -1.2, -10], [0, 0, 0]);         // low back strip in POWER red: rims the bottom edge
+  box(1.3, 9, 0xfff4ea, 3.2, [-9, 1.5, 3], [0, 0.5, 0]);           // left strip
+  box(1.0, 9, 0xeaf2ff, 3.0, [9, 2, -1], [0, 0.5, 0]);             // right strip, cooler
+  box(7, .8, 0xe31737, 2.0, [0, -1.2, -10], [0, 0, 0]);         // low back strip in POWER red: rims the bottom edge
   box(5, 2.2, 0xffffff, 2.2, [3.5, 3.5, 9], [0, 0, 0]);          // front fill for the screen's sheen
   box(16, 0.5, 0xffffff, 2.0, [0, 4.6, -9], [0, 0, 0]);          // thin back line: a crisp edge highlight
   const pm = new T.PMREMGenerator(R); const tex = pm.fromScene(s, 0.012).texture; pm.dispose(); return tex;
@@ -47,7 +47,7 @@ export const pool = flat(22, 14, new T.MeshBasicMaterial({ map: radial([[0, 'rgb
 // ---- geometry
 function rr(w, h, r) { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; }
 function face(w, h, r) { const g = new T.ShapeGeometry(rr(w, h, r), 20); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; }
-export const glassMat = () => new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.035, metalness: 0, ior: 1.52, thickness: 0.55, attenuationColor: new T.Color(0xdfe8f2), attenuationDistance: 2.5, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25, specularIntensity: 1 });
+export const glassMat = () => new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.035, metalness: 0, ior: 1.52, thickness: 0.55, attenuationColor: new T.Color(0xdfe8f2), attenuationDistance: 2.5, clearcoat: .25, clearcoatRoughness: 0.03, envMapIntensity: 1.1, specularIntensity: 1 });
 
 export function makeSlab(w, h, texW, texH) {
   const m = 0.14, depth = 0.13, bt = 0.06, bs = 0.06, rad = 0.33;

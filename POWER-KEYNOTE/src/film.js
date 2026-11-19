@@ -15,7 +15,7 @@ window.statements = () => STM;
 // ---------- images (footage reels on the RAM disk)
 const cache = new Map();
 function img(reel, i) { const k = `frames/${reel}/${String(i).padStart(4, '0')}.jpg`; if (!cache.has(k)) { if (cache.size > 90) cache.delete(cache.keys().next().value); cache.set(k, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('missing ' + k)); im.src = k; })); } return cache.get(k); }
-const NW = 216, NR = 63, NT = 270;
+const NW = 143, NR = 56, NT = 270;
 const pp = (f, n) => { f = Math.floor(f) % (2 * n - 2); return f < n ? f : 2 * n - 2 - f; };       // ping-pong
 const one = mk(1, 1), ox = one.getContext('2d', { willReadFrequently: true });
 function avg(im) { ox.drawImage(im, 0, 0, 1, 1); const d = ox.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255]; }
@@ -77,7 +77,7 @@ function paintMo(t) { const x = pMo.x; x.clearRect(0, 0, 960, 540); x.shadowBlur
 function place(S, x, y, z, ry = 0, rx = 0, s = 1, rz = 0) { S.g.visible = true; S.g.position.set(x, y, z); S.g.rotation.set(rx, ry, rz); S.g.scale.setScalar(s); }
 function camera(x, y, z, lx, ly, lz, fov = 26) { cam.fov = fov; cam.position.set(x, y, z); cam.lookAt(lx, ly, lz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 function explode(e) { const zf = SW.zf; SW.glass.position.z = -1.5 * e; SW.back.visible = e < .02; SW.gloss.visible = false; SW.halo.visible = e < .02; SW.dot.position.z = zf + .012 - 1.5 * e;
-  pCap.mesh.visible = pMo.mesh.visible = knot.visible = e > .02; pCap.mesh.position.z = zf + 1.3 * e; pMo.mesh.position.z = zf + 2.6 * e; knot.position.set(0, 0, zf + 3.9 * e); const o = cl(e * 4); pCap.mesh.material.opacity = pMo.mesh.material.opacity = o; knot.scale.setScalar(.001 + o); }
+  pCap.mesh.visible = pMo.mesh.visible = knot.visible = e > .02; pCap.mesh.position.z = zf + 1.3 * e; pMo.mesh.position.z = zf + 2.6 * e; knot.position.set(0, 0, zf + 3.9 * e); const o = cl(e * 4); pCap.mesh.material.opacity = pMo.mesh.material.opacity = o; knot.scale.setScalar(.001 + ioC(cl(e * 1.3))); }
 // draw a footage frame into a slab's face canvas
 function faceDraw(S, im, dim = 0) { const x = S.fx; x.globalAlpha = 1; x.filter = 'none'; x.drawImage(im, 0, 0, S.fc.width, S.fc.height); if (dim > 0) { x.fillStyle = `rgba(0,0,0,${dim})`; x.fillRect(0, 0, S.fc.width, S.fc.height); } S.tex.needsUpdate = true; S.haloPaint(); const a = avg(im); S.setGlow(a[0], a[1], a[2], .55 * (1 - dim)); }
 function chip(x, s, cx, cy, red, p = 1) { if (p <= 0) return; x.save(); x.font = '800 40px Mont'; x.letterSpacing = '3px'; const m = x.measureText(s).width, w = m + 44, h = 66, e = oB(cl(p)); x.translate(cx + w / 2, cy + h / 2); x.scale(e, e); x.globalAlpha = cl(p * 3); rrect(x, -w / 2, -h / 2, w, h, 33);
@@ -156,11 +156,13 @@ function sBest(t) {                                           // 10 .. 12.5
   line(t, [{ s: 'you’ll', t: on(20, 'you’ll never have to edit.') }, { s: 'never', t: wt(21), g: true }, { s: 'have', t: wt(22) }, { s: 'to', t: wt(23) + .06 }, { s: 'edit.', t: wt(23) + .2 }], 960, 670, o);
   ctx.restore();
 }
+let SWEEP = 0;
 function chipGfx(x, y, s, e, num, lockP, showH, showHook) {    // the "H30" chip; e = explode 0..1 (layers fan out)
   const L = 5; for (let i = 0; i < L; i++) { const k = i / (L - 1), ox2 = (k - 1) * 150 * e, oy = -(k - 1) * 105 * e, top = i === L - 1; ctx.save(); ctx.translate(x + ox2, y + oy); ctx.transform(1, -.0, lerp(0, -.32, e), lerp(1, .8, e), 0, 0);
     ctx.globalAlpha = top ? 1 : cl(e * 3) * (.35 + .5 * k); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20; rrect(ctx, -s / 2, -s / 2, s, s, s * .2);
     const g = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2); if (top) { g.addColorStop(0, '#2a2a31'); g.addColorStop(.5, '#141418'); g.addColorStop(1, '#232329'); } else { g.addColorStop(0, `rgba(227,23,55,${.5 + .3 * k})`); g.addColorStop(1, `rgba(255,154,92,${.35 + .3 * k})`); } ctx.fillStyle = g; ctx.fill(); ctx.shadowColor = 'transparent';
     ctx.strokeStyle = top ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.stroke();
+    if (top && SWEEP > 0 && SWEEP < 1) { ctx.save(); rrect(ctx, -s / 2, -s / 2, s, s, s * .2); ctx.clip(); ctx.rotate(-.5); const xx = lerp(-s, s, SWEEP), sg = ctx.createLinearGradient(xx - 130, 0, xx + 130, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,235,225,.3)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sg; ctx.fillRect(-s * 2, -s * 2, s * 4, s * 4); ctx.restore(); }
     if (top) { rrect(ctx, -s / 2 + 22, -s / 2 + 22, s - 44, s - 44, s * .14); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.stroke();
       for (let j = 0; j < 7; j++) { const q = -s * .33 + j * s * .11; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(q - 5, -s / 2 - 16, 10, 12); ctx.fillRect(q - 5, s / 2 + 4, 10, 12); ctx.fillRect(-s / 2 - 16, q - 5, 12, 10); ctx.fillRect(s / 2 + 4, q - 5, 12, 10); }
       if (showH > 0) { ctx.globalAlpha = cl(showH); ctx.font = `800 ${s * .36}px Mont`; ctx.letterSpacing = '-6px'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const label = 'H' + (num > 0 ? num : ''); const m = ctx.measureText(label).width; const gg = ctx.createLinearGradient(-m / 2, 0, m / 2, 0); gg.addColorStop(0, lockP > 0 ? GR[0] : '#fff'); gg.addColorStop(1, lockP > 0 ? GR[2] : '#cfd2da'); ctx.fillStyle = gg; if (lockP > 0) { ctx.shadowColor = 'rgba(255,90,70,.7)'; ctx.shadowBlur = 40 * (1 - .5 * lockP); } ctx.fillText(label, -3, s * .08); ctx.shadowColor = 'transparent'; }
@@ -171,8 +173,8 @@ function sHook(t) {                                           // 12.5 .. 17
   slideBg(t, 2.2); const tHook = on(31, 'HOOK (chip) / All-new hook.'), tRw = on(32, 'hook line rewrites'), t30 = on(35, 'H30'), tLock = 16.0, tAll = on(29, 'All-new');
   const e = ioC(seg(t, tRw, tRw + .5)) * (1 - oE(seg(t, tLock - .02, tLock + .28))), lockP = seg(t, tLock, tLock + .5);
   const num = t < tRw ? 0 : t >= tLock - .06 ? 30 : Math.min(29, 1 + Math.floor(seg(t, tRw, t30 + .05) * 26) + Math.floor(seg(t, t30 + .05, tLock - .06) * 3));
-  const a = oC(seg(t, 12.5, 12.95)), pop = 1 + .07 * (1 - oE(lockP)) * (lockP > 0 ? 1 : 0);
-  ctx.save(); ctx.translate(490, 560); ctx.scale(lerp(.86, 1, a) * pop, lerp(.86, 1, a) * pop); ctx.globalAlpha = a; chipGfx(0, 0, 470, e, num, lockP, seg(t, tHook, tHook + .25), seg(t, tHook + .1, tHook + .4)); ctx.restore();
+  SWEEP = seg(t, 12.62, 13.5); const a = oE(seg(t, 12.5, 13.3)), pop = 1 + .07 * (1 - oE(lockP)) * (lockP > 0 ? 1 : 0);
+  ctx.save(); ctx.translate(490, 560); ctx.scale(lerp(.7, 1, a) * pop, lerp(.7, 1, a) * pop); ctx.rotate(lerp(-.12, 0, a)); ctx.globalAlpha = a; chipGfx(0, 0, 470, e, num, lockP, seg(t, tHook, tHook + .25), seg(t, tHook + .1, tHook + .4)); ctx.restore();
   // right column
   const X = 880; tx('All-new hook.', X, 310, { size: 108, align: 'left', p: seg(t, tAll, tAll + .45) });
   if (t >= tRw) { const n = t >= tLock ? -1 : Math.floor((t - tRw) / .135) % HOOKS.length, s = n < 0 ? HOOK_FINAL : HOOKS[n], ph = n < 0 ? lockP : ((t - tRw) / .135) % 1;
@@ -258,7 +260,7 @@ function sBento(t) {                                          // 24 .. 28
 }
 async function sSizes(t) {                                    // 28 .. 32
   hide(); const tTwo = on(53, 'Two sizes.'), tL = on(55, 'Long'), tS = on(57, 'Short');
-  const [a, b] = await Promise.all([img('W', (Math.floor((t - 28) * 30) + 100) % NW), img('T', Math.floor((t - 28) * 30) % NT)]); faceDraw(SW, a); faceDraw(ST, b);
+  const [a, b] = await Promise.all([img('W', (Math.floor((t - 28) * 30) + 56) % NW), img('T', Math.floor((t - 28) * 30) % NT)]); faceDraw(SW, a); faceDraw(ST, b);
   const inn = oE(seg(t, 28, 28.9)), u = seg(t, 28, 32), s = .74;
   place(SW, -1.5 - (1 - inn) * 5, -.48 + .02 * Math.sin(t * 1.3), 0, lerp(.42, .3, u) + (1 - inn) * .5, 0, s); place(ST, 1.8 + (1 - inn) * 5, .04 + .02 * Math.sin(t * 1.3 + 1), 0, lerp(-.42, -.3, u) - (1 - inn) * .5, 0, s);
   camera(0, .05, lerp(9.2, 8.7, u), .02, -.35, 0); shoot({ tint: .5 }); ctx.drawImage(pc, 0, 0); bottomBand(840, 950, .92);
@@ -269,7 +271,7 @@ async function sSizes(t) {                                    // 28 .. 32
 }
 async function sHero(t) {                                     // 32 .. 35: hero with the promise
   hide(); const tA = on(58, 'Attention (hero)'), tP = on(59, 'PRO (hero)'), u = seg(t, 32, 35);
-  const im = await img('W', (Math.floor((t - 32) * 30) + 125) % NW); faceDraw(SW, im);
+  const im = await img('W', (Math.floor((t - 32) * 30) + 107) % NW); faceDraw(SW, im);
   place(SW, 1.38, -.28 + .025 * Math.sin(t * 1.3), 0, lerp(-.78, -.56, u), lerp(.03, 0, u), .94); camera(lerp(-1.25, -1.05, u), -.75, lerp(7.9, 7.4, u), .05, -.5, 0, 26);
   shoot({ tint: .7, blur: 9 }); ctx.drawImage(pc, 0, 0);
   const g = ctx.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, 'rgba(3,3,4,.75)'); g.addColorStop(1, 'rgba(3,3,4,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 900, H);
