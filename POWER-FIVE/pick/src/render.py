@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frame-by-frame renderer (Playwright Chromium, software GL). usage: render.py [--stills i1,i2,..] [--workers 2] [--range a,b] [--resume]
+"""Frame-by-frame renderer (Playwright Chromium, CPU canvas: about 15x faster here than software GL). usage: render.py [--stills i1,i2,..] [--workers 2] [--range a,b] [--resume]
 Frames -> /dev/shm/five-pick/out/%05d.jpg ; stills -> production/progress/still_<frame>.jpg"""
 import asyncio, base64, functools, glob, http.server, json, os, shutil, socketserver, sys, threading
 from playwright.async_api import async_playwright
@@ -35,7 +35,7 @@ async def main():
     async with async_playwright() as p:
         for attempt in range(3 if stills else 30):
             if len(done) == len(jobs): break
-            br = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-web-security'])
+            br = await p.chromium.launch(executable_path=CHROME, args=['--disable-gpu', '--disable-web-security'])
             try: await asyncio.gather(*[work(br, k) for k in range(NWK)])
             except Exception as e: print(f'  renderer restarted after: {(str(e) or type(e).__name__).splitlines()[0][:200]} ({len(done)}/{len(jobs)})', flush=True)
             try: await br.close()

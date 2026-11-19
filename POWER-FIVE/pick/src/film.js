@@ -282,7 +282,7 @@ function sceneEnd(g, t, i) {
   if (pk >= 0 && pk < .1) { g.fillStyle = `rgba(255,214,120,${.28 * (1 - pk / .1)})`; g.fillRect(0, 0, W, H); }
 }
 window.boot = async (c) => {
-  C = c; B = c.B; T = c.T; RD = c.ROUNDS; out = cv(W, H); octx = out.getContext('2d'); GS = cv(W, H); gsx = GS.getContext('2d');
+  C = c; B = c.B; T = c.T; RD = c.ROUNDS; out = cv(W, H); octx = out.getContext('2d', { willReadFrequently: true }); GS = cv(W, H); gsx = GS.getContext('2d', { willReadFrequently: true });
   await Promise.all([400, 700, 800, 900].map(w => document.fonts.load(`${w} 40px Mont`))); await document.fonts.ready;
   for (const k of Object.keys(c.clips)) clips[k] = await Promise.all(Array.from({ length: c.clips[k] }, (_, i) => loadImg(`clips/${k}/${String(i).padStart(3, '0')}.jpg`)));
   grainC = cv(512, 512); const gg = grainC.getContext('2d'), id = gg.createImageData(512, 512); let s = 12345; for (let i = 0; i < id.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; const v = s >>> 24; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gg.putImageData(id, 0, 0);
