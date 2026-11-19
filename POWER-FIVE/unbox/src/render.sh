@@ -8,6 +8,6 @@ python3 src/cues.py
 [ -d $SHM/site/clips/lc ] || bash src/prep.sh
 python3 src/render.py --workers 2 --resume
 python3 src/mix.py
-ffmpeg -v error -y -framerate 30 -i $SHM/out/%05d.jpg -i production/audio/mix.wav -c:v libx264 -preset slow -crf 19 -maxrate 4300k -bufsize 8600k -pix_fmt yuv420p -profile:v high -r 30 -c:a aac -b:a 320k -movflags +faststart -shortest exports/POWER-UNBOX-16x9.mp4
+ffmpeg -v error -y -framerate 30 -i $SHM/out/%05d.jpg -i production/audio/mix.wav -c:v libx264 -preset medium -crf 19 -maxrate 4300k -bufsize 8600k -pix_fmt yuv420p -profile:v high -r 30 -c:a aac -b:a 320k -movflags +faststart -shortest exports/POWER-UNBOX-16x9.mp4
 cp exports/POWER-UNBOX-16x9.mp4 ../exports/
 bash src/qc.sh
