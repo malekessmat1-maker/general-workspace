@@ -10,7 +10,7 @@ def x(name, src, segs, size):
         k = int(round((b - a) * 30)); vf = (crop + ',' if crop else '') + f'scale={size}:flags=lanczos'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a + .001:.4f}', '-i', P + src + '.mp4', '-frames:v', str(k), '-vf', vf, '-q:v', '3', '-start_number', str(n), O + name + '/%03d.jpg'], check=True); n += k
     print(name, n)
-x('r1e', 'level-complex', [(0, 70 * F, FRONT), (70 * F, 91 * F, SIDE), (91 * F, 144 * F, FRONT), (144 * F, 176 * F, SIDE)], '880:495')
+x('r1e', 'level-complex', [(0, 70 * F, FRONT), (70 * F, 91 * F, SIDE), (91 * F, 144 * F, FRONT), (144 * F, 208 * F, SIDE)], '880:495')
 x('r1r', 'iman-raw', [(0, 70 * F, None), (70 * F, 112 * F, SIDE)], '880:495')
 x('r2e', 'robert-edit', [(.5, .5 + 160 * F, None)], '880:495'); x('r2r', 'robert-raw', [(.5, .5 + 112 * F, None)], '880:495')
 x('r3e', 'luke-edit', [(.2, .2 + 160 * F, None)], '394:700'); x('r3r', 'luke-raw', [(.2, .2 + 112 * F, None)], '394:700')

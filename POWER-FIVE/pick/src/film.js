@@ -101,14 +101,14 @@ function tally(g, t, appearT, flips) {
   txt(g, String(n), x + 333, cy - (1 - back(fu)) * 70, F(900, 48), '#fff'); g.restore();
   if (fu < 1) { g.save(); g.globalAlpha = (1 - fu) * .8; rr(g, x - 6 - fu * 14, y - 6 - fu * 14, w + 12 + fu * 28, h + 12 + fu * 28, h); g.strokeStyle = GOLD; g.lineWidth = 4; g.stroke(); g.restore(); }
 }
-function stamp(g, cx, cy, t0, t, s = 1) {
+function stamp(g, cx, cy, t0, t, s = 1, al = 1) {
   const k = t - t0; if (k < 0) return; const u = cl(k / .13), sc = lerp(2.6, 1, eo(u)) * s, sh = k < .3 ? Math.sin(k * 90) * 5 * (1 - k / .3) : 0;
-  g.save(); g.translate(cx + sh, cy); g.rotate(-.13); g.scale(sc, sc); g.globalAlpha = cl(u * 1.6); const w = 360, h = 168;
+  g.save(); g.translate(cx + sh, cy); g.rotate(-.13); g.scale(sc, sc); g.globalAlpha = cl(u * 1.6) * al; const w = 360, h = 168;
   g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 30; g.shadowOffsetY = 10; rr(g, -w / 2, -h / 2, w, h, 20); g.fillStyle = 'rgba(11,11,13,.9)'; g.fill(); g.shadowColor = 'transparent';
   g.lineWidth = 7; g.strokeStyle = RED; g.stroke(); rr(g, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 11); g.lineWidth = 2.5; g.stroke();
   txt(g, 'EDITED BY', 0, -36, F(800, 44), '#fff', { ls: 3 }); pmark(g, -132, 30, 56); txt(g, 'POWER', 36, 32, F(900, 60), RED, { ls: 2 });
   g.restore();
-  if (k < .35) { g.save(); g.globalAlpha = (1 - k / .35) * .7; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.ellipse(cx, cy, 190 + k * 500, 100 + k * 300, -.13, 0, 7); g.stroke(); g.restore(); }
+  if (k < .35) { g.save(); g.globalAlpha = (1 - k / .35) * .7 * al; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.ellipse(cx, cy, 190 + k * 500, 100 + k * 300, -.13, 0, 7); g.stroke(); g.restore(); }
 }
 function sparks(g, cx, cy, t0, t, n = 26, seed = 1, spread = 520) {
   const k = t - t0; if (k < 0 || k > .9) return; g.save(); g.globalCompositeOperation = 'screen';
@@ -118,7 +118,11 @@ function sparks(g, cx, cy, t0, t, n = 26, seed = 1, spread = 520) {
 // ---------- the game screen (rounds), drawn into its own 1920x1080 canvas so the turn can pull back from it ----------
 function clipFrame(r, which, t) {
   const fr = clips[which === 'e' ? r.e : r.r], t0 = bt(r.a), tz = bt(r.zero), tv = bt(r.rev); let s = Math.min(t, tz) - t0; if (which === 'e' && t > tv) s += t - tv;
-  return fr[cl(Math.round(s * 30), 0, fr.length - 1)];
+  let n = Math.round(s * 30);
+  if (r.e === 'r1e' && which === 'e') {            // level-complex: skip its two warm flash transitions (never dwell on a flash); on the reveal, cut to the speaker shot that follows
+    if (t > tv) n = 148 + Math.round((t - tv) * 30); else if (n >= 88) n += 8;
+  }
+  return fr[cl(n, 0, fr.length - 1)];
 }
 function drawRound(g, r, t, last) {
   const b = t / B, tall = r.tall, t0 = bt(r.a), tz = bt(r.zero), tv = bt(r.rev), tr = bt(r.raw), ts = bt(r.stamp), tOut = bt(r.out), bold = r.n - 1;
@@ -133,7 +137,7 @@ function drawRound(g, r, t, last) {
     const img = clipFrame(r, isE ? 'e' : 'r', t), frozen = t > tz && t < tv;
     const o = { tall, t, sc: isE ? 1 + .035 * back(rv) : 1 - .06 * eo(rw), dim: isE ? 0 : eo(rw), glow: isE ? rv : 0, rot: (1 - uin) * .08 * dir };
     panel(g, img, cx + off, cy - (isE ? 8 * rv : 0), pw, ph, o);
-    if (frozen) { g.save(); g.globalAlpha = .9 * (1 - cl((t - tz) / .12)); g.fillStyle = '#fff'; rr(g, cx - pw / 2, cy - ph / 2, pw, ph, tall ? 40 : 20); g.fill(); g.restore(); }
+    if (frozen) { g.save(); g.globalAlpha = .55 * (1 - cl((t - tz) / .12)); g.fillStyle = '#fff'; rr(g, cx - pw / 2, cy - ph / 2, pw, ph, tall ? 40 : 20); g.fill(); g.restore(); }
     // badge on the outer top corner
     const bs = tall ? 118 : 124, bx = cx + off + dir * (pw / 2 - (tall ? -6 : 18)) * (isE ? 1 + .035 * rv : 1), by = cy - ph / 2 + (tall ? 30 : 4), pop = cl((t - t0 - .12) / .3);
     badge(g, bx, by, bs, side, back(pop) * (1 + (isE ? .14 * Math.sin(Math.PI * cl((t - tv) / .3)) : 0)) * (isE ? 1 : 1 - .12 * rw), dir * .07);
@@ -154,7 +158,7 @@ function drawRound(g, r, t, last) {
     g.save(); g.globalAlpha = cl((t - tv) / .15) * (1 - uout); const ay = (tall ? 916 : 728) + 5 * Math.sin(t * 10); g.fillStyle = YEL; g.beginPath(); g.moveTo(editCx, ay - 20); g.lineTo(editCx + 26, ay + 12); g.lineTo(editCx - 26, ay + 12); g.closePath(); g.fill(); g.restore();
   }
   if (t >= tr) { const u = eo((t - tr) / .3); g.save(); g.globalAlpha = u * (1 - uout); runs(g, [['SAME FOOTAGE. ', '#b9b9c2'], ['NOT EDITED.', '#fff']], rawCx, by + (tall ? 0 : 6) + (1 - u) * 24, F(800, 46), { sh: 12, maxW: tall ? 700 : 860 }); g.restore(); }
-  g.save(); g.globalAlpha = 1 - uout; stamp(g, editCx + (tall ? 0 : -pw / 2 + 215), cy + (tall ? 262 : ph / 2 - 120), ts, t, tall ? 1 : 1.05); g.restore();
+  g.save(); g.globalAlpha = cl(1 - uout * 3); stamp(g, editCx + (tall ? 0 : -pw / 2 + 215), cy + (tall ? 262 : ph / 2 - 120), ts, t, tall ? 1 : 1.05, cl(1 - uout * 3)); g.restore();
   sparks(g, editCx, cy, tv, t, 26 + 12 * bold, r.n * 7, 520 + 80 * bold);
   g.restore();
   // header: round pill
@@ -243,7 +247,7 @@ function sceneOffer(g, t, i) {
   const ub = back((b - T.back) / 1.1);
   if (b >= T.back) {
     const w = 800, h = 450, cy = lerp(sy + 260, 505, ub), tb = bt(T.back);
-    g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); panel(g, fe[cl(Math.round((t - tb) * 30), 0, fe.length - 1)], 960, cy, w, h, { glow: cl((b - T.back) / .5), t, sc: .7 + .3 * cl(ub) }); g.restore();
+    g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); const fn = Math.round((t - tb) * 30); panel(g, fe[fn < 67 ? fn : cl(96 + fn - 67, 96, 140)], 960, cy, w, h, { glow: cl((b - T.back) / .5), t, sc: .7 + .3 * cl(ub) }); g.restore();
     g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); stamp(g, 960 - 250, cy + 130, bt(T.back + 1.5), t, .9); g.restore();
     sparks(g, 960, sy, tb, t, 34, 91, 620);
   }
