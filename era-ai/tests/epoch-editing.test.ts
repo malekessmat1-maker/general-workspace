@@ -8,6 +8,9 @@ import {
   INITIAL_EPOCH_EDIT,
   MAX_CLIPS,
   brandKitSchema,
+  clipsOf,
+  moveItem,
+  splitClips,
   epochOptionsFromState,
   epochOptionsSchema,
   epochPrompt,
@@ -90,6 +93,26 @@ test("composer options: up to 15 clips, takes only with footage, order only with
   assert.equal(epochOptionsSchema.safeParse({ takes: [{ key: "https://elsewhere/x.mp4" }] }).success, false);
   assert.equal(epochOptionsSchema.safeParse({ music: "loud" }).success, false);
   assert.equal(epochOptionsSchema.safeParse({ surprise: true }).success, false);
+});
+
+test("clip tray: reorder moves one clip; the first clip is the main footage, the rest are takes", () => {
+  assert.deepEqual(moveItem(["a", "b", "c", "d"], 3, 0), ["d", "a", "b", "c"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], 0, 9), ["b", "c", "a"], "clamped to the end");
+  assert.deepEqual(moveItem(["a", "b"], 5, 0), ["a", "b"], "out of range: unchanged");
+  const main = { name: "main.mp4", progress: 1, key: "uploads/u/main.mp4" };
+  const takes = [
+    { id: "t1", name: "one.mp4", progress: 1, key: "uploads/u/one.mp4" },
+    { id: "t2", name: "two.mp4", progress: 0.5 },
+  ];
+  const list = clipsOf(main, takes);
+  assert.deepEqual(list.map((c) => c.id), ["main", "t1", "t2"]);
+  const back = splitClips(moveItem(list, 0, 2));
+  assert.equal(back.main?.name, "one.mp4");
+  assert.equal("id" in (back.main ?? {}), false);
+  assert.deepEqual(back.takes.map((t) => t.name), ["two.mp4", "main.mp4"]);
+  assert.equal(back.takes[1].id, "take-uploads/u/main.mp4");
+  assert.deepEqual(splitClips([]), { main: null, takes: [] });
+  assert.deepEqual(clipsOf(null, takes).map((c) => c.id), ["t1", "t2"]);
 });
 
 test("the editing feature is one more Epoch switch: off unless enabled, and off with Epoch off", () => {

@@ -204,7 +204,8 @@ export function toEpochBrand(kit: BrandKit, logoAsset?: string | null): EpochBra
 
 // ── the composer's state → the request's `epoch` field ──────────────────────
 
-export type TakeUpload = { id: string; name: string; progress: number; key?: string; error?: string };
+/** `localUrl`: an object URL of the file in this browser, for the clip tray's thumbnail (never sent anywhere). */
+export type TakeUpload = { id: string; name: string; progress: number; key?: string; error?: string; localUrl?: string };
 export type EpochEditState = {
   style: { id: string; name: string } | null;
   music: MusicChoice;
@@ -232,4 +233,35 @@ export function epochOptionsFromState(s: EpochEditState, hasFootage: boolean): E
     placement: s.placement,
     ...(takes.length ? { takes, ordered: s.ordered } : {}),
   };
+}
+
+/** Moves one item of a list to another position (the clip tray's drag-to-reorder and move buttons). */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const out = [...list];
+  if (from < 0 || from >= out.length) return out;
+  const target = Math.max(0, Math.min(out.length - 1, to));
+  const [item] = out.splice(from, 1);
+  out.splice(target, 0, item);
+  return out;
+}
+
+/** The main footage as the clip tray holds it (the chat's `footage`, plus its local preview). */
+export type MainClip = Omit<TakeUpload, "id">;
+export const MAIN_CLIP_ID = "main";
+
+/** The clip tray's list: the main footage first, then the other takes, in order. */
+export function clipsOf(main: MainClip | null, takes: readonly TakeUpload[]): TakeUpload[] {
+  return main ? [{ ...main, id: MAIN_CLIP_ID }, ...takes] : [...takes];
+}
+
+/**
+ * Back from the tray's order: the first clip becomes the main footage (the one the edit starts from), the rest are the
+ * takes joined after it. A former main clip that moved down gets a take id of its own.
+ */
+export function splitClips(list: readonly TakeUpload[]): { main: MainClip | null; takes: TakeUpload[] } {
+  if (!list.length) return { main: null, takes: [] };
+  const [first, ...rest] = list;
+  const { id: _drop, ...main } = first;
+  void _drop;
+  return { main, takes: rest.map((t) => (t.id === MAIN_CLIP_ID ? { ...t, id: `take-${t.key ?? t.name}` } : t)) };
 }

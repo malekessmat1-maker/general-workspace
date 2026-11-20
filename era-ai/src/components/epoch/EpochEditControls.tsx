@@ -1,48 +1,49 @@
 "use client";
 
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ChevronDown, Layers, Palette, X } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { ChevronDown, Palette } from "lucide-react";
 import { MAX_CLIPS, type EpochEditState } from "@/lib/epoch/editing";
-import { ACCEPT_ATTRIBUTE, resolveVideoType } from "@/lib/storage/config";
+import { resolveVideoType } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
 import { StyleLibraryPicker } from "./StyleLibraryPicker";
 
 const pill = "inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong disabled:opacity-60";
 
 /**
+ * Adds more takes of the same shoot (up to MAX_CLIPS clips with the main footage), uploading each as it's added. The
+ * clip tray (ClipTray) shows them and sets their order; the chat sends them with the edit (`epoch`).
+ */
+export function addTakes(files: Iterable<File>, existing: number, setState: Dispatch<SetStateAction<EpochEditState>>): number {
+  const room = Math.max(0, MAX_CLIPS - 1 - existing);
+  const videos = Array.from(files).filter((f) => resolveVideoType(f.name, f.type)).slice(0, room);
+  for (const file of videos) {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const localUrl = typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : undefined;
+    setState((s) => ({ ...s, takes: [...s.takes, { id, name: file.name, progress: 0, localUrl }] }));
+    const patch = (p: Partial<EpochEditState["takes"][number]>) =>
+      setState((s) => ({ ...s, takes: s.takes.map((t) => (t.id === id ? { ...t, ...p } : t)) }));
+    uploadFootage(file, (progress) => patch({ progress }))
+      .then((key) => patch({ key, progress: 1 }))
+      .catch((e: Error) => patch({ error: e.message || "Upload failed" }));
+  }
+  return videos.length;
+}
+
+/**
  * Era's engine's options in the composer (feature `editing`; never mounted otherwise): a style from the library,
- * music (auto / none), where captions go, and more takes of the same shoot (up to 15 clips with the main footage),
- * each uploaded as it is added. The chat sends them with the edit (`epoch`).
+ * music (auto / none) and where captions go. Takes are added through the composer's attach button and shown in the
+ * clip tray.
  */
 export function EpochEditControls({
   state,
   setState,
-  hasFootage,
   disabled,
 }: {
   state: EpochEditState;
   setState: Dispatch<SetStateAction<EpochEditState>>;
-  /** Takes join the main footage, so they're offered once there is some. */
-  hasFootage: boolean;
   disabled?: boolean;
 }) {
   const [picker, setPicker] = useState(false);
-  const takesRef = useRef<HTMLInputElement>(null);
-  const room = MAX_CLIPS - 1 - state.takes.length;
-
-  function addTakes(files: FileList) {
-    const videos = Array.from(files).filter((f) => resolveVideoType(f.name, f.type)).slice(0, Math.max(0, room));
-    for (const file of videos) {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      setState((s) => ({ ...s, takes: [...s.takes, { id, name: file.name, progress: 0 }] }));
-      const patch = (p: Partial<EpochEditState["takes"][number]>) =>
-        setState((s) => ({ ...s, takes: s.takes.map((t) => (t.id === id ? { ...t, ...p } : t)) }));
-      uploadFootage(file, (progress) => patch({ progress }))
-        .then((key) => patch({ key, progress: 1 }))
-        .catch((e: Error) => patch({ error: e.message || "Upload failed" }));
-    }
-  }
 
   return (
     <>
@@ -85,47 +86,6 @@ export function EpochEditControls({
         ]}
       />
 
-      {hasFootage && (
-        <>
-          <input
-            ref={takesRef}
-            type="file"
-            multiple
-            accept={ACCEPT_ATTRIBUTE}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(e) => {
-              if (e.target.files?.length) addTakes(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <button type="button" onClick={() => takesRef.current?.click()} disabled={disabled || room <= 0} className={pill} title={`Up to ${MAX_CLIPS} clips per edit`}>
-            <Layers className="size-3.5 shrink-0" aria-hidden />
-            <span>{state.takes.length ? `Takes: ${state.takes.length + 1}/${MAX_CLIPS}` : "Add takes"}</span>
-          </button>
-          {state.takes.map((t, i) => (
-            <span key={t.id} className={cn("inline-flex h-8 max-w-[12rem] items-center gap-1 rounded-full border px-2.5 text-xs", t.error ? "border-danger/50 text-danger" : "border-line text-ink-2")}>
-              <span className="font-mono text-[10px] text-muted">{i + 2}</span>
-              <span className="truncate">{t.error ? `Failed — ${t.name}` : t.key ? t.name : `${Math.round(t.progress * 100)}% ${t.name}`}</span>
-              <button
-                type="button"
-                onClick={() => setState((s) => ({ ...s, takes: s.takes.filter((x) => x.id !== t.id) }))}
-                aria-label={`Remove take ${t.name}`}
-                className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-surface"
-              >
-                <X className="size-3" aria-hidden />
-              </button>
-            </span>
-          ))}
-          {state.takes.length > 0 && (
-            <label className="inline-flex h-8 items-center gap-1.5 px-1 text-xs text-ink-2">
-              <input type="checkbox" checked={state.ordered} onChange={(e) => setState((s) => ({ ...s, ordered: e.target.checked }))} className="size-3.5 accent-[var(--accent)]" />
-              Keep my order
-            </label>
-          )}
-        </>
-      )}
     </>
   );
 }
