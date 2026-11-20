@@ -843,3 +843,16 @@ body::before {
   .cut-wipe { display: none; }
   .auth-col { animation: none; }
 }
+
+/* ── Brand kit section: the logo's end-card reveal (illustration) ─────────── */
+.brand-reveal {
+  animation: brand-reveal 3.2s var(--ease-snap, cubic-bezier(0.3, 1.4, 0.5, 1)) infinite;
+}
+@keyframes brand-reveal {
+  0%, 18% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-8deg); }
+  32%, 88% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-reveal { animation: none; }
+}
