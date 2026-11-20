@@ -67,10 +67,13 @@ export const footerNav = {
     { href: "/creators", label: "My DNA (your style)" },
   ],
   Explore: [
-    { href: "/#looks", label: "Looks" },
-    { href: "/#captions", label: "Caption styles" },
-    { href: "/#motion", label: "Motion types" },
+    { href: "/#before-after", label: "Before / after" },
     { href: "/#process", label: "How it works" },
+    { href: "/#motion", label: "Motion types" },
+    { href: "/#looks", label: "Looks" },
+    { href: "/#smart", label: "Smart editing" },
+    { href: "/#brand-kit", label: "Brand kit" },
+    { href: "/#samples", label: "Samples" },
     { href: "/#faq", label: "FAQ" },
   ],
   Account: [
