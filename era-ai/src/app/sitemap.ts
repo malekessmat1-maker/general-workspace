@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
+import { LANGS, langInfo } from "@/content/i18n";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: { path: string; priority: number }[] = [
@@ -23,5 +24,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/legal/api-terms", priority: 0.3 },
     { path: "/legal/cookies", priority: 0.3 },
   ];
-  return routes.map((r) => ({ url: `${site.url}${r.path}`, changeFrequency: "monthly", priority: r.priority }));
+  // The homepage and its language versions list each other (hreflang). Draft pages (/styles, /compare) are left out.
+  const languages = Object.fromEntries(LANGS.map((l) => [langInfo[l].hreflang, `${site.url}${langInfo[l].path === "/" ? "" : langInfo[l].path}`]));
+  const landing = LANGS.filter((l) => l !== "en").map((l) => ({ path: langInfo[l].path, priority: 0.8 }));
+  return [...routes, ...landing].map((r) => ({
+    url: `${site.url}${r.path}`,
+    changeFrequency: "monthly" as const,
+    priority: r.priority,
+    ...(r.path === "/" || landing.some((x) => x.path === r.path) ? { alternates: { languages } } : {}),
+  }));
 }
