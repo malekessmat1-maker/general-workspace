@@ -1,0 +1,16 @@
+mix: -14.07 LUFS, true peak -2.72 dBTP
+phrase                                         voice  music  margin (dB RMS over the phrase, after the fader)
+This is your Sunday.                           -15.5  -28.8   13.4
+And this is your Sunday,                       -15.5  -28.2   12.7
+when you edit your own videos.                 -15.5  -28.0   12.5
+All of it.                                     -16.0  -37.9   21.9
+For one video.                                 -15.8  -34.4   18.6
+And next week, you do it again.                -15.4  -30.1   14.8
+You didn’t start this to stare at a timeline   -15.3  -31.6   16.3
+You started it to make things.                 -15.5  -28.4   13.0
+So send us the footage.                        -15.5  -29.4   13.9
+And take your Sunday back.                     -15.5  -27.8   12.3
+We’re POWER.                                   -15.9  -29.2   13.4
+powerstudios.online                            -15.4  -27.9   12.5
+smallest voice-over-music margin 12.3 dB | music: warm 3-5.5 s -22.5, drained 17-18.9 s -29.8, back 28.4-31.6 s -18.6 dBFS
+effects and ambience alone (before the limiter, with the mastering gain): warm 0.2-5 s -29.5, editing 7-12 s -27.5, clock 13-19 s -27.7, back 27.5-31.5 s -27.7 dBFS
