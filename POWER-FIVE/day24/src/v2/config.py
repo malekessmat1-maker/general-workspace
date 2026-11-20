@@ -52,5 +52,5 @@ SHOTS = [
     S('p12', '50759', 1.0, 5.8, DAY, size=PS), S('p20', '50756', 0.2, 4.4, EVE, size=PS, fx=.62), S('p23', '50754', 0.3, 4.9, NIGHT, size=PS), S('p24a', '1793', 4.0, 1.6, 'eq=saturation=.9,colorbalance=bm=.03', size=PS, crop='crop=1080:903:0:1017'),
     S('p24b', '50754', 9.6, 2.5, 'eq=brightness=-.08:saturation=.62:gamma=.92,colorbalance=rs=-.08:rm=-.06:bs=.10:bm=.07', size=PS), S('p25', '50765', 3.5, 2.6, DUSK, size=PS),
     # the suite
-    S('su', '51602', 0, 12.3, 'eq=saturation=.85:contrast=1.05', size='1208:794', track=1), S('k1', '41266', 2.0, 1.5, SUITE, size='1208:794'), S('k2', '44074', 3.0, 1.5, 'hue=h=-125:s=.6,eq=gamma=1.3,' + SUITE, size='1208:794'),
+    S('su', '51602', 0, 12.3, 'colorbalance=gm=-.14:gs=-.12:gh=-.06:bm=.07:bs=.05,eq=saturation=.72:contrast=1.06', size='1208:794', track=1, fx=0), S('k1', '41266', 2.0, 1.5, SUITE, size='1208:794'), S('k2', '44074', 3.0, 1.5, 'hue=h=-125:s=.6,eq=gamma=1.3,' + SUITE, size='1208:794'),
 ]

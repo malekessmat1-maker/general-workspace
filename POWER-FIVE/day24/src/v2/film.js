@@ -75,9 +75,9 @@ const TLR = { x: LP.x, y: LP.y, w: 560, h: 315 }, PR = { x: LP.x, y: LP.y + 327,
 const LIFE = [[0, 'p0a', 'sends it'], [3.5, 'p0b', 'sends it'], [b(13), 'p2', 'asleep'], [b(21), 'p6', 'coffee'], [b(29), 'p12', 'out in the sun'], [b(41), 'p20', 'winding down'], [b(50), 'p23', 'asleep'], [b(60), 'p24a', ''], [b(60) + 1.5, 'p24b', 'wakes up to it'], [b(68), 'p25', 'sends the next one']];
 function skyAt(h) {                                     // hours since 23:00 -> which time-lapse frame
   h = ((h % 24) + 24) % 24;
-  if (h < 5) return ['tl1', lerp(0, 300, h / 5), 1];
-  if (h < 7.6) return ['tl2', lerp(0, 244, (h - 5) / 2.6), 1];
-  if (h < 16) return ['tl3', lerp(0, 640, (h - 7.6) / 8.4), 1];
+  if (h < 3.4) return ['tl1', lerp(0, 300, h / 3.4), 1];
+  if (h < 5.8) return ['tl2', lerp(0, 244, (h - 3.4) / 2.4), 1];
+  if (h < 16) return ['tl3', lerp(0, 640, (h - 5.8) / 10.2), 1];
   if (h < 20) return ['tl4', lerp(0, 524, (h - 16) / 4), 1];
   if (h < 21.6) return ['tl5', lerp(0, 520, (h - 20) / 1.6), 1];
   return ['tl1', lerp(358, 200, (h - 21.6) / 2.4), 1];
@@ -85,7 +85,7 @@ function skyAt(h) {                                     // hours since 23:00 -> 
 async function client(t, h) {
   // the sky above the day
   const [sq, fi, br] = skyAt(h), m = await im(sq, fi); g.save(); g.beginPath(); g.roundRect(TLR.x, TLR.y, TLR.w, TLR.h, [28, 28, 8, 8]); g.clip(); g.filter = br < 1 ? `brightness(${br}) saturate(${.6 + .4 * br})` : 'none'; g.drawImage(m, TLR.x, TLR.y, TLR.w, TLR.h); g.filter = 'none';
-  const [s0, f0, b0] = skyAt(h - .35); if (s0 !== sq) { const m0 = await im(s0, f0), a = 1 - sm(((h % 24) - [5, 7.6, 16, 20, 21.6].find(v => v <= (h % 24) && (h % 24) - v < .35)) / .35); if (a > 0 && isFinite(a)) { g.globalAlpha = a; g.drawImage(m0, TLR.x, TLR.y, TLR.w, TLR.h); g.globalAlpha = 1; } }
+  const [s0, f0, b0] = skyAt(h - .35); if (s0 !== sq) { const m0 = await im(s0, f0), a = 1 - sm(((h % 24) - [3.4, 5.8, 16, 20, 21.6].find(v => v <= (h % 24) && (h % 24) - v < .35)) / .35); if (a > 0 && isFinite(a)) { g.globalAlpha = a; g.drawImage(m0, TLR.x, TLR.y, TLR.w, TLR.h); g.globalAlpha = 1; } }
   const sg = g.createLinearGradient(0, TLR.y + 200, 0, TLR.y + 315); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sg; g.fillRect(TLR.x, TLR.y, TLR.w, TLR.h); g.restore();
   // one person's day
   let k = 0; while (k + 1 < LIFE.length && t >= LIFE[k + 1][0]) k++; const [t0, seq, lab0] = LIFE[k], u = t - t0, pm = await im(seq, u * 30), lab = seq === 'p0b' && t > 5.0 ? 'done' : lab0;
@@ -117,8 +117,9 @@ async function suite(i, t, t0) {
   if (kind === 'su') { const main = g; g = osg; g.setTransform(1, 0, 0, 1, -RP.x, -RP.y); g.globalAlpha = 1; g.fillStyle = '#17161b'; g.fillRect(RP.x, RP.y, RP.w, RP.h); await STG[i][1](t0 + SUD + u * .6, 1); g.setTransform(1, 0, 0, 1, 0, 0); g = main; }
   g.save(); rr(RP.x, RP.y, RP.w, RP.h, 28); g.clip(); g.translate(zx, zy); g.scale(z, z); g.translate(-zx, -zy); g.drawImage(m, RP.x, RP.y, RP.w, RP.h);
   if (kind === 'su') { const tq = C.TRACK[cl(Math.floor(fi), 0, C.TRACK.length - 1)], q = [0, 1, 2, 3].map(k => [RP.x + tq[k * 2] * RP.w, RP.y + tq[k * 2 + 1] * RP.h]), cxq = (q[0][0] + q[2][0]) / 2, cyq = (q[0][1] + q[2][1]) / 2;
-    g.fillStyle = '#0d0c10'; g.beginPath(); q.forEach(([x, y], k) => { const ex = x + Math.sign(x - cxq) * 2.5, ey = y + Math.sign(y - cyq) * 2.5; k ? g.lineTo(ex, ey) : g.moveTo(ex, ey); }); g.closePath(); g.fill();
-    g.imageSmoothingQuality = 'high'; quadMap(OS, 0, 0, 1208, 794, q); const rf = g.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]); rf.addColorStop(0, 'rgba(255,255,255,.10)'); rf.addColorStop(.45, 'rgba(255,255,255,0)'); g.fillStyle = rf; g.beginPath(); q.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
+    g.fillStyle = '#0d0c10'; g.beginPath(); q.forEach(([x, y], k) => { const ex = x + Math.sign(x - cxq) * 9, ey = y + Math.sign(y - cyq) * 7; k ? g.lineTo(ex, ey) : g.moveTo(ex, ey); }); g.closePath(); g.fill();
+    const PQ = (u, v) => { const ax = lerp(q[0][0], q[1][0], u), ay = lerp(q[0][1], q[1][1], u), bx = lerp(q[3][0], q[2][0], u), by = lerp(q[3][1], q[2][1], u); return [lerp(ax, bx, v), lerp(ay, by, v)]; }, asp = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), fr = cl((1208 / 794) / asp, .3, 1), U0 = (1 - fr) / 2, U1 = 1 - U0;
+    g.imageSmoothingQuality = 'high'; quadMap(OS, 0, 0, 1208, 794, [PQ(U0, 0), PQ(U1, 0), PQ(U1, 1), PQ(U0, 1)]); const rf = g.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]); rf.addColorStop(0, 'rgba(255,255,255,.10)'); rf.addColorStop(.45, 'rgba(255,255,255,0)'); g.fillStyle = rf; g.beginPath(); q.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
     g.globalCompositeOperation = 'screen'; const gl = g.createRadialGradient(cxq, cyq, 60, cxq, cyq, 620); gl.addColorStop(0, 'rgba(120,130,170,.20)'); gl.addColorStop(1, 'rgba(120,130,170,0)'); g.fillStyle = gl; g.fillRect(RP.x, RP.y, RP.w, RP.h); g.globalCompositeOperation = 'source-over'; }
   g.restore(); g.save(); rr(RP.x, RP.y, RP.w, RP.h, 28); g.clip(); const sc = g.createLinearGradient(0, RP.y + RP.h - 220, 0, RP.y + RP.h); sc.addColorStop(0, 'rgba(0,0,0,0)'); sc.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = sc; g.fillRect(RP.x, RP.y, RP.w, RP.h); g.restore();
   g.save(); rr(RP.x + .5, RP.y + .5, RP.w - 1, RP.h - 1, 28); g.strokeStyle = 'rgba(242,236,224,.1)'; g.lineWidth = 1.5; g.stroke(); g.restore();
