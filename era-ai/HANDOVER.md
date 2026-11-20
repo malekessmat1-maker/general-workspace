@@ -258,3 +258,27 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   - tokens, model and cost per job go to `claude_usage`
 - Prompt caching: on the system prompt, style skills and transcript.
 - **Everything runs on Claude jobs (2026-10-19):** the chat, the REST API (`/api/v1`) and the MCP tools. Plans show "Rendering coming soon".
+
+## 13. Homepage story, real edits, languages, composer — added 2026-11-20
+
+- **Homepage** (`src/app/page.tsx`): hero before/after → before/after → how it works → styles (StyleReel, Looks) →
+  smart editing → brand kit → samples → pricing → privacy line + FAQ → CTA + language switcher. No longer rendered
+  (components kept): IntroOpening, TunnelHero, DraftsScene, EditPlan, EditStack, FormatMorph, CaptionShowcase, AiCinema,
+  FieldReel. Footer "Explore" follows the new anchors.
+- **Real edits** (`public/work/`, `src/content/work.ts`): hand edits by POWER studio, re-encoded as muted loops. Talking
+  heads are labelled "Spec edit · footage © its creator" (the hero adds "of a public interview … not affiliated");
+  `chess-3d` and `mg-*` are "Made by POWER studio". Copy never says Era's AI made them. `/work` isn't one of the folders
+  redirected to the media bucket, so these files ship with the deployment (~11 MB + 1.1 MB of style stills).
+- **Brand kit / 15 clips / face-aware captions / music / beat sync** are described on the homepage and language pages,
+  but in the product they exist only with Era's engine's `editing` switch on. Turn it on for customers before
+  publishing, or soften those sections.
+- **Languages**: `/ar` (RTL), `/tr`, `/fr`, `/es`, `/pt` (pt-BR), `/id` — copy in `src/content/i18n.ts`, hreflang on
+  the homepage and each page, sitemap alternates. The root `<html>` stays `lang="en"`; each page's content sets its own
+  `lang`/`dir`. Hindi and Urdu were left out (Era's renderer has no Devanagari/Nastaliq font). Have a native speaker
+  review each page before promoting it.
+- **Drafts (unlinked, noindex, not in the sitemap):** `/styles` (docs/drafts/styles-page.md) and `/compare`
+  (docs/drafts/compare-sources.md).
+- **Chat composer**: clip tray (`components/epoch/ClipTray.tsx`), Stop for free requests only (paid jobs have no cancel
+  endpoint yet — add `POST /api/claude/jobs/{id}/cancel` to make Stop work for them), prompt chips, brand kit nudge.
+- **Privacy line** on the homepage repeats the Privacy Policy only. Era's policy doesn't mention Era's engine (Epoch) or
+  its 7-day source-media retention yet; update the policy before the `editing` switch goes on for customers.
