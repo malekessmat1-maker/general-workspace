@@ -11,13 +11,15 @@ import {
   ChevronDown,
   Clock,
   FileText,
-  Film,
   History,
   LayoutGrid,
   Loader2,
+  Paintbrush,
+  Paperclip,
   Play,
   Plus,
   Sparkles,
+  Square,
   Wallet,
   Wand2,
   X,
@@ -47,8 +49,9 @@ import type { PreviewPlan } from "./plan-types";
 import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
-import { EpochEditControls } from "@/components/epoch/EpochEditControls";
-import { INITIAL_EPOCH_EDIT, epochOptionsFromState, takesPending, type EpochEditState } from "@/lib/epoch/editing";
+import { EpochEditControls, addTakes } from "@/components/epoch/EpochEditControls";
+import { ClipTray } from "@/components/epoch/ClipTray";
+import { INITIAL_EPOCH_EDIT, MAX_CLIPS, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
 import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
 import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
@@ -71,6 +74,21 @@ const POLL_MS = 5000;
 /** Longest message the chat takes (the server allows the same). */
 const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
+/** A $0 plan's local id (no job exists on the server). */
+const freeJobId = () => `free-${Date.now()}`;
+
+/** First-run prompt chips: a short label, and the fuller prompt it puts in the box (to edit before sending). */
+const PROMPT_CHIPS: readonly { label: string; prompt: string }[] = [
+  { label: "Make a hype trailer", prompt: "Make a 30-second hype trailer from my clips: fast cuts on the beat, bold captions on the key lines and a big title at the start." },
+  { label: "Podcast clip with captions", prompt: "Turn my podcast clip into a vertical Short with word-by-word captions, the key words highlighted, and a punch-in on the best line." },
+  { label: "Turn my takes into a story", prompt: "I've uploaded several takes of the same shoot. Put them in the order that tells the story, cut the mistakes and dead air, and add captions." },
+  { label: "Explain an idea with motion graphics", prompt: "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll." },
+  { label: "Captions in Arabic", prompt: "Add Arabic captions to my video, right to left, kept clear of my face, with the key words highlighted." },
+  { label: "Cut the dead air", prompt: "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines." },
+  { label: "30s TikTok with AI shots", prompt: "Edit my clip into a 30s TikTok, add two AI shots of a sunset and a voiceover saying “Golden hour hits different”" },
+  { label: "Yellow word-by-word captions", prompt: "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions" },
+];
+const BRAND_NUDGE_KEY = "era.chat.brand-nudge.v1";
 
 
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
@@ -166,6 +184,33 @@ export function ChatApp({
   );
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  /** The free request in flight (a question to VIVI, a $0 plan) that Stop cancels. Paid requests aren't cancellable. */
+  const stopRef = useRef<AbortController | null>(null);
+  const [stoppable, setStoppable] = useState(false);
+  /** Brand kit nudge (feature `editing`): shown in a new chat until the creator saves a kit or says "Not now". */
+  const [brandNudge, setBrandNudge] = useState(false);
+  useEffect(() => {
+    if (!epochEditing) return;
+    try {
+      if (localStorage.getItem(BRAND_NUDGE_KEY)) return;
+    } catch {
+      return;
+    }
+    let live = true;
+    fetch("/api/epoch/brand", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ kit: unknown }>) : null))
+      .then((d) => live && d && !d.kit && setBrandNudge(true))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [epochEditing]);
+  const dismissBrandNudge = () => {
+    setBrandNudge(false);
+    try {
+      localStorage.setItem(BRAND_NUDGE_KEY, "1");
+    } catch {}
+  };
 
   const jobs = turns.flatMap((t) => (t.kind === "job" ? [t.job] : []));
   const exportJob = jobs.find((j) => j.id === exportId) ?? null;
@@ -337,6 +382,9 @@ export function ChatApp({
     const nextPhotos: PhotoItem[] = [...photos];
     const nextExtra: ExtraFootageItem[] = [...extraFootage];
     let mainAssigned = Boolean(footage || exportId);
+    /** With Era's engine's editing on, more videos for a new edit are takes of the shoot (the clip tray). */
+    const asTakes = epochEditing && !exportId;
+    const takeFiles: File[] = [];
 
     for (const file of incoming) {
       if (resolvePhotoType(file.name, file.type)) {
@@ -361,6 +409,8 @@ export function ChatApp({
         if (!mainAssigned) {
           mainAssigned = true;
           startUploadMainFootage(file);
+        } else if (asTakes) {
+          takeFiles.push(file);
         } else if (nextExtra.length < 6) {
           nextExtra.push({
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -372,7 +422,20 @@ export function ChatApp({
     }
     setPhotos(nextPhotos);
     setExtraFootage(nextExtra);
+    if (takeFiles.length) addTakes(takeFiles, epochEdit.takes.length, setEpochEdit);
   }
+
+  /** The clip tray: the main footage first, then the takes (only with Era's engine's editing). */
+  const clips = clipsOf(footage ? { ...footage, localUrl: source && source.name === footage.name ? source.url : undefined } : null, epochEditing ? epochEdit.takes : []);
+  const clipsUploading = clips.some((c) => !c.key && !c.error);
+  function applyClips(list: ReturnType<typeof clipsOf>) {
+    const { main, takes } = splitClips(list);
+    setFootage(main ? { name: main.name, key: main.key, progress: main.progress, error: main.error } : null);
+    if (main?.localUrl && main.localUrl !== source?.url) setSource({ url: main.localUrl, name: main.name });
+    setEpochEdit((s) => ({ ...s, takes, ordered: takes.length ? s.ordered : false }));
+  }
+  const moveClip = (from: number, to: number) => applyClips(moveItem(clips, from, to));
+  const removeClip = (id: string) => applyClips(clips.filter((c) => c.id !== id));
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -469,10 +532,15 @@ export function ChatApp({
     setText("");
     setOutOfCredits(null);
     setSending(true);
-    setTurns((list) => [...list, { id: uid(), kind: "user", text: value }]);
+    const userTurn = uid();
+    setTurns((list) => [...list, { id: userTurn, kind: "user", text: value }]);
+    const ctrl = new AbortController();
+    stopRef.current = ctrl;
+    setStoppable(true);
     try {
       const res = await fetch("/api/zero-cost-plan", {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: fullPrompt,
@@ -483,7 +551,7 @@ export function ChatApp({
       });
       const data = (await res.json()) as { ok?: boolean; plan?: Plan };
       const resolvedPlan = data.plan ?? buildClientZeroCostPlan(fullPrompt);
-      const jobId = `free-${Date.now()}`;
+      const jobId = freeJobId();
       const freeJob: PublicClaudeJob = {
         id: jobId,
         rootId: exportId ?? jobId,
@@ -512,8 +580,14 @@ export function ChatApp({
         setTitle(value.slice(0, 70));
       }
     } catch {
+      if (ctrl.signal.aborted) {
+        // Stopped: the message goes back in the box, as if it was never sent.
+        setTurns((list) => list.filter((t) => t.id !== userTurn));
+        setText(value);
+        return;
+      }
       const resolvedPlan = buildClientZeroCostPlan(fullPrompt);
-      const jobId = `free-${Date.now()}`;
+      const jobId = freeJobId();
       const freeJob: PublicClaudeJob = {
         id: jobId,
         rootId: exportId ?? jobId,
@@ -539,6 +613,8 @@ export function ChatApp({
       setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
     } finally {
       setSending(false);
+      setStoppable(false);
+      stopRef.current = null;
     }
   }
 
@@ -549,9 +625,13 @@ export function ChatApp({
     if (!(footage && !exportId)) {
       setSending(true);
       let intent = "edit";
+      const ctrl = new AbortController();
+      stopRef.current = ctrl;
+      setStoppable(true);
       try {
         const res = await fetch("/api/assistant", {
           method: "POST",
+          signal: ctrl.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: value, hasProject: Boolean(exportId) }),
         });
@@ -565,9 +645,12 @@ export function ChatApp({
           }
         }
       } catch {
-        // offline for a moment: treat it as an edit request below
+        // Stopped: the message is still in the box. Otherwise offline for a moment: treat it as an edit request below.
+        if (ctrl.signal.aborted) return;
       } finally {
         setSending(false);
+        setStoppable(false);
+        stopRef.current = null;
       }
       if (intent === "revise" && exportId && !canRevise) {
         setText("");
@@ -686,12 +769,30 @@ export function ChatApp({
     );
   }
 
+  /** Enter sends, Shift+Enter is a new line (as in any chat); Escape stops a request that can be stopped. */
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void send();
+    } else if (e.key === "Escape" && stoppable) {
+      e.preventDefault();
+      stop();
     }
   }
+
+  function stop() {
+    stopRef.current?.abort();
+  }
+
+  // Escape stops a stoppable request from anywhere on the page (the box itself is disabled while it runs).
+  useEffect(() => {
+    if (!stoppable) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") stopRef.current?.abort();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stoppable]);
 
   // A prompt sent from the homepage or Create page goes on by itself once its footage has finished uploading.
   useEffect(() => {
@@ -713,7 +814,7 @@ export function ChatApp({
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [text]);
 
   /** The box stays open for questions; edits are gated in send(). */
@@ -768,11 +869,13 @@ export function ChatApp({
   return (
     <div
       onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return; // a clip being reordered in the tray
         e.preventDefault();
         e.stopPropagation();
         setDragging(true);
       }}
       onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
         e.stopPropagation();
         if (!dragging) setDragging(true);
@@ -870,7 +973,7 @@ export function ChatApp({
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl px-4 py-6">
             {empty && (
-              <div className="pt-[6vh] text-center">
+              <div className="pt-[5vh] text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
                   <Sparkles className="size-6" aria-hidden />
                 </span>
@@ -878,24 +981,44 @@ export function ChatApp({
                 <p className="mx-auto mt-3 max-w-md text-muted">
                   Say it in one message and attach your footage if you have some. Era works out the steps — AI clips, a voiceover, the edit — and shows you the plan before anything is charged.
                 </p>
+                {brandNudge && (
+                  <div className="mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-2xl border border-line bg-raised/80 p-4 text-start">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-ink">
+                      <Paintbrush className="size-4" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink">Set up your brand kit</p>
+                      <p className="mt-0.5 text-sm text-muted">Upload your logo and colours once — every edit uses them and ends on your logo.</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Link href="/settings?tab=brand" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-on-accent">
+                          Open Brand kit
+                        </Link>
+                        <button type="button" onClick={dismissBrandNudge} className="inline-flex h-9 items-center rounded-full px-3 text-sm text-muted hover:bg-surface hover:text-ink">
+                          Not now
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {enabled && (
-                  <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
-                    {[
-                      "Edit my clip into a 30s TikTok, add two AI shots of a sunset and a voiceover saying “Golden hour hits different”",
-                      "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll",
-                      "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions",
-                      "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines",
-                    ].map((ex) => (
-                      <li key={ex}>
+                  <ul aria-label="Start from an idea" className="mx-auto mt-8 flex max-w-xl flex-wrap justify-center gap-2">
+                    {PROMPT_CHIPS.map((c) => (
+                      <li key={c.label}>
                         <button
                           type="button"
+                          title={c.prompt}
                           onClick={() => {
-                            setText(ex);
-                            inputRef.current?.focus();
+                            setText(c.prompt);
+                            requestAnimationFrame(() => {
+                              const el = inputRef.current;
+                              if (!el) return;
+                              el.focus();
+                              el.setSelectionRange(el.value.length, el.value.length);
+                            });
                           }}
-                          className="h-full w-full rounded-xl border border-line px-4 py-3 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink"
+                          className="inline-flex min-h-9 items-center rounded-full border border-line bg-raised/60 px-3.5 py-1.5 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
                         >
-                          {ex}
+                          {c.label}
                         </button>
                       </li>
                     ))}
@@ -903,7 +1026,6 @@ export function ChatApp({
                 )}
               </div>
             )}
-
             <ol className="space-y-6">
               {turns.map((t) => (
                 <li key={t.id} className="chat-in">
@@ -993,7 +1115,26 @@ export function ChatApp({
               </div>
             )}
 
-            <div className={cn("rounded-[22px] p-2.5", inputLocked ? "border border-line bg-raised" : "chat-ring")}>
+            {/* The composer: attachments on top, an auto-growing box, then the options and send (as in a chat app). */}
+            <div
+              className={cn(
+                "rounded-[26px] border bg-raised shadow-[0_18px_50px_-30px_rgba(0,0,0,0.6)] transition-[border-color,box-shadow] duration-[var(--dur-base)]",
+                inputLocked ? "border-line" : "border-line-strong focus-within:border-[var(--focus)] focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--focus)_22%,transparent),0_18px_50px_-30px_rgba(0,0,0,0.6)]",
+              )}
+            >
+              {!exportId && clips.length > 0 && (
+                <div className="px-2 pt-2">
+                  <ClipTray
+                    clips={clips}
+                    max={epochEditing ? MAX_CLIPS : 1}
+                    ordered={epochEditing ? epochEdit.ordered : undefined}
+                    onOrderedChange={epochEditing ? (ordered) => setEpochEdit((st) => ({ ...st, ordered })) : undefined}
+                    onMove={epochEditing ? moveClip : undefined}
+                    onRemove={removeClip}
+                    disabled={inputLocked || clipsUploading}
+                  />
+                </div>
+              )}
               <label htmlFor="chat-input" className="sr-only">
                 Message
               </label>
@@ -1007,12 +1148,13 @@ export function ChatApp({
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={placeholder}
+                aria-describedby="chat-keys"
                 dir="auto"
-                className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
+                className="block max-h-[240px] min-h-[3.25rem] w-full resize-none bg-transparent px-4 pb-1.5 pt-3.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none disabled:cursor-not-allowed"
               />
 
               {!exportId && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 px-3 pt-1">
                   <Pick
                     label="Shape"
                     value={aspect}
@@ -1075,59 +1217,49 @@ export function ChatApp({
                     )}
                   </div>
 
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden
-                    onChange={(e) => {
-                      if (e.target.files?.length) void handleDroppedFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={inputLocked}
-                    className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
-                  >
-                    <Film className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">
-                      {!footage
-                        ? "Main footage"
-                        : footage.error
-                          ? `Upload failed — ${footage.error}`
-                          : footage.key
-                            ? footage.name
-                            : `Uploading ${Math.round(footage.progress * 100)}%`}
-                    </span>
-                  </button>
-                  {footage && (
-                    <button
-                      type="button"
-                      onClick={() => setFootage(null)}
-                      aria-label="Remove footage"
-                      className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </button>
-                  )}
-                  {epochEditing && <EpochEditControls state={epochEdit} setState={setEpochEdit} hasFootage={Boolean(footage?.key)} disabled={inputLocked} />}
+                  {epochEditing && <EpochEditControls state={epochEdit} setState={setEpochEdit} disabled={inputLocked} />}
                   {!footage && (
                     <button
                       type="button"
-                      onClick={() => setShowTranscript((s) => !s)}
+                      onClick={() => setShowTranscript((v) => !v)}
                       aria-pressed={showTranscript}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong aria-pressed:border-accent"
                     >
                       <FileText className="size-3.5" aria-hidden /> Transcript
                     </button>
                   )}
                 </div>
-            )}
-              <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
+              )}
+
+              <div className="flex items-center gap-2 px-2.5 pb-2.5 pt-2">
+                {!exportId && (
+                  <>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      multiple
+                      accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+                      className="sr-only"
+                      tabIndex={-1}
+                      aria-hidden
+                      onChange={(e) => {
+                        if (e.target.files?.length) void handleDroppedFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      disabled={inputLocked || (epochEditing && clips.length >= MAX_CLIPS)}
+                      aria-label={epochEditing ? `Add video clips (up to ${MAX_CLIPS})` : "Add your footage"}
+                      title={epochEditing ? `Add video clips — up to ${MAX_CLIPS} per edit` : "Add your footage"}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+                    >
+                      <Paperclip className="size-4" aria-hidden />
+                      <span className="hidden sm:inline">{clips.length ? `Clips ${clips.length}${epochEditing ? `/${MAX_CLIPS}` : ""}` : "Add clips"}</span>
+                    </button>
+                  </>
+                )}
                 {dnaLib.entries.length > 0 && (
                   <label className="relative inline-flex shrink-0" title="Your DNA: VIVI edits in your style while it's selected">
                     <span className="sr-only">Your DNA</span>
@@ -1172,17 +1304,34 @@ export function ChatApp({
                   <Sparkles className="size-3.5" aria-hidden />
                   <span>$0</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void send()}
-                  disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
-                  aria-label="Send"
-                  className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
-                </button>
+                {stoppable ? (
+                  <button
+                    type="button"
+                    onClick={stop}
+                    aria-label="Stop"
+                    title="Stop (Esc)"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-bg transition-transform duration-[var(--dur-fast)] active:scale-90"
+                  >
+                    <Square className="size-3.5" fill="currentColor" aria-hidden />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void send()}
+                    disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key) || clipsUploading}
+                    aria-label={busy ? "Working…" : "Send"}
+                    title={clipsUploading ? "Waiting for your clips to upload" : "Send (Enter)"}
+                    className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
+                  >
+                    {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
+                  </button>
+                )}
               </div>
             </div>
+            <p id="chat-keys" className="mt-1.5 hidden text-center text-[11px] text-muted sm:block">
+              <kbd className="font-sans font-medium text-ink-2">Enter</kbd> to send · <kbd className="font-sans font-medium text-ink-2">Shift</kbd> + <kbd className="font-sans font-medium text-ink-2">Enter</kbd> for a new line
+              {stoppable && <> · <kbd className="font-sans font-medium text-ink-2">Esc</kbd> to stop</>}
+            </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted">
               {exportId && canRevise && (
                 <span className="inline-flex items-center gap-1.5">
