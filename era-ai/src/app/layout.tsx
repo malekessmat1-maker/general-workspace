@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ChapterRail } from "@/components/layout/ChapterRail";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { site } from "@/content/site";
+import { PreviewBar } from "@/components/ui/PreviewBar";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"], display: "swap" });
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <PreviewBar />
         <span hidden>{`Impact-Site-Verification: ${IMPACT_SITE_VERIFICATION}`}</span>
         <AuthProviders>
           <Providers>
