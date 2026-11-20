@@ -1,0 +1,14 @@
+kind,used_for,asset,page_url,file_url,licence,notes
+hdri,"environment light and reflections, out-of-focus room behind the table",Studio Small 09 (Poly Haven),https://polyhaven.com/a/studio_small_09,https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr,CC0 1.0,"re-aimed so the big octabox is the overhead key; the white cyclorama is dimmed in src/v2/hdr.py (flagged), lamps untouched"
+texture,black marble table (colour/roughness/normal),Marble016 (ambientCG),https://ambientcg.com/a/Marble016,https://ambientcg.com/get?file=Marble016_1K-JPG.zip,CC0 1.0,
+texture,"soft-touch box board (roughness/normal), tinted black",Cardboard004 (ambientCG),https://ambientcg.com/a/Cardboard004,https://ambientcg.com/get?file=Cardboard004_1K-JPG.zip,CC0 1.0,
+texture,"paper fibre on cards, label, liner (normal)",Paper001 (ambientCG),https://ambientcg.com/a/Paper001,https://ambientcg.com/get?file=Paper001_1K-JPG.zip,CC0 1.0,
+texture,creased tissue paper (normal),Paper003 (ambientCG),https://ambientcg.com/a/Paper003,https://ambientcg.com/get?file=Paper003_1K-JPG.zip,CC0 1.0,
+texture,brushed metal edge of the slabs (roughness/normal),Metal009 (ambientCG),https://ambientcg.com/a/Metal009,https://ambientcg.com/get?file=Metal009_1K-JPG.zip,CC0 1.0,
+texture,smears on the glass (roughness),Smear004 (ambientCG),https://ambientcg.com/a/Smear004,https://ambientcg.com/get?file=Smear004_1K-JPG.zip,CC0 1.0,
+texture,fingerprints on the glass (roughness),Fingerprints004 (ambientCG),https://ambientcg.com/a/Fingerprints004,https://ambientcg.com/get?file=Fingerprints004_1K-JPG.zip,CC0 1.0,
+hdri,downloaded and not used,Studio Small 08 (Poly Haven),https://polyhaven.com/a/studio_small_08,https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_08_2k.hdr,CC0 1.0,not in the film
+texture,downloaded and not used,Marble002 (ambientCG),https://ambientcg.com/a/Marble002,https://ambientcg.com/get?file=Marble002_1K-JPG.zip,CC0 1.0,not in the film
+video,the edit on the wide slab and hook frames,POWER portfolio: level-complex,,POWER-LAUNCH-FILM/assets/portfolio/level-complex.mp4,POWER's own work,"frontal shot, wing shot and watch macro only; cropped clear of the burned-in name; the side angle with the backdrop sign is never used"
+video,the edit on the tall slab and hook frames,POWER portfolio: luke-edit,,POWER-LAUNCH-FILM/assets/portfolio/luke-edit.mp4,POWER's own work,
+stock video,none used,,https://mixkit.co/free-stock-video/unboxing/ ; https://coverr.co/s?q=unboxing,,,"searched Mixkit (unboxing, opening-box, gift-box, black-box, package, tissue-paper) and Coverr (unboxing, black box, gift box, opening box, tissue paper): only cardboard parcels, Christmas gifts, people at home and AI-generated clips; no clean real shot of hands opening a plain dark box on a good surface, so route B (photoreal 3D) was used for every shot"
