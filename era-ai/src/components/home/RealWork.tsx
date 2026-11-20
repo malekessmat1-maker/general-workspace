@@ -15,22 +15,27 @@ function WorkClip({ item }: { item: WorkItem }) {
     if (!el) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) el.controls = true;
+    // One observer starts the download a little ahead; the other plays only while the clip is on screen.
+    const ahead = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px 0px" });
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) setNear(true);
         if (e.isIntersecting && !reduced) void el.play().catch(() => {});
         else el.pause();
       },
-      { rootMargin: "150px", threshold: 0.2 },
+      { threshold: 0.2 },
     );
+    ahead.observe(el);
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      ahead.disconnect();
+      io.disconnect();
+    };
   }, []);
   return (
     <video
       ref={ref}
       src={near ? workSrc(item.id) : undefined}
-      poster={workPoster(item.id)}
+      poster={near ? workPoster(item.id) : undefined}
       muted
       loop
       playsInline

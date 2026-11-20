@@ -44,7 +44,7 @@ export function BeforeAfter({
 
   if (priority) {
     preload(workPoster(edit), { as: "image", fetchPriority: "high" });
-    preload(workPoster(raw), { as: "image" });
+    preload(workPoster(raw), { as: "image", fetchPriority: "high" });
   }
 
   // Load when near the viewport; play while on screen (unless paused by hand or reduced motion).
@@ -52,9 +52,9 @@ export function BeforeAfter({
     const el = root.current;
     if (!el) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ahead = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px 0px" });
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) setNear(true);
         const a = editRef.current;
         const b = rawRef.current;
         if (!a || !b) return;
@@ -66,10 +66,14 @@ export function BeforeAfter({
           b.pause();
         }
       },
-      { rootMargin: "200px", threshold: 0 },
+      { threshold: 0 },
     );
+    ahead.observe(el);
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      ahead.disconnect();
+      io.disconnect();
+    };
   }, [near]);
 
   // Keep the raw clip on the edit's clock (they're the same seconds).
@@ -114,7 +118,7 @@ export function BeforeAfter({
         ref={rawRef}
         key={`raw-${raw}`}
         src={near ? workSrc(raw) : undefined}
-        poster={workPoster(raw)}
+        poster={near ? workPoster(raw) : undefined}
         muted
         loop
         playsInline
@@ -129,7 +133,7 @@ export function BeforeAfter({
           ref={editRef}
           key={`edit-${edit}`}
           src={near ? workSrc(edit) : undefined}
-          poster={workPoster(edit)}
+          poster={near ? workPoster(edit) : undefined}
           muted
           loop
           playsInline
