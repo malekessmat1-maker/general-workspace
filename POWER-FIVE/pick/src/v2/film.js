@@ -243,7 +243,7 @@ function sceneOffer(g, t, i) {
   const ub = back((b - T.back) / 1.1);
   if (b >= T.back) {
     const w = 800, h = 450, cy = lerp(sy + 260, 505, ub), tb = bt(T.back);
-    g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); const fn = Math.round((t - tb) * 30); panel(g, fe[fn < 67 ? fn : cl(96 + fn - 67, 96, 140)], 960, cy, w, h, { glow: cl((b - T.back) / .5), t, sc: .7 + .3 * cl(ub) }); g.restore();
+    g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); const fn = Math.round((t - tb) * 30); panel(g, fe[cl(fn, 0, fe.length - 1)], 960, cy, w, h, { glow: cl((b - T.back) / .5), t, sc: .7 + .3 * cl(ub) }); g.restore();
     g.save(); g.beginPath(); g.rect(0, 0, W, sy + 24); g.clip(); stamp(g, 960 - 250, cy + 130, bt(T.back + 1.5), t, .9); g.restore();
     sparks(g, 960, sy, tb, t, 34, 91, 620);
   }
