@@ -116,3 +116,5 @@ POWER-KEYNOTE/production/vo/
 POWER-KEYNOTE/production/audio/
 POWER-KEYNOTE/production/progress/
 POWER-FIVE/*/production/vo/
+POWER-FIVE/sfx2/*.mp3
+POWER-FIVE/*/assets/
