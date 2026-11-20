@@ -45,11 +45,12 @@ SHOTS = [
     S('lcF', P('level-complex'), 0.3, 2.0, 'null', crop=LCC, size='960:540'), S('lcP', P('level-complex'), 3.3, 1.3, 'null', crop=LCC, size='960:540'),
     S('lc3', P('level-complex'), 8.7, 1.6, 'null', pre=MI, crop=LCC, size='960:540', src_t=0.8),
     # the day passing (time-lapses, Mixkit ids)
-    S('tl1', '16464', 0, 19.7, 'eq=saturation=1.1', size='840:472'), S('tl2', '34980', 0, 24.4, 'eq=saturation=1.05', size='840:472'), S('tl3', '50160', 0, 17.6, 'eq=saturation=1.05', size='840:472'),
+    S('tl1', '1704', 0, 12.0, 'eq=saturation=1.05', size='840:472'), S('tl2', '100825', 0, 8.2, 'eq=saturation=1.05', size='840:472'), S('tl3', '4070', 0, 21.5, 'eq=saturation=1.05', size='840:472'),
+    S('tl4', '50160', 0, 17.6, 'eq=saturation=1.05', size='840:472'), S('tl5', '101213', 0, 18.6, 'eq=saturation=1.1:gamma=1.25', size='840:472'),
     # the client's day (one person, one home)
-    S('p0a', '50767', 0.5, 3.6, DUSK, size=PS), S('p0b', '50764', 2.3, 3.4, DUSK, size=PS, rev=5.3, speed=1.55, lidfix=1), S('p2', '50931', 0.3, 3.9, NIGHT, size=PS), S('p6', '50768', 1.3, 3.9, DAY, size=PS, fx=.72),
+    S('p0a', '50767', 0.5, 3.6, DUSK, size=PS), S('p0b', '50764', 0.3, 3.3, DUSK, size=PS, rev=4.4, speed=1.3), S('p2', '50931', 0.3, 3.9, NIGHT, size=PS), S('p6', '50768', 1.3, 3.9, DAY, size=PS, fx=.72),
     S('p12', '50759', 1.0, 5.8, DAY, size=PS), S('p20', '50756', 0.2, 4.4, EVE, size=PS, fx=.62), S('p23', '50754', 0.3, 4.9, NIGHT, size=PS), S('p24a', '1793', 4.0, 1.6, 'eq=saturation=.9,colorbalance=bm=.03', size=PS, crop='crop=1080:903:0:1017'),
     S('p24b', '50754', 9.6, 2.5, 'eq=brightness=-.08:saturation=.62:gamma=.92,colorbalance=rs=-.08:rm=-.06:bs=.10:bm=.07', size=PS), S('p25', '50765', 3.5, 2.6, DUSK, size=PS),
     # the suite
-    S('su', '5460', 0, 9.9, SUITE, size='1208:794', track=1), S('k1', '41266', 2.0, 1.5, SUITE, size='1208:794'), S('k2', '44074', 3.0, 1.5, 'hue=h=-125:s=.6,eq=gamma=1.3,' + SUITE, size='1208:794'),
+    S('su', '51602', 0, 12.3, 'eq=saturation=.85:contrast=1.05', size='1208:794', track=1), S('k1', '41266', 2.0, 1.5, SUITE, size='1208:794'), S('k2', '44074', 3.0, 1.5, 'hue=h=-125:s=.6,eq=gamma=1.3,' + SUITE, size='1208:794'),
 ]

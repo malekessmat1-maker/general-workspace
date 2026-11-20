@@ -33,18 +33,18 @@ LCC = 'crop=1152:648:90:65'       # POWER's finished edit: inside its own corner
 S = lambda name, src, ss, dur, grade, **k: dict(name=name, src=src, ss=ss, dur=dur, grade=grade, **k)
 SHOTS = [
     # the good Sunday (Mixkit ids), full frame, then the same five as a filmstrip
-    S('a1', '4866', 3.0, 8, WARM), S('a2', '1532', 9.3, 8, WARM), S('a3', '45653', 0.3, 8, WARM), S('a4', '573', 4.0, 8, WARM), S('a5', '4829', 3.0, 7, WARM),
+    S('a1', '4866', 3.0, 8, WARM), S('a2', '1532', 9.3, 8, WARM), S('a3', '42722', 2.0, 8, WARM), S('a4', '573', 4.0, 8, WARM), S('a5', '4829', 3.0, 7, WARM),
     # editing alone
-    S('e1', '24344', 2.0, 6.2, COLDM), S('e2', '44074', 3.0, 5.2, 'hue=h=-125:s=.7,eq=gamma=1.55:contrast=1.1,' + COLD), S('e3', 'comp:phone', 0, 4.4, COLD), S('e4', '24063', 2.6, 3.4, COLDM),
-    S('e5', '8843', 2.0, 3.6, COLDM), S('g', '8843', 6.0, 9, COLDM, size='480:270'),
-    S('x1', '48010', 3.0, 1.6, 'hue=s=.45,eq=gamma=1.3,' + COLD), S('x2', '41276', 10.5, 1.6, 'eq=saturation=.75:brightness=-.02', crop='crop=1920:760:0:320'),
+    S('e1', '51607', 2.0, 6.2, 'eq=gamma=1.4,' + COLD), S('e2', '44074', 3.0, 5.2, 'hue=h=-125:s=.7,eq=gamma=1.55:contrast=1.1,' + COLD), S('e3', 'comp:phone', 0, 4.4, COLD), S('e4', '39852', 4.2, 3.4, COLDM, size='540:1080'),
+    S('e5', '51611', 4.6, 3.6, 'eq=gamma=1.3,' + COLD), S('g', '51611', 4.0, 9, 'eq=gamma=1.3,' + COLD, size='480:270'),
+    S('x1', '51612', 0.3, 1.6, COLD), S('x2', '41276', 10.5, 1.6, 'eq=saturation=.75:brightness=-.02', crop='crop=1920:760:0:320'),
     # making things
-    S('m1', '46177', 6.0, 1.1, WARM), S('m2', '49647', 9.0, 1.1, WARM), S('m3', '23485', 43.3, 1.1, 'eq=saturation=1.1:gamma=1.12,colorbalance=rm=.04:bm=-.04'),
+    S('m1', '49646', 1.0, 1.1, WARM), S('m2', '49647', 9.0, 1.1, WARM), S('m3', '49658', 2.7, 1.1, WARM),
     # send, close the laptop
-    S('s1', 'comp:laptop', 0, 1.3, 'eq=saturation=1.05,colorbalance=rm=.02:bm=-.02'), S('s2', '16215', 12.35, 0.85, 'eq=saturation=1.08:brightness=-.03,colorbalance=rm=.05:bm=-.06:rh=.03:bh=-.04', speed=2.0),
+    S('s1', '50765', 4.6, 1.3, WARM), S('s2', '50764', 3.1, 0.85, 'eq=saturation=1.05,colorbalance=rm=.03:bm=-.03', rev=1.62, speed=1.9),
     # the Sunday, back
-    S('r1', '1493', 2.0, 1.4, 'eq=gamma=1.18,' + WARM), S('r2', '46506', 13.5, 1.3, WARM), S('r3', '1118', 5.5, 1.3, WARM), S('r4', '1476', 2.0, 1.45, WARM),
-    S('end', '37008', 3.0, 5.2, 'eq=saturation=1.1:brightness=-.06:contrast=1.06'),
+    S('r1', '1493', 2.0, 1.4, 'eq=gamma=1.18,' + WARM), S('r2', '10350', 2.0, 1.3, WARM), S('r3', '1118', 5.5, 1.3, WARM), S('r4', '1476', 2.0, 1.45, WARM),
+    S('end', '4629', 0.6, 5.2, 'eq=saturation=1.1:brightness=-.03:contrast=1.04'),
     S('lcF', PORTF + '/level-complex.mp4', 0.3, 2.0, 'null', crop=LCC, size='640:360'), S('lcP', PORTF + '/level-complex.mp4', 3.3, 1.3, 'null', crop=LCC, size='640:360'),
 ]
-COMPS = dict(phone=dict(src='9083', ss=0.6, dur=4.6, ui='phone'), laptop=dict(src='45677', ss=27.0, dur=1.5, ui='laptop'))
+COMPS = dict(phone=dict(src='42621', ss=3.2, dur=4.6, ui='phone'))

@@ -73,19 +73,19 @@ function subs(t) { for (const [s, x, e] of C.CAPS) { if (t < s || t >= e || x ==
 // ---------- the client's day: real footage ----------
 const TLR = { x: LP.x, y: LP.y, w: 560, h: 315 }, PR = { x: LP.x, y: LP.y + 327, w: 560, h: 467 };
 const LIFE = [[0, 'p0a', 'sends it'], [3.5, 'p0b', 'sends it'], [b(13), 'p2', 'asleep'], [b(21), 'p6', 'coffee'], [b(29), 'p12', 'out in the sun'], [b(41), 'p20', 'winding down'], [b(50), 'p23', 'asleep'], [b(60), 'p24a', ''], [b(60) + 1.5, 'p24b', 'wakes up to it'], [b(68), 'p25', 'sends the next one']];
-function skyAt(h) {                                     // hours since 23:00 -> which time-lapse frame, and how dark
+function skyAt(h) {                                     // hours since 23:00 -> which time-lapse frame
   h = ((h % 24) + 24) % 24;
-  if (h < 5) return ['tl1', lerp(0, 90, h / 5), .42 + .1 * h / 5];
-  if (h < 7.2) return ['tl1', lerp(90, 585, (h - 5) / 2.2), lerp(.52, 1, sm((h - 5) / 1.2))];
-  if (h < 10) return ['tl2', lerp(200, 726, (h - 7.2) / 2.8), 1];
-  if (h < 16) return ['tl3', lerp(0, 522, (h - 10) / 6), 1];
-  if (h < 20.4) return ['tl2', lerp(726, 30, (h - 16) / 4.4), 1];
-  return ['tl1', lerp(300, 0, (h - 20.4) / 3.6), lerp(1, .42, sm((h - 20.6) / 2))];
+  if (h < 5) return ['tl1', lerp(0, 300, h / 5), 1];
+  if (h < 7.6) return ['tl2', lerp(0, 244, (h - 5) / 2.6), 1];
+  if (h < 16) return ['tl3', lerp(0, 640, (h - 7.6) / 8.4), 1];
+  if (h < 20) return ['tl4', lerp(0, 524, (h - 16) / 4), 1];
+  if (h < 21.6) return ['tl5', lerp(0, 520, (h - 20) / 1.6), 1];
+  return ['tl1', lerp(358, 200, (h - 21.6) / 2.4), 1];
 }
 async function client(t, h) {
   // the sky above the day
   const [sq, fi, br] = skyAt(h), m = await im(sq, fi); g.save(); g.beginPath(); g.roundRect(TLR.x, TLR.y, TLR.w, TLR.h, [28, 28, 8, 8]); g.clip(); g.filter = br < 1 ? `brightness(${br}) saturate(${.6 + .4 * br})` : 'none'; g.drawImage(m, TLR.x, TLR.y, TLR.w, TLR.h); g.filter = 'none';
-  const [s0, f0, b0] = skyAt(h - .35); if (s0 !== sq) { const m0 = await im(s0, f0), a = 1 - sm(((h % 24) - [7.2, 10, 16, 20.4].find(v => v <= (h % 24) && (h % 24) - v < .35)) / .35); if (a > 0 && isFinite(a)) { g.globalAlpha = a; g.drawImage(m0, TLR.x, TLR.y, TLR.w, TLR.h); g.globalAlpha = 1; } }
+  const [s0, f0, b0] = skyAt(h - .35); if (s0 !== sq) { const m0 = await im(s0, f0), a = 1 - sm(((h % 24) - [5, 7.6, 16, 20, 21.6].find(v => v <= (h % 24) && (h % 24) - v < .35)) / .35); if (a > 0 && isFinite(a)) { g.globalAlpha = a; g.drawImage(m0, TLR.x, TLR.y, TLR.w, TLR.h); g.globalAlpha = 1; } }
   const sg = g.createLinearGradient(0, TLR.y + 200, 0, TLR.y + 315); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sg; g.fillRect(TLR.x, TLR.y, TLR.w, TLR.h); g.restore();
   // one person's day
   let k = 0; while (k + 1 < LIFE.length && t >= LIFE[k + 1][0]) k++; const [t0, seq, lab0] = LIFE[k], u = t - t0, pm = await im(seq, u * 30), lab = seq === 'p0b' && t > 5.0 ? 'done' : lab0;
@@ -111,7 +111,7 @@ function quadMap(img, sx, sy, sw, sh, q, nx = 8, ny = 5) {            // image r
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const u0 = i / nx, u1 = (i + 1) / nx, v0 = j / ny, v1 = (j + 1) / ny, A = P(u0, v0), B_ = P(u1, v0), Cc = P(u1, v1), Dd = P(u0, v1), X0 = sx + sw * u0, X1 = sx + sw * u1, Y0 = sy + sh * v0, Y1 = sy + sh * v1;
     tri([X0, Y0, X1, Y0, X1, Y1], [...A, ...B_, ...Cc]); tri([X0, Y0, X1, Y1, X0, Y1], [...A, ...Cc, ...Dd]); }
 }
-const SUI = { 1: ['su', 12, 'THE HOOK'], 2: ['k1', 0, 'THE PAUSES'], 3: ['su', 104, 'THE FINISH'], 4: ['k2', 0, 'MOTION'], 5: ['su', 196, 'FINAL REVIEW'] }, SUD = 1.44;
+const SUI = { 1: ['su', 20, 'THE HOOK'], 2: ['k1', 0, 'THE PAUSES'], 3: ['su', 140, 'THE FINISH'], 4: ['k2', 0, 'MOTION'], 5: ['su', 260, 'FINAL REVIEW'] }, SUD = 1.44;
 async function suite(i, t, t0) {
   const [kind, f0, name] = SUI[i], u = t - t0, fi = f0 + u * 30, m = await im(kind, fi), z = 1 + .035 * u / SUD, zx = RP.x + RP.w * .62, zy = RP.y + RP.h * .5;
   if (kind === 'su') { const main = g; g = osg; g.setTransform(1, 0, 0, 1, -RP.x, -RP.y); g.globalAlpha = 1; g.fillStyle = '#17161b'; g.fillRect(RP.x, RP.y, RP.w, RP.h); await STG[i][1](t0 + SUD + u * .6, 1); g.setTransform(1, 0, 0, 1, 0, 0); g = main; }

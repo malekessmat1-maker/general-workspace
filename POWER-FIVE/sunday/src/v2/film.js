@@ -22,7 +22,7 @@ async function shot(seq, i, { x = 0, y = 0, w = W, h = H, fx = .5, fy = .5, z = 
   const m = await im(seq, i), s = Math.max(w / m.width, h / m.height) * z, sw = w / s, sh = h / s, sx = cl(m.width * fx - sw / 2, 0, m.width - sw), sy = cl(m.height * fy - sh / 2, 0, m.height - sh);
   g.save(); g.globalAlpha *= a; if (r) { rr(x, y, w, h, r); g.clip(); } if (filter) g.filter = filter; g.imageSmoothingQuality = 'high'; g.drawImage(m, sx, sy, sw, sh, x, y, w, h); g.restore();
 }
-const LAB = ['breakfast', 'a walk', 'friends', 'a nap', 'sunset'], WARM = ['a1', 'a2', 'a3', 'a4', 'a5'], COLD = ['e1', 'e2', 'e3', 'e4', 'e5'], WFX = [.5, .52, .27, .46, .47], CFX = [.36, .3, .715, .41, .5];
+const LAB = ['breakfast', 'a walk', 'friends', 'a nap', 'sunset'], WARM = ['a1', 'a2', 'a3', 'a4', 'a5'], COLD = ['e1', 'e2', 'e3', 'e4', 'e5'], WFX = [.5, .52, .58, .46, .47], CFX = [.5, .3, .5, .5, .55];
 const T = { STRIP: 5, TC: i => 6.6 + i, FACE: 12.6, ONE: 14, GRID: 16, EYE: 19, HAND: 20.5, MAKE: 22, SEND: 25, LID: 26.2, BACK: 27, R: [27, 28.3, 29.55, 30.8], CARD: 28.5, END: 32 };
 function scrim(y0, a) { const q = g.createLinearGradient(0, y0, 0, H); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = q; g.fillRect(0, y0, W, H - y0); }
 async function sWarm(t) {                                             // "This is your Sunday."
@@ -64,7 +64,14 @@ async function sCut(t) {                                              // the tim
   if (t < T.HAND) await shot('x1', (t - T.EYE) * 30, { z: 1.03 + .03 * (t - T.EYE) }); else if (t < T.MAKE) await shot('x2', (t - T.HAND) * 30, { z: 1.03 });
   else { const i = Math.min(2, Math.floor(t - T.MAKE)), u = t - T.MAKE - i; await shot(['m1', 'm2', 'm3'][i], u * 30, { z: 1.0 + .04 * u, fy: i === 2 ? .4 : .5 }); }
 }
-async function sSend(t) { if (t < T.LID) await shot('s1', (t - T.SEND) * 30, { z: 1.02 + .03 * (t - T.SEND) }); else await shot('s2', (t - T.LID) * 30, { z: 1.04 }); }
+function sendCard(u) {                                                 // our upload page, as a card over the real hands at the real laptop
+  const p = back(cl(u / .4)), a = cl(u * 5), x = 1090, y = 150, w = 700, h = 430; g.save(); g.translate(x + w / 2, y + h / 2); g.scale(p, p); g.translate(-w / 2, -h / 2); g.globalAlpha = a; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 60; g.shadowOffsetY = 20; rr(0, 0, w, h, 30); g.fillStyle = '#F7F3EB'; g.fill(); g.shadowColor = 'transparent';
+  g.save(); rr(0, 0, w, h, 30); g.clip(); g.fillStyle = '#0B0B0D'; g.fillRect(0, 0, w, 96); g.restore(); pmark(36, 22, 52, '#fff'); txt('POWER', 108, 66, 40, { w: 800, tr: .16 });
+  rr(40, 128, 120, 76, 12); g.fillStyle = '#1E1E24'; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(88, 148); g.lineTo(88, 184); g.lineTo(118, 166); g.fill(); txt('Sunday_shoot_raw.mp4', 184, 180, 44, { w: 700, col: '#0B0B0D' });
+  const pr = cl((u - .5) / .35); rr(40, 236, w - 80, 14, 7); g.fillStyle = '#E4E0D8'; g.fill(); if (pr > 0) { rr(40, 236, (w - 80) * pr, 14, 7); g.fillStyle = RED; g.fill(); }
+  const sent = u > .88, press = u > .44 && u < .54; g.save(); g.translate(w / 2, 344); const k = press ? .96 : 1; g.scale(k, k); rr(-230, -56, 460, 112, 56); g.fillStyle = sent ? '#16965A' : press ? '#B40E28' : RED; g.fill(); txt(sent ? 'Sent' : 'Send it raw', 0, 20, 56, { w: 800, al: 'center' }); g.restore(); g.restore();
+}
+async function sSend(t) { if (t < T.LID) { await shot('s1', (t - T.SEND) * 30, { z: 1.02 + .03 * (t - T.SEND), fx: .3 }); sendCard(t - T.SEND); } else await shot('s2', (t - T.LID) * 30, { z: 1.04 }); }
 async function sBack(t) {                                             // "And take your Sunday back."
   let i = 0; while (i < 3 && t >= T.R[i + 1]) i++; const u = t - T.R[i]; await shot(['r1', 'r2', 'r3', 'r4'][i], u * 30, { z: 1.0 + .03 * u });
   if (t < T.BACK + .5) { g.fillStyle = `rgba(255,236,200,${.35 * (1 - sm((t - T.BACK) / .5))})`; g.fillRect(0, 0, W, H); }
@@ -72,7 +79,7 @@ async function sBack(t) {                                             // "And ta
     await shot(m[0], m[1], { x: -184, y: -134, w: 368, h: 207, r: 14 }); g.fillStyle = RED; g.beginPath(); g.arc(-156, 112, 22, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-166, 112); g.lineTo(-158, 121); g.lineTo(-145, 104); g.stroke(); txt('Delivered', -122, 129, 48, { w: 700, col: '#0B0B0D' }); g.restore(); }
 }
 async function sEnd(t) {
-  const u = t - T.END; await shot('end', u * 30, { z: 1.22 + .012 * u, fx: .34, fy: .62 }); const q = g.createLinearGradient(0, 0, 1500, 0); q.addColorStop(0, 'rgba(20,8,4,.74)'); q.addColorStop(.6, 'rgba(20,8,4,.38)'); q.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); scrim(700, .35);
+  const u = t - T.END; await shot('end', u * 30, { z: 1.04 + .012 * u, fx: .62, fy: .6 }); const q = g.createLinearGradient(0, 0, 1500, 0); q.addColorStop(0, 'rgba(20,8,4,.74)'); q.addColorStop(.6, 'rgba(20,8,4,.38)'); q.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); scrim(700, .35);
   pmark(96, 84, 92, '#fff', eo((u - .1) / .5)); txt('POWER', 212, 152, 56, { w: 800, a: eo((u - .15) / .5), tr: .2, sh: .4 });
   const l1 = eo((u - .25) / .6); txt('Take your Sunday back.', 96, 420 + (1 - l1) * 20, 110, { w: 700, a: l1, tr: -.01, sh: .45 });
   const us = t - C.CAPS[C.CAPS.length - 1][0], l2 = eo(us / .45); if (us > 0) { const s = 'powerstudios.online', wd = tw(s, 122, 700, -.01); txt(s, 96, 592 + (1 - l2) * 16, 122, { w: 700, a: l2, tr: -.01, sh: .45 }); g.fillStyle = RED; rr(96, 622, wd * eo((us - .15) / .7), 9, 4); g.fill(); }
