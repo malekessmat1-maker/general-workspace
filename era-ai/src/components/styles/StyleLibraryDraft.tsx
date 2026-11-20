@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -110,12 +109,10 @@ export function StyleLibraryDraft() {
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {shown.map((s) => (
               <li key={s.id} className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-raised p-2.5">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(["a", "b"] as const).map((k, i) => (
-                    <div key={k} className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-sm)] bg-screen">
-                      <Image src={`/work/styles/${s.id}_${k}.jpg`} alt={`${styleLabel(s)}, frame ${i + 1}`} fill sizes="(min-width: 1280px) 12vw, (min-width: 640px) 22vw, 45vw" className="object-cover" />
-                    </div>
-                  ))}
+                <div aria-hidden className="relative flex aspect-[16/10] items-end justify-center overflow-hidden rounded-[var(--radius-sm)] bg-screen p-4" style={{ background: "linear-gradient(160deg, #1c1c22, #050505)" }}>
+                  <p className="text-center font-bold leading-tight" style={{ fontFamily: s.font, fontSize: "1.05rem", color: "#fff" }}>
+                    Small changes add up to <span style={{ color: s.colors[s.colors.length - 1] ?? "#ff5a1f" }}>something big</span>
+                  </p>
                 </div>
                 <div className="px-1.5 pb-1.5">
                   <p className="t-label text-accent-ink">{familyName(s.family)}</p>

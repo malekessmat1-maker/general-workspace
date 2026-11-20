@@ -268,7 +268,7 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
 - **Real edits** (`public/work/`, `src/content/work.ts`): hand edits by POWER studio, re-encoded as muted loops. Talking
   heads are labelled "Spec edit · footage © its creator" (the hero adds "of a public interview … not affiliated");
   `chess-3d` and `mg-*` are "Made by POWER studio". Copy never says Era's AI made them. `/work` isn't one of the folders
-  redirected to the media bucket, so these files ship with the deployment (~11 MB + 1.1 MB of style stills).
+  redirected to the media bucket, so these files ship with the deployment (~11 MB; the style stills were removed at the owner's request).
 - **Brand kit / 15 clips / face-aware captions / music / beat sync** are described on the homepage and language pages,
   but in the product they exist only with Era's engine's `editing` switch on. Turn it on for customers before
   publishing, or soften those sections.

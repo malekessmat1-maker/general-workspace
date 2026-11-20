@@ -73,3 +73,7 @@ Names pass through `styleLabel()` (no vendor or model names; none of these 25 ne
 - **Pop-up styles** don't show their pop-up in these two frames (they appear on key words at other moments); a short
   muted loop per style would sell them better than stills.
 - The whole library (5,000 rows, 1.6 MB) is not shipped to the page; only these 25.
+
+
+## Update (owner, 2026-11-20)
+All footage of the person in the test clip was removed at the owner's request: `public/work/styles/` is deleted, the style cards show a type-and-colour sample instead of frames, and the home page's caption card is an illustration. New rendered previews need footage Era has the rights to show; the notes above about the clip and frames no longer apply.

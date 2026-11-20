@@ -1,7 +1,6 @@
 /**
  * The 25 styles shown on the draft /styles page: five from each of the style library's families (picked at random by
- * the Epoch team), each with two frames Era's editor rendered on the same test clip (public/work/styles/{id}_a|b.jpg,
- * about 1.3 s and 4.2 s in). Data copied from the library's catalogue (Epoch src/epoch/brain/style_library.py);
+ * the Epoch team), shown as a type-and-colour card (no footage of a person). Data copied from the library's catalogue (Epoch src/epoch/brain/style_library.py);
  * `catalogue` holds the whole library's counts. DRAFT: not linked from the site until the owner approves it.
  */
 import type { StyleFamily } from "@/lib/epoch/editing";
