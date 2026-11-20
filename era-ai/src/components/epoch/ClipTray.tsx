@@ -73,18 +73,18 @@ export function ClipTray({
                 setOver(null);
               }}
               className={cn(
-                "group relative flex w-[8.5rem] shrink-0 flex-col overflow-hidden rounded-xl border bg-surface transition-[border-color,opacity,transform] duration-150",
+                "group relative flex w-[8.5rem] shrink-0 flex-col self-start overflow-hidden rounded-xl border bg-surface transition-[border-color,opacity,transform] duration-150",
                 state === "error" ? "border-danger/60" : "border-line",
                 dragFrom === i && "opacity-50",
                 over === i && dragFrom !== i && "border-accent",
                 many && !disabled && "cursor-grab active:cursor-grabbing",
               )}
             >
-              <div className="relative aspect-video bg-screen">
+              <div className="relative aspect-video overflow-hidden bg-screen">
                 {c.localUrl ? (
-                  <video src={`${c.localUrl}#t=0.5`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} className="size-full object-cover" />
+                  <video src={`${c.localUrl}#t=0.5`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} className="absolute inset-0 size-full object-cover" />
                 ) : (
-                  <span aria-hidden className="flex size-full items-center justify-center text-[10px] text-white/50">
+                  <span aria-hidden className="absolute inset-0 flex items-center justify-center text-[10px] text-white/50">
                     {c.name.split(".").pop()?.toUpperCase()}
                   </span>
                 )}
