@@ -856,3 +856,12 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .brand-reveal { animation: none; }
 }
+
+/* Arabic labels: the base-layer rule above loses to .t-label (a later layer), and the mono face has no Arabic glyphs,
+   so set it here, unlayered: no caps, no tracking, the sans face (Noto Sans Arabic). */
+:lang(ar) .t-label,
+[dir="rtl"] .t-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-sans);
+}

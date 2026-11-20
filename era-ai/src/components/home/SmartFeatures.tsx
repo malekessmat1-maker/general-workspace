@@ -27,10 +27,10 @@ export function SmartFeatures() {
 
         <RevealGroup as="ul" className="mt-12 grid gap-4 md:mt-16 md:grid-cols-2 lg:grid-cols-6" stagger={0.06}>
           <Card className="lg:col-span-3 lg:row-span-2" title="Captions that never cover the face" text="Captions find the free space around the speaker — beside the head, above it or below the chin — instead of sitting on top of the face." note="Two frames rendered by Era’s editor on a test clip">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
               {(["cap-0828_a", "cap-0610_a"] as const).map((f) => (
                 <div key={f} className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-md)] ring-1 ring-white/10">
-                  <Image src={`/work/styles/${f}.jpg`} alt="A speaker on camera with the caption placed beside her head, clear of her face" fill sizes="(min-width: 1024px) 18vw, 45vw" className="object-cover" />
+                  <Image src={`/work/styles/${f}.jpg`} alt="A speaker on camera with the caption placed beside her head, clear of her face" fill sizes="(min-width: 640px) 190px, 45vw" className="object-cover" />
                 </div>
               ))}
             </div>
