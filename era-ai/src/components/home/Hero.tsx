@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Composer } from "@/components/create/Composer";
 import { cn } from "@/lib/cn";
-import { TunnelHero } from "./cinema/TunnelHero";
+import { HomeHero } from "./HomeHero";
 
 const actions = [
   { n: "01", href: "/style-lab", title: "Style test", detail: "Six quick choices, about two minutes" },
@@ -11,14 +11,14 @@ const actions = [
 ] as const;
 
 /**
- * Homepage opening: the 3D reel corridor, then the real creation controls on their own
+ * Homepage opening: a raw-vs-finished before/after, then the real creation controls on their own
  * band so marketing motion never sits behind the text box.
  */
 export function Hero({ studio = false }: { studio?: boolean }) {
   return (
     <>
-      {/* Previous opener: <EngineHero /> (see design-backups/README.md) */}
-      <TunnelHero />
+      {/* Previous openers: <TunnelHero /> (3D reel corridor, 560svh of scroll) and <EngineHero /> (design-backups/README.md) */}
+      <HomeHero />
       <section id="create" aria-labelledby="create-title" className="scroll-mt-16 border-t border-white/[0.06] bg-[#0b0b0c] text-white">
         <div className="container-era py-14 md:py-20">
           <div className="mx-auto max-w-3xl">
