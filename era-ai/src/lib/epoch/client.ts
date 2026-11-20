@@ -1,4 +1,5 @@
 import type { EpochPlatform, EpochStyle, EpochTranscript, EtsTimeline } from "./convert.ts";
+import type { EpochBrand, LibraryStyle, MusicChoice, StyleFamily } from "./editing.ts";
 
 /**
  * Era's server talking to Epoch's control plane. It acts for one user at a time with Epoch's service token
@@ -18,6 +19,23 @@ export class EpochError extends Error {
   }
 }
 
+export type EpochEditRequest = {
+  assetId: string;
+  /** A base pack or a style-library id (`cap-0042`, `hyb-0398` …). */
+  style: EpochStyle | string;
+  platform: EpochPlatform;
+  prompt: string;
+  transcript?: EpochTranscript;
+  idempotencyKey: string;
+  targetSeconds?: number;
+  brand?: EpochBrand;
+  title?: string;
+  music?: MusicChoice;
+  editorial?: boolean;
+  /** Joined takes stay in their joined order (left out: what the join said). */
+  keepOrder?: boolean;
+};
+export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
 type Asset = { id: string; status: string; error?: string | null };
 type UploadInit = { asset_id: string; upload_id: string; part_size: number; part_count: number; parts: { number: number; url: string }[] };
@@ -128,23 +146,55 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, { body: { upload_id: init.upload_id, parts: done, ...(transcript ? { transcript } : {}) } });
     },
 
+    /**
+     * Takes already uploaded to Epoch (ready), joined in order into one new video asset (each take a chapter, so
+     * the editor can cut across them). The join runs in Epoch's ingest job: wait for the returned asset. `ordered`:
+     * edits keep this order; otherwise Epoch's editor puts the takes in story order.
+     */
+    join: (userId: string, assetIds: readonly string[], opts: { filename?: string; ordered?: boolean } = {}) =>
+      call<Asset>(userId, "/v1/assets/join", {
+        body: { asset_ids: [...assetIds], filename: (opts.filename ?? "").slice(0, 500) || "takes.mp4", ordered: opts.ordered === true },
+      }),
+
+    /** One page of Epoch's style library (1,000 styles a family); pass `next_cursor` back as `cursor`. */
+    styleLibrary: (userId: string, q: { family?: StyleFamily; q?: string; cursor?: string; limit?: number } = {}) => {
+      const params = new URLSearchParams();
+      if (q.family) params.set("family", q.family);
+      if (q.q) params.set("q", q.q.slice(0, 100));
+      if (q.cursor) params.set("cursor", q.cursor.slice(0, 20));
+      if (q.limit) params.set("limit", String(Math.max(1, Math.min(200, Math.trunc(q.limit)))));
+      const qs = params.toString();
+      return call<EpochStyleLibraryPage>(userId, `/v1/styles/library${qs ? `?${qs}` : ""}`);
+    },
+
     /** Waits until Epoch has probed the footage (its own analysis keeps running in the background). */
     async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 2_000 } = {}): Promise<Asset> {
       const until = Date.now() + timeoutMs;
       for (;;) {
         const a = await call<Asset>(userId, `/v1/assets/${assetId}`);
         if (a.status === "ready") return a;
-        if (a.status === "failed" || a.status === "deleted") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
+        if (a.status === "failed" || a.status === "deleted" || a.status === "rejected") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
         if (Date.now() > until) throw new EpochError(504, "asset_timeout", "Epoch took too long to process the footage.");
         await new Promise((r) => setTimeout(r, everyMs));
       }
     },
 
-    async edit(userId: string, req: { assetId: string; style: EpochStyle; platform: EpochPlatform; prompt: string; transcript: EpochTranscript; idempotencyKey: string; targetSeconds?: number }): Promise<EpochEdit> {
+    /**
+     * One edit (POST /v1/edits). `style` is a base pack or a style-library id; `transcript` left out, Epoch uses the
+     * one it made (joined takes); `brand`, `title`, `music` and `editorial` are only sent when given, so Epoch's own
+     * defaults apply otherwise.
+     */
+    async edit(userId: string, req: EpochEditRequest): Promise<EpochEdit> {
       const r = await call<{ edits: EpochEdit[] }>(userId, "/v1/edits", {
         body: {
-          asset_id: req.assetId, style: req.style, platform: req.platform, prompt: req.prompt.slice(0, 20_000), transcript: req.transcript,
+          asset_id: req.assetId, style: req.style, platform: req.platform, prompt: req.prompt.slice(0, 20_000),
+          ...(req.transcript ? { transcript: req.transcript } : {}),
           idempotency_key: req.idempotencyKey.slice(0, 120), ...(req.targetSeconds ? { target_seconds: req.targetSeconds } : {}),
+          ...(req.brand ? { brand: req.brand } : {}),
+          ...(req.title ? { title: req.title.slice(0, 300) } : {}),
+          ...(req.music ? { music: req.music } : {}),
+          ...(typeof req.editorial === "boolean" ? { editorial: req.editorial } : {}),
+          ...(typeof req.keepOrder === "boolean" ? { keep_order: req.keepOrder } : {}),
         },
       });
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");
@@ -162,7 +212,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       call<{ recorded: boolean; reason?: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/final`, { body: { outcome: "exported" } }),
 
     /** A blind-review pair: Claude's plan and the Epoch timeline for the same request. Comparison only, never training. */
-    reviewPair: (userId: string, p: { timelineId: string; claudePlan: unknown; model: string; prompt: string; platform: EpochPlatform; style: EpochStyle }) =>
+    reviewPair: (userId: string, p: { timelineId: string; claudePlan: unknown; model: string; prompt: string; platform: EpochPlatform; style: EpochStyle | string }) =>
       call<{ id: string }>(userId, "/v1/review/pairs", {
         body: { candidates: [{ system: "claude", model_version: p.model, plan: p.claudePlan }], epoch_timeline_id: p.timelineId, prompt: p.prompt.slice(0, 20_000), platform: p.platform, style: p.style },
       }),

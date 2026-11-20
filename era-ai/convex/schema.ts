@@ -66,7 +66,9 @@ export default defineSchema({
     stripe_customer_id: v.optional(n(S)),
     stripe_subscription_id: v.optional(n(S)),
     epoch_mode: v.optional(n(lit("off", "shadow", "on"))),
-    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export")))),
+    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export", "editing")))),
+    // public.brand_kits (20261120120000): the creator's brand kit, shape checked by Era (src/lib/epoch/editing.ts)
+    brand_kit: v.optional(n(v.any())),
     created_at: v.optional(S),
     legacy_id: v.optional(n(S)),
   })

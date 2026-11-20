@@ -6,6 +6,7 @@ import { isRowId, rowId } from "../ids.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
 import { transcriptFromText } from "./convert.ts";
+import { LOGO_TYPES, MAX_LOGO_BYTES, brandKitSchema, isOwnLogoKey, isStyleFamily, logoKeyFor, parseBrandKit, styleLabel, type BrandKit } from "./editing.ts";
 import type { EpochFeature } from "./features.ts";
 import { publicGenJob, type EpochGen, type GenJob, type GenKind, type GenStore, type StartRefusal } from "./jobs.ts";
 import type { EpochRun } from "./planner.ts";
@@ -44,6 +45,15 @@ export type RouteDeps = {
   webhookSecrets: () => string[];
   nowSeconds?: () => number;
   siteUrl?: string;
+  /** The creator's brand kit (server_brand_kit_get / _set). Left out, the brand kit routes answer 404. */
+  brand?: { get: (userId: string) => Promise<unknown>; set: (userId: string, kit: BrandKit | null) => Promise<unknown> };
+  /** Era's storage, for brand logos. */
+  files?: {
+    put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
+    open: (key: string) => Promise<{ stream: ReadableStream; contentType: string } | null>;
+    remove: (keys: readonly string[]) => Promise<void>;
+  };
+  newId?: () => string;
 };
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -106,6 +116,14 @@ const RECORDING_TYPES: Record<string, { type: string; ext: string }> = {
   "audio/x-wav": { type: "audio/x-wav", ext: "wav" },
   "audio/aac": { type: "audio/aac", ext: "aac" },
 };
+
+/** The file starts the way its type does (PNG, JPEG, WebP), so a renamed file isn't stored as an image. */
+function imageMatches(b: Uint8Array, ext: string): boolean {
+  if (ext === "png") return b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (ext === "jpg") return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (ext === "webp") return b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
+  return false;
+}
 
 export function createEpochRoutes(d: RouteDeps) {
   let languageCache: { at: number; list: EpochLanguage[] } | null = null;
@@ -460,6 +478,100 @@ export function createEpochRoutes(d: RouteDeps) {
       } catch (e) {
         return epochFailure(e);
       }
+    },
+
+    // ── editing: the style library and the brand kit (feature `editing`) ──
+
+    /** One page of Epoch's style library: `?family=captions|popups|motion|full_motion|hybrid&q=&cursor=&limit=`. */
+    async styles(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      const q = new URL(req.url).searchParams;
+      const family = q.get("family") || undefined;
+      if (family !== undefined && !isStyleFamily(family)) return err(400, "Pick a style family.");
+      const cursor = q.get("cursor") || undefined;
+      if (cursor !== undefined && !/^\d{1,6}$/.test(cursor)) return err(400, "Start from the first page.");
+      const limit = Math.max(1, Math.min(100, Number(q.get("limit") ?? 40) || 40));
+      const text = (q.get("q") ?? "").trim().slice(0, 100);
+      try {
+        const page = await d.client.styleLibrary(g.account.id, { family, q: text || undefined, cursor, limit });
+        const styles = (page.styles ?? []).map((st) => ({ id: st.id, family: st.family, name: styleLabel(st), font: st.font, palette: (st.palette ?? []).slice(0, 6),
+                                                            templates: st.templates ?? [], popups: st.popups ?? [], captionPreset: st.caption_preset })); // prettier-ignore
+        return json({ styles, total: page.total ?? styles.length, nextCursor: page.next_cursor ?? null }, 200, { "Cache-Control": "private, max-age=300" });
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /** The creator's brand kit, or null. */
+    async getBrand(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      if (!d.brand) return notFound();
+      try {
+        const kit = parseBrandKit(await d.brand.get(g.account.id));
+        return json({ kit, logoUrl: kit?.logoKey ? `/api/epoch/brand/logo?v=${encodeURIComponent(kit.logoKey.split("/").pop() ?? "")}` : null });
+      } catch {
+        return err(503, "Your brand kit can't be read right now.", { code: "unavailable" });
+      }
+    },
+
+    /** Saves the brand kit (`{ kit: null }` removes it, and its logo). A logo must be one this customer uploaded. */
+    async putBrand(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      if (!d.brand) return notFound();
+      const busy = limited(req, "brand", g.account.id, 20);
+      if (busy) return busy;
+      const b = await body(req, z.object({ kit: brandKitSchema.nullable() }).strict());
+      if (b instanceof Response) return b;
+      if (b.kit?.logoKey && !isOwnLogoKey(b.kit.logoKey, g.account.id)) return err(403, "That logo doesn't belong to your account.");
+      try {
+        const before = parseBrandKit(await d.brand.get(g.account.id).catch(() => null));
+        await d.brand.set(g.account.id, b.kit);
+        const old = before?.logoKey;
+        if (old && old !== b.kit?.logoKey && d.files) await d.files.remove([old]).catch(() => undefined);
+        return json({ kit: b.kit });
+      } catch {
+        return err(503, "Your brand kit couldn't be saved. Try again in a moment.", { code: "unavailable" });
+      }
+    },
+
+    /** A logo for the brand kit: the image as the raw body (PNG, JPEG or WebP, up to 2 MB). Answers its key. */
+    async uploadLogo(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      if (!d.files) return notFound();
+      const busy = limited(req, "logo", g.account.id, 10);
+      if (busy) return busy;
+      const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      const ext = LOGO_TYPES[type];
+      if (!ext) return err(415, "Upload a PNG, JPEG or WebP image.");
+      const declared = Number(req.headers.get("content-length") ?? "0");
+      if (declared > MAX_LOGO_BYTES) return err(413, "That image is too large (2 MB at most).");
+      const bytes = new Uint8Array(await req.arrayBuffer());
+      if (!bytes.byteLength) return err(400, "The image is empty.");
+      if (bytes.byteLength > MAX_LOGO_BYTES) return err(413, "That image is too large (2 MB at most).");
+      if (!imageMatches(bytes, ext)) return err(415, "That file isn't the image type it says it is.");
+      const key = logoKeyFor(g.account.id, (d.newId ?? (() => crypto.randomUUID()))(), ext);
+      try {
+        await d.files.put(key, bytes, type);
+        return json({ logoKey: key }, 201);
+      } catch {
+        return err(503, "The logo couldn't be stored. Try again in a moment.", { code: "unavailable" });
+      }
+    },
+
+    /** The saved kit's logo, for the settings preview (owner only). */
+    async logo(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      if (!d.brand || !d.files) return notFound();
+      const kit = parseBrandKit(await d.brand.get(g.account.id).catch(() => null));
+      if (!kit?.logoKey || !isOwnLogoKey(kit.logoKey, g.account.id)) return notFound();
+      const file = await d.files.open(kit.logoKey).catch(() => null);
+      if (!file) return notFound();
+      return new Response(file.stream, { headers: { "Content-Type": file.contentType || "image/png", "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
     },
 
     // ── webhooks ──

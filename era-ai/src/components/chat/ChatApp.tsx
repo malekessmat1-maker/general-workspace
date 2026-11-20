@@ -47,6 +47,8 @@ import type { PreviewPlan } from "./plan-types";
 import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
+import { EpochEditControls } from "@/components/epoch/EpochEditControls";
+import { INITIAL_EPOCH_EDIT, epochOptionsFromState, takesPending, type EpochEditState } from "@/lib/epoch/editing";
 import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
 import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
@@ -127,6 +129,9 @@ export function ChatApp({
   const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
 
   const [aspect, setAspect] = useState<Aspect>("9:16");
+  /** Era's engine's editing options (feature `editing`); unused, and never shown, without it. */
+  const epochEditing = Boolean(epochFeatures?.includes("editing"));
+  const [epochEdit, setEpochEdit] = useState<EpochEditState>(INITIAL_EPOCH_EDIT);
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
@@ -269,6 +274,7 @@ export function ChatApp({
     if (p.effort) setEffort(p.effort);
     if (typeof p.brollAllowed === "boolean") setBrollMode(p.brollAllowed ? "yes" : "no");
     if (p.sampleId !== undefined) setSampleId(p.sampleId);
+    if (p.epochStyle && epochEditing) setEpochEdit((s) => ({ ...s, style: p.epochStyle ?? null }));
     if (p.transitions?.length) setTransitions(p.transitions);
     if (p.sfxPack) setSfxPack(p.sfxPack);
     if (p.photos?.length) setPhotos(p.photos);
@@ -280,7 +286,7 @@ export function ChatApp({
       startUploadMainFootage(p.mainVideoFile);
     }
     if (p.autoSend && p.prompt) autoSend.current = true;
-  }, [exportId, enabled, startUploadMainFootage]);
+  }, [exportId, enabled, startUploadMainFootage, epochEditing]);
 
 
   /** Reset state to start a fresh chat immediately (fixes New Chat button after history.replaceState). */
@@ -294,6 +300,7 @@ export function ChatApp({
     setPhotos([]);
     setExtraFootage([]);
     setReferenceAnalysis(null);
+    setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
     window.history.pushState(null, "", "/chat");
     router.push("/chat");
   }
@@ -613,6 +620,7 @@ export function ChatApp({
         return setOutOfCredits({ need: exportCost, have: wallet.balance, prompt: value });
       }
       if (footage && !footage.key) return; // still uploading
+      if (epochEditing && footage?.key && takesPending(epochEdit)) return; // takes still uploading (or failed: remove them)
       setText("");
       const mediaOrTranscript = footage?.key
         ? { media: { key: footage.key, name: footage.name } }
@@ -621,6 +629,9 @@ export function ChatApp({
           : {};
       const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
       const hadFootage = Boolean(footage?.key);
+      // Era's engine only plans edits of uploaded footage, so its options only go with footage.
+      const epochOptions = epochEditing && footage?.key ? epochOptionsFromState(epochEdit, true) : null;
+      if (epochOptions?.takes) setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
       setFootage(null);
       setPhotos([]);
       setExtraFootage([]);
@@ -636,6 +647,7 @@ export function ChatApp({
           ...(combinedFrames.length ? { frames: combinedFrames } : {}),
           prompt: fullPrompt,
           ...mediaOrTranscript,
+          ...(epochOptions ? { epoch: epochOptions } : {}),
         };
       // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
       // straight away, as before; anything more is shown first (AI clips spend credits) and runs on Start.
@@ -1102,6 +1114,7 @@ export function ChatApp({
                       <X className="size-3.5" aria-hidden />
                     </button>
                   )}
+                  {epochEditing && <EpochEditControls state={epochEdit} setState={setEpochEdit} hasFootage={Boolean(footage?.key)} disabled={inputLocked} />}
                   {!footage && (
                     <button
                       type="button"
@@ -1435,7 +1448,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
           <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
         </button>
       )}
-      {epochFeatures?.length && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
+      {epochFeatures?.some((f) => f === "dub" || f === "export") && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );

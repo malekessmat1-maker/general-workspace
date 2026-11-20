@@ -9,6 +9,8 @@ import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
 import { rowId } from "@/lib/ids";
+import { epochOptionsSchema } from "@/lib/epoch/editing";
+import { epochFeaturesFor } from "@/lib/epoch/server";
 import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
 
 export const maxDuration = 300;
@@ -49,10 +51,13 @@ const bodySchema = z
     media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
     /** A voiceover Era made from the same prompt (/api/generate-voiceover, saved): laid over the edit. Exports only. */
     voiceover: z.object({ key: z.string().max(300), text: z.string().trim().min(1).max(1_200), voice: z.string().max(40).optional() }).optional(),
+    /** Era's engine's editing options (style library, music, caption placement, extra takes). Exports only. */
+    epoch: epochOptionsSchema.optional(),
   })
   .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
   .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." })
-  .refine((b) => !b.voiceover || b.type === "export", { message: "A voiceover goes with a new edit." });
+  .refine((b) => !b.voiceover || b.type === "export", { message: "A voiceover goes with a new edit." })
+  .refine((b) => !b.epoch?.takes?.length || (b.type === "export" && Boolean(b.media)), { message: "Takes go with the main footage of a new edit." });
 
 /**
  * Starts a Claude job for the signed-in customer. An export with `media` is transcribed first in its
@@ -84,6 +89,20 @@ export async function POST(req: Request) {
     if (!resolveVideoType(b.media.key, "")) return jsonError(415, "Attach a video: MP4, MOV, WebM or MKV.");
     const storage = getStorage();
     if (!storage || (await storage.objectSize(b.media.key)) === null) return jsonError(409, "We couldn't find that upload. Please upload it again.");
+  }
+  if (b.epoch) {
+    // Only with Era's engine's editing on for this customer (without Epoch configured: [] at once, nothing asked).
+    const features = await epochFeaturesFor(account).catch(() => [] as string[]);
+    if (b.type !== "export" || !features.includes("editing")) {
+      delete b.epoch;
+    } else if (b.epoch.takes?.length) {
+      const storage = getStorage();
+      for (const t of b.epoch.takes) {
+        if (!t.key.startsWith(`uploads/${account.id}/`) || t.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the takes doesn't belong to your account.");
+        if (!resolveVideoType(t.key, "")) return jsonError(415, "Takes must be videos: MP4, MOV, WebM or MKV.");
+        if (!storage || (await storage.objectSize(t.key)) === null) return jsonError(409, "We couldn't find one of the takes. Please upload it again.");
+      }
+    }
   }
   // Attachments and the voiceover may only point at the customer's own files (uploads, AI clips, voiceovers).
   if (b.attachments?.some((a) => a.key && !isOwnAttachmentKey(a.key, account.id))) return jsonError(403, "One of the attached files doesn't belong to your account.");

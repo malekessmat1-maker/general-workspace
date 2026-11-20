@@ -1,5 +1,6 @@
 import type { JobKind } from "../claude/models.ts";
 import type { RenderPlan } from "../render/spec.ts";
+import { isEpochStyleId } from "./editing.ts";
 
 /**
  * Translations between Era and Epoch. Pure, so they're tested without either service.
@@ -27,6 +28,15 @@ export const STYLE_FOR_KIND: Record<JobKind, EpochStyle> = {
   hybrid: "hybrid",
   other: "popup",
 };
+
+/**
+ * The style Epoch edits a job in: the style the customer picked from Epoch's library (the `editing` feature), else
+ * the base pack for the job's kind, as before.
+ */
+export function epochStyleFor(input: { kind: JobKind; epoch?: { style?: string } }): string {
+  const picked = input.epoch?.style;
+  return picked && isEpochStyleId(picked) ? picked : STYLE_FOR_KIND[input.kind];
+}
 
 /** The platform a "Format: 16:9" line points at (vertical is TikTok unless the prompt names another). */
 export function platformFor(prompt: string): EpochPlatform {

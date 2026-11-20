@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { EpochLearning } from "@/components/account/EpochLearning";
+import { BrandKitPanel } from "@/components/account/BrandKitPanel";
 import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
@@ -70,6 +71,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     { id: "security", label: "Security" },
     ...(mcpEnabled() ? [{ id: "api", label: "API & integrations" }] : []),
     ...(epochFeatures.includes("voice") ? [{ id: "voice", label: "Your voice" }] : []),
+    ...(epochFeatures.includes("editing") ? [{ id: "brand", label: "Brand kit" }] : []),
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
@@ -115,6 +117,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </nav>
 
         <div className="min-w-0 lg:col-span-9">
+          {tab === "brand" && (
+            <Panel title="Brand kit" lead="Your colours, fonts and logo. Era’s editor uses them for captions and graphics in your edits.">
+              <BrandKitPanel />
+            </Panel>
+          )}
+
           {tab === "profile" && (
             <Panel title="Profile" lead="How you appear on projects and receipts.">
               <ProfileForm name={account.name} email={account.email} />

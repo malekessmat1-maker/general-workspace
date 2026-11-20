@@ -1,7 +1,8 @@
 import type { JobRow } from "../claude/service.ts";
 import type { EpochClient } from "./client.ts";
 import { EpochError } from "./client.ts";
-import { STYLE_FOR_KIND, planFromTimeline, platformFor, transcriptFromText } from "./convert.ts";
+import { epochStyleFor, planFromTimeline, platformFor, transcriptFromText, type EpochTranscript } from "./convert.ts";
+import { epochPrompt, musicFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -45,6 +46,12 @@ export type EpochPlannerDeps = {
   footage: (key: string) => Promise<FootageFile | null>;
   record: (run: EpochRun) => Promise<void>;
   runFor: (jobId: string) => Promise<EpochRun | null>;
+  /** The creator's brand kit (Settings → Brand kit), or null. Left out, edits carry no brand. */
+  brandKit?: (userId: string) => Promise<BrandKit | null>;
+  /** The brand kit's logo from Era's storage (an image), or null. */
+  logo?: (key: string) => Promise<FootageFile | null>;
+  /** How long to wait for joined takes to be ingested (default 15 minutes). */
+  joinTimeoutMs?: number;
   now?: () => number;
 };
 
@@ -61,19 +68,68 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     }
   }
 
-  /** Epoch's timeline for an export: footage uploaded with Era's transcript, then planned. */
+  /**
+   * The footage on Epoch: one upload with Era's transcript, or, with extra takes, every take uploaded and then joined
+   * into one video on Epoch (Epoch transcribes the joined video itself, so its words cover every take).
+   */
+  async function footageOnEpoch(job: JobRow, transcript: EpochTranscript): Promise<{ asset: { id: string }; transcript?: EpochTranscript }> {
+    const file = job.input.media?.key ? await deps.footage(job.input.media.key) : null;
+    if (!file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
+    const takes = job.input.epoch?.takes ?? [];
+    if (!takes.length) {
+      const asset = await deps.client.upload(job.user_id, file, transcript);
+      await deps.client.waitReady(job.user_id, asset.id);
+      return { asset, transcript };
+    }
+    const files = [file];
+    for (const t of takes) {
+      const f = await deps.footage(t.key);
+      if (!f) throw new EpochError(422, "no_footage", "One of the takes isn't available to Epoch.");
+      files.push(f);
+    }
+    const ids: string[] = [];
+    for (const [i, f] of files.entries()) ids.push((await deps.client.upload(job.user_id, f, i === 0 ? transcript : undefined)).id);
+    for (const id of ids) await deps.client.waitReady(job.user_id, id);
+    const joined = await deps.client.join(job.user_id, ids, {
+      filename: `${(job.input.media?.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
+      ordered: job.input.epoch?.ordered === true,
+    });
+    const asset = await deps.client.waitReady(job.user_id, joined.id, { timeoutMs: deps.joinTimeoutMs ?? 900_000 });
+    return { asset };
+  }
+
+  /** The creator's brand kit for Epoch, its logo uploaded as an image asset. Any trouble: no logo, or no brand. */
+  async function brandFor(userId: string): Promise<EpochBrand | undefined> {
+    const kit = deps.brandKit ? await deps.brandKit(userId).catch(() => null) : null;
+    if (!kit) return undefined;
+    let logoAsset: string | null = null;
+    if (kit.logoKey && deps.logo) {
+      try {
+        const file = await deps.logo(kit.logoKey);
+        if (file) {
+          const a = await deps.client.upload(userId, file);
+          await deps.client.waitReady(userId, a.id, { timeoutMs: 120_000 });
+          logoAsset = a.id;
+        }
+      } catch {
+        logoAsset = null; // the colours and fonts still apply
+      }
+    }
+    return toEpochBrand(kit, logoAsset);
+  }
+
+  /** Epoch's timeline for an export: footage uploaded with Era's transcript (takes joined), then planned. */
   async function planExport(job: JobRow) {
     const transcript = job.input.transcript ? transcriptFromText(job.input.transcript) : null;
     if (!transcript) throw new EpochError(422, "no_transcript", "There's no transcript for Epoch to cut from.");
-    const file = job.input.media?.key ? await deps.footage(job.input.media.key) : null;
-    if (!file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
-    const asset = await deps.client.upload(job.user_id, file, transcript);
-    await deps.client.waitReady(job.user_id, asset.id);
+    const onEpoch = await footageOnEpoch(job, transcript);
+    const brand = await brandFor(job.user_id);
     const edit = await deps.client.edit(job.user_id, {
-      assetId: asset.id, style: STYLE_FOR_KIND[job.kind], platform: platformFor(job.input.prompt), prompt: job.input.prompt,
-      transcript, idempotencyKey: job.id,
+      assetId: onEpoch.asset.id, style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
+      ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
+      editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
     });
-    return { asset, edit };
+    return { asset: onEpoch.asset, edit };
   }
 
   return {
@@ -127,7 +183,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         try {
           const claudePlan = JSON.parse(job.output) as unknown;
           pairId = (await deps.client.reviewPair(job.user_id, { timelineId: edit.id, claudePlan, model: job.model, prompt: job.input.prompt,
-                                                                platform: platformFor(job.input.prompt), style: STYLE_FOR_KIND[job.kind] })).id; // prettier-ignore
+                                                                platform: platformFor(job.input.prompt), style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch }) })).id; // prettier-ignore
         } catch {
           pairId = null; // the run is still worth keeping for the scoreboard
         }

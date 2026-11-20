@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
+import type { EpochEditOptions } from "../epoch/editing.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -179,6 +180,8 @@ export type JobInput = {
   attachments?: PromptAttachment[];
   /** A voiceover already recorded for this edit: the plan times the video to it (the render lays the audio in). */
   voiceover?: { key: string; text: string; voice?: string };
+  /** Era's engine only (the Epoch `editing` feature): style-library style, music, caption placement, extra takes. */
+  epoch?: EpochEditOptions;
 };
 
 const ephemeral = { type: "ephemeral" } as const;

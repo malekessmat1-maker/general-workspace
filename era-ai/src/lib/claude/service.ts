@@ -5,6 +5,7 @@ import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type Cla
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
 import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
+import type { EpochEditOptions } from "../epoch/editing.ts";
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -142,6 +143,8 @@ export type SubmitRequest = {
   focus?: JobFocus | null;
   /** A voiceover already made for this edit (exports only): its words go to the planner, the audio to the render. */
   voiceover?: { key: string; text: string; voice?: string };
+  /** Era's engine's editing options (exports only; the route keeps them only when the `editing` feature is on). */
+  epoch?: EpochEditOptions;
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -304,6 +307,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       if (req.sfxPack) input.sfxPack = req.sfxPack;
       if (req.attachments?.length) input.attachments = req.attachments;
       if (req.type === "export" && req.voiceover) input.voiceover = { key: req.voiceover.key, text: req.voiceover.text, ...(req.voiceover.voice ? { voice: req.voiceover.voice } : {}) };
+      if (req.type === "export" && req.epoch && Object.keys(req.epoch).length) input.epoch = req.epoch;
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;

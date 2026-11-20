@@ -248,6 +248,7 @@ sent to Epoch (tests: `tests/epoch-features.test.ts`, "without Epoch configured 
 | `lipsync` | Lip sync on top of a dub; needs the box "This is me on screen, or I have their written consent" (Epoch also enforces `confirm_own_face`) | Same panel |
 | `languages` | Epoch's language list (picker for the consent script and dubs) | Voice page, dub panel |
 | `export` | "Export with Era's engine" next to Era's render (which stays the default and unchanged). Only for the latest plan of a chat that Epoch itself planned (mode `on`) | Under that plan |
+| `editing` | The style library (5 families × 1,000 styles, searchable), a brand kit (colours, fonts, corner roundness, logo), music (auto / none), caption placement (around the face / top / bottom) and up to 15 clips per edit ("Add takes", joined on Epoch; "Keep my order", else Epoch's story order). Used when Epoch plans the export (mode `on`, and the shadow run) | Chat composer (with footage), Create composer (style), Settings → Brand kit |
 
 **When a feature is available** (`src/lib/epoch/features.ts`): Epoch configured and healthy (checked at most every
 30 s) · the customer's mode (`profiles.epoch_mode`, else `EPOCH_MODE`) isn't `off` · the feature is enabled in the
@@ -271,6 +272,9 @@ assets and jobs. The consent recording is streamed through to Epoch's multipart 
 | `GET /api/epoch/jobs?sourceJobId=`, `GET /api/epoch/jobs/{id}`, `GET /api/epoch/jobs/{id}/download` | Jobs of a plan, one job, a redirect to a fresh signed link (export MP4 / dubbed video) |
 | `GET /api/epoch/jobs/{id}/audio` | The owner's finished speech: a redirect to a fresh 15-minute link from Epoch, asked for when play is pressed (`<audio preload="none">`), never stored |
 | `POST /api/epoch/webhook` | Epoch's signed events |
+| `GET /api/epoch/styles?family=&q=&cursor=&limit=` | A page of Epoch's style library (`editing`) |
+| `GET/PUT /api/epoch/brand` | The customer's brand kit / save it (`{ kit }`, `{ kit: null }` removes it and its logo) |
+| `GET/POST /api/epoch/brand/logo` | The saved logo (owner only) / upload one (raw PNG, JPEG or WebP body, ≤ 2 MB, bytes checked); stored at `brand/<uid>/logo-<id>.<ext>` |
 
 **Webhooks** (`src/lib/epoch/webhook.ts`): Epoch sends every Era user's events (never an organization's) to one
 Era-wide endpoint when **Epoch** has `EPOCH_SERVICE_WEBHOOK_URL=https://<era-domain>/api/epoch/webhook` and
@@ -299,6 +303,19 @@ dubs aren't billed by Epoch (Era bills its customers), the Era-wide webhook endp
 speech/dub assets (15 minutes; Era never stores it).
 
 **Known limits**: captions in other languages aren't built (Era has no caption-language choice yet).
+
+**Editing (`editing`, added 2026-11-20)**: every Epoch edit Era asks for now sends `editorial: true`, `music: "auto"` unless
+the request has its own sound (voiceover, an uploaded sound file, "no music") or the customer chose, and the creator's
+brand kit when they saved one (its logo uploaded to Epoch as an image asset). A style picked from the library is sent
+as `style` (`cap-0042`, `hyb-0398` …); otherwise the base pack for the job's kind, as before. Caption placement goes
+into the prompt as the words Epoch reads ("Captions at the top."). Takes: Era uploads every clip to Epoch, calls
+`POST /v1/assets/join` (`ordered` = "Keep my order") and edits the joined video with Epoch's own transcript (Epoch needs
+its ASR worker for that; without one, the edit falls back to VIVI planning on the main clip). The options are kept on the
+job only when `editing` is on for the customer (`/api/claude/jobs` drops them otherwise). Needs Epoch with
+`GET /v1/styles/library`, `POST /v1/assets/join` and `keep_order` (Epoch branch claude/vibrant-pascal-ikc1qk).
+Database: `supabase/migrations/20261120120000_epoch_editing_brand_kits.sql` (**not applied**) adds `editing` to
+`profiles.epoch_features`, `public.brand_kits`, `server_brand_kit_get` / `_set`; Convex: `users.brand_kit` and the same
+two functions (`convex/rpc/epoch.ts`). Tests: `tests/epoch-editing.test.ts`.
 
 #### Rollout checklist
 1. Review and apply `20261027180000_epoch_features.sql` on a Supabase **branch/preview** database first, then production.

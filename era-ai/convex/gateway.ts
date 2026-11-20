@@ -10,7 +10,7 @@ import { assertServerToken, fail } from "./lib/util";
  * Every server_* function is an internal Convex function (rpc/*.ts): clients can't call it. The Next.js server reaches
  * them through `gateway:call` with ERA_SERVER_TOKEN, exactly as it called `supabase.rpc(fn, { p_token, ...args })`
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
- * complete list (144): 133 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
+ * complete list (146): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
  * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts).
  */
 
@@ -112,6 +112,7 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_epoch_mark_final: ["mutation", internal.rpc.epoch.server_epoch_mark_final],
   server_epoch_summary: ["mutation", internal.rpc.epoch.server_epoch_summary],
   server_epoch_set_features: ["mutation", internal.rpc.epoch.server_epoch_set_features],
+  server_brand_kit_set: ["mutation", internal.rpc.epoch.server_brand_kit_set],
   server_epoch_gen_start: ["mutation", internal.rpc.epoch.server_epoch_gen_start],
   server_epoch_gen_submitted: ["mutation", internal.rpc.epoch.server_epoch_gen_submitted],
   server_epoch_gen_finish: ["mutation", internal.rpc.epoch.server_epoch_gen_finish],
@@ -121,6 +122,7 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_epoch_mode: ["query", internal.rpc.epoch.server_epoch_mode],
   server_epoch_run: ["query", internal.rpc.epoch.server_epoch_run],
   server_epoch_user: ["query", internal.rpc.epoch.server_epoch_user],
+  server_brand_kit_get: ["query", internal.rpc.epoch.server_brand_kit_get],
   server_epoch_gen_get: ["query", internal.rpc.epoch.server_epoch_gen_get],
   server_epoch_gen_list: ["query", internal.rpc.epoch.server_epoch_gen_list],
   // rpc/mail.ts (email for the Cloudflare Worker, sent by a Convex action)

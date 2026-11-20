@@ -16,6 +16,7 @@ import { createSupabaseGenStore } from "./store";
 import { webhookSecrets } from "./webhook";
 import { sequentialReader } from "./stream";
 import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile } from "./planner";
+import { parseBrandKit, type BrandKit } from "./editing";
 
 /**
  * Epoch is on when EPOCH_API_URL and EPOCH_SERVICE_TOKEN are set (the token must match Epoch's own
@@ -27,6 +28,20 @@ export function epochConfig(): { url: string; token: string; mode: EpochMode } |
   const token = process.env.EPOCH_SERVICE_TOKEN?.trim();
   if (!url || !token || !/^https?:\/\//.test(url)) return null;
   return { url, token, mode: parseMode(process.env.EPOCH_MODE) };
+}
+
+/** The creator's brand kit, or null (also while the migration isn't applied). */
+async function brandKit(userId: string): Promise<BrandKit | null> {
+  return parseBrandKit(await serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }).catch(() => null));
+}
+
+const LOGO_CONTENT: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
+
+/** The brand kit's logo, read like footage. */
+async function logo(key: string): Promise<FootageFile | null> {
+  const file = await footage(key);
+  const ext = key.split(".").pop() ?? "";
+  return file && LOGO_CONTENT[ext] ? { ...file, contentType: LOGO_CONTENT[ext] } : null;
 }
 
 /** Footage read front to back, one part at a time (the upload asks for parts in order). */
@@ -59,6 +74,8 @@ export function getEpochPlanner(): EpochPlanner | null {
     footage,
     record: (run: EpochRun) => serverRpc("server_epoch_record_run", { p_run: run }),
     runFor: (jobId) => serverRpc<EpochRun | null>("server_epoch_run", { p_job_id: jobId }),
+    brandKit,
+    logo,
   });
   cached = { key, planner };
   return planner;
@@ -172,6 +189,21 @@ export function epochRoutes(): EpochRoutes | null {
     },
     webhookSecrets: () => webhookSecrets(process.env.EPOCH_WEBHOOK_SECRET),
     siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+    brand: {
+      get: (userId) => serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }),
+      set: (userId, kit) => serverRpc<unknown>("server_brand_kit_set", { p_user_id: userId, p_kit: kit }),
+    },
+    files: {
+      async put(key, body, contentType) {
+        const storage = getStorage();
+        if (!storage) throw new Error("storage is not configured");
+        await storage.put(key, body, contentType);
+      },
+      open: (key) => openStoredFile(key),
+      async remove(keys) {
+        await getStorage()?.remove(keys);
+      },
+    },
   });
   routes = { key: cfg.url, routes: r };
   return r;
@@ -187,8 +219,8 @@ export function withEpoch<A extends unknown[]>(pick: (r: EpochRoutes) => (...arg
   };
 }
 
-/** For the chat pages: the Epoch features its plans can use (dub, export), or undefined (nothing renders). */
+/** For the chat pages: the Epoch features its plans can use (dub, export, editing), or undefined (nothing renders). */
 export async function chatEpochFeatures(account: { id: string; isAdmin: boolean }): Promise<EpochFeature[] | undefined> {
-  const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export");
-  return f.includes("dub") || f.includes("export") ? f : undefined;
+  const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export" || x === "editing");
+  return f.includes("dub") || f.includes("export") || f.includes("editing") ? f : undefined;
 }

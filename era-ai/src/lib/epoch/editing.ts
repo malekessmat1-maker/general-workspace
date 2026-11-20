@@ -1,0 +1,235 @@
+import { z } from "zod";
+import type { JobInput } from "../claude/prompt.ts";
+
+/**
+ * Epoch's editing options (the `editing` feature, features.ts): a style from the style library, the creator's brand
+ * kit, a music bed, where captions go, and several takes joined into one video. Pure, so it's tested without Epoch.
+ *
+ * None of this is shown or sent unless the `editing` feature is on for the customer; with Epoch off, jobs carry no
+ * `epoch` options and the planner sends what it always did plus the defaults Epoch already used.
+ */
+
+// ── the style library ─────────────────────────────────────────────────────
+
+/** Epoch's five style families, in the order the picker shows them. */
+export const STYLE_FAMILIES = [
+  { id: "captions", label: "Captions", prefix: "cap" },
+  { id: "popups", label: "Pop-ups", prefix: "pop" },
+  { id: "motion", label: "Motion graphics", prefix: "mgx" },
+  { id: "full_motion", label: "Full motion", prefix: "fm" },
+  { id: "hybrid", label: "Hybrid", prefix: "hyb" },
+] as const;
+export type StyleFamily = (typeof STYLE_FAMILIES)[number]["id"];
+
+/** Epoch's base style packs (what Era sent before the library existed). */
+export const BASE_STYLES = ["dynamic_captions", "popup", "hybrid", "full_motion"] as const;
+
+const LIBRARY_ID = /^(cap|pop|mgx|fm|hyb)-\d{4}$/;
+
+/** A style Epoch's POST /v1/edits takes: a base pack, or a style-library id such as `cap-0042`. */
+export function isEpochStyleId(v: unknown): v is string {
+  return typeof v === "string" && ((BASE_STYLES as readonly string[]).includes(v) || LIBRARY_ID.test(v));
+}
+
+export function isStyleFamily(v: unknown): v is StyleFamily {
+  return typeof v === "string" && STYLE_FAMILIES.some((f) => f.id === v);
+}
+
+/** One row of GET /v1/styles/library, as Era's picker shows it. */
+export type LibraryStyle = {
+  id: string;
+  family: StyleFamily;
+  name: string;
+  caption_preset: string;
+  font: string;
+  templates: string[];
+  popups: string[];
+  palette: string[];
+};
+
+/**
+ * Words that read as a vendor's or a model's name. Epoch's generated style names are made of looks, fonts and palettes,
+ * but one of its motion words ("Flux") is also an image model's name, so customers see another word instead.
+ */
+const VENDOR_WORDS: readonly [RegExp, string][] = [[/\bflux\b/gi, "Flow"]];
+
+/** A style row's name for customers (never a vendor's or a model's name). */
+export function styleLabel(s: Pick<LibraryStyle, "name">): string {
+  let name = s.name.replace(/\s+/g, " ").trim();
+  for (const [re, word] of VENDOR_WORDS) name = name.replace(re, word);
+  return name.slice(0, 120);
+}
+
+// ── options on a job ───────────────────────────────────────────────────────
+
+export const MUSIC_CHOICES = ["auto", "none"] as const;
+export type MusicChoice = (typeof MUSIC_CHOICES)[number];
+export const PLACEMENTS = ["auto", "top", "bottom"] as const;
+export type CaptionPlacement = (typeof PLACEMENTS)[number];
+/** Clips in one edit: the main footage and up to 14 more takes (the owner's limit; Epoch joins up to 20). */
+export const MAX_CLIPS = 15;
+
+export type EpochEditOptions = {
+  /** A base pack or a style-library id. */
+  style?: string;
+  music?: MusicChoice;
+  /** auto: around the speaker, never over the face; top / bottom: fixed there. */
+  placement?: CaptionPlacement;
+  /** The other takes of one shoot (Era upload keys), joined after the main footage, in this order. */
+  takes?: { key: string; name?: string }[];
+  /** true: the takes play in the order given; false/absent: Epoch's editor puts them in story order. */
+  ordered?: boolean;
+  title?: string;
+};
+
+/** The request body's `epoch` field (/api/claude/jobs). Keys are checked against the customer's own uploads there. */
+export const epochOptionsSchema = z
+  .object({
+    style: z.string().max(40).refine(isEpochStyleId, { message: "Pick a style from the library." }).optional(),
+    music: z.enum(MUSIC_CHOICES).optional(),
+    placement: z.enum(PLACEMENTS).optional(),
+    takes: z
+      .array(z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }))
+      .max(MAX_CLIPS - 1, { message: `Up to ${MAX_CLIPS} clips per edit.` })
+      .optional(),
+    ordered: z.boolean().optional(),
+    title: z.string().trim().min(1).max(300).optional(),
+  })
+  .strict();
+
+/** The prompt sentence Epoch reads the caption placement from (its heuristic matches these words). */
+export function placementPhrase(p: CaptionPlacement | undefined): string {
+  if (p === "top") return "Captions at the top.";
+  if (p === "bottom") return "Captions at the bottom.";
+  if (p === "auto") return "Captions around the speaker, never over the face.";
+  return "";
+}
+
+const NAMED_PLACE = /\b(captions?|subtitles?|text)\b[^.]{0,40}\b(at|on|to) the (top|bottom)\b|\b(around|beside|next to)\b.{0,24}\b(her|him|them|face|head|speaker)\b/i;
+
+/**
+ * The prompt sent to Epoch: the customer's words, then the placement they picked. "auto" is the picker's default, so
+ * a prompt that already says where captions go ("captions at the top") keeps its own words.
+ */
+export function epochPrompt(input: Pick<JobInput, "prompt" | "epoch">): string {
+  const p = input.epoch?.placement;
+  if (p === "auto" && NAMED_PLACE.test(input.prompt)) return input.prompt;
+  const phrase = placementPhrase(p);
+  return phrase ? `${input.prompt}\n\n${phrase}` : input.prompt;
+}
+
+const NO_MUSIC = /\b(no|without|skip|mute)\s+(the\s+)?(background\s+)?music\b|\bmusic\s*:\s*none\b/i;
+
+/**
+ * The music bed for Epoch: the customer's choice, else "none" when the request brings its own sound (an uploaded
+ * sound file, a voiceover) or asks for no music, else "auto" (Epoch lays its own synthesized bed).
+ */
+export function musicFor(input: Pick<JobInput, "prompt" | "epoch" | "attachments" | "voiceover" | "sfxPack">): MusicChoice {
+  if (input.epoch?.music) return input.epoch.music;
+  if (NO_MUSIC.test(input.prompt)) return "none";
+  if (input.voiceover || input.attachments?.some((a) => a.kind === "sfx") || input.sfxPack === "custom") return "none";
+  return "auto";
+}
+
+// ── the brand kit ─────────────────────────────────────────────────────────
+
+/** Heading and body faces Epoch's renderer has installed (style_library FONT_PAIRS), and its Arabic faces. */
+export const BRAND_FONTS = ["Montserrat", "Poppins", "Inter", "Oswald", "Anton", "Bebas Neue", "Archivo Black", "Playfair Display", "Manrope", "Outfit", "Space Grotesk", "DM Sans"] as const;
+export const ARABIC_FONTS = ["Cairo", "Tajawal", "Almarai", "Changa", "El Messiri", "IBM Plex Sans Arabic", "Lalezar", "Noto Kufi Arabic", "Readex Pro", "Amiri"] as const;
+
+export const LOGO_TYPES: Readonly<Record<string, string>> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+export const MAX_LOGO_BYTES = 2_000_000;
+
+const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, { message: "Colours are hex, like #FF5A1F." }).transform((s) => s.toUpperCase());
+
+/** A creator's brand kit, as Era stores it (one per account). `logoKey` is the logo in Era's storage. */
+export const brandKitSchema = z
+  .object({
+    primary: hex,
+    secondary: hex,
+    accent: hex,
+    text: hex,
+    textOnLight: hex,
+    fontFamily: z.enum(BRAND_FONTS),
+    bodyFont: z.enum(BRAND_FONTS),
+    arabicFont: z.enum(ARABIC_FONTS).default("Cairo"),
+    roundness: z.number().min(0).max(1),
+    logoKey: z.string().regex(/^brand\/[\w-]+\/logo-[\w-]+\.(png|jpg|webp)$/).max(200).nullable().default(null),
+  })
+  .strict();
+export type BrandKit = z.output<typeof brandKitSchema>;
+
+/** The kit a new creator starts from: Era's own colours. */
+export const DEFAULT_BRAND_KIT: BrandKit = {
+  primary: "#FF5A1F", secondary: "#14172B", accent: "#FFD400", text: "#FFFFFF", textOnLight: "#0E1020",
+  fontFamily: "Montserrat", bodyFont: "Inter", arabicFont: "Cairo", roundness: 0.5, logoKey: null,
+}; // prettier-ignore
+
+/** A stored kit read leniently: anything that doesn't parse (an old shape, a hand edit) is no kit. */
+export function parseBrandKit(raw: unknown): BrandKit | null {
+  const r = brandKitSchema.safeParse(raw);
+  return r.success ? r.data : null;
+}
+
+/** Where a customer's logo is stored. Only this shape is accepted back from the browser. */
+export function logoKeyFor(userId: string, id: string, ext: string): string {
+  return `brand/${userId.replace(/[^\w-]/g, "")}/logo-${id.replace(/[^\w-]/g, "")}.${ext}`;
+}
+
+export function isOwnLogoKey(key: string | null | undefined, userId: string): boolean {
+  return typeof key === "string" && key.startsWith(`brand/${userId.replace(/[^\w-]/g, "")}/logo-`);
+}
+
+/** Epoch's Brand (POST /v1/edits `brand`). `logoAsset` is the logo uploaded to Epoch as an image asset. */
+export type EpochBrand = {
+  primary: string;
+  secondary: string;
+  accent: string;
+  text: string;
+  text_on_light: string;
+  font_family: string;
+  body_font: string;
+  arabic_font: string;
+  roundness: number;
+  logo_asset?: string;
+};
+
+export function toEpochBrand(kit: BrandKit, logoAsset?: string | null): EpochBrand {
+  return {
+    primary: kit.primary, secondary: kit.secondary, accent: kit.accent, text: kit.text, text_on_light: kit.textOnLight,
+    font_family: kit.fontFamily, body_font: kit.bodyFont, arabic_font: kit.arabicFont, roundness: kit.roundness,
+    ...(logoAsset ? { logo_asset: logoAsset } : {}),
+  }; // prettier-ignore
+}
+
+// ── the composer's state → the request's `epoch` field ──────────────────────
+
+export type TakeUpload = { id: string; name: string; progress: number; key?: string; error?: string };
+export type EpochEditState = {
+  style: { id: string; name: string } | null;
+  music: MusicChoice;
+  placement: CaptionPlacement;
+  takes: TakeUpload[];
+  /** The creator's order counts (otherwise Epoch picks the story order). */
+  ordered: boolean;
+};
+export const INITIAL_EPOCH_EDIT: EpochEditState = { style: null, music: "auto", placement: "auto", takes: [], ordered: false };
+
+/** Takes still uploading (the edit waits for them) or failed (the creator removes or re-adds them first). */
+export function takesPending(s: EpochEditState): boolean {
+  return s.takes.some((t) => !t.key);
+}
+
+/**
+ * The `epoch` options for /api/claude/jobs from the composer. Takes only go with uploaded main footage (Epoch joins
+ * them after it); `ordered` only means something with takes.
+ */
+export function epochOptionsFromState(s: EpochEditState, hasFootage: boolean): EpochEditOptions {
+  const takes = hasFootage ? s.takes.filter((t) => t.key).slice(0, MAX_CLIPS - 1).map((t) => ({ key: t.key!, name: t.name.slice(0, 255) })) : [];
+  return {
+    ...(s.style && isEpochStyleId(s.style.id) ? { style: s.style.id } : {}),
+    music: s.music,
+    placement: s.placement,
+    ...(takes.length ? { takes, ordered: s.ordered } : {}),
+  };
+}

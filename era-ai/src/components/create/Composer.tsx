@@ -23,6 +23,7 @@ import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type Refer
 import { cn } from "@/lib/cn";
 import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
 import { PromptAssetsBar } from "./PromptAssetsBar";
+import { StyleLibraryPicker } from "@/components/epoch/StyleLibraryPicker";
 
 export type Mode = "generate" | "edit";
 type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
@@ -144,6 +145,21 @@ export function Composer({
   const [prompt, setPrompt] = useState("");
   const [lookId, setLookId] = useState<LookId | null>(initialLook);
   const [sampleId, setSampleId] = useState<string | null>(null);
+  /** Era's engine's style library: only when its `editing` feature is on for this customer (the route says so). */
+  const [epochEditing, setEpochEditing] = useState(false);
+  const [epochStyle, setEpochStyle] = useState<{ id: string; name: string } | null>(null);
+  const [styleLib, setStyleLib] = useState(false);
+  useEffect(() => {
+    if (!studio) return;
+    let live = true;
+    // Answers 404 at once (nothing looked up) unless Era's engine is configured and editing is on for this account.
+    fetch("/api/epoch/styles?limit=1")
+      .then((r) => live && setEpochEditing(r.ok))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [studio]);
   const [effort, setEffort] = useState<EffortTier>("medium");
   // No style picker: VIVI takes B-roll, motion, captions and transitions from the prompt.
   const brollMode: BrollChoice = "no";
@@ -402,6 +418,7 @@ export function Composer({
       photos,
       extraFootage,
       referenceAnalysis,
+      ...(epochEditing && epochStyle ? { epochStyle } : {}),
       autoSend: true,
     });
     router.push("/chat");
@@ -754,6 +771,36 @@ export function Composer({
               </div>
             )}
           </div>
+
+          {epochEditing && (
+            <div className="relative">
+              <ToolButton
+                dark={dark}
+                onClick={() => {
+                  setStyleLib((v) => !v);
+                  setPicker(false);
+                  setSamplePicker(false);
+                }}
+                label="Choose a style from the library"
+                expanded={styleLib}
+              >
+                <LayoutGrid className="size-4" aria-hidden />
+                <span className={cn("max-w-[8rem] truncate", !epochStyle && "hidden sm:inline")}>{epochStyle?.name ?? "Style library"}</span>
+                <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+              </ToolButton>
+              {styleLib && (
+                <StyleLibraryPicker
+                  className="absolute bottom-[calc(100%+8px)] start-0"
+                  selectedId={epochStyle?.id ?? null}
+                  onPick={(st) => {
+                    setEpochStyle(st);
+                    setStyleLib(false);
+                  }}
+                  onClose={() => setStyleLib(false)}
+                />
+              )}
+            </div>
+          )}
 
           <Select
             dark={dark}

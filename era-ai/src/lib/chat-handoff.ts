@@ -21,6 +21,8 @@ export type PendingChat = {
   extraFootage?: ExtraFootageItem[];
   referenceAnalysis?: ReferenceVideoAnalysis | null;
   mainVideoFile?: File | null;
+  /** A style picked from Era's engine's style library (only offered when its `editing` feature is on). */
+  epochStyle?: { id: string; name: string } | null;
   /**
    * The customer already pressed send: the chat sends it on arrival. Kept in memory only (same-tab navigation), so a
    * draft that comes back after a sign-up or a reload waits in the box instead of starting (and charging) by itself.
