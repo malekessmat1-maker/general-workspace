@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, Download, Film, Image as ImageIcon, Link2 } from "lucide-react";
 import { getUser, isStaff } from "@/lib/server/auth";
 import { clientDashboard } from "@/lib/server/portal-data";
-import { formatEgp, getPackage } from "@/lib/catalog";
+import { formatPrice, getPackage } from "@/lib/catalog";
 import { AGREEMENT_LABEL, PAYMENT_LABEL, PUBLISHING_LABEL, type PublishingStatus } from "@/lib/portal";
 import { PortalShell } from "@/components/portal/Shell";
 import { Chip, Empty, Meter, Panel, fmtDate } from "@/components/portal/ui";
 import { StageTrack } from "@/components/portal/StageTrack";
 import { SupportForm } from "@/components/portal/SupportForm";
-import { formatBytes, formatTimecode } from "@/lib/uploads";
+import { formatBytes, formatTimecode, revisionWhen } from "@/lib/uploads";
 
 export const metadata: Metadata = { title: "Client portal", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -20,6 +20,8 @@ export default async function PortalPage() {
   if (!user) redirect("/login?next=/portal");
   if (isStaff(user)) redirect("/admin");
   const { projects, deliverables, revisions, assets, orders } = await clientDashboard(user);
+  // BOOSTER is only for clients with a client code: a website account on its own doesn't open it.
+  if (projects.length === 0) redirect("/login?mode=code");
 
   const released = deliverables.filter((d) => d.released);
   const awaiting = released.filter((d) => d.stage === "delivered" && !d.client_approved_at);
@@ -46,7 +48,7 @@ export default async function PortalPage() {
 
       {projects.length === 0 ? (
         <Panel title="No active projects yet">
-          <p className="text-[14px] text-stone">Once your order is paid and your agreement is complete, your dedicated workspace appears here.</p>
+          <p className="text-[14px] text-stone">Choose a plan to get started. The moment your payment clears, your private BOOSTER workspace appears here — and we email you your client code and invoice.</p>
           <Link href="/#pricing" className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
             Find your plan <ArrowUpRight className="h-4 w-4" />
           </Link>
@@ -162,7 +164,7 @@ export default async function PortalPage() {
               <ul className="space-y-3">
                 {revisions.map((r) => (
                   <li key={r.id} className="flex gap-3 text-[13px]">
-                    <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{r.timecode_seconds !== null ? formatTimecode(r.timecode_seconds) : "note"}</span>
+                    <span className="h-6 shrink-0 rounded-full bg-mist px-2 font-mono text-[11px] leading-6">{revisionWhen(r)}</span>
                     <div className="min-w-0">
                       <p>{r.body}</p>
                       <p className="mt-0.5 text-[11px] text-stone">
@@ -209,16 +211,21 @@ export default async function PortalPage() {
                     <li key={o.id} className="rounded-2xl bg-paper p-3.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <p className="text-[13px] font-medium">
-                          {o.category === "long" ? "Long-form" : "Short-form"} {o.package_name}
+                          {o.category === "long" ? "Long-form " : o.category === "short" ? "Short-form " : ""}{o.package_name}
                         </p>
-                        <p className="font-mono text-[13px] font-semibold">{formatEgp(o.amount_egp)}</p>
+                        <p className="font-mono text-[13px] font-semibold">{formatPrice(o.amount_egp)}</p>
                       </div>
                       <p className="mt-0.5 font-mono text-[10px] text-stone">
                         #{o.id.slice(-8).toUpperCase()} · {fmtDate(o.created_at)}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <Chip tone={pay.tone}>{pay.label}</Chip>
                         <Chip tone={agr.tone}>{agr.label}</Chip>
+                        {(o.payment_status === "paid" || o.payment_status === "demo_paid") && (
+                          <Link href={`/invoice/${o.id}`} className="ml-auto text-[12px] font-medium text-crimson underline underline-offset-2">
+                            Invoice
+                          </Link>
+                        )}
                       </div>
                     </li>
                   );
@@ -227,7 +234,7 @@ export default async function PortalPage() {
             ) : (
               <Empty>No invoices yet.</Empty>
             )}
-            <p className="mt-3 text-[11px] leading-relaxed text-stone">Formal tax invoices are issued by the payment provider once live payments are enabled.</p>
+            <p className="mt-3 text-[11px] leading-relaxed text-stone">Every paid order comes with an invoice, also emailed to you.</p>
           </Panel>
 
           <Panel eyebrow="Support" title="Talk to the team">

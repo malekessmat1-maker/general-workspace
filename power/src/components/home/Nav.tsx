@@ -137,8 +137,14 @@ export function Nav({ revealed }: { revealed: boolean }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link href="/business" data-track="cta:business:nav" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink lg:inline-flex">
+              For businesses
+            </Link>
             <Link href="/login" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink/70 transition hover:text-ink xl:inline-flex">
-              Client login
+              Log in
+            </Link>
+            <Link href="/login?mode=signup" className="hidden rounded-full px-4 py-2 text-[13.5px] font-medium text-ink transition hover:text-crimson xl:inline-flex">
+              Sign up
             </Link>
             <Link
               href="/try"
@@ -197,9 +203,20 @@ export function Nav({ revealed }: { revealed: boolean }) {
             <Link href="/try" data-track="cta:try:menu" className="grid h-14 place-items-center rounded-full bg-white text-[15px] font-medium text-ink hairline" tabIndex={open ? 0 : -1}>
               Try us out
             </Link>
-            <Link href="/login" className="text-center text-[14px] font-medium text-stone" tabIndex={open ? 0 : -1}>
-              Client login
+            <Link href="/business" data-track="cta:business:menu" className="grid h-14 place-items-center rounded-full bg-ink text-[15px] font-medium text-white" tabIndex={open ? 0 : -1}>
+              For businesses
             </Link>
+            <Link href="/free-video" data-track="cta:free-video:menu" className="grid h-14 place-items-center rounded-full border border-crimson/40 bg-white text-[15px] font-medium text-crimson" tabIndex={open ? 0 : -1}>
+              Apply for a free video
+            </Link>
+            <div className="flex items-center justify-center gap-6 text-[14px] font-medium">
+              <Link href="/login" className="text-stone" tabIndex={open ? 0 : -1}>
+                Log in
+              </Link>
+              <Link href="/login?mode=signup" className="text-ink" tabIndex={open ? 0 : -1}>
+                Sign up
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
-// Single source of truth for POWER's packages. Prices are EGP (Egyptian pounds) and are
+// Single source of truth for POWER's packages. Prices are US dollars (USD) and are
 // re-validated on the server for every order — never trust a client price.
 
-export type PackageCategory = "long" | "short" | "trial";
+export type PackageCategory = "long" | "short" | "trial" | "business";
 export type PackageTier = "starter" | "growth" | "full";
 
 export interface PowerPackage {
@@ -9,7 +9,7 @@ export interface PowerPackage {
   category: PackageCategory;
   tier: PackageTier;
   name: string;
-  priceEgp: number;
+  price: number;
   videos: number;
   videoLabel: string;
   positioning: string;
@@ -27,7 +27,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "starter",
     name: "Starter",
-    priceEgp: 28099,
+    price: 499.99,
     videos: 4,
     videoLabel: "4 long-form videos",
     positioning: "Professional editing without the complexity.",
@@ -38,7 +38,7 @@ export const PACKAGES: PowerPackage[] = [
       "Captions in the style you pick",
       "Graphics and motion elements as needed",
       "Delivery optimized for your platform",
-      "A structured revision process",
+      "Up to 3 revisions per video",
     ],
     details: [
       "You supply the footage — we shape it into a finished, publish-ready video.",
@@ -54,7 +54,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "growth",
     name: "Growth",
-    priceEgp: 42199,
+    price: 749.99,
     videos: 8,
     videoLabel: "8 long-form videos",
     positioning: "Editing plus support to grow a stronger content operation.",
@@ -65,6 +65,7 @@ export const PACKAGES: PowerPackage[] = [
       "Scripts for customers who need to record new content",
       "More extensive growth-oriented editing support",
       "Guidance on improving content performance",
+      "Unlimited revisions on every video",
     ],
     details: [
       "Have footage? We edit it. Need ideas first? We plan and script before you record.",
@@ -79,7 +80,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "long",
     tier: "full",
     name: "Full Power",
-    priceEgp: 56299,
+    price: 999.99,
     videos: 12,
     videoLabel: "12 long-form videos",
     positioning: "Our flagship creative production package.",
@@ -91,6 +92,7 @@ export const PACKAGES: PowerPackage[] = [
       "Premium creative direction",
       "Extensive hook testing — up to 30 hook variations where applicable",
       "Priority-level creative execution",
+      "Unlimited revisions on every video",
     ],
     details: [
       "Blender work is scoped together at kickoff so every 3D element serves the story.",
@@ -106,7 +108,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "starter",
     name: "Starter",
-    priceEgp: 5599,
+    price: 99.99,
     videos: 15,
     videoLabel: "15 short-form videos",
     positioning: "Professional short-form editing and repurposing.",
@@ -116,6 +118,7 @@ export const PACKAGES: PowerPackage[] = [
       "Captions and motion graphics in the style you pick",
       "Color grading",
       "Vertical delivery for Reels, TikTok and YouTube Shorts",
+      "Up to 3 revisions per video",
     ],
     details: ["You supply the content. Posting is not included in Starter."],
     bestFor: "Clients supplying content who need consistent short-form output.",
@@ -127,7 +130,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "growth",
     name: "Growth",
-    priceEgp: 14099,
+    price: 249.99,
     videos: 30,
     videoLabel: "30 short-form videos",
     positioning: "More output with stronger content packaging.",
@@ -136,10 +139,12 @@ export const PACKAGES: PowerPackage[] = [
       "Expanded short-form output",
       "Stronger content packaging",
       "Performance-focused editing",
+      "Scripts for customers who need to record new content",
+      "Unlimited revisions on every video",
     ],
     details: ["Posting is not included in Growth — you publish the delivered files."],
     bestFor: "Creators scaling short-form volume across platforms.",
-    scripting: false,
+    scripting: true,
     managedPosting: false,
   },
   {
@@ -147,7 +152,7 @@ export const PACKAGES: PowerPackage[] = [
     category: "short",
     tier: "full",
     name: "Full Power",
-    priceEgp: 28099,
+    price: 499.99,
     videos: 60,
     videoLabel: "60 short-form videos",
     positioning: "Our highest-volume short-form package.",
@@ -159,13 +164,15 @@ export const PACKAGES: PowerPackage[] = [
       "Posting and scheduling",
       "Automation of eligible publishing workflows",
       "Content distribution support",
+      "Scripts for customers who need to record new content",
+      "Unlimited revisions on every video",
     ],
     details: [
       "The only short-form package with managed posting.",
       "Account creation and posting happen with your authorization on your accounts.",
     ],
     bestFor: "Brands that want short-form handled end to end.",
-    scripting: false,
+    scripting: true,
     managedPosting: true,
     featured: true,
   },
@@ -177,7 +184,7 @@ export const TRIAL_PACKAGE: PowerPackage = {
   category: "trial",
   tier: "starter",
   name: "single services",
-  priceEgp: 0,
+  price: 0,
   videos: 0,
   videoLabel: "Single services",
   positioning: "Try POWER with single videos, graphics or a strategy call.",
@@ -188,21 +195,44 @@ export const TRIAL_PACKAGE: PowerPackage = {
   managedPosting: false,
 };
 
-export const getPackage = (id: string | null | undefined) =>
-  id === "trial" ? TRIAL_PACKAGE : PACKAGES.find((p) => p.id === id) ?? null;
+/** "For businesses" orders: services from lib/business.ts at their starting price (amount lives on the order). */
+export const BUSINESS_PACKAGE: PowerPackage = {
+  id: "business",
+  category: "business",
+  tier: "starter",
+  name: "services",
+  price: 0,
+  videos: 0,
+  videoLabel: "Business services",
+  positioning: "Launch videos, motion graphics, logos, websites and more for businesses.",
+  includes: [],
+  details: [],
+  bestFor: "Businesses ordering specific creative services.",
+  scripting: false,
+  managedPosting: false,
+};
 
-const egpNumber = (n: number) => {
+export const getPackage = (id: string | null | undefined) =>
+  id === "trial" ? TRIAL_PACKAGE : id === "business" ? BUSINESS_PACKAGE : PACKAGES.find((p) => p.id === id) ?? null;
+
+const priceNumber = (n: number) => {
   const digits = Number.isInteger(n) ? 0 : 2;
   return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 };
 
-/** "EGP 28,099" */
-export const formatEgp = (n: number) => `EGP ${egpNumber(n)}`;
+/** "$499.99" */
+export const formatPrice = (n: number) => (n < 0 ? `−$${priceNumber(-n)}` : `$${priceNumber(n)}`);
 
-/** "28,099" — for places that print the currency label separately. */
-export const formatEgpNumber = egpNumber;
+/** Currency of every price on the site and every new order. */
+export const CURRENCY: string = "USD";
 
-export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : c === "short" ? "Short-form" : "Try POWER");
+/** An order's amount in its own currency (orders from before the switch to USD were in EGP). */
+export const formatMoney = (n: number, currency?: string | null) => (currency && currency !== "USD" ? `${currency} ${priceNumber(n)}` : formatPrice(n));
+
+/** "499.99" — for places that print the currency label separately. */
+export const formatPriceNumber = priceNumber;
+
+export const categoryLabel = (c: PackageCategory) => (c === "long" ? "Long-form" : c === "short" ? "Short-form" : c === "business" ? "Business" : "Try POWER");
 
 export const PRODUCTION_STAGES = [
   "upload_received",
@@ -251,9 +281,10 @@ export const PACKAGE_FEATURES: Record<string, FeatureKey[]> = {
   "long-growth": [...BASE, "scripts"],
   "long-full": [...BASE, "animations", "scripts", "hooks"],
   "short-starter": [...BASE],
-  "short-growth": [...BASE],
-  "short-full": [...BASE, "posting"],
+  "short-growth": [...BASE, "scripts"],
+  "short-full": [...BASE, "scripts", "posting"],
   trial: [...BASE],
+  business: [...BASE],
 };
 
 /** Features included in a package. Unknown packages get nothing extra — never more than they paid for. */

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { q } from "@/lib/server/db";
 import { requireUser, isStaff } from "@/lib/server/auth";
 import { getAuthorizedAsset } from "@/lib/server/assets";
+import { touchProject } from "@/lib/server/booster";
 import { handle, HttpError } from "@/lib/server/http";
 import { storage } from "@/lib/server/storage";
 
@@ -32,5 +33,6 @@ export const DELETE = handle(async (_req: Request, ctx: { params: Promise<{ id: 
   }
   await q(`update deliverables set asset_id = null where asset_id = $1`, [asset.id]);
   await q(`delete from assets where id = $1`, [asset.id]);
+  await touchProject(asset.project_id);
   return NextResponse.json({ ok: true });
 });

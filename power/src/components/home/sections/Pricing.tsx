@@ -3,7 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Send } from "lucide-react";
 import { gsap } from "@/lib/gsap";
-import { PACKAGES, formatEgp, formatEgpNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
+import { PACKAGES, formatPrice, formatPriceNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
+import { SALE, saleActive, salePrice } from "@/lib/sale";
+import { SaleBanner } from "@/components/SaleBanner";
 import { SplitReveal } from "@/components/ui/Reveal";
 
 export function Pricing() {
@@ -87,7 +89,8 @@ export function Pricing() {
           <div className="min-w-0">
             <p className="eyebrow mb-5">Pricing · 04</p>
             <SplitReveal as="h2" text="Choose your level of POWER." className="display text-[clamp(2.4rem,6vw,5.2rem)]" bold={["POWER."]} />
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in Egyptian pounds (EGP).</p>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">Clear packages, clear deliverables. All prices in US dollars (USD).</p>
+            <SaleBanner className="mt-5" />
           </div>
 
           <div role="radiogroup" aria-label="Package category" className="relative flex w-full rounded-full bg-paper p-1.5 hairline sm:w-auto">
@@ -125,7 +128,7 @@ export function Pricing() {
         {/* The border sweep only animates while a card is hovered — an always-on conic gradient repainted every card every frame. */}
         <style>{`@property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; } @keyframes price-sweep { to { --angle: 360deg; } } .price-card [data-sweep] { animation: price-sweep 4s linear infinite paused; } .price-card:hover [data-sweep] { animation-play-state: running; } @media (prefers-reduced-motion: reduce) { .price-card [data-sweep] { animation: none; } }`}</style>
         <ol aria-label="What happens after you pay" className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-full bg-paper px-5 py-3.5 text-[13.5px] text-char hairline">
-          {["Pay securely", "Get your portal code", "Upload your footage", "First edit in 24 hours — unlimited revisions guarantee"].map((step, i, all) => (
+          {["Pay securely", "Get your portal code", "Upload your footage", "First edit in 24 hours"].map((step, i, all) => (
             <li key={step} className="flex items-center gap-3">
               <span className="flex items-center gap-2">
                 <span className="grid h-5 w-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-white">{i + 1}</span>
@@ -143,7 +146,7 @@ export function Pricing() {
               <span className="font-medium text-ink">Managed posting</span> — account setup, posting and scheduling — is included only in <span className="font-medium text-ink">Short-form Full Power</span>. Every other package delivers finished files for you to publish.
             </span>
           </p>
-          <p className="md:text-right">All prices are in Egyptian pounds (EGP). Payment is processed securely by Kashier; you get your private client portal code right after. By purchasing you agree to our <Link href="/refund-policy" className="font-medium text-ink underline underline-offset-2">Refund &amp; Cancellation Policy</Link>.</p>
+          <p className="md:text-right">All prices are in US dollars (USD). Payment is processed securely by Kashier; you get your private client portal code right after. By purchasing you agree to our <Link href="/refund-policy" className="font-medium text-ink underline underline-offset-2">Refund &amp; Cancellation Policy</Link>.</p>
         </div>
       </div>
     </section>
@@ -216,9 +219,17 @@ function PriceCard({ p }: { p: PowerPackage }) {
       <h3 className="relative mt-6 text-[1.9rem] font-medium tracking-[-0.04em]">{p.name}</h3>
       <p className={`relative mt-1 text-[14px] ${dark ? "text-white/60" : "text-stone"}`}>{p.positioning}</p>
 
-      <div className="relative mt-8 flex items-end gap-2">
-        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatEgpNumber(p.priceEgp)}</span>
-        <span className={`mb-1.5 text-[13px] ${dark ? "text-white/50" : "text-stone"}`}>EGP</span>
+      {saleActive() && (
+        <p className="relative mt-7 flex items-center gap-2">
+          <span className={`text-[17px] line-through ${dark ? "text-white/45" : "text-stone"}`}>{formatPrice(p.price)}</span>
+          <span className="rounded-full bg-crimson px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">
+            {SALE.label} −{SALE.percent}%
+          </span>
+        </p>
+      )}
+      <div className={`relative flex items-end gap-2 ${saleActive() ? "mt-2" : "mt-8"}`}>
+        <span className="text-[clamp(3rem,5vw,4.2rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(salePrice(p.price))}</span>
+        <span className={`mb-1.5 text-[13px] ${dark ? "text-white/50" : "text-stone"}`}>USD</span>
       </div>
       <p className={`relative mt-3 inline-flex w-fit rounded-full px-3 py-1.5 text-[13px] font-medium ${dark ? "bg-white/10" : "bg-white hairline"}`}>{p.videoLabel}</p>
 
@@ -264,16 +275,13 @@ function PriceCard({ p }: { p: PowerPackage }) {
           href={`/checkout/${p.id}`}
           prefetch={false}
           className={`flex h-14 w-full items-center justify-between rounded-full pl-6 pr-2 text-[15px] font-medium transition-colors ${dark ? "bg-crimson text-white hover:bg-[#c8102e]" : "bg-ink text-white hover:bg-char"}`}
-          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatEgp(p.priceEgp)}`}
+          aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatPrice(salePrice(p.price))}`}
         >
           Choose {p.name}
           <span className={`grid h-10 w-10 place-items-center rounded-full transition-transform duration-500 group-hover:rotate-45 ${dark ? "bg-white text-crimson" : "bg-white text-ink"}`}>
             <ArrowUpRight size={18} />
           </span>
         </Link>
-        <p className={`mt-3 text-center text-[12.5px] ${dark ? "text-white/55" : "text-stone"}`}>
-          That&apos;s <span className={`font-medium ${dark ? "text-white" : "text-ink"}`}>{formatEgp(Math.round(p.priceEgp / p.videos))}</span> per video
-        </p>
       </div>
     </div>
   );

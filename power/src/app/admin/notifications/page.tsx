@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { q } from "@/lib/server/db";
 import { requireStaffPage } from "@/lib/server/staff";
-import { notifyChannels } from "@/lib/server/notify";
+import { getSetting, notifyChannels, telegramConfig } from "@/lib/server/notify";
+import { PhoneAlerts } from "@/components/admin/PhoneAlerts";
 import { Chip, fmtDate } from "@/components/portal/ui";
 import { PageHead } from "@/components/admin/Table";
 
@@ -13,15 +14,17 @@ export default async function NotificationsPage() {
   const rows = await q<{ id: string; project_id: string | null; kind: string; message: string; delivered_to: string | null; created_at: string }>(
     `select id, project_id, kind, message, delivered_to, created_at from notifications order by created_at desc limit 200`,
   );
-  const channels = notifyChannels();
+  const channels = await notifyChannels();
+  const [bot, token, tg] = await Promise.all([getSetting("telegram_bot"), getSetting("telegram_token"), telegramConfig()]);
   return (
     <>
       <PageHead eyebrow="BOOSTER" title="Notifications">
         <p className="text-[13px] text-stone">
           Phone delivery:{" "}
-          {channels.length ? channels.map((c) => <Chip key={c} tone="green">{c}</Chip>) : <Chip tone="amber">not set up yet — add Telegram or ntfy to get these on your phone</Chip>}
+          {channels.length ? channels.map((c) => <Chip key={c} tone="green">{c}</Chip>) : <Chip tone="amber">not set up yet — use Phone alerts below</Chip>}
         </p>
       </PageHead>
+      <PhoneAlerts bot={bot} hasToken={Boolean(token)} connected={Boolean(tg)} fromEnv={Boolean(process.env.TELEGRAM_BOT_TOKEN)} />
       <ol className="space-y-2">
         {rows.length ? (
           rows.map((n) => (

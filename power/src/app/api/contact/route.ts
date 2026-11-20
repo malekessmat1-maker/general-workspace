@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { contactSchema } from "@/lib/contact-schema";
 import { q, id } from "@/lib/server/db";
 import { handle, HttpError } from "@/lib/server/http";
+import { notify } from "@/lib/server/notify";
 
 // Naive per-instance rate limit. Use a shared store (e.g. Upstash) for multi-instance deployments.
 const hits = new Map<string, number[]>();
@@ -30,6 +31,8 @@ export const POST = handle(async (req: Request) => {
     data.interest,
     data.message,
   ]);
+
+  await notify(`✉️ New message from ${data.name} (${data.email}): ${data.message.slice(0, 200)}`, { kind: "support" });
 
   let emailed = false;
   const key = process.env.RESEND_API_KEY;

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Radio, Send } from "lucide-react";
+import { ExternalLink, Link2, Radio, Send } from "lucide-react";
 import { ProgressGraph, type GraphNode } from "./ProgressGraph";
 
 export interface Snapshot {
   version: number;
   nodes: GraphNode[];
-  updates: { id: string; message: string; author: string | null; created_at: string }[];
+  updates: { id: string; message: string; link?: string | null; author: string | null; created_at: string }[];
 }
 
 /** Subscribes to live progress (SSE). Falls back to polling if the stream keeps failing. */
@@ -61,6 +61,7 @@ function useLiveProgress(projectId: string, initial: Snapshot) {
 export function ProgressSection({ projectId, initial, staff }: { projectId: string; initial: Snapshot; staff: boolean }) {
   const { snap, setSnap, live } = useLiveProgress(projectId, initial);
   const [msg, setMsg] = useState("");
+  const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -83,11 +84,12 @@ export function ProgressSection({ projectId, initial, staff }: { projectId: stri
     if (!msg.trim()) return;
     setSending(true);
     setError(null);
-    const r = await fetch(`/api/booster/${projectId}/updates`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: msg }) }).catch(() => null);
+    const r = await fetch(`/api/booster/${projectId}/updates`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: msg, link: link.trim() }) }).catch(() => null);
     setSending(false);
     if (!r?.ok) return setError((await r?.json().catch(() => null))?.error ?? "Couldn't post the update.");
     setSnap(await r.json());
     setMsg("");
+    setLink("");
   };
 
   return (
@@ -111,34 +113,46 @@ export function ProgressSection({ projectId, initial, staff }: { projectId: stri
       </div>
 
       <div className="rounded-[28px] bg-white p-5 hairline">
-        <p className="eyebrow">Updates from POWER</p>
+        <p className="eyebrow">Messages from POWER</p>
         {staff && (
-          <form onSubmit={post} className="mt-3 flex gap-2">
-            <input
+          <form onSubmit={post} className="mt-3 space-y-2 rounded-2xl bg-paper p-3">
+            <textarea
               value={msg}
               onChange={(e) => setMsg(e.target.value)}
               maxLength={1000}
-              placeholder="e.g. Captions done, starting color now"
-              aria-label="Progress update for the client"
-              className="h-11 min-w-0 flex-1 rounded-full border border-line bg-paper px-4 text-[13px] outline-none focus:border-ink/30"
+              rows={3}
+              placeholder="Message the client — e.g. Here's the first cut, tell us what you think"
+              aria-label="Message to the client"
+              className="w-full rounded-xl border border-line bg-white p-3 text-[13px] outline-none focus:border-ink/30"
             />
-            <button type="submit" disabled={sending || !msg.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40" aria-label="Post update">
-              <Send className="h-4 w-4" />
-            </button>
+            <div className="flex gap-2">
+              <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-3">
+                <Link2 className="h-4 w-4 shrink-0 text-stone" />
+                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Video or file link (optional)" aria-label="Link for the client" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+              </label>
+              <button type="submit" disabled={sending || !msg.trim()} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-ink px-4 text-[13px] font-medium text-white disabled:opacity-40" aria-label="Send message">
+                <Send className="h-4 w-4" /> Send
+              </button>
+            </div>
           </form>
         )}
         <ol className="mt-4 space-y-3" aria-live="polite">
           {snap.updates.length ? (
             snap.updates.map((u) => (
               <li key={u.id} className="rounded-2xl bg-paper p-3">
-                <p className="text-[13px] leading-snug text-ink">{u.message}</p>
+                <p className="whitespace-pre-wrap text-[13px] leading-snug text-ink">{u.message}</p>
+                {u.link && (
+                  <a href={u.link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[12px] font-medium text-white hover:bg-char">
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Open link</span>
+                  </a>
+                )}
                 <p className="mt-1 font-mono text-[10px] text-stone">
                   {u.author ?? "POWER"} · {new Date(u.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                 </p>
               </li>
             ))
           ) : (
-            <li className="rounded-2xl border border-dashed border-line p-4 text-center text-[12.5px] text-stone">No updates yet. They appear here the moment the team posts them.</li>
+            <li className="rounded-2xl border border-dashed border-line p-4 text-center text-[12.5px] text-stone">No messages yet. They appear here the moment the team sends one.</li>
           )}
         </ol>
       </div>

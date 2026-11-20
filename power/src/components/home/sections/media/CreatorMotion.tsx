@@ -154,7 +154,7 @@ const ALERTS = [
   { icon: Star, kind: "New subscriber", name: "@pixelqueen", delay: -3.5 },
 ];
 
-/** Stream overlay pack: follower / sub alerts popping over live gameplay, facecam frame, goal bar. */
+/** Stream overlay pack: follower / sub alerts popping over live gameplay. */
 export function StreamAlerts({ active = true }: { active?: boolean }) {
   const D = 7;
   return (
@@ -162,7 +162,7 @@ export function StreamAlerts({ active = true }: { active?: boolean }) {
       <LoopVideo src="/media/stream-bg.mp4" poster="/media/stream-bg.jpg" active={active} />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45),rgba(0,0,0,0)_30%,rgba(0,0,0,0)_60%,rgba(0,0,0,0.55))]" />
       {ALERTS.map((a) => (
-        <div key={a.kind} className="absolute inset-x-[7%] top-[14%] flex justify-center">
+        <div key={a.kind} className="absolute inset-x-[7%] top-[36%] flex justify-center">
           <div className="relative" style={anim("cm-alert", D, a.delay)}>
             <span className="absolute -inset-[0.6em] rounded-[1.4em] border-2 border-crimson-soft" style={anim("cm-alert-burst", D, a.delay)} />
             <div className="flex items-center gap-[0.7em] rounded-[1em] bg-[#0f0f13]/92 py-[0.7em] pl-[0.7em] pr-[1.1em] shadow-[0_1em_2em_-0.8em_rgba(227,23,55,0.8)] ring-1 ring-crimson/70">
@@ -177,24 +177,6 @@ export function StreamAlerts({ active = true }: { active?: boolean }) {
           </div>
         </div>
       ))}
-      <div className="absolute inset-x-[7%] bottom-[46%]">
-        <div className="mb-[0.35em] flex items-center justify-between font-mono text-[0.6em] uppercase tracking-[0.18em] text-white/80">
-          <span>Sub goal</span>
-          <span className="text-crimson-soft">Live</span>
-        </div>
-        <div className="h-[0.55em] overflow-hidden rounded-full bg-white/20">
-          <div className="h-full origin-left rounded-full bg-crimson" style={anim("cm-goal", D)} />
-        </div>
-      </div>
-      <div className="absolute bottom-[18%] right-[7%] w-[50%]">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[0.8em] ring-2 ring-crimson">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/facecam.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-          <span className="absolute left-[0.5em] top-[0.5em] flex items-center gap-[0.3em] rounded-full bg-black/60 px-[0.5em] py-[0.15em] text-[0.6em] font-bold">
-            <span className="h-[0.55em] w-[0.55em] animate-[pulse-dot_1.2s_ease-in-out_infinite] rounded-full bg-[#ff3b30]" /> LIVE
-          </span>
-        </div>
-      </div>
     </Stage>
   );
 }

@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "What if I don't like the edit?",
-    a: "Every edit comes with 3 set revisions. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind, within those 3 rounds.",
+    a: "Starter plans include up to 3 revisions per video; Growth and Full Power include unlimited revisions on every video. Leave your notes — including timecoded comments — right on the preview in your client portal, and we rework the edit until it's what you had in mind.",
   },
   {
     q: "How fast are edits?",
@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: "How do I pay?",
-    a: "All prices are in Egyptian pounds (EGP). Checkout runs through our payment provider, Kashier. The moment payment is confirmed you get your private client portal code and access to BOOSTER, your client portal.",
+    a: "All prices are in US dollars (USD). Checkout runs through our payment provider, Kashier. The moment payment is confirmed you get your private client portal code and access to BOOSTER, your client portal.",
   },
   {
     q: "How do I send large video files?",

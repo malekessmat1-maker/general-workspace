@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { q } from "@/lib/server/db";
 import { requireStaffPage, isManager, projectScope } from "@/lib/server/staff";
-import { formatEgp } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
+import { revenue } from "@/lib/server/revenue";
 import { stageLabel } from "@/lib/portal";
 import { Stat, Panel, Empty, Chip, fmtDate } from "@/components/portal/ui";
 import { PageHead } from "@/components/admin/Table";
@@ -35,6 +36,8 @@ export default async function AdminOverview() {
       )[0]
     : null;
 
+  const rev = manager ? await revenue() : null;
+
   const queue = await q<{ id: string; title: string; stage: string; project_id: string; project_title: string; updated_at: string }>(
     `select d.id, d.title, d.stage, d.project_id, p.title as project_title, d.updated_at
      from deliverables d join projects p on p.id = d.project_id
@@ -51,12 +54,12 @@ export default async function AdminOverview() {
   return (
     <>
       <PageHead eyebrow={`Studio · ${user.role}`} title={<>Good to see you, <span className="font-bold">{user.name.split(" ")[0]}</span>.</>} />
-      {manager && money && (
+      {manager && money && rev && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat accent label="Revenue · confirmed payments" value={formatEgp(money.revenue)} hint={money.demo ? `${formatEgp(money.demo)} in demo payments — not revenue` : "Only payments confirmed by the provider count"} />
+          <Stat accent label={`Revenue · ${rev.monthLabel}`} value={formatPrice(rev.month)} hint={`${rev.monthOrders} paid order${rev.monthOrders === 1 ? "" : "s"} this month`} />
+          <Stat label="Revenue · all time" value={formatPrice(rev.total)} hint={money.demo ? `${formatPrice(money.demo)} in demo payments — not revenue` : "Card payments + packages activated with a client code"} />
           <Stat label="Orders" value={money.orders} hint={`${money.clients} client accounts`} />
           <Stat label="Open support" value={money.support} hint={<Link href="/admin/support" className="underline underline-offset-2">View requests</Link>} />
-          <Stat label="New footage · 7 days" value={counts.footage} />
         </div>
       )}
       <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

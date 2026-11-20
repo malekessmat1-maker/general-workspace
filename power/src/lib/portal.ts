@@ -17,6 +17,7 @@ export const PAYMENT_LABEL: Record<string, { label: string; tone: Tone }> = {
   paid: { label: "Paid", tone: "green" },
   failed: { label: "Payment failed", tone: "red" },
   offline: { label: "Paid outside the site", tone: "neutral" },
+  refunded: { label: "Refunded", tone: "neutral" },
 };
 
 export const AGREEMENT_LABEL: Record<string, { label: string; tone: Tone }> = {

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { fillCheckout } from "./helpers";
 import { readFileSync, existsSync } from "node:fs";
 import { featuresFor, PACKAGES, FEATURE_KEYS } from "../src/lib/catalog";
 
@@ -10,8 +11,8 @@ const EXPECTED: Record<string, string[]> = {
   "long-growth": ["captions", "color_grading", "motion_graphics", "scripts"],
   "long-full": ["captions", "color_grading", "motion_graphics", "animations", "scripts", "hooks"],
   "short-starter": ["captions", "color_grading", "motion_graphics"],
-  "short-growth": ["captions", "color_grading", "motion_graphics"],
-  "short-full": ["captions", "color_grading", "motion_graphics", "posting"],
+  "short-growth": ["captions", "color_grading", "motion_graphics", "scripts"],
+  "short-full": ["captions", "color_grading", "motion_graphics", "scripts", "posting"],
 };
 
 test.describe.configure({ mode: "serial" });
@@ -25,11 +26,13 @@ test("feature table: every package gets exactly what it paid for", () => {
 /** Buy through the real checkout path (demo sandbox) and land in BOOSTER. Returns code + project id. */
 async function buy(page: Page, packageId: string) {
   await page.goto(`/checkout/${packageId}`);
+  await fillCheckout(page);
+  await page.getByRole("button", { name: /Pay \$.* securely/ }).first().click();
   await page.waitForURL(/\/pay\/demo\//, { timeout: 30_000 });
   await page.getByRole("button", { name: /Simulate success/ }).click();
   await page.waitForURL(/\/welcome\//, { timeout: 30_000 });
   const code = (await page.locator("[data-portal-code]").innerText()).trim();
-  expect(code).toMatch(/^PWR-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  expect(code).toMatch(/^PWR-[2-9A-Z]{4}-[2-9A-Z]{4}(-[2-9A-Z]{4})?$/);
   await page.getByRole("button", { name: /Enter BOOSTER/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
   const projectId = page.url().split("/portal/projects/")[1].split(/[?#]/)[0];
@@ -54,8 +57,8 @@ for (const pkg of Object.keys(EXPECTED)) {
     await page.getByRole("link", { name: /Start the style test/ }).click();
     await expect(page.getByRole("tab", { name: /Style test/ })).toHaveAttribute("aria-selected", "true");
     const steps = page.getByRole("list", { name: "Style test steps" }).getByRole("listitem");
-    const wantsAnim = EXPECTED[pkg].includes("animations");
-    await expect(steps).toHaveCount(wantsAnim ? 5 : 4);
+    // Every client gets the animations question (on packages without it, "yes" asks POWER for a quote).
+    await expect(steps).toHaveCount(7);
     // Progress nodes: exactly the package's features, nothing extra.
     expect(await nodesOnPage(page)).toEqual([...EXPECTED[pkg]].sort());
     // API snapshot agrees.
@@ -71,9 +74,11 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   const early = await page.request.post("/api/uploads", { data: { projectId, filename: "a.mp4", mime: "video/mp4", size: 10, folder: "General" } });
   expect(early.status()).toBe(403);
   // Missing the animations answer on an animations package → rejected.
-  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
+  // Missing the sound effects answer → rejected.
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] })).status()).toBe(400);
   // Not a YouTube link → rejected.
-  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
+  expect((await api({ editingLevel: "medium", captions: "karaoke", motionGraphics: "type-2", animations: true, sfx: false, referenceMode: "links", referenceLinks: ["https://example.com/x"] })).status()).toBe(400);
 
   // Do it through the UI.
   await page.reload();
@@ -83,13 +88,24 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   await page.getByRole("radio", { name: /Karaoke Highlight/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Custom/ }).click();
+  // Custom needs a description.
+  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  await page.getByLabel(/Describe the motion graphics you want/).fill("Clean lower thirds in my brand red, nothing flashy.");
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  await page.getByRole("radio", { name: /No sound effects/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Yes, I want animations/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
+  // Brand visuals are optional: continue without uploading.
+  await expect(page.getByRole("heading", { name: "Upload your brand visuals" })).toBeVisible();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Send YouTube links/ }).click();
   await page.fill("#ref-links", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await page.getByLabel(/Anything else we should know/).fill("Keep the pacing calm.");
   await page.getByRole("button", { name: /Finish style test/ }).click();
   await expect(page.getByText("Your style is locked in")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Clean lower thirds in my brand red, nothing flashy.")).toBeVisible();
   await page.getByRole("tab", { name: /Uploads/ }).click();
   await expect(page.getByText("Send us your footage")).toBeVisible();
 
@@ -98,18 +114,18 @@ test("style test: completes, unlocks uploads; server enforces animation rules", 
   expect(short).toBeTruthy();
 });
 
-test("short package rejects an animations answer", async ({ page }) => {
+test("short package can ask for animations (POWER quotes it), and must answer", async ({ page }) => {
   const { projectId } = await buy(page, "short-starter");
-  const r = await page.request.post(`/api/booster/${projectId}/style-test`, {
-    data: { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", animations: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] },
-  });
-  expect(r.status()).toBe(400);
+  const base = { editingLevel: "light", captions: "minimal", motionGraphics: "type-1", sfx: true, referenceMode: "links", referenceLinks: ["https://youtu.be/dQw4w9WgXcQ"] };
+  expect((await page.request.post(`/api/booster/${projectId}/style-test`, { data: base })).status()).toBe(400);
+  expect((await page.request.post(`/api/booster/${projectId}/style-test`, { data: { ...base, animations: true } })).status()).toBe(200);
 });
 
 async function adminPage(browser: Browser) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', ADMIN_CODE);
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/admin/);
@@ -145,9 +161,11 @@ test("admin code opens the studio; admin connects a node and the client sees it 
   await expect(page.locator('[data-node="captions"]')).toHaveAttribute("data-connected", "true", { timeout: 8_000 });
 
   // Progress update shows up live too.
-  await admin.fill('input[aria-label="Progress update for the client"]', "Captions done — starting color");
-  await admin.getByRole("button", { name: "Post update" }).click();
-  await expect(page.getByText("Captions done — starting color")).toBeVisible({ timeout: 8_000 });
+  await admin.getByLabel("Message to the client").fill("Captions done — starting color");
+  await admin.getByLabel("Link for the client").fill("https://drive.google.com/file/d/preview-cut");
+  await admin.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Captions done — starting color").first()).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("link", { name: "Open link" }).first()).toHaveAttribute("href", "https://drive.google.com/file/d/preview-cut");
 
   // Clients can't connect nodes themselves.
   const clientTry = await page.request.post(`/api/booster/${projectId}/progress`, { data: { node: "color_grading", connected: true } });
@@ -159,6 +177,7 @@ test("clients can't open another client's BOOSTER", async ({ page }) => {
   const a = bought["long-starter"];
   const b = bought["short-full"];
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', a.code);
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
@@ -191,9 +210,10 @@ test("pre-issued codes: inactive until a package is assigned, then open their ow
 
   await page.context().clearCookies();
   await page.goto("/login");
+  await page.getByRole("tab", { name: "Client code" }).click();
   await page.fill('input[name="code"]', code.toLowerCase().replace(/-/g, " "));
   await page.getByRole("button", { name: /Open my portal/ }).click();
   await page.waitForURL(/\/portal\/projects\//);
   expect(await nodesOnPage(page)).toEqual([...EXPECTED["short-full"]].sort());
-  expect(label).toMatch(/^C\d{3}$/);
+  expect(label).toMatch(/^P\d{3}$/);
 });

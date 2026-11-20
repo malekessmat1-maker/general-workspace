@@ -1,4 +1,5 @@
 import "server-only";
+import { sendPurchaseEmail } from "./accountEmails";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { q, one, id } from "./db";
@@ -6,7 +7,7 @@ import { hashPassword, verifyPassword, ADMIN_CODE_USER_ID } from "./auth";
 import { HttpError } from "./http";
 import { notify } from "./notify";
 import { onCloudflare } from "./runtime";
-import { categoryLabel, featuresFor, formatEgp, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
+import { categoryLabel, featuresFor, formatPrice, getPackage, FEATURES, type FeatureKey } from "@/lib/catalog";
 import { CUSTOM, isCaptionChoice, isEditLevelChoice, isMotionChoice, isYouTubeUrl } from "@/lib/styleOptions";
 
 /* ------------------------------------------------------------------ */
@@ -52,6 +53,75 @@ export async function ensurePortalCode(projectId: string) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Code sheet: every new client gets the next free code                */
+/* ------------------------------------------------------------------ */
+
+function randomCodeChars(n: number) {
+  const bytes = randomBytes(n);
+  let s = "";
+  for (let i = 0; i < n; i++) s += ALPHABET[bytes[i] % ALPHABET.length];
+  return s;
+}
+
+/**
+ * Gives a paid order its client code: the order's code if it already has one, else the next free code of the
+ * sheet (lowest label, never activated or used), else a newly generated code with the next P-number. Concurrent
+ * calls for the same order converge on one code (unique order_id).
+ */
+export async function claimClientCode(orderId: string, packageId: string): Promise<string> {
+  const mine = async () => (await one<{ code_plain: string | null }>(`select code_plain from client_codes where order_id = $1`, [orderId]))?.code_plain ?? null;
+  const have = await mine();
+  if (have) return have;
+  try {
+    // Take the next free code from the sheet. The row lock (for update skip locked) makes simultaneous buyers take
+    // different rows, and "order_id is null" on the update means a row that is already someone's is never taken again.
+    // If another buyer grabbed the same row at the same instant, try the next free one.
+    for (let tries = 0; tries < 8; tries++) {
+      const claimed = await one<{ code_plain: string }>(
+        `update client_codes set order_id = $1, package_id = $2, assigned_at = now()
+         where order_id is null and project_id is null and lookup = (select lookup from client_codes
+                         where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null
+                         order by length(label), label limit 1 for update skip locked)
+         returning code_plain`,
+        [orderId, packageId],
+      );
+      if (claimed?.code_plain) return claimed.code_plain;
+      const already = await mine();
+      if (already) return already;
+      const free = await one(`select 1 from client_codes where order_id is null and project_id is null and package_id is null and claimed_at is null and code_plain is not null limit 1`);
+      if (!free) break;
+    }
+    // Sheet used up: generate a new code with the next number. Buyers paying at the same moment can race for
+    // the same number (the label is unique): the loser waits a moment and takes the next one.
+    const secret = randomCodeChars(8);
+    const secretHash = await hashPassword(secret);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 15 + Math.random() * 60));
+      const lookup = randomCodeChars(4);
+      const code = `PWR-${lookup}-${secret.slice(0, 4)}-${secret.slice(4)}`;
+      const n = await one<{ n: number }>(`select coalesce(max(nullif(regexp_replace(label, '\\D', '', 'g'), '')::int), 0)::int as n from client_codes where label like 'P%'`);
+      const label = `P${String((n?.n ?? 0) + 1).padStart(3, "0")}`;
+      try {
+        await q(
+          `insert into client_codes (lookup, label, secret_hash, package_id, assigned_at, order_id, code_plain) values ($1,$2,$3,$4,now(),$5,$6)`,
+          [lookup, label, secretHash, packageId, orderId, code],
+        );
+        return code;
+      } catch (e) {
+        const again = await mine();
+        if (again) return again;
+        if (attempt === 39) throw e;
+      }
+    }
+  } catch (e) {
+    const again = await mine();
+    if (again) return again;
+    throw e;
+  }
+  throw new Error("Could not assign a client code");
+}
+
+/* ------------------------------------------------------------------ */
 /* Provisioning: payment confirmed → client account + BOOSTER project  */
 /* ------------------------------------------------------------------ */
 
@@ -75,7 +145,7 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
   const suffix = order.id.replace(/^ord_/, "");
   const userId = order.user_id ?? `usr_o${suffix}`;
   const projectId = `prj_o${suffix}`;
-  const code = opts.portalCode ?? generatePortalCode();
+  const code = opts.portalCode ?? (await claimClientCode(order.id, order.package_id));
 
   if (!order.user_id) {
     // Code-based client account. The email is a non-routable placeholder; clients sign in with their portal code.
@@ -101,6 +171,9 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
   const project = await one<{ id: string; portal_code: string; client_id: string }>(`select id, portal_code, client_id from projects where order_id = $1`, [order.id]);
   if (!project) throw new Error("Project provisioning failed");
 
+  // The code sheet row now points at this client's portal (Admin → Client codes shows it as in use).
+  await q(`update client_codes set project_id = $2, claimed_at = coalesce(claimed_at, now()) where order_id = $1 and project_id is null`, [order.id, project.id]);
+
   if (inserted.length) {
     await syncProgressNodes(project.id, order.package_id);
     await q(
@@ -108,9 +181,11 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
       [id("evt"), project.id, `Client portal ${project.portal_code} created. Waiting for the style test.`],
     );
     await notify(
-      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatEgp(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
+      `💳 New order: ${pkg ? `${categoryLabel(pkg.category)} ${pkg.name}` : order.package_name} (${order.payment_status === "offline" ? "code issued by POWER" : formatPrice(order.amount_egp)}${order.payment_status === "demo_paid" ? ", demo payment" : ""}) — client portal ${project.portal_code}`,
       { kind: "order", projectId: project.id, path: `/portal/projects/${project.id}` },
     );
+    // Welcome to BOOSTER: the client code + the invoice, to the email given at checkout.
+    await sendPurchaseEmail(order.id, { code: project.portal_code, projectId: project.id });
   }
   return { projectId: project.id, userId: project.client_id, portalCode: project.portal_code };
 }
@@ -154,7 +229,7 @@ export interface ProgressNode {
 export interface ProgressSnapshot {
   version: number;
   nodes: ProgressNode[];
-  updates: { id: string; message: string; author: string | null; created_at: string }[];
+  updates: { id: string; message: string; link: string | null; author: string | null; created_at: string }[];
 }
 
 export async function progressSnapshot(projectId: string): Promise<ProgressSnapshot> {
@@ -177,8 +252,8 @@ export async function progressSnapshot(projectId: string): Promise<ProgressSnaps
     connected: !!byKey.get(k)?.connected,
     connectedAt: byKey.get(k)?.connected_at ? String(byKey.get(k)!.connected_at) : null,
   }));
-  const updates = await q<{ id: string; message: string; author: string | null; created_at: string }>(
-    `select u.id, u.message, us.name as author, u.created_at from progress_updates u left join users us on us.id = u.author_id
+  const updates = await q<{ id: string; message: string; link: string | null; author: string | null; created_at: string }>(
+    `select u.id, u.message, u.link, us.name as author, u.created_at from progress_updates u left join users us on us.id = u.author_id
      where u.project_id = $1 order by u.created_at desc limit 30`,
     [projectId],
   );
@@ -195,8 +270,8 @@ export async function setNodeConnected(projectId: string, packageId: string, key
   await bump(projectId);
 }
 
-export async function addProgressUpdate(projectId: string, message: string, userId: string) {
-  await q(`insert into progress_updates (id, project_id, author_id, message) values ($1,$2,$3,$4)`, [id("upd"), projectId, userId, message]);
+export async function addProgressUpdate(projectId: string, message: string, userId: string, link: string | null = null) {
+  await q(`insert into progress_updates (id, project_id, author_id, message, link) values ($1,$2,$3,$4,$5)`, [id("upd"), projectId, userId, message, link]);
   await bump(projectId);
 }
 
@@ -214,6 +289,8 @@ export interface StyleTestRow {
   animations: boolean | null;
   reference_mode: "images" | "links" | null;
   reference_links: string | null;
+  sfx: boolean | null;
+  custom_notes: string | null;
   completed_at: string | null;
 }
 
@@ -233,6 +310,8 @@ export interface StyleTestInput {
   animations?: boolean | null;
   referenceMode: "images" | "links";
   referenceLinks: string[];
+  sfx: boolean;
+  customNotes?: { editing?: string; captions?: string; motion?: string; extra?: string };
 }
 
 export async function submitStyleTest(projectId: string, packageId: string, input: StyleTestInput) {
@@ -240,8 +319,13 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
   if (!isCaptionChoice(input.captions)) throw new HttpError(400, "Pick a caption style (or Custom)");
   if (!isMotionChoice(input.motionGraphics)) throw new HttpError(400, "Pick a motion graphics type (or Custom)");
   const hasAnimations = featuresFor(packageId).includes("animations");
-  if (hasAnimations && typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
-  if (!hasAnimations && input.animations != null) throw new HttpError(400, "Animations aren't included in this package");
+  // Every client answers; on packages without 3D animation a "yes" means POWER sends a quote for it.
+  if (typeof input.animations !== "boolean") throw new HttpError(400, "Tell us whether you want animations");
+  if (typeof input.sfx !== "boolean") throw new HttpError(400, "Tell us whether you want sound effects");
+  const notes = Object.fromEntries(Object.entries(input.customNotes ?? {}).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v)) as Record<string, string>;
+  for (const [field, value, name] of [["editing", input.editingLevel, "editing level"], ["captions", input.captions, "captions"], ["motion", input.motionGraphics, "motion graphics"]] as const) {
+    if (value === CUSTOM && (notes[field] ?? "").length < 10) throw new HttpError(400, `Describe the custom ${name} you want`);
+  }
 
   const links = input.referenceLinks.map((l) => l.trim()).filter(Boolean);
   if (input.referenceMode === "links") {
@@ -249,28 +333,81 @@ export async function submitStyleTest(projectId: string, packageId: string, inpu
     const bad = links.find((l) => !isYouTubeUrl(l));
     if (bad) throw new HttpError(400, `That isn't a YouTube link: ${bad}`);
   } else {
-    const imgs = await q(`select 1 from assets where project_id = $1 and folder = 'Style test references' and status = 'ready' limit 1`, [projectId]);
+    const imgs = await q(
+      `select 1 from style_test_images where project_id = $1 and kind = 'reference'
+       union all select 1 from assets where project_id = $1 and folder = 'Style test references' and status = 'ready' limit 1`,
+      [projectId],
+    );
     if (!imgs.length) throw new HttpError(400, "Upload at least one reference image");
   }
 
   await q(
-    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, completed_at, updated_at)
-     values ($1,$2,$3,$4,$5,$6,$7,now(),now())
+    `insert into style_tests (project_id, captions, motion_graphics, animations, reference_mode, reference_links, editing_level, sfx, custom_notes, completed_at, updated_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,now(),now())
      on conflict (project_id) do update set editing_level = excluded.editing_level, captions = excluded.captions, motion_graphics = excluded.motion_graphics, animations = excluded.animations,
-       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, completed_at = now(), updated_at = now()`,
-    [projectId, input.captions, input.motionGraphics, hasAnimations ? input.animations : null, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel],
+       reference_mode = excluded.reference_mode, reference_links = excluded.reference_links, sfx = excluded.sfx, custom_notes = excluded.custom_notes, completed_at = now(), updated_at = now()`,
+    [projectId, input.captions, input.motionGraphics, input.animations, input.referenceMode, input.referenceMode === "links" ? links.join("\n") : null, input.editingLevel, input.sfx, Object.keys(notes).length ? JSON.stringify(notes) : null],
   );
   const code = await ensurePortalCode(projectId);
   await q(
     `insert into pipeline_events (id, project_id, stage, message, actor, simulated) values ($1,$2,'style_test','Style test completed — uploads unlocked.','BOOSTER',false)`,
     [id("evt"), projectId],
   );
-  await notify(`🎨 Style test completed — client portal ${code}${input.editingLevel === CUSTOM || input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}`, {
+  const extraAnim = !hasAnimations && input.animations ? " · wants 3D animation (not in package — send a quote)" : "";
+  await notify(`🎨 Style test completed — client portal ${code}${input.editingLevel === CUSTOM || input.captions === CUSTOM || input.motionGraphics === CUSTOM ? " (picked Custom — follow up)" : ""}${extraAnim}`, {
     kind: "style_test",
     projectId,
     path: `/portal/projects/${projectId}`,
   });
   await bump(projectId);
+}
+
+/* Style test images (brand visuals and references), stored in the database so they work without file storage. */
+
+export type StyleImageKind = "brand" | "reference";
+export const STYLE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/heic", "image/heif"];
+export const STYLE_IMAGE_MAX_BYTES = 6 * 1024 * 1024;
+export const STYLE_IMAGE_MAX_COUNT = 12;
+
+export interface StyleImage {
+  id: string;
+  kind: StyleImageKind;
+  filename: string;
+  mime: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export function listStyleImages(projectId: string) {
+  return q<StyleImage>(`select id, kind, filename, mime, size_bytes, created_at from style_test_images where project_id = $1 order by created_at`, [projectId]);
+}
+
+export async function addStyleImage(projectId: string, kind: StyleImageKind, file: { name: string; type: string; bytes: Uint8Array }) {
+  if (!STYLE_IMAGE_TYPES.includes(file.type)) throw new HttpError(415, "Upload a JPG, PNG, WebP, GIF, SVG or HEIC image");
+  if (!file.bytes.length) throw new HttpError(400, "That file is empty");
+  if (file.bytes.length > STYLE_IMAGE_MAX_BYTES) throw new HttpError(413, "Images can be up to 6 MB each");
+  const [{ n }] = await q<{ n: number }>(`select count(*)::int as n from style_test_images where project_id = $1 and kind = $2`, [projectId, kind]);
+  if (n >= STYLE_IMAGE_MAX_COUNT) throw new HttpError(409, `You can add up to ${STYLE_IMAGE_MAX_COUNT} images here`);
+  const imageId = id("img");
+  const filename = file.name.replace(/[^\w.\- ()]+/g, "_").slice(-120) || "image";
+  await q(`insert into style_test_images (id, project_id, kind, filename, mime, size_bytes, data) values ($1,$2,$3,$4,$5,$6,$7)`, [
+    imageId,
+    projectId,
+    kind,
+    filename,
+    file.type,
+    file.bytes.length,
+    Buffer.from(file.bytes),
+  ]);
+  return imageId;
+}
+
+export async function getStyleImage(projectId: string, imageId: string) {
+  return one<{ filename: string; mime: string; data: Uint8Array }>(`select filename, mime, data from style_test_images where id = $1 and project_id = $2`, [imageId, projectId]);
+}
+
+export async function deleteStyleImage(projectId: string, imageId: string) {
+  await q(`delete from style_test_images where id = $1 and project_id = $2`, [imageId, projectId]);
 }
 
 export async function resetStyleTest(projectId: string) {
@@ -313,7 +450,7 @@ export async function resolveClientCode(input: string): Promise<CodeLoginResult>
   await q(
     `insert into orders (id, package_id, package_name, category, amount_egp, videos_included, payment_status, payment_provider, payment_mode)
      values ($1,$2,$3,$4,$5,$6,'offline','manual','offline') on conflict (id) do nothing`,
-    [orderId, pkg.id, pkg.name, pkg.category, pkg.priceEgp, pkg.videos],
+    [orderId, pkg.id, pkg.name, pkg.category, pkg.price, pkg.videos],
   );
   const prov = await provisionPaidOrder(orderId, { portalCode: code });
   await q(`update client_codes set project_id = $2, claimed_at = coalesce(claimed_at, now()) where lookup = $1`, [row.lookup, prov.projectId]);

@@ -3,7 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Loader2, Minus, Plus } from "lucide-react";
 import { TRIAL_ITEMS, MAX_TRIAL_QTY, priceTrial } from "@/lib/trial";
-import { formatEgp, formatEgpNumber } from "@/lib/catalog";
+import { formatPrice, formatPriceNumber } from "@/lib/catalog";
+import { SALE, saleActive, salePrice } from "@/lib/sale";
 
 export function TryPicker() {
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -17,17 +18,12 @@ export function TryPicker() {
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const set = (id: string, n: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(MAX_TRIAL_QTY, n)) }));
 
-  const checkout = async () => {
+  const checkout = () => {
     setBusy(true);
     setError(null);
-    const r = await fetch("/api/checkout/trial", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items: selection }) }).catch(() => null);
-    const data = await r?.json().catch(() => null);
-    if (!r?.ok || !data?.redirectUrl) {
-      setBusy(false);
-      return setError(data?.error ?? "We couldn't start checkout. Please try again.");
-    }
-    window.location.assign(data.redirectUrl);
+    window.location.assign(`/checkout/try?items=${selection.map((l) => `${l.id}:${l.qty}`).join(",")}`);
   };
+
 
   return (
     <>
@@ -47,9 +43,17 @@ export function TryPicker() {
               <h2 className="mt-6 text-[1.9rem] font-medium tracking-[-0.04em]">{it.name}</h2>
               <p className="mt-1 text-[14px] text-stone">{it.positioning}</p>
 
-              <div className="mt-8 flex items-end gap-2">
-                <span className="text-[clamp(2.8rem,4.6vw,3.8rem)] font-medium leading-none tracking-[-0.05em]">{formatEgpNumber(it.priceEgp)}</span>
-                <span className="mb-1.5 text-[13px] text-stone">EGP</span>
+              {saleActive() && (
+                <p className="mt-7 flex items-center gap-2">
+                  <span className="text-[16px] text-stone line-through">{formatPrice(it.price)}</span>
+                  <span className="rounded-full bg-crimson px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">
+                    {SALE.label} −{SALE.percent}%
+                  </span>
+                </p>
+              )}
+              <div className={`flex items-end gap-2 ${saleActive() ? "mt-2" : "mt-8"}`}>
+                <span className="text-[clamp(2.8rem,4.6vw,3.8rem)] font-medium leading-none tracking-[-0.05em]">{formatPriceNumber(salePrice(it.price))}</span>
+                <span className="mb-1.5 text-[13px] text-stone">USD</span>
               </div>
               <p className="mt-3 inline-flex w-fit rounded-full bg-white px-3 py-1.5 text-[13px] font-medium hairline">{it.unit}</p>
 
@@ -69,7 +73,7 @@ export function TryPicker() {
                       <Minus size={16} />
                     </button>
                     <span className="text-[15px] font-medium" aria-live="polite">
-                      {n} · {formatEgp(it.priceEgp * n)}
+                      {n} · {formatPrice(Math.round(salePrice(it.price) * n * 100) / 100)}
                     </span>
                     <button
                       type="button"
@@ -129,7 +133,7 @@ export function TryPicker() {
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/50">
               {count} {count === 1 ? "item" : "items"} selected
             </p>
-            <p className="text-[22px] font-semibold tracking-[-0.03em]">{formatEgp(total)}</p>
+            <p className="text-[22px] font-semibold tracking-[-0.03em]">{formatPrice(total)}</p>
             {error && (
               <p role="alert" className="mt-1 text-[13px] text-crimson-soft">
                 {error}

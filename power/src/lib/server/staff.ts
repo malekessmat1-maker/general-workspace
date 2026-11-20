@@ -6,7 +6,7 @@ import { getUser, STAFF_ROLES, type Role, type SessionUser } from "./auth";
 export async function requireStaffPage(roles: Role[] = STAFF_ROLES, next = "/admin"): Promise<SessionUser> {
   const user = await getUser();
   if (!user) redirect(`/admin-login?next=${encodeURIComponent(next)}`);
-  if (!STAFF_ROLES.includes(user.role)) redirect("/portal");
+  if (!STAFF_ROLES.includes(user.role)) redirect("/");
   if (!roles.includes(user.role)) redirect("/admin");
   return user;
 }

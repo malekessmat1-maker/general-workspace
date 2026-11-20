@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findOrderWithToken, isPaid } from "@/lib/server/orders";
 import { provisionPaidOrder } from "@/lib/server/booster";
-import { categoryLabel, formatEgp, getPackage } from "@/lib/catalog";
+import { categoryLabel, formatPrice, getPackage } from "@/lib/catalog";
 import { Logo } from "@/components/ui/Logo";
 import { ClaimPortal, PaymentPoller, RetryPayment } from "@/components/checkout/WelcomeClient";
 
@@ -27,8 +27,13 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
           Welcome to <span className="font-bold">POWER.</span>
         </h1>
         <p className="mt-3 text-[14.5px] text-stone">
-          {label} · {formatEgp(order.amount_egp)}. Your BOOSTER portal is ready. First stop: a 2-minute style test.
+          {label} · {formatPrice(order.amount_egp)}. Your BOOSTER portal is ready. First stop: a 2-minute style test.
         </p>
+        {order.email && (
+          <p className="mt-2 text-[13.5px] text-stone">
+            We&apos;ve also emailed your client code and invoice to <span className="font-medium text-ink">{order.email}</span>.
+          </p>
+        )}
         <ClaimPortal orderId={order.id} token={t!} code={p.portalCode} />
       </>
     );

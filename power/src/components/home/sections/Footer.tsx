@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, Lock, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Lock, Mail } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { RefundPolicyBody } from "@/components/home/RefundPolicyBody";
-import { REFUND_POLICY, SUPPORT_PHONE, SUPPORT_TEL, SUPPORT_WHATSAPP } from "@/lib/refundPolicy";
+import { REFUND_POLICY, SUPPORT_EMAIL } from "@/lib/refundPolicy";
+import { SOCIAL } from "@/lib/social";
 
 const COLS = [
   {
@@ -11,6 +12,16 @@ const COLS = [
       ["Work", "/#work"],
       ["Services", "/#services"],
       ["About", "/#about"],
+    ],
+  },
+  {
+    h: "Services",
+    links: [
+      ["YouTube video editing", "/services/youtube-video-editing"],
+      ["Short-form editing", "/services/short-form-video-editing"],
+      ["Podcast editing", "/services/podcast-video-editing"],
+      ["Motion graphics", "/services/motion-graphics"],
+      ["Blender 3D animation", "/services/blender-3d-animation"],
     ],
   },
   {
@@ -30,6 +41,8 @@ const COLS = [
       ["BOOST", "/#boost"],
       ["Contact", "/#contact"],
       ["Refund policy", "/refund-policy"],
+      ["Terms & Conditions", "/terms"],
+      ["Privacy Policy", "/privacy"],
     ],
   },
 ];
@@ -42,8 +55,22 @@ export function Footer() {
           <div>
             <LogoMark className="h-10 w-10" color="#fff" />
             <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/55">From the first frame to the final post — content that commands attention.</p>
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="POWER Studios on social media">
+              {SOCIAL.map((s) => (
+                <li key={s.name}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-[13.5px] font-medium text-white transition hover:bg-white/15"
+                  >
+                    {s.name} <span className="text-white/50">{s.handle}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {COLS.map((c) => (
               <div key={c.h}>
                 <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white/40">{c.h}</p>
@@ -87,15 +114,16 @@ export function Footer() {
         <div className="mt-6 flex flex-col gap-6 rounded-[22px] bg-white px-6 py-7 text-ink md:flex-row md:items-center md:justify-between md:px-8">
           <div className="max-w-xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-stone">Support</p>
-            <p className="mt-2 text-[22px] font-medium tracking-tight md:text-[26px]">{SUPPORT_PHONE}</p>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-stone">This is the main line for POWER&apos;s support team. Call or message us on WhatsApp about orders, deliveries, revisions, billing or anything else, and a real person from the team will help you.</p>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 block break-all text-[22px] font-medium tracking-tight hover:text-crimson md:text-[26px]">
+              {SUPPORT_EMAIL}
+            </a>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-stone">
+              Email POWER&apos;s support team about orders, deliveries, revisions, billing or anything else, and a real person from the team will reply.
+            </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row md:shrink-0">
-            <a href={`tel:${SUPPORT_TEL}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-transform hover:scale-[1.02]">
-              <Phone size={16} /> Contact POWER
-            </a>
-            <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink/15 px-6 text-[15px] font-medium text-ink transition-colors hover:bg-ink hover:text-white">
-              <MessageCircle size={16} /> WhatsApp
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-transform hover:scale-[1.02]">
+              <Mail size={16} /> Email POWER
             </a>
           </div>
         </div>
@@ -104,7 +132,9 @@ export function Footer() {
           <p>© {new Date().getFullYear()} POWER. All rights reserved.</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/refund-policy" className="hover:text-white">Refund &amp; Cancellation Policy</Link>
-            <span>Prices in EGP.</span>
+            <Link href="/terms" className="hover:text-white">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+            <span>Prices in USD.</span>
           </p>
         </div>
         <div className="mt-6 flex justify-center">

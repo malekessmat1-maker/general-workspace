@@ -1,3 +1,4 @@
+import { SaleBanner } from "@/components/SaleBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -6,7 +7,8 @@ import { TryPicker } from "@/components/try/TryPicker";
 
 export const metadata: Metadata = {
   title: "Try us out",
-  description: "Try POWER with a single long-form or short-form video, a motion graphic, a 3D animation, a launch video or a content strategy call.",
+  description: "Try POWER Studios with a single long-form or short-form video, a motion graphic, a 3D animation or a content strategy call.",
+  alternates: { canonical: "/try" },
 };
 
 export default function TryPage() {
@@ -29,8 +31,9 @@ export default function TryPage() {
               Start with <span className="font-bold">one.</span>
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-stone">
-              Not ready for a package? Pick exactly what you want to try — a single video, a graphic, a 3D animation or a strategy call. All prices in Egyptian pounds (EGP).
+              Not ready for a package? Pick exactly what you want to try — a single video, a graphic, a 3D animation or a strategy call. All prices in US dollars (USD).
             </p>
+            <SaleBanner className="mt-5" />
           </div>
         </div>
 

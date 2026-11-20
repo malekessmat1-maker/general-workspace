@@ -27,5 +27,5 @@ export const POST = handle(async (req: Request) => {
   const ok = user ? await verifyPassword(body.password, user.password_hash) : false;
   if (!user || !ok) throw new HttpError(401, "That email and password combination didn't match.");
   await createSession(user.id);
-  return NextResponse.json({ redirect: STAFF_ROLES.includes(user.role) ? "/admin" : "/portal" });
+  return NextResponse.json({ redirect: STAFF_ROLES.includes(user.role) ? "/admin" : "/" });
 });
