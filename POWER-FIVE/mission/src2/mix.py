@@ -19,7 +19,7 @@ i0 = int(57 * b * SR) - int(.01 * SR); a = fade(cut(mu, tB - .01, tB + 20 * b), 
 ML = filt(M, 'low', 330, 4); tt = np.arange(N) / SR
 def env(pts): return np.interp(tt, [p[0] for p in pts], [p[1] for p in pts])
 w = env([(0, 0), (C['JUMP'], 0), (C['JUMP'] + .15, .6), (C['LAND'] - .05, .6), (C['LAND'] + .05, 0), (C['ENDED'] - .05, 0), (C['ENDED'] + .1, 1), (C['CALL'] + 1.3 * b, 1), (C['SENT'], .6), (MS[0] - .3, .4), (MS[0], 0), (D, 0)])
-gdb = env([(0, -6), (C['STREAM'] - .1, -6), (C['STREAM'], -1), (C['ENDED'], -1), (C['ENDED'] + .2, 1), (C['FAIL'], 1), (C['FAIL'] + .1, -2), (C['CALL'], -1), (MS[0] - .05, 0), (MS[0], 0), (C['FINAL'], 0), (C['FINAL'] + .5, -1.5), (D, -1.5)])
+gdb = env([(0, -3.5), (C['STREAM'] - .1, -3.5), (C['STREAM'], -1), (C['ENDED'], -1), (C['ENDED'] + .2, 1), (C['FAIL'], 1), (C['FAIL'] + .1, -2), (C['CALL'], -1), (MS[0] - .05, 0), (MS[0], 0), (C['FLIP'] - .05, 0), (C['FLIP'] + .1, 3), (C['STATS'] - .05, 3), (C['STATS'], 0), (C['FINAL'], 0), (C['FINAL'] + .5, -1.5), (D, -1.5)])
 B.x += (M * (1 - w)[:, None] + ML * w[:, None]) * db(gdb)[:, None]
 # slices
 click = fade(cut(S('mouse_click'), 1.60, 1.72), .001, .03); stamp = fade(cut(S('stamp'), 2.16, 2.75), .002, .15); gr = S('glass_ring')[int(.117 * SR):]

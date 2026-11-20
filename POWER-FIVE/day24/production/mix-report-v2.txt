@@ -1,0 +1,22 @@
+mix: -14.09 LUFS, true peak -2.76 dBTP
+phrase                                     voice  music  margin (dB RMS over the phrase, after the fader)
+Hour zero.                                 -15.7  -36.6   20.9
+You send us the footage.                   -15.5  -33.8   18.2
+And then, you’re done.                     -15.5  -49.7   34.1
+Hour two.                                  -15.8  -31.8   16.0
+We find the hook.                          -15.9  -28.6   12.7
+Hour six.                                  -15.7  -30.3   14.6
+Every pause, gone.                         -15.4  -44.3   28.9
+Hour twelve.                               -15.8  -32.4   16.7
+Colour.                                    -16.5  -27.8   11.2
+Captions.                                  -15.9  -30.4   14.5
+Sound.                                     -17.2  -35.0   17.8
+Hour twenty.                               -15.8  -48.3   32.5
+Motion.                                    -16.2  -27.7   11.5
+Hour twenty-three.                         -15.6  -33.0   17.4
+We watch it the way your audience will.    -15.4  -33.2   17.9
+Hour twenty-four.                          -15.7  -28.3   12.6
+It’s in your inbox.                        -15.6  -28.9   13.3
+Tomorrow, you send the next one.           -15.4  -28.5   13.1
+powerstudios.online                        -15.4  -28.4   13.0
+smallest margin 11.2 dB | music alone 37.9-38.6 s: -22.6 dBFS

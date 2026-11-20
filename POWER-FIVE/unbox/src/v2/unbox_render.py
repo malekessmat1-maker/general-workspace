@@ -39,10 +39,13 @@ async def main():
     async with async_playwright() as p:
         for attempt in range(3 if stills else 30):
             if len(done) == len(jobs): break
-            br = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-web-security'])
-            try: await asyncio.gather(*[work(br, k) for k in range(NWK)])
-            except Exception as e: print(f'  renderer restarted after: {(str(e) or type(e).__name__).splitlines()[0][:200]} ({len(done)}/{len(jobs)})', flush=True)
-            try: await br.close()
-            except Exception: pass
+            ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-web-security']
+            brs = [await p.chromium.launch(executable_path=CHROME, args=ARGS) for _ in range(NWK)]          # one browser (one software-GL process) per worker: they do not queue behind each other
+            res = await asyncio.gather(*[work(brs[k], k) for k in range(NWK)], return_exceptions=True)
+            for e in res:
+                if isinstance(e, Exception): print(f'  renderer restarted after: {(str(e) or type(e).__name__).splitlines()[0][:200]} ({len(done)}/{len(jobs)})', flush=True)
+            for br in brs:
+                try: await br.close()
+                except Exception: pass
         assert len(done) == len(jobs), f'only {len(done)} of {len(jobs)} frames rendered'
 asyncio.run(main())
