@@ -79,3 +79,10 @@ The client watched all six and said: "push even further in all 6, make it so rea
 - Fewer invented UI panels; where a screen is needed, show it as a screen inside a real shot (composited onto a real phone/laptop/monitor with reflections, glow and slight perspective), with content that is ours.
 - Keep every v1 idea, line of text and structure that worked; change the substance of the image. Keep the rules: no statistics or result claims, no client names, portfolio speakers unnamed and cropped clear of the backdrop sign and burned-in name, no third-party brands, the ending with powerstudios.online large for >= 2 s, readable type (>= 44 px for anything meant to be read), captions never before the spoken word in the two voice films.
 - Up to four agents are rendering at once on 4 CPUs: max 2 render workers each; footage-based films render much faster than 3D, so prefer compositing over heavy 3D.
+
+### CORRECTION to the v2 addendum: Mixkit has TWO video licences
+- "Stock Video Free License": commercial use and advertising allowed. USE ONLY THESE.
+- "Stock Video Restricted License": personal projects only; commercial projects, advertising and company social posts are forbidden. NEVER USE THESE.
+- Each Mixkit clip page states which applies: fetch the clip page and look for `data-license="videoFree"` or `data-license="videoRestricted"` (licence texts: https://mixkit.co/license/modal/videoFree/ and https://mixkit.co/license/modal/videoRestricted/). Check every Mixkit clip you use, record the licence value per clip in FOOTAGE-SOURCES.csv, and replace any Restricted clip before exporting. Many clips of people in offices and the green-screen device clips are Restricted.
+- Apply the same care to Coverr: read its licence page and confirm commercial use is allowed for each clip.
+- When stopping your own render, kill it by PID or by a pattern that includes your film's folder name, never by a generic pattern such as "render.py": other agents run the same script name.
