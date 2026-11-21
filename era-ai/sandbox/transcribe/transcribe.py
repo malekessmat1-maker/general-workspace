@@ -123,9 +123,14 @@ def load(name: str):
 
     if gpu_available():
         try:
-            return WhisperModel(name, device="cuda", compute_type="float16", download_root=MODEL_DIR)
+            model = WhisperModel(name, device="cuda", compute_type="float16", download_root=MODEL_DIR)
+            import numpy as np
+
+            # cuBLAS/cuDNN load on first use: prove the GPU path on a second of silence before trusting it
+            list(model.transcribe(np.zeros(16000, dtype=np.float32), language="en", vad_filter=False)[0])
+            return model
         except Exception as e:  # missing CUDA libraries: fall back rather than fail the job
-            print(f"era-transcribe: GPU unavailable ({type(e).__name__}); using the CPU", file=sys.stderr)
+            print(f"era-transcribe: GPU unavailable ({type(e).__name__}: {str(e)[:200]}); using the CPU", file=sys.stderr)
     return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=int(os.environ.get("WHISPER_THREADS") or 0) or os.cpu_count() or 2)
 
 
