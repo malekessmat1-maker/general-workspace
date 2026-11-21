@@ -66,8 +66,8 @@ export const MUSIC_CHOICES = ["auto", "none"] as const;
 export type MusicChoice = (typeof MUSIC_CHOICES)[number];
 export const PLACEMENTS = ["auto", "top", "bottom"] as const;
 export type CaptionPlacement = (typeof PLACEMENTS)[number];
-/** Clips in one edit: the main footage and up to 14 more takes (the owner's limit; Epoch joins up to 20). */
-export const MAX_CLIPS = 15;
+/** Main clips in one edit: the first clip and up to 19 more takes of the shoot (the owner's limit; Epoch joins up to 20). */
+export const MAX_CLIPS = 20;
 
 export type EpochEditOptions = {
   /** A base pack or a style-library id. */

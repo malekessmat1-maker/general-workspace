@@ -7,7 +7,7 @@ const STEPS = [
   {
     icon: FileVideo,
     title: "Drop in your clips",
-    text: "One take or a whole shoot — up to 15 clips. Era puts them in story order, or keeps the order you set.",
+    text: "One take or a whole shoot — up to 20 clips. Era puts them in story order, or keeps the order you set.",
     track: ["bg-[var(--track-footage)] w-[34%]", "bg-[var(--track-footage)] w-[18%]", "bg-[var(--track-footage)] w-[26%]"],
   },
   {

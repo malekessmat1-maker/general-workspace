@@ -82,7 +82,7 @@ const ROWS: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   {
     label: "Several takes of one shoot",
     cells: [
-      { text: "Up to 15 clips in one edit, put in story order, or kept in yours." },
+      { text: "Up to 20 clips in one edit, put in story order, or kept in yours." },
       { text: "Not stated on the pages checked." },
       { text: "Not stated on the pages checked." },
       { text: "Not stated on the pages checked." },

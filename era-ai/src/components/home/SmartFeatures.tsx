@@ -77,7 +77,7 @@ export function SmartFeatures() {
             </div>
           </Card>
 
-          <Card className="lg:col-span-2" title="Story order across takes" text="Upload up to 15 clips. Era puts them in the order that tells the story — or keeps yours." note="Illustration">
+          <Card className="lg:col-span-2" title="Story order across takes" text="Upload up to 20 clips. Era puts them in the order that tells the story — or keeps yours." note="Illustration">
             <div aria-hidden className="grid gap-2">
               <div className="flex gap-1.5">
                 {[3, 1, 4, 2].map((n) => (

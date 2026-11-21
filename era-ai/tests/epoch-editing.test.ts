@@ -76,19 +76,19 @@ test("brand kits: hex colours (upper-cased), known fonts, roundness 0–1, and o
   assert.equal("logo_asset" in toEpochBrand(kit, null), false);
 });
 
-test("composer options: up to 15 clips, takes only with footage, order only with takes; the request schema agrees", () => {
-  assert.equal(MAX_CLIPS, 15);
-  const takes = Array.from({ length: 20 }, (_, i) => ({ id: String(i), name: `t${i}.mp4`, progress: 1, key: `uploads/u/t${i}.mp4` }));
+test("composer options: up to 20 clips, takes only with footage, order only with takes; the request schema agrees", () => {
+  assert.equal(MAX_CLIPS, 20);
+  const takes = Array.from({ length: 25 }, (_, i) => ({ id: String(i), name: `t${i}.mp4`, progress: 1, key: `uploads/u/t${i}.mp4` }));
   const s = { ...INITIAL_EPOCH_EDIT, style: { id: "cap-0042", name: "x" }, takes, ordered: true };
   const o = epochOptionsFromState(s, true);
   assert.equal(o.style, "cap-0042");
-  assert.equal(o.takes!.length, 14, "the main footage + 14 takes");
+  assert.equal(o.takes!.length, 19, "the main footage + 19 takes");
   assert.equal(o.ordered, true);
   assert.deepEqual(epochOptionsFromState(s, false), { style: "cap-0042", music: "auto", placement: "auto" });
   assert.deepEqual(epochOptionsFromState(INITIAL_EPOCH_EDIT, true), { music: "auto", placement: "auto" });
   assert.ok(takesPending({ ...INITIAL_EPOCH_EDIT, takes: [{ id: "1", name: "a", progress: 0.4 }] }));
   assert.ok(epochOptionsSchema.safeParse(o).success);
-  assert.equal(epochOptionsSchema.safeParse({ ...o, takes: takes.slice(0, 15).map((t) => ({ key: t.key })) }).success, false, "16 clips");
+  assert.equal(epochOptionsSchema.safeParse({ ...o, takes: takes.slice(0, 20).map((t) => ({ key: t.key })) }).success, false, "21 clips");
   assert.equal(epochOptionsSchema.safeParse({ style: "evil" }).success, false);
   assert.equal(epochOptionsSchema.safeParse({ takes: [{ key: "https://elsewhere/x.mp4" }] }).success, false);
   assert.equal(epochOptionsSchema.safeParse({ music: "loud" }).success, false);
