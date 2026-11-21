@@ -3,15 +3,33 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
+import { ConnectAiApps } from "@/components/account/ConnectAiApps";
 import { EpochLearning } from "@/components/account/EpochLearning";
 import { BrandKitPanel } from "@/components/account/BrandKitPanel";
 import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
-import { PlanPanel, type PanelSummary, type PanelWallet } from "@/components/account/PlanPanel";
-import { ApiKeys, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/account/SettingsForms";
+import {
+  PlanPanel,
+  type PanelSummary,
+  type PanelWallet,
+} from "@/components/account/PlanPanel";
+import {
+  ApiKeys,
+  PasswordForm,
+  ProfileForm,
+  SignOutEverywhere,
+} from "@/components/account/SettingsForms";
 import { apiFeatureAllowed, planFeatureAllowed } from "@/lib/plan-access";
 import { includedWith } from "@/lib/plan-features";
-import { billingPlans, billingReady, getBillingSummary, paymentSelection, planActions, publicPlan, publicSummary } from "@/lib/billing/server";
+import {
+  billingPlans,
+  billingReady,
+  getBillingSummary,
+  paymentSelection,
+  planActions,
+  publicPlan,
+  publicSummary,
+} from "@/lib/billing/server";
 import { upgradesFrom } from "@/lib/billing/plans";
 import { CheckoutButton } from "@/components/pricing/CheckoutButton";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -26,7 +44,10 @@ import { epochFeaturesFor } from "@/lib/epoch/server";
 import { formatDate } from "@/lib/format";
 import { myApiKeys, myOrders } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Settings", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Settings",
+  robots: { index: false },
+};
 
 const entryLabel: Record<string, string> = {
   grant: "Plan credits",
@@ -41,24 +62,48 @@ const entryLabel: Record<string, string> = {
   shot: "AI video shot",
   shot_refund: "Refund (AI video shot failed)",
 };
-const planNames: Record<string, string> = Object.fromEntries(CLAUDE_PLANS.map((p) => [p.id, p.name]));
-type HistoryRow = { id: number; entry: string; delta_tenths: number; plan: string | null; project_ref: string | null; created_at: string };
+const planNames: Record<string, string> = Object.fromEntries(
+  CLAUDE_PLANS.map((p) => [p.id, p.name]),
+);
+type HistoryRow = {
+  id: number;
+  entry: string;
+  delta_tenths: number;
+  plan: string | null;
+  project_ref: string | null;
+  created_at: string;
+};
 
 /** The customer's VIVI credits; null (shown as "can't be read") rather than a made-up 0. */
 async function readWallet(userId: string): Promise<PanelWallet | null> {
   try {
-    const w = await claudeRpc<{ balance_tenths: number; plan_tenths?: number; plan?: string | null; exports_today: number; export_limit: number; byok?: PanelWallet["ownKey"] }>("server_claude_wallet", { p_user_id: userId });
+    const w = await claudeRpc<{
+      balance_tenths: number;
+      plan_tenths?: number;
+      plan?: string | null;
+      exports_today: number;
+      export_limit: number;
+      byok?: PanelWallet["ownKey"];
+    }>("server_claude_wallet", { p_user_id: userId });
     return {
       // Display credits (lib/claude/credits.ts): 10 stored tenths = 40.
-      balance: formatDisplayCredits(w.balance_tenths), plan: formatDisplayCredits(w.plan_tenths ?? 0), exportsToday: w.exports_today, exportLimit: w.export_limit,
-      ownKey: { ...(w.byok ?? { allowed: false, saved: false, hint: null }), plan: w.plan ?? null },
+      balance: formatDisplayCredits(w.balance_tenths),
+      plan: formatDisplayCredits(w.plan_tenths ?? 0),
+      exportsToday: w.exports_today,
+      exportLimit: w.export_limit,
+      ownKey: {
+        ...(w.byok ?? { allowed: false, saved: false, hint: null }),
+        plan: w.plan ?? null,
+      },
     };
   } catch {
     return null;
   }
 }
 
-export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
+export default async function SettingsPage({
+  searchParams,
+}: PageProps<"/settings">) {
   const account = await getAccount();
   if (!account) redirect("/login?next=/settings");
   const { tab: rawTab } = await searchParams;
@@ -70,19 +115,34 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     { id: "billing", label: "Usage & billing" },
     { id: "security", label: "Security" },
     ...(mcpEnabled() ? [{ id: "api", label: "API & integrations" }] : []),
-    ...(epochFeatures.includes("voice") ? [{ id: "voice", label: "Your voice" }] : []),
-    ...(epochFeatures.includes("editing") ? [{ id: "brand", label: "Brand kit" }] : []),
+    ...(epochFeatures.includes("voice")
+      ? [{ id: "voice", label: "Your voice" }]
+      : []),
+    ...(epochFeatures.includes("editing")
+      ? [{ id: "brand", label: "Brand kit" }]
+      : []),
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
   const [history, orders, keys] = await Promise.all([
-    tab === "billing" ? claudeRpc<HistoryRow[]>("server_claude_history", { p_user_id: account.id, p_limit: 50 }).catch(() => [] as HistoryRow[]) : ([] as HistoryRow[]),
+    tab === "billing"
+      ? claudeRpc<HistoryRow[]>("server_claude_history", {
+          p_user_id: account.id,
+          p_limit: 50,
+        }).catch(() => [] as HistoryRow[])
+      : ([] as HistoryRow[]),
     tab === "billing" ? myOrders(account.id).then((data) => ({ data })) : null,
     tab === "api" ? myApiKeys(account.id).then((data) => ({ data })) : null,
   ]);
 
   // Connected assistants come with Sequence; creating API keys for your own code with Feature (lib/plan-features.ts).
-  const [entitled, canCreateKeys] = tab === "api" ? await Promise.all([apiFeatureAllowed(account.id, "assistant"), apiFeatureAllowed(account.id, "api")]) : [false, false];
+  const [entitled, canCreateKeys] =
+    tab === "api"
+      ? await Promise.all([
+          apiFeatureAllowed(account.id, "assistant"),
+          apiFeatureAllowed(account.id, "api"),
+        ])
+      : [false, false];
   const plans = billingPlans();
   const ready = tab === "billing" ? await billingReady() : false;
   const summary = ready ? await getBillingSummary(account.id) : null;
@@ -118,34 +178,54 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
         <div className="min-w-0 lg:col-span-9">
           {tab === "brand" && (
-            <Panel title="Brand kit" lead="Your colours, fonts and logo. Era’s editor uses them for captions and graphics in your edits.">
+            <Panel
+              title="Brand kit"
+              lead="Your colours, fonts and logo. Era’s editor uses them for captions and graphics in your edits."
+            >
               <BrandKitPanel />
             </Panel>
           )}
 
           {tab === "profile" && (
-            <Panel title="Profile" lead="How you appear on projects and receipts.">
+            <Panel
+              title="Profile"
+              lead="How you appear on projects and receipts."
+            >
               <ProfileForm name={account.name} email={account.email} />
               <EpochLearning />
-              <p className="mt-10 text-sm text-muted">Member since {formatDate(account.createdAt)}.</p>
+              <p className="mt-10 text-sm text-muted">
+                Member since {formatDate(account.createdAt)}.
+              </p>
             </Panel>
           )}
 
           {tab === "billing" && (
             <>
-              <Panel title="Plan & credits" lead="Your credits, today’s exports, and your plan.">
+              <Panel
+                title="Plan & credits"
+                lead="Your credits, today’s exports, and your plan."
+              >
                 <PlanPanel
                   ready={ready}
                   selling={Boolean(paymentSelection().provider)}
                   plans={plans.map(publicPlan)}
-                  upgrades={summary?.subscription?.plan_id ? upgradesFrom(plans, summary.subscription.plan_id).map((p) => p.id) : []}
+                  upgrades={
+                    summary?.subscription?.plan_id
+                      ? upgradesFrom(plans, summary.subscription.plan_id).map(
+                          (p) => p.id,
+                        )
+                      : []
+                  }
                   actions={planActions(summary?.subscription ?? null)}
                   summary={publicSummary(summary) as PanelSummary | null}
                   wallet={wallet}
                 />
               </Panel>
 
-              <Panel title="Your own API key" lead="Sequence and above: run jobs on your own AI key for no credits.">
+              <Panel
+                title="Your own API key"
+                lead="Sequence and above: run jobs on your own AI key for no credits."
+              >
                 <OwnKeyPanel state={wallet?.ownKey ?? null} />
               </Panel>
 
@@ -153,16 +233,33 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 <div className="frame flex flex-col gap-4 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="mt-1 font-display text-xl font-semibold tracking-tight">
-                      {account.unlimited ? "Admin — unlimited, lifetime" : account.priority ? "Priority is active" : "Standard queue"}
+                      {account.unlimited
+                        ? "Admin — unlimited, lifetime"
+                        : account.priority
+                          ? "Priority is active"
+                          : "Standard queue"}
                     </p>
                     {!account.unlimited && (
                       <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-                        <Zap className="size-3.5 text-accent-ink" fill="currentColor" aria-hidden />
-                        {account.priority ? "Your jobs connect to our servers first." : `Add Priority for ${formatUsd(priority.priceCents)}, once — about half the wait on every job.`}
+                        <Zap
+                          className="size-3.5 text-accent-ink"
+                          fill="currentColor"
+                          aria-hidden
+                        />
+                        {account.priority
+                          ? "Your jobs connect to our servers first."
+                          : `Add Priority for ${formatUsd(priority.priceCents)}, once — about half the wait on every job.`}
                       </p>
                     )}
                   </div>
-                  {!account.unlimited && !account.priority && <CheckoutButton product="priority" label={`Add Priority — ${formatUsd(priority.priceCents)}`} variant="ink" className="sm:w-56" />}
+                  {!account.unlimited && !account.priority && (
+                    <CheckoutButton
+                      product="priority"
+                      label={`Add Priority — ${formatUsd(priority.priceCents)}`}
+                      variant="ink"
+                      className="sm:w-56"
+                    />
+                  )}
                 </div>
               </Panel>
 
@@ -172,8 +269,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   rows={history.map((l) => [
                     formatDate(l.created_at),
                     entryLabel[l.entry] ?? l.entry,
-                    <span key="r" className="font-mono text-xs">{l.project_ref ?? (l.plan ? planNames[l.plan] ?? l.plan : "—")}</span>,
-                    <span key="d" className={cn("font-mono", l.delta_tenths > 0 ? "text-success" : "")}>
+                    <span key="r" className="font-mono text-xs">
+                      {l.project_ref ??
+                        (l.plan ? (planNames[l.plan] ?? l.plan) : "—")}
+                    </span>,
+                    <span
+                      key="d"
+                      className={cn(
+                        "font-mono",
+                        l.delta_tenths > 0 ? "text-success" : "",
+                      )}
+                    >
                       {l.delta_tenths > 0 ? "+" : ""}
                       {formatDisplayCredits(l.delta_tenths)}
                     </span>,
@@ -187,8 +293,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   head={["Date", "Purchase", "Amount"]}
                   rows={(orders?.data ?? []).map((o) => [
                     formatDate(o.created_at as string),
-                    findProduct(o.product_id as string)?.name ?? (o.product_id as string),
-                    o.amount_total != null ? formatUsd(o.amount_total as number) : "—",
+                    findProduct(o.product_id as string)?.name ??
+                      (o.product_id as string),
+                    o.amount_total != null
+                      ? formatUsd(o.amount_total as number)
+                      : "—",
                   ])}
                   empty="No purchases yet. You get an emailed receipt for every payment."
                 />
@@ -198,14 +307,26 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
           {tab === "security" && (
             <>
-              <Panel title="Password" lead="Change the password you use to log in.">
+              <Panel
+                title="Password"
+                lead="Change the password you use to log in."
+              >
                 <PasswordForm />
               </Panel>
-              <Panel title="Sessions" lead="Signed in somewhere you don’t recognise? End every session at once.">
+              <Panel
+                title="Sessions"
+                lead="Signed in somewhere you don’t recognise? End every session at once."
+              >
                 <SignOutEverywhere />
               </Panel>
-              <Panel title="Delete account" lead="We’ll remove your account, projects and uploaded footage.">
-                <a className="text-sm font-medium text-danger underline underline-offset-4" href={`mailto:${site.contactEmail}?subject=${encodeURIComponent("Delete my Era AI account")}&body=${encodeURIComponent(`Please delete the account for ${account.email}.`)}`}>
+              <Panel
+                title="Delete account"
+                lead="We’ll remove your account, projects and uploaded footage."
+              >
+                <a
+                  className="text-sm font-medium text-danger underline underline-offset-4"
+                  href={`mailto:${site.contactEmail}?subject=${encodeURIComponent("Delete my Era AI account")}&body=${encodeURIComponent(`Please delete the account for ${account.email}.`)}`}
+                >
                   Request account deletion
                 </a>
               </Panel>
@@ -213,29 +334,68 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           )}
 
           {tab === "voice" && (
-            <Panel title="Your voice" lead="Clone your own voice to speak and dub your videos in other languages.">
+            <Panel
+              title="Your voice"
+              lead="Clone your own voice to speak and dub your videos in other languages."
+            >
               {(await planFeatureAllowed(account, "voice")) ? (
-                <VoiceStudio languagesAvailable={epochFeatures.includes("languages")} />
+                <VoiceStudio
+                  languagesAvailable={epochFeatures.includes("languages")}
+                />
               ) : (
                 <p className="text-sm text-ink-2">
-                  {includedWith("voice")} <Link href="/pricing" className="font-medium underline underline-offset-4">See plans</Link>
+                  {includedWith("voice")}{" "}
+                  <Link
+                    href="/pricing"
+                    className="font-medium underline underline-offset-4"
+                  >
+                    See plans
+                  </Link>
                 </p>
               )}
             </Panel>
           )}
 
           {tab === "api" && (
-            <Panel title="API & integrations" lead="Keys and connected apps act as your account and spend your credits — keep keys secret.">
-              {entitled ? (
-                <ApiKeys canCreate={canCreateKeys} keys={(keys?.data ?? []) as { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null }[]} />
-              ) : (
-                <ApiUnlock />
-              )}
-              <p className="mt-8 text-sm text-ink-2">
-                Connect your AI assistant (such as ChatGPT or Cursor), or use the REST API — see the{" "}
-                <Link href="/developers" className="font-medium underline underline-offset-4">setup guide</Link>. Apps you connect by signing in appear in the list above; revoke one to disconnect it.
-              </p>
-            </Panel>
+            <>
+              <Panel
+                title="API & integrations"
+                lead="Keys and connected apps act as your account and spend your credits — keep keys secret."
+              >
+                {entitled ? (
+                  <ApiKeys
+                    canCreate={canCreateKeys}
+                    keys={
+                      (keys?.data ?? []) as {
+                        id: string;
+                        name: string;
+                        prefix: string;
+                        created_at: string;
+                        last_used_at: string | null;
+                      }[]
+                    }
+                  />
+                ) : (
+                  <ApiUnlock />
+                )}
+              </Panel>
+              <Panel
+                title="Connect to AI apps"
+                lead="Use Era from ChatGPT, Cursor and other AI apps: they can import footage, edit, render and hand you the video."
+              >
+                <ConnectAiApps compact />
+                <p className="mt-6 text-sm text-ink-2">
+                  The REST API and more apps are in the{" "}
+                  <Link
+                    href="/developers"
+                    className="font-medium underline underline-offset-4"
+                  >
+                    developer guide
+                  </Link>
+                  .
+                </p>
+              </Panel>
+            </>
           )}
         </div>
       </div>
@@ -243,7 +403,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   );
 }
 
-function Panel({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  lead,
+  children,
+}: {
+  title: string;
+  lead?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-7 [&+&]:mt-6">
       <h2 className="t-h3">{title}</h2>
@@ -253,7 +421,15 @@ function Panel({ title, lead, children }: { title: string; lead?: string; childr
   );
 }
 
-function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
+function Table({
+  head,
+  rows,
+  empty,
+}: {
+  head: string[];
+  rows: React.ReactNode[][];
+  empty: string;
+}) {
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <div className="overflow-x-auto">
@@ -261,7 +437,16 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
         <thead>
           <tr className="border-b border-line-strong">
             {head.map((h, i) => (
-              <th key={h} scope="col" className={cn("t-label py-3 font-normal text-muted", i === head.length - 1 && "text-end")}>{h}</th>
+              <th
+                key={h}
+                scope="col"
+                className={cn(
+                  "t-label py-3 font-normal text-muted",
+                  i === head.length - 1 && "text-end",
+                )}
+              >
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -269,7 +454,12 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-line">
               {r.map((c, j) => (
-                <td key={j} className={cn("py-3", j === r.length - 1 && "text-end")}>{c}</td>
+                <td
+                  key={j}
+                  className={cn("py-3", j === r.length - 1 && "text-end")}
+                >
+                  {c}
+                </td>
               ))}
             </tr>
           ))}

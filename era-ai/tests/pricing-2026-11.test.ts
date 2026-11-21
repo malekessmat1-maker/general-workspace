@@ -150,8 +150,11 @@ test("refusals and the assistant quote display credits", () => {
   assert.match(answer("how do credits work?").text, /then 20 credits a change/);
 });
 
-/** Customer-facing source: pages and components, minus the exempt legal pages and admin screens. */
-const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/Admin/;
+/**
+ * Customer-facing source: pages and components, minus the exempt legal pages and admin screens, and the AI-app setup
+ * guide (it names the third-party apps people connect Era to, such as the Claude apps, as their own menus do).
+ */
+const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/(Admin|ConnectAiApps)/;
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
