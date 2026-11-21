@@ -38,6 +38,8 @@ export interface BoxLauncher {
    * Docker has everything baked into the era-box image, so it only checks the image is there.
    */
   prepare(kind: BoxKind): Promise<{ snapshot: string | null; message: string }>;
+  /** This month's estimated spend and budget (USD), where the box keeps one (Modal). */
+  usage?(): Promise<{ month: string; usd: number; budget_usd: number } | null>;
   /** Why the output upload can't work with this driver here, or null. */
   uploadUnavailable(): string | null;
 }

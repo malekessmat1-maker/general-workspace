@@ -37,7 +37,7 @@ import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { editFromPlan } from "@/lib/timeline";
-import { uploadFootage } from "@/lib/upload-footage";
+import { takeUploadSpanMs, uploadFootage } from "@/lib/upload-footage";
 import { MAX_FOOTAGE_SECONDS } from "@/lib/claude/transcript";
 import {
   buildAttachmentsList,
@@ -462,7 +462,7 @@ export function ChatApp({
       const res = await fetch("/api/claude/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(isExport ? { ...body, uploadMs: takeUploadSpanMs() } : body),
       });
       const data = (await res.json()) as { job?: PublicClaudeJob; error?: string; code?: string };
       if (!res.ok || !data.job) {

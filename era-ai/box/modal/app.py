@@ -200,8 +200,12 @@ def abnormal_end(timed_out: bool, exit_code: int) -> str | None:
         return "The job ran out of time and was stopped. Try again."
     if exit_code in (137, -9):
         return "The job ran out of memory and was stopped. Try a shorter video."
-    if exit_code in (0, 1):
+    if exit_code == 0:
         return None  # the job reported its own result
+    if exit_code == 1:
+        # Usually the job already reported its failure (then this second report is refused: the token works once), but
+        # a crash before it could report also exits 1, and must not leave the customer's edit waiting.
+        return "The job failed. Try again in a minute."
     return f"The job stopped unexpectedly (exit {exit_code})."
 
 

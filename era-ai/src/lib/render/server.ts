@@ -8,6 +8,8 @@ import { getBoxLauncher } from "@/lib/box";
 import { getStorage } from "@/lib/storage";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
 import { createSupabaseRenderStore } from "./supabase-store";
+import { recordStep } from "@/lib/ops/metrics";
+import { spanMs } from "@/lib/ops/metrics-core";
 
 /** Where the job reaches Era: this deployment's own URL (a preview answers for its own renders). */
 function callbackBase(): string {
@@ -55,9 +57,25 @@ export function renderUnavailable(): string | null {
 
 let cached: RenderService | null = null;
 export function getRenderService(): RenderService {
-  cached ??= createRenderService({ store: createSupabaseRenderStore(serverRpc), runner, media });
+  cached ??= createRenderService({ store: withRenderMetrics(createSupabaseRenderStore(serverRpc)), runner, media });
   return cached;
 }
 
 export const renderStore = () => createSupabaseRenderStore(serverRpc);
 export const renderRpc = serverRpc;
+
+/** Records each finished render (started → finished) for /admin/status and the slow/failed alerts (lib/ops/metrics.ts). */
+function withRenderMetrics(store: ReturnType<typeof createSupabaseRenderStore>): ReturnType<typeof createSupabaseRenderStore> {
+  return {
+    ...store,
+    async finish(id, tokenHash, result) {
+      const done = await store.finish(id, tokenHash, result);
+      const r = done?.render;
+      const ms = r ? spanMs(r.started_at ?? r.created_at, r.finished_at) : null;
+      if (r && ms !== null && (r.status === "done" || r.status === "failed")) {
+        await recordStep({ step: "render", job: r.plan_job_id, ms, ok: r.status === "done", error: r.status === "failed" ? r.error : null });
+      }
+      return done;
+    },
+  };
+}

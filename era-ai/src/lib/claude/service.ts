@@ -186,7 +186,18 @@ export const hashToken = (token: string) => createHash("sha256").update(token).d
 const needsTranscript = (job: JobRow) =>
   job.job_type === "export" && Boolean(job.input.media?.key) && !job.input.transcript && !job.transcript_status;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook }) {
+/** A finished step of an edit, for the ops metrics (lib/ops/metrics.ts). Must not throw. */
+export type StepHook = (ev: { step: "transcribe" | "plan"; job: string; ms: number; ok: boolean; error?: string | null; clips?: number }) => void | Promise<void>;
+
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook; onStep?: StepHook }) {
+  const step: StepHook = async (ev) => {
+    try {
+      await deps.onStep?.(ev);
+    } catch {
+      /* metrics never affect an edit */
+    }
+  };
+  const clipCount = (job: JobRow) => (job.input.clips?.length ?? (job.input.media ? 1 : 0)) || undefined;
   const { store } = deps;
 
   async function inputTokens(client: ClaudeClient, model: ClaudeModel, input: JobInput): Promise<number> {
@@ -228,14 +239,20 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     const finished = await store.finishTranscript(jobId, hashToken(token), result.ok ? { transcript: result.transcript, text: transcriptText(result.transcript) } : { error: result.error });
     if (!finished) return null;
     const { job, sandbox } = finished;
+    const since = job.started_at ? Date.now() - Date.parse(job.started_at) : NaN;
+    if (Number.isFinite(since)) await step({ step: "transcribe", job: job.id, ms: since, ok: result.ok, error: result.ok ? null : result.error, clips: clipCount(job) });
     if (job.status !== "running") return { job, sandbox };
     if (!result.ok) return { job: await failUnsent(job, `${result.error} Your credits were refunded.`), sandbox };
     if (result.thumbnails?.length) await savePreviews(job, result.thumbnails);
     const c = client ?? (await clientForJob(job));
     if (typeof c === "string") return { job: await failUnsent(job, c), sandbox };
+    const planStart = Date.now();
     try {
-      return { job: await execute(job, c), sandbox };
+      const planned = await execute(job, c);
+      await step({ step: "plan", job: job.id, ms: Date.now() - planStart, ok: planned.status === "succeeded", error: planned.status === "succeeded" ? null : planned.error, clips: clipCount(job) });
+      return { job: planned, sandbox };
     } catch (err) {
+      await step({ step: "plan", job: job.id, ms: Date.now() - planStart, ok: false, error: (err as Error)?.message ?? String(err), clips: clipCount(job) });
       // Never leave the job "running": the transcript token is spent, so no retry can finish it.
       console.error("[claude] planning after the transcript failed:", (err as Error)?.message ?? String(err));
       const failed = await failUnsent(job, "Something went wrong while planning your edit. Your credits were refunded.").catch((e) => {
