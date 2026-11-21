@@ -1,5 +1,24 @@
 # POWER-EXPLAIN "This video is unedited.": music licence
 
+## v2 (POWER-EXPLAIN-16x9-v2.mp4)
+
+| Use in film | Track | Source URL | Licence |
+|---|---|---|---|
+| Cold open 0.00-1.66 s: one bar of the track's full return after its long break (track bar 56, 92.68 s) at full power, then a tape stop (playback rate ramped to zero over 0.42 s, so it pitches down and dies). From 3.31 s (the music clip is dropped onto the draft's timeline): the track from its first bar, band-limited at first and opened up in four steps (3.31, 9.93, 16.97, 21.10 s), full from 24.83 s. One splice, bar line to bar line, at 48.00 s (track bar 27 to track bar 30), so the track's own two-bar breakdown sits under the end of the mission and its drop (track bar 32) lands on the end card at 51.31 s; faded over the last 1.6 s. 145.00 BPM, beats at 0.413793 k - 0.007 s; every cut sits on this grid. No time-stretch or pitch change except the deliberate tape stop. | "Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan, from the album "Trap & Hip-Hop Beats" | https://freemusicarchive.org/music/alex-morgan/trap-hip-hop-beats/trap-beat-banger-with-rolling-hi-hats/ (file: https://freemusicarchive.org/track/trap-beat-banger-with-rolling-hi-hats/stream/) | Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/, as linked on the track page, checked 2026-11-21 |
+
+Attribution line:
+
+"Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan (freemusicarchive.org/music/alex-morgan), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels, tape-stop effect).
+
+Not used anywhere else in this series (checked against every MUSIC-LICENCE.md in the repo and the lists in COMMON.md; POWER-GLOWUP only *considered* a different Alex Morgan track, "Phonk Drift Racing Montage"), not Kevin MacLeod, not Ketsa.
+Vocal check: faster-whisper (base.en) with VAD over the first 100 s found no speech; without VAD over the whole track it returned only one line with no_speech probability 0.88 (a known hallucination on music). No vocals expected or found.
+Grid: tempo fitted from hi-hat onsets in six windows across the track (144.98-145.00 BPM); hats and snare (beat 3 of each bar) confirm beat 0 at -0.007 s. Structure by per-bar band energy: 8-bar phrases, two-bar breakdowns at bars 14-15 and 30-31, a long break at bars 49-55, the full return at bar 56.
+Other candidates downloaded and rejected: Eaters "Don't Stop the Beat" (120 BPM, sparse first 8 bars), Alex Morgan "Trap Beat Instrumental for Short Edits" (whisper heard a spoken line), "Dark Trap Atmosphere for Drill Edits" (many drop-outs), and others; not committed.
+
+New sound in v2 (same recorded libraries, nothing synthesised): tape_rewind (sfx-gen, 0.3-1.3 s sped up 1.6x) under the rewind, stamp pitched down as the tape clunks to a stop, impact_punch and impact_deep on frame 1 and on the hard stop, whoosh_fast swishes on the cold-open cuts.
+
+## v1 (POWER-EXPLAIN-16x9.mp4)
+
 | Use in film | Track | Source URL | Licence |
 |---|---|---|---|
 | 5.00 s to the end. Film time t plays track time t + 1.05 s (track 6.05 s to 54.05 s), so the track's beats (0.05 + 0.5k s) fall on every whole and half film second and its bar lines on odd film seconds: it enters on a bar line at 5.0 s, its drums arrive at 7.0 s, its lighter break sits under services 05 and 06 (31.0 to 39.0 s) and its heavier section starts on "Send it raw." (39.0 s). At the end card (53.0 s) one splice, bar line to bar line, to the track's own outro (152.05 s, where its drums drop out), faded over the last 2 s. Band-limited copies of itself (high-pass and low-pass in four steps) make it arrive thin and open up as the film edits itself; full from service 04 (26.0 s). No time-stretch, no pitch change. | "Ten out of Ten" by Ketsa, from the album "CC BY: FREE TO USE FOR ANYTHING" | https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/ten-out-of-ten/ (file: https://freemusicarchive.org/track/ten-out-of-ten/stream/) | Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/, as linked on the track page, checked 2026-11-21 |

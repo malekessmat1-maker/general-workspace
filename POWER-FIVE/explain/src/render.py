@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Frame-by-frame renderer (Playwright Chromium, CPU canvas). usage: render.py [--stills i1,i2,..] [--workers 3] [--range a,b] [--resume]
-Frames -> /dev/shm/five-explain/out/%05d.jpg ; stills -> production/progress/still_<frame>.jpg"""
+Frames -> /dev/shm/five-explain/out2/%05d.jpg ; stills -> production/progress/v2still_<frame>.jpg"""
 import asyncio, base64, functools, glob, http.server, json, os, shutil, socketserver, sys, threading
 from playwright.async_api import async_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); WS = os.path.dirname(os.path.dirname(R)); SHM = '/dev/shm/five-explain'; SITE = SHM + '/site'
@@ -17,8 +17,8 @@ class Q(http.server.SimpleHTTPRequestHandler):
 class TS(socketserver.ThreadingMixIn, socketserver.TCPServer): allow_reuse_address = True; daemon_threads = True; request_queue_size = 1024
 srv = TS(('127.0.0.1', 0), functools.partial(Q, directory=SITE)); PORT = srv.server_address[1]; threading.Thread(target=srv.serve_forever, daemon=True).start()
 stills = opt('--stills'); NWK = int(opt('--workers', 3))
-if stills: jobs = [int(x) for x in stills.split(',')]; OUT = R + '/production/progress'; name = lambda i: f'{OUT}/still_{i:04d}.jpg'
-else: a, b = (int(x) for x in opt('--range', f'0,{NF}').split(',')); jobs = list(range(a, b)); OUT = SHM + '/out'; name = lambda i: f'{OUT}/{i:05d}.jpg'
+if stills: jobs = [int(x) for x in stills.split(',')]; OUT = R + '/production/progress'; name = lambda i: f'{OUT}/v2still_{i:04d}.jpg'
+else: a, b = (int(x) for x in opt('--range', f'0,{NF}').split(',')); jobs = list(range(a, b)); OUT = SHM + '/out2'; name = lambda i: f'{OUT}/{i:05d}.jpg'
 os.makedirs(OUT, exist_ok=True)
 async def main():
     done = {i for i in jobs if os.path.exists(name(i))} if '--resume' in A else set()

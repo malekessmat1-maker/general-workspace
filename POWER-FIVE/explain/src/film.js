@@ -2,7 +2,7 @@
 // Every frame is a pure function of the frame index (canvas 2D). Timing comes from production/cues.json (src/cues.py).
 const W = 1920, H = 1080, RED = '#E31737', YEL = '#FFD400', NB = '#0B0B0D', GREY = '#8a8a8a';
 const PMARK = new Path2D('M30 0h40a30 30 0 0 1 30 30v40a30 30 0 0 1-30 30H30A30 30 0 0 1 0 70V30A30 30 0 0 1 30 0Zm4 22-4 58h10l7-20h11c12 0 20-8 20-19s-8-19-20-19H34Z');
-let C, T, out, octx, grainC, snapC, clips = {}, BOKEH = [], vignC;
+let C, T, out, octx, grainC, snapC, clips = {}, BOKEH = [], vignC, tmpC, tctx;
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, u) => a + (b - a) * u;
 const eo = u => 1 - Math.pow(1 - cl(u), 3), eio = u => { u = cl(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 const back = (u, c = 1.9) => { u = cl(u); return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
@@ -51,22 +51,23 @@ function pctAt(t) {
   let v = 0, pv = 0, t0 = -9; for (const [ts, p] of C.PCT) if (t >= ts) { pv = v; v = p; t0 = ts; }
   return lerp(pv, v, eo((t - t0) / .4));
 }
-function chrome(g, t, raw) {
-  const p = raw ? 0 : pctAt(t), x0 = 60, x1 = 1860, by = 100;
+function chrome(g, t, raw, o = {}) {
+  const p = raw ? 0 : (o.pct ?? pctAt(t)), x0 = 60, x1 = 1860, by = 100;
   if (raw) {
     txt(g, 'EDIT 0%', x0, 56, RF(400, 44), '#1c1c1c');
     g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x0, by, x1 - x0, 8); g.fillStyle = '#3a3a3a'; g.fillRect(x0, by, 3, 8); return;
   }
-  const done = t >= T.end; let x = x0;
+  const done = t >= T.end && o.pct == null; let x = x0;
   x += txt(g, 'EDIT', x, 56, F(800, 44), '#fff', { ls: 4 }) + 18;
   const ps = Math.round(p) + '%'; x += txt(g, ps, x, 56, F(900, 44), p >= 100 ? YEL : '#fff') + 30;
   if (done) txt(g, 'DONE.', x, 56, F(900, 44), YEL, { a: eo((t - T.end - .3) / .3), ls: 2 });
   // applied chips
-  for (const G of C.CHIPS) {
+  for (const G of (o.pct == null ? C.CHIPS : [])) {           // only the newest chip of the active group
     const ga = Math.min(cl((t - G.items[0][0]) / .15), 1 - cl((t - G.until) / .25)); if (ga <= 0) continue;
-    let cx = Math.max(x, 400); for (const [ts, lb] of G.items) { if (t < ts) break; const u = cl((t - ts) / .2); g.save(); g.globalAlpha = ga * u; const w = tw(g, '+ ' + lb, F(800, 44), 2);
-      rr(g, cx - 14, 30, w + 28, 54, 27); g.fillStyle = 'rgba(255,212,0,.14)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,212,0,.6)'; g.stroke();
-      txt(g, '+ ' + lb, cx, 58 - 8 * (1 - eo(u)), F(800, 44), YEL, { ls: 2 }); g.restore(); cx += w + 44; }
+    let cur = null; for (const it of G.items) if (t >= it[0]) cur = it; if (!cur) continue;
+    const [ts, lb] = cur, u = cl((t - ts) / .2), cx = Math.max(x, 400); g.save(); g.globalAlpha = ga * u; const w = tw(g, '+ ' + lb, F(800, 44), 2), sc = lerp(1.25, 1, back(u, 2.2));
+    g.translate(cx, 57); g.scale(sc, sc); rr(g, -14, -27, w + 28, 54, 27); g.fillStyle = 'rgba(255,212,0,.14)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,212,0,.6)'; g.stroke();
+    txt(g, '+ ' + lb, 0, 1, F(800, 44), YEL, { ls: 2 }); g.restore();
   }
   g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x0, by, x1 - x0, 8);
   const fx = x0 + (x1 - x0) * p / 100, gr = g.createLinearGradient(x0, 0, fx, 0); gr.addColorStop(0, '#8e0d22'); gr.addColorStop(1, p >= 100 ? YEL : RED);
@@ -110,53 +111,48 @@ function header(g, t, t0, num, title, kin = 0, a = 1) {
   }
   g.restore();
 }
-// ---------- 0: the raw draft ----------
-function rawFrame(g, t, mode) {             // mode 'hook' (the draft) or 'who' (the raw side of the wipe)
+// ---------- 0: the raw draft (after the rewind) ----------
+const DRAFT_BOX = { x: 210, y: 300, w: 1500, h: 330 }, MCLIP = { x0: 1600, y0: 932, x1: 300, y1: 1004 };
+function draftCursor(t) {             // where the mouse is during the draft
+  const gu = eio((t - T.grab) / (T.mdrop - T.grab - .04));
+  if (t < T.grab) { const u = eio((t - T.rw1) / (T.grab - T.rw1)); return [lerp(1760, MCLIP.x0 + 40, u), lerp(860, MCLIP.y0 + 4, u), 0]; }
+  if (t < T.mdrop) return [lerp(MCLIP.x0 + 40, MCLIP.x1 + 40, gu), lerp(MCLIP.y0 + 4, MCLIP.y1 + 4, gu), 1];
+  const u = eio((t - T.mdrop - .03) / (T.dsel - T.mdrop - .06)); return [lerp(MCLIP.x1 + 40, 1500, u), lerp(MCLIP.y1 + 4, 560, u), 0];
+}
+function rawFrame(g, t) {
   g.fillStyle = GREY; g.fillRect(0, 0, W, H);
-  if (mode === 'hook') {
-    // a selected text layer, default everything
-    g.save(); g.strokeStyle = '#2f6fdf'; g.lineWidth = 2; g.strokeRect(118, 300, 1440, 340); g.fillStyle = '#fff';
-    for (const [px, py] of [[118, 300], [838, 300], [1558, 300], [118, 470], [1558, 470], [118, 640], [838, 640], [1558, 640]]) { g.fillRect(px - 7, py - 7, 14, 14); g.strokeRect(px - 7, py - 7, 14, 14); }
-    g.restore();
-    const hw = txt(g, 'This video is unedited.', 140, 400, RF(700, 132), '#141414');
-    if (t < T.hookL2 && Math.floor(t * 2.4) % 2 === 0) { g.fillStyle = '#141414'; g.fillRect(140 + hw + 8, 340, 5, 120); }
-    if (t >= T.hookL2 && Math.floor(t * 2.4) % 2 === 0) { g.fillStyle = '#1b1b1b'; g.fillRect(140 + tw(g, 'tell you what we do.', RF(400, 66)) + 6, 562, 4, 62); }
-    if (t >= T.hookL2) { txt(g, 'Stay. It edits itself while we', 140, 515, RF(400, 66), '#1b1b1b'); txt(g, 'tell you what we do.', 140, 592, RF(400, 66), '#1b1b1b'); }
-  } else {
-    txt(g, "We're POWER.", 140, 470, RF(700, 170), '#141414');
-  }
+  const { x: bx, y: by, w: bw, h: bh } = DRAFT_BOX;
+  g.save(); g.strokeStyle = '#2f6fdf'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh); g.fillStyle = '#fff';
+  for (const [px, py] of [[bx, by], [bx + bw / 2, by], [bx + bw, by], [bx, by + bh / 2], [bx + bw, by + bh / 2], [bx, by + bh], [bx + bw / 2, by + bh], [bx + bw, by + bh]]) { g.fillRect(px - 7, py - 7, 14, 14); g.strokeRect(px - 7, py - 7, 14, 14); }
+  g.restore();
+  let cw = 0; const su = eio((t - T.dsel) / .22);
+  if (su > 0) { g.fillStyle = 'rgba(47,111,223,.62)'; g.fillRect(bx + 12, 336, (bw - 24) * su, 128); g.fillRect(bx + 12, 482, (bw - 24) * cl(su * 1.3 - .3), 116); }
+  if (t >= T.l1) cw = txt(g, 'That was the finished version.', 960, 400, RF(700, 112), su > .5 ? '#fff' : '#141414', { al: 'center' });
+  if (t >= T.l2) cw = txt(g, 'Now watch it edit itself.', 960, 540, RF(400, 100), su > .8 ? '#fff' : '#1b1b1b', { al: 'center' });
+  if (Math.floor(t * 2.6) % 2 === 0 && t >= T.l1 && su <= 0) { g.fillStyle = '#141414'; const ly = t >= T.l2 ? 540 : 400; g.fillRect(960 + cw / 2 + 8, ly - 56, 5, 112); }
   // the timeline
   const ty = 846; g.fillStyle = '#5c5c5c'; g.fillRect(0, ty, W, H - ty); g.fillStyle = '#4b4b4b'; g.fillRect(0, ty, W, 3); g.fillStyle = '#545454'; g.fillRect(0, ty + 3, 220, H - ty);
   g.fillStyle = '#6a6a6a'; g.fillRect(220, ty + 3, 1320, 34);
   for (let k = 0; k < 23; k++) { const x = 230 + k * 60; g.fillStyle = '#8a8a8a'; g.fillRect(x, ty + 20, 2, 17); if (k % 2 === 0) txt(g, `00:0${Math.floor(k / 4)}`, x + 6, ty + 18, RF(400, 20), '#b5b5b5'); }
-  const fno = Math.floor(t * 30), tc = `00:00:${String(Math.floor(t)).padStart(2, '0')}:${String(fno % 30).padStart(2, '0')}`;
+  const lt = Math.max(0, t - T.rw1), fno = Math.floor(lt * 30), tc = `00:00:${String(Math.floor(lt)).padStart(2, '0')}:${String(fno % 30).padStart(2, '0')}`;
   txt(g, tc, 18, ty + 50, RF(400, 34), '#e6e6e6'); txt(g, 'V1', 30, 935, RF(700, 28), '#cfcfcf'); txt(g, 'A1', 30, 1005, RF(700, 28), '#cfcfcf');
-  g.fillStyle = '#7e8ea3'; g.fillRect(230, 905, 1290, 58); g.fillStyle = '#93a2b5'; g.fillRect(230, 905, 1290, 4); txt(g, mode === 'hook' ? 'draft_v1.mov' : 'draft_v1.mov', 244, 934, RF(400, 26), '#1e2633');
+  g.fillStyle = '#7e8ea3'; g.fillRect(230, 905, 1290, 58); g.fillStyle = '#93a2b5'; g.fillRect(230, 905, 1290, 4); txt(g, 'draft_v1.mov', 244, 934, RF(400, 26), '#1e2633');
   g.fillStyle = '#525252'; g.fillRect(230, 975, 1290, 58);
-  // media bin
   g.fillStyle = '#4e4e4e'; g.fillRect(1550, ty + 3, 370, H - ty); txt(g, 'MEDIA', 1570, ty + 28, RF(700, 24), '#bdbdbd');
-  const dropT = T.drop, gu = eio((t - T.grab) / (dropT - T.grab - .05)), grabbed = t >= T.grab;
-  if (!grabbed || mode === 'hook') { g.fillStyle = '#6b6b6b'; g.fillRect(1570, 900, 320, 64); txt(g, 'music.wav', 1640, 932, RF(400, 26), '#e2e2e2'); for (let k = 0; k < 12; k++) { const h = 8 + 30 * hash(k, 7); g.fillStyle = '#9fc7a6'; g.fillRect(1584 + k * 4, 932 - h / 2, 2, h); } }
-  // music clip: on the cursor while dragging, on A1 after the drop
-  const cx0 = 1600, cy0 = 932, cx1 = 1130, cy1 = 1004;
+  const grabbed = t >= T.grab;
+  if (!grabbed) { g.fillStyle = '#6b6b6b'; g.fillRect(1570, 900, 320, 64); txt(g, 'music.wav', 1640, 932, RF(400, 26), '#e2e2e2'); for (let k = 0; k < 12; k++) { const h = 8 + 30 * hash(k, 7); g.fillStyle = '#9fc7a6'; g.fillRect(1584 + k * 4, 932 - h / 2, 2, h); } }
+  const [mx, my, holding] = draftCursor(t);
   if (grabbed) {
-    const mx = mode === 'hook' ? lerp(cx0, cx1, gu) : cx1, my = mode === 'hook' ? lerp(cy0, cy1, gu) : cy1, lift = mode === 'hook' ? Math.sin(Math.PI * cl(gu)) * 10 : 0;
-    g.save(); g.globalAlpha = mode === 'hook' ? .9 : 1; g.fillStyle = '#5f9a6a'; g.fillRect(mx - 30, my - 28 - lift, 700, 56); g.fillStyle = '#7fbf8b'; g.fillRect(mx - 30, my - 28 - lift, 700, 4);
-    for (let k = 0; k < 170; k++) { const h = 6 + 36 * Math.abs(Math.sin(k * .37) * hash(k, 9)); g.fillStyle = 'rgba(20,45,26,.7)'; g.fillRect(mx - 24 + k * 4, my - lift - h / 2, 2, h); }
-    txt(g, 'music.wav', mx - 20, my - 14 - lift, RF(700, 20), '#0f2614'); g.restore();
+    const on = t >= T.mdrop, cx = on ? MCLIP.x1 : mx - 40, cy = on ? MCLIP.y1 : my - 4, lift = on ? 0 : 10;
+    g.save(); g.globalAlpha = on ? 1 : .9; g.fillStyle = '#5f9a6a'; g.fillRect(cx - 30, cy - 28 - lift, 900, 56); g.fillStyle = '#7fbf8b'; g.fillRect(cx - 30, cy - 28 - lift, 900, 4);
+    for (let k = 0; k < 220; k++) { const h = 6 + 36 * Math.abs(Math.sin(k * .37) * hash(k, 9)); g.fillStyle = 'rgba(20,45,26,.7)'; g.fillRect(cx - 24 + k * 4, cy - lift - h / 2, 2, h); }
+    txt(g, 'music.wav', cx - 20, cy - 14 - lift, RF(700, 20), '#0f2614'); g.restore();
+    if (on) { const bk = ((t - T.mdrop) / T.B) % 1; g.save(); g.globalAlpha = .55 * (1 - bk) ** 2; g.fillStyle = '#c8ffd2'; g.fillRect(cx - 30, cy - 28, 900, 56); g.restore(); }
+    if (on) { const k = (t - T.mdrop) / .3; if (k < 1) { g.save(); g.globalAlpha = 1 - k; g.strokeStyle = '#d9ffe0'; g.lineWidth = 4; g.strokeRect(cx - 30 - 8 * k, cy - 28 - 8 * k, 900 + 16 * k, 56 + 16 * k); g.restore(); } }
   }
-  // playhead
-  const phx = 230 + Math.min(t, 5.4) * 180; g.fillStyle = '#f2f2f2'; g.fillRect(phx - 1, ty + 3, 3, H - ty); g.beginPath(); g.moveTo(phx - 11, ty + 3); g.lineTo(phx + 12, ty + 3); g.lineTo(phx + .5, ty + 18); g.fill();
-  // the mouse
-  if (mode === 'hook') {
-    let mx, my;
-    if (t < T.hookL2) { mx = 1500 + 20 * Math.sin(t * 1.3); my = 700 + 10 * Math.sin(t * 2.1); }
-    else if (t < T.curIn) { mx = 1500; my = 700; }
-    else if (t < T.grab) { const u = eio((t - T.curIn) / (T.grab - T.curIn - .1)); mx = lerp(1500, cx0 + 40, u); my = lerp(700, cy0 + 4, u); }
-    else { mx = lerp(cx0 + 40, cx1 + 40, gu); my = lerp(cy0 + 4, cy1 + 4, gu); }
-    const pr = (t >= T.hookL2 - .05 && t < T.hookL2 + .1) || (t >= T.grab && t < dropT) ? 1 : 0;
-    cursor(g, mx, my, pr); ripple(g, mx, my, T.hookL2, t, 'rgba(30,30,30,'); ripple(g, mx, my, T.grab, t, 'rgba(30,30,30,');
-  } else cursor(g, cx1 + 40, cy1 + 4, 0);
+  const phx = 230 + lt * 260; g.fillStyle = '#f2f2f2'; g.fillRect(phx - 1, ty + 3, 3, H - ty); g.beginPath(); g.moveTo(phx - 11, ty + 3); g.lineTo(phx + 12, ty + 3); g.lineTo(phx + .5, ty + 18); g.fill();
+  cursor(g, mx, my, holding || (t >= T.dsel && t < T.dsel + .12) ? 1 : 0);
+  for (const c of [T.grab, T.mdrop, T.dsel]) ripple(g, ...draftCursor(c).slice(0, 2), c, t, 'rgba(30,30,30,');
 }
 // ---------- 1: who we are ----------
 function who(g, t) {
@@ -228,17 +224,17 @@ function s2(g, t) {
   g.save(); rr(g, -w / 2, -h / 2, w, h, 14); g.clip(); s2Panel(g, t, { flash: 1 }); g.restore();
   rr(g, -w / 2, -h / 2, w, h, 14); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
   g.restore();
-  chipsOn(g, t, x + 24, y + 24, [[T.s2cut, 'CUT'], [T.s2grade, 'GRADE'], [T.s2sound, 'SOUND']], 20.75);
+  chipsOn(g, t, x + 24, y + 24, [[T.s2cut, 'CUT'], [T.s2grade, 'GRADE'], [T.s2sound, 'SOUND']], T.s3 - .25);
   // sound strip: messy grey, then clean red
   const su = eio((t - T.s2sound) / .25), sy = y + h + 52;
   g.save(); g.globalAlpha = cu;
   for (let k = 0; k < 220; k++) { const xx = x + k * 5; if (xx > x + w) break; const ph = t * 30 + k;
     const messy = (4 + 40 * hash(k, Math.floor(t * 15))) * (hash(k, 77) > .7 ? 1.2 : .6), clean = 6 + 34 * Math.abs(Math.sin(k * .21 + t * 4)) * (.6 + .4 * Math.sin(k * .05 + 1));
-    const hh = lerp(messy, clean, su); g.fillStyle = su > .5 ? (xx < x + (t - T.s2) / 5 * w ? RED : 'rgba(227,23,55,.45)') : 'rgba(200,200,200,.45)'; g.fillRect(xx, sy - hh / 2, 3, hh); }
+    const hh = lerp(messy, clean, su); g.fillStyle = su > .5 ? (xx < x + (t - T.s2) / (T.s3 - T.s2) * w ? RED : 'rgba(227,23,55,.45)') : 'rgba(200,200,200,.45)'; g.fillRect(xx, sy - hh / 2, 3, hh); }
   g.restore();
   const cx = 1230; const ra = 1 - cl((t - (T.s3 - .2)) / .2);
   g.save(); g.globalAlpha = ra;
-  [['YouTube.', 0], ['Podcasts.', 1], ['Interviews.', 2]].forEach(([s, j]) => wordsLine(g, [[s, '#fff']], cx, 330 + j * 92, F(800, 72), { t, t0: T.s2yt + j * .5, dur: .2, rise: 16 }));
+  [['YouTube.', 0], ['Podcasts.', 1], ['Interviews.', 2]].forEach(([s, j]) => wordsLine(g, [[s, '#fff']], cx, 330 + j * 92, F(800, 72), { t, t0: T.s2yt + j * T.B, dur: .2, rise: 16 }));
   wordsLine(g, [['Cut for the', '#fff']], cx, 650, F(900, 80), { t, t0: T.s2lab, stag: .08, dur: .2, rise: 18 });
   wordsLine(g, [['long watch.', YEL]], cx, 745, F(900, 80), { t, t0: T.s2lab + .25, stag: .1, dur: .2, rise: 18 });
   g.restore();
@@ -275,7 +271,7 @@ function s3(g, t) {
         if (wu < 1) { q.fillStyle = '#fff'; q.shadowColor = YEL; q.shadowBlur = 24; q.fillRect(-w / 2, -h / 2 + h * wu - 3, w, 6); q.shadowBlur = 0; } }
     }, { bz: 14 * cl((t - T.s3 - T.s3turn) / .2) });
   }
-  if (out < 1) chipsOn(g, t, PH.cx + PH.w / 2 + 40, 300, [[T.s3 + T.s3turn, '9:16'], [T.s3caps, 'CAPTIONS']], 25.75);
+  if (out < 1) chipsOn(g, t, PH.cx + PH.w / 2 + 40, 300, [[T.s3 + T.s3turn, '9:16'], [T.s3caps, 'CAPTIONS']], T.s4 - .25);
   g.save(); g.globalAlpha = 1 - out; const cxl = 1000;
   wordsLine(g, [['Reels.', '#fff'], ['TikTok.', '#fff'], ['Shorts.', '#fff']], cxl, 560, F(800, 76), { t, t0: T.s3w, stag: .3, dur: .2, rise: 18 });
   wordsLine(g, [['Cut for', '#fff']], cxl, 690, F(900, 104), { t, t0: T.s3lab, stag: .1, dur: .2, rise: 20 });
@@ -421,7 +417,7 @@ function mission(g, t) {
     words.forEach(([w, hi], k) => {
       const t0 = T.misW0 + wi * T.misStep, u = cl((t - t0) / .3); wi++;
       let dark = false;
-      if (hi) { const h0 = T.misHi + hk * .075, hu = eio((t - h0) / .16); hk++; dark = hu > .5;
+      if (hi) { const hu = eio((t - t0 + .02) / .14); hk++; dark = hu > .45;
         if (hu > 0) { g.save(); g.fillStyle = YEL; g.shadowColor = 'rgba(255,212,0,.35)'; g.shadowBlur = 24; g.fillRect(x - 12, y - 48, (ws[k] + 24 + (k < words.length - 1 ? sp - 24 : 0)) * hu, 96); g.restore(); } }
       if (u > 0) { g.save(); g.globalAlpha = eo(u); g.fillStyle = dark ? NB : '#fff'; g.fillText(w, x, y + 18 * (1 - eo(u))); g.restore(); }
       x += ws[k] + sp;
@@ -456,12 +452,39 @@ function scene(g, t) {
   else { cam(g, t, T.end, C.D, .025); endScene(g, t); }
   g.restore();
 }
+// ---------- cold open: the finished film, five hard cuts on the beat ----------
+function coldOpen(g, t, i) {
+  let j = 0; for (let k = 0; k < T.co.length; k++) if (t >= T.co[k]) j = k;
+  const lt = t - T.co[j], src = T.cosrc[j] + lt, u = cl(lt / .18);
+  g.save(); const sc = lerp(1.08, 1, eo(u)); g.translate(960, 540); g.scale(sc, sc); g.translate(-960, -540); scene(g, src); post(g, src, i); g.restore();
+  if (lt < 2 / 30) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 0, W, H); }
+  chrome(g, t, false, { pct: 100 });
+}
+// ---------- the hard stop: everything rewinds to the grey draft ----------
+function rewind(g, t, i) {
+  const u = cl((t - T.stop) / (T.rw1 - T.stop)), a = T.cosrc[4];
+  let src; if (u < .7) { const v = u / .7; src = lerp(a, T.drop + .9, v * v * (3 - 2 * v)); } else src = lerp(T.drop + .9, T.drop + .06, (u - .7) / .3);
+  tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalAlpha = 1; tctx.filter = 'none'; render(tctx, src, i, false);
+  g.fillStyle = GREY; g.fillRect(0, 0, W, H);
+  const shake = (1 - u) * 14 * (hash(i, 31) - .5), sm = 40 * (1 - u * .6);
+  g.save(); g.translate(shake, 0); g.filter = `saturate(${1 - .95 * u}) contrast(${1 - .25 * u})`;
+  g.globalAlpha = .45; g.drawImage(tmpC, -sm, 0); g.drawImage(tmpC, sm, 0); g.globalAlpha = 1; g.drawImage(tmpC, 0, 0); g.filter = 'none'; g.restore();
+  g.fillStyle = `rgba(138,138,138,${.6 * u * u})`; g.fillRect(0, 0, W, H);
+  // tape tracking lines
+  for (let k = 0; k < 4; k++) { const y = hash(i, 40 + k) * H, h = 4 + 26 * hash(i, 50 + k); g.fillStyle = `rgba(255,255,255,${.22 + .2 * hash(i, 60 + k)})`; for (let x = 0; x < W; x += 120) if (hash(i * 7 + k, x) > .35) g.fillRect(x, y, 70 + 50 * hash(k, x), h); }
+  // rewind glyph
+  g.save(); g.globalAlpha = .9; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12;
+  for (const ox of [0, 64]) { g.beginPath(); g.moveTo(1740 + ox, 160); g.lineTo(1740 + ox, 240); g.lineTo(1680 + ox, 200); g.closePath(); g.fill(); } g.restore();
+  if (u < .88) chrome(g, t, false, { pct: 100 * (1 - eio(u / .88)) }); else chrome(g, t, true);
+}
 function render(g, t, i, chromeOn = true) {
-  if (t < T.drop) { rawFrame(g, t, 'hook'); if (chromeOn) chrome(g, t, true); return; }
+  if (t < T.stop) { coldOpen(g, t, i); return; }
+  if (t < T.rw1) { rewind(g, t, i); return; }
+  if (t < T.drop) { rawFrame(g, t); if (chromeOn) chrome(g, t, true); return; }
   scene(g, t); post(g, t, i); if (chromeOn) chrome(g, t, false);
   const wu = eio((t - T.drop) / T.wipe);
   if (wu < 1) {             // the edit sweeps across the raw frame
-    const wx = W * wu; g.save(); g.beginPath(); g.rect(wx, 0, W - wx, H); g.clip(); rawFrame(g, t, 'who'); chrome(g, t, true); g.restore();
+    const wx = W * wu; g.save(); g.beginPath(); g.rect(wx, 0, W - wx, H); g.clip(); rawFrame(g, t); chrome(g, t, true); g.restore();
     g.save(); g.fillStyle = '#fff'; g.shadowColor = RED; g.shadowBlur = 40; g.fillRect(wx - 4, 0, 8, H); g.restore();
   }
 }
@@ -472,6 +495,7 @@ window.boot = async (c) => {
   grainC = cv(512, 512); const q = grainC.getContext('2d'), id = q.createImageData(512, 512); for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (hash(i, 99) - .5) * 200; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } q.putImageData(id, 0, 0);
   vignC = cv(W, H); const v = vignC.getContext('2d'), gr = v.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1200); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)'); v.fillStyle = gr; v.fillRect(0, 0, W, H);
   for (let k = 0; k < 26; k++) BOKEH.push({ x: hash(k, 1) * W, y: hash(k, 2) * H, r: 40 + 160 * hash(k, 3), vx: 10 + 40 * hash(k, 4), f: .3 + hash(k, 5), p: hash(k, 6) * 6, a: .04 + .1 * hash(k, 7), c: hash(k, 8) > .7 ? '255,212,0' : hash(k, 8) > .25 ? '227,23,55' : '255,255,255' });
+  tmpC = cv(W, H); tctx = tmpC.getContext('2d');
   snapC = cv(W, H); const sg = snapC.getContext('2d'); render(sg, T.s5 - 1 / 30, Math.round((T.s5 - 1 / 30) * 30), false);
   return { clips: Object.fromEntries(Object.entries(clips).map(([k, a]) => [k, a.length])) };
 };
