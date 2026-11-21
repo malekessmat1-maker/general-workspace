@@ -61,14 +61,25 @@ import { isRowIdLoose } from "@/lib/ids";
 import { siteUrl } from "@/lib/site";
 import { directMediaUrl, fileNameFromUrl } from "./media-url";
 import { toolResult, type ToolDef, type ToolResult } from "./protocol";
+import { clipsService } from "@/lib/clips/server";
+import {
+  ASPECTS as CLIP_ASPECTS,
+  CLIP_TENTHS,
+  ClipsError,
+  MAX_CLIPS as CLIPS_MAX,
+  MAX_SECONDS as CLIPS_MAX_SECONDS,
+  MIN_CLIPS as CLIPS_MIN,
+  MIN_SECONDS as CLIPS_MIN_SECONDS,
+  type ClipsService,
+} from "@/lib/clips/service";
 
 /**
  * Era AI's MCP tools: everything a customer can do in the chat, from an AI assistant. Every tool runs for the
  * signed-in account and spends its credits exactly like the website (an edit = one export credit charge; renders are
  * covered by it; the first changes are free). Descriptions are written for the model that calls them.
  *
- * TODO(clips): when the long-form → clips section lands (Era's /clips + Epoch's /v1/clips), add create_clips,
- * get_clips and list_clips here over the same internals the website uses.
+ * Clips (long video → short clips) use the same service as the /clips page: create_clips, get_clips, list_clips,
+ * get_clip_download.
  */
 
 const CR = (tenths: number) => displayCredits(tenths);
@@ -444,6 +455,61 @@ export const TOOLS: ToolDef[] = [
     annotations: { ...WRITE, idempotentHint: true },
   },
   {
+    name: "create_clips",
+    title: "Cut a long video into short clips",
+    description: `Turn one long video (podcast, interview, talk, stream; up to 3 hours) into short, fully edited clips. Era finds the strongest moments (each opens on a hook and ends on a finished sentence), reframes them to the chosen shape following the speaker, and edits each one in the chosen style (captions, pop-ups, motion graphics, music). Pass the media key of the long video from create_upload / import_media_from_url. Each finished clip costs ${CR(CLIP_TENTHS)} credits, charged when it starts rendering and refunded if it fails. Returns the project: poll get_clips every ~15 s until stage is "done".`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        media_key: { type: "string", pattern: keyPattern, description: "The long video's media key." },
+        file_name: { type: "string", maxLength: 255 },
+        count: { type: "integer", minimum: CLIPS_MIN, maximum: CLIPS_MAX, default: 5, description: "How many clips." },
+        seconds: { type: "integer", minimum: CLIPS_MIN_SECONDS, maximum: CLIPS_MAX_SECONDS, default: 45, description: "About how long each clip is." },
+        aspect: { type: "string", enum: [...CLIP_ASPECTS], default: "9:16" },
+        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
+        focus: { type: "string", maxLength: 500, description: "Optional: what the clips should be about (\"clips about pricing\")." },
+        music: { type: "boolean", default: false, description: "Add a music bed." },
+      },
+      required: ["media_key"],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: "get_clips",
+    title: "Clip project status",
+    description: "A clip project and its clips (title, opening line, why it was picked, length, state). Calling it also moves the project along (analysis, then picking, then rendering each clip). Poll every ~15 s; when a clip is ready, get_clip_download gives its link.",
+    inputSchema: {
+      type: "object",
+      properties: { project_id: { type: "string", maxLength: 40 } },
+      required: ["project_id"],
+      additionalProperties: false,
+    },
+    annotations: RO,
+  },
+  {
+    name: "list_clips",
+    title: "List clip projects",
+    description: "The account's clip projects, newest first.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: RO,
+  },
+  {
+    name: "get_clip_download",
+    title: "Download a clip",
+    description: "A link (valid about an hour) to download one finished clip of a project (rank = its number in get_clips).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", maxLength: 40 },
+        rank: { type: "integer", minimum: 1, maximum: CLIPS_MAX },
+      },
+      required: ["project_id", "rank"],
+      additionalProperties: false,
+    },
+    annotations: RO,
+  },
+  {
     name: "search",
     title: "Search edits",
     description:
@@ -569,12 +635,64 @@ async function streamToStorage(
 
 // ── tool runner ──────────────────────────────────────────────────────────────
 
+/** The clips service when Clips is on for this account (the same gate as the /clips page), else why not. */
+async function clipsFor(userId: string): Promise<ClipsService | string> {
+  const svc = clipsService();
+  if (!svc) return "Clips isn't available right now.";
+  const features: string[] = await epochFeaturesFor({ id: userId, isAdmin: false }).catch(() => [] as string[]);
+  return features.includes("export") ? svc : "Clips isn't available on this account yet.";
+}
+
 export async function runTool(
   userId: string,
   name: string,
   args: Record<string, unknown>,
 ): Promise<ToolResult | null> {
   switch (name) {
+    case "create_clips": {
+      const svc = await clipsFor(userId);
+      if (typeof svc === "string") return E(svc);
+      const key = String(args.media_key ?? "");
+      if (!ownVideoKey(key, userId)) return E("That media key isn't one of your uploads.");
+      try {
+        const project = await svc.create(userId, {
+          key,
+          name: String(args.file_name ?? key.split("/").pop() ?? "video.mp4"),
+          count: typeof args.count === "number" ? args.count : undefined,
+          seconds: typeof args.seconds === "number" ? args.seconds : undefined,
+          aspect: typeof args.aspect === "string" ? args.aspect : undefined,
+          style: typeof args.style === "string" ? args.style : undefined,
+          focus: typeof args.focus === "string" ? args.focus : undefined,
+          music: typeof args.music === "boolean" ? args.music : undefined,
+        });
+        return R({ project, next: "Poll get_clips every ~15 s." });
+      } catch (err) {
+        if (err instanceof ClipsError) return E(err.message);
+        throw err;
+      }
+    }
+    case "get_clips": {
+      const svc = await clipsFor(userId);
+      if (typeof svc === "string") return E(svc);
+      const p = await svc.get(userId, String(args.project_id ?? "")).catch((err) => {
+        if (err instanceof ClipsError) return null;
+        throw err;
+      });
+      return p ? R({ project: p, web: `${siteUrl()}/clips` }) : E("No such clip project.");
+    }
+    case "list_clips": {
+      const svc = await clipsFor(userId);
+      if (typeof svc === "string") return E(svc);
+      return R({ projects: await svc.list(userId) });
+    }
+    case "get_clip_download": {
+      const svc = await clipsFor(userId);
+      if (typeof svc === "string") return E(svc);
+      const rank = Number(args.rank);
+      if (!Number.isInteger(rank) || rank < 1 || rank > CLIPS_MAX) return E("Which clip? Pass its rank.");
+      const url = await svc.downloadUrl(userId, String(args.project_id ?? ""), rank).catch(() => null);
+      return url ? R({ download_url: url, expires_in_seconds: 3600 }) : E("That clip isn't ready yet.");
+    }
     case "get_account": {
       const a = await apiAccount(userId);
       return a ? R(a) : E("Your credits can't be read right now.");
