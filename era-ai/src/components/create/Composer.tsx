@@ -414,6 +414,8 @@ export function Composer({
       sfxPack,
       customSfxName: customSfxFile?.name ?? null,
       uploadedMedia: firstFile?.key ? { key: firstFile.key, name: firstFile.file.name } : null,
+      // Every other uploaded video is a main clip too: the chat edits them all into one video.
+      moreMedia: firstFile?.key ? ready_.slice(1).flatMap((f) => (f.key ? [{ key: f.key, name: f.file.name }] : [])) : [],
       mainVideoFile: firstFile && !firstFile.key ? firstFile.file : null,
       photos,
       extraFootage,

@@ -6,14 +6,15 @@ import { cn } from "@/lib/cn";
 import type { TakeUpload } from "@/lib/epoch/editing";
 
 /**
- * The composer's clips, as attachment chips: a thumbnail (from the file in this browser), the upload's progress, and a
- * remove button. With several clips (Era's engine, feature `editing`) they can be put in order by dragging, or with the
- * arrow buttons / arrow keys, and the creator chooses between "Let Era choose the order" (the default: Era puts the
- * takes in story order) and "Keep my order". Moving a clip by hand switches to "Keep my order".
+ * The composer's main clips (the takes of one shoot, edited into one video), as attachment chips: a thumbnail (from
+ * the file in this browser), the upload's progress, and a remove button. With several clips they can be put in order
+ * by dragging, or with the arrow buttons, and the creator chooses between "Let Era choose the order" (the default: Era
+ * puts the takes in story order) and "Keep my order". Moving a clip by hand switches to "Keep my order".
  */
 export function ClipTray({
   clips,
   max,
+  limitNote,
   ordered,
   onOrderedChange,
   onMove,
@@ -22,6 +23,8 @@ export function ClipTray({
 }: {
   clips: readonly TakeUpload[];
   max: number;
+  /** Another limit to show next to the count, e.g. "30 min in total". */
+  limitNote?: string;
   /** Absent: a single clip, no order to set. */
   ordered?: boolean;
   onOrderedChange?: (ordered: boolean) => void;
@@ -140,7 +143,7 @@ export function ClipTray({
             Keep my order
           </label>
           <span className="text-muted">
-            {clips.length}/{max} clips · drag to reorder
+            {clips.length}/{max} clips{limitNote ? ` · ${limitNote}` : ""} · drag to reorder
           </span>
         </fieldset>
       )}

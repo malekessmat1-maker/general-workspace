@@ -17,6 +17,8 @@ export type PendingChat = {
   sfxPack?: string;
   customSfxName?: string | null;
   uploadedMedia?: { key: string; name: string } | null;
+  /** More main clips already uploaded (after `uploadedMedia`, in order): edited with it into one video. */
+  moreMedia?: { key: string; name: string }[];
   photos?: PhotoItem[];
   extraFootage?: ExtraFootageItem[];
   referenceAnalysis?: ReferenceVideoAnalysis | null;

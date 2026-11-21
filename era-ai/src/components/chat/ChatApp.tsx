@@ -38,6 +38,7 @@ import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
 import { editFromPlan } from "@/lib/timeline";
 import { uploadFootage } from "@/lib/upload-footage";
+import { MAX_FOOTAGE_SECONDS } from "@/lib/claude/transcript";
 import {
   buildAttachmentsList,
   fileToCompactDataUrl,
@@ -217,6 +218,8 @@ export function ChatApp({
   const waiting = jobs.some((j) => j.status === "queued" || j.status === "running");
   const busy = sending || waiting;
   const canRevise = Boolean(exportJob && exportJob.status === "succeeded");
+  /** An export of several main clips plays from Era's copies of each clip (the file open here is only the first), and has no hand-trim. */
+  const manyClips = (exportJob?.clips ?? 0) > 1;
   // Everything credit-shaped in the chat is in display credits (lib/claude/credits.ts: 10 stored tenths = 40).
   const exportCost = displayCreditsFromStored(effortCostCredits(effort));
 
@@ -327,6 +330,8 @@ export function ChatApp({
     if (p.referenceAnalysis) setReferenceAnalysis(p.referenceAnalysis);
     if (p.uploadedMedia) {
       setFootage({ name: p.uploadedMedia.name, key: p.uploadedMedia.key, progress: 1 });
+      const more = (p.moreMedia ?? []).slice(0, MAX_CLIPS - 1);
+      if (more.length) setEpochEdit((s) => ({ ...s, takes: more.map((m, i) => ({ id: `handoff-${i}`, name: m.name, progress: 1, key: m.key })) }));
     } else if (p.mainVideoFile) {
       startUploadMainFootage(p.mainVideoFile);
     }
@@ -382,8 +387,8 @@ export function ChatApp({
     const nextPhotos: PhotoItem[] = [...photos];
     const nextExtra: ExtraFootageItem[] = [...extraFootage];
     let mainAssigned = Boolean(footage || exportId);
-    /** With Era's engine's editing on, more videos for a new edit are takes of the shoot (the clip tray). */
-    const asTakes = epochEditing && !exportId;
+    /** More videos for a new edit are main clips too (takes of the shoot, in the clip tray), up to MAX_CLIPS in all. */
+    const asTakes = !exportId;
     const takeFiles: File[] = [];
 
     for (const file of incoming) {
@@ -422,11 +427,11 @@ export function ChatApp({
     }
     setPhotos(nextPhotos);
     setExtraFootage(nextExtra);
-    if (takeFiles.length) addTakes(takeFiles, epochEdit.takes.length, setEpochEdit);
+    if (takeFiles.length) addTakes(takeFiles, epochEdit.takes.length, setEpochEdit); // stops at MAX_CLIPS
   }
 
-  /** The clip tray: the main footage first, then the takes (only with Era's engine's editing). */
-  const clips = clipsOf(footage ? { ...footage, localUrl: source && source.name === footage.name ? source.url : undefined } : null, epochEditing ? epochEdit.takes : []);
+  /** The clip tray: the main clips of a new edit, the first one first (it's `footage`), then the other takes. */
+  const clips = clipsOf(footage ? { ...footage, localUrl: source && source.name === footage.name ? source.url : undefined } : null, epochEdit.takes);
   const clipsUploading = clips.some((c) => !c.key && !c.error);
   function applyClips(list: ReturnType<typeof clipsOf>) {
     const { main, takes } = splitClips(list);
@@ -703,7 +708,7 @@ export function ChatApp({
         return setOutOfCredits({ need: exportCost, have: wallet.balance, prompt: value });
       }
       if (footage && !footage.key) return; // still uploading
-      if (epochEditing && footage?.key && takesPending(epochEdit)) return; // takes still uploading (or failed: remove them)
+      if (footage?.key && takesPending(epochEdit)) return; // clips still uploading (or failed: remove them)
       setText("");
       const mediaOrTranscript = footage?.key
         ? { media: { key: footage.key, name: footage.name } }
@@ -712,9 +717,12 @@ export function ChatApp({
           : {};
       const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
       const hadFootage = Boolean(footage?.key);
-      // Era's engine only plans edits of uploaded footage, so its options only go with footage.
-      const epochOptions = epochEditing && footage?.key ? epochOptionsFromState(epochEdit, true) : null;
-      if (epochOptions?.takes) setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
+      // Every main clip goes in `clips` (the first is the footage), edited into one video in the creator's order or
+      // the story order. Era's engine gets the same clips from the server, so its options go without takes.
+      const mainClips = footage?.key ? [{ key: footage.key, name: footage.name }, ...epochEdit.takes.flatMap((t) => (t.key ? [{ key: t.key, name: t.name.slice(0, 255) }] : []))] : [];
+      const clipOptions = mainClips.length > 1 ? { clips: mainClips.slice(0, MAX_CLIPS), clipOrder: epochEdit.ordered ? "mine" : "story" } : {};
+      const epochOptions = epochEditing && footage?.key ? epochOptionsFromState(epochEdit, false) : null;
+      if (epochEdit.takes.length) setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
       setFootage(null);
       setPhotos([]);
       setExtraFootage([]);
@@ -730,6 +738,7 @@ export function ChatApp({
           ...(combinedFrames.length ? { frames: combinedFrames } : {}),
           prompt: fullPrompt,
           ...mediaOrTranscript,
+          ...clipOptions,
           ...(epochOptions ? { epoch: epochOptions } : {}),
         };
       // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
@@ -889,7 +898,7 @@ export function ChatApp({
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-accent/15 font-medium text-ink backdrop-blur-xs">
           <div className="rounded-2xl border border-accent bg-raised px-6 py-4 shadow-2xl">
-            Drop main video, additional mid-chat footage, photos, or SFX audio to attach
+            {exportId ? "Drop footage, photos or SFX audio to add mid-chat" : `Drop up to ${MAX_CLIPS} clips (edited into one video), photos, a logo or SFX audio`}
           </div>
         </div>
       )}
@@ -1126,10 +1135,11 @@ export function ChatApp({
                 <div className="px-2 pt-2">
                   <ClipTray
                     clips={clips}
-                    max={epochEditing ? MAX_CLIPS : 1}
-                    ordered={epochEditing ? epochEdit.ordered : undefined}
-                    onOrderedChange={epochEditing ? (ordered) => setEpochEdit((st) => ({ ...st, ordered })) : undefined}
-                    onMove={epochEditing ? moveClip : undefined}
+                    max={MAX_CLIPS}
+                    limitNote={`${MAX_FOOTAGE_SECONDS / 60} min in total`}
+                    ordered={epochEdit.ordered}
+                    onOrderedChange={(ordered) => setEpochEdit((st) => ({ ...st, ordered }))}
+                    onMove={moveClip}
                     onRemove={removeClip}
                     disabled={inputLocked || clipsUploading}
                   />
@@ -1250,13 +1260,13 @@ export function ChatApp({
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      disabled={inputLocked || (epochEditing && clips.length >= MAX_CLIPS)}
-                      aria-label={epochEditing ? `Add video clips (up to ${MAX_CLIPS})` : "Add your footage"}
-                      title={epochEditing ? `Add video clips — up to ${MAX_CLIPS} per edit` : "Add your footage"}
+                      disabled={inputLocked || clips.length >= MAX_CLIPS}
+                      aria-label={`Add video clips (up to ${MAX_CLIPS})`}
+                      title={`Add your clips — up to ${MAX_CLIPS} per video, ${MAX_FOOTAGE_SECONDS / 60} minutes in total, edited into one video`}
                       className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
                     >
                       <Paperclip className="size-4" aria-hidden />
-                      <span className="hidden sm:inline">{clips.length ? `Clips ${clips.length}${epochEditing ? `/${MAX_CLIPS}` : ""}` : "Add clips"}</span>
+                      <span className="hidden sm:inline">{clips.length ? `Clips ${clips.length}/${MAX_CLIPS}` : "Add clips"}</span>
                     </button>
                   </>
                 )}
@@ -1379,10 +1389,10 @@ export function ChatApp({
             versions={versions}
             selectedId={viewId}
             onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
-            localFootage={source?.url ?? null}
+            localFootage={manyClips ? null : source?.url ?? null}
             onOpenFootage={() => footageRef.current?.click()}
             onAsk={fromEditor}
-            onHandEdit={source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
+            onHandEdit={manyClips ? undefined : source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
             renderSlot={(id) => <RenderPanel jobId={id} />}
           />
         )}
@@ -1508,7 +1518,9 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
             <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes (PySceneDetect)…
           </p>
           <p className="mt-1 text-sm text-muted">
-            {job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word and analyzed for visual scene cuts in a private sandbox, then VIVI plans the edit.
+            {job.clips && job.clips > 1
+              ? `Your ${job.clips} clips are being joined into one timeline, transcribed word by word and analyzed for scene cuts in a private sandbox, then VIVI edits them into one video.`
+              : `${job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word and analyzed for visual scene cuts in a private sandbox, then VIVI plans the edit.`}
           </p>
         </div>
       </Assistant>

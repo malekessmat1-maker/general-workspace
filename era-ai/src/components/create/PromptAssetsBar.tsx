@@ -377,7 +377,7 @@ export function PromptAssetsBar({
                 {(
                   [
                     { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },
-                    { key: "footage", icon: Film, label: "Extra footage", hint: "B-roll or a second camera" },
+                    { key: "footage", icon: Film, label: "B-roll footage", hint: "Cutaways, not your main clips" },
                     { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "VIVI copies its pacing and cuts" },
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
@@ -723,7 +723,7 @@ export function PromptAssetsBar({
             >
               <Film className="size-3.5 text-[#ff5a1f]" />
               <span className="max-w-[130px] truncate font-medium">{f.name}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">Extra Clip</span>
+              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">B-roll</span>
               <button
                 type="button"
                 onClick={() => onExtraFootageChange(extraFootage.filter((item) => item.id !== f.id))}
