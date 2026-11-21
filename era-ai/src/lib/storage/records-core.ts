@@ -8,7 +8,7 @@ import { r2Settings, s3Settings } from "./s3-settings.ts";
  */
 
 type Env = Record<string, string | undefined>;
-export type Collection = "dna" | "edits";
+export type Collection = "dna" | "edits" | "clips";
 export type RecordsBackend = "r2" | "blob" | "s3" | "local";
 
 const USER = /^[\w-]{1,64}$/;
