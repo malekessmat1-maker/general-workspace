@@ -9,13 +9,21 @@ result, which goes back to Era's callback for this job; no transcription API is 
   4. 12 preview stills, evenly spaced (JPEG, 320 px wide), for the storyboard the customer approves
   5. POST {"ok": true, "transcript": {...}, "thumbnails": [...]} (or {"ok": false, "error": "..."}) to CALLBACK_URL
 
+Several main clips of one shoot (Era's media route answers X-Era-Clips: N): every clip is downloaded
+(MEDIA_URL?clip=<n>), its audio padded to the clip's own length (silence for a clip without sound), and the
+clips are joined end to end in order into one timeline, transcribed once. The result says where each clip
+sits on it ("clips": [{"start", "end", "name"}]); stills and scene cuts are on the same timeline. The limit
+(MAX_SECONDS) is for all the clips together.
+
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
-MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network.
+MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network
+(--local IN1 IN2 … OUT joins several clips).
 """
 
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -41,12 +49,18 @@ def ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
-def download(url: str, token: str, dest: str) -> None:
+MAX_CLIPS = 20
+
+
+def download(url: str, token: str, dest: str) -> dict:
+    """Downloads one video; returns the answer's headers (lower-case names)."""
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     try:
         with urllib.request.urlopen(req, timeout=120) as res, open(dest, "wb") as out:
+            headers = {k.lower(): v for k, v in res.headers.items()}
             while chunk := res.read(1 << 20):
                 out.write(chunk)
+        return headers
     except Exception as e:
         raise JobError(f"The footage couldn't be downloaded ({type(e).__name__}).") from e
 
@@ -69,16 +83,19 @@ def extract_audio(src: str, wav: str) -> float:
 THUMBNAILS = 12
 
 
-def thumbnails(src: str, seconds: float, count: int = THUMBNAILS) -> list:
-    """Evenly spaced stills for the storyboard preview. Best effort: a still that fails is left out."""
+def thumbnails(src, seconds: float, count: int = THUMBNAILS) -> list:
+    """Evenly spaced stills for the storyboard preview. Best effort: a still that fails is left out.
+    `src` is a file, or a function from a time on the (joined) timeline to (file, time in that file)."""
     if seconds <= 0:
         return []
+    locate = src if callable(src) else (lambda t: (src, t))
     out = []
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(count):
             t = round(seconds * (i + 0.5) / count, 2)
             jpg = os.path.join(tmp, f"{i}.jpg")
-            cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", str(t), "-i", src,
+            file, local = locate(t)
+            cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{local:.2f}", "-i", file,
                    "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "6", jpg]
             if subprocess.run(cmd, capture_output=True).returncode == 0 and os.path.exists(jpg) and 0 < os.path.getsize(jpg) < 150_000:
                 with open(jpg, "rb") as f:
@@ -152,6 +169,84 @@ def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> di
     return payload
 
 
+def probe_seconds(src: str) -> float | None:
+    """The container's duration (ffmpeg's "Duration:" line), or None when it can't be read."""
+    run = subprocess.run([ffmpeg_exe(), "-nostdin", "-hide_banner", "-i", src], capture_output=True, text=True)
+    m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", run.stderr or "")
+    if not m:
+        return None
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+
+def clip_audio(src: str, wav: str, seconds: float) -> bool:
+    """One clip's audio at exactly its own length (padded with silence); silence when it has no sound. True if it had sound."""
+    base = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+    run = subprocess.run(base + ["-i", src, "-vn", "-ac", "1", "-ar", "16000", "-af", "apad", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
+                         capture_output=True, text=True)
+    if run.returncode == 0 and os.path.exists(wav) and os.path.getsize(wav) > 44:
+        return True
+    silent = subprocess.run(base + ["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
+                            capture_output=True, text=True)
+    if silent.returncode != 0:
+        raise JobError("One of the clips couldn't be read.")
+    return False
+
+
+def join_clips(files: list, wav: str) -> tuple:
+    """Every clip's audio end to end in one 16 kHz WAV. Returns (total seconds, spans, locate) for the joined timeline."""
+    import wave
+
+    import numpy as np
+
+    spans, chunks, offset, any_sound = [], [], 0.0, False
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, (src, name) in enumerate(files):
+            seconds = probe_seconds(src)
+            if not seconds or seconds <= 0:
+                raise JobError(f"Clip {k + 1} couldn't be read.")
+            part = os.path.join(tmp, f"{k}.wav")
+            any_sound = clip_audio(src, part, seconds) or any_sound
+            samples = read_wav(part)
+            n = int(round(seconds * 16000))
+            samples = samples[:n] if len(samples) >= n else np.pad(samples, (0, n - len(samples)))
+            chunks.append(samples)
+            span = {"start": round(offset, 2), "end": round(offset + n / 16000, 2)}
+            if name:
+                span["name"] = name[:255]
+            spans.append(span)
+            offset += n / 16000
+            if offset > MAX_SECONDS:
+                raise JobError(f"The clips are over {MAX_SECONDS // 60} minutes long in total; the limit is {MAX_SECONDS // 60} minutes.")
+    if not any_sound:
+        raise JobError("The footage has no audio track to transcribe.")
+    joined = (np.concatenate(chunks) * 32767).clip(-32768, 32767).astype(np.int16)
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(joined.tobytes())
+    starts = [sp["start"] for sp in spans]
+
+    def locate(t: float):
+        k = max(i for i, s in enumerate(starts) if s <= t + 1e-6) if t >= 0 else 0
+        return files[k][0], max(0.0, t - starts[k])
+
+    return offset, spans, locate
+
+
+def transcribe_clips(files: list, wav: str) -> tuple:
+    """Several main clips: joined, transcribed once. Returns (transcript, stills)."""
+    seconds, spans, locate = join_clips(files, wav)
+    stills = thumbnails(locate, seconds)
+    scenes = []
+    for (src, _), sp in zip(files, spans):
+        for sc in detect_scenes(src):
+            scenes.append({"start": round(sc["start"] + sp["start"], 2), "end": round(min(sc["end"] + sp["start"], sp["end"]), 2)})
+    result = transcribe(wav, seconds, scenes[:2000])
+    result["clips"] = spans
+    return result, stills
+
+
 def post(url: str, token: str, body: dict) -> None:
     data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST",
@@ -170,6 +265,13 @@ def post(url: str, token: str, body: dict) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) >= 5 and sys.argv[1] == "--local":  # --local IN1 IN2 … OUT: several clips, joined
+        with tempfile.TemporaryDirectory() as tmp:
+            files = [(p, os.path.basename(p)) for p in sys.argv[2:-1]]
+            result, _ = transcribe_clips(files, os.path.join(tmp, "audio.wav"))
+        with open(sys.argv[-1], "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False)
+        return 0
     if len(sys.argv) == 4 and sys.argv[1] == "--local":
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, "audio.wav")
@@ -184,12 +286,27 @@ def main() -> int:
     try:
         with tempfile.TemporaryDirectory() as tmp:
             src, wav = os.path.join(tmp, "footage"), os.path.join(tmp, "audio.wav")
-            download(media, token, src)
-            seconds = extract_audio(src, wav)
-            stills = thumbnails(src, seconds)
-            scenes = detect_scenes(src)
-            os.remove(src)
-            result = transcribe(wav, seconds, scenes)
+            headers = download(media, token, src)
+            try:
+                count = max(1, min(MAX_CLIPS, int(headers.get("x-era-clips") or 1)))
+            except ValueError:
+                count = 1
+            if count > 1:
+                from urllib.parse import unquote
+
+                files = [(src, unquote(headers.get("x-era-clip-name") or ""))]
+                sep = "&" if "?" in media else "?"
+                for k in range(1, count):
+                    path = os.path.join(tmp, f"footage-{k}")
+                    h = download(f"{media}{sep}clip={k}", token, path)
+                    files.append((path, unquote(h.get("x-era-clip-name") or "")))
+                result, stills = transcribe_clips(files, wav)
+            else:
+                seconds = extract_audio(src, wav)
+                stills = thumbnails(src, seconds)
+                scenes = detect_scenes(src)
+                os.remove(src)
+                result = transcribe(wav, seconds, scenes)
         post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
         return 0
     except JobError as e:

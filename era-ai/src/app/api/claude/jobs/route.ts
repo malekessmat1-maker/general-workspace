@@ -9,7 +9,7 @@ import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
 import { rowId } from "@/lib/ids";
-import { epochOptionsSchema } from "@/lib/epoch/editing";
+import { MAX_CLIPS, epochOptionsSchema } from "@/lib/epoch/editing";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
 
@@ -27,6 +27,9 @@ const attachmentSchema = z.object({
   name: z.string().max(255),
   role: z.enum(["use", "reference"]).optional(),
 });
+
+/** An uploaded video (from /api/uploads). */
+const uploadSchema = z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() });
 
 const bodySchema = z
   .object({
@@ -48,7 +51,14 @@ const bodySchema = z
     /** Narrower than the motion style: captions, cuts or a reframe only (runs on Haiku). */
     focus: z.enum(JOB_FOCUSES).optional(),
     /** An uploaded video (from /api/uploads): transcribed in the job's sandbox, then edited. Exports only. */
-    media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
+    media: uploadSchema.optional(),
+    /**
+     * Several main clips of one shoot (2 to 20, in the order to join them; the first is `media`): edited into one
+     * video. Without `media`, the first clip becomes it. Exports only.
+     */
+    clips: z.array(uploadSchema).min(2).max(MAX_CLIPS, { message: `Up to ${MAX_CLIPS} clips per edit.` }).optional(),
+    /** With clips: "mine" keeps their order; "story" (the default) lets VIVI choose the order that tells the story. */
+    clipOrder: z.enum(["mine", "story"]).optional(),
     /** A voiceover Era made from the same prompt (/api/generate-voiceover, saved): laid over the edit. Exports only. */
     voiceover: z.object({ key: z.string().max(300), text: z.string().trim().min(1).max(1_200), voice: z.string().max(40).optional() }).optional(),
     /** Era's engine's editing options (style library, music, caption placement, extra takes). Exports only. */
@@ -56,6 +66,9 @@ const bodySchema = z
   })
   .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
   .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." })
+  .refine((b) => !b.clips || b.type === "export", { message: "Clips start an export; revisions reuse its transcript." })
+  .refine((b) => !b.clips || !b.media || b.media.key === b.clips[0].key, { message: "The first clip is the main footage." })
+  .refine((b) => !b.clips || new Set(b.clips.map((c) => c.key)).size === b.clips.length, { message: "Each clip can only be added once." })
   .refine((b) => !b.voiceover || b.type === "export", { message: "A voiceover goes with a new edit." })
   .refine((b) => !b.epoch?.takes?.length || (b.type === "export" && Boolean(b.media)), { message: "Takes go with the main footage of a new edit." });
 
@@ -82,6 +95,14 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, parsed.error.issues.map((i) => i.message).join("; "));
   const b = parsed.data;
+  if (b.clips) b.media ??= b.clips[0];
+  // Every main clip must be one of the customer's own uploaded videos (the first is checked as `media` below).
+  for (const c of b.clips?.slice(1) ?? []) {
+    if (!c.key.startsWith(`uploads/${account.id}/`) || c.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the clips doesn't belong to your account.");
+    if (!resolveVideoType(c.key, "")) return jsonError(415, "Clips must be videos: MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(c.key)) === null) return jsonError(409, "We couldn't find one of the clips. Please upload it again.");
+  }
   if (b.media) {
     if (!b.media.key.startsWith(`uploads/${account.id}/`) || b.media.key.startsWith(referencePrefix(account.id))) {
       return jsonError(403, "That footage doesn't belong to your account.");

@@ -6,6 +6,7 @@ import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pric
 import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
+import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -137,6 +138,10 @@ export type SubmitRequest = {
   clientRequestId?: string;
   /** Uploaded footage (exports only): transcribed in the sandbox unless a transcript is given. */
   media?: { key: string; name?: string };
+  /** Several main clips (exports with `media` only; the first is `media`): joined and edited into one video. */
+  clips?: { key: string; name?: string }[];
+  /** With several clips: the customer's order, or the planner's story order (the default). */
+  clipOrder?: ClipOrder;
   /** Length of the source footage or the requested video, in seconds (routes long motion work to Opus). */
   durationSeconds?: number | null;
   /** Captions, cuts or reframe only: runs on Haiku whatever the motion style. */
@@ -247,7 +252,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (epoch && mode === "on") {
       const planned = await epoch.plan(job).catch(() => null);
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
-      if (planned) return store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: planned, error: null });
+      if (planned) return store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: withEveryClip(job, planned), error: null });
     }
     const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
@@ -279,7 +284,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
     const text = responseText(message);
     if (!text) return fail("The AI planner returned no plan.", usage, cost, false, message.model);
-    const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : text;
+    const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : withEveryClip(job, text);
     const done = await store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
     if (epoch && mode === "shadow" && isPlan(text)) epoch.shadow(done);
     return done;
@@ -309,6 +314,14 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       if (req.type === "export" && req.voiceover) input.voiceover = { key: req.voiceover.key, text: req.voiceover.text, ...(req.voiceover.voice ? { voice: req.voiceover.voice } : {}) };
       if (req.type === "export" && req.epoch && Object.keys(req.epoch).length) input.epoch = req.epoch;
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
+      // Several main clips: the first one is `media`; all of them are transcribed as one joined timeline.
+      if (input.media && req.clips && req.clips.length >= 2 && req.clips[0].key === input.media.key) {
+        input.clips = req.clips.slice(0, MAX_MAIN_CLIPS).map((c) => ({ key: c.key, ...(c.name ? { name: c.name.slice(0, 255) } : {}) }));
+        input.clipOrder = req.clipOrder === "mine" ? "mine" : "story";
+        // Era's engine joins the same clips. Always in this order, so its timeline is the joined timeline Era renders;
+        // its editor still puts the cuts in story order when the customer lets it.
+        if (input.epoch) input.epoch = { ...input.epoch, takes: input.clips.slice(1), ordered: true };
+      }
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
         const parent = thread?.[0];
@@ -378,6 +391,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 }
 
 export type ClaudeService = ReturnType<typeof createClaudeService>;
+
+/**
+ * An export of several main clips must use every clip: a plan that left one out gets it back, and with the
+ * customer's order the cuts follow it (lib/claude/clips.ts). Anything else is returned untouched.
+ */
+export function withEveryClip(job: Pick<JobRow, "job_type" | "input">, output: string): string {
+  if (job.job_type !== "export" || !isPlan(output)) return output;
+  const spans = clipSpansFromText(job.input.transcript);
+  if (spans.length < 2) return output;
+  const fixed = ensureEveryClip(JSON.parse(output) as Record<string, unknown>, spans, job.input.clipOrder, job.input.transcript);
+  return fixed.added.length || fixed.reordered ? JSON.stringify(fixed.plan) : output;
+}
 
 /** True when a job's output is an edit plan (a JSON object), not a clarification or error reply. */
 export function isPlan(output: string | null | undefined): boolean {

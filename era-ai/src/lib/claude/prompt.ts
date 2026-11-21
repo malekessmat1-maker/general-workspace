@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
+import { clipInstruction, clipSpansFromText, type ClipOrder } from "./clips.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -158,8 +159,15 @@ export type JobInput = {
   prompt: string;
   transcript?: string;
   frames?: string[];
-  /** Uploaded footage to transcribe in the job's sandbox before Claude is called. */
+  /** Uploaded footage to transcribe in the job's sandbox before Claude is called (with several main clips: the first). */
   media?: { key: string; name?: string };
+  /**
+   * Several main clips of one shoot (exports only, 2 to 20, the first is `media`): transcribed as one joined timeline
+   * and edited into one video (lib/claude/clips.ts).
+   */
+  clips?: { key: string; name?: string }[];
+  /** With several clips: keep the customer's order, or let the planner choose the story order. */
+  clipOrder?: ClipOrder;
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
   /** Length of the source or the requested video, in seconds (routing). */
@@ -221,6 +229,8 @@ function taskText(input: JobInput): string {
       `A voiceover is already recorded for this video (about ${Math.max(2, Math.round(input.voiceover.text.split(/\s+/).length / 2.6))} seconds). Its words: "${input.voiceover.text.slice(0, 1_200)}". Set "voiceover": {"text": <those words>} and time the captions and scenes to it; do not write a different script.`,
     );
   }
+  const clipNote = clipInstruction(clipSpansFromText(input.transcript), input.clipOrder, input.type);
+  if (clipNote) parts.push(clipNote);
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
   parts.push(`Request:\n${input.prompt}`);
   return parts.join("\n\n");

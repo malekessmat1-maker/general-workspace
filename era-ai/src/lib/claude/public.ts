@@ -43,6 +43,8 @@ export function publicJob(job: JobRow) {
     /** Footage is being transcribed in the job's sandbox; the plan follows when it's done. */
     transcribing: job.status === "running" && job.transcript_status === "pending",
     footage: job.input.media?.name ?? (job.input.media ? "Uploaded video" : null),
+    /** How many main clips the export joins into one video (absent: one, or none). */
+    ...(job.input.clips && job.input.clips.length > 1 ? { clips: job.input.clips.length } : {}),
     plan,
     text: plan === null ? job.output : null,
     /** The export this plan belongs to (its preview stills are the export's). */

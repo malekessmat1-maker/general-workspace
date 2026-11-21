@@ -40,7 +40,7 @@ function callbackBase(): string {
 
 /** Footage is transcribed in Era Box (a Vercel Sandbox or a Docker container, src/lib/box); under MOCK_CLAUDE a fixed transcript stands in, with no sandbox. */
 const transcriber: Transcriber = async (job, token) => {
-  if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, transcript: mockTranscript() } };
+  if (claudeConfig().mode === "mock") return { sandbox: "mock", result: { ok: true, transcript: mockTranscript((job.input.clips ?? []).map((c) => c.name)) } };
   const started = await getBoxLauncher().start({ kind: "transcribe", id: job.id, token, baseUrl: callbackBase() });
   return { sandbox: started.sandbox };
 };
