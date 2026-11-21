@@ -1,0 +1,63 @@
+# Diagnostics: times Era Box's renderer at 2 vs 8 cores on a synthetic 42 s, 20-cut 16:9 edit (tests' plan fixture,
+# a generated test-pattern video with a tone). Read-only: deploys nothing, uses no customer media.
+name: era-box render benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/vibrant-pascal-ikc1qk]
+    paths:
+      - ".github/workflows/era-box-renderbench.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: 2 vs 8 cores
+        working-directory: era-ai
+        run: |
+          cat > /tmp/bench.py <<'EOP'
+          import modal
+          image = (modal.Image.from_dockerfile("box/image/Dockerfile", context_dir=".", build_args={"RUN_AS": "root"}, add_python="3.11")
+                   .add_local_file("box/bench/render-spec.json", "/bench/spec.json"))
+          app = modal.App("era-box-renderbench", image=image)
+
+          def run(cores: int) -> dict:
+              import os, subprocess, time
+              ff = "/opt/era-render/node_modules/ffmpeg-static/ffmpeg"
+              subprocess.run([ff, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30:duration=60",
+                              "-f", "lavfi", "-i", "sine=frequency=440:duration=60", "-shortest", "-c:v", "libx264", "-preset", "ultrafast",
+                              "-c:a", "aac", "/tmp/src.mp4"], check=True)
+              env = {**os.environ, "VCPUS": str(cores * 2), "WORK_DIR": "/tmp/work"}
+              t = time.time()
+              p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/spec.json", "/tmp/src.mp4", "/tmp/out.mp4"],
+                                 env=env, capture_output=True, text=True, cwd="/opt/era-render")
+              return {"cores": cores, "seconds": round(time.time() - t, 1), "rc": p.returncode, "tail": (p.stdout + p.stderr)[-800:]}
+
+          @app.function(cpu=2.0, memory=6144, timeout=1800)
+          def two() -> dict:
+              return run(2)
+
+          @app.function(cpu=8.0, memory=16384, timeout=1800)
+          def eight() -> dict:
+              return run(8)
+
+          @app.local_entrypoint()
+          def main():
+              a, b = two.spawn(), eight.spawn()
+              for r in (a.get(), b.get()):
+                  print("RESULT", r)
+          EOP
+          timeout 2700 modal run /tmp/bench.py 2>&1 | grep -E "RESULT|Error|error" | tail -20

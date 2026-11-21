@@ -80,7 +80,9 @@ def _num(name: str, default: float) -> float:
 
 # Per job type: CPU (Modal cores; 1 core = 2 vCPUs), memory (MiB), concurrent containers.
 LIMITS = {
-    "render": {"cpu": _num("ERA_BOX_RENDER_CPUS", 2.0), "memory": int(_num("ERA_BOX_RENDER_MEMORY_MB", 6144)), "max": int(_num("ERA_BOX_MAX_RENDERS", 2))},
+    # Remotion draws one frame per vCPU in parallel (concurrency = VCPUS), so 8 cores render a video about 4x
+    # faster than 2 for about the same core-seconds (the cost is per second of use).
+    "render": {"cpu": _num("ERA_BOX_RENDER_CPUS", 8.0), "memory": int(_num("ERA_BOX_RENDER_MEMORY_MB", 16384)), "max": int(_num("ERA_BOX_MAX_RENDERS", 4))},
     # Transcription runs faster-whisper on a GPU (float16): five short clips in seconds instead of minutes. The CPUs
     # detect scenes and pull stills in parallel. ERA_BOX_TRANSCRIBE_GPU="" runs it on the CPUs only.
     "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 4.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 4)),
@@ -88,7 +90,7 @@ LIMITS = {
 }
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
-MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 25.0)
+MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 150.0)
 # Modal's published CPU and memory prices (USD per core-second / GiB-second); used for the budget estimate only.
 CPU_USD_PER_CORE_S = _num("ERA_BOX_CPU_USD_PER_CORE_S", 0.0000131)
 MEM_USD_PER_GIB_S = _num("ERA_BOX_MEM_USD_PER_GIB_S", 0.00000222)
@@ -97,7 +99,25 @@ JOB_DIR = Path("/job")
 JOB_BIN = Path(env.get("ERA_BOX_BIN") or "/usr/local/bin")  # where the image's render/transcribe entry points are
 
 # Settings the endpoint needs at run time (the module is re-imported in each container without the deploy env).
+# Busy hours: keep N containers of each job type started and waiting (no cold start) during a UTC window, e.g.
+# "16-24". Off (0) unless the owner sets ERA_BOX_WARM_RENDERS / ERA_BOX_WARM_TRANSCRIBES: an idle warm container is
+# billed for its whole reservation (render 8 cores/16 GB ≈ $0.50/h, transcribe L4+4 cores ≈ $1.05/h), docs/era-box.md.
+WARM_HOURS = env.get("ERA_BOX_WARM_HOURS") or "16-24"
+WARM = {"render": int(_num("ERA_BOX_WARM_RENDERS", 0)), "transcribe": int(_num("ERA_BOX_WARM_TRANSCRIBES", 0))}
+
+
+def in_warm_window(hour: int, spec: str = WARM_HOURS) -> bool:
+    """Whether a UTC hour is inside "start-end" (end exclusive; wraps past midnight, e.g. "20-2")."""
+    try:
+        start, end = (int(x) % 24 if int(x) != 24 else 24 for x in spec.split("-", 1))
+    except ValueError:
+        return False
+    end = 24 if end == 0 and start > 0 else end
+    return start <= hour < end if start < end else (hour >= start or hour < end % 24)
+
+
 RUNTIME_ENV = {k: str(v) for k, v in {
+    "ERA_BOX_WARM_HOURS": WARM_HOURS, "ERA_BOX_WARM_RENDERS": WARM["render"], "ERA_BOX_WARM_TRANSCRIBES": WARM["transcribe"],
     "ERA_BOX_MAX_TIMEOUT": MAX_TIMEOUT, "ERA_BOX_MONTHLY_BUDGET_USD": MONTHLY_BUDGET_USD,
     "ERA_BOX_RENDER_CPUS": LIMITS["render"]["cpu"], "ERA_BOX_RENDER_MEMORY_MB": LIMITS["render"]["memory"],
     "ERA_BOX_TRANSCRIBE_CPUS": LIMITS["transcribe"]["cpu"], "ERA_BOX_TRANSCRIBE_MEMORY_MB": LIMITS["transcribe"]["memory"],
@@ -322,6 +342,20 @@ def transcribe(job: dict) -> dict:
 
 
 FUNCTIONS = {"render": render, "transcribe": transcribe}
+
+
+if any(WARM.values()):
+    @app.function(image=web_image, cpu=0.125, memory=128, env=RUNTIME_ENV, timeout=120, schedule=modal.Cron("0 * * * *"))
+    def busy_hours() -> dict:
+        """Hourly: inside the busy window keep the warm pools started, outside it let them scale to zero."""
+        on = in_warm_window(time.gmtime().tm_hour)
+        done = {}
+        for kind, n in WARM.items():
+            want = n if on else 0
+            FUNCTIONS[kind].update_autoscaler(min_containers=want)
+            done[kind] = want
+        print(f"era-box: busy hours {'on' if on else 'off'} {done}")
+        return done
 
 
 # ── The endpoint ─────────────────────────────────────────────────────────────

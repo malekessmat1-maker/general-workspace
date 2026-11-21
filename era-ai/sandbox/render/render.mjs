@@ -518,13 +518,17 @@ async function main() {
     if (spec.hasFootage) {
       if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
       const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
-      const srcs = [];
-      for (let k = 0; k < count; k++) {
-        const src = path.join(WORK, k ? `source-${k}` : "source");
-        const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
-        await download(url, env.JOB_TOKEN, src, count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
-        srcs.push(src);
-      }
+      // Every clip downloads at once (four at a time), not one after another.
+      const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
+      let next = 0;
+      const worker = async () => {
+        while (next < count) {
+          const k = next++;
+          const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
+          await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, count) }, worker));
       await progress("download", 1);
       cutFile = await cut(srcs, spec);
     }
