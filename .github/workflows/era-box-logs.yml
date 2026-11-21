@@ -52,7 +52,7 @@ jobs:
               st = "?"
               if not e.get("done"):
                   try:
-                      modal.FunctionCall.from_id(e["call"]).get(timeout=0); st = "finished"
+                      st = "finished: " + repr(modal.FunctionCall.from_id(e["call"]).get(timeout=0))[:400]
                   except TimeoutError:
                       st = "pending/running"
                   except Exception as ex:

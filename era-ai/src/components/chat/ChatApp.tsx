@@ -1532,7 +1532,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
       <Assistant>
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
           <p className="flex items-center gap-2 font-medium">
-            <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes (PySceneDetect)…
+            <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes…
           </p>
           <p className="mt-1 text-sm text-muted">
             {job.clips && job.clips > 1
