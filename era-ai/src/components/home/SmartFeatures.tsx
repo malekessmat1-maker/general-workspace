@@ -1,10 +1,12 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { cn } from "@/lib/cn";
 
 /**
- * What Era's editor decides for you. Every card is a code-drawn illustration and says so.
+ * What Era's editor decides for you. The caption card shows two real frames Era's editor rendered on a spec clip of a
+ * public interview (public/work/smart); the other cards are code-drawn illustrations and say so.
  */
 export function SmartFeatures() {
   return (
@@ -24,16 +26,11 @@ export function SmartFeatures() {
         </Reveal>
 
         <RevealGroup as="ul" className="mt-12 grid gap-4 md:mt-16 md:grid-cols-2 lg:grid-cols-6" stagger={0.06}>
-          <Card className="lg:col-span-3 lg:row-span-2" title="Captions that never cover the face" text="Captions find the free space around the speaker — beside the head, above it or below the chin — instead of sitting on top of the face." note="Illustration">
-            <div aria-hidden className="mx-auto grid max-w-sm grid-cols-2 gap-3">
-              {([["beside", "so many questions"], ["above", "the first steps"]] as const).map(([where, words]) => (
-                <div key={where} className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-md)] bg-gradient-to-b from-white/[0.07] to-white/[0.02] ring-1 ring-white/10">
-                  <span className="absolute left-1/2 top-[34%] size-[34%] -translate-x-1/2 rounded-full bg-white/[0.14]" />
-                  <span className="absolute bottom-0 left-1/2 h-[38%] w-[78%] -translate-x-1/2 rounded-t-[45%] bg-white/[0.10]" />
-                  <span className="absolute left-1/2 top-[34%] size-[34%] -translate-x-1/2 rounded-full border border-dashed border-accent/60" />
-                  <span className={where === "beside" ? "absolute right-[6%] top-[38%] max-w-[34%] text-right text-[0.7rem] font-bold leading-tight text-white" : "absolute left-1/2 top-[18%] -translate-x-1/2 whitespace-nowrap text-[0.7rem] font-bold text-white"}>
-                    {words.split(" ").map((w, i, a) => (i === a.length - 1 ? <span key={i} className="text-accent">{w}</span> : <span key={i}>{w} </span>))}
-                  </span>
+          <Card className="lg:col-span-3 lg:row-span-2" title="Captions that never cover the face" text="Captions find the free space around the speaker — beside the head, above it or below the chin — instead of sitting on top of the face." note="Real frames rendered by Era’s editor · spec clip of a public interview · footage © its creator · not affiliated">
+            <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
+              {(["captions-0.9", "captions-2.6"] as const).map((f) => (
+                <div key={f} className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-md)] ring-1 ring-white/10">
+                  <Image src={`/work/smart/${f}.jpg`} alt="A speaker on camera with the caption placed under his chin, clear of his face" fill sizes="(min-width: 640px) 190px, 45vw" className="object-cover" />
                 </div>
               ))}
             </div>
