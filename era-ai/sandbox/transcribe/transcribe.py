@@ -50,11 +50,13 @@ def ffmpeg_exe() -> str:
 
 
 MAX_CLIPS = 20
+# Cloudflare refuses urllib's default "Python-urllib/x" User-Agent (error 1010), so every request names Era Box.
+USER_AGENT = "EraBox/1.0 (+https://era.eraai.workers.dev)"
 
 
 def download(url: str, token: str, dest: str) -> dict:
     """Downloads one video; returns the answer's headers (lower-case names)."""
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=120) as res, open(dest, "wb") as out:
             headers = {k.lower(): v for k, v in res.headers.items()}
@@ -250,7 +252,7 @@ def transcribe_clips(files: list, wav: str) -> tuple:
 def post(url: str, token: str, body: dict) -> None:
     data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST",
-                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": USER_AGENT})
     for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=300) as res:

@@ -215,7 +215,8 @@ def report_failure(job: dict, error: str) -> None:
     data = json.dumps({"ok": False, "error": error}).encode()
     for i in range(4):
         req = urllib.request.Request(job["env"]["CALLBACK_URL"], data=data, method="POST",
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {job['env']['JOB_TOKEN']}"})
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {job['env']['JOB_TOKEN']}",
+                                              "User-Agent": "EraBox/1.0 (+https://era.eraai.workers.dev)"})  # Cloudflare refuses Python-urllib (1010)
         try:
             with urllib.request.urlopen(req, timeout=30):
                 return
