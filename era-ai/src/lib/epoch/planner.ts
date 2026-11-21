@@ -2,7 +2,7 @@ import type { JobRow } from "../claude/service.ts";
 import type { EpochClient } from "./client.ts";
 import { EpochError } from "./client.ts";
 import { epochStyleFor, planFromTimeline, platformFor, transcriptFromText, type EpochTranscript } from "./convert.ts";
-import { epochPrompt, musicFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
+import { epochPrompt, musicFor, stockBrollFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
 import { MAX_BROLL } from "../claude/broll.ts";
 
 /**
@@ -155,6 +155,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
       ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
       editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
       ...(broll.length ? { broll } : {}),
+      ...(typeof stockBrollFor(job.input) === "boolean" ? { stockBroll: stockBrollFor(job.input) } : {}),
     });
     return { asset: onEpoch.asset, edit, broll };
   }

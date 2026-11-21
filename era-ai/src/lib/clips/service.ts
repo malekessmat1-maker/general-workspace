@@ -43,7 +43,8 @@ export type ClipItem = {
   progress?: number | null;
   error?: string | null;
 };
-export type ClipOptions = { count: number; seconds: number; aspect: ClipAspect; style: string; focus: string; music: boolean };
+/** `stockBroll`: library cutaways in each clip (absent on projects made before the switch existed: on). */
+export type ClipOptions = { count: number; seconds: number; aspect: ClipAspect; style: string; focus: string; music: boolean; stockBroll?: boolean };
 export type ClipStage = "analyzing" | "finding" | "rendering" | "done" | "failed";
 export type ClipProject = {
   id: string;
@@ -95,6 +96,7 @@ export type CreateInput = {
   style?: string;
   focus?: string;
   music?: boolean;
+  stockBroll?: boolean;
 };
 
 export class ClipsError extends Error {
@@ -124,6 +126,7 @@ export function normalizeOptions(i: Partial<CreateInput>): ClipOptions {
     style,
     focus: (i.focus ?? "").toString().trim().slice(0, 500),
     music: i.music !== false,
+    stockBroll: i.stockBroll !== false,
   };
 }
 
@@ -222,6 +225,7 @@ export function createClipsService(d: ClipsDeps) {
       const r = await d.client.clips(p.userId, {
         assetId: p.assetId, count: p.opts.count, targetSeconds: p.opts.seconds, aspect: p.opts.aspect, style: p.opts.style,
         focus: p.opts.focus, music: p.opts.music ? "auto" : "none", idempotencyKey: `clips-${p.id}`,
+        stockBroll: p.opts.stockBroll !== false,
       });
       p.clips = (r.clips ?? []).map(itemOf).sort((a, b) => a.rank - b.rank);
       if (!p.clips.length) {

@@ -12,6 +12,7 @@ import {
   moveItem,
   splitClips,
   epochOptionsFromState,
+  stockBrollFor,
   epochOptionsSchema,
   epochPrompt,
   cinematicFromPrompt,
@@ -94,8 +95,9 @@ test("composer options: up to 20 clips, takes only with footage, order only with
   assert.equal(o.style, "cap-0042");
   assert.equal(o.takes!.length, 19, "the main footage + 19 takes");
   assert.equal(o.ordered, true);
-  assert.deepEqual(epochOptionsFromState(s, false), { style: "cap-0042", music: "auto", placement: "auto" });
-  assert.deepEqual(epochOptionsFromState(INITIAL_EPOCH_EDIT, true), { music: "auto", placement: "auto" });
+  assert.deepEqual(epochOptionsFromState(s, false), { style: "cap-0042", music: "auto", placement: "auto", stockBroll: true });
+  assert.deepEqual(epochOptionsFromState(INITIAL_EPOCH_EDIT, true), { music: "auto", placement: "auto", stockBroll: true });
+  assert.equal(epochOptionsFromState({ ...INITIAL_EPOCH_EDIT, stockBroll: false }, true).stockBroll, false);
   assert.ok(takesPending({ ...INITIAL_EPOCH_EDIT, takes: [{ id: "1", name: "a", progress: 0.4 }] }));
   assert.ok(epochOptionsSchema.safeParse(o).success);
   assert.equal(epochOptionsSchema.safeParse({ ...o, takes: takes.slice(0, 20).map((t) => ({ key: t.key })) }).success, false, "21 clips");
@@ -373,4 +375,13 @@ test("routes: brand kit saved per customer; a logo must be a real image of the c
   // cross-site writes are refused
   const cross = await t.r.putBrand(req("/api/epoch/brand", { method: "PUT", headers: { "Content-Type": "application/json", Origin: "https://evil.test" }, body: JSON.stringify({ kit: null }) }));
   assert.equal(cross.status, 403);
+});
+
+test("stock b-roll: the switch wins, a prompt can say no, otherwise Epoch's default", () => {
+  assert.equal(stockBrollFor({ prompt: "make it punchy", epoch: { stockBroll: false } }), false);
+  assert.equal(stockBrollFor({ prompt: "no stock footage please", epoch: { stockBroll: true } }), true);
+  assert.equal(stockBrollFor({ prompt: "no stock footage please" }), false);
+  assert.equal(stockBrollFor({ prompt: "No b-roll, just me talking" }), false);
+  assert.equal(stockBrollFor({ prompt: "make it punchy" }), undefined);
+  assert.ok(epochOptionsSchema.safeParse({ stockBroll: false }).success);
 });
