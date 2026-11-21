@@ -81,7 +81,7 @@ def _num(name: str, default: float) -> float:
 # Per job type: CPU (Modal cores; 1 core = 2 vCPUs), memory (MiB), concurrent containers.
 LIMITS = {
     "render": {"cpu": _num("ERA_BOX_RENDER_CPUS", 2.0), "memory": int(_num("ERA_BOX_RENDER_MEMORY_MB", 6144)), "max": int(_num("ERA_BOX_MAX_RENDERS", 2))},
-    "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 2.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 4096)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 2))},
+    "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 8.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 2))},
 }
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 25.0)

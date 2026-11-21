@@ -43,7 +43,7 @@
     // the EPOCH_SERVICE_TOKEN secret (the same value as Epoch's) is set in the dashboard: without it Epoch is "not
     // configured" and Era runs exactly as before. Turning it off: EPOCH_FEATURES "" (or EPOCH_MODE "off").
     "EPOCH_API_URL": "https://malekessmat1-maker--epoch-api.us-east.modal.run",
-    "EPOCH_MODE": "on",
+    "EPOCH_MODE": "off",
     "EPOCH_FEATURES": "editing,export"
   },
   // Keep variables added in the dashboard across deploys.
