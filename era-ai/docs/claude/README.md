@@ -87,6 +87,34 @@ Stored in tenths, so 0.5 and 1.5 are exact.
 
 An export can carry an uploaded video instead of a pasted transcript. It is transcribed in its own Vercel Sandbox with faster-whisper (small, word timestamps, automatic language detection; medium for Arabic). The JSON is stored on the job and passed into the edit prompt. No transcription API is used. See [transcription.md](transcription.md).
 
+## Several main clips
+
+A new edit takes **up to 20 main clips** (the takes of one shoot), **30 minutes in total** (`MAX_FOOTAGE_SECONDS`), and
+VIVI edits them into **one video**. This works without Era's engine. Code: `src/lib/claude/clips.ts`.
+
+- **Chat composer:** every video attached to a new chat is a main clip. The clip tray shows them (thumbnails,
+  drag-to-reorder, "Let Era choose the order" / "Keep my order", N/20). Videos attached later in a chat, and the "B-roll
+  footage" item of the + menu, are b-roll as before. Photos are unchanged (use in video / style ref). The Create page
+  hands every uploaded video to the chat as a main clip.
+- **Request:** `POST /api/claude/jobs` with `clips: [{key, name}]` (2–20, in join order; the first is `media`) and
+  `clipOrder: "mine" | "story"` (default `story`). Every clip must be the customer's own upload.
+- **Transcription:** the sandbox downloads each clip (`/api/claude/transcribe/<job>/media?clip=<n>`; every answer carries
+  `X-Era-Clips` and `X-Era-Clip-Name`), pads each clip's audio to the clip's length (silence for a clip without sound),
+  joins them end to end and transcribes once. The transcript records each clip's span (`clips`), and its text form starts
+  with one `Clip n: a–b s "name"` line per clip, so the planner (and every revision, from the cached transcript) knows the
+  joins. Stills and scene cuts are on the same joined timeline.
+- **Planning:** the task tells the planner to use every clip, keep each cut inside one clip, and either keep the
+  customer's order or choose the story order. Era then checks the plan (`withEveryClip`): a clip with less than a second
+  in the cut is added back (its first lines, up to 15 s, with captions in the plan's style) and the plan's notes say so;
+  with "Keep my order" the cuts are put in clip order. Revisions aren't forced (a customer may ask to drop a clip).
+- **Rendering and the player:** the render spec says how many clips there are (`sources`) and each piece which clip it is
+  cut from (`src`, times inside that clip; a piece across a join is split). The render sandbox downloads each clip
+  (`/api/claude/renders/<id>/media?clip=<n>`); the chat's player streams each clip from `/api/claude/footage?jobId=&clip=<n>`.
+  Hand-trim isn't offered for an edit of several clips.
+- **Credits:** unchanged: one export, whatever the number of clips.
+- **Era Box:** `sandbox/transcribe/transcribe.py` and `sandbox/render/render.mjs` changed, so the Modal/Docker image must be
+  rebuilt (the Modal workflow deploys on a push that touches them). An old image reads only the first clip.
+
 ## Spend governor
 
 All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.
@@ -248,7 +276,7 @@ sent to Epoch (tests: `tests/epoch-features.test.ts`, "without Epoch configured 
 | `lipsync` | Lip sync on top of a dub; needs the box "This is me on screen, or I have their written consent" (Epoch also enforces `confirm_own_face`) | Same panel |
 | `languages` | Epoch's language list (picker for the consent script and dubs) | Voice page, dub panel |
 | `export` | "Export with Era's engine" next to Era's render (which stays the default and unchanged). Only for the latest plan of a chat that Epoch itself planned (mode `on`) | Under that plan |
-| `editing` | The style library (5 families × 1,000 styles, searchable), a brand kit (colours, fonts, corner roundness, logo), music (auto / none), caption placement (around the face / top / bottom) and up to 15 clips per edit ("Add takes", joined on Epoch; "Keep my order", else Epoch's story order). Used when Epoch plans the export (mode `on`, and the shadow run) | Chat composer (with footage), Create composer (style), Settings → Brand kit |
+| `editing` | The style library (5 families × 1,000 styles, searchable), a brand kit (colours, fonts, corner roundness, logo), music (auto / none), caption placement (around the face / top / bottom) and up to 20 clips per edit (the chat's main clips, see [Several main clips](#several-main-clips), also joined on Epoch, always in Era's order so Epoch's timeline is the one Era renders). Used when Epoch plans the export (mode `on`, and the shadow run) | Chat composer (with footage), Create composer (style), Settings → Brand kit |
 
 **When a feature is available** (`src/lib/epoch/features.ts`): Epoch configured and healthy (checked at most every
 30 s) · the customer's mode (`profiles.epoch_mode`, else `EPOCH_MODE`) isn't `off` · the feature is enabled in the

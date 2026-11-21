@@ -269,8 +269,9 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   heads are labelled "Spec edit · footage © its creator" (the hero adds "of a public interview … not affiliated");
   `chess-3d` and `mg-*` are "Made by POWER studio". Copy never says Era's AI made them. `/work` isn't one of the folders
   redirected to the media bucket, so these files ship with the deployment (~11 MB; the style stills were removed at the owner's request).
-- **Brand kit / 15 clips / face-aware captions / music / beat sync** are described on the homepage and language pages,
-  but in the product they exist only with Era's engine's `editing` switch on. Turn it on for customers before
+- **Brand kit / face-aware captions / music / beat sync** are described on the homepage and language pages,
+  but in the product they exist only with Era's engine's `editing` switch on. **Up to 20 clips** edited into one video
+  (story order or the creator's) works without it since 2026-11-21 (docs/claude/README.md, "Several main clips"). Turn it on for customers before
   publishing, or soften those sections.
 - **Languages**: `/ar` (RTL), `/tr`, `/fr`, `/es`, `/pt` (pt-BR), `/id` — copy in `src/content/i18n.ts`, hreflang on
   the homepage and each page, sitemap alternates. The root `<html>` stays `lang="en"`; each page's content sets its own
@@ -278,7 +279,7 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   review each page before promoting it.
 - **Drafts (unlinked, noindex, not in the sitemap):** `/styles` (docs/drafts/styles-page.md) and `/compare`
   (docs/drafts/compare-sources.md).
-- **Chat composer**: clip tray (`components/epoch/ClipTray.tsx`), Stop for free requests only (paid jobs have no cancel
+- **Chat composer**: clip tray (`components/epoch/ClipTray.tsx`; up to 20 main clips, always shown), Stop for free requests only (paid jobs have no cancel
   endpoint yet — add `POST /api/claude/jobs/{id}/cancel` to make Stop work for them), prompt chips, brand kit nudge.
 - **Privacy line** on the homepage repeats the Privacy Policy only. Era's policy doesn't mention Era's engine (Epoch) or
   its 7-day source-media retention yet; update the policy before the `editing` switch goes on for customers.
