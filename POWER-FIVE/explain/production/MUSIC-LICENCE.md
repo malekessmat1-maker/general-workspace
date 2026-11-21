@@ -1,5 +1,11 @@
 # POWER-EXPLAIN "This video is unedited.": music licence
 
+## v4 (POWER-EXPLAIN-16x9-v4.mp4, "more fire")
+
+Same track, licence and attribution line: "Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan (freemusicarchive.org/music/alex-morgan), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels).
+
+Edit in v4 (src/v4/shots.py, src/v4/mix.py): frame 1 = track bar 56 (its full return) with a sub-drop and impact; low-pass sweep under "because our mission is simple."; under "No good idea should ever" the track is thin (320 Hz low-pass, -7 dB) under a recorded riser, with a breath of silence; the DROP is a bar-line splice to track bar 32 on "die" (33.52 s, on the same beat grid); a bar-line splice to track bar 79 at 38.48 s so the track's own ending hits at 41.79 s under the end card. Ducked under the voice; music + SFX measured (K-weighted, 400 ms windows while he speaks) at least 12.8 dB under the voice. No time-stretch or pitch change.
+
 ## v3 (POWER-EXPLAIN-16x9-v3.mp4, founder voice)
 
 Same track, licence and attribution line as v2 below: "Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan (freemusicarchive.org/music/alex-morgan), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels).
