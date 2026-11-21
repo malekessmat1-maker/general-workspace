@@ -118,7 +118,9 @@ function rawFrame(g, t, mode) {             // mode 'hook' (the draft) or 'who' 
     g.save(); g.strokeStyle = '#2f6fdf'; g.lineWidth = 2; g.strokeRect(118, 300, 1440, 340); g.fillStyle = '#fff';
     for (const [px, py] of [[118, 300], [838, 300], [1558, 300], [118, 470], [1558, 470], [118, 640], [838, 640], [1558, 640]]) { g.fillRect(px - 7, py - 7, 14, 14); g.strokeRect(px - 7, py - 7, 14, 14); }
     g.restore();
-    txt(g, 'This video is unedited.', 140, 400, RF(700, 132), '#141414');
+    const hw = txt(g, 'This video is unedited.', 140, 400, RF(700, 132), '#141414');
+    if (t < T.hookL2 && Math.floor(t * 2.4) % 2 === 0) { g.fillStyle = '#141414'; g.fillRect(140 + hw + 8, 340, 5, 120); }
+    if (t >= T.hookL2 && Math.floor(t * 2.4) % 2 === 0) { g.fillStyle = '#1b1b1b'; g.fillRect(140 + tw(g, 'tell you what we do.', RF(400, 66)) + 6, 562, 4, 62); }
     if (t >= T.hookL2) { txt(g, 'Stay. It edits itself while we', 140, 515, RF(400, 66), '#1b1b1b'); txt(g, 'tell you what we do.', 140, 592, RF(400, 66), '#1b1b1b'); }
   } else {
     txt(g, "We're POWER.", 140, 470, RF(700, 170), '#141414');
@@ -443,9 +445,9 @@ function endScene(g, t) {
 function cam(g, t, a, b, amt = .025) { const u = cl((t - a) / (b - a)), s = 1 + amt * u; g.translate(960, 540); g.scale(s, s); g.translate(-960, -540); }
 function scene(g, t) {
   bg(g, t); g.save();
-  if (t < T.s1) { cam(g, t, T.drop, T.s1, .02); who(g, t); }
-  else if (t < T.s2) { cam(g, t, T.s1, T.s2, .02); s1(g, t); }
-  else if (t < T.s3) { cam(g, t, T.s2, T.s3, .02); s2(g, t); }
+  if (t < T.s1) { cam(g, t, T.drop, T.s1, .06); who(g, t); }
+  else if (t < T.s2) { cam(g, t, T.s1, T.s2, .04); s1(g, t); }
+  else if (t < T.s3) { cam(g, t, T.s2, T.s3, .035); s2(g, t); }
   else if (t < T.s4) { s3(g, t); }
   else if (t < T.s5) { cam(g, t, T.s4, T.s5, .03); s4(g, t); }
   else if (t < T.how) { s56(g, t); }
