@@ -50,6 +50,23 @@ export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "can
 export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
 export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
 /** `download_url`: generated speech and dubs only, once ready (presigned, 15 minutes; never stored by Era). */
+/** One clip POST /v1/clips cut from a long video: a timeline to export, with why it was picked. */
+export type EpochClipPick = {
+  rank: number;
+  id: string;
+  seconds: number;
+  title: string | null;
+  hook?: string;
+  score?: number;
+  reasons?: string[];
+  relevance?: number;
+  source?: { start: number; end: number };
+  critique?: { score: number; summary?: string };
+};
+export type EpochClipsRequest = {
+  assetId: string; count: number; targetSeconds: number; aspect: "9:16" | "4:5" | "1:1" | "16:9"; style: string;
+  focus?: string; music?: "none" | "auto"; brand?: unknown; idempotencyKey: string;
+};
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
 /**
@@ -180,6 +197,25 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ordered: opts.ordered === true,
           ...(opts.transcript ? { transcript: opts.transcript } : {}),
           ...(opts.preview === false ? { preview: false } : {}),
+        },
+      }),
+
+    /**
+     * A long video Epoch downloads itself from a presigned storage link (POST /v1/assets/import): nothing passes
+     * through Era. Poll the returned asset (waitReady / asset) until it's ready: transcript, faces and scenes done.
+     */
+    importUrl: (userId: string, p: { url: string; filename: string; contentType: string; size?: number }) =>
+      call<Asset>(userId, "/v1/assets/import", {
+        body: { url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}) },
+      }),
+
+    /** The video's best clips (POST /v1/clips): each a timeline to export, strongest first. Same key, same clips. */
+    clips: (userId: string, r: EpochClipsRequest) =>
+      call<{ clips: EpochClipPick[]; found?: number; replayed?: boolean }>(userId, "/v1/clips", {
+        body: {
+          asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style,
+          focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
+          ...(r.brand ? { brand: r.brand } : {}),
         },
       }),
 
