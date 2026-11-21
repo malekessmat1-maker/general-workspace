@@ -30,7 +30,7 @@ jobs:
         run: |
           cat > /tmp/gputest.py <<'EOP'
           import modal
-          image = modal.Image.from_dockerfile("box/image/Dockerfile", context_dir=".")
+          image = modal.Image.from_dockerfile("box/image/Dockerfile", context_dir=".", build_args={"RUN_AS": "root"}, add_python="3.11")
           app = modal.App("era-box-gputest", image=image)
 
           SCRIPT = r'''

@@ -58,7 +58,8 @@ One image with both stacks, everything installed at build time (this replaces th
   prebuilt composition bundle. Runs `sandbox/render/render.mjs` unchanged except: it can upload with a
   presigned `UPLOAD_URL` (instead of a Blob client token), and with `BUNDLE_COPY=1` it copies the prebuilt
   bundle into its work dir (the app dir is read-only for the job user).
-- **Transcription**: Python venv with faster-whisper (CTranslate2, CPU int8; wheels for x86-64 and aarch64),
+- **Transcription**: Python venv with faster-whisper (CTranslate2; float16 on Modal's L4 GPU with the venv's CUDA 12
+  cuBLAS/cuDNN 9 wheels, CPU int8 anywhere else; wheels for x86-64 and aarch64),
   `small` and `medium` models cached (`WHISPER_MODELS` build arg), `HF_HUB_OFFLINE=1`. Runs
   `sandbox/transcribe/transcribe.py` unchanged except `WHISPER_THREADS` (the job's CPU limit).
 - Entry points: `render` and `transcribe` (`box/image/render.sh`, `transcribe.sh`). Non-root user 10001.
@@ -122,7 +123,8 @@ Set at deploy time (GitHub repository variables of the same name, or the shell r
 | Variable | Default | |
 | --- | --- | --- |
 | `ERA_BOX_RENDER_CPUS` / `ERA_BOX_RENDER_MEMORY_MB` | 2 cores (= 4 vCPU) / 6144 | per render container |
-| `ERA_BOX_TRANSCRIBE_CPUS` / `ERA_BOX_TRANSCRIBE_MEMORY_MB` | 2 cores / 4096 | per transcription container |
+| `ERA_BOX_TRANSCRIBE_CPUS` / `ERA_BOX_TRANSCRIBE_MEMORY_MB` | 4 cores / 8192 | per transcription container |
+| `ERA_BOX_TRANSCRIBE_GPU` | `L4` | the transcription container's GPU; empty runs it on the CPUs only |
 | `ERA_BOX_MAX_RENDERS` / `ERA_BOX_MAX_TRANSCRIBES` | 2 / 2 | concurrent containers; extra jobs wait in Modal's queue |
 | `ERA_BOX_MAX_TIMEOUT` | 2700 s | hard cap on minutes per job (Era asks for 44 min) |
 | `ERA_BOX_MONTHLY_BUDGET_USD` | 25 | new jobs are refused (503) once the month's estimated spend reaches it |
