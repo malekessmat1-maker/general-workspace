@@ -57,10 +57,10 @@ export default function PrivacyPage() {
         <LegalTable
           head={["Provider", "What they do", "Where"]}
           rows={[
-            ["Vercel Inc.", "Hosting, private file storage, and the isolated environments that transcribe footage", "United States"],
-            ["Supabase Inc.", "Database and sign-in", "United States (us-east-1)"],
+            ["Convex, Inc.", "Database, sign-in and the app’s server functions", "United States"],
+            ["Supabase Inc.", "The database of Era’s own editing engine (records of your uploads and edits)", "United States (us-east-1)"],
             ["Anthropic, PBC, through Amazon Web Services", "AI models that plan your edits (Claude)", "United States"],
-            ["Cloudflare, Inc.", "Hosting the website and private file storage", "Global network; storage in the United States"],
+            ["Cloudflare, Inc.", "Hosting the website, and private storage of your uploads, renders and the editing engine’s files (R2)", "Global network; storage in the United States"],
             ["Modal Labs, Inc.", "The isolated environments that transcribe and render your edits, and Era’s own editing engine (which analyses your footage as described in section 3)", "United States"],
             ["Stripe Payments Europe, Ltd.", "Payments, subscriptions, invoices and the billing portal; an independent controller for fraud prevention and its legal duties", "Ireland / United States"],
             ["Kashier", "Card payments and the saved card used for monthly renewals; an independent controller for fraud prevention and its legal duties", "Egypt"],

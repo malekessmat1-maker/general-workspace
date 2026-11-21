@@ -280,6 +280,10 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   on the spec clip (`public/work/cinematic/`). Like the other `editing` features, it only edits that way with Era's
   engine planning the export. B-roll the customer uploads goes to Epoch as `broll` (see the next point); without any,
   Medium/Complex use focus moments and cards instead of cutaways.
+  Era's own renderer can't draw the cinematic frame, cards, serif titles or grade, so for a cinematic edit planned by
+  Epoch, `/api/epoch/jobs` answers `engineFirst: true` and the chat (`EpochTools`) starts the Epoch export itself
+  ("Your cinematic edit") and plays it when done; the quick preview shows the cut only. Needs the `export` feature
+  (on in `wrangler.jsonc`, `EPOCH_FEATURES=editing,export`); the export costs no extra credits.
 - **B-roll** (2026-11-21): the + menu's "B-roll footage" and videos dropped into a chat that already has its footage
   now upload like main clips (`src/lib/broll-upload.ts`, chip shows "Uploading n%") and go with the job as `broll`
   (up to 10, the customer's own `uploads/<id>/…` only; `src/lib/claude/broll.ts`). Claude's planner is told to cut away

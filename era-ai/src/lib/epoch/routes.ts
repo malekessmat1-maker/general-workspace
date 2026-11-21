@@ -5,7 +5,7 @@ import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFe
 import { isRowId, rowId } from "../ids.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
-import { transcriptFromText } from "./convert.ts";
+import { epochStyleFor, transcriptFromText } from "./convert.ts";
 import { LOGO_TYPES, MAX_LOGO_BYTES, brandKitSchema, isOwnLogoKey, isStyleFamily, logoKeyFor, parseBrandKit, styleLabel, type BrandKit } from "./editing.ts";
 import type { EpochFeature } from "./features.ts";
 import { publicGenJob, type EpochGen, type GenJob, type GenKind, type GenStore, type StartRefusal } from "./jobs.ts";
@@ -181,6 +181,12 @@ export function createEpochRoutes(d: RouteDeps) {
     const thread = (await d.thread(job.parent_job_id ?? job.id, userId).catch(() => null)) ?? [];
     const latest = thread.filter((j) => j.status === "succeeded" && j.job_type !== "analysis").sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     return latest?.id === job.id ? run.epoch_timeline_id : null;
+  }
+
+  /** A style whose look Era's own renderer can't draw, so the finished video comes from Era's engine export. */
+  function isEngineOnlyStyle(root: JobRow | null): boolean {
+    if (!root) return false;
+    return epochStyleFor({ kind: root.kind, epoch: root.input.epoch, prompt: root.input.prompt }).startsWith("cinematic_");
   }
 
   async function rootOf(job: JobRow, userId: string): Promise<JobRow | null> {
@@ -401,7 +407,7 @@ export function createEpochRoutes(d: RouteDeps) {
       const [rows, timeline, root] = await Promise.all([
         d.store.list(g.account.id, { sourceJobId: job.id }),
         g.features.includes("export") ? exportableTimeline(job, g.account.id) : Promise.resolve(null),
-        g.features.includes("dub") ? rootOf(job, g.account.id) : Promise.resolve(null),
+        rootOf(job, g.account.id),
       ]);
       const visible = rows.filter((r) => g.features.includes(FEATURE_FOR_KIND[r.kind]));
       const src = dubbable(root);
@@ -410,6 +416,11 @@ export function createEpochRoutes(d: RouteDeps) {
       return json({
         jobs: (await Promise.all(visible.map((r) => d.gen.refresh(r)))).map(publicGenJob),
         canExport: Boolean(timeline),
+        /**
+         * The edit uses a look only Era's engine draws (the cinematic levels: frame, cards, serif titles, grade). The
+         * page starts that export itself and shows it as the finished video; the quick preview shows the cut only.
+         */
+        engineFirst: Boolean(timeline) && isEngineOnlyStyle(root),
         canDub: dubReady && dubPlan,
         dubSeconds: src?.seconds ?? null,
         lipsync: g.features.includes("lipsync") && lipPlan,

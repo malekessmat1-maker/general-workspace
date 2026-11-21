@@ -10,7 +10,7 @@ export default function CookiesPage() {
         <LegalTable
           head={["Name / key", "Type", "Purpose", "How long"]}
           rows={[
-            ["Supabase auth cookies (sb-…)", "Cookie, strictly necessary", "Keeps you signed in", "Until you sign out or the session expires"],
+            ["Sign-in cookies (__convexAuthJWT, __convexAuthRefreshToken and related)", "Cookie, strictly necessary", "Keeps you signed in", "Until you sign out or the session expires"],
             ["Theme", "Local storage", "Remembers light or dark mode", "Until you clear it"],
             ["era.brief.v1 and the style-test draft", "Local storage", "Your style test answers", "Until you clear it"],
             ["era.composer.draft.v1", "Local storage", "Keeps a prompt across sign-up", "Until used"],
