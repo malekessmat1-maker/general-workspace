@@ -40,6 +40,26 @@ jobs:
               print("ping ->", ping.remote())
           EOP
           timeout 240 modal run /tmp/ping.py 2>&1 | tail -n 30 || true
+      - name: Era Box job calls
+        run: |
+          cat > /tmp/calls.py <<'EOP'
+          import modal, time
+          jobs = modal.Dict.from_name("era-box-jobs")
+          usage = modal.Dict.from_name("era-box-usage")
+          print("usage", dict(usage.items()))
+          items = sorted(jobs.items(), key=lambda kv: kv[1].get("at", 0))[-8:]
+          for name, e in items:
+              st = "?"
+              if not e.get("done"):
+                  try:
+                      modal.FunctionCall.from_id(e["call"]).get(timeout=0); st = "finished"
+                  except TimeoutError:
+                      st = "pending/running"
+                  except Exception as ex:
+                      st = f"{type(ex).__name__}: {str(ex)[:300]}"
+              print(time.strftime("%H:%M:%S", time.gmtime(e.get("at", 0))), name, e.get("kind"), "done" if e.get("done") else "", e.get("detail"), st)
+          EOP
+          timeout 120 python /tmp/calls.py 2>&1 | tail -n 40 || true
       - name: Recent logs (era-box)
         run: |
           timeout 120 modal app logs era-box --timestamps 2>&1 | tail -n 300 || true
