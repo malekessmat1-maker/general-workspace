@@ -122,12 +122,14 @@ Set at deploy time (GitHub repository variables of the same name, or the shell r
 
 | Variable | Default | |
 | --- | --- | --- |
-| `ERA_BOX_RENDER_CPUS` / `ERA_BOX_RENDER_MEMORY_MB` | 2 cores (= 4 vCPU) / 6144 | per render container |
+| `ERA_BOX_RENDER_CPUS` / `ERA_BOX_RENDER_MEMORY_MB` | 8 cores (= 16 vCPU) / 16384 | per render container (Remotion draws 16 frames at once) |
 | `ERA_BOX_TRANSCRIBE_CPUS` / `ERA_BOX_TRANSCRIBE_MEMORY_MB` | 4 cores / 8192 | per transcription container |
 | `ERA_BOX_TRANSCRIBE_GPU` | `L4` | the transcription container's GPU; empty runs it on the CPUs only |
-| `ERA_BOX_MAX_RENDERS` / `ERA_BOX_MAX_TRANSCRIBES` | 2 / 2 | concurrent containers; extra jobs wait in Modal's queue |
+| `ERA_BOX_MAX_RENDERS` / `ERA_BOX_MAX_TRANSCRIBES` | 4 / 4 | concurrent containers; extra jobs wait in Modal's queue |
+| `ERA_BOX_WARM_HOURS` | `16-24` | busy hours (UTC, end exclusive, may wrap: `20-2`) for the warm pools below |
+| `ERA_BOX_WARM_RENDERS` / `ERA_BOX_WARM_TRANSCRIBES` | 0 / 0 | containers kept started and waiting during the busy hours (an hourly `busy_hours` cron sets `min_containers`; outside the window the pools scale to zero). Off by default: see the cost below |
 | `ERA_BOX_MAX_TIMEOUT` | 2700 s | hard cap on minutes per job (Era asks for 44 min) |
-| `ERA_BOX_MONTHLY_BUDGET_USD` | 25 | new jobs are refused (503) once the month's estimated spend reaches it |
+| `ERA_BOX_MONTHLY_BUDGET_USD` | 150 | new jobs are refused (503) once the month's estimated spend reaches it |
 
 The estimate is container time × (cores × CPU price + GiB × memory price), using Modal's list prices at the
 time of writing (CPU $0.0000131 per core-second, memory $0.00000222 per GiB-second; check modal.com/pricing and
@@ -137,11 +139,15 @@ spend limit** in Modal's dashboard (Settings → Usage) as the hard backstop.
 
 | | per container-minute | per hour |
 | --- | --- | --- |
-| Render (2 cores, 6 GiB) | ≈ $0.0024 | ≈ $0.14 |
-| Transcription (2 cores, 4 GiB) | ≈ $0.0021 | ≈ $0.13 |
+| Render (8 cores, 16 GiB) | ≈ $0.0084 | ≈ $0.50 |
+| Transcription (L4 + 4 cores, 8 GiB) | ≈ $0.0175 | ≈ $1.05 |
 | Endpoint (0.25 core, 256 MB, scales to zero after 60 s) | ≈ $0.0002 while warm | |
 
-Rough per-output figures: a render takes about 2–4 container-minutes per minute of finished video (Chrome
+Warm pools are billed for every hour they wait: one warm render container for 8 busy hours a day is ≈ $120/month,
+one warm transcription container ≈ $250/month. Cold starts are short without them (the transcriber is ~10 s of work
+after start-up), so they stay off until traffic justifies them.
+
+Rough per-output figures (at 2 cores; 8 cores costs about the same per video, finished ~4× sooner): a render takes about 2–4 container-minutes per minute of finished video (Chrome
 draws every frame), so ≈ $0.005–0.01 per output minute; transcription runs at or faster than real time on
 `small` (≈ $0.001–0.002 per footage minute; Arabic re-runs on `medium`, about real time). Modal's Starter
 credits (about $30 a month) therefore cover on the order of 10,000 container-minutes.

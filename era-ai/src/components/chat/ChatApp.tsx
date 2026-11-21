@@ -246,6 +246,9 @@ export function ChatApp({
       .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
   }, [openLocal]);
 
+  /** Jobs that finished while this page was open: their plan renders straight away, with no "Render video" click. */
+  const [finishedHere, setFinishedHere] = useState<string[]>([]);
+
   // Follow queued or running jobs (a queued job starts by itself when Era is less busy).
   const open = jobs
     .filter((j) => j.status === "queued" || j.status === "running")
@@ -261,6 +264,8 @@ export function ChatApp({
           if (!res.ok) continue;
           const { job } = (await res.json()) as { job: PublicClaudeJob };
           if (stopped) return;
+          // A plan that finishes while this page watches it starts rendering by itself (RenderPanel autoStart).
+          if (job.status === "succeeded") setFinishedHere((ids) => (ids.includes(job.id) ? ids : [...ids, job.id]));
           setTurns((list) => list.map((t) => (t.kind === "job" && t.job.id === job.id ? { ...t, job } : t)));
         } catch {
           // offline for a moment — next tick
@@ -1410,7 +1415,7 @@ export function ChatApp({
             onOpenFootage={() => footageRef.current?.click()}
             onAsk={fromEditor}
             onHandEdit={manyClips ? undefined : source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
-            renderSlot={(id) => <RenderPanel jobId={id} />}
+            renderSlot={(id) => <RenderPanel jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
           />
         )}
       </section>
