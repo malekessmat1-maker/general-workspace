@@ -27,7 +27,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # Python for the transcriber; libGL/glib for OpenCV (scene detection); CA certificates for HTTPS.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv libgl1 libglib2.0-0 \
+ && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv libgl1 libglib2.0-0 \
  && rm -rf /var/lib/apt/lists/*
 
 # ── Transcription: faster-whisper (CTranslate2, CPU int8; aarch64 and x86-64 wheels), models cached in /opt/era-models.

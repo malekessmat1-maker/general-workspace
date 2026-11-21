@@ -31,7 +31,9 @@ npm install --no-audit --no-fund --omit=dev --loglevel=error
 
 # Remotion's compositor needs glibc 2.35+. Amazon Linux 2023 has 2.34: give the binary its own glibc
 # (the same fix @remotion/vercel applies). Ubuntu images are new enough and skip this.
-GLIBC="$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+$' || echo 0)"
+GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)"
+[ -n "$GLIBC" ] || GLIBC="$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+' | tail -1 || true)"
+[ -n "$GLIBC" ] || GLIBC=0
 if [ "$(printf '%s\n2.35\n' "$GLIBC" | sort -V | head -1)" != "2.35" ]; then
   BIN="$(find -L node_modules/@remotion -path '*compositor-linux-x64-gnu*' -name remotion -type f | head -1)"
   mkdir -p /opt/glibc235 && cd /tmp
