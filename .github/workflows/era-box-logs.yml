@@ -27,6 +27,19 @@ jobs:
         run: |
           modal app list 2>&1 | head -40 || true
           modal container list 2>&1 | head -40 || true
+      - name: Can Modal start a container right now?
+        run: |
+          cat > /tmp/ping.py <<'EOP'
+          import modal
+          app = modal.App("era-box-ping")
+          @app.function(cpu=0.125, memory=128, timeout=60)
+          def ping():
+              return "pong"
+          @app.local_entrypoint()
+          def main():
+              print("ping ->", ping.remote())
+          EOP
+          timeout 240 modal run /tmp/ping.py 2>&1 | tail -n 30 || true
       - name: Recent logs (era-box)
         run: |
           timeout 120 modal app logs era-box --timestamps 2>&1 | tail -n 300 || true
