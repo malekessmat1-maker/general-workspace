@@ -118,6 +118,9 @@ def in_warm_window(hour: int, spec: str = WARM_HOURS) -> bool:
 
 RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_WARM_HOURS": WARM_HOURS, "ERA_BOX_WARM_RENDERS": WARM["render"], "ERA_BOX_WARM_TRANSCRIBES": WARM["transcribe"],
+    "ERA_BOX_TRANSCRIBE_GPUS": env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4",
+    "ERA_BOX_TRANSCRIBE_REUSE_S": int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120)),
+    "ERA_BOX_TRANSCRIBE_GPU": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4"),
     "ERA_BOX_MAX_TIMEOUT": MAX_TIMEOUT, "ERA_BOX_MONTHLY_BUDGET_USD": MONTHLY_BUDGET_USD,
     "ERA_BOX_RENDER_CPUS": LIMITS["render"]["cpu"], "ERA_BOX_RENDER_MEMORY_MB": LIMITS["render"]["memory"],
     "ERA_BOX_TRANSCRIBE_CPUS": LIMITS["transcribe"]["cpu"], "ERA_BOX_TRANSCRIBE_MEMORY_MB": LIMITS["transcribe"]["memory"],
@@ -136,6 +139,23 @@ def _ignore(p: Path) -> bool:
         return True
     return not any(rel == c.rstrip("/") or rel.startswith(c) or c.startswith(rel + "/") for c in _CONTEXT)
 
+
+# Transcription gets its own slim image (no Node/Chrome/Remotion): a fraction of the size, so a GPU container starts
+# far sooner, and render changes never rebuild it (box/image/transcribe.Dockerfile).
+_T_CONTEXT = ("sandbox/transcribe/requirements.txt", "sandbox/transcribe/setup.sh", "sandbox/transcribe/transcribe.py",
+              "box/image/transcribe.sh", "box/image/transcribe.Dockerfile")
+
+
+def _t_ignore(p: Path) -> bool:
+    rel = (p.relative_to(ERA_AI) if p.is_absolute() else p).as_posix()
+    if "__pycache__" in rel:
+        return True
+    return not any(rel == c or rel.startswith(c) or c.startswith(rel + "/") for c in _T_CONTEXT)
+
+
+transcribe_image = modal.Image.from_dockerfile(
+    ERA_AI / "box" / "image" / "transcribe.Dockerfile", context_dir=ERA_AI, ignore=_t_ignore, build_args={"RUN_AS": "root"},
+)
 
 job_image = modal.Image.from_dockerfile(
     ERA_AI / "box" / "image" / "Dockerfile", context_dir=ERA_AI, ignore=_ignore, build_args={"RUN_AS": "root"}, add_python="3.11",
@@ -323,11 +343,27 @@ def run_job(job: dict) -> dict:
         shutil.rmtree(JOB_DIR, ignore_errors=True)
 
 
+# Transcription: any of these GPUs (the first free one), so a job never queues for one model of card.
+TRANSCRIBE_GPUS = [g for g in (env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4").split(",") if g.strip()]
+# Transcription containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs
+# as uid 10001), so back-to-back edits and a prewarm (POST /v1/warm, sent when footage starts uploading) skip the
+# cold start. An idle GPU container is billed until it scales down: 120 s ≈ $0.03 per burst. 0 = single-use.
+TRANSCRIBE_REUSE_S = int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120))
+
+
 def _job_function(kind: str):
     lim = LIMITS[kind]
+    opts: dict = {"image": job_image, "gpu": lim.get("gpu"), "single_use_containers": True}
+    if kind == "transcribe":
+        opts["image"] = transcribe_image
+        if lim.get("gpu"):
+            opts["gpu"] = [lim["gpu"], *[g for g in TRANSCRIBE_GPUS if g != lim["gpu"]]]
+        if TRANSCRIBE_REUSE_S > 0:
+            opts["single_use_containers"] = False
+            opts["scaledown_window"] = TRANSCRIBE_REUSE_S
     return app.function(
-        image=job_image, name=kind, cpu=lim["cpu"], memory=lim["memory"], gpu=lim.get("gpu"), timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
-        single_use_containers=True, restrict_modal_access=True, env=RUNTIME_ENV,
+        name=kind, cpu=lim["cpu"], memory=lim["memory"], timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
+        restrict_modal_access=True, env=RUNTIME_ENV, **opts,
     )
 
 
@@ -338,6 +374,8 @@ def render(job: dict) -> dict:
 
 @_job_function("transcribe")
 def transcribe(job: dict) -> dict:
+    if job.get("warm"):  # a prewarm: the container is now started and waits for the real job
+        return {"name": "warm", "detail": "warm", "seconds": 0}
     return run_job(job)
 
 
@@ -458,6 +496,14 @@ def api():
     def image(_body: bytes):
         return {"ok": True, "image": f"modal:{APP_NAME}", "id": os.environ.get("MODAL_IMAGE_ID", "")}
 
+    def warm(_body: bytes):
+        """Starts a transcription container ahead of the job (sent when footage starts uploading), so the real job
+        lands on a started container. A no-op when containers are single-use or the budget is used up."""
+        if TRANSCRIBE_REUSE_S <= 0 or float(usage.get(month(), 0.0)) >= MONTHLY_BUDGET_USD:
+            return {"ok": True, "warm": False}
+        FUNCTIONS["transcribe"].spawn({"warm": True})
+        return {"ok": True, "warm": True}
+
     @web.get("/healthz")
     def healthz():
         return {"ok": True}
@@ -483,6 +529,7 @@ def api():
 
     web.add_route("/v1/image", plain(image), methods=["GET"])
     web.add_route("/v1/usage", plain(spent), methods=["GET"])
+    web.add_route("/v1/warm", plain(warm), methods=["POST"])
     web.add_route("/v1/jobs", plain(start), methods=["POST"])
     web.add_route("/v1/jobs/{name}", by_name(lambda _body, name: settle(name)), methods=["GET"])
     web.add_route("/v1/jobs/{name}", by_name(stop), methods=["DELETE"])

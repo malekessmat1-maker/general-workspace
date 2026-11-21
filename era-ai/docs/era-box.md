@@ -81,7 +81,14 @@ any other environment variable in a request (an allowlist per job type).
   (works on Workers). Copies: `src/lib/box/sign.ts`, `box/runner/sign.mjs`, `box/modal/app.py`; a test checks
   all three agree.
 
-**Modal** (`box/modal/app.py`): each job is its own function call in a **single-use container**
+**Transcription on Modal** runs from its own slim image (`box/image/transcribe.Dockerfile`: Python, faster-whisper,
+CUDA wheels, models; no Node/Chrome/Remotion), on the first free GPU of `ERA_BOX_TRANSCRIBE_GPUS` (default
+`L4,A10G,T4`), and its containers are **reused for `ERA_BOX_TRANSCRIBE_REUSE_S` seconds** (default 120; 0 = single-use):
+each job still runs as uid 10001 in its own fresh work dir, wiped with `/job` when it ends. Era sends `POST /v1/warm`
+when footage starts uploading (at most once per 45 s per Worker), so the job lands on a started container instead of
+waiting for one to boot. An idle reused GPU container costs ≈ $0.03 per 2-minute window.
+
+**Modal renders** (`box/modal/app.py`): each job is its own function call in a **single-use container**
 (`single_use_containers=True`: never reused for another job), with **no Modal secrets** attached and
 **`restrict_modal_access=True`** (the job can't call Modal's API). The job process runs as uid 10001 with a
 clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are

@@ -34,21 +34,19 @@ jobs:
               return {"name": f"transcribe-coldprobe-{n}-{int(time.time())}", "kind": "transcribe", "timeoutSeconds": 900,
                       "deadline": time.time() + 900, "files": [],
                       "env": {"MEDIA_URL": base + "/media", "CALLBACK_URL": base, "JOB_TOKEN": "x", "MAX_SECONDS": "60"}}
-          for fn_name in ("transcribe", "transcribe"):
-              try:
-                  fn = modal.Function.from_name("era-box", fn_name)
-              except Exception as e:
-                  print("no function", fn_name, e); continue
+          fn = modal.Function.from_name("era-box", "transcribe")
+          def timed(label, payload):
               t = time.time()
-              out = fn.remote(job(fn_name))
+              out = fn.remote(payload)
               wall = time.time() - t
-              print(f"{fn_name}: wall {wall:.1f}s, in-container {out.get('seconds')}s, queue+start ≈ {wall - float(out.get('seconds') or 0):.1f}s, detail={out.get('detail')}", flush=True)
-          for extra in ("transcribe_fast",):
-              try:
-                  fn = modal.Function.from_name("era-box", extra)
-                  t = time.time(); out = fn.remote(job(extra)); wall = time.time() - t
-                  print(f"{extra}: wall {wall:.1f}s, in-container {out.get('seconds')}s, queue+start ≈ {wall - float(out.get('seconds') or 0):.1f}s, detail={out.get('detail')}", flush=True)
-              except Exception as e:
-                  print(f"{extra}: not deployed ({type(e).__name__})")
+              print(f"{time.strftime('%H:%M:%S')} {label}: wall {wall:.1f}s, in-container {out.get('seconds')}s, "
+                    f"queue+start ≈ {wall - float(out.get('seconds') or 0):.1f}s, detail={out.get('detail')}", flush=True)
+          timed("cold job", job("a"))
+          timed("second job right after", job("b"))
+          try:
+              t = time.time(); fn.remote({"warm": True}); print(f"warm call {time.time() - t:.1f}s", flush=True)
+              timed("job after a warm call", job("c"))
+          except Exception as e:
+              print("warm not supported by this deploy:", type(e).__name__, str(e)[:200])
           EOP
           python /tmp/cold.py
