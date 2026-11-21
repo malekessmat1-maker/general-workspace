@@ -9,7 +9,8 @@
 #                                        hand: modal secret create era-box ERA_BOX_SECRET=<at least 32 random chars>
 # Repository variables (… → Variables), all optional, read at deploy time (the cost guard; see docs/era-box.md):
 #   ERA_BOX_MAX_RENDERS, ERA_BOX_MAX_TRANSCRIBES, ERA_BOX_MAX_TIMEOUT, ERA_BOX_MONTHLY_BUDGET_USD,
-#   ERA_BOX_RENDER_CPUS, ERA_BOX_RENDER_MEMORY_MB, ERA_BOX_TRANSCRIBE_CPUS, ERA_BOX_TRANSCRIBE_MEMORY_MB
+#   ERA_BOX_RENDER_CPUS, ERA_BOX_RENDER_MEMORY_MB, ERA_BOX_TRANSCRIBE_CPUS, ERA_BOX_TRANSCRIBE_MEMORY_MB,
+#   ERA_BOX_WARM_HOURS (UTC "16-24"), ERA_BOX_WARM_RENDERS, ERA_BOX_WARM_TRANSCRIBES (busy-hour warm pools; 0 = off)
 
 name: era-box → Modal
 
@@ -45,6 +46,9 @@ jobs:
       ERA_BOX_RENDER_MEMORY_MB: ${{ vars.ERA_BOX_RENDER_MEMORY_MB }}
       ERA_BOX_TRANSCRIBE_CPUS: ${{ vars.ERA_BOX_TRANSCRIBE_CPUS }}
       ERA_BOX_TRANSCRIBE_MEMORY_MB: ${{ vars.ERA_BOX_TRANSCRIBE_MEMORY_MB }}
+      ERA_BOX_WARM_HOURS: ${{ vars.ERA_BOX_WARM_HOURS }}
+      ERA_BOX_WARM_RENDERS: ${{ vars.ERA_BOX_WARM_RENDERS }}
+      ERA_BOX_WARM_TRANSCRIBES: ${{ vars.ERA_BOX_WARM_TRANSCRIBES }}
     steps:
       - name: Modal token present?
         id: token

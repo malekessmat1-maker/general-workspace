@@ -232,6 +232,6 @@ test("runner: reports only the ends a job couldn't report itself", () => {
   assert.match(abnormalEnd({ timedOut: true, stopped: false, exitCode: 137 }) ?? "", /out of time/);
   assert.match(abnormalEnd({ timedOut: false, stopped: false, exitCode: 137 }) ?? "", /memory/);
   assert.equal(abnormalEnd({ timedOut: false, stopped: false, exitCode: 0 }), null);
-  assert.equal(abnormalEnd({ timedOut: false, stopped: false, exitCode: 1 }), null);
+  assert.match(abnormalEnd({ timedOut: false, stopped: false, exitCode: 1 }) ?? "", /failed/); // a crash before reporting must not hang the edit
   assert.match(abnormalEnd({ timedOut: false, stopped: false, exitCode: 139 }) ?? "", /exit 139/);
 });

@@ -10,8 +10,10 @@ const POLL_MS = 4000;
  * Under a finished plan: render it into a video, follow it (queued → rendering → done / failed), then
  * watch and download it. Each plan (the export and every revision) has its own render, so a revised
  * plan can be rendered again. Rendering is included in the export credit; a failed render is retried free.
+ * With `autoStart` (a plan that just finished on this page) the render starts by itself, once, while the
+ * live preview above already plays the edit.
  */
-export function RenderPanel({ jobId }: { jobId: string }) {
+export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoStart?: boolean }) {
   const [render, setRender] = useState<PublicRender | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -63,6 +65,23 @@ export function RenderPanel({ jobId }: { jobId: string }) {
     }
   }, [jobId]);
 
+  // Start once per plan: the preview plays meanwhile, and the video is ready sooner.
+  const shouldAuto = autoStart && render === null;
+  useEffect(() => {
+    if (!shouldAuto) return;
+    const key = `era-autorender-${jobId}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {}
+    const t = setTimeout(() => {
+      try {
+        sessionStorage.setItem(key, "1");
+      } catch {}
+      void start();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [shouldAuto, jobId, start]);
+
   if (render === undefined) return null;
   const status = render?.status ?? null;
   const ratio = (render?.aspect ?? "9:16").replace(":", " / ");
@@ -100,7 +119,7 @@ export function RenderPanel({ jobId }: { jobId: string }) {
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
           <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.max(3, pct)}%` }} />
         </div>
-        <p className="mt-2 text-sm text-muted">This takes a few minutes, longer for long videos. You can leave this page; the video will be here.</p>
+        <p className="mt-2 text-sm text-muted">The preview above already plays your edit. The full-quality video is ready in about a minute (longer for long videos); you can leave this page.</p>
       </div>
     );
   }

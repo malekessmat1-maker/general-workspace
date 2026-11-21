@@ -10,6 +10,8 @@ import { getBoxLauncher } from "@/lib/box";
 import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 import { epochConfig, epochHook } from "@/lib/epoch/server";
+import { recordStep } from "@/lib/ops/metrics";
+import { spanMs } from "@/lib/ops/metrics-core";
 
 /**
  * The customer's own key, if they saved one and their plan includes it. It goes straight to
@@ -65,7 +67,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: createSupabaseClaudeStore(serverRpc), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook() }) };
+  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep: recordStep }) };
   return cached.service;
 }
 
@@ -81,3 +83,23 @@ export function claudeHealth() {
 }
 
 export const claudeRpc = serverRpc;
+
+/**
+ * Records each export's whole run (created → finished, so queueing, transcription and planning) when it finishes, for
+ * /admin/status and the slow/failed alerts (lib/ops/metrics.ts). Revisions and analyses aren't edits of footage.
+ */
+function withEditMetrics(store: ReturnType<typeof createSupabaseClaudeStore>): ReturnType<typeof createSupabaseClaudeStore> {
+  return {
+    ...store,
+    async finishJob(args) {
+      const job = await store.finishJob(args);
+      const fresh = job.finished_at ? Date.now() - Date.parse(job.finished_at) < 60_000 : false;
+      const ms = spanMs(job.created_at, job.finished_at);
+      if (fresh && ms !== null && job.job_type === "export") {
+        const clips = job.input.clips?.length ?? (job.input.media ? 1 : undefined);
+        await recordStep({ step: "edit", job: job.id, ms, ok: job.status === "succeeded", error: job.status === "succeeded" ? null : job.error, clips });
+      }
+      return job;
+    },
+  };
+}

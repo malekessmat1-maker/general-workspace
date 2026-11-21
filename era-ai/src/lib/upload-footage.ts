@@ -7,7 +7,25 @@ import { upload as blobUpload } from "@vercel/blob/client";
  * its key. Same flow as the composer's uploads: /api/uploads names the key under the user's folder.
  */
 export function uploadFootage(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
-  return uploadToStorage(file, "footage", onProgress, signal);
+  const started = Date.now();
+  return uploadToStorage(file, "footage", onProgress, signal).then((key) => {
+    uploads.push({ started, finished: Date.now() });
+    return key;
+  });
+}
+
+/** Footage uploads finished since the last takeUploadSpanMs(): for the ops timings (/admin/status). */
+const uploads: { started: number; finished: number }[] = [];
+
+/**
+ * How long this page spent uploading footage for the edit being sent (first start → last finish of the uploads done
+ * since the last call), or undefined when nothing was uploaded. Resets the list.
+ */
+export function takeUploadSpanMs(): number | undefined {
+  if (!uploads.length) return undefined;
+  const span = Math.max(...uploads.map((u) => u.finished)) - Math.min(...uploads.map((u) => u.started));
+  uploads.length = 0;
+  return span >= 0 ? span : undefined;
 }
 
 /**

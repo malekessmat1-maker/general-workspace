@@ -46,6 +46,10 @@ function remoteLauncher(name: "modal" | "docker", settings: () => RemoteBoxSetti
       if (status !== 200 || !data?.ok) throw new Error(`Era Box image isn't ready: ${data?.error ?? `HTTP ${status}`}`);
       return { snapshot: null, message: `Era Box (${name}) image ${data.image}${data.id ? ` (${String(data.id).slice(0, 19)})` : ""} is ready for ${kind}; nothing to prepare.` };
     },
+    async usage() {
+      const { status, data } = await call<{ month: string; usd: number; budget_usd: number }>("GET", "/v1/usage").catch(() => ({ status: 0, data: null }));
+      return status === 200 && data ? data : null;
+    },
     uploadUnavailable: () => boxUploadUnavailable(name),
   };
 }

@@ -13,6 +13,7 @@ import { MAX_CLIPS, epochOptionsSchema } from "@/lib/epoch/editing";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
 import { MAX_BROLL, isOwnBrollKey } from "@/lib/claude/broll";
+import { recordStep } from "@/lib/ops/metrics";
 
 export const maxDuration = 300;
 
@@ -72,6 +73,8 @@ const bodySchema = z
     voiceover: z.object({ key: z.string().max(300), text: z.string().trim().min(1).max(1_200), voice: z.string().max(40).optional() }).optional(),
     /** Era's engine's editing options (style library, music, caption placement, extra takes). Exports only. */
     epoch: epochOptionsSchema.optional(),
+    /** How long the browser spent uploading the footage (ms), for the ops timings only. */
+    uploadMs: z.number().nonnegative().max(86_400_000).optional(),
   })
   .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
   .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." })
@@ -147,8 +150,12 @@ export async function POST(req: Request) {
   // Attachments and the voiceover may only point at the customer's own files (uploads, AI clips, voiceovers).
   if (b.attachments?.some((a) => a.key && !isOwnAttachmentKey(a.key, account.id))) return jsonError(403, "One of the attached files doesn't belong to your account.");
   if (b.voiceover && !isOwnVoiceoverKey(b.voiceover.key, account.id)) return jsonError(403, "That voiceover doesn't belong to your account.");
+  const { uploadMs, ...request } = b;
   try {
-    const result = await service.submit({ userId: account.id, ...b });
+    const result = await service.submit({ userId: account.id, ...request });
+    if (result.ok && uploadMs !== undefined && b.media) {
+      await recordStep({ step: "upload", job: result.job.id, ms: uploadMs, ok: true, clips: b.clips?.length ?? 1 });
+    }
     if (!result.ok) {
       const { status, message } = refusalResponse(result);
       return jsonError(status, message, { code: result.code });

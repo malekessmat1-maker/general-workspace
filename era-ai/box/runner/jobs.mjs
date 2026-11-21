@@ -164,6 +164,8 @@ export function abnormalEnd({ timedOut, stopped, exitCode }) {
   if (stopped) return null;
   if (timedOut) return "The job ran out of time and was stopped. Try again.";
   if (exitCode === 137) return "The job ran out of memory and was stopped. Try a shorter video.";
-  if (exitCode === 0 || exitCode === 1) return null; // the job reported its own result
+  if (exitCode === 0) return null; // the job reported its own result
+  // Usually already reported (a second report is refused: the token works once), but a crash before reporting exits 1 too.
+  if (exitCode === 1) return "The job failed. Try again in a minute.";
   return `The job stopped unexpectedly (exit ${exitCode}).`;
 }
