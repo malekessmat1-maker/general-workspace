@@ -125,7 +125,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     const onEpoch = await footageOnEpoch(job, transcript);
     const brand = await brandFor(job.user_id);
     const edit = await deps.client.edit(job.user_id, {
-      assetId: onEpoch.asset.id, style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
+      assetId: onEpoch.asset.id, style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch, prompt: job.input.prompt }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
       ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
       editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
     });
@@ -183,7 +183,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         try {
           const claudePlan = JSON.parse(job.output) as unknown;
           pairId = (await deps.client.reviewPair(job.user_id, { timelineId: edit.id, claudePlan, model: job.model, prompt: job.input.prompt,
-                                                                platform: platformFor(job.input.prompt), style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch }) })).id; // prettier-ignore
+                                                                platform: platformFor(job.input.prompt), style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch, prompt: job.input.prompt }) })).id; // prettier-ignore
         } catch {
           pairId = null; // the run is still worth keeping for the scoreboard
         }

@@ -9,6 +9,7 @@ import { BeforeAfterSection } from "@/components/home/BeforeAfterSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { SmartFeatures } from "@/components/home/SmartFeatures";
 import { BrandKitSection } from "@/components/home/BrandKitSection";
+import { CinematicStyles } from "@/components/home/CinematicStyles";
 import { RealWork } from "@/components/home/RealWork";
 import { TrustLine } from "@/components/home/TrustLine";
 import { MadeWithWall } from "@/components/home/cinema/MadeWithWall";
@@ -39,6 +40,7 @@ export default function HomePage() {
       <div data-chapter="How it works"><HowItWorks /></div>
       <div data-chapter="Styles">
         <StyleReel />
+        <CinematicStyles />
         <LooksGallery />
       </div>
       <div data-chapter="Smart editing"><SmartFeatures /></div>

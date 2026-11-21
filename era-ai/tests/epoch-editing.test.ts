@@ -14,6 +14,7 @@ import {
   epochOptionsFromState,
   epochOptionsSchema,
   epochPrompt,
+  cinematicFromPrompt,
   isEpochStyleId,
   isOwnLogoKey,
   logoKeyFor,
@@ -36,6 +37,15 @@ test("style ids: Epoch's base packs and the library's five families; anything el
   assert.equal(epochStyleFor({ kind: "caption_only" }), "dynamic_captions");
   assert.equal(epochStyleFor({ kind: "caption_only", epoch: { style: "hyb-0398" } }), "hyb-0398");
   assert.equal(epochStyleFor({ kind: "other", epoch: { style: "nope" } }), "popup");
+  // the cinematic levels: picked from the library, or asked for in the message
+  for (const ok of ["cinematic_light", "cinematic_medium", "cinematic_complex"]) assert.ok(isEpochStyleId(ok), ok);
+  assert.equal(isEpochStyleId("cinematic_heavy"), false);
+  assert.equal(epochStyleFor({ kind: "hybrid", epoch: { style: "cinematic_medium" } }), "cinematic_medium");
+  assert.equal(epochStyleFor({ kind: "hybrid", prompt: "Make it a cinematic complex edit, please" }), "cinematic_complex");
+  assert.equal(epochStyleFor({ kind: "caption_only", prompt: "Light cinematic look" }), "cinematic_light");
+  assert.equal(epochStyleFor({ kind: "hybrid", prompt: "A cinematic edit. Medium length." }), "hybrid");
+  assert.equal(epochStyleFor({ kind: "hybrid", epoch: { style: "cap-0042" }, prompt: "cinematic complex" }), "cap-0042");
+  assert.equal(cinematicFromPrompt(undefined), null);
 });
 
 test("caption placement becomes the words Epoch reads; auto never overrides the prompt's own placement", () => {

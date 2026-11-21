@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { CinematicStyles } from "@/components/home/CinematicStyles";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { STYLE_FAMILIES, type StyleFamily, styleLabel } from "@/lib/epoch/editing";
@@ -57,7 +58,7 @@ export function StyleLibraryDraft() {
             {catalogue.total.toLocaleString("en-US")} edit styles. <span className="font-serif font-normal italic tracking-[-0.03em] text-accent-ink [font-variation-settings:normal]">Pick one.</span>
           </h1>
           <p className="t-lead mt-6 max-w-2xl text-ink-2">
-            Five families, a thousand styles in each. Every style is a complete recipe Era’s editor follows — captions, colours, graphics and pacing. Choose one in the chat, or let Era pick for you.
+            Three cinematic levels, then five families with a thousand styles in each. Every style is a complete recipe Era’s editor follows — captions, colours, graphics and pacing. Choose one in the chat, or let Era pick for you.
           </p>
           <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-line bg-line sm:grid-cols-5">
             {STYLE_FAMILIES.map((f) => (
@@ -69,6 +70,8 @@ export function StyleLibraryDraft() {
           </dl>
         </div>
       </section>
+
+      <CinematicStyles />
 
       <section aria-labelledby="styles-grid-title" className="border-t border-line bg-surface py-16 md:py-24">
         <div className="container-era">

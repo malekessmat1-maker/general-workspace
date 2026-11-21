@@ -273,6 +273,15 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   but in the product they exist only with Era's engine's `editing` switch on. **Up to 20 clips** edited into one video
   (story order or the creator's) works without it since 2026-11-21 (docs/claude/README.md, "Several main clips"). Turn it on for customers before
   publishing, or soften those sections.
+- **Cinematic styles** (2026-11-21): Light / Medium / Complex (Epoch style packs `cinematic_light|_medium|_complex`,
+  `CINEMATIC_STYLES` in `src/lib/epoch/editing.ts`) — a "Cinematic" tab first in the style library picker, and the
+  message words "cinematic light|medium|complex" pick the level (`cinematicFromPrompt`, used by `epochStyleFor`).
+  Homepage section `components/home/CinematicStyles.tsx` (also on the `/styles` draft) shows real frames Epoch rendered
+  on the spec clip (`public/work/cinematic/`). Like the other `editing` features, it only edits that way with Era's
+  engine planning the export. **TODO: b-roll.** Epoch's `/v1/edits` takes `broll` (the user's own uploaded asset ids)
+  for Medium/Complex cutaways, but Era never uploads b-roll today (the composer's "B-roll footage" only sends its name
+  to the planner). Until b-roll files are uploaded and sent to Epoch as `broll`, Medium/Complex use focus moments and
+  cards instead of cutaways.
 - **Languages**: `/ar` (RTL), `/tr`, `/fr`, `/es`, `/pt` (pt-BR), `/id` — copy in `src/content/i18n.ts`, hreflang on
   the homepage and each page, sitemap alternates. The root `<html>` stays `lang="en"`; each page's content sets its own
   `lang`/`dir`. Hindi and Urdu were left out (Era's renderer has no Devanagari/Nastaliq font). Have a native speaker

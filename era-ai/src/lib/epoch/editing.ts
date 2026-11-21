@@ -26,9 +26,53 @@ export const BASE_STYLES = ["dynamic_captions", "popup", "hybrid", "full_motion"
 
 const LIBRARY_ID = /^(cap|pop|mgx|fm|hyb)-\d{4}$/;
 
-/** A style Epoch's POST /v1/edits takes: a base pack, or a style-library id such as `cap-0042`. */
+/**
+ * Epoch's three cinematic interview styles (style packs `cinematic_light` / `_medium` / `_complex`): a film grade and
+ * no running captions; the editor places headlines, numbers and cards from the words, never over the face. Each level
+ * adds to the one before. `image` is a frame Epoch rendered in that style (public/work/cinematic).
+ */
+export const CINEMATIC_STYLES = [
+  {
+    id: "cinematic_light",
+    name: "Cinematic Light",
+    level: "Light",
+    line: "A film grade, short headlines beside the speaker with the key word in orange, and thin oversized numbers.",
+    adds: ["Film grade and vignette", "Headlines beside the head", "Key word in orange", "Thin number callouts"],
+    image: "/work/cinematic/light.jpg",
+  },
+  {
+    id: "cinematic_medium",
+    name: "Cinematic Medium",
+    level: "Medium",
+    line: "Everything in Light, plus focus moments, a warm flash, a timeline card, a serif lower third and cutaways to your own b-roll.",
+    adds: ["Focus blur behind a line", "Warm flash transition", "Serif timeline card", "Serif lower third", "Cutaways to your b-roll"],
+    image: "/work/cinematic/medium.jpg",
+  },
+  {
+    id: "cinematic_complex",
+    name: "Cinematic Complex",
+    level: "Complex",
+    line: "Everything in Medium, plus a frame that stays on screen, topic labels that follow the talk, side info cards and a b-roll split.",
+    adds: ["Frame with corner brackets", "Topic labels", "Side cards: list, dial, progress", "Three-way b-roll split"],
+    image: "/work/cinematic/complex.jpg",
+  },
+] as const;
+export type CinematicStyleId = (typeof CINEMATIC_STYLES)[number]["id"];
+
+export function isCinematicStyleId(v: unknown): v is CinematicStyleId {
+  return typeof v === "string" && CINEMATIC_STYLES.some((c) => c.id === v);
+}
+
+/** "a cinematic complex edit" → `cinematic_complex` (the same words Epoch's own prompt rule reads). */
+const CINEMATIC_PROMPT = /\bcinematic\b[^.]{0,20}?\b(light|medium|complex)\b|\b(light|medium|complex)\b[^.]{0,20}?\bcinematic\b/i;
+export function cinematicFromPrompt(prompt: string | undefined): CinematicStyleId | null {
+  const m = CINEMATIC_PROMPT.exec(prompt ?? "");
+  return m ? (`cinematic_${(m[1] ?? m[2]).toLowerCase()}` as CinematicStyleId) : null;
+}
+
+/** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, or a style-library id such as `cap-0042`. */
 export function isEpochStyleId(v: unknown): v is string {
-  return typeof v === "string" && ((BASE_STYLES as readonly string[]).includes(v) || LIBRARY_ID.test(v));
+  return typeof v === "string" && ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || LIBRARY_ID.test(v));
 }
 
 export function isStyleFamily(v: unknown): v is StyleFamily {
