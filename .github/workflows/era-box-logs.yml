@@ -1,0 +1,32 @@
+# Diagnostics: shows Era Box's recent Modal logs and containers (read-only; nothing is deployed or changed).
+name: era-box logs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/vibrant-pascal-ikc1qk]
+    paths:
+      - ".github/workflows/era-box-logs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  logs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: Containers and calls
+        run: |
+          modal app list 2>&1 | head -40 || true
+          modal container list 2>&1 | head -40 || true
+      - name: Recent logs (era-box)
+        run: |
+          timeout 120 modal app logs era-box --timestamps 2>&1 | tail -n 300 || true
