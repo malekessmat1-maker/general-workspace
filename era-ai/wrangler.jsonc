@@ -18,6 +18,8 @@
   // Vercel Cron's schedule (UTC): sweep at 06:17, Kashier renewals at 07:41 (worker.ts CRON_ROUTES).
   "triggers": { "crons": ["17 6 * * *", "41 7 * * *"] },
   "observability": { "enabled": true },
+  // Workers Paid: Epoch planning of a multi-clip edit makes far more than the free plan's 50 fetches per request.
+  "limits": { "subrequests": 10000, "cpu_ms": 60000 },
   // Non-secret settings. Secrets are set in the dashboard (Settings → Variables and Secrets), never here.
   "vars": {
     "SITE_URL": "https://era.eraai.workers.dev",
@@ -43,7 +45,7 @@
     // the EPOCH_SERVICE_TOKEN secret (the same value as Epoch's) is set in the dashboard: without it Epoch is "not
     // configured" and Era runs exactly as before. Turning it off: EPOCH_FEATURES "" (or EPOCH_MODE "off").
     "EPOCH_API_URL": "https://malekessmat1-maker--epoch-api.us-east.modal.run",
-    "EPOCH_MODE": "off",
+    "EPOCH_MODE": "on",
     "EPOCH_FEATURES": "editing,export"
   },
   // Keep variables added in the dashboard across deploys.
