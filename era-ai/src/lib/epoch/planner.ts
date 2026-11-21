@@ -78,7 +78,8 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     if (!file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
     const takes = job.input.epoch?.takes ?? [];
     if (!takes.length) {
-      const asset = await deps.client.upload(job.user_id, file, transcript);
+      // Era's transcript goes with it (Epoch doesn't transcribe again); no preview proxy: an edit doesn't need one.
+      const asset = await deps.client.upload(job.user_id, file, transcript, { preview: false });
       await deps.client.waitReady(job.user_id, asset.id);
       return { asset, transcript };
     }
@@ -88,15 +89,18 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
       if (!f) throw new EpochError(422, "no_footage", "One of the takes isn't available to Epoch.");
       files.push(f);
     }
-    const ids: string[] = [];
-    for (const [i, f] of files.entries()) ids.push((await deps.client.upload(job.user_id, f, i === 0 ? transcript : undefined)).id);
-    for (const id of ids) await deps.client.waitReady(job.user_id, id);
+    // The takes upload in parallel and are only probed; the joined video is analysed once, with Era's transcript of
+    // the joined timeline (the clips end to end, in this order), so nothing is transcribed twice.
+    const ids = await Promise.all(files.map(async (f) => (await deps.client.upload(job.user_id, f, undefined, { analyze: false, preview: false })).id));
+    await Promise.all(ids.map((id) => deps.client.waitReady(job.user_id, id)));
     const joined = await deps.client.join(job.user_id, ids, {
       filename: `${(job.input.media?.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
       ordered: job.input.epoch?.ordered === true,
+      transcript,
+      preview: false,
     });
     const asset = await deps.client.waitReady(job.user_id, joined.id, { timeoutMs: deps.joinTimeoutMs ?? 900_000 });
-    return { asset };
+    return { asset, transcript };
   }
 
   /** The creator's brand kit for Epoch, its logo uploaded as an image asset. Any trouble: no logo, or no brand. */

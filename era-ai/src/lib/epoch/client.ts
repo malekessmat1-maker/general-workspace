@@ -129,7 +129,13 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      * Uploads footage in parts straight from Era's storage to Epoch's presigned URLs (nothing is held in memory
      * beyond one part), then completes it with Era's transcript so Epoch doesn't transcribe it again.
      */
-    async upload(userId: string, file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> }, transcript?: EpochTranscript): Promise<Asset> {
+    async upload(
+      userId: string,
+      file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> },
+      transcript?: EpochTranscript,
+      /** `analyze: false`: Epoch only probes it (a take to be joined); `preview: false`: no preview proxy (faster). */
+      opts: { analyze?: boolean; preview?: boolean } = {},
+    ): Promise<Asset> {
       const init = await call<UploadInit>(userId, "/v1/assets/uploads", { body: { filename: file.name.slice(0, 500) || "footage.mp4", size: file.size, content_type: file.contentType } });
       const urls = new Map(init.parts.map((p) => [p.number, p.url]));
       const done: { number: number; etag: string }[] = [];
@@ -145,7 +151,15 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
         if (!put.ok) throw new EpochError(put.status, "part_upload_failed", `Part ${n} of the footage didn't upload.`);
         done.push({ number: n, etag: (put.headers.get("etag") ?? "").replace(/"/g, "") || `part-${n}` });
       }
-      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, { body: { upload_id: init.upload_id, parts: done, ...(transcript ? { transcript } : {}) } });
+      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, {
+        body: {
+          upload_id: init.upload_id,
+          parts: done,
+          ...(transcript ? { transcript } : {}),
+          ...(opts.analyze === false ? { analyze: false } : {}),
+          ...(opts.preview === false ? { preview: false } : {}),
+        },
+      });
     },
 
     /**
@@ -153,9 +167,20 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      * the editor can cut across them). The join runs in Epoch's ingest job: wait for the returned asset. `ordered`:
      * edits keep this order; otherwise Epoch's editor puts the takes in story order.
      */
-    join: (userId: string, assetIds: readonly string[], opts: { filename?: string; ordered?: boolean } = {}) =>
+    join: (
+      userId: string,
+      assetIds: readonly string[],
+      /** `transcript`: the joined timeline's (Era's), so Epoch doesn't transcribe the join; `preview: false`: no proxy. */
+      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean } = {},
+    ) =>
       call<Asset>(userId, "/v1/assets/join", {
-        body: { asset_ids: [...assetIds], filename: (opts.filename ?? "").slice(0, 500) || "takes.mp4", ordered: opts.ordered === true },
+        body: {
+          asset_ids: [...assetIds],
+          filename: (opts.filename ?? "").slice(0, 500) || "takes.mp4",
+          ordered: opts.ordered === true,
+          ...(opts.transcript ? { transcript: opts.transcript } : {}),
+          ...(opts.preview === false ? { preview: false } : {}),
+        },
       }),
 
     /** One page of Epoch's style library (1,000 styles a family); pass `next_cursor` back as `cursor`. */
@@ -170,7 +195,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     },
 
     /** Waits until Epoch has probed the footage (its own analysis keeps running in the background). */
-    async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 2_000 } = {}): Promise<Asset> {
+    async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 1_000 } = {}): Promise<Asset> {
       const until = Date.now() + timeoutMs;
       for (;;) {
         const a = await call<Asset>(userId, `/v1/assets/${assetId}`);

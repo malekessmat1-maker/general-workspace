@@ -221,21 +221,27 @@ test("planner: editorial on and an automatic music bed by default; the library s
   assert.equal((own.calls.find((c) => c.name === "edit")!.args[1] as Record<string, unknown>).music, "none", "the request has its own sound");
 });
 
-test("planner: takes are uploaded, joined on Epoch (in the creator's order when asked) and Epoch's own transcript is used", async () => {
+test("planner: takes are uploaded (probe only), joined on Epoch (in the creator's order when asked) with Era's transcript of the joined timeline", async () => {
   const { client, calls } = fakeEpoch();
   const { p, runs } = planner(client);
   const out = await p.plan(job({ epoch: { takes: [{ key: "uploads/u1/b.mp4" }, { key: "uploads/u1/c.mp4" }], ordered: true } }));
   assert.ok(out);
   assert.deepEqual(calls.map((c) => c.name), ["upload", "upload", "upload", "ready", "ready", "ready", "join", "ready", "edit"]);
   assert.deepEqual(calls.filter((c) => c.name === "upload").map((c) => (c.args[1] as FootageFile).name), ["main.mp4", "b.mp4", "c.mp4"]);
-  assert.ok(calls[0].args[2], "the first take carries Era's transcript");
-  assert.equal(calls[1].args[2], undefined);
+  for (const up of calls.filter((c) => c.name === "upload")) {
+    assert.equal(up.args[2], undefined, "a take carries no transcript");
+    assert.deepEqual(up.args[3], { analyze: false, preview: false }, "a take is only probed");
+  }
   const join = calls.find((c) => c.name === "join")!;
   assert.deepEqual(join.args[1], ["as_1", "as_2", "as_3"]);
-  assert.deepEqual(join.args[2], { filename: "main (takes).mp4", ordered: true });
+  const jopts = join.args[2] as { filename: string; ordered: boolean; transcript?: unknown; preview?: boolean };
+  assert.equal(jopts.filename, "main (takes).mp4");
+  assert.equal(jopts.ordered, true);
+  assert.ok(jopts.transcript, "the join carries Era's transcript of the joined timeline");
+  assert.equal(jopts.preview, false);
   const edit = calls.find((c) => c.name === "edit")!.args[1] as Record<string, unknown>;
   assert.equal(edit.assetId, "as_joined");
-  assert.equal("transcript" in edit, false, "Epoch transcribes the joined video itself");
+  assert.ok("transcript" in edit, "the edit cuts from Era's transcript");
   assert.equal(runs.get(job().id)!.epoch_asset_id, "as_joined");
 
   const unordered = fakeEpoch();
