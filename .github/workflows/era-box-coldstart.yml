@@ -1,0 +1,54 @@
+# Diagnostics: how long a deployed Era Box job waits before its container starts (cold start). Spawns the deployed
+# `transcribe` function with a dummy job whose URLs answer 404, so it starts, fails fast and reports nothing real.
+# No customer media; costs a few cents.
+name: era-box cold start
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/vibrant-pascal-ikc1qk]
+    paths:
+      - ".github/workflows/era-box-coldstart.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: Cold starts
+        run: |
+          cat > /tmp/cold.py <<'EOP'
+          import modal, time
+          def job(n):
+              base = "https://era.eraai.workers.dev/api/claude/transcribe/coldstart-probe"
+              return {"name": f"transcribe-coldprobe-{n}-{int(time.time())}", "kind": "transcribe", "timeoutSeconds": 900,
+                      "deadline": time.time() + 900, "files": [],
+                      "env": {"MEDIA_URL": base + "/media", "CALLBACK_URL": base, "JOB_TOKEN": "x", "MAX_SECONDS": "60"}}
+          for fn_name in ("transcribe", "transcribe"):
+              try:
+                  fn = modal.Function.from_name("era-box", fn_name)
+              except Exception as e:
+                  print("no function", fn_name, e); continue
+              t = time.time()
+              out = fn.remote(job(fn_name))
+              wall = time.time() - t
+              print(f"{fn_name}: wall {wall:.1f}s, in-container {out.get('seconds')}s, queue+start ≈ {wall - float(out.get('seconds') or 0):.1f}s, detail={out.get('detail')}", flush=True)
+          for extra in ("transcribe_fast",):
+              try:
+                  fn = modal.Function.from_name("era-box", extra)
+                  t = time.time(); out = fn.remote(job(extra)); wall = time.time() - t
+                  print(f"{extra}: wall {wall:.1f}s, in-container {out.get('seconds')}s, queue+start ≈ {wall - float(out.get('seconds') or 0):.1f}s, detail={out.get('detail')}", flush=True)
+              except Exception as e:
+                  print(f"{extra}: not deployed ({type(e).__name__})")
+          EOP
+          python /tmp/cold.py
