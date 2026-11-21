@@ -32,7 +32,9 @@ RUN apt-get update \
 
 # ── Transcription: faster-whisper (CTranslate2, CPU int8; aarch64 and x86-64 wheels), models cached in /opt/era-models.
 COPY sandbox/transcribe/requirements.txt sandbox/transcribe/setup.sh /opt/era-transcribe-src/
+# + CUDA 12 cuBLAS / cuDNN 9 wheels, so the same faster-whisper runs float16 on Era Box's GPU (CPU elsewhere).
 RUN HOME=/root WHISPER_MODELS="$WHISPER_MODELS" HF_HUB_OFFLINE=0 /opt/era-transcribe-src/setup.sh \
+ && /opt/era-transcribe/bin/pip install --quiet --no-cache-dir "nvidia-cublas-cu12==12.*" "nvidia-cudnn-cu12==9.*" \
  && rm -rf /root/.cache /opt/era-transcribe-src \
  && find /opt/era-transcribe -name '__pycache__' -prune -exec rm -rf {} +
 COPY sandbox/transcribe/transcribe.py /opt/era-transcribe-app/transcribe.py

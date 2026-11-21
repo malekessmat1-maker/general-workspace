@@ -1,0 +1,71 @@
+# Diagnostics: times Era Box's transcription on its GPU vs its CPUs, on five clips made from a public-domain speech
+# sample (JFK's inaugural address excerpt, a US government work). Read-only: deploys nothing, uses no customer media.
+name: era-box GPU transcription test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/vibrant-pascal-ikc1qk]
+    paths:
+      - ".github/workflows/era-box-gputest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: GPU vs CPU
+        working-directory: era-ai
+        run: |
+          cat > /tmp/gputest.py <<'EOP'
+          import modal
+          image = modal.Image.from_dockerfile("box/image/Dockerfile", context_dir=".")
+          app = modal.App("era-box-gputest", image=image)
+
+          SCRIPT = r'''
+          set -e
+          cd /tmp
+          FF=$(/opt/era-transcribe/bin/python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")
+          curl -fsSL -o jfk.flac https://github.com/SYSTRAN/faster-whisper/raw/master/tests/data/jfk.flac
+          for i in 1 2 3 4 5; do
+            $FF -loglevel error -y -f lavfi -i testsrc=size=1280x720:rate=30:duration=11 -i jfk.flac -shortest -c:v mpeg4 -q:v 5 -c:a aac c$i.mp4
+          done
+          '''
+
+          def run(device: str) -> dict:
+              import os, subprocess, time, json
+              subprocess.run(["bash", "-c", SCRIPT], check=True)
+              env = {**os.environ, "MODEL_DIR": "/opt/era-models", "ERA_TRANSCRIBE_DEVICE": device, "HF_HUB_OFFLINE": "1"}
+              t = time.time()
+              p = subprocess.run(["/usr/local/bin/transcribe", "--local", *[f"/tmp/c{i}.mp4" for i in range(1, 6)], "/tmp/out.json"],
+                                 env=env, capture_output=True, text=True)
+              took = round(time.time() - t, 1)
+              out = json.load(open("/tmp/out.json")) if p.returncode == 0 else {}
+              return {"device": device, "seconds": took, "rc": p.returncode, "stderr": p.stderr[-1500:],
+                      "words": sum(len(s.get("words", [])) for s in out.get("segments", [])), "text": " ".join(s["text"] for s in out.get("segments", []))[:200]}
+
+          @app.function(gpu="L4", cpu=4.0, memory=8192, timeout=900)
+          def on_gpu() -> dict:
+              return run("auto")
+
+          @app.function(cpu=8.0, memory=8192, timeout=900)
+          def on_cpu() -> dict:
+              return run("cpu")
+
+          @app.local_entrypoint()
+          def main():
+              print("GPU:", on_gpu.remote())
+              print("CPU (8 cores, before):", on_cpu.remote())
+          EOP
+          modal run /tmp/gputest.py

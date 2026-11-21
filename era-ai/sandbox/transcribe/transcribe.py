@@ -105,10 +105,32 @@ def thumbnails(src, seconds: float, count: int = THUMBNAILS) -> list:
     return out
 
 
+def gpu_available() -> bool:
+    if os.environ.get("ERA_TRANSCRIBE_DEVICE", "auto") == "cpu":
+        return False
+    try:
+        import ctranslate2
+
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        return False
+
+
 def load(name: str):
+    """On a GPU (Era Box's transcription container has one): float16, several times faster than real time. Anywhere
+    else, or if CUDA can't load: CPU int8."""
     from faster_whisper import WhisperModel
 
+    if gpu_available():
+        try:
+            return WhisperModel(name, device="cuda", compute_type="float16", download_root=MODEL_DIR)
+        except Exception as e:  # missing CUDA libraries: fall back rather than fail the job
+            print(f"era-transcribe: GPU unavailable ({type(e).__name__}); using the CPU", file=sys.stderr)
     return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=int(os.environ.get("WHISPER_THREADS") or 0) or os.cpu_count() or 2)
+
+
+def log(msg: str) -> None:
+    print(f"era-transcribe: {msg}", file=sys.stderr, flush=True)
 
 
 def read_wav(wav: str):
@@ -238,14 +260,27 @@ def join_clips(files: list, wav: str) -> tuple:
 
 def transcribe_clips(files: list, wav: str) -> tuple:
     """Several main clips: joined, transcribed once. Returns (transcript, stills)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    t0 = time.time()
     seconds, spans, locate = join_clips(files, wav)
-    stills = thumbnails(locate, seconds)
-    scenes = []
-    for (src, _), sp in zip(files, spans):
-        for sc in detect_scenes(src):
-            scenes.append({"start": round(sc["start"] + sp["start"], 2), "end": round(min(sc["end"] + sp["start"], sp["end"]), 2)})
-    result = transcribe(wav, seconds, scenes[:2000])
+    log(f"{len(files)} clips joined ({seconds:.0f} s of audio) in {time.time() - t0:.1f} s")
+    # Scene detection (CPU, per clip, in parallel) runs while the speech is transcribed (GPU).
+    with ThreadPoolExecutor(max_workers=min(4, len(files)) + 1) as pool:
+        found = [pool.submit(detect_scenes, src) for src, _ in files]
+        shots = pool.submit(thumbnails, locate, seconds)
+        t1 = time.time()
+        result = transcribe(wav, seconds)
+        log(f"speech transcribed in {time.time() - t1:.1f} s ({result.get('model')})")
+        scenes = []
+        for f, sp in zip(found, spans):
+            for sc in f.result():
+                scenes.append({"start": round(sc["start"] + sp["start"], 2), "end": round(min(sc["end"] + sp["start"], sp["end"]), 2)})
+        stills = shots.result()
+    if scenes:
+        result["scenes"] = scenes[:2000]
     result["clips"] = spans
+    log(f"done in {time.time() - t0:.1f} s")
     return result, stills
 
 
@@ -298,17 +333,26 @@ def main() -> int:
 
                 files = [(src, unquote(headers.get("x-era-clip-name") or ""))]
                 sep = "&" if "?" in media else "?"
-                for k in range(1, count):
-                    path = os.path.join(tmp, f"footage-{k}")
-                    h = download(f"{media}{sep}clip={k}", token, path)
-                    files.append((path, unquote(h.get("x-era-clip-name") or "")))
+                from concurrent.futures import ThreadPoolExecutor
+
+                t0 = time.time()
+                paths = [os.path.join(tmp, f"footage-{k}") for k in range(1, count)]
+                with ThreadPoolExecutor(max_workers=4) as pool:  # the other clips download in parallel
+                    got = list(pool.map(lambda kp: download(f"{media}{sep}clip={kp[0]}", token, kp[1]), enumerate(paths, 1)))
+                files += [(p, unquote(h.get("x-era-clip-name") or "")) for p, h in zip(paths, got)]
+                log(f"{count} clips downloaded in {time.time() - t0:.1f} s")
                 result, stills = transcribe_clips(files, wav)
             else:
+                from concurrent.futures import ThreadPoolExecutor
+
                 seconds = extract_audio(src, wav)
-                stills = thumbnails(src, seconds)
-                scenes = detect_scenes(src)
+                with ThreadPoolExecutor(max_workers=2) as pool:  # scenes and stills (CPU) while the GPU transcribes
+                    scenes_f, stills_f = pool.submit(detect_scenes, src), pool.submit(thumbnails, src, seconds)
+                    result = transcribe(wav, seconds)
+                    scenes, stills = scenes_f.result(), stills_f.result()
+                if scenes:
+                    result["scenes"] = scenes
                 os.remove(src)
-                result = transcribe(wav, seconds, scenes)
         post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
         return 0
     except JobError as e:

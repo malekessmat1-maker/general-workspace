@@ -81,8 +81,12 @@ def _num(name: str, default: float) -> float:
 # Per job type: CPU (Modal cores; 1 core = 2 vCPUs), memory (MiB), concurrent containers.
 LIMITS = {
     "render": {"cpu": _num("ERA_BOX_RENDER_CPUS", 2.0), "memory": int(_num("ERA_BOX_RENDER_MEMORY_MB", 6144)), "max": int(_num("ERA_BOX_MAX_RENDERS", 2))},
-    "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 8.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 2))},
+    # Transcription runs faster-whisper on a GPU (float16): five short clips in seconds instead of minutes. The CPUs
+    # detect scenes and pull stills in parallel. ERA_BOX_TRANSCRIBE_GPU="" runs it on the CPUs only.
+    "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 4.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 4)),
+                   "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
+GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 25.0)
 # Modal's published CPU and memory prices (USD per core-second / GiB-second); used for the budget estimate only.
@@ -264,6 +268,9 @@ def run_job(job: dict) -> dict:
             "HOME": str(work), "TMPDIR": str(work / "tmp"), "WORK_DIR": str(work / "run"), "VCPUS": threads,
             "MODEL_DIR": "/opt/era-models", "VENV": "/opt/era-transcribe", "HF_HUB_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1",
             **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1"} if kind == "render" else {"WHISPER_THREADS": threads}),
+            # the GPU's driver libraries and device selection (set by Modal in a GPU container)
+            **{k: os.environ[k] for k in ("LD_LIBRARY_PATH", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
+                                          "CUDA_VISIBLE_DEVICES") if os.environ.get(k)},
             **job["env"],
         }
         cmd = [str(JOB_BIN / kind)]
@@ -295,7 +302,7 @@ def run_job(job: dict) -> dict:
 def _job_function(kind: str):
     lim = LIMITS[kind]
     return app.function(
-        image=job_image, name=kind, cpu=lim["cpu"], memory=lim["memory"], timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
+        image=job_image, name=kind, cpu=lim["cpu"], memory=lim["memory"], gpu=lim.get("gpu"), timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
         single_use_containers=True, restrict_modal_access=True, env=RUNTIME_ENV,
     )
 
@@ -317,7 +324,8 @@ FUNCTIONS = {"render": render, "transcribe": transcribe}
 
 def estimate_usd(kind: str, seconds: float) -> float:
     lim = LIMITS[kind]
-    return seconds * (lim["cpu"] * CPU_USD_PER_CORE_S + lim["memory"] / 1024 * MEM_USD_PER_GIB_S)
+    gpu = GPU_USD_PER_S.get(lim.get("gpu") or "", 0.000306 if lim.get("gpu") else 0.0)
+    return seconds * (lim["cpu"] * CPU_USD_PER_CORE_S + lim["memory"] / 1024 * MEM_USD_PER_GIB_S + gpu)
 
 
 @app.function(image=web_image, secrets=[modal.Secret.from_name("era-box")], cpu=0.25, memory=256, env=RUNTIME_ENV, scaledown_window=60, timeout=120)
