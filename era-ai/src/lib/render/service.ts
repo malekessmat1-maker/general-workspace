@@ -78,7 +78,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
-  async function prepare(userId: string, jobId: string): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null } | RenderRefusal> {
+  async function prepare(userId: string, jobId: string): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
     const job = await store.getJob(jobId, userId);
     if (!job || job.job_type === "analysis") return { ok: false, code: "not_found", reason: "That plan was not found." };
     if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This plan isn't finished yet." };
@@ -106,8 +106,10 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         sfxPack,
       });
       // AI clips and a voiceover made for this edit from the same prompt (lib/studio): only the customer's own keys.
-      const withStudio = applyStudioMedia(spec, { userId, attachments: job.input.attachments ?? exportJob.input.attachments, voiceover: exportJob.input.voiceover });
-      return { ok: true, job, exportJob, spec: withStudio, mediaKey };
+      // The customer's own b-roll goes in only with their footage (the sandbox fetches it with the render's token).
+      const broll = mediaKey ? job.input.broll ?? exportJob.input.broll : undefined;
+      const withStudio = applyStudioMedia(spec, { userId, attachments: job.input.attachments ?? exportJob.input.attachments, voiceover: exportJob.input.voiceover, broll });
+      return { ok: true, job, exportJob, spec: withStudio, mediaKey, brollJobId: job.input.broll?.length ? job.id : exportJob.id };
     } catch (err) {
       if (err instanceof RenderSpecError) return { ok: false, code: kind === "full_motion" || mediaKey ? "invalid_plan" : "no_footage", reason: err.message };
       throw err;
@@ -121,11 +123,11 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
      * What the render will draw, for the chat's player: the same spec (and media) a render would use, without
      * recording or starting anything. Searching for media is free (stock APIs and the zero-cost image generator).
      */
-    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null } | RenderRefusal> {
+    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
-      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey };
+      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, brollJobId: prep.brollJobId };
     },
 
     /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */

@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { clipInstruction, clipSpansFromText, type ClipOrder } from "./clips.ts";
+import { brollInstruction, type BrollItem } from "./broll.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -168,6 +169,8 @@ export type JobInput = {
   clips?: { key: string; name?: string }[];
   /** With several clips: keep the customer's order, or let the planner choose the story order. */
   clipOrder?: ClipOrder;
+  /** The customer's own b-roll (uploaded videos): the plan may cut away to them as "B-roll <n>". */
+  broll?: BrollItem[];
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
   /** Length of the source or the requested video, in seconds (routing). */
@@ -231,6 +234,8 @@ function taskText(input: JobInput): string {
   }
   const clipNote = clipInstruction(clipSpansFromText(input.transcript), input.clipOrder, input.type);
   if (clipNote) parts.push(clipNote);
+  const brollNote = brollInstruction(input.broll);
+  if (brollNote) parts.push(brollNote);
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
   parts.push(`Request:\n${input.prompt}`);
   return parts.join("\n\n");

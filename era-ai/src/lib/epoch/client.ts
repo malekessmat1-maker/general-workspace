@@ -34,6 +34,8 @@ export type EpochEditRequest = {
   editorial?: boolean;
   /** Joined takes stay in their joined order (left out: what the join said). */
   keepOrder?: boolean;
+  /** The customer's own b-roll: asset ids of their uploaded videos, ready on Epoch (cutaways). */
+  broll?: string[];
 };
 export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
@@ -195,6 +197,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ...(req.music ? { music: req.music } : {}),
           ...(typeof req.editorial === "boolean" ? { editorial: req.editorial } : {}),
           ...(typeof req.keepOrder === "boolean" ? { keep_order: req.keepOrder } : {}),
+          ...(req.broll?.length ? { broll: req.broll.slice(0, 20) } : {}),
         },
       });
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");

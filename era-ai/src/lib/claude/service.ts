@@ -7,6 +7,7 @@ import { buildRequest, responseText, type JobInput, type PromptAttachment } from
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
+import { cleanBroll, type BrollItem } from "./broll.ts";
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -142,6 +143,8 @@ export type SubmitRequest = {
   clips?: { key: string; name?: string }[];
   /** With several clips: the customer's order, or the planner's story order (the default). */
   clipOrder?: ClipOrder;
+  /** The customer's own b-roll (uploaded videos): cutaways for an edit of uploaded footage. */
+  broll?: BrollItem[];
   /** Length of the source footage or the requested video, in seconds (routes long motion work to Opus). */
   durationSeconds?: number | null;
   /** Captions, cuts or reframe only: runs on Haiku whatever the motion style. */
@@ -322,6 +325,11 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         // its editor still puts the cuts in story order when the customer lets it.
         if (input.epoch) input.epoch = { ...input.epoch, takes: input.clips.slice(1), ordered: true };
       }
+      // B-roll goes with an export of uploaded footage (never one of its main clips).
+      if (req.type === "export" && input.media && req.broll?.length) {
+        const broll = cleanBroll(req.broll, req.userId, [input.media.key, ...(input.clips ?? []).map((c) => c.key)]);
+        if (broll.length) input.broll = broll;
+      }
       if (req.type === "revision") {
         const thread = req.parentJobId ? await store.getThread(req.parentJobId, req.userId) : null;
         const parent = thread?.[0];
@@ -340,6 +348,13 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         if (!input.sfxPack && parent.input.sfxPack) input.sfxPack = parent.input.sfxPack;
         if (parent.input.attachments?.length || req.attachments?.length) {
           input.attachments = [...(parent.input.attachments ?? []), ...(req.attachments ?? [])];
+        }
+        // B-roll: the export's (and earlier revisions'), then what this revision adds; only with uploaded footage.
+        if (parent.input.media) {
+          const earlier = [...thread].reverse().find((j) => j.input.broll?.length)?.input.broll ?? parent.input.broll ?? [];
+          const main = [parent.input.media.key, ...(parent.input.clips ?? []).map((c) => c.key)];
+          const broll = cleanBroll([...earlier, ...(req.broll ?? [])], req.userId, main);
+          if (broll.length) input.broll = broll;
         }
         // Only a real plan counts: a reply that asks for clarification ({"error": …}) must not replace it.
         input.previousPlan = [...thread].reverse().find((j) => j.status === "succeeded" && isPlan(j.output))?.output ?? parent.output;

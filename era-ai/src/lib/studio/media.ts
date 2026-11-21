@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { RenderScene, RenderSpec } from "../../../sandbox/render/src/types.ts";
+import type { RenderScene, RenderSpec, SceneMedia } from "../../../sandbox/render/src/types.ts";
+import { MAX_BROLL, brollLabel, brollUrl, isOwnBrollKey, type BrollItem } from "../claude/broll.ts";
 
 /**
  * SERVER ONLY. Where the things one prompt makes are kept, which keys an edit may use, and how a render picks them up:
@@ -45,21 +46,36 @@ function names(query: string, clipName: string, index: number): boolean {
 const CLIP_SCENE_SECONDS = 3;
 
 /**
- * The render spec with the customer's AI clips and voiceover in it. Clips go, in order of preference, on the scenes
- * whose media request names them, then on cutaway scenes that asked for video, then on new full-frame cutaways spread
- * across the video. Keys that aren't the customer's own are ignored.
+ * The render spec with the customer's AI clips, their own b-roll and the voiceover in it. Clips go, in order of
+ * preference, on the scenes whose media request names them ("AI clip 2", "B-roll 1"), then on cutaway scenes that
+ * asked for video, then on new full-frame cutaways spread across the video. Keys that aren't the customer's own are
+ * ignored. B-roll isn't read here: its scene points at `era-media:broll/<n>`, which the render's sandbox downloads
+ * with its own token (and the chat's player from /api/claude/footage).
  */
-export function applyStudioMedia(spec: RenderSpec, opts: { userId: string; attachments?: StudioAttachment[] | null; voiceover?: StudioVoiceover | null }): RenderSpec {
-  const clips = (opts.attachments ?? []).filter((a) => a.kind === "video" && a.key && isOwnClipKey(a.key, opts.userId)).slice(0, 6);
+export function applyStudioMedia(
+  spec: RenderSpec,
+  opts: { userId: string; attachments?: StudioAttachment[] | null; voiceover?: StudioVoiceover | null; broll?: BrollItem[] | null },
+): RenderSpec {
+  type Item = { name: string; index: number; media: SceneMedia; label: RegExp | null };
+  const ai: Item[] = (opts.attachments ?? [])
+    .filter((a) => a.kind === "video" && a.key && isOwnClipKey(a.key, opts.userId))
+    .slice(0, 6)
+    .map((c, i) => ({ name: c.name, index: i, media: { kind: "video", url: "", key: c.key!, credit: "AI video by Era" }, label: null }));
+  const own: Item[] = (opts.broll ?? []).flatMap((b, n) =>
+    isOwnBrollKey(b.key, opts.userId) && n < MAX_BROLL
+      ? [{ name: `${brollLabel(n)} ${b.name ?? ""}`.trim(), index: n, media: { kind: "video" as const, url: brollUrl(n), key: b.key, credit: "Your footage" }, label: new RegExp(`\\bb ?roll ${n + 1}\\b`) }]
+      : [],
+  );
+  const clips = [...ai, ...own];
   let scenes = spec.scenes.slice();
   const placed = new Set<number>();
-  const media = (key: string) => ({ kind: "video" as const, url: "", key, credit: "AI video by Era" });
+  const matches = (query: string, c: Item) => (c.label ? c.label.test(norm(query)) : names(query, c.name, c.index));
 
   // 1. by name
   clips.forEach((c, i) => {
-    const at = scenes.findIndex((s) => !s.media && s.want && s.want.kind !== "logo" && names(s.want.query, c.name, i));
+    const at = scenes.findIndex((s) => !s.media && s.want && s.want.kind !== "logo" && matches(s.want.query, c));
     if (at >= 0) {
-      scenes[at] = { ...scenes[at], media: media(c.key!), fullFrame: true };
+      scenes[at] = { ...scenes[at], media: c.media, fullFrame: true };
       placed.add(i);
     }
   });
@@ -68,19 +84,22 @@ export function applyStudioMedia(spec: RenderSpec, opts: { userId: string; attac
     if (placed.has(i)) return;
     const at = scenes.findIndex((s) => !s.media && s.want?.kind === "video");
     if (at >= 0) {
-      scenes[at] = { ...scenes[at], media: media(c.key!), fullFrame: true };
+      scenes[at] = { ...scenes[at], media: c.media, fullFrame: true };
       placed.add(i);
     }
   });
-  // 3. new cutaways, spread evenly and kept clear of the very start and end
+  // 3. new cutaways, spread evenly and kept clear of the very start and end; together they cover at most about a
+  //    third of the video, so the speaker stays the main picture.
   const left = clips.filter((_, i) => !placed.has(i));
   if (left.length && spec.duration > 0) {
-    const len = Math.min(CLIP_SCENE_SECONDS, spec.duration / (left.length + 1));
+    const len = Math.min(CLIP_SCENE_SECONDS, spec.duration / (left.length + 1), (spec.duration * 0.35) / left.length);
     const palette = spec.scenes[0]?.palette ?? { bg: "#0b0b0d", fg: "#ffffff", accent: "#ff5a1f" };
-    const added: RenderScene[] = left.map((c, i) => {
-      const start = Math.max(0, Math.min(spec.duration - len, (spec.duration * (i + 1)) / (left.length + 1) - len / 2));
-      return { start, end: start + len, type: "broll", keywords: [], icons: [], palette, transition: false, fullFrame: true, media: media(c.key!), detail: c.name.slice(0, 200) };
-    });
+    const added: RenderScene[] = len >= 0.8
+      ? left.map((c, i) => {
+          const start = Math.max(0, Math.min(spec.duration - len, (spec.duration * (i + 1)) / (left.length + 1) - len / 2));
+          return { start, end: start + len, type: "broll", keywords: [], icons: [], palette, transition: false, fullFrame: true, media: c.media, detail: c.name.slice(0, 200) };
+        })
+      : [];
     scenes = [...scenes, ...added].sort((x, y) => x.start - y.start);
   }
 

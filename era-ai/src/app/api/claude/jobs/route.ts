@@ -12,6 +12,7 @@ import { rowId } from "@/lib/ids";
 import { MAX_CLIPS, epochOptionsSchema } from "@/lib/epoch/editing";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
+import { MAX_BROLL, isOwnBrollKey } from "@/lib/claude/broll";
 
 export const maxDuration = 300;
 
@@ -59,6 +60,14 @@ const bodySchema = z
     clips: z.array(uploadSchema).min(2).max(MAX_CLIPS, { message: `Up to ${MAX_CLIPS} clips per edit.` }).optional(),
     /** With clips: "mine" keeps their order; "story" (the default) lets VIVI choose the order that tells the story. */
     clipOrder: z.enum(["mine", "story"]).optional(),
+    /**
+     * The customer's own b-roll (uploaded videos, up to 10): cutaways the plan may use, laid over the edit muted.
+     * Goes with an edit of uploaded footage (an export with `media`, or a revision of one).
+     */
+    broll: z
+      .array(uploadSchema.extend({ duration: z.number().positive().max(36_000).optional() }))
+      .max(MAX_BROLL, { message: `Up to ${MAX_BROLL} b-roll videos per edit.` })
+      .optional(),
     /** A voiceover Era made from the same prompt (/api/generate-voiceover, saved): laid over the edit. Exports only. */
     voiceover: z.object({ key: z.string().max(300), text: z.string().trim().min(1).max(1_200), voice: z.string().max(40).optional() }).optional(),
     /** Era's engine's editing options (style library, music, caption placement, extra takes). Exports only. */
@@ -69,6 +78,9 @@ const bodySchema = z
   .refine((b) => !b.clips || b.type === "export", { message: "Clips start an export; revisions reuse its transcript." })
   .refine((b) => !b.clips || !b.media || b.media.key === b.clips[0].key, { message: "The first clip is the main footage." })
   .refine((b) => !b.clips || new Set(b.clips.map((c) => c.key)).size === b.clips.length, { message: "Each clip can only be added once." })
+  .refine((b) => !b.broll?.length || b.type !== "export" || Boolean(b.media || b.clips), { message: "B-roll goes with your main footage." })
+  .refine((b) => !b.broll || new Set(b.broll.map((c) => c.key)).size === b.broll.length, { message: "Each b-roll video can only be added once." })
+  .refine((b) => !b.broll?.some((r) => r.key === b.media?.key || b.clips?.some((c) => c.key === r.key)), { message: "A main clip can't also be b-roll." })
   .refine((b) => !b.voiceover || b.type === "export", { message: "A voiceover goes with a new edit." })
   .refine((b) => !b.epoch?.takes?.length || (b.type === "export" && Boolean(b.media)), { message: "Takes go with the main footage of a new edit." });
 
@@ -102,6 +114,13 @@ export async function POST(req: Request) {
     if (!resolveVideoType(c.key, "")) return jsonError(415, "Clips must be videos: MP4, MOV, WebM or MKV.");
     const storage = getStorage();
     if (!storage || (await storage.objectSize(c.key)) === null) return jsonError(409, "We couldn't find one of the clips. Please upload it again.");
+  }
+  // B-roll: the customer's own uploaded videos, each still stored.
+  for (const r of b.broll ?? []) {
+    if (!isOwnBrollKey(r.key, account.id) || r.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the b-roll videos doesn't belong to your account.");
+    if (!resolveVideoType(r.key, "")) return jsonError(415, "B-roll must be videos: MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(r.key)) === null) return jsonError(409, "We couldn't find one of the b-roll videos. Please upload it again.");
   }
   if (b.media) {
     if (!b.media.key.startsWith(`uploads/${account.id}/`) || b.media.key.startsWith(referencePrefix(account.id))) {

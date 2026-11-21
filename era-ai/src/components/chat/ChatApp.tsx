@@ -55,6 +55,8 @@ import { ClipTray } from "@/components/epoch/ClipTray";
 import { INITIAL_EPOCH_EDIT, MAX_CLIPS, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
 import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
 import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
+import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } from "@/lib/broll-upload";
+import { MAX_BROLL } from "@/lib/claude/broll";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
@@ -145,6 +147,8 @@ export function ChatApp({
 
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [extraFootage, setExtraFootage] = useState<ExtraFootageItem[]>([]);
+  // B-roll uploads as soon as it's added (the + menu, or a video dropped mid-chat); its chip shows the progress.
+  useBrollUploads(extraFootage, setExtraFootage);
   const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
 
   const [aspect, setAspect] = useState<Aspect>("9:16");
@@ -416,7 +420,7 @@ export function ChatApp({
           startUploadMainFootage(file);
         } else if (asTakes) {
           takeFiles.push(file);
-        } else if (nextExtra.length < 6) {
+        } else if (nextExtra.length < MAX_BROLL) {
           nextExtra.push({
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             file,
@@ -677,6 +681,16 @@ export function ChatApp({
       return;
     }
     if (outOfCredits || value.length < 3) return;
+    if (brollPending(extraFootage)) return; // b-roll still uploading (its chip shows how far)
+    if (brollFailed(extraFootage)) {
+      setTurns((list) => [...list, { id: uid(), kind: "reply", text: "One of your b-roll videos didn't upload — remove it (or add it again), then send.", suggestions: [] }]);
+      return;
+    }
+    // With footage (a new edit of uploaded footage, or any revision) the customer's own b-roll goes as `broll`;
+    // without footage it stays a named attachment, as before.
+    const withFootageEdit = exportId ? true : Boolean(footage?.key);
+    const broll = withFootageEdit ? brollForJob(extraFootage) : [];
+    const footageForPrompt = withFootageEdit ? notOwnBroll(extraFootage) : extraFootage;
 
     const directives = formatEraBotDirectives({
       brollMode,
@@ -688,7 +702,8 @@ export function ChatApp({
       sampleId,
       referenceSummary: referenceAnalysis?.summary ?? null,
       photos,
-      extraFootage,
+      // The customer's own b-roll goes as `broll` (the planner is told about it there); AI clips stay attachments.
+      extraFootage: footageForPrompt,
     });
 
     const combinedFrames = [
@@ -698,7 +713,7 @@ export function ChatApp({
 
     const attachments = buildAttachmentsList({
       photos,
-      extraFootage,
+      extraFootage: footageForPrompt,
       referenceAnalysis,
       customSfxName: customSfxFile?.name ?? null,
     });
@@ -739,6 +754,7 @@ export function ChatApp({
           prompt: fullPrompt,
           ...mediaOrTranscript,
           ...clipOptions,
+          ...(broll.length ? { broll } : {}),
           ...(epochOptions ? { epoch: epochOptions } : {}),
         };
       // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
@@ -771,6 +787,7 @@ export function ChatApp({
         ...(sfxPack ? { sfxPack } : {}),
         ...(attachments.length ? { attachments } : {}),
         ...(combinedFrames.length ? { frames: combinedFrames } : {}),
+        ...(broll.length ? { broll } : {}),
         prompt: revisionPrompt,
       },
       value,
@@ -1328,9 +1345,9 @@ export function ChatApp({
                   <button
                     type="button"
                     onClick={() => void send()}
-                    disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key) || clipsUploading}
+                    disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key) || clipsUploading || brollPending(extraFootage)}
                     aria-label={busy ? "Working…" : "Send"}
-                    title={clipsUploading ? "Waiting for your clips to upload" : "Send (Enter)"}
+                    title={clipsUploading ? "Waiting for your clips to upload" : brollPending(extraFootage) ? "Waiting for your b-roll to upload" : "Send (Enter)"}
                     className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
                   >
                     {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}

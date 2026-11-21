@@ -3,6 +3,7 @@ import type { EpochClient } from "./client.ts";
 import { EpochError } from "./client.ts";
 import { epochStyleFor, planFromTimeline, platformFor, transcriptFromText, type EpochTranscript } from "./convert.ts";
 import { epochPrompt, musicFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
+import { MAX_BROLL } from "../claude/broll.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -118,18 +119,40 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     return toEpochBrand(kit, logoAsset);
   }
 
+  /**
+   * The customer's own b-roll on Epoch (uploaded and processed), for its cutaways. One that can't be read or processed
+   * is left out: the edit still runs, with one cutaway fewer.
+   */
+  async function brollOnEpoch(job: JobRow): Promise<string[]> {
+    const ids: string[] = [];
+    for (const b of (job.input.broll ?? []).slice(0, MAX_BROLL)) {
+      try {
+        const file = await deps.footage(b.key);
+        if (!file) continue;
+        const a = await deps.client.upload(job.user_id, { ...file, name: b.name?.slice(0, 200) || file.name });
+        await deps.client.waitReady(job.user_id, a.id, { timeoutMs: 300_000 });
+        ids.push(a.id);
+      } catch {
+        // skipped: one cutaway fewer
+      }
+    }
+    return ids;
+  }
+
   /** Epoch's timeline for an export: footage uploaded with Era's transcript (takes joined), then planned. */
   async function planExport(job: JobRow) {
     const transcript = job.input.transcript ? transcriptFromText(job.input.transcript) : null;
     if (!transcript) throw new EpochError(422, "no_transcript", "There's no transcript for Epoch to cut from.");
     const onEpoch = await footageOnEpoch(job, transcript);
+    const broll = await brollOnEpoch(job);
     const brand = await brandFor(job.user_id);
     const edit = await deps.client.edit(job.user_id, {
       assetId: onEpoch.asset.id, style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch, prompt: job.input.prompt }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
       ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
       editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
+      ...(broll.length ? { broll } : {}),
     });
-    return { asset: onEpoch.asset, edit };
+    return { asset: onEpoch.asset, edit, broll };
   }
 
   return {
@@ -161,8 +184,8 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         }
       }
       try {
-        const { asset, edit } = await planExport(job);
-        const plan = planFromTimeline(edit.timeline);
+        const { asset, edit, broll } = await planExport(job);
+        const plan = planFromTimeline(edit.timeline, broll);
         if (!plan.clips.length) throw new EpochError(422, "empty_plan", "Epoch's edit used none of the footage.");
         await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, epoch_asset_id: asset.id, epoch_timeline_id: edit.id,
                             created_by: edit.timeline.metadata?.created_by ?? null, critique_score: edit.critique?.score ?? null, latency_ms: now() - started }); // prettier-ignore

@@ -7,11 +7,12 @@ import { openStoredFile } from "@/lib/storage/read";
 import { blobConfigured } from "@/lib/storage/blob";
 import { isRowId } from "@/lib/ids";
 import { clipKeyFor } from "@/lib/claude/clips";
+import { brollKeyFor } from "@/lib/claude/broll";
 
 /**
  * The footage of one of the customer's exports, for the chat's player. Supports byte ranges, so the player can
  * seek and only downloads what it plays. Only the owner's own upload (uploads/<their id>/…) is ever served.
- * An export of several main clips: `&clip=<n>` (0-based) is the n-th clip.
+ * An export of several main clips: `&clip=<n>` (0-based) is the n-th clip; `&broll=<n>` is the n-th b-roll video.
  */
 export async function GET(req: Request) {
   const account = await getAccount();
@@ -21,7 +22,14 @@ export async function GET(req: Request) {
   if (!isRowId(jobId)) return jsonError(400, "Say which export.");
   const job = await createSupabaseClaudeStore(claudeRpc).getJob(jobId!, account.id).catch(() => null);
   const main = job?.input.media?.key;
-  const key = job && main ? clipKeyFor({ user_id: account.id, key: main }, job.input, params.get("clip"))?.key : null;
+  // `&broll=<n>`: the n-th of the customer's own b-roll on this plan (an export's or a revision's).
+  const brollParam = params.get("broll");
+  const key =
+    brollParam !== null
+      ? brollKeyFor(account.id, job?.input, brollParam)?.key ?? null
+      : job && main
+        ? clipKeyFor({ user_id: account.id, key: main }, job.input, params.get("clip"))?.key
+        : null;
   if (!job || !key || !key.startsWith(`uploads/${account.id}/`)) return jsonError(404, "That footage was not found.");
 
   const range = req.headers.get("range");

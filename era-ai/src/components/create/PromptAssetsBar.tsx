@@ -5,7 +5,8 @@ import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2,
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
 import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
-import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT } from "@/lib/storage/config";
+import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolveVideoType } from "@/lib/storage/config";
+import { MAX_BROLL } from "@/lib/claude/broll";
 import {
   analyzeReferenceVideo,
   fileToCompactDataUrl,
@@ -252,7 +253,8 @@ export function PromptAssetsBar({
     setAssetError(null);
     const next: ExtraFootageItem[] = [...extraFootage];
     for (const file of Array.from(files)) {
-      if (next.length >= 6) break;
+      if (next.length >= MAX_BROLL) break;
+      if (!resolveVideoType(file.name, file.type)) continue;
       next.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         file,
@@ -723,7 +725,15 @@ export function PromptAssetsBar({
             >
               <Film className="size-3.5 text-[#ff5a1f]" />
               <span className="max-w-[130px] truncate font-medium">{f.name}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">B-roll</span>
+              {f.error ? (
+                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[10px] text-red-400" title={f.error}>Upload failed</span>
+              ) : !f.uploadedKey && typeof f.progress === "number" ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums opacity-75" aria-live="polite">
+                  Uploading {Math.round(f.progress * 100)}%
+                </span>
+              ) : (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">B-roll</span>
+              )}
               <button
                 type="button"
                 onClick={() => onExtraFootageChange(extraFootage.filter((item) => item.id !== f.id))}

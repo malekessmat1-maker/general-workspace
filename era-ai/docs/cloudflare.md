@@ -105,6 +105,7 @@ added in the dashboard across deploys.
 | `BYOK_ENCRYPTION_KEY` | lead | Vercel's value if it had one (keeps saved customer keys readable), else `openssl rand -base64 32` |
 | `ERA_BOX_SECRET` | lead | same value as the Modal app's secret (docs/era-box.md) |
 | `ERA_BOX_MODAL_URL` | lead | the Modal endpoint URL (plain variable is fine) |
+| `EPOCH_SERVICE_TOKEN` | owner | Era's engine's service token: the same value as the Epoch app's `EPOCH_SERVICE_TOKEN` on Modal (the epoch repo's deploy workflow derives it from its `MODAL_TOKEN_SECRET`). `EPOCH_API_URL`, `EPOCH_MODE=on` and `EPOCH_FEATURES=editing` are in `wrangler.jsonc`; until this secret is set Era's engine stays off. Optional: `EPOCH_WEBHOOK_SECRET` (dubs and other background jobs, not needed for editing) |
 | optional | owner | `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (Workers AI images), `RESEND_API_KEY` + `EMAIL_FROM`, `KASHIER_MERCHANT_ID` / `KASHIER_API_KEY` / `KASHIER_SECRET` / `KASHIER_MODE`, `STRIPE_*`, `FAL_KEY` (paid per shot), `EPOCH_*`, `EARLY_ACCESS_CODE`, `ERA_OAUTH_SECRET` |
 
 Not needed on the Worker: `SMTP_PASS` and the other `SMTP_*` (Convex sends the mail: keep them in the Convex

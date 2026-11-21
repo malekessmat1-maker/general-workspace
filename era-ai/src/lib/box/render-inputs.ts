@@ -2,6 +2,7 @@ import "server-only";
 import { openStoredFile } from "@/lib/storage/read";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 import { inputFileName } from "./render-input-names";
+import { BROLL_URL_PREFIX } from "@/lib/claude/broll";
 
 /**
  * Media Era keeps in private storage, which the job can't read — AI images and AI clips on scenes, and a voiceover made
@@ -20,13 +21,15 @@ export async function withGeneratedImages(
     const content = file ? new Uint8Array(await new Response(file.stream).arrayBuffer()) : null;
     files.set(key, content ? { path: `${pathPrefix}${name}`, content, url: `file://${fileDir}/${name}` } : null);
   };
-  for (const s of spec.scenes) if (s.media?.key) await load(s.media.key);
+  // The customer's own b-roll (era-media:broll/<n>) isn't sent along: the job downloads it with its token.
+  const inline = (s: RenderSpec["scenes"][number]) => Boolean(s.media?.key) && !s.media!.url.startsWith(BROLL_URL_PREFIX);
+  for (const s of spec.scenes) if (inline(s)) await load(s.media!.key!);
   if (spec.voiceover?.key) await load(spec.voiceover.key);
   if (!files.size) return { spec, files: [] };
   const scenes = spec.scenes.map((s) => {
-    if (!s.media?.key) return s;
-    const f = files.get(s.media.key);
-    return f ? { ...s, media: { ...s.media, url: f.url } } : { ...s, media: undefined };
+    if (!inline(s)) return s;
+    const f = files.get(s.media!.key!);
+    return f ? { ...s, media: { ...s.media!, url: f.url } } : { ...s, media: undefined };
   });
   let voiceover = spec.voiceover;
   if (voiceover?.key) {

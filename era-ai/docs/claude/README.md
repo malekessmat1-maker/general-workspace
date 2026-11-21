@@ -115,6 +115,23 @@ VIVI edits them into **one video**. This works without Era's engine. Code: `src/
 - **Era Box:** `sandbox/transcribe/transcribe.py` and `sandbox/render/render.mjs` changed, so the Modal/Docker image must be
   rebuilt (the Modal workflow deploys on a push that touches them). An old image reads only the first clip.
 
+## B-roll
+
+The customer's own b-roll (the composer's "B-roll footage", or a video dropped into a chat that already has its
+footage) uploads as soon as it's added, like a main clip, and goes with the job as `broll: [{key, name, duration?}]`
+(up to 10; only with uploaded footage; never one of the main clips). It isn't transcribed or joined.
+
+- **Planner:** `brollInstruction` lists them as "B-roll 1…n" and asks for 2–4 s cutaways (`broll` scenes with
+  `media: {kind: "video", query: "B-roll <n>"}`).
+- **Render:** `applyStudioMedia` puts each on the scene that names it, else on a cutaway that asked for video, else on
+  new cutaways spread across the edit (all of them together about a third of the video at most). The scene's URL is
+  `era-media:broll/<n>`: the render job downloads `/api/claude/renders/<id>/media?broll=<n>` with its token,
+  re-encodes it (H.264, muted, ≤ 60 s, ≤ 1920 px) and plays it full frame over the cut, so the speaker carries on.
+- **Player:** the preview maps it to `/api/claude/footage?jobId=<plan>&broll=<n>`.
+- **Revisions** keep the latest b-roll in the thread and add their own.
+- **Era's engine:** each b-roll is uploaded to Epoch and sent as `broll` on `/v1/edits`; Epoch's b-roll clips come
+  back as "B-roll <n>" cutaways, not as cuts.
+
 ## Spend governor
 
 All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.

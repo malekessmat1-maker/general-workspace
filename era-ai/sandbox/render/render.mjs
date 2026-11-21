@@ -200,6 +200,24 @@ async function fetchMedia(spec, publicDir) {
             await copyFile(fileURLToPath(m.url), path.join(publicDir, file));
             return file;
           }
+          // The customer's own b-roll: downloaded from Era with this render's token, then made playable (H.264,
+          // no sound, at most a minute and 1920 px), since phones film in formats the browser can't always draw.
+          const broll = /^era-media:broll\/(\d{1,2})$/.exec(m.url);
+          if (broll) {
+            if (!env.MEDIA_URL || !env.JOB_TOKEN) return null;
+            const raw = path.join(WORK, `broll-${broll[1]}`);
+            const url = `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}broll=${broll[1]}`;
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${env.JOB_TOKEN}` }, signal: AbortSignal.timeout(10 * 60_000) });
+            if (!res.ok || !res.body) return null;
+            await pipeline(Readable.fromWeb(res.body), createWriteStream(raw));
+            const r = await run(await ffmpegPath(), [
+              "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-t", "60", "-an",
+              "-vf", "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-movflags", "+faststart", path.join(publicDir, file),
+            ]);
+            await rm(raw, { force: true });
+            return r.code === 0 ? file : null;
+          }
           const res = await fetch(m.url, { signal: AbortSignal.timeout(90_000), headers: { "User-Agent": "EraRender/1.0" } });
           if (!res.ok || !res.body) return null;
           await pipeline(Readable.fromWeb(res.body), createWriteStream(path.join(publicDir, file)));

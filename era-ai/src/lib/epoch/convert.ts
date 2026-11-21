@@ -1,6 +1,7 @@
 import type { JobKind } from "../claude/models.ts";
 import type { RenderPlan } from "../render/spec.ts";
 import { cinematicFromPrompt, isEpochStyleId } from "./editing.ts";
+import { brollLabel } from "../claude/broll.ts";
 
 /**
  * Translations between Era and Epoch. Pure, so they're tested without either service.
@@ -93,6 +94,8 @@ type RTime = { value: number; rate: number };
 type EtsItem = {
   type: string;
   id?: string;
+  /** The asset a clip plays (the footage, or one of the customer's b-roll). */
+  asset_ref?: string;
   timeline_start: RTime;
   source_in?: RTime;
   source_out?: RTime;
@@ -106,7 +109,7 @@ export type EtsTimeline = {
   id: string;
   title?: string;
   metadata?: { created_by?: string; notes?: string | null };
-  tracks?: { kind: string; enabled?: boolean; items?: EtsItem[] }[];
+  tracks?: { id?: string; kind: string; enabled?: boolean; items?: EtsItem[] }[];
 };
 
 const sec = (t: RTime | undefined) => (t && t.rate > 0 ? t.value / t.rate : 0);
@@ -135,15 +138,22 @@ function toSource(pieces: Piece[], t: number): number | null {
 
 /**
  * An Epoch timeline as an Era render plan: the footage clips in timeline order become the cut; captions and text
- * layers (timeline time) are mapped back to source seconds, which is what Era's plan uses.
+ * layers (timeline time) are mapped back to source seconds, which is what Era's plan uses. Clips of the customer's
+ * b-roll (`brollAssets`: their Epoch asset ids, in the job's b-roll order) become cutaways ("B-roll <n>"), not cuts.
  */
-export function planFromTimeline(tl: EtsTimeline): RenderPlan {
+export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[] = []): RenderPlan {
   const tracks = (tl.tracks ?? []).filter((t) => t.enabled !== false);
-  const clips = tracks
+  // B-roll: a clip of one of the given b-roll assets, or any clip on Epoch's own "broll" track (a revision, where the
+  // asset ids aren't passed: those are numbered in the order they first appear).
+  const onBrollTrack = new Set(tracks.filter((t) => t.kind === "video" && t.id === "broll").flatMap((t) => t.items ?? []));
+  const isBroll = (i: EtsItem) => (Boolean(i.asset_ref) && brollAssets.includes(i.asset_ref!)) || onBrollTrack.has(i);
+  const videoItems = tracks
     .filter((t) => t.kind === "video")
     .flatMap((t) => t.items ?? [])
-    .filter((i) => i.type === "clip" && i.source_in && i.source_out)
-    .sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+    .filter((i) => i.type === "clip" && i.source_in && i.source_out);
+  const brollOrder = [...brollAssets];
+  for (const i of videoItems) if (isBroll(i) && i.asset_ref && !brollOrder.includes(i.asset_ref)) brollOrder.push(i.asset_ref);
+  const clips = videoItems.filter((i) => !isBroll(i)).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
   const pieces: Piece[] = [];
   const planClips: RenderPlan["clips"] = [];
   for (const c of clips) {
@@ -185,6 +195,20 @@ export function planFromTimeline(tl: EtsTimeline): RenderPlan {
     if (start === null || end === null || end <= start) continue;
     overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
   }
+
+  // The customer's b-roll: a full-frame cutaway over the cut for as long as the b-roll clip plays (one per moment).
+  const cutaways = new Set<string>();
+  for (const item of videoItems.filter(isBroll).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start))) {
+    const t0 = sec(item.timeline_start);
+    const start = toSource(pieces, t0);
+    const end = toSource(pieces, t0 + Math.max(0, sec(item.source_out) - sec(item.source_in)) - 1e-3);
+    const at = `${round(t0)}`;
+    if (start === null || end === null || end <= start || cutaways.has(at)) continue;
+    cutaways.add(at);
+    const n = Math.max(0, brollOrder.indexOf(item.asset_ref ?? ""));
+    overlays.push({ start: round(start), end: round(end), type: "broll", detail: `Cutaway to ${brollLabel(n)}`, media: { kind: "video", query: brollLabel(n) } });
+  }
+  overlays.sort((a, b) => a.start - b.start);
 
   const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
   return {

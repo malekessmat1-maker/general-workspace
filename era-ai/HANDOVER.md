@@ -278,10 +278,17 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   message words "cinematic light|medium|complex" pick the level (`cinematicFromPrompt`, used by `epochStyleFor`).
   Homepage section `components/home/CinematicStyles.tsx` (also on the `/styles` draft) shows real frames Epoch rendered
   on the spec clip (`public/work/cinematic/`). Like the other `editing` features, it only edits that way with Era's
-  engine planning the export. **TODO: b-roll.** Epoch's `/v1/edits` takes `broll` (the user's own uploaded asset ids)
-  for Medium/Complex cutaways, but Era never uploads b-roll today (the composer's "B-roll footage" only sends its name
-  to the planner). Until b-roll files are uploaded and sent to Epoch as `broll`, Medium/Complex use focus moments and
-  cards instead of cutaways.
+  engine planning the export. B-roll the customer uploads goes to Epoch as `broll` (see the next point); without any,
+  Medium/Complex use focus moments and cards instead of cutaways.
+- **B-roll** (2026-11-21): the + menu's "B-roll footage" and videos dropped into a chat that already has its footage
+  now upload like main clips (`src/lib/broll-upload.ts`, chip shows "Uploading n%") and go with the job as `broll`
+  (up to 10, the customer's own `uploads/<id>/…` only; `src/lib/claude/broll.ts`). Claude's planner is told to cut away
+  to them as "B-roll <n>"; the render lays each one full frame and muted over the edit (`applyStudioMedia`, scene URL
+  `era-media:broll/<n>`; the render job downloads it from `/api/claude/renders/<id>/media?broll=<n>` with its token and
+  re-encodes it to H.264; the chat's player streams `/api/claude/footage?jobId=&broll=<n>`). Revisions keep the
+  export's b-roll and add their own. With Era's engine planning, each b-roll is uploaded to Epoch and sent as `broll`;
+  Epoch's b-roll clips come back as "B-roll <n>" cutaways (`planFromTimeline(tl, brollAssets)`), never as cuts. Needs
+  the Era Box render image redeployed (sandbox/render changed). AI clips made for the edit still go as attachments.
 - **Languages**: `/ar` (RTL), `/tr`, `/fr`, `/es`, `/pt` (pt-BR), `/id` — copy in `src/content/i18n.ts`, hreflang on
   the homepage and each page, sitemap alternates. The root `<html>` stays `lang="en"`; each page's content sets its own
   `lang`/`dir`. Hindi and Urdu were left out (Era's renderer has no Devanagari/Nastaliq font). Have a native speaker
