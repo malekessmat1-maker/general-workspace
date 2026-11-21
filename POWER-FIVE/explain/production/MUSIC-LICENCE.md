@@ -1,5 +1,13 @@
 # POWER-EXPLAIN "This video is unedited.": music licence
 
+## v3 (POWER-EXPLAIN-16x9-v3.mp4, founder voice)
+
+Same track, licence and attribution line as v2 below: "Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan (freemusicarchive.org/music/alex-morgan), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels).
+
+Edit in v3 (src/v3/shots.py, src/v3/mix.py): frame 1 = the track's bar 56 (92.68 s, its full return after the long break), so the music drops with the mark slam on the first word; it runs on to 32.23 s; a low-pass sweep (3 kHz to 320 Hz, -3 dB) over "because our mission is simple."; at "No good idea" (32.23 s) a bar-line splice to track bar 32 (the drop after its breakdown); at 37.61 s a bar-line splice to track bar 79 so the track's own ending (bar 81) lands at 40.92 s under the end card and rings out (1.2 s fade at the very end). Ducked under the voice (attack 40 ms, release 300 ms; K-weighted the voice sits about 16 dB over the music while speaking), free in the gaps and after the last word. No time-stretch or pitch change.
+
+Voice: the client's own recording (production/vo/founder_raw.wav, not in git), cleaned in src/v3/voice.py; no voice was generated.
+
 ## v2 (POWER-EXPLAIN-16x9-v2.mp4)
 
 | Use in film | Track | Source URL | Licence |
