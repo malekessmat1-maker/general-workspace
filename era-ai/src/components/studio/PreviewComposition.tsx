@@ -25,6 +25,12 @@ function cameraAt(spec: RenderSpec, frame: number, fps: number): number {
   return 1 + (z.scale - 1) * interpolate(into, [0, 4], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
 }
 
+/** The n-th main clip of an export of several (Era's footage route takes `clip=<n>`); the footage itself otherwise. */
+export function clipSource(footage: string, src: number | undefined): string {
+  if (!src) return footage;
+  return `${footage}${footage.includes("?") ? "&" : "?"}clip=${src}`;
+}
+
 export function PreviewComposition({ spec, footage }: PreviewProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -38,7 +44,7 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
         spec.segments.map((seg, i) => (
           <Sequence key={`v${i}`} from={seg.startFrame} durationInFrames={Math.max(1, seg.frames)} name={`cut ${i + 1}`}>
             <Video
-              src={footage}
+              src={clipSource(footage, seg.src)}
               trimBefore={f(seg.srcIn, fps)}
               durationInFrames={Math.max(1, seg.frames)}
               pauseWhenBuffering

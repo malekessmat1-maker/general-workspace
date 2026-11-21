@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   CameraMove, CaptionStyle, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
+import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 
 /**
  * Plan → render spec. Pure and deterministic: the same plan, footage length and transcript always
@@ -250,7 +251,13 @@ function mapPoint(o: Occurrence, srcF: number): number {
 
 // ── Captions ────────────────────────────────────────────────────────────────
 
-type TranscriptLike = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[] } | null | undefined;
+type TranscriptLike = {
+  language?: string;
+  duration?: number;
+  segments?: { words?: { word: string; start: number; end: number }[] }[];
+  /** Several main clips joined into one timeline (lib/claude/clips.ts): where each one sits on it. */
+  clips?: ClipSpan[];
+} | null | undefined;
 
 const splitWords = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 
@@ -452,9 +459,12 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   if (totalF < fps / 2) throw new RenderSpecError("The cut is shorter than half a second, so there is nothing to render.");
   if (totalF > MAX_RENDER_SECONDS * fps) throw new RenderSpecError(`The cut is longer than ${MAX_RENDER_SECONDS / 60} minutes, the longest video Era renders for now. Ask VIVI for a shorter cut.`);
 
-  const segments: RenderSegment[] = pieces.map((p) => ({
+  const joined: RenderSegment[] = pieces.map((p) => ({
     srcIn: p.srcInF / fps, srcOut: p.srcOutF / fps, frames: p.srcOutF - p.srcInF, startFrame: p.startF, zoom: p.zoom,
   }));
+  // Several main clips: the plan cut the joined timeline; each piece is read from its own clip.
+  const sourceClips = input.hasFootage && (input.transcript?.clips?.length ?? 0) >= 2 ? input.transcript!.clips! : null;
+  const segments: RenderSegment[] = sourceClips ? splitBySource(joined, sourceClips, fps) : joined;
 
   // Captions, in output order; one never runs into the next.
   const words = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);
@@ -528,6 +538,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     durationInFrames: totalF,
     duration: totalF / fps,
     hasFootage: input.hasFootage,
+    ...(sourceClips ? { sources: sourceClips.length } : {}),
     segments,
     captions: visibleCaptions,
     scenes,

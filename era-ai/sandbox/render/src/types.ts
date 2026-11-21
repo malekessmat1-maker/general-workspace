@@ -22,6 +22,11 @@ export type RenderSegment = {
   /** First output frame of this piece. */
   startFrame: number;
   zoom: number;
+  /**
+   * Which of the main clips this piece is cut from (0-based; absent: the only one). With several clips `srcIn` and
+   * `srcOut` are times in that clip.
+   */
+  src?: number;
 };
 
 export type RenderWord = { text: string; start: number; end: number };
@@ -105,6 +110,8 @@ export type RenderSpec = {
   duration: number;
   /** Whether there is footage to cut. A full-motion plan without footage renders animation only. */
   hasFootage: boolean;
+  /** How many main clips the footage is (absent: one). The sandbox downloads each (MEDIA_URL?clip=<n>). */
+  sources?: number;
   segments: RenderSegment[];
   captions: RenderCaption[];
   scenes: RenderScene[];

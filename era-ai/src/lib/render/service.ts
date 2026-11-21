@@ -4,6 +4,7 @@ import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.t
 import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
 import { startDecision, type RenderRow } from "./status.ts";
 import { applyStudioMedia } from "../studio/media.ts";
+import { MAX_MAIN_CLIPS, type ClipSpan } from "../claude/clips.ts";
 
 /**
  * Renders a VIVI plan into a video:
@@ -60,11 +61,17 @@ export const hashRenderToken = (token: string) => createHash("sha256").update(to
 
 const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
 
-type Transcriptish = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[] };
+type Transcriptish = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[]; clips?: ClipSpan[] };
 function asTranscript(raw: unknown): Transcriptish | null {
   if (!raw || typeof raw !== "object") return null;
   const t = raw as Transcriptish;
-  return Array.isArray(t.segments) ? t : null;
+  if (!Array.isArray(t.segments)) return null;
+  // Several main clips: only well-formed spans, back to back in order, else the footage is read as one video.
+  const { clips, ...rest } = t;
+  const ok =
+    Array.isArray(clips) && clips.length >= 2 && clips.length <= MAX_MAIN_CLIPS &&
+    clips.every((c, i) => Number.isFinite(c?.start) && Number.isFinite(c?.end) && c.end > c.start && (i === 0 || c.start >= clips[i - 1].end - 0.05));
+  return ok ? { ...rest, clips: clips.map((c) => ({ start: c.start, end: c.end })) } : rest;
 }
 
 export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder }) {

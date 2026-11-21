@@ -85,7 +85,9 @@ export function StudioEditor({
       .then(async (r) => {
         const body = (await r.json().catch(() => ({}))) as { spec?: RenderSpec; footage?: string | null };
         if (!r.ok || !body.spec) return;
-        const l: Loaded = { spec: body.spec, footage: localFootage ?? body.footage ?? null };
+        // Several main clips play from Era's copies (one per clip); the file open in this browser is only the first.
+        const many = (body.spec.sources ?? 1) > 1;
+        const l: Loaded = { spec: body.spec, footage: many ? body.footage ?? null : localFootage ?? body.footage ?? null };
         if (alive) setFromServer((m) => ({ ...m, [key]: l }));
       })
       .catch(() => undefined);

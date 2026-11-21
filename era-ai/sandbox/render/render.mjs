@@ -3,7 +3,8 @@
  * the finished MP4 (uploaded straight to Era's private Blob store with a token scoped to one path)
  * and the result, which goes back to Era's callback for this render.
  *
- *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token)
+ *   1. download the footage from Era (MEDIA_URL, authorised with this render's one-time token); an edit of several
+ *      main clips (spec.sources) downloads each one (MEDIA_URL?clip=<n>), and every piece is cut from its own clip
  *   2. cut it with ffmpeg: every piece of the cut list at the output size and its punch-in zoom, lightly graded,
  *      whole frames, exact-length audio with 12 ms fades (no clicks), then joined into one file
  *   3. download the stock footage, photos and logos Era found for the cutaways (public URLs in the spec;
@@ -128,18 +129,24 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads) {
   ];
 }
 
-async function cut(src, spec) {
+/** `srcs`: the footage, or the main clips in order (a piece's `src` picks its clip). */
+async function cut(srcs, spec) {
+  const files = Array.isArray(srcs) ? srcs : [srcs];
   const ffmpeg = await ffmpegPath();
-  const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
-  if (!/Video:/.test(probe.stderr)) throw new JobError("The footage has no video track the renderer can read.");
-  const hasAudio = /Audio:/.test(probe.stderr);
+  const audio = [];
+  for (const [k, src] of files.entries()) {
+    const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
+    if (!/Video:/.test(probe.stderr)) throw new JobError(files.length > 1 ? `Clip ${k + 1} has no video track the renderer can read.` : "The footage has no video track the renderer can read.");
+    audio.push(/Audio:/.test(probe.stderr));
+  }
   const parallel = Math.max(1, Math.floor(VCPUS / 2));
   let next = 0;
   let done = 0;
   const worker = async () => {
     while (next < spec.segments.length) {
       const i = next++;
-      const r = await run(ffmpeg, segmentArgs(src, spec.segments[i], i, spec, hasAudio, 2));
+      const k = Math.min(files.length - 1, Math.max(0, spec.segments[i].src ?? 0));
+      const r = await run(ffmpeg, segmentArgs(files[k], spec.segments[i], i, spec, audio[k], 2));
       if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
       done++;
       await progress("cut", done / (spec.segments.length + 1));
@@ -423,7 +430,8 @@ async function draw(spec, cutFile, out, { local = false } = {}) {
 
 // ── The job ─────────────────────────────────────────────────────────────────
 
-async function download(url, token, dest) {
+/** `share`: the part of the download stage this file is (several clips download one after another). */
+async function download(url, token, dest, share = [0, 1]) {
   let res;
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20 * 60_000) });
@@ -436,7 +444,7 @@ async function download(url, token, dest) {
   const count = new Transform({
     transform(chunk, _enc, cb) {
       got += chunk.length;
-      if (total) void progress("download", got / total);
+      if (total) void progress("download", share[0] + (share[1] - share[0]) * (got / total));
       cb(null, chunk);
     },
   });
@@ -477,7 +485,8 @@ async function main() {
   if (args[0] === "--local") {
     const [specFile, input, output] = args.slice(1);
     const spec = JSON.parse(await readFile(specFile, "utf8"));
-    const cutFile = spec.hasFootage ? await cut(input, spec) : null;
+    // Several main clips: IN is their paths, comma-separated, in order.
+    const cutFile = spec.hasFootage ? await cut(input.split(","), spec) : null;
     await draw(spec, cutFile, output, { local: true });
     console.log("rendered", output);
     return;
@@ -490,10 +499,16 @@ async function main() {
     let cutFile = null;
     if (spec.hasFootage) {
       if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
-      const src = path.join(WORK, "source");
-      await download(env.MEDIA_URL, env.JOB_TOKEN, src);
+      const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
+      const srcs = [];
+      for (let k = 0; k < count; k++) {
+        const src = path.join(WORK, k ? `source-${k}` : "source");
+        const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
+        await download(url, env.JOB_TOKEN, src, count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
+        srcs.push(src);
+      }
       await progress("download", 1);
-      cutFile = await cut(src, spec);
+      cutFile = await cut(srcs, spec);
     }
     const out = path.join(WORK, "out.mp4");
     await draw(spec, cutFile, out);

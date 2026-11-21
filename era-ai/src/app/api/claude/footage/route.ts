@@ -6,18 +6,22 @@ import { jsonError } from "@/lib/http";
 import { openStoredFile } from "@/lib/storage/read";
 import { blobConfigured } from "@/lib/storage/blob";
 import { isRowId } from "@/lib/ids";
+import { clipKeyFor } from "@/lib/claude/clips";
 
 /**
  * The footage of one of the customer's exports, for the chat's player. Supports byte ranges, so the player can
  * seek and only downloads what it plays. Only the owner's own upload (uploads/<their id>/…) is ever served.
+ * An export of several main clips: `&clip=<n>` (0-based) is the n-th clip.
  */
 export async function GET(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.");
-  const jobId = new URL(req.url).searchParams.get("jobId");
+  const params = new URL(req.url).searchParams;
+  const jobId = params.get("jobId");
   if (!isRowId(jobId)) return jsonError(400, "Say which export.");
   const job = await createSupabaseClaudeStore(claudeRpc).getJob(jobId!, account.id).catch(() => null);
-  const key = job?.input.media?.key;
+  const main = job?.input.media?.key;
+  const key = job && main ? clipKeyFor({ user_id: account.id, key: main }, job.input, params.get("clip"))?.key : null;
   if (!job || !key || !key.startsWith(`uploads/${account.id}/`)) return jsonError(404, "That footage was not found.");
 
   const range = req.headers.get("range");
