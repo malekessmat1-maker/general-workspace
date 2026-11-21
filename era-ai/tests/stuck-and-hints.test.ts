@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expireStuckTranscripts, isStuckTranscript, STUCK_TRANSCRIPT_ERROR, TRANSCRIBE_GIVE_UP_MS } from "../src/lib/claude/stuck.ts";
+import { expireStuckTranscripts, isStuckPlanning, isStuckTranscript, STUCK_PLAN_ERROR, STUCK_TRANSCRIPT_ERROR, TRANSCRIBE_GIVE_UP_MS } from "../src/lib/claude/stuck.ts";
 
 const now = Date.parse("2026-11-07T14:00:00Z");
 const row = (over: Record<string, unknown>) =>
@@ -16,7 +16,7 @@ test("a transcription past the give-up time is stuck; a fresh one or a finished 
 test("stuck jobs are failed (refunded) with a plain message; others are left alone; errors keep the row", async () => {
   const calls: string[] = [];
   const out = await expireStuckTranscripts(
-    [row({ id: "a" }), row({ id: "b", transcript_status: "done" })],
+    [row({ id: "a" }), row({ id: "b", transcript_status: "done", created_at: new Date(now - 60_000).toISOString() })],
     async (j: { id: string }, why) => { calls.push(`${j.id}:${why}`); return { ...j, status: "failed", error: why } as never; },
     now,
   );
@@ -37,4 +37,13 @@ test("the chat shows the customer's words, not the settings Era adds for VIVI", 
   assert.equal(cleanPromptText(`I want motion graphics, dynamic rich captions\n\n${hints}`), "I want motion graphics, dynamic rich captions");
   assert.equal(cleanPromptText("Cut the dead air.\n\nERA DNA — fast cuts"), "Cut the dead air.");
   assert.equal(cleanPromptText("Two lines\nof my own\n\nand a second paragraph"), "Two lines\nof my own\n\nand a second paragraph");
+});
+
+test("a job whose transcript arrived but whose plan never landed is closed too, with its own message", async () => {
+  assert.equal(isStuckPlanning(row({ transcript_status: "done" }), now), true);
+  assert.equal(isStuckPlanning(row({ transcript_status: "done", created_at: new Date(now - 60_000).toISOString() }), now), false);
+  assert.equal(isStuckPlanning(row({ transcript_status: "done", status: "succeeded" }), now), false);
+  const calls: string[] = [];
+  await expireStuckTranscripts([row({ id: "p", transcript_status: "done" })], async (j: { id: string }, why) => { calls.push(`${j.id}:${why}`); return j as never; }, now);
+  assert.deepEqual(calls, [`p:${STUCK_PLAN_ERROR}`]);
 });

@@ -233,7 +233,17 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (result.thumbnails?.length) await savePreviews(job, result.thumbnails);
     const c = client ?? (await clientForJob(job));
     if (typeof c === "string") return { job: await failUnsent(job, c), sandbox };
-    return { job: await execute(job, c), sandbox };
+    try {
+      return { job: await execute(job, c), sandbox };
+    } catch (err) {
+      // Never leave the job "running": the transcript token is spent, so no retry can finish it.
+      console.error("[claude] planning after the transcript failed:", (err as Error)?.message ?? String(err));
+      const failed = await failUnsent(job, "Something went wrong while planning your edit. Your credits were refunded.").catch((e) => {
+        console.error("[claude] couldn't close the job either:", (e as Error)?.message ?? String(e));
+        return job;
+      });
+      return { job: failed, sandbox };
+    }
   }
 
   /** Stores the sandbox's stills for the storyboard. Best effort: a plan without stills is still a plan. */
@@ -255,7 +265,19 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (epoch && mode === "on") {
       const planned = await epoch.plan(job).catch(() => null);
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
-      if (planned) return store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: withEveryClip(job, planned), error: null });
+      if (planned) {
+        const output = withEveryClip(job, planned);
+        if (output.length > MAX_STORED_OUTPUT) {
+          console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
+        } else {
+          try {
+            return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output, error: null });
+          } catch (err) {
+            // Nothing was written (the store call is one transaction): Claude plans instead of leaving the job hanging.
+            console.error(`[claude] storing Epoch's plan failed (${output.length} chars):`, (err as Error)?.message ?? String(err));
+          }
+        }
+      }
     }
     const fail = (error: string, usage: TokenUsage, costUsd: number, costEstimated: boolean, model: string = job.model) =>
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
@@ -406,6 +428,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 }
 
 export type ClaudeService = ReturnType<typeof createClaudeService>;
+
+/** The store keeps at most 200,000 characters of a job's output (convex/rpc/claude.ts); a longer plan would be cut mid-JSON. */
+export const MAX_STORED_OUTPUT = 190_000;
 
 /**
  * An export of several main clips must use every clip: a plan that left one out gets it back, and with the
