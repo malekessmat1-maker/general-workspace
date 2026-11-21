@@ -142,13 +142,26 @@ export function view(p: ClipProject): ClipProjectView {
   };
 }
 
+/** The engine's reasons ("hook words: why", "punchline after a build-up") in the customer's words. */
+export function friendlyReason(r: string): string {
+  const t = r.toLowerCase();
+  if (t.startsWith("hook words")) return "Strong hook";
+  if (t.startsWith("question")) return "Asks a question";
+  if (t.startsWith("numbers")) return "Numbers people remember";
+  if (t.startsWith("emotion")) return "Emotional";
+  if (t.startsWith("punchline")) return "Punchline";
+  if (t.startsWith("expression")) return "Big reaction";
+  if (t.startsWith("on the topic")) return "On your topic";
+  return "Strong moment";
+}
+
 function itemOf(c: EpochClipPick): ClipItem {
   return {
     rank: c.rank,
     title: (c.title ?? `Clip ${c.rank}`).slice(0, 120),
     hook: (c.hook ?? "").slice(0, 300),
     score: Math.round((c.score ?? 0) * 1000) / 1000,
-    reasons: (c.reasons ?? []).slice(0, 6).map((r) => String(r).slice(0, 80)),
+    reasons: [...new Set((c.reasons ?? []).map((r) => friendlyReason(String(r))))].slice(0, 4),
     seconds: Math.round((c.seconds ?? 0) * 10) / 10,
     source: c.source ? { start: c.source.start, end: c.source.end } : null,
     timelineId: c.id,

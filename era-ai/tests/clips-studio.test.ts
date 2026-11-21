@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLIP_TENTHS, createClipsService, normalizeOptions, type ClipProject, type ClipsDeps } from "../src/lib/clips/service.ts";
+import { CLIP_TENTHS, createClipsService, friendlyReason, normalizeOptions, type ClipProject, type ClipsDeps } from "../src/lib/clips/service.ts";
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const KEY = `uploads/${UID}/2026-11-21/abcd-podcast.mp4`;
@@ -125,4 +125,11 @@ test("a video the engine can't read fails the project, and another customer can'
   assert.equal(v.stage, "failed");
   assert.ok(v.error);
   assert.equal(await h.svc.get("22222222-2222-4222-8222-222222222222", p.id), null);
+});
+
+test("reasons read in the customer's words", () => {
+  assert.equal(friendlyReason("hook words: why, how"), "Strong hook");
+  assert.equal(friendlyReason("punchline after a build-up"), "Punchline");
+  assert.equal(friendlyReason("expression: happiness"), "Big reaction");
+  assert.equal(friendlyReason("something new"), "Strong moment");
 });
