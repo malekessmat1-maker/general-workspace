@@ -44,12 +44,14 @@ def _draw(backends):
     subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30:duration=60",
                     "-f", "lavfi", "-i", "sine=frequency=440:duration=60", "-shortest", "-c:v", "libx264", "-preset", "ultrafast",
                     "-c:a", "aac", "/tmp/src.mp4"], check=True, timeout=120)
-    base = {**os.environ, "WORK_DIR": "/tmp/work", "BUNDLE_COPY": "1", "VCPUS": str(os.cpu_count() or 8)}
+    # The cores this container may use (os.cpu_count() is the host's; Remotion refuses more tabs than it sees).
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else 8
+    base = {**os.environ, "WORK_DIR": "/tmp/work", "BUNDLE_COPY": "1", "VCPUS": str(cores)}
     p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local-prepare", "/tmp/spec.json", "/tmp/src.mp4"], env=base,
                        capture_output=True, text=True, cwd="/opt/era-render", timeout=300)
     if p.returncode:
         raise RuntimeError(f"prepare: {(p.stdout + p.stderr)[-500:]}")
-    out = {"cpus": os.cpu_count()}
+    out = {"cpus": cores}
     for name, gl, overlay in backends:
         env = {**base, "ERA_OVERLAY": overlay, **({"ERA_GL": gl} if gl else {})}
         t = time.time()

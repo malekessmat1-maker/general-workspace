@@ -584,7 +584,7 @@ async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
 }
 
 /** Chrome tabs for `frames` overlay frames: each tab costs a page load (and its fonts), so each gets a few frames. */
-const tabs = (frames) => Math.max(1, Math.min(VCPUS, Math.ceil(frames / 4)));
+const tabs = (frames) => Math.max(1, Math.min(VCPUS, os.availableParallelism?.() ?? os.cpus().length, Math.ceil(frames / 4)));
 
 async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   const n = b - a + 1;
