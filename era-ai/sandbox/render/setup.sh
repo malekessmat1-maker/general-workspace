@@ -45,6 +45,15 @@ if [ ! -f "$U2" ] && curl -fsSL --retry 3 -o "$U2.part" https://github.com/danie
 else
   rm -f "$U2.part"
 fi
+# MODNet (portrait matting, Apache-2.0, github.com/ZHKKKe/MODNet; the ONNX export on huggingface.co/Xenova/modnet):
+# the cut-out's sharper second pass. Optional, like U²-Net.
+MN="models/modnet.onnx"
+if [ ! -f "$MN" ] && curl -fsSL --retry 3 -o "$MN.part" https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx \
+   && echo "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  $MN.part" | sha256sum -c --status; then
+  mv "$MN.part" "$MN"
+else
+  rm -f "$MN.part"
+fi
 
 # Remotion's compositor needs glibc 2.35+. Amazon Linux 2023 has 2.34: give the binary its own glibc
 # (the same fix @remotion/vercel applies). Ubuntu images are new enough and skip this.

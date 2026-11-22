@@ -225,20 +225,27 @@ export function ClipsStudio() {
     } else setError(d.error ?? "Couldn't re-cut that clip.");
   }
 
-  function downloadAll() {
+  const [bundleError, setBundleError] = useState<string | null>(null);
+
+  /** One zip of every finished clip; `projects` adds an editable timeline per clip (plan-gated, like 4K). */
+  async function downloadAll(projects: boolean) {
     if (!project) return;
-    project.clips
-      .filter((c) => c.state === "ready")
-      .forEach((c, i) => {
-        window.setTimeout(() => {
-          const a = document.createElement("a");
-          a.href = `/api/clips/${project.id}/download?rank=${c.rank}`;
-          a.rel = "noopener";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        }, i * 900);
-      });
+    setBundleError(null);
+    const url = `/api/clips/${project.id}/bundle${projects ? "?projects=1" : ""}`;
+    if (projects) {
+      // Ask first so an upgrade message shows here instead of as a downloaded error page.
+      const r = await fetch(`${url}&check=1`).catch(() => null);
+      if (r && r.status === 403) {
+        setBundleError("Editable projects (Premiere Pro, DaVinci Resolve, Final Cut Pro) are included with Sequence and above.");
+        return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = url;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   async function toChat(rank: number, title: string) {
@@ -466,9 +473,21 @@ export function ClipsStudio() {
               )}
             </div>
             {readyCount > 1 && (
-              <button type="button" onClick={downloadAll} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-ink hover:border-ink/40">
-                <Download className="size-4" /> Download all ({readyCount})
-              </button>
+              <div className="flex flex-col items-end gap-1.5">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button type="button" onClick={() => void downloadAll(false)} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-ink hover:border-ink/40">
+                    <Download className="size-4" /> Download all ({readyCount})
+                  </button>
+                  <button type="button" onClick={() => void downloadAll(true)} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-muted hover:border-ink/40 hover:text-ink" title="Every clip plus an editable timeline for Premiere Pro, DaVinci Resolve and Final Cut Pro">
+                    + Editable projects
+                  </button>
+                </div>
+                {bundleError && (
+                  <p className="text-xs text-muted">
+                    {bundleError} <a href="/pricing" className="underline">See plans</a>
+                  </p>
+                )}
+              </div>
             )}
           </div>
           {project?.stage !== "failed" && (
