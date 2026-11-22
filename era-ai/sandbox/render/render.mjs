@@ -285,8 +285,11 @@ const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equ
  */
 function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
-  const kinds = Object.keys(SOUNDS).filter((k) => cues.some((c) => c.sound === k));
-  const inputs = kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]);
+  // Library recordings (a cue with a fetched `file`) are one input each file; the rest share the synthesized sounds.
+  const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
+  const synth = cues.filter((c) => !c.file);
+  const kinds = Object.keys(SOUNDS).filter((k) => synth.some((c) => c.sound === k));
+  const inputs = [...kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]), ...files.flatMap((f) => ["-i", f])];
   const parts = [];
   // The voice: cleaned up, and at a steady level when music has to sit under it.
   const prep = ["aformat=channel_layouts=stereo:sample_rates=48000", voice ? VOICE : null, music !== null ? "loudnorm=I=-16:TP=-2" : null].filter(Boolean).join(",");
@@ -304,8 +307,18 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
     }
     labels.push("[bed]");
   }
+  files.forEach((f, i) => {
+    const mine = cues.filter((c) => c.file === f);
+    const tag = `f${i}`;
+    // Library sounds come levelled per family; they sit under the voice like the synthesized ones (-6 dB).
+    parts.push(`[${first + kinds.length + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,volume=-6dB,asplit=${mine.length}${mine.map((_, j) => `[${tag}${j}r]`).join("")}`);
+    mine.forEach((c, j) => {
+      parts.push(`[${tag}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${tag}${j}]`);
+      labels.push(`[${tag}${j}]`);
+    });
+  });
   kinds.forEach((k, i) => {
-    const mine = cues.filter((c) => c.sound === k);
+    const mine = synth.filter((c) => c.sound === k);
     parts.push(`[${first + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,asplit=${mine.length}${mine.map((_, j) => `[${k}${j}r]`).join("")}`);
     mine.forEach((c, j) => {
       parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${k}${j}]`);
@@ -314,6 +327,31 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   });
   parts.push(labels.length ? `[${main}]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,${LEVEL}[out]` : `[${main}]${LEVEL}[out]`);
   return { inputs, graph: parts.join(";") };
+}
+
+/**
+ * Downloads the library recordings the cues ask for (Era's SFX library, served by Epoch) into PREP; a cue whose file
+ * can't be had keeps its synthesized sound. Each distinct file is fetched once, all at the same time.
+ */
+async function fetchSfx(spec) {
+  const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && typeof c.url === "string" && /^https:\/\//.test(c.url)) : [];
+  if (!cues.length) return;
+  const dir = path.join(PREP, "sfx");
+  await mkdir(dir, { recursive: true });
+  const urls = [...new Set(cues.map((c) => c.url))].slice(0, 80);
+  const got = new Map();
+  await Promise.all(urls.map(async (url, i) => {
+    const file = path.join(dir, `s${i}.ogg`);
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { "User-Agent": "EraRender/1.0" } });
+      if (!res.ok || !res.body) return;
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+      got.set(url, file);
+    } catch {
+      // the synthesized sound plays instead
+    }
+  }));
+  for (const c of spec.sfx) if (c && got.has(c.url)) c.file = got.get(c.url);
 }
 
 /** Downloads the plan's background music (a public Creative Commons track); null if there is none or it fails. */
@@ -464,7 +502,7 @@ async function prepare(spec, cutFile) {
     await rename(cutFile, path.join(PREP, "public", videoFile));
   }
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
-  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec)]);
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
   // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
   // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).

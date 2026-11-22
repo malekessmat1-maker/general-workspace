@@ -104,6 +104,8 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         brollAllowed,
         prompt: combinedPrompt,
         sfxPack,
+        // Real recordings from Era's SFX library (stored and served by Epoch); ERA_SFX_LIBRARY=off keeps the synthesized ones.
+        sfxBase: process.env.ERA_SFX_LIBRARY === "off" ? undefined : process.env.EPOCH_API_URL?.trim() || undefined,
       });
       // AI clips and a voiceover made for this edit from the same prompt (lib/studio): only the customer's own keys.
       // The customer's own b-roll goes in only with their footage (the sandbox fetches it with the render's token).
