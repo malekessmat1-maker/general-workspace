@@ -344,7 +344,7 @@ const clipsOf = (spec, ids) => ids.map((i) => Math.max(0, spec.segments[i].src ?
  */
 function timeParts(spec, helpers) {
   const n = spec.durationInFrames;
-  const ownShare = Math.min(0.9, Math.max(0.05, Number(env.ERA_HELPER_OWN_SHARE) || 0.16));
+  const ownShare = Math.min(0.9, Math.max(0.05, Number(env.ERA_HELPER_OWN_SHARE) || 0.1));
   const own = Math.max(1, Math.ceil(n * ownShare));
   const per = Math.ceil((n - own) / helpers);
   const parts = [[0, own - 1]];
@@ -361,10 +361,14 @@ function timeParts(spec, helpers) {
  * drawing: both want every core) and the one laid over the other. `clips`: the footage (promises of paths).
  */
 async function renderPart(spec, [a, b], clips, out, { local, onDrawn } = {}) {
-  const dir = await overlayFrames(out, spec, [a, b], { local, whole: false }).finally(() => onDrawn?.());
   const { ids } = piecesFor(spec, [a, b]);
   const partCut = `${out}.cut.mp4`;
-  await cutPieces(clips, spec, ids, "av", partCut);
+  // Chrome and the cut at once: an Era Box container's Chromes are held back by something other than its cores
+  // (benchmark diag: ~25 frames a second with 8 or 16), so the cut mostly uses cores Chrome leaves idle.
+  const cutting = cutPieces(clips, spec, ids, "av", partCut, { parallel: 2 });
+  cutting.catch(() => undefined);
+  const dir = await overlayFrames(out, spec, [a, b], { local, whole: false }).finally(() => onDrawn?.());
+  await cutting;
   // The part's cut starts at its first piece, which the whole cut has at exactly that piece's first frame.
   const { base } = piecesFor(spec, [a, b]);
   const shift = base / spec.fps - (await firstFrameTime(partCut));
@@ -378,6 +382,7 @@ async function renderPart(spec, [a, b], clips, out, { local, onDrawn } = {}) {
  * scene media, its overlay, the clips it shows (MEDIA_URL, JOB_TOKEN) cut and laid under it. Nothing else of the job.
  */
 async function segmentPart(part, parts, out) {
+  env.ERA_PART = "1";  // composite in smaller pieces at once (layOverlay)
   const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
   const range = timeParts(spec, parts)[part];
   if (!range) throw new Error(`no part ${part}`);
@@ -1234,7 +1239,8 @@ async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = wh
   // cutPath/shift: a part's cut (renderPart), whose clock is `shift` seconds behind the whole cut's.
   const cut = cutPath ?? path.join(PREP, "public", videoFile);
   // ffmpeg's blend runs on one core, so a long range is laid in parts at once (about two cores each) and joined.
-  const parts = Math.max(1, Math.min(Math.floor(VCPUS / 2), Math.ceil(n / 90)));
+  // A part of a split render (a helper's, or the render's own) lays in smaller pieces at once: its frames are fewer.
+  const parts = Math.max(1, Math.min(Math.floor(VCPUS / 2), Math.ceil(n / (env.ERA_HELPERS_DIR || env.ERA_PART ? 45 : 90))));
   const per = Math.ceil(n / parts);
   const pieces = [];
   for (let p = 0; p < parts; p++) {

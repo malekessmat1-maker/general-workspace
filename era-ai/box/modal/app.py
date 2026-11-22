@@ -120,7 +120,7 @@ RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
 # first part and the sound; the parts are joined by stream copy. One container's Chromes top out at ~25 overlay frames
 # a second whatever its cores (benchmark diag), and its encode is CPU-bound, so containers are what scale. Only over
 # footage, at least HELPERS_MIN_FRAMES long, and when every scene's media can be fetched by a helper. 0 = off.
-OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 3))
+OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 4))
 # A helper container stays started this long after drawing or a prewarm (a render's prewarm starts its helpers too:
 # a cold helper took ~6 s to start, longer than the share it was sent to draw). Idle cost ≈ $0.004 per helper-minute.
 HELPER_REUSE_S = int(_num("ERA_BOX_HELPER_REUSE_S", 45))
