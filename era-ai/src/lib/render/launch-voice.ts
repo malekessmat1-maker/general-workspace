@@ -93,7 +93,8 @@ export function encodeWav(samples: Float32Array, sr: number): Uint8Array {
 
 /**
  * The lines laid on one track `duration` seconds long: each at its scene's start (+0.12 s), or just after the line
- * before it ends (+0.15 s); a line that would run past the end (−0.2 s) is left out — the renderer's own rules.
+ * before it ends (+0.15 s), as the renderer places them; a line that would run past the end (−0.2 s) starts earlier
+ * instead, and is left out only when even that doesn't fit.
  */
 export function placeLines(
   lines: { start: number; text: string; samples: Float32Array; words: Word[] }[], sr: number, duration: number,
@@ -104,7 +105,9 @@ export function placeLines(
   let free = 0;
   for (const ln of [...lines].sort((a, b) => a.start - b.start)) {
     const len = ln.samples.length / sr;
-    const at = Math.max(ln.start + 0.12, free);
+    // On its scene's cue, or as late as still ends before the film does (a closing line moves up rather than
+    // vanish), but never over the line before it.
+    const at = Math.max(free, Math.min(ln.start + 0.12, duration - 0.2 - len));
     if (len <= 0 || at + len > duration - 0.2) continue;
     const from = Math.round(at * sr);
     for (let i = 0; i < ln.samples.length && from + i < track.length; i++) track[from + i] += ln.samples[i];
@@ -138,9 +141,12 @@ export function wantsLaunchVoice(spec: RenderSpec): boolean {
 }
 
 /**
- * One narration cut back into its lines: the engine reads all the lines in one go (one voice, one take, one job),
- * and each cut falls in the quietest 150 ms within 0.7 s of where the word times put the gap between two lines.
- * `counts[i]`: how many words line i has (split on whitespace, like the engine's word times).
+ * One narration cut back into its lines: the engine reads all the lines in one go (one voice, one take, one job).
+ * Sent one line per line of text, each line is its own chunk of the take and its first word's time is exactly where
+ * its audio starts, so those are the cuts. If the word count doesn't match, the cuts are the pauses that best match
+ * the estimated line ends *in order* (one per boundary, increasing, nearest, longer pauses preferred; a line like
+ * "One. Two. Three." has pauses of its own), and without enough pauses the quietest 150 ms near each estimate.
+ * `counts[i]`: how many words line i has (split on whitespace, like the word times).
  */
 export function splitLines(
   samples: Float32Array, sr: number, words: Word[], counts: number[],
@@ -149,16 +155,19 @@ export function splitLines(
   if (!words.length || counts.some((c) => c <= 0)) return null;
   // Word i of the script → index in `words` (the same count normally; proportionally if the engine split differently).
   const at = (i: number) => words[Math.min(words.length - 1, Math.round((i * words.length) / total))];
-  const cuts: number[] = [0];
+  const guesses: number[] = [];
+  const starts: number[] = [];
   let seen = 0;
   for (let k = 0; k < counts.length - 1; k++) {
     seen += counts[k];
-    const last = at(seen - 1);
-    const next = at(seen);
-    const guess = (last.end + next.start) / 2;
-    cuts.push(quietest(samples, sr, Math.max(cuts[cuts.length - 1] + 0.1, guess - 0.7), guess + 0.7));
+    guesses.push((at(seen - 1).end + at(seen).start) / 2);
+    starts.push(at(seen).start);
   }
-  cuts.push(samples.length / sr);
+  // Lines sent one per line of text are each their own chunk of the take, and a chunk's first word starts exactly
+  // where its audio does: with the word count matching, those starts are the cuts (just before each, in the pause).
+  const exact = words.length === total && starts.every((t, k) => t > (k ? starts[k - 1] : 0)) ? starts.map((t) => Math.max(0, t - 0.01)) : null;
+  const inner = exact ?? pickPauses(findPauses(samples, sr), guesses) ?? guesses.map((g, k) => quietest(samples, sr, Math.max(k ? guesses[k - 1] + 0.1 : 0, g - 0.7), g + 0.7));
+  const cuts = [0, ...inner, samples.length / sr];
   const out: { samples: Float32Array; words: Word[] }[] = [];
   seen = 0;
   for (let k = 0; k < counts.length; k++) {
@@ -168,7 +177,8 @@ export function splitLines(
     const mine: Word[] = [];
     for (let i = seen; i < seen + counts[k]; i++) {
       const w = at(i);
-      mine.push({ word: w.word, start: Math.max(0, w.start - cuts[k]), end: Math.max(0, Math.min(w.end, cuts[k + 1]) - cuts[k]) });
+      const start = Math.min(Math.max(0, w.start - cuts[k]), cuts[k + 1] - cuts[k]);
+      mine.push({ word: w.word, start, end: Math.max(start, Math.min(w.end, cuts[k + 1]) - cuts[k]) });
     }
     seen += counts[k];
     out.push({ samples: samples.subarray(a, b), words: mine });
@@ -176,23 +186,59 @@ export function splitLines(
   return out;
 }
 
-/** The middle of the quietest 150 ms window between `from` and `to` seconds. */
-function quietest(x: Float32Array, sr: number, from: number, to: number): number {
-  const win = Math.max(1, Math.round(0.15 * sr));
-  const step = Math.max(1, Math.round(0.01 * sr));
-  const a = Math.max(0, Math.round(from * sr));
-  const b = Math.min(x.length - win, Math.round(to * sr));
-  let best = (from + to) / 2;
-  let lowest = Infinity;
-  for (let i = a; i <= b; i += step) {
-    let e = 0;
-    for (let j = i; j < i + win; j += 4) e += x[j] * x[j];
-    if (e < lowest) {
-      lowest = e;
-      best = (i + win / 2) / sr;
+/** Every pause of at least 90 ms in the take: its middle and length, in seconds. */
+export function findPauses(x: Float32Array, sr: number): { at: number; len: number }[] {
+  const hop = Math.max(1, Math.round(0.01 * sr));
+  const out: { at: number; len: number }[] = [];
+  let quietFrom = -1;
+  let spoke = false;
+  for (let i = 0; i + hop <= x.length; i += hop) {
+    let peak = 0;
+    for (let j = i; j < i + hop; j++) peak = Math.max(peak, Math.abs(x[j]));
+    if (peak < 0.01) {
+      if (quietFrom < 0) quietFrom = i;
+    } else {
+      if (quietFrom >= 0 && spoke && i - quietFrom >= 0.09 * sr) out.push({ at: (quietFrom + i) / 2 / sr, len: (i - quietFrom) / sr });
+      quietFrom = -1;
+      spoke = true;
     }
   }
-  return best;
+  return out;
+}
+
+/** One pause per estimate, in order, nearest the estimates (a longer pause counts as a little nearer); or null. */
+export function pickPauses(pauses: { at: number; len: number }[], guesses: number[]): number[] | null {
+  const n = guesses.length;
+  const m = pauses.length;
+  if (!n) return [];
+  if (m < n) return null;
+  const cost = (k: number, j: number) => Math.abs(pauses[j].at - guesses[k]) - Math.min(0.6, pauses[j].len);
+  // best[k][j]: the cheapest way to place estimates 0..k with estimate k on pause j.
+  const best = Array.from({ length: n }, () => new Array<number>(m).fill(Infinity));
+  const from = Array.from({ length: n }, () => new Array<number>(m).fill(-1));
+  for (let j = 0; j < m; j++) best[0][j] = cost(0, j);
+  for (let k = 1; k < n; k++) {
+    let low = Infinity;
+    let arg = -1;
+    for (let j = k; j < m; j++) {
+      if (best[k - 1][j - 1] < low) {
+        low = best[k - 1][j - 1];
+        arg = j - 1;
+      }
+      if (arg >= 0) {
+        best[k][j] = low + cost(k, j);
+        from[k][j] = arg;
+      }
+    }
+  }
+  let j = best[n - 1].indexOf(Math.min(...best[n - 1]));
+  if (!Number.isFinite(best[n - 1][j])) return null;
+  const picked: number[] = [];
+  for (let k = n - 1; k >= 0; k--) {
+    picked.unshift(pauses[j].at);
+    j = from[k][j];
+  }
+  return picked;
 }
 
 export async function withLaunchVoice(spec: RenderSpec, deps: LaunchVoiceDeps): Promise<RenderSpec | null> {
@@ -203,17 +249,19 @@ export async function withLaunchVoice(spec: RenderSpec, deps: LaunchVoiceDeps): 
     const t = s.say!.trim().slice(0, 190);
     return /[.!?…؟]$/.test(t) ? t : `${t}.`;
   });
-  const text = lines.join(" ");
+  // One line of text per scene line: the engine reads each as its own chunk, so the cuts fall exactly between them.
+  const text = lines.join("\n");
   const language = /[\u0600-\u06FF]/.test(text) ? "ar" : "en";
   const pick = launchVoiceFor(spec.launch.style, language);
   if (!pick) return spec;
   const signature = `launch|${pick.style}|${spec.duration}|${scenes.map((s, i) => `${s.start}:${lines[i]}`).join("|")}`;
   const key = deps.key(pick.voice, signature);
-  const voiceover = { text: text.slice(0, 5_000), voice: pick.voice, key };
+  const voiceover = { text: lines.join(" ").slice(0, 5_000), voice: pick.voice, key };
   if (await deps.exists(key).catch(() => false)) return { ...spec, voiceover };
   if (deps.onlyCached) return null;
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), deps.budgetMs ?? 100_000));
-  const spoken = await Promise.race([deps.speak(text, pick.voice, pick.style, language).catch(() => null), timeout]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), deps.budgetMs ?? 100_000)));
+  const spoken = await Promise.race([deps.speak(text, pick.voice, pick.style, language).catch(() => null), timeout]).finally(() => clearTimeout(timer));
   const wav = spoken ? decodeWav(spoken.bytes) : null;
   if (!spoken || !wav) return spec;
   const parts = splitLines(wav.samples, wav.sr, spoken.words, lines.map((l) => l.split(/\s+/).filter(Boolean).length));
@@ -244,4 +292,23 @@ export function trimSilence(x: Float32Array, sr: number): { samples: Float32Arra
   const pad = Math.round(0.04 * sr);
   const from = Math.max(0, a - pad);
   return { samples: x.subarray(from, Math.min(x.length, b + pad)), from };
+}
+
+/** The middle of the quietest 150 ms window between `from` and `to` seconds. */
+function quietest(x: Float32Array, sr: number, from: number, to: number): number {
+  const win = Math.max(1, Math.round(0.15 * sr));
+  const step = Math.max(1, Math.round(0.01 * sr));
+  const a = Math.max(0, Math.round(from * sr));
+  const b = Math.min(x.length - win, Math.round(to * sr));
+  let best = (from + to) / 2;
+  let lowest = Infinity;
+  for (let i = a; i <= b; i += step) {
+    let e = 0;
+    for (let j = i; j < i + win; j += 4) e += x[j] * x[j];
+    if (e < lowest) {
+      lowest = e;
+      best = (i + win / 2) / sr;
+    }
+  }
+  return best;
 }

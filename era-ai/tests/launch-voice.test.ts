@@ -30,30 +30,40 @@ test("a WAV survives encode → decode", () => {
   assert.ok(Math.abs(back.samples[100] - x[100]) < 1e-3);
 });
 
-test("one narration is cut back into its lines in the pauses between them", () => {
-  // line 1: 1.0 s of speech, 0.5 s pause, line 2: 0.8 s
+test("one narration is cut back into its lines where each line's audio starts", () => {
+  // line 1: 1.0 s of speech, 0.5 s pause, line 2: 0.8 s. Each line is its own chunk: its first word starts with its audio.
   const audio = join(silence(0.15), tone(1.0), silence(0.5), tone(0.8), silence(0.15));
   const words = [
     { word: "Meet", start: 0.15, end: 0.6 }, { word: "Era.", start: 0.62, end: 1.1 },
-    { word: "Edit", start: 1.68, end: 2.1 }, { word: "faster.", start: 2.12, end: 2.4 },
+    { word: "Edit", start: 1.65, end: 2.1 }, { word: "faster.", start: 2.12, end: 2.4 },
   ];
   const parts = splitLines(audio, SR, words, [2, 2]);
   assert.ok(parts);
   assert.equal(parts.length, 2);
-  const cut = parts[0].samples.length / SR;
-  assert.ok(cut > 1.15 && cut < 1.65, `cut at ${cut}`);
+  assert.ok(Math.abs(parts[0].samples.length / SR - 1.64) < 0.01);
   assert.equal(parts[1].words[0].word, "Edit");
-  assert.ok(parts[1].words[0].start < 0.5);
+  assert.ok(parts[1].words[0].start < 0.05);
 });
 
-test("lines land on their scenes, never overlap, and one that would run past the end is left out", () => {
+test("without matching word times the cuts are the pauses that fit the line ends in order", () => {
+  // "One. Two." then "Gone.": the pause inside line 1 is shorter than the one between the lines.
+  const audio = join(silence(0.1), tone(0.4), silence(0.2), tone(0.4), silence(0.8), tone(0.5), silence(0.1));
+  const words = [{ word: "One.", start: 0.1, end: 0.5 }, { word: "Two.", start: 0.6, end: 1.0 }, { word: "Gone.", start: 1.2, end: 1.6 }];
+  const parts = splitLines(audio, SR, words, [3, 1]); // 4 words in the script, 3 in the take
+  assert.ok(parts);
+  const cut = parts[0].samples.length / SR;
+  assert.ok(cut > 1.15 && cut < 1.85, `cut at ${cut}`);
+});
+
+test("lines land on their scenes, never overlap; a closing line moves up to fit, one that can't is left out", () => {
   const t = placeLines([
     { start: 0, text: "a", samples: tone(1.0), words: [{ word: "a", start: 0, end: 1 }] },
     { start: 0.5, text: "b", samples: tone(1.0), words: [] },
     { start: 3.5, text: "c", samples: tone(1.0), words: [] },
+    { start: 3.9, text: "d", samples: tone(1.0), words: [] },
   ], SR, 4);
   assert.ok(t);
-  assert.deepEqual(t.placed.map((p) => p.at), [0.12, 1.27]);
+  assert.deepEqual(t.placed.map((p) => p.at), [0.12, 1.27, 2.8]);
   assert.equal(t.words[0].start, 0.12);
   assert.equal(t.samples.length, 4 * SR);
 });
@@ -86,7 +96,7 @@ test("a launch film's lines are spoken once in Era's voice and stored; a cached 
   const out = await withLaunchVoice(spec(), deps);
   assert.ok(out?.voiceover?.key);
   assert.equal(out.voiceover.voice, "blaze");
-  assert.deepEqual(calls, ["blaze/ad: Meet Era. Edit faster."]);
+  assert.deepEqual(calls, ["blaze/ad: Meet Era.\nEdit faster."]);
   assert.ok((out.voiceover.words ?? []).some((w) => w.word === "Edit" && w.start >= 3));
   const track = decodeWav(saved.get(out.voiceover.key)!);
   assert.equal(track?.samples.length, 6 * SR);
