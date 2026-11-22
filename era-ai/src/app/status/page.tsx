@@ -7,6 +7,8 @@ export const metadata: Metadata = { title: "System status", description: "Live s
 export const dynamic = "force-dynamic";
 
 const DAYS = 90;
+/** Monitoring started this day: earlier days have no data and are shown as such, not as uptime. */
+const SINCE = Date.UTC(2026, 10, 22);
 const TONE: Record<State, { dot: string; label: string }> = {
   operational: { dot: "bg-[#16a34a]", label: "Operational" },
   degraded: { dot: "bg-[#f59e0b]", label: "Degraded" },
@@ -17,12 +19,16 @@ const ORDER: ServiceId[] = ["render", "planning", "voice", "uploads"];
 type Incident = { service: ServiceId; state: "degraded" | "down"; summary: string; started_at: string; resolved_at: string | null };
 
 /** The worst state each of the last 90 days had, from the incident history (oldest first). */
-function dayBars(service: ServiceId, incidents: Incident[]): ("ok" | "degraded" | "down")[] {
-  const out: ("ok" | "degraded" | "down")[] = [];
+function dayBars(service: ServiceId, incidents: Incident[]): ("ok" | "degraded" | "down" | "none")[] {
+  const out: ("ok" | "degraded" | "down" | "none")[] = [];
   const now = Date.now();
   for (let i = DAYS - 1; i >= 0; i--) {
     const start = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate()) - i * 86_400_000;
     const end = start + 86_400_000;
+    if (end <= SINCE) {
+      out.push("none");
+      continue;
+    }
     let worst: "ok" | "degraded" | "down" = "ok";
     for (const inc of incidents) {
       if (inc.service !== service) continue;
@@ -36,8 +42,8 @@ function dayBars(service: ServiceId, incidents: Incident[]): ("ok" | "degraded" 
 }
 
 function uptime(service: ServiceId, incidents: Incident[]): string {
-  const window = DAYS * 86_400_000;
   const now = Date.now();
+  const window = Math.max(3_600_000, Math.min(DAYS * 86_400_000, now - SINCE));
   let down = 0;
   for (const inc of incidents) {
     if (inc.service !== service || inc.state !== "down") continue;
@@ -87,10 +93,11 @@ export default async function StatusPage() {
               </div>
               <div className="mt-3 flex h-7 gap-[2px]" role="img" aria-label={`${SERVICE_LABEL[id]}, last ${DAYS} days: ${uptime(id, incidents)} uptime`}>
                 {bars.map((b, i) => (
-                  <span key={i} className={`flex-1 rounded-[2px] ${b === "ok" ? "bg-[#16a34a]/70" : b === "degraded" ? "bg-[#f59e0b]" : "bg-[#dc2626]"}`} />
+                  <span key={i} title={b === "none" ? "No data (before monitoring began)" : undefined}
+                    className={`flex-1 rounded-[2px] ${b === "none" ? "bg-line" : b === "ok" ? "bg-[#16a34a]/70" : b === "degraded" ? "bg-[#f59e0b]" : "bg-[#dc2626]"}`} />
                 ))}
               </div>
-              <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{DAYS} days ago</span><span>{uptime(id, incidents)} uptime</span><span>Today</span></p>
+              <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{DAYS} days ago</span><span>{uptime(id, incidents)} uptime since monitoring began</span><span>Today</span></p>
             </li>
           );
         })}
