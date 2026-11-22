@@ -11,6 +11,8 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A phone on its side: too short to stack preview, timeline and tools (the editor goes side by side). */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px));
 
 :root {
   color-scheme: light;
@@ -866,4 +868,9 @@ body::before {
   text-transform: none;
   letter-spacing: 0;
   font-family: var(--font-sans);
+}
+
+/* viewport-fit=cover: keep page content clear of a landscape notch (0 everywhere else). */
+body {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }

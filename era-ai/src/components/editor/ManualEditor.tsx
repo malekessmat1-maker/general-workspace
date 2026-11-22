@@ -11,11 +11,18 @@ import {
   Cloud,
   Download,
   Loader2,
+  Copy,
+  ClipboardPaste,
   Pause,
+  Pencil,
   Play,
+  Plus,
   Redo2,
   Scissors,
+  Sparkles,
+  Trash2,
   Undo2,
+  X,
   Volume2,
   VolumeX,
   ZoomIn,
@@ -48,6 +55,7 @@ import { useEditorHistory } from "./useEditorHistory";
 import { EditorTimeline, type Selection } from "./EditorTimeline";
 import { Inspector } from "./Inspector";
 import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
+import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -149,7 +157,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [pxPerSec, setPxPerSec] = useState(60);
-  const [panel, setPanel] = useState<"library" | "inspector">("library");
+  // Phones and tablets: the library, inspector, Ask and an item's actions open as bottom sheets.
+  const [sheet, setSheet] = useState<null | "library" | "inspector" | "ask" | "actions">(null);
+  useKeyboardInset();
   const [sources, setSources] = useState<number[]>([]);
   const [sounds, setSounds] = useState<LibrarySound[]>([]);
   const player = useRef<PlayerRef>(null);
@@ -238,7 +248,6 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   // ── editing actions ─────────────────────────────────────────────────────
   const select = useCallback((s: Selection) => {
     setSelection(s);
-    if (s) setPanel("inspector");
   }, []);
 
   const split = useCallback(() => {
@@ -301,10 +310,11 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     }
   }, []);
 
-  // Keyboard: the editor's shortcuts (not while typing in a field).
+  // Keyboard: the editor's shortcuts (not while typing in a field; Escape still closes a sheet).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
+      if (e.key === "Escape" && sheet) { setSheet(null); return; }
       if (el?.closest("input,textarea,select,[contenteditable=true]")) return;
       if (!root.current?.contains(el) && el !== document.body) return;
       const mod = e.metaKey || e.ctrlKey;
@@ -331,7 +341,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [h, copy, paste, togglePlay, split, seek, remove, frame, fps, total, rate]);
+  }, [h, copy, paste, togglePlay, split, seek, remove, frame, fps, total, rate, sheet]);
 
   // Fit the whole video in the timeline on open.
   const lane = useRef<HTMLDivElement>(null);
@@ -428,9 +438,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const segIndex = segmentAt(spec, t);
 
   return (
-    <div ref={root} className="stage-dark flex h-[calc(100dvh-69px)] min-h-[36rem] flex-col bg-stage text-stage-ink" aria-label="Video editor">
+    <div ref={root} className="stage-dark flex h-[calc(100dvh-69px)] flex-col bg-stage text-stage-ink lg:min-h-[36rem] short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] short:grid-rows-[auto_auto_minmax(0,1fr)_auto]" aria-label="Video editor">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-stage-line px-3 py-2">
+      <div className="flex shrink-0 items-center gap-1 border-b border-stage-line px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2 short:col-span-2 short:row-start-1 short:py-1">
         <Link href={`/chat/${loaded.projectId}`} className="flex size-9 items-center justify-center rounded-lg text-stage-muted hover:bg-white/10 hover:text-white" aria-label="Back to the chat" title="Back to the chat">
           <ArrowLeft className="size-4" />
         </Link>
@@ -445,7 +455,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           type="button"
           onClick={() => void exportVideo()}
           disabled={exporting}
-          className="ms-1 inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black transition-colors duration-[var(--dur-fast)] hover:bg-white/90 disabled:opacity-60"
+          className="ms-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black pointer-coarse:h-11 transition-colors duration-[var(--dur-fast)] hover:bg-white/90 disabled:opacity-60"
         >
           {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
           Export
@@ -453,7 +463,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       </div>
 
       {(notice || exportError) && (
-        <div role="status" className="flex shrink-0 items-center gap-3 border-b border-stage-line bg-stage-overlay px-4 py-2 text-xs">
+        <div role="status" className="flex shrink-0 items-center gap-3 border-b border-stage-line bg-stage-overlay px-4 py-2 text-xs short:col-span-2 short:row-start-2">
           <span className={cn("flex-1", exportError ? "text-stage-danger" : "text-stage-ink")}>{exportError ?? notice}</span>
           {restored && notice?.startsWith("Your unsaved") && (
             <button type="button" className="underline underline-offset-2" onClick={() => { h.reset(original, false); setNotice(null); }}>
@@ -465,8 +475,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       )}
 
       {/* Library · preview · inspector */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)_18rem]">
-        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-r", panel === "library" ? "block" : "hidden")} aria-label="Library">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)_18rem] short:col-start-1 short:row-span-2 short:row-start-3 short:border-r short:border-stage-line">
+        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-r", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:max-h-[min(70dvh,34rem)] max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:border-t max-lg:bg-stage-raised max-lg:pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "library" ? "block" : "hidden")} aria-label="Library">
+          <SheetHead title="Add" onClose={() => setSheet(null)} />
           <LibraryPanel
             spec={spec}
             sounds={sounds}
@@ -480,8 +491,8 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           />
         </aside>
 
-        <section className="flex min-h-0 flex-col gap-2 p-2" aria-label="Preview">
-          <div className="relative flex min-h-[200px] flex-1 items-center justify-center rounded-xl bg-black/40 p-2 [container-type:size]">
+        <section className="flex min-h-0 flex-col gap-1.5 p-1.5 sm:gap-2 sm:p-2" aria-label="Preview">
+          <div className="relative flex min-h-0 flex-1 lg:min-h-[200px] items-center justify-center rounded-xl bg-black/40 p-2 [container-type:size]">
             <div className="relative overflow-hidden rounded-md shadow-[0_0_0_1px_rgba(255,255,255,0.08)]" style={{ aspectRatio: `${spec.width} / ${spec.height}`, width: `min(100cqw, calc(100cqh * ${spec.width} / ${spec.height}))` }}>
               <Player
                 ref={player}
@@ -501,9 +512,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
               />
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-lg border border-stage-line bg-stage-raised px-2 py-1.5">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-stage-line bg-stage-raised px-1.5 py-1 sm:gap-1 sm:px-2 sm:py-1.5">
             <IconBtn label="Previous frame (←)" onClick={() => seek(frame - 1)}><ChevronLeft className="size-4" /></IconBtn>
-            <button type="button" onClick={togglePlay} aria-label={playing ? "Pause (space)" : "Play (space)"} className="flex size-10 items-center justify-center rounded-full bg-white text-black hover:bg-white/90">
+            <button type="button" onClick={togglePlay} aria-label={playing ? "Pause (space)" : "Play (space)"} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 pointer-coarse:size-11">
               {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="size-4 translate-x-px" fill="currentColor" />}
             </button>
             <IconBtn label="Next frame (→)" onClick={() => seek(frame + 1)}><ChevronRight className="size-4" /></IconBtn>
@@ -512,12 +523,12 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
             </span>
             {rate !== 1 && playing && <span className="ms-2 rounded border border-stage-line px-1.5 text-[11px] text-stage-accent">{rate}×</span>}
             <div className="ml-auto flex items-center gap-1">
-              <IconBtn label="Split at playhead (S)" onClick={split} disabled={!spec.hasFootage}><Scissors className="size-4" /></IconBtn>
+              <IconBtn label="Split at playhead (S)" onClick={split} disabled={!spec.hasFootage} className="max-lg:hidden"><Scissors className="size-4" /></IconBtn>
               <IconBtn label={muted ? "Unmute" : "Mute"} onClick={() => { const m = !muted; setMuted(m); if (m) player.current?.mute(); else player.current?.unmute(); }}>
                 {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
               </IconBtn>
-              <IconBtn label="Zoom timeline out (−)" onClick={() => setPxPerSec((p) => Math.max(6, p / 1.4))}><ZoomOut className="size-4" /></IconBtn>
-              <IconBtn label="Zoom timeline in (+)" onClick={() => setPxPerSec((p) => Math.min(400, p * 1.4))}><ZoomIn className="size-4" /></IconBtn>
+              <IconBtn label="Zoom timeline out (−)" onClick={() => setPxPerSec((p) => Math.max(6, p / 1.4))} className="max-sm:hidden"><ZoomOut className="size-4" /></IconBtn>
+              <IconBtn label="Zoom timeline in (+)" onClick={() => setPxPerSec((p) => Math.min(400, p * 1.4))} className="max-sm:hidden"><ZoomIn className="size-4" /></IconBtn>
             </div>
           </div>
           {exported && (
@@ -527,7 +538,8 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           )}
         </section>
 
-        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-l", panel === "inspector" ? "block" : "hidden")} aria-label="Inspector">
+        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-l", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:max-h-[min(70dvh,34rem)] max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:border-t max-lg:bg-stage-raised max-lg:pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "inspector" ? "block" : "hidden")} aria-label="Inspector">
+          <SheetHead title="Edit" onClose={() => setSheet(null)} />
           <Inspector
             spec={spec}
             original={original}
@@ -544,17 +556,11 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
         </aside>
       </div>
 
-      {/* Phone: switch the side panel */}
-      <div role="tablist" aria-label="Panel" className="flex shrink-0 gap-1 border-t border-stage-line p-1.5 lg:hidden">
-        {(["library", "inspector"] as const).map((p) => (
-          <button key={p} type="button" role="tab" aria-selected={panel === p} onClick={() => setPanel(p)} className={cn("h-9 flex-1 rounded-lg text-sm capitalize", panel === p ? "bg-white/10 text-white" : "text-stage-muted")}>
-            {p === "library" ? "Add" : "Edit"}
-          </button>
-        ))}
-      </div>
+      {/* Phones and tablets: tapping outside an open sheet closes it. */}
+      {sheet && <button type="button" aria-label="Close" className="fixed inset-0 z-[300] bg-black/50 lg:hidden" onClick={() => setSheet(null)} />}
 
       {/* Timeline */}
-      <div ref={lane} className="shrink-0 border-t border-stage-line">
+      <div ref={lane} className="max-h-[36dvh] shrink-0 overflow-y-auto border-t border-stage-line lg:max-h-none lg:overflow-visible short:col-start-2 short:row-start-3 short:max-h-none short:min-h-0 short:border-t-0">
         <EditorTimeline
           spec={spec}
           present={h.present}
@@ -567,11 +573,41 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           onSeek={(s) => { player.current?.pause(); seek(s * fps); }}
           onPreview={h.preview}
           onCommit={h.commit}
+          onZoom={setPxPerSec}
+          onLongPress={() => setSheet("actions")}
         />
       </div>
 
+      {/* Phones and tablets: the tool bar (CapCut-style), above the home indicator. */}
+      <nav aria-label="Editing tools" className="flex shrink-0 items-stretch justify-around border-t border-stage-line bg-stage-raised pb-[env(safe-area-inset-bottom,0px)] lg:hidden short:col-start-2 short:row-start-4">
+        <ToolBtn label="Add" onClick={() => setSheet("library")}><Plus className="size-5" /></ToolBtn>
+        <ToolBtn label="Edit" onClick={() => setSheet("inspector")}><Pencil className="size-5" /></ToolBtn>
+        <ToolBtn label="Split" onClick={split} disabled={!spec.hasFootage}><Scissors className="size-5" /></ToolBtn>
+        <ToolBtn label="Delete" onClick={() => remove(false)} disabled={!selection}><Trash2 className="size-5" /></ToolBtn>
+        <ToolBtn label="Ask Era" onClick={() => setSheet("ask")}><Sparkles className="size-5" /></ToolBtn>
+      </nav>
+
+      {/* Long press on an item (touch): its actions. */}
+      {sheet === "actions" && selection && (
+        <div role="dialog" aria-label="Item actions" className="fixed inset-x-0 bottom-0 z-[310] rounded-t-2xl border-t border-stage-line-strong bg-stage-raised pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)] lg:hidden">
+          <SheetHead title="Actions" onClose={() => setSheet(null)} />
+          <div className="grid grid-cols-3 gap-1 p-2">
+            <ToolBtn label="Edit" onClick={() => setSheet("inspector")}><Pencil className="size-5" /></ToolBtn>
+            <ToolBtn label="Split" onClick={() => { split(); setSheet(null); }} disabled={!spec.hasFootage}><Scissors className="size-5" /></ToolBtn>
+            <ToolBtn label="Duplicate" onClick={() => { copy(); paste(); setSheet(null); }} disabled={selection.kind === "transitions" || selection.kind === "voiceover" || selection.kind === "music" || selection.kind === "zooms"}><Copy className="size-5" /></ToolBtn>
+            <ToolBtn label="Copy" onClick={() => { copy(); setSheet(null); }} disabled={selection.kind === "transitions" || selection.kind === "voiceover" || selection.kind === "music" || selection.kind === "zooms"}><Copy className="size-5" /></ToolBtn>
+            <ToolBtn label="Paste" onClick={() => { paste(); setSheet(null); }} disabled={!clipboard}><ClipboardPaste className="size-5" /></ToolBtn>
+            <ToolBtn label="Delete" onClick={() => { remove(false); setSheet(null); }}><Trash2 className="size-5" /></ToolBtn>
+            {(selection.kind === "segments" || selection.kind === "captions" || selection.kind === "scenes") && (
+              <ToolBtn label="Delete + close gap" onClick={() => { remove(true); setSheet(null); }}><Trash2 className="size-5" /></ToolBtn>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Ask AI */}
-      <div className="shrink-0 border-t border-stage-line px-3 py-2">
+      <div className={cn("shrink-0 border-t border-stage-line px-3 py-2", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:rounded-t-2xl max-lg:bg-stage-raised max-lg:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "ask" ? "block" : "hidden lg:block")}>
+        <SheetHead title="Ask Era" onClose={() => setSheet(null)} className="-mx-3 -mt-2" />
         <PromptComposer
           id="editor-ask"
           tone="stage"
@@ -586,13 +622,14 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           minRows={1}
           maxHeight={120}
           sendLabel="Ask"
+          autoFocus={sheet === "ask"}
         />
       </div>
     </div>
   );
 }
 
-export function IconBtn({ label, onClick, children, active, disabled }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; disabled?: boolean }) {
+export function IconBtn({ label, onClick, children, active, disabled, className }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; disabled?: boolean; className?: string }) {
   return (
     <button
       type="button"
@@ -601,12 +638,41 @@ export function IconBtn({ label, onClick, children, active, disabled }: { label:
       title={label}
       disabled={disabled}
       className={cn(
-        "flex size-9 items-center justify-center rounded-lg transition-colors duration-[var(--dur-fast)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40",
+        "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-[var(--dur-fast)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-11",
         active ? "bg-white/10 text-white" : "text-stage-muted",
+        className,
       )}
     >
       {children}
     </button>
+  );
+}
+
+/** A tool bar / action sheet button: icon over a label, at least 56×48 px. */
+function ToolBtn({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] text-stage-muted transition-colors active:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-35"
+    >
+      {children}
+      <span className="leading-none">{label}</span>
+    </button>
+  );
+}
+
+/** The grab bar and title of a bottom sheet (phones and tablets only). */
+function SheetHead({ title, onClose, className }: { title: string; onClose: () => void; className?: string }) {
+  return (
+    <div className={cn("sticky top-0 z-10 flex items-center gap-2 border-b border-stage-line bg-stage-raised px-3 py-1.5 lg:hidden", className)}>
+      <span aria-hidden className="absolute left-1/2 top-1 h-1 w-9 -translate-x-1/2 rounded-full bg-white/20" />
+      <span className="flex-1 pt-1.5 text-sm font-medium">{title}</span>
+      <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-lg text-stage-muted hover:bg-white/10 hover:text-white">
+        <X className="size-4" />
+      </button>
+    </div>
   );
 }
 

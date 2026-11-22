@@ -1,1 +1,6 @@
 .playwright-mcp/
+
+# Python bytecode
+__pycache__/
+# Local-only preview routes (never shipped)
+era-ai/src/app/zz-*/

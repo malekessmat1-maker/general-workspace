@@ -125,6 +125,8 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
     const el = textRef.current;
     if (!el) return;
     el.style.height = "auto";
+    // Hidden (e.g. a closed bottom sheet): nothing to measure; leave it at its natural height.
+    if (el.scrollHeight === 0) return;
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
     el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
   }, [value, maxHeight]);
@@ -225,7 +227,7 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 px-2.5 pb-2.5 pt-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2.5 pt-1.5">
           {onFiles && (
             <>
               <input
@@ -252,7 +254,7 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
                   aria-label={attachLabel}
                   title={attachLabel}
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-40",
+                    "flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors pointer-coarse:size-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-40",
                     stage ? "border-stage-line-strong hover:bg-white/10" : "border-line hover:border-line-strong hover:bg-surface",
                   )}
                 >
@@ -269,7 +271,7 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
               aria-controls={`${id}-options`}
               title={optionsOpen ? "Hide options" : "Show options"}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs pointer-coarse:h-11 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
                 stage ? "border-stage-line-strong hover:bg-white/10" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
                 optionsOpen && (stage ? "bg-white/10" : "bg-surface text-ink"),
               )}
@@ -282,6 +284,8 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
             </button>
           )}
           <div className="flex min-w-0 flex-1 items-center gap-1.5">{leading}</div>
+          {/* Trailing controls and Send stay together; on a narrow card they wrap to their own line, at the end. */}
+          <div className="ms-auto flex shrink-0 items-center gap-1.5">
           {trailing}
           {running && onStop ? (
             <button
@@ -290,7 +294,7 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
               aria-label="Stop"
               title="Stop (Esc)"
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-[var(--dur-fast)] active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                "flex size-9 shrink-0 items-center justify-center rounded-full transition-transform pointer-coarse:size-11 duration-[var(--dur-fast)] active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
                 stage ? "bg-white text-black" : "bg-ink text-bg",
               )}
             >
@@ -303,11 +307,12 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
               disabled={!canSend || disabled || busy}
               aria-label={busy ? "Working…" : sendLabel}
               title={sendTitle}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-10px_var(--accent)] transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-90 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent pointer-coarse:size-11 text-on-accent shadow-[0_8px_24px_-10px_var(--accent)] transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-90 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
             >
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-[18px]" aria-hidden />}
             </button>
           )}
+          </div>
         </div>
       </div>
       {footer}

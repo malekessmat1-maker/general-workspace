@@ -940,8 +940,11 @@ export function ChatApp({
       {/* Left Sidebar: New Chat & Recents (100% clickable client handlers) */}
       <aside
         className={cn(
-          "w-64 shrink-0 flex-col border-r border-line bg-surface/40",
-          drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg pt-[68px] shadow-2xl" : sidebarOpen ? "hidden xl:flex" : "hidden",
+          "w-64 shrink-0 flex-col border-r border-line",
+          // On phones and tablets the sidebar is a drawer: solid, above the page, clear of the notch and home bar.
+          drawer
+            ? "fixed inset-y-0 left-0 z-50 flex max-w-[85vw] bg-bg pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pt-[68px] shadow-2xl"
+            : sidebarOpen ? "hidden bg-surface/40 xl:flex" : "hidden",
         )}
         aria-label="Your chats"
       >

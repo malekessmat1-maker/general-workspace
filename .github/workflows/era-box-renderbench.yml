@@ -11,6 +11,10 @@ on:
         description: 'Renderer variants to time (JSON list of {"label", "env"}); empty = the old-vs-new probe'
         required: false
         default: ""
+      cpus:
+        description: "configs mode: the render container's cores (default 8, as Era Box)"
+        required: false
+        default: ""
       mode:
         description: "probe (old vs new), configs (needs configs) or chunks (the older whole-vs-chunked comparison)"
         required: false
@@ -38,6 +42,7 @@ jobs:
           set -o pipefail
           # Fails fast: renderbench.py exits on the first error; the whole log's tail is printed on failure.
           export BENCH_CONFIGS='${{ inputs.configs }}'
+          export BENCH_CPUS='${{ inputs.cpus }}'
           MODE='${{ inputs.mode }}'; [ -n "$MODE" ] || { MODE=probe; [ -n "$BENCH_CONFIGS" ] && MODE=configs; }
           export BENCH_MODE="$MODE"
           if ! timeout 1500 modal run box/bench/renderbench.py --mode "$MODE" > bench.log 2>&1; then

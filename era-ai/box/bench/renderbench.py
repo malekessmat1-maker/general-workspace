@@ -176,7 +176,7 @@ probe_image = slim.add_local_file(PROBE_FILE, "/bench/probe-spec.json") if PROBE
 
 
 @app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
-def configs(variants: list, runs: int = 2) -> dict:
+def configs(variants: list, runs: int = 2, cpus: float = OWN["cpu"]) -> dict:
     """The live probe's edit (as `probe`) drawn the new way under each variant: a label and the renderer's environment
     (e.g. ERA_WHOLE_DRAWN, ERA_CHROMES, ERA_GL, ERA_CUT_PRESET), `runs` times each, round-robin, on one container."""
     for k in range(5):
@@ -187,7 +187,7 @@ def configs(variants: list, runs: int = 2) -> dict:
     out = {v["label"]: [] for v in variants}
     for r in range(runs):
         for v in variants:
-            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{r}", "BUNDLE_COPY": "1", "ERA_LOCAL": "1",
+            env = {**os.environ, "VCPUS": str(int(cpus * 2)), "WORK_DIR": f"/tmp/w-{r}", "BUNDLE_COPY": "1", "ERA_LOCAL": "1",
                    **{k: str(x) for k, x in v.get("env", {}).items()}}
             t = time.time()
             p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/probe-spec.json", clips, f"/tmp/out-{r}.mp4"],
@@ -196,6 +196,56 @@ def configs(variants: list, runs: int = 2) -> dict:
                 raise RuntimeError(f"{v['label']} exit {p.returncode}: {(p.stdout + p.stderr)[-600:]}")
             marks = [l.replace("era-render: ", "") for l in (p.stdout + p.stderr).splitlines() if l.startswith("era-render:")]
             out[v["label"]].append({"s": round(time.time() - t, 1), "marks": marks})
+    return out
+
+
+DIAG_JS = r"""
+import { openBrowser, renderFrames, selectComposition } from "@remotion/renderer";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
+const spec = JSON.parse(readFileSync("/bench/probe-spec.json", "utf8"));
+const root = "/opt/era-render/bundles";
+const serveUrl = `${root}/${readdirSync(root)[0]}`;
+const chromiumOptions = process.env.ERA_GL ? { gl: process.env.ERA_GL } : {};
+async function part(g, n, tabs) {
+  const browser = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+  const frames = Array.from({ length: n }, (_, i) => (240 + g * n + i) % spec.durationInFrames);
+  const inputProps = { spec, videoFile: null, frames };
+  const comp = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions, puppeteerInstance: browser });
+  const out = `/tmp/diag-${process.pid}-${g}`;
+  rmSync(out, { recursive: true, force: true });
+  const t = Date.now();
+  await renderFrames({ composition: { ...comp, props: inputProps }, serveUrl, inputProps, outputDir: out, imageFormat: "png", frameRange: [0, n - 1],
+    concurrency: tabs, logLevel: "error", chromiumOptions, puppeteerInstance: browser, onStart: () => {}, onFrameUpdate: () => {} });
+  const s = (Date.now() - t) / 1000;
+  await browser.close({ silent: true });
+  return s;
+}
+const [chromes, n, tabs] = process.argv.slice(2).map(Number);
+const t = Date.now();
+const each = await Promise.all(Array.from({ length: chromes }, (_, g) => part(g, n, tabs)));
+console.log(JSON.stringify({ chromes, frames_each: n, tabs, wall: (Date.now() - t) / 1000, draw_each: each }));
+"""
+
+
+@app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
+def diag() -> dict:
+    """Where Chrome's overlay time goes on an Era Box render container: the container's CPU limits and shared memory,
+    then frames drawn by 1 Chrome alone vs several at once (scaling)."""
+    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()
+    out = {"nproc": sh("nproc"), "cpu_max": sh("cat /sys/fs/cgroup/cpu.max 2>/dev/null"), "shm": sh("df -h /dev/shm | tail -1"),
+           "cpu_model": sh("grep -m1 'model name' /proc/cpuinfo"), "runs": []}
+    Path("/opt/era-render/diag.mjs").write_text(DIAG_JS)
+    for args in (("1", "40", "1"), ("1", "40", "1"), ("1", "40", "2"), ("4", "40", "1"), ("8", "40", "1"), ("8", "40", "2"), ("16", "20", "1")):
+        p = subprocess.run(["node", "/opt/era-render/diag.mjs", *args], capture_output=True, text=True, cwd="/opt/era-render", timeout=600, check=False)
+        out["runs"].append((p.stdout.strip().splitlines() or [p.stderr[-300:]])[-1])
+    # The same frames from several Node processes at once (each its own Remotion server and CDP connections): if this is
+    # much faster than one process driving as many Chromes, one Node process is the bottleneck.
+    for procs, chromes in ((2, 4), (4, 2), (8, 1)):
+        t = time.time()
+        ps = [subprocess.Popen(["node", "/opt/era-render/diag.mjs", str(chromes), "40", "1"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               text=True, cwd="/opt/era-render") for _ in range(procs)]
+        outs = [x.communicate(timeout=600)[0].strip().splitlines()[-1:] for x in ps]
+        out["runs"].append(f"{procs} procs x {chromes} chromes x 40 frames: wall {time.time() - t:.1f}s {outs}")
     return out
 
 
@@ -230,10 +280,18 @@ def main(mode: str = "probe"):
     import sys
     import traceback
 
+    if mode == "diag":
+        cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
+        fn = diag if cpus == OWN["cpu"] else diag.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))
+        print("RESULT", json.dumps({"cpus": cpus, **fn.remote()}), flush=True)
+        return
     if mode == "configs":
         # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
         try:
-            print("RESULT", json.dumps(configs.remote(json.loads(os.environ["BENCH_CONFIGS"]))), flush=True)
+            # BENCH_CPUS: the render container's cores (Era Box's ERA_BOX_RENDER_CPUS; default 8).
+            cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
+            fn = configs if cpus == OWN["cpu"] else configs.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))
+            print("RESULT", json.dumps({"cpus": cpus, **fn.remote(json.loads(os.environ["BENCH_CONFIGS"]), cpus=cpus)}), flush=True)
         except Exception:
             traceback.print_exc()
             sys.exit(1)
