@@ -193,6 +193,11 @@ export type JobInput = {
   voiceover?: { key: string; text: string; voice?: string };
   /** Era's engine only (the Epoch `editing` feature): style-library style, music, caption placement, extra takes. */
   epoch?: EpochEditOptions;
+  /**
+   * A revision made by hand in the manual editor (no planner call): `spec` is the edited timeline as the editor sent
+   * it, `from` the plan it was edited from. The render rebuilds a trusted spec from it (lib/editor/manual-spec.ts).
+   */
+  manual?: { from: string; spec: unknown };
 };
 
 const ephemeral = { type: "ephemeral" } as const;

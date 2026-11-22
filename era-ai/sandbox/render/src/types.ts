@@ -27,7 +27,22 @@ export type RenderSegment = {
    * `srcOut` are times in that clip.
    */
   src?: number;
+  /** Playback speed (0.25–4; absent: 1). With a speed, srcOut − srcIn = frames ÷ fps × speed. Set in the manual editor. */
+  speed?: number;
+  /** A colour look for this piece instead of the default light grade (manual editor). */
+  look?: SegmentLook;
+  /** The piece's own sound level, 0 (muted) to 2 (absent: 1). */
+  volume?: number;
 };
+
+/** Colour looks the manual editor offers for a piece of footage. */
+export type SegmentLook = "natural" | "vivid" | "warm" | "cool" | "mono" | "film" | "fade";
+export const SEGMENT_LOOKS: readonly SegmentLook[] = ["natural", "vivid", "warm", "cool", "mono", "film", "fade"];
+
+/** A transition drawn over a cut (output seconds), from the manual editor: the overlay covers the cut for a few frames. */
+export type CutTransitionKind = "flash" | "dip_black" | "glitch" | "film_burn" | "whip" | "zoom_blur";
+export const CUT_TRANSITIONS: readonly CutTransitionKind[] = ["flash", "dip_black", "glitch", "film_burn", "whip", "zoom_blur"];
+export type RenderCutTransition = { at: number; kind: CutTransitionKind };
 
 export type RenderWord = { text: string; start: number; end: number };
 
@@ -96,7 +111,7 @@ export type RenderZoom = { start: number; end: number; scale: number };
  * or section change, a hit under a text pop, a pop under a card. The sandbox synthesises them with ffmpeg.
  */
 /** One sound effect: `sound` is the synthesized family (the fallback); `url` a library recording to play instead, `at` where its file starts. */
-export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop"; url?: string; id?: string };
+export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop"; url?: string; id?: string; gain?: number };
 
 /**
  * A launch / promo film, composed entirely from motion templates (no footage): Epoch writes it from a prompt and the
@@ -199,7 +214,9 @@ export type RenderSpec = {
    * Background music: `query` is the mood VIVI asked for; `url` and `credit` are the Creative Commons track
    * Era found for it (src/lib/render/media.ts), looped to the video's length and ducked under the voice.
    */
-  music?: { query: string; url?: string; credit?: string };
+  music?: { query: string; url?: string; credit?: string; volume?: number };
+  /** Transitions over cuts (manual editor; absent in AI plans). */
+  transitions?: RenderCutTransition[];
   /** Zero-cost AI neural voiceover track (mixed at -14 LUFS when hasFootage is false or narration is requested). */
   /**
    * The voiceover: synthesised from `text`, or the customer's own recording. `key` is a private storage key (a

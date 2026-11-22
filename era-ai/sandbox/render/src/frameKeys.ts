@@ -1,4 +1,5 @@
 import { captionLayout } from "./captionStyle.ts";
+import { transitionWindows } from "./cutTransitions.ts";
 import type { RenderSpec } from "./types";
 
 /**
@@ -13,7 +14,8 @@ export function frameKeys(spec: RenderSpec, a: number, b: number): string[] {
   const fr = (sec: number) => Math.round(sec * fps);
   // [from, until), as Main's <Sequence>s place them.
   const span = (start: number, end: number): [number, number] => [fr(start), fr(start) + Math.max(1, fr(end) - fr(start))];
-  const scenes = spec.scenes.map((s) => span(s.start, s.end));
+  // Scenes, and transitions over cuts: every frame inside one is drawn.
+  const scenes = [...spec.scenes.map((s) => span(s.start, s.end)), ...transitionWindows(spec).map((w): [number, number] => [w.from, w.until])];
   const caps = spec.captions.map((c, i) => ({ c, i, s: span(c.start, c.end) }));
   const names = { inter: "inter", anton: "anton", montserrat: "montserrat", arabic: "arabic" };
   const keys: string[] = [];
