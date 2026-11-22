@@ -126,7 +126,8 @@ export function GridTunnel(x: Ctx) {
           if (q < -0.7 || q > 1.15) return null;
           const z = -x.u * 160 + (q + 0.7) / 1.85 * x.u * 200;
           const last = i === words.length - 1;
-          const o = last ? lin(q, -0.7, -0.1, 0, 1) : lin(q, -0.7, -0.1, 0, 1) * lin(q, 0.75, 1.1, 1, 0);
+          // Each word has the screen to itself: it fades in late and is gone before the next one is legible.
+          const o = last ? lin(q, -0.35, 0, 0, 1) : lin(q, -0.35, 0, 0, 1) * lin(q, 0.6, 0.85, 1, 0);
           return (
             <div key={i} style={{ position: "absolute", fontFamily: x.family, fontSize: size, color: last ? x.c.accent : x.c.fg, whiteSpace: "nowrap",
               transform: `translate3d(0, 0, ${last ? Math.min(z, 0) : z}px)`, opacity: o, textShadow: `0 0 ${Math.min(size * 0.15, x.u * 3)}px ${hexA(last ? x.c.accent : x.c.fg, 0.35)}` }}>
@@ -137,10 +138,10 @@ export function GridTunnel(x: Ctx) {
       </AbsoluteFill>
       {chips.map((chip, i) => {
         const s = springy(x, 4 + i * 5, { damping: 15, stiffness: 180, mass: 0.7 });
-        const left = [8, 62, 12, 58][i];
+        const side = i % 2 ? "right" : "left";
         const top = [16, 22, 74, 70][i];
         return (
-          <div key={i} style={{ position: "absolute", left: `${left}%`, top: `${top}%`, opacity: Math.min(1, s * 1.5), transform: `scale(${0.8 + 0.2 * s}) translateY(${Math.sin((x.frame + i * 20) / 18) * x.u * 0.6}px)`,
+          <div key={i} style={{ position: "absolute", [side]: "6%", top: `${top}%`, opacity: Math.min(1, s * 1.5), transform: `scale(${0.8 + 0.2 * s}) translateY(${Math.sin((x.frame + i * 20) / 18) * x.u * 0.6}px)`,
             display: "flex", alignItems: "center", gap: x.u, padding: `${x.u * 0.9}px ${x.u * 1.6}px`, border: `1px solid ${hexA(x.c.fg, 0.3)}`, background: hexA(x.c.bg, 0.75),
             fontFamily: fonts.mono, fontWeight: 700, fontSize: x.u * (x.vertical ? 3.2 : 2.2), color: x.c.fg, whiteSpace: "nowrap" }}>
             <span style={{ width: x.u * 1.2, height: x.u * 1.2, background: x.c.accent, transform: "rotate(45deg)", display: "inline-block" }} />
