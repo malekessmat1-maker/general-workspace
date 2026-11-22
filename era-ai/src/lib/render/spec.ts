@@ -5,6 +5,7 @@ import type {
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
 import { launchDuration, parseLaunch } from "./launch.ts";
+import { launchMoves } from "../../../sandbox/render/launch-moves.mjs";
 import { askedCategories, fallbackSound, isPack, PACKS, SfxPicker, sfxUrl, type Moment } from "./sfx.ts";
 
 /** The customer's own b-roll, by the name the plan gives it ("B-roll 1" … "B-roll 10"). */
@@ -409,6 +410,35 @@ export function soundCues(
   return cues;
 }
 
+/**
+ * A launch film's real recorded effects: one on every move of the picture (launch-moves.mjs) that the score doesn't
+ * synthesise itself (typing ticks and logo shimmers stay in the score), picked from the library for the film's style.
+ * Without the library (no base) the score's own synthesised sound design plays instead.
+ */
+export function launchCues(spec: Pick<RenderSpec, "fps" | "duration" | "launch">, base: string | undefined, seed: string): RenderCue[] {
+  if (!base || !spec.launch) return [];
+  const style = spec.launch.style ?? "product_launch";
+  const pack = PACKS[style === "kinetic_reel" ? "whoosh_hit" : style === "keynote" || style === "making_of" ? "ui_pops" : "cinematic_risers"];
+  const picker = new SfxPicker(seed, pack.energy);
+  const families: Record<string, string[]> = {
+    whoosh: pack.cover, impact: style === "keynote" ? ["hit", "impact"] : ["boom", "impact", "braam"], hit: pack.text, pop: pack.card,
+    glitch: ["glitch"], riser: ["riser", "reverse_swell"],
+  };
+  const cues: RenderCue[] = [];
+  for (const m of launchMoves(spec)) {
+    const cats = families[m.kind];
+    if (!cats) continue; // clicks and shimmers stay in the score
+    const choice = picker.pick(cats, m.kind === "riser" ? 6_000 : Math.round(m.at * 1000));
+    if (!choice) continue;
+    const at = Math.round(Math.max(0, m.at - choice.anchorMs / 1000) * 1000) / 1000;
+    const last = cues[cues.length - 1];
+    if (at > spec.duration - 0.1 || (last && at - last.at < CUE_GAP * 0.6)) continue;
+    cues.push({ at, sound: fallbackSound(choice.category), url: sfxUrl(base, choice), id: choice.id });
+    if (cues.length >= MAX_CUES) break;
+  }
+  return cues;
+}
+
 /** Text scenes about money get a "ka-ching" (at most two an edit); calls to action a notification. */
 const MONEY = /\$\s?\d|\b(?:money|revenue|sales|profit|paid|earn(?:ed|ing)?|income|\d+\s?(?:k|m)\b)/i;
 const CTA = /\b(?:subscribe|follow|like and|link in bio|sign up|download)\b/i;
@@ -572,8 +602,10 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
   const { width, height } = DIMENSIONS[aspect];
-  // A launch film's sound design is in its score (sandbox/render/launch-audio.mjs).
-  const sfxCues = input.sfxPack === "none" || launch ? [] : soundCues(scenes, totalF / fps, {
+  // A launch film: real recorded effects on its moves (the score adds the rest, sandbox/render/launch-audio.mjs).
+  const sfxCues = input.sfxPack === "none" ? [] : launch
+    ? launchCues({ fps, duration: totalF / fps, launch }, input.sfxBase, `${plan.title ?? ""}:${totalF}`)
+    : soundCues(scenes, totalF / fps, {
     pack: input.sfxPack, base: input.sfxBase, seed: `${plan.title ?? ""}:${totalF}:${scenes.length}`,
   });
   return {
