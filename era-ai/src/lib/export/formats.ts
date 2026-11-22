@@ -12,13 +12,13 @@ import { timecode } from "./timeline.ts";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const dB = (gain: number) => (gain <= 0 ? -96 : Math.round(20 * Math.log10(gain) * 10) / 10);
 
-const VIDEO_LANE: Record<string, number> = { V1: 1, V2: 2, V3: 3, V4: 4, V5: 5 };
+const VIDEO_LANE: Record<string, number> = { V1: 1, V2: 2, V3: 3, V4: 4, V5: 5, V6: 6 };
 const AUDIO_LANE: Record<string, number> = { A2: -1, A3: -2, A4: -3 };
 
 // ── FCPXML 1.10 ─────────────────────────────────────────────────────────────
 
 /**
- * Every item hangs off one gap in the primary storyline, as connected clips on lanes (V1 → lane 1 … V5 → lane 5;
+ * Every item hangs off one gap in the primary storyline, as connected clips on lanes (V1 → lane 1 … V6 → lane 6;
  * voiceover, music and sound effects below on lanes −1, −2, −3). The footage's own sound comes with its clip.
  */
 export function toFcpxml(p: Project): string {
@@ -111,7 +111,7 @@ const baseName = (path: string) => path.split("/").pop()!.replace(/\.[a-z0-9]+$/
 
 // ── xmeml v4 (Premiere Pro / Resolve) ───────────────────────────────────────
 
-/** Premiere's "Final Cut Pro XML" (xmeml version 4): tracks V1–V5 and A1–A4. */
+/** Premiere's "Final Cut Pro XML" (xmeml version 4): tracks V1–V6 and A1–A4. */
 export function toXmeml(p: Project): string {
   const rate = `<rate><timebase>${p.fps}</timebase><ntsc>FALSE</ntsc></rate>`;
   const byMedia = new Map(p.media.map((m) => [m.id, m]));
@@ -122,7 +122,7 @@ export function toXmeml(p: Project): string {
     if (fileDone.has(id)) return `<file id="${id}"/>`;
     fileDone.add(id);
     const media = [
-      m.kind !== "audio" ? `<video><samplecharacteristics>${rate}<width>${p.width}</width><height>${p.height}</height></samplecharacteristics></video>` : "",
+      m.kind !== "audio" ? `<video><samplecharacteristics>${rate}<width>${p.width}</width><height>${p.height}</height>${m.source.kind === "overlay" ? "<alphatype>straight</alphatype>" : ""}</samplecharacteristics></video>` : "",
       m.hasAudio ? `<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>` : "",
     ].join("");
     return `<file id="${id}"><name>${esc(m.path.split("/").pop()!)}</name><pathurl>${esc(encodeURI(m.path))}</pathurl>${rate}<duration>${m.kind === "image" ? 1 : m.durationF}</duration><media>${media}</media></file>`;
@@ -168,7 +168,7 @@ export function toXmeml(p: Project): string {
       ...p.clips.filter((c) => c.track === name).map((c) => ({ at: c.startF, xml: clipEl(c, "video") })),
       ...p.titles.filter((ti) => ti.track === name).map((ti) => ({ at: ti.startF, xml: titleEl(ti) })),
     ].sort((a, b) => a.at - b.at);
-    return `<track>${items.map((i) => i.xml).join("")}<enabled>${name === "V5" ? "FALSE" : "TRUE"}</enabled><locked>FALSE</locked></track>`;
+    return `<track>${items.map((i) => i.xml).join("")}<enabled>${name === "V6" ? "FALSE" : "TRUE"}</enabled><locked>FALSE</locked></track>`;
   };
   const atrack = (name: string) => `<track>${p.clips.filter((c) => c.track === name).sort((a, b) => a.startF - b.startF).map((c) => clipEl(c, "audio")).join("")}<enabled>TRUE</enabled><locked>FALSE</locked></track>`;
   const markers = p.markers.map((mk) => `<marker><name>${esc(mk.name)}</name><comment>${esc(mk.note ?? "")}</comment><in>${mk.atF}</in><out>-1</out></marker>`).join("");
@@ -179,7 +179,7 @@ export function toXmeml(p: Project): string {
 <timecode>${rate}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>
 <media>
 <video><format><samplecharacteristics>${rate}<width>${p.width}</width><height>${p.height}</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></format>
-${["V1", "V2", "V3", "V4", "V5"].map(vtrack).join("\n")}
+${["V1", "V2", "V3", "V4", "V5", "V6"].map(vtrack).join("\n")}
 </video>
 <audio><numOutputChannels>2</numOutputChannels>
 ${["A1", "A2", "A3", "A4"].map(atrack).join("\n")}

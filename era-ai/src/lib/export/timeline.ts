@@ -7,9 +7,11 @@
  * Tracks, bottom to top:
  *   V1 the footage (cuts, speed, punch-ins) with its own sound on A1
  *   V2 b-roll, photos and logos
- *   V3 graphics: text pops as editable titles, motion graphics as clips of the finished video
- *   V4 captions as editable titles (also captions.srt)
- *   V5 the finished Era video, switched off: a reference to compare against
+ *   V3 motion graphics: transparent ProRes 4444 overlays (Era Box draws them when a project is exported; see
+ *      lib/export/overlays.ts), else clips of the finished video
+ *   V4 text pops: transparent overlays, else editable titles
+ *   V5 captions as editable titles (also captions.srt)
+ *   V6 the finished Era video, switched off: a reference to compare against
  *   A2 voiceover · A3 music · A4 sound effects
  */
 import type { RenderSpec } from "../../../sandbox/render/src/types.ts";
@@ -38,9 +40,11 @@ export type MediaSource =
   | { kind: "broll"; index: number }
   | { kind: "key"; key: string }
   | { kind: "url"; url: string }
-  | { kind: "render" };
+  | { kind: "render" }
+  /** A transparent overlay from the export's overlays tar (lib/export/overlays.ts). */
+  | { kind: "overlay"; file: string };
 
-export type VideoTrack = "V1" | "V2" | "V3" | "V4" | "V5";
+export type VideoTrack = "V1" | "V2" | "V3" | "V4" | "V5" | "V6";
 export type AudioTrack = "A1" | "A2" | "A3" | "A4";
 
 export type ProjectClip = {
@@ -61,7 +65,7 @@ export type ProjectClip = {
   enabled: boolean;
 };
 
-export type ProjectTitle = { track: "V3" | "V4"; kind: "caption" | "pop" | "graphic"; startF: number; durationF: number; text: string };
+export type ProjectTitle = { track: "V3" | "V4" | "V5"; kind: "caption" | "pop" | "graphic"; startF: number; durationF: number; text: string };
 export type ProjectMarker = { atF: number; name: string; note?: string };
 
 export type Project = {
@@ -83,7 +87,18 @@ export type TimelineOptions = {
   hasRender: boolean;
   /** File names of the customer's uploaded clips, in clip order (for friendly names in the editor). */
   clipNames?: string[];
+  /** The transparent overlays made for this render (the tar's manifest), by scene index. */
+  overlays?: OverlayEntry[];
 };
+
+/** One overlay file of the overlays tar: scene `scene` of the spec, drawn alone over nothing. */
+export type OverlayEntry = { scene: number; file: string; startFrame: number; frames: number };
+
+/** The scenes Era Box draws as overlay files: motion graphics and text pops without their own media (render.mjs). */
+export function overlaySceneIndexes(spec: RenderSpec): number[] {
+  if (spec.launch) return [];
+  return spec.scenes.flatMap((sc, i) => (!sc.media && (sc.type === "text" || sc.type === "graphic") ? [i] : []));
+}
 
 const MAX_TITLE = 200;
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\s+/g, " ").trim();
@@ -153,7 +168,7 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
     }
   }
 
-  // The finished video: a switched-off reference on V5, and the source of motion graphics on V3.
+  // The finished video: a switched-off reference on V6, and (without overlays) the source of motion graphics on V3.
   const renderId = opts.hasRender
     ? addMedia({ path: "media/era-render.mp4", kind: "video", hasAudio: true, durationF: total, source: { kind: "render" } })
     : null;
@@ -168,10 +183,11 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
     return { name: spec.title, width: spec.width, height: spec.height, fps, durationF: total, media, clips, titles, markers, notes };
   }
 
-  if (renderId) clips.push(clipAt({ media: renderId, track: "V5", name: "Era render (reference)", startF: 0, durationF: total, enabled: false }));
+  if (renderId) clips.push(clipAt({ media: renderId, track: "V6", name: "Era render (reference)", startF: 0, durationF: total, enabled: false }));
 
-  // V2 / V3: scenes.
-  let graphicsFromRender = 0, graphicsAsTitles = 0, logosSkipped = 0;
+  // V2 / V3 / V4: scenes.
+  const overlayFor = new Map((opts.overlays ?? []).filter((o) => /^overlay-\d+\.mov$/.test(o.file)).map((o) => [o.scene, o]));
+  let graphicsFromRender = 0, graphicsAsTitles = 0, logosSkipped = 0, overlaysPlaced = 0;
   spec.scenes.forEach((sc, k) => {
     const startF = f(sc.start), durationF = Math.max(1, f(sc.end) - startF);
     const label = clean(sc.keywords.join(" · ")) || (sc.type === "broll" ? "B-roll" : "Graphic");
@@ -195,8 +211,19 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
         return;
       }
     }
+    const ov = overlayFor.get(k);
+    if (ov && ov.frames > 0) {
+      overlaysPlaced++;
+      const kindLabel = sc.type === "text" ? "Text" : "Graphic";
+      const id = addMedia({
+        path: `media/graphics/${String(k + 1).padStart(2, "0")}-${safeFile(label, kindLabel.toLowerCase())}.mov`, kind: "video", hasAudio: false,
+        durationF: ov.frames, source: { kind: "overlay", file: ov.file },
+      });
+      clips.push(clipAt({ media: id, track: sc.type === "text" ? "V4" : "V3", name: `${kindLabel}: ${label}`.slice(0, 80), startF: ov.startFrame, durationF: ov.frames }));
+      return;
+    }
     if (sc.type === "text") {
-      titles.push({ track: "V3", kind: "pop", startF, durationF, text: label.slice(0, MAX_TITLE) });
+      titles.push({ track: "V4", kind: "pop", startF, durationF, text: label.slice(0, MAX_TITLE) });
     } else if (renderId) {
       graphicsFromRender++;
       clips.push(clipAt({ media: renderId, track: "V3", name: `Graphic: ${label}`.slice(0, 80), startF, durationF, inF: startF }));
@@ -205,15 +232,16 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
       titles.push({ track: "V3", kind: "graphic", startF, durationF, text: label.slice(0, MAX_TITLE) });
     }
   });
+  if (overlaysPlaced) notes.push(`${overlaysPlaced} motion graphic${overlaysPlaced === 1 ? " and text pop is a" : "s and text pops are"} transparent ProRes 4444 clip${overlaysPlaced === 1 ? "" : "s"} on V3 and V4: move, trim, scale or swap them like any clip.`);
   if (graphicsFromRender) notes.push(`${graphicsFromRender} motion graphic${graphicsFromRender === 1 ? " is a clip" : "s are clips"} of the finished video on V3 (with everything under them drawn in). Move, trim or replace them like any clip.`);
   if (graphicsAsTitles) notes.push(`${graphicsAsTitles} motion graphic${graphicsAsTitles === 1 ? " is" : "s are"} a placeholder title on V3: render the video in Era first to get the graphic itself.`);
   if (logosSkipped) notes.push(`${logosSkipped} brand logo${logosSkipped === 1 ? " is" : "s are"} marked on the timeline instead of placed (vector logos don't import).`);
   if (spec.zooms.length && spec.hasFootage) notes.push("Punch-ins are set as Scale on the footage clips.");
 
-  // V4: captions.
+  // V5: captions.
   for (const c of spec.captions) {
     const startF = f(c.start), durationF = Math.max(1, f(c.end) - startF);
-    titles.push({ track: "V4", kind: "caption", startF, durationF, text: clean(c.text).slice(0, MAX_TITLE) });
+    titles.push({ track: "V5", kind: "caption", startF, durationF, text: clean(c.text).slice(0, MAX_TITLE) });
   }
 
   // A2: voiceover.
@@ -253,7 +281,7 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
     }
     clips.push(clipAt({ media: id, track: "A4", name: `SFX: ${cue.id ?? cue.sound}`.slice(0, 80), startF: f(cue.at), durationF: lenF, volume: cue.gain ?? 1 }));
   }
-  if (synthesized) notes.push(`${synthesized} sound effect${synthesized === 1 ? " was" : "s were"} synthesized during Era's render and ${synthesized === 1 ? "is" : "are"} only in the finished video (V5).`);
+  if (synthesized) notes.push(`${synthesized} sound effect${synthesized === 1 ? " was" : "s were"} synthesized during Era's render and ${synthesized === 1 ? "is" : "are"} only in the finished video (V6).`);
 
   // The hook: the first three seconds.
   markers.push({ atF: 0, name: "Hook", note: "The first 3 seconds: what keeps viewers watching." });

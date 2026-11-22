@@ -163,19 +163,27 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
  * (/api/editor/project). Asks first, so a plan without it gets the upgrade message instead of a broken download.
  */
 export function ProjectExport({ jobId, tone = "light" }: { jobId: string; tone?: "light" | "dark" }) {
-  const [state, setState] = useState<"idle" | "checking" | "started">("idle");
+  const [state, setState] = useState<"idle" | "checking" | "preparing" | "started">("idle");
   const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
   const url = `/api/editor/project?jobId=${encodeURIComponent(jobId)}`;
   async function go() {
     setState("checking");
     setMessage(null);
     try {
-      const res = await fetch(`${url}&check=1`, { cache: "no-store" });
-      const d = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string };
-      if (!res.ok || !d.ok) {
-        setMessage({ text: d.error ?? "The project couldn't be prepared. Please try again.", upgrade: d.code === "plan_upgrade_required" });
-        setState("idle");
-        return;
+      // The first ask starts the transparent graphics (drawn only for a project export); wait for them, up to ~6 min,
+      // then download either way (without them the project uses clips of the finished video).
+      const until = Date.now() + 6 * 60_000;
+      for (;;) {
+        const res = await fetch(`${url}&check=1`, { cache: "no-store" });
+        const d = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string; overlays?: string };
+        if (!res.ok || !d.ok) {
+          setMessage({ text: d.error ?? "The project couldn't be prepared. Please try again.", upgrade: d.code === "plan_upgrade_required" });
+          setState("idle");
+          return;
+        }
+        if (d.overlays !== "preparing" || Date.now() > until) break;
+        setState("preparing");
+        await new Promise((r) => setTimeout(r, 4_000));
       }
       // A download, not a page: the browser saves the zip as it streams.
       const a = document.createElement("a");
@@ -197,7 +205,7 @@ export function ProjectExport({ jobId, tone = "light" }: { jobId: string; tone?:
       <button
         type="button"
         onClick={() => void go()}
-        disabled={state === "checking"}
+        disabled={state === "checking" || state === "preparing"}
         title="A timeline for Premiere Pro, DaVinci Resolve or Final Cut Pro, with every clip, caption and sound"
         className={
           dark
@@ -205,8 +213,8 @@ export function ProjectExport({ jobId, tone = "light" }: { jobId: string; tone?:
             : "inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium hover:bg-raised disabled:opacity-60"
         }
       >
-        {state === "checking" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Layers className="size-4" aria-hidden />}
-        {state === "started" ? "Download starting…" : "Editable project"}
+        {state === "checking" || state === "preparing" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Layers className="size-4" aria-hidden />}
+        {state === "started" ? "Download starting…" : state === "preparing" ? "Preparing graphics…" : "Editable project"}
         <span className={dark ? "hidden text-xs text-stage-muted sm:inline" : "hidden text-xs text-muted sm:inline"}>Premiere · Resolve · Final Cut</span>
       </button>
       {message && (

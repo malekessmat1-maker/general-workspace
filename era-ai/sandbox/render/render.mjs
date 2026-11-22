@@ -26,6 +26,10 @@
  *   node render.mjs --chunk FROM TO OUT       frames FROM..TO, picture only (Era Box draws chunks on several containers)
  *   node render.mjs --assemble COUNT [OUT]    joins WORK_DIR/chunks/chunk-000..: the pictures as they are, the cut's
  *                                             sound laid under them once; then steps 4 (sound) to 6, or just OUT
+ *   node render.mjs --overlays              each motion graphic and text pop of SPEC_PATH as its own ProRes 4444 .mov
+ *                                         with alpha, in one tar uploaded like a video (Era's editable project export);
+ *                                         also what the plain run does when SPEC_PATH's folder holds overlays.json
+ *   node render.mjs --local-overlays SPEC OUT.tar   the same, locally
  *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
  *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
  *   node render.mjs --local-prepare SPEC IN prepare a local file for --chunk / --assemble (ERA_LOCAL=1 for local fonts)
@@ -1324,6 +1328,100 @@ async function assemble(count, out) {
   mark("join");
 }
 
+// ── Overlays (the editable project) ─────────────────────────────────────────
+//
+// Each motion graphic and text pop drawn on its own, over nothing, as a ProRes 4444 .mov with alpha (yuva444p10le), so
+// an editor can move, trim or swap it in Premiere / Resolve / Final Cut. Drawn by the same composition as a render (the
+// overlay path above), with every other scene, the captions and the cut transitions left out, at the same frames of the
+// video: laid over the footage it looks as it does in Era's render. Only made when a customer exports a project.
+
+/** The scenes that become overlay files: motion graphics and text pops (scenes with their own media are b-roll). */
+function overlayScenes(spec) {
+  if (spec.launch) return [];
+  return spec.scenes.map((scene, index) => ({ scene, index })).filter(({ scene }) => !scene.media && (scene.type === "text" || scene.type === "graphic"));
+}
+
+/** A tar (ustar) of `entries` ({name, file}) into `out`. */
+async function writeTar(out, entries) {
+  const ws = createWriteStream(out);
+  const write = (b) => new Promise((resolve, reject) => ws.write(b, (e) => (e ? reject(e) : resolve())));
+  for (const e of entries) {
+    const size = (await stat(e.file)).size;
+    const h = Buffer.alloc(512);
+    h.write(e.name.slice(0, 99), 0, "utf8");
+    h.write("0000644\0", 100);
+    h.write("0000000\0", 108);
+    h.write("0000000\0", 116);
+    h.write(size.toString(8).padStart(11, "0") + "\0", 124);
+    h.write(Math.floor(Date.now() / 1000).toString(8).padStart(11, "0") + "\0", 136);
+    h.write("        ", 148);
+    h.write("0", 156);
+    h.write("ustar\0", 257);
+    h.write("00", 263);
+    let sum = 0;
+    for (const byte of h) sum += byte;
+    h.write(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+    await write(h);
+    for await (const chunk of createReadStream(e.file)) await write(chunk);
+    const pad = (512 - (size % 512)) % 512;
+    if (pad) await write(Buffer.alloc(pad));
+  }
+  await write(Buffer.alloc(1024));
+  await new Promise((resolve, reject) => ws.end((e) => (e ? reject(e) : resolve())));
+}
+
+/** Every overlay of `spec` drawn and encoded; the tar's path (manifest.json first, then overlay-<scene>.mov each). */
+async function overlaysTar(spec, { local }) {
+  await mkdir(path.join(PREP, "public"), { recursive: true });
+  const ffmpeg = await ffmpegPath();
+  const dir = path.join(WORK, "overlays");
+  await mkdir(dir, { recursive: true });
+  const fps = spec.fps;
+  const items = [];
+  for (const { scene, index } of overlayScenes(spec)) {
+    const a = Math.max(0, Math.round(scene.start * fps));
+    const b = Math.min(spec.durationInFrames - 1, Math.max(a, Math.round(scene.end * fps) - 1));
+    // This scene alone, at its own frames of the video: no other scene, caption, cut transition or sound.
+    const alone = { ...spec, scenes: [scene], captions: [], transitions: [], sfx: [], hasFootage: true };
+    delete alone.music;
+    delete alone.voiceover;
+    const frames = await overlayFrames(path.join(dir, `scene-${index}`), alone, [a, b], { local, whole: false });
+    const file = `overlay-${index}.mov`;
+    const r = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-framerate", String(fps), "-i", path.join(frames, "seq", "%06d.png"),
+      "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16", "-vendor", "apl0",
+      "-qscale:v", String(Number(env.ERA_OVERLAY_QSCALE) || 9), "-r", String(fps), path.join(dir, file),
+    ]);
+    await rm(frames, { recursive: true, force: true });
+    if (r.code !== 0) throw new JobError(`An overlay couldn't be encoded (${r.stderr.trim().split("\n").pop()?.slice(0, 160)}).`);
+    items.push({ scene: index, file, startFrame: a, frames: b - a + 1 });
+    mark(`overlay scene ${index} (${b - a + 1} frames)`);
+  }
+  await writeFile(path.join(dir, "manifest.json"), JSON.stringify({ version: 1, fps, width: spec.width, height: spec.height, overlays: items }));
+  const tar = path.join(WORK, "overlays.tar");
+  await writeTar(tar, [{ name: "manifest.json", file: path.join(dir, "manifest.json") }, ...items.map((i) => ({ name: i.file, file: path.join(dir, i.file) }))]);
+  await rm(dir, { recursive: true, force: true });
+  return tar;
+}
+
+/** --overlays: the overlays of SPEC_PATH, uploaded (UPLOAD_URL) and reported to CALLBACK_URL like a render. */
+async function overlaysJob() {
+  const started = Number(env.ERA_STARTED_MS) || Date.now();
+  try {
+    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+    if (spec.version !== 1) throw new JobError("This export was made for a different renderer version.");
+    const tar = await overlaysTar(spec, { local: env.ERA_LOCAL === "1" });
+    const { key, bytes } = await upload(tar);
+    mark("upload");
+    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
+  } catch (e) {
+    const error = e instanceof JobError ? e.message : `The overlays couldn't be made (${(e?.message ?? String(e)).slice(0, 200)}).`;
+    console.error(e);
+    await report({ ok: false, error });
+    process.exitCode = 1;
+  }
+}
+
 // ── The job ─────────────────────────────────────────────────────────────────
 
 /** `share`: the part of the download stage this file is (several clips download one after another). */
@@ -1439,6 +1537,20 @@ async function main() {
     await mkdir(WORK, { recursive: true });
   }
 
+  // Overlays for an editable project (asked for on demand; never part of a render).
+  const overlaysAsked = (mode === "" || mode === "--prepare") && env.SPEC_PATH && existsSync(path.join(path.dirname(env.SPEC_PATH), "overlays.json"));
+  if (mode === "--overlays" || overlaysAsked) {
+    await overlaysJob();
+    return;
+  }
+  if (mode === "--local-overlays") {
+    const [specFile, output] = args.slice(1);
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    const tar = await overlaysTar(spec, { local: true });
+    await copyFile(tar, output);
+    console.log("overlays", output);
+    return;
+  }
   if (mode === "--local" || mode === "--local-prepare") {
     const [specFile, input, output] = args.slice(1);
     const spec = JSON.parse(await readFile(specFile, "utf8"));

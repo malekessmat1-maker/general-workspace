@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
 import { brollKeyFor } from "@/lib/claude/broll";
 import { clipKeyFor } from "@/lib/claude/clips";
+import { openOverlays, overlayState, startOverlays, wantsOverlays, type OverlayState } from "@/lib/export/overlays";
 import { projectZip } from "@/lib/export/package";
+import type { TarReader } from "@/lib/export/tar";
 import type { ProjectMedia } from "@/lib/export/timeline";
 import { jsonError, limit } from "@/lib/http";
 import { isRowId } from "@/lib/ids";
@@ -23,7 +25,11 @@ const FETCH_TIMEOUT_MS = 30_000;
  * DaVinci Resolve / Final Cut Pro timeline (FCPXML, xmeml, EDL), captions.srt, a README, licences and every media
  * file the timeline uses (lib/export). Streamed, so long videos don't sit in memory. Plan-gated like 4K exports.
  *   GET ?jobId=…           the zip
- *   GET ?jobId=…&check=1   { ok, hasRender } without building it (the button asks first, to show the upgrade message)
+ *   GET ?jobId=…&check=1   { ok, hasRender, overlays } without building it. The button asks first: for the upgrade
+ *                          message, and so the transparent overlays (motion graphics and text pops as ProRes 4444,
+ *                          drawn by Era Box only now, lib/export/overlays.ts) are started and waited for. overlays is
+ *                          "ready", "preparing" (ask again), or "none" / "failed" / "unavailable" (the project uses
+ *                          clips of the finished video instead).
  */
 export async function GET(req: Request) {
   const account = await getAccount();
@@ -46,7 +52,19 @@ export async function GET(req: Request) {
       render && !render.mock && render.output_key && effectiveStatus(render) === "done" && render.output_key.startsWith(`results/${account.id}/renders/`)
         ? render.output_key
         : null;
-    if (check) return NextResponse.json({ ok: true, hasRender: Boolean(renderKey) }, { headers: { "Cache-Control": "private, no-store" } });
+    if (check) {
+      let overlays: OverlayState = "none";
+      if (render && renderKey && wantsOverlays(r.spec)) {
+        overlays = await overlayState(account.id, render.id);
+        if (overlays === "none") overlays = await startOverlays(account.id, render.id, r.spec, new URL(req.url).origin).catch((e) => {
+          console.error("[editor/project] overlays not started:", (e as Error).message);
+          return "failed" as const;
+        });
+      }
+      return NextResponse.json({ ok: true, hasRender: Boolean(renderKey), overlays }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    const ovl = render && renderKey && wantsOverlays(r.spec) ? await openOverlays(account.id, render.id).catch(() => null) : null;
+    const tar: TarReader | null = ovl?.reader ?? null;
 
     const [exportJob, brollJob] = await Promise.all([
       store.getJob(r.exportId, account.id).catch(() => null),
@@ -67,6 +85,8 @@ export async function GET(req: Request) {
         return key ? stored(key) : null;
       }
       if (s.kind === "render") return renderKey ? stored(renderKey) : null;
+      // The overlays tar is read forward once: the project lists its files in the tar's order.
+      if (s.kind === "overlay") return tar ? tar.next(s.file).catch(() => null) : null;
       if (s.kind === "key") {
         const own = s.key.startsWith(`results/${account.id}/generated/`) || isOwnClipKey(s.key, account.id) || isOwnVoiceoverKey(s.key, account.id);
         return own && !s.key.includes("..") ? stored(s.key) : null;
@@ -74,7 +94,7 @@ export async function GET(req: Request) {
       return fetchPublic(s.url);
     };
 
-    const { slug, stream } = projectZip(r.spec, { hasRender: Boolean(renderKey), clipNames }, open);
+    const { slug, stream } = projectZip(r.spec, { hasRender: Boolean(renderKey), clipNames, ...(ovl ? { overlays: ovl.overlays } : {}) }, open);
     exportUsed(account.id, r.exportId, jobId!, "download");
     return new Response(stream, {
       headers: {

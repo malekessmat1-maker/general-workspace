@@ -686,6 +686,15 @@ def run_job(job: dict) -> dict:
             **({"ERA_ASR_SOCKET": sock} if kind == "transcribe" and (sock := ensure_asr_server()) else {}),
             **job["env"],
         })
+        if kind == "render" and any(f["path"] == "overlays.json" for f in job["files"]):
+            # An editable project's overlays (render.mjs --overlays): one process, no helpers or chunks; asked for on
+            # demand when a customer exports a project, never part of a render.
+            code, timed_out = _run_child([str(JOB_BIN / "render"), "--overlays"], child_env, work, deadline, job.setdefault("_trace", []))
+            kill_uid(JOB_UID)
+            reason = abnormal_end(timed_out, code)
+            if reason:
+                report_failure(job, reason)
+            return done("overlays " + ("timed out" if timed_out else f"exit {code}"))
         if kind == "render":
             detail, extra_usd = _render_steps(job, work, child_env, deadline)
             return done(detail)

@@ -28,16 +28,18 @@ export function readme(p: Project, slug: string, missing: string[] = []): string
       [`${slug}.xml`, "Premiere Pro and DaVinci Resolve (Final Cut Pro XML)"],
       [`${slug}.edl`, "The footage cut only, for any editor (CMX3600)"],
       ["captions.srt", "The captions, timed"],
-      ["media/", "Everything the timeline uses: your footage as uploaded, b-roll, voiceover, music, sound effects"],
+      ["media/", "Everything the timeline uses: your footage as uploaded, b-roll, graphics, voiceover, music, sound effects"],
       ["LICENSES.txt", "Where every added clip, photo and track comes from, and its licence"],
     ].map(([f, what], _i, all) => `  ${f.padEnd(Math.max(...all.map((r) => r[0].length)) + 3)}${what}`),
     "",
     "TRACKS",
     "  V1  Your footage: every cut, speed change and punch-in (Scale)",
     "  V2  B-roll, photos",
-    "  V3  Text pops (editable titles) and motion graphics",
-    "  V4  Captions (editable titles; also captions.srt)",
-    "  V5  The finished Era video, switched off: turn it on to compare",
+    ...(p.media.some((m) => m.source.kind === "overlay")
+      ? ["  V3  Motion graphics: transparent ProRes 4444 clips (media/graphics)", "  V4  Text pops: transparent ProRes 4444 clips"]
+      : ["  V3  Motion graphics (clips of the finished video)", "  V4  Text pops (editable titles)"]),
+    "  V5  Captions (editable titles; also captions.srt)",
+    "  V6  The finished Era video, switched off: turn it on to compare",
     "  A1  Your footage's sound   A2 Voiceover   A3 Music   A4 Sound effects",
     "  Markers: the hook, each new section, and anything Era drew that an editor can't import",
     "",
@@ -74,9 +76,9 @@ export function readme(p: Project, slug: string, missing: string[] = []): string
 
 export function licenses(p: Project): string {
   const rows = p.media
-    .filter((m) => m.credit || m.source.kind === "footage" || m.source.kind === "broll" || m.source.kind === "render")
+    .filter((m) => m.credit || m.source.kind === "footage" || m.source.kind === "broll" || m.source.kind === "render" || m.source.kind === "overlay")
     .map((m) => {
-      const who = m.source.kind === "footage" || m.source.kind === "broll" ? "Your own footage." : m.source.kind === "render" ? "Rendered by Era AI for this edit." : m.credit ?? "";
+      const who = m.source.kind === "footage" || m.source.kind === "broll" ? "Your own footage." : m.source.kind === "render" || m.source.kind === "overlay" ? "Rendered by Era AI for this edit." : m.credit ?? "";
       return `${m.path}\n  ${who}${m.source.kind === "url" ? `\n  Source: ${m.source.url.split("?")[0]}` : ""}`;
     });
   return [
