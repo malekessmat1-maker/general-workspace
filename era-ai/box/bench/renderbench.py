@@ -23,7 +23,7 @@ import modal
 HERE = Path(__file__).resolve().parent
 ERA_AI = HERE.parents[1]
 CPU_USD, MEM_USD = 0.0000131, 0.00000222
-OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 8.0, "memory": 12288}
+OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 4.0, "memory": 8192}
 CHUNK_S, MAX_CHUNKS = float(os.environ.get("BENCH_CHUNK_S") or 1.0), 24
 
 
@@ -101,7 +101,7 @@ def before(spawned_at: float) -> dict:
             "usd": round((total + (start - spawned_at)) * rate(OWN), 4)}
 
 
-@app.function(image=slim, cpu=CHUNK["cpu"], memory=CHUNK["memory"], timeout=1200, scaledown_window=15)
+@app.function(image=slim, cpu=CHUNK["cpu"], memory=CHUNK["memory"], timeout=1200, scaledown_window=2)
 def chunk(task: dict) -> dict:
     entered = time.time()
     if task.get("warm"):
@@ -150,7 +150,7 @@ def chunked(spawned_at: float, label: str) -> dict:
     return {"run": label, "cold_start_s": round(start - spawned_at, 1), "total_s": total, "steps": t, "parts": len(plan),
             "prep_mb": round(len(prep) / 1e6, 1), "own_draw_s": own["r"][0], "frames": spec["durationInFrames"],
             "chunk_cold_starts_s": [o["cold_start_s"] for o in outs], "chunk_draw_s": [o["draw_s"] for o in outs],
-            "usd": round(usd, 4), "usd_idle_after": round(120 * rate(OWN) + len(outs) * 15 * rate(CHUNK), 4)}
+            "usd": round(usd, 4), "usd_idle_after": round(120 * rate(OWN) + len(outs) * 2 * rate(CHUNK), 4)}
 
 
 @app.local_entrypoint()
