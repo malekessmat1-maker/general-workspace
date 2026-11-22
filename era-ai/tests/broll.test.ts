@@ -125,6 +125,10 @@ test("a stock cutaway Epoch chose is named on its timeline, kept in a caption-on
   const linked = await attachEpochMedia(spec, "u1", async (u, t, a) => (asked.push(`${u}:${t}/${a}`), { url: "https://r2.example/clip.mp4?sig=1", kind: "video" }));
   assert.deepEqual(asked, ["u1:prj_7/lib_0123456789abcdef0123"]);
   assert.equal(linked.scenes.find((s) => s.type === "broll")?.media?.url, "https://r2.example/clip.mp4?sig=1");
+  assert.equal(linked.scenes.find((s) => s.type === "broll")?.media?.credit, "Stock footage (licensed)"); // the engine named none
+  // The engine's credit (author, source, licence: CC BY clips must be credited) is kept as the cutaway's credit.
+  const credited = await attachEpochMedia(spec, "u1", async () => ({ url: "https://r2.example/c.mp4", kind: "video", credit: "Video by Ann via Wikimedia Commons (CC BY 4.0)" }));
+  assert.equal(credited.scenes.find((s) => s.type === "broll")?.media?.credit, "Video by Ann via Wikimedia Commons (CC BY 4.0)");
   // No link: that cutaway is left out (never searched for under its odd name); the rest of the edit is untouched.
   const none = await attachEpochMedia(spec, "u1", async () => null);
   assert.equal(none.scenes.some((s) => s.type === "broll"), false);

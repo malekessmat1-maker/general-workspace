@@ -88,7 +88,7 @@ function epochMediaLink(): EpochMediaLink | null {
   const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 15_000 });
   return async (userId, timelineId, assetId) => {
     const r = await client.timelineAssetUrl(userId, timelineId, assetId);
-    return r?.url ? { url: r.url, kind: r.kind } : null;
+    return r?.url ? { url: r.url, kind: r.kind, credit: r.credit ?? null } : null;
   };
 }
 

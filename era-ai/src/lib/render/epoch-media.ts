@@ -2,7 +2,10 @@ import type { RenderSpec, SceneMedia } from "../../../sandbox/render/src/types.t
 import { parseEpochMediaRef } from "../epoch/media-ref.ts";
 
 /** Asks Era's engine for a link to one of its cutaways; null when it can't. */
-export type EpochMediaLink = (userId: string, timelineId: string, assetId: string) => Promise<{ url: string; kind: string } | null>;
+export type EpochMediaLink = (userId: string, timelineId: string, assetId: string) => Promise<{ url: string; kind: string; credit?: string | null } | null>;
+
+/** The credit a render lists when the engine names none (older engines). */
+export const STOCK_CREDIT_FALLBACK = "Stock footage (licensed)";
 
 /**
  * The cutaways Era's engine chose (`epoch:<timeline>/<asset>`) as media the render downloads: each gets a short-lived
@@ -20,7 +23,7 @@ export async function attachEpochMedia(spec: RenderSpec, userId: string, link: E
   await Promise.all(
     [...refs].map(async ([q, r]) => {
       const got = link ? await link(userId, r.timelineId, r.assetId).catch(() => null) : null;
-      if (got?.url && got.url.startsWith("https://")) found.set(q, { kind: got.kind === "image" ? "photo" : "video", url: got.url, credit: "Stock footage (licensed)" });
+      if (got?.url && got.url.startsWith("https://")) found.set(q, { kind: got.kind === "image" ? "photo" : "video", url: got.url, credit: got.credit?.trim().slice(0, 300) || STOCK_CREDIT_FALLBACK });
     }),
   );
   return {

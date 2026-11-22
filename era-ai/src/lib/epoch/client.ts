@@ -330,7 +330,10 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
 
     /** A one-hour download link to a video or image an edit's timeline uses (a stock or library cutaway). */
     timelineAssetUrl: (userId: string, timelineId: string, assetId: string) =>
-      call<{ id: string; kind: string; url: string; expires_in: number }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/assets/${encodeURIComponent(assetId)}/url`),
+      call<{ id: string; kind: string; url: string; expires_in: number; license?: string | null; credit?: string | null }>(
+        userId,
+        `/v1/timelines/${encodeURIComponent(timelineId)}/assets/${encodeURIComponent(assetId)}/url`,
+      ),
 
     /** Step 2: the uploaded recording becomes the consent and the voice sample once verification passes. */
     createVoice: (userId: string, p: { challenge: string; recordingAssetId: string }) =>
