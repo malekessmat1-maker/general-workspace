@@ -59,7 +59,10 @@ def ignore_for(ctx):
     return ignore
 
 
-RENDER_CTX = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/src/",
+# Every file the Dockerfiles COPY (the same list as app.py's _R_CONTEXT): a file missing here fails the image build at
+# its COPY step (launch-audio.mjs and launch-moves.mjs were, and failed runs 45035393875 and 45035645355).
+RENDER_CTX = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/launch-audio.mjs",
+              "sandbox/render/launch-moves.mjs", "sandbox/render/src/",
               "box/image/render.sh", "box/image/render.Dockerfile")
 FULL_CTX = RENDER_CTX + ("sandbox/transcribe/requirements.txt", "sandbox/transcribe/setup.sh", "sandbox/transcribe/transcribe.py",
                          "box/image/transcribe.sh", "box/image/Dockerfile")
