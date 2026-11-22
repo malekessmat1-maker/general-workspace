@@ -511,7 +511,7 @@ async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) 
     await renderMedia({
       composition, serveUrl, outputLocation: out, inputProps, ...ENCODE,
       ...(frames ? { frameRange: frames, muted: true } : { audioCodec: "aac", audioBitrate: "192k" }),
-      concurrency: VCPUS, timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
+      concurrency: Math.min(VCPUS, os.availableParallelism?.() ?? os.cpus().length), timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
       onProgress: frames ? undefined : ({ progress: p }) => void progress("render", p),
     });
   } finally {

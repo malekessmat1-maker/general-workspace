@@ -175,7 +175,8 @@ def probe(runs: int = 3) -> dict:
     out = {"before": [], "after": []}
     for r in range(runs):
         for label, overlay in (("before", "0"), ("after", "1")):
-            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{label}-{r}", "BUNDLE_COPY": "1", "ERA_OVERLAY": overlay}
+            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{label}-{r}", "BUNDLE_COPY": "1", "ERA_OVERLAY": overlay,
+                   "ERA_LOCAL": "1"}
             t = time.time()
             p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/probe-spec.json", clips, f"/tmp/{label}-{r}.mp4"],
                                env=env, capture_output=True, text=True, cwd="/opt/era-render", timeout=600)
