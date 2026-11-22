@@ -81,3 +81,19 @@ test("launch: voiceover lines land on their scenes and never overlap", async () 
   for (let i = 1; i < delays.length; i++) assert.ok(delays[i] >= delays[i - 1] + 1.8, "a line starts after the one before ends");
   assert.ok(Math.abs(delays[0] - (says[0].start + 0.12)) < 0.01);
 });
+
+test("launch: real recorded effects land on the picture's moves, never in the quiet beats", async () => {
+  const { launchCues } = await import("../src/lib/render/spec.ts");
+  const parsed = parsePlan(planText);
+  assert.ok(parsed.ok);
+  const spec = buildRenderSpec({ plan: parsed.plan, kind: "full_motion", aspect: "16:9", hasFootage: false, sfxBase: "https://epoch.test" });
+  assert.ok(spec.sfx && spec.sfx.length >= 6);
+  assert.ok(spec.sfx.every((c) => c.url?.startsWith("https://epoch.test/v1/library/sfx/") && c.at >= 0 && c.at < spec.duration));
+  const omt = spec.launch!.scenes.find((s) => s.kind === "one_more_thing")!;
+  assert.ok(!spec.sfx.some((c) => c.at > omt.start + 0.2 && c.at < omt.end - 0.2));
+  assert.deepEqual(launchCues(spec, undefined, "x"), []); // no library: the score's own sound design
+  // The score leaves the moves with real effects to them (only typing and shimmers stay synthesised).
+  const withReal = launchSoundtrack(spec);
+  const without = launchSoundtrack({ ...spec, sfx: [] });
+  assert.notDeepEqual(withReal.subarray(44, 4000), without.subarray(44, 4000));
+});

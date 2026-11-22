@@ -4,6 +4,7 @@
 !sandbox/render/setup.sh
 !sandbox/render/render.mjs
 !sandbox/render/launch-audio.mjs
+!sandbox/render/launch-moves.mjs
 !sandbox/render/src/
 !sandbox/transcribe/requirements.txt
 !sandbox/transcribe/setup.sh

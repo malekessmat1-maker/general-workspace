@@ -8,6 +8,8 @@
  * a voiceover, levelled to -14 LUFS with the rest).
  */
 
+import { launchMoves } from "./launch-moves.mjs";
+
 const SR = 48000;
 const TAU = Math.PI * 2;
 
@@ -152,98 +154,6 @@ function riser(noise, len) {
 }
 const glitch = (noise) => (t) => Math.sign(Math.sin(TAU * 60 * t)) * noise() * (Math.floor(t * 70) % 2) * Math.exp(-t * 9) * 0.5;
 
-/** Where the picture moves inside a scene (seconds from its start), mirroring the templates' timings at 30 fps. */
-function sceneMoves(s, fps) {
-  const n = s.items?.length ?? 0;
-  const len = (s.end - s.start) * fps;
-  const at = (f) => f / fps;
-  const out = [];
-  const cascade = (first, every) => {
-    for (let i = 0; i < n; i++) out.push(["pop", at(first + i * every)]);
-  };
-  switch (s.kind) {
-    case "word_stack": {
-      const words = Math.max(1, Math.min(6, n || (s.title ?? "").split(/\s+/).length));
-      const per = Math.max(4, Math.floor((len - 6) / words));
-      for (let i = 0; i < words; i++) out.push(["hit", at(i * per)]);
-      break;
-    }
-    case "strobe_words":
-    case "count_hits":
-    case "token_swap": {
-      const per = Math.max(s.kind === "token_swap" ? 4 : 3, Math.floor((s.kind === "token_swap" ? len * 0.85 : len) / Math.max(1, n)));
-      for (let i = 0; i < Math.max(1, n); i++) out.push([s.kind === "count_hits" ? "impact" : "hit", at(i * per)]);
-      break;
-    }
-    case "countdown": {
-      const per = Math.max(5, Math.floor((len * 0.7) / 3));
-      for (let i = 0; i < 4; i++) out.push([i < 3 ? "hit" : "impact", at(i * per)]);
-      break;
-    }
-    case "feature_grid":
-    case "stat_counter":
-      cascade(6, s.kind === "stat_counter" ? 5 : 3);
-      break;
-    case "bento_grid":
-      cascade(4, 2.5);
-      break;
-    case "checklist":
-    case "problem_cross":
-    case "timeline_steps":
-    case "chat_bubbles": {
-      const per = Math.max(4, Math.floor((len * 0.7) / Math.max(1, n)));
-      cascade(s.kind === "timeline_steps" || s.kind === "chat_bubbles" ? 4 : 6, per);
-      break;
-    }
-    case "type_on":
-    case "terminal":
-    case "prompt_generate": {
-      const chars = s.kind === "terminal" ? (s.items ?? []).join("").length : (s.title ?? "").length;
-      const rate = s.kind === "type_on" ? Math.max(0.6, Math.min(2.2, (len * 0.55) / Math.max(1, chars))) : s.kind === "terminal" ? 0.7 : 0.8;
-      for (let c = 0; c < Math.min(chars, 90); c += 2) out.push(["click", at(4 + c * rate)]);
-      if (s.kind === "prompt_generate") {
-        out.push(["pop", at(4 + chars * 0.8 + 2)]);
-        cascade(4 + chars * 0.8 + 4 + 18, 4);
-      }
-      break;
-    }
-    case "logo_build":
-    case "logo_lockup":
-      out.push(["riser_end", 0], ["impact", at(s.kind === "logo_lockup" ? 6 : 8)], ["shimmer", at(s.kind === "logo_lockup" ? 8 : 10)]);
-      break;
-    case "glass_slab":
-    case "logo_end":
-    case "url_endcard":
-    case "keynote_stage":
-      out.push(["shimmer", at(4)]);
-      break;
-    case "word_slam":
-      out.push(["impact", 0], ["glitch", 0]);
-      for (let i = 0; i < 4; i++) out.push(["pop", at(6 + i * 2)]);
-      break;
-    case "glitch_title":
-      out.push(["glitch", 0], ["hit", 0]);
-      break;
-    case "big_number":
-    case "kinetic_title":
-    case "badge_burst":
-    case "spotlight":
-      out.push(["hit", 0]);
-      break;
-    case "cta":
-      out.push(["pop", at(12)], ["click", at(38)]);
-      break;
-    case "before_after":
-    case "layers_explode":
-    case "editor_timeline":
-      out.push(["whoosh_mid", at(8)]);
-      break;
-    default:
-      break;
-  }
-  return out;
-}
-
 /**
  * The WAV for a launch spec: `{ launch, duration, fps }` from the render spec.
  */
@@ -328,30 +238,26 @@ export function launchSoundtrack(spec) {
     if (style.stab && inBar === 0 && drums) music.add(t, beat * 0.5, 0.2 * style.stab, stab(triad.map((s) => midi(root + 12 + s))));
   }
 
-  // Sound design: into every scene, and under every move inside it.
-  for (const s of scenes) {
-    const enter = s.enter ?? "cut";
-    const loud = launch.style === "kinetic_reel" ? 1.15 : 1;
-    if (enter === "whip" || enter === "slide_up" || enter === "wipe") fx.add(s.start - 0.35, 0.5, 0.42 * loud, whoosh(noise, 0.5), enter === "whip" ? 0.3 : 0);
-    if (enter === "zoom") fx.add(s.start - 0.3, 0.45, 0.4 * loud, whoosh(noise, 0.45));
-    if (enter === "flash" || enter === "glitch") fx.add(s.start, 1.2, 0.5 * loud, impact(noise));
-    if (enter === "glitch") fx.add(s.start, 0.25, 0.3, glitch(noise));
-    for (const [kind, off] of sceneMoves(s, fps)) {
-      const at = s.start + off;
-      if (at >= dur) continue;
-      if (kind === "impact") fx.add(at, 1.4, 0.6 * loud, impact(noise));
-      else if (kind === "hit") fx.add(at, 0.5, 0.5 * loud, kick(false));
-      else if (kind === "pop") fx.add(at, 0.12, 0.22, pop, 0.15);
-      else if (kind === "click") fx.add(at, 0.03, 0.12, click(noise), -0.1);
-      else if (kind === "shimmer") fx.add(at, 2.2, 0.28, shimmer, 0);
-      else if (kind === "glitch") fx.add(at, 0.25, 0.32, glitch(noise));
-      else if (kind === "whoosh_mid") fx.add(at - 0.25, 0.45, 0.3, whoosh(noise, 0.45));
-      else if (kind === "riser_end") fx.add(Math.max(0, at - beat * 4), beat * 4, 0.35, riser(noise, beat * 4));
-    }
+  // Sound design: into every scene, and under every move inside it (launch-moves.mjs). When the spec carries real
+  // recorded effects for these moves (spec.sfx with URLs, mixed by render.mjs), only the typing ticks and the logo
+  // shimmers are synthesised here.
+  const real = Array.isArray(spec.sfx) && spec.sfx.some((c) => c && c.url);
+  const loud = launch.style === "kinetic_reel" ? 1.15 : 1;
+  for (const m of launchMoves(spec)) {
+    const at = m.at;
+    if (at >= dur || (real && m.kind !== "click" && m.kind !== "shimmer")) continue;
+    if (m.kind === "impact") fx.add(at, 1.4, 0.6 * loud, impact(noise));
+    else if (m.kind === "hit") fx.add(at, 0.5, 0.5 * loud, kick(false));
+    else if (m.kind === "pop") fx.add(at, 0.12, 0.22, pop, 0.15);
+    else if (m.kind === "click") fx.add(at, 0.03, 0.12, click(noise), -0.1);
+    else if (m.kind === "shimmer") fx.add(at, 2.2, 0.28, shimmer, 0);
+    else if (m.kind === "glitch") fx.add(at, 0.25, 0.32, glitch(noise));
+    else if (m.kind === "whoosh") fx.add(at - 0.35, 0.5, 0.42 * loud, whoosh(noise, 0.5), m.pan ?? 0);
+    else if (m.kind === "riser") fx.add(Math.max(0, at - beat * 4), beat * 4, 0.35, riser(noise, beat * 4));
   }
   // A riser into the last scene (the payoff), unless one is already there.
   const last = scenes[scenes.length - 1];
-  if (last && !["logo_build", "logo_lockup"].includes(last.kind) && last.start > beat * 4) fx.add(last.start - beat * 4, beat * 4, 0.25, riser(noise, beat * 4));
+  if (!real && last && !["logo_build", "logo_lockup"].includes(last.kind) && last.start > beat * 4) fx.add(last.start - beat * 4, beat * 4, 0.25, riser(noise, beat * 4));
 
   // Sidechain: the music ducks a little under each impact/hit so they punch through; a gentle fade out at the end.
   const n = music.n;
