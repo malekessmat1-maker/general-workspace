@@ -272,11 +272,12 @@ export function EditorTimeline({
                       aria-label={tr ? `Transition into clip ${i + 1}: ${tr.kind.replace("_", " ")}` : `Add a transition into clip ${i + 1}`}
                       title={tr ? `Transition: ${tr.kind.replace("_", " ")}` : "Add a transition"}
                       className={cn(
-                        "absolute z-10 flex size-4 -translate-x-1/2 rotate-45 items-center justify-center rounded-[3px] border",
+                        "absolute z-10 flex size-3 -translate-x-1/2 rotate-45 items-center justify-center rounded-[2px] border",
                         tr ? "border-white bg-stage-accent" : "border-white/50 bg-stage-raised hover:bg-white/20",
                         sel("transitions", i) && "ring-2 ring-white",
                       )}
-                      style={{ left: start * pxPerSec, top: top("segments") + trackH("segments") / 2 - 8 }}
+                      // On the lane's top edge, clear of the clips' trim handles below it.
+                      style={{ left: start * pxPerSec, top: top("segments") - 6 }}
                     />
                   )}
                 </div>
