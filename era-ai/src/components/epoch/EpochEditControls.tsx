@@ -31,7 +31,7 @@ export function addTakes(files: Iterable<File>, existing: number, setState: Disp
 
 /**
  * Era's engine's options in the composer (feature `editing`; never mounted otherwise): a style from the library,
- * music (auto / none) and where captions go. Takes are added through the composer's attach button and shown in the
+ * music (auto / none), where captions go, and stock b-roll (on / off). Takes are added through the composer's attach button and shown in the
  * clip tray.
  */
 export function EpochEditControls({
@@ -83,6 +83,15 @@ export function EpochEditControls({
           ["auto", "Captions: around the face"],
           ["top", "Captions: top"],
           ["bottom", "Captions: bottom"],
+        ]}
+      />
+      <Select
+        label="Stock b-roll"
+        value={state.stockBroll ? "on" : "off"}
+        onChange={(v) => setState((s) => ({ ...s, stockBroll: v === "on" }))}
+        options={[
+          ["on", "Stock b-roll: on"],
+          ["off", "Stock b-roll: off"],
         ]}
       />
 

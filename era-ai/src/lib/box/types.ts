@@ -40,8 +40,11 @@ export interface BoxLauncher {
   prepare(kind: BoxKind): Promise<{ snapshot: string | null; message: string }>;
   /** This month's estimated spend and budget (USD), where the box keeps one (Modal). */
   usage?(): Promise<{ month: string; usd: number; budget_usd: number } | null>;
-  /** Starts a transcription container ahead of a job (footage is uploading), where the driver can. Best effort. */
-  warm?(): Promise<void>;
+  /**
+   * Starts a container ahead of a job, where the driver can (best effort): transcription (the default) when footage
+   * starts uploading, a render while the plan is being written.
+   */
+  warm?(kind?: BoxKind): Promise<void>;
   /** Why the output upload can't work with this driver here, or null. */
   uploadUnavailable(): string | null;
 }

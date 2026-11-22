@@ -7,6 +7,11 @@ export type RenderProps = {
   spec: RenderSpec;
   /** The cut footage (made by ffmpeg in the sandbox), a file in the bundle's public folder; null without footage. */
   videoFile: string | null;
+  /**
+   * Draw only what goes over the footage, on a transparent page (the renderer lays it over the cut with ffmpeg,
+   * which is several times faster than Chrome passing every frame of the footage through). Default false.
+   */
+  overlay?: boolean;
 };
 
 const f = (seconds: number, fps: number) => Math.round(seconds * fps);
@@ -24,7 +29,7 @@ function cameraAt(spec: RenderSpec, frame: number, fps: number): number {
  * The whole video: the cut footage (or an animated stage), then motion scenes, then captions on top.
  * Times in the spec are output seconds; Sequences turn them into frames.
  */
-export function Main({ spec, videoFile }: RenderProps) {
+export function Main({ spec, videoFile, overlay = false }: RenderProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const camera = cameraAt(spec, frame, fps);
@@ -33,8 +38,8 @@ export function Main({ spec, videoFile }: RenderProps) {
   const full = spec.scenes.filter((s) => s.fullFrame || s.media);
   const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000000" }}>
-      {spec.hasFootage && videoFile ? <OffthreadVideo src={staticFile(videoFile)} style={{ width: "100%", height: "100%" }} /> : <IdleBackdrop />}
+    <AbsoluteFill style={{ backgroundColor: overlay ? "transparent" : "#000000" }}>
+      {overlay ? null : spec.hasFootage && videoFile ? <OffthreadVideo src={staticFile(videoFile)} style={{ width: "100%", height: "100%" }} /> : <IdleBackdrop />}
       {full.map((s, i) => (
         <Sequence key={`f${i}`} {...span(s.start, s.end)} name={`scene ${i}`}>
           {s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}

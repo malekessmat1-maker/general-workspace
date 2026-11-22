@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { CINEMATIC_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
+import { CINEMATIC_STYLES, SOCIAL_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
 
 type Row = { id: string; family: StyleFamily; name: string; font: string; palette: string[]; templates: string[]; popups: string[] };
 type Page = { styles: Row[]; total: number; nextCursor: string | null };
 
 /**
- * The style library (Era's engine, feature `editing`): the three cinematic levels (fixed, shown with a frame of each),
- * then five families of 1,000 styles each, searchable, one page at a time from /api/epoch/styles. Picking a style
+ * The style library (Era's engine, feature `editing`): the six social edit styles and the three cinematic levels (fixed,
+ * shown with a frame of each), then five families of 1,000 styles each, searchable, one page at a time from /api/epoch/styles. Picking a style
  * closes the panel; "Clear" goes back to Era choosing from the message.
  */
 export function StyleLibraryPicker({
@@ -24,7 +24,7 @@ export function StyleLibraryPicker({
   onClose: () => void;
   className?: string;
 }) {
-  const [family, setFamily] = useState<StyleFamily | "cinematic">("cinematic");
+  const [family, setFamily] = useState<StyleFamily | "cinematic" | "social">("social");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -58,12 +58,15 @@ export function StyleLibraryPicker({
 
   // A new family or search starts from the first page (search waits for a pause in typing).
   useEffect(() => {
-    if (family === "cinematic") return; // a fixed list, nothing to fetch
+    if (family === "cinematic" || family === "social") return; // a fixed list, nothing to fetch
     const t = setTimeout(() => void load(family, query, null), query ? 250 : 0);
     return () => clearTimeout(t);
   }, [family, query]);
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const cinematic = CINEMATIC_STYLES.filter((c) => terms.every((t) => `${c.name} ${c.line} ${c.adds.join(" ")}`.toLowerCase().includes(t)));
+  const matches = (c: { name: string; line: string; adds: readonly string[] }) =>
+    terms.every((t) => `${c.name} ${c.line} ${c.adds.join(" ")}`.toLowerCase().includes(t));
+  const fixed = family === "social" ? SOCIAL_STYLES.filter(matches) : CINEMATIC_STYLES.filter(matches);
+  const isFixed = family === "cinematic" || family === "social";
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -79,7 +82,7 @@ export function StyleLibraryPicker({
       className={cn("z-50 flex max-h-[26rem] w-[22rem] max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-line-strong bg-raised p-2.5 shadow-2xl", className)}
     >
       <div className="mb-2 flex items-center justify-between px-1">
-        <span className="font-mono text-[10px] uppercase text-muted">Style library{family !== "cinematic" && total !== null ? ` · ${total.toLocaleString("en-US")}` : ""}</span>
+        <span className="font-mono text-[10px] uppercase text-muted">Style library{!isFixed && total !== null ? ` · ${total.toLocaleString("en-US")}` : ""}</span>
         <div className="flex items-center gap-2">
           {selectedId && (
             <button type="button" onClick={() => onPick(null)} className="text-[11px] text-muted underline">
@@ -93,7 +96,7 @@ export function StyleLibraryPicker({
       </div>
 
       <div role="tablist" aria-label="Style families" className="mb-2 flex gap-1 overflow-x-auto pb-0.5">
-        {[{ id: "cinematic" as const, label: "Cinematic" }, ...STYLE_FAMILIES].map((f) => (
+        {[{ id: "social" as const, label: "Social" }, { id: "cinematic" as const, label: "Cinematic" }, ...STYLE_FAMILIES].map((f) => (
           <button
             key={f.id}
             type="button"
@@ -123,11 +126,11 @@ export function StyleLibraryPicker({
         />
       </label>
 
-      {family === "cinematic" && (
+      {isFixed && (
         <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-          {cinematic.length === 0 && <p className="px-1 py-2 text-xs text-muted">No styles match that. Try another word.</p>}
+          {fixed.length === 0 && <p className="px-1 py-2 text-xs text-muted">No styles match that. Try another word.</p>}
           <ul className="grid gap-1.5">
-            {cinematic.map((c) => (
+            {fixed.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
@@ -139,7 +142,14 @@ export function StyleLibraryPicker({
                   )}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed thumbnail */}
-                  <img src={c.image} alt="" width={96} height={54} loading="lazy" className="h-[54px] w-24 shrink-0 rounded object-cover" />
+                  <img
+                    src={"image" in c ? c.image : `/work/social/${c.id}.jpg`}
+                    alt=""
+                    width={family === "social" ? 40 : 96}
+                    height={family === "social" ? 71 : 54}
+                    loading="lazy"
+                    className={cn("shrink-0 rounded object-cover", family === "social" ? "h-[71px] w-10" : "h-[54px] w-24")}
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-ink">{c.name}</span>
                     <span className="line-clamp-2 text-[10px] leading-snug text-muted">{c.line}</span>
@@ -148,11 +158,13 @@ export function StyleLibraryPicker({
               </li>
             ))}
           </ul>
-          <p className="px-1 pt-2 text-[10px] leading-snug text-muted">Or write “a cinematic complex edit” in your message.</p>
+          <p className="px-1 pt-2 text-[10px] leading-snug text-muted">
+            {family === "social" ? "Or write “make it viral”, “podcast clip” or “a mini-doc” in your message." : "Or write “a cinematic complex edit” in your message."}
+          </p>
         </div>
       )}
 
-      <div role="tabpanel" hidden={family === "cinematic"} className="min-h-0 flex-1 overflow-y-auto" aria-busy={loading}>
+      <div role="tabpanel" hidden={isFixed} className="min-h-0 flex-1 overflow-y-auto" aria-busy={loading}>
         {error && <p role="alert" className="px-1 py-2 text-xs text-danger">{error}</p>}
         {!error && !loading && rows.length === 0 && <p className="px-1 py-2 text-xs text-muted">No styles match that. Try another word.</p>}
         <ul className="grid gap-1">
@@ -190,8 +202,8 @@ export function StyleLibraryPicker({
             <Loader2 className="size-3.5 animate-spin" aria-hidden /> Loading styles…
           </p>
         )}
-        {!loading && cursor && family !== "cinematic" && (
-          <button type="button" onClick={() => void load(family, query, cursor)} className="mt-1.5 w-full rounded-full border border-line py-1.5 text-xs text-ink-2 hover:border-line-strong">
+        {!loading && cursor && !isFixed && (
+          <button type="button" onClick={() => !isFixed && void load(family, query, cursor)} className="mt-1.5 w-full rounded-full border border-line py-1.5 text-xs text-ink-2 hover:border-line-strong">
             Show more
           </button>
         )}

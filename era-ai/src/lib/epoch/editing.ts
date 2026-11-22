@@ -70,9 +70,77 @@ export function cinematicFromPrompt(prompt: string | undefined): CinematicStyleI
   return m ? (`cinematic_${(m[1] ?? m[2]).toLowerCase()}` as CinematicStyleId) : null;
 }
 
-/** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, or a style-library id such as `cap-0042`. */
+/**
+ * Epoch's six social edit styles (style packs of the same ids): edits as they look on short-form platforms today.
+ * Each names what the editor does with the footage, so the picker and the assistant can describe it.
+ */
+export const SOCIAL_STYLES = [
+  {
+    id: "viral_talking_head",
+    name: "Viral talking head",
+    line: "Tight jump cuts with no pauses, punch-ins that land on the words that matter, a hook title in the first second.",
+    adds: ["Silences and fillers cut", "Punch-ins on key words", "Hook title", "Bold captions", "Pop-ups with sound"],
+  },
+  {
+    id: "podcast_clip",
+    name: "Podcast clip",
+    line: "Both speakers stacked in a split screen, one per half, with captions on the seam between them.",
+    adds: ["Two-speaker split screen", "Captions on the seam", "Clean grade"],
+  },
+  {
+    id: "story_doc",
+    name: "Storytelling / doc",
+    line: "A documentary pace: warm film grade, cutaways to your b-roll, a big-word slam on the line that lands.",
+    adds: ["Warm film grade", "Cutaways to your b-roll", "Big-word slam", "Numbers counted up", "Hits under the beats"],
+  },
+  {
+    id: "clean_aesthetic",
+    name: "Clean aesthetic",
+    line: "A soft pastel grade, small lowercase captions and cuts that fall on the music's beat. Nothing loud on screen.",
+    adds: ["Soft pastel grade", "Minimal captions", "Cuts on the beat", "Slow push-ins"],
+  },
+  {
+    id: "explainer",
+    name: "Educational explainer",
+    line: "A numbered chapter card at each point, a checklist, key words highlighted and a progress bar.",
+    adds: ["Chapter cards", "Checklist recap", "Highlighted key words", "Progress bar"],
+  },
+  {
+    id: "ugc_ad",
+    name: "Product / UGC ad",
+    line: "A hook headline in the first second, quick punch-ins, counters on the claims and a call to action at the end.",
+    adds: ["Hook headline", "Quick punch-ins", "Counters on claims", "Call to action"],
+  },
+] as const;
+export type SocialStyleId = (typeof SOCIAL_STYLES)[number]["id"];
+
+export function isSocialStyleId(v: unknown): v is SocialStyleId {
+  return typeof v === "string" && SOCIAL_STYLES.some((c) => c.id === v);
+}
+
+/**
+ * "make it viral", "podcast clip", "a mini-doc"… → the social style (the same words Epoch's own prompt rule reads).
+ * Checked in order, so the format wins over the adjective: "a viral podcast clip" is a podcast clip.
+ */
+const SOCIAL_PROMPTS: readonly [SocialStyleId, RegExp][] = [
+  ["podcast_clip", /\b(podcast|two speakers|split[- ]?screen|conversation clip)\b/i],
+  ["ugc_ad", /\b(ugc|ads?|advert(isement)?|commercial|product (video|clip|demo)|promo)\b/i],
+  ["explainer", /\b(explainer|educational|tutorial|how[- ]to|teach(ing)?|lesson|explain it)\b/i],
+  ["story_doc", /\b(story ?telling|documentary|doc[- ]style|mini[- ]doc|narrative)\b/i],
+  ["clean_aesthetic", /\b(aesthetic|lifestyle|vlog|clean (and )?minimal|minimal(ist)? (edit|style)|soft (look|edit)|day in (my|the) life)\b/i],
+  ["viral_talking_head", /\b(viral|go viral|talking head|tiktok style|reels? style|jump cuts?|punch[- ]?ins?|fast[- ]paced|high[- ]energy)\b/i],
+];
+export function socialFromPrompt(prompt: string | undefined): SocialStyleId | null {
+  for (const [id, re] of SOCIAL_PROMPTS) if (re.test(prompt ?? "")) return id;
+  return null;
+}
+
+/** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, a social style, or a library id (`cap-0042`). */
 export function isEpochStyleId(v: unknown): v is string {
-  return typeof v === "string" && ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || LIBRARY_ID.test(v));
+  return (
+    typeof v === "string" &&
+    ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || isSocialStyleId(v) || LIBRARY_ID.test(v))
+  );
 }
 
 export function isStyleFamily(v: unknown): v is StyleFamily {
@@ -124,6 +192,8 @@ export type EpochEditOptions = {
   /** true: the takes play in the order given; false/absent: Epoch's editor puts them in story order. */
   ordered?: boolean;
   title?: string;
+  /** Short cutaways from Era's stock library where the words name something; false: no stock footage. */
+  stockBroll?: boolean;
 };
 
 /** The request body's `epoch` field (/api/claude/jobs). Keys are checked against the customer's own uploads there. */
@@ -138,6 +208,7 @@ export const epochOptionsSchema = z
       .optional(),
     ordered: z.boolean().optional(),
     title: z.string().trim().min(1).max(300).optional(),
+    stockBroll: z.boolean().optional(),
   })
   .strict();
 
@@ -173,6 +244,17 @@ export function musicFor(input: Pick<JobInput, "prompt" | "epoch" | "attachments
   if (NO_MUSIC.test(input.prompt)) return "none";
   if (input.voiceover || input.attachments?.some((a) => a.kind === "sfx") || input.sfxPack === "custom") return "none";
   return "auto";
+}
+
+const NO_STOCK = /\b(no|without|skip)\s+(the\s+)?(stock|library)\s+(footage|b-?roll|clips?|videos?)\b|\bno\s+b-?roll\b/i;
+
+/**
+ * Stock b-roll for Epoch: the customer's switch, else off when the prompt asks for none ("no stock footage", "no
+ * b-roll"); left out otherwise, so Epoch's default applies (on, unless the customer brought b-roll of their own).
+ */
+export function stockBrollFor(input: Pick<JobInput, "prompt" | "epoch">): boolean | undefined {
+  if (typeof input.epoch?.stockBroll === "boolean") return input.epoch.stockBroll;
+  return NO_STOCK.test(input.prompt) ? false : undefined;
 }
 
 // ── the brand kit ─────────────────────────────────────────────────────────
@@ -257,8 +339,10 @@ export type EpochEditState = {
   takes: TakeUpload[];
   /** The creator's order counts (otherwise Epoch picks the story order). */
   ordered: boolean;
+  /** Stock b-roll cutaways (on by default for social edits). */
+  stockBroll: boolean;
 };
-export const INITIAL_EPOCH_EDIT: EpochEditState = { style: null, music: "auto", placement: "auto", takes: [], ordered: false };
+export const INITIAL_EPOCH_EDIT: EpochEditState = { style: null, music: "auto", placement: "auto", takes: [], ordered: false, stockBroll: true };
 
 /** Takes still uploading (the edit waits for them) or failed (the creator removes or re-adds them first). */
 export function takesPending(s: EpochEditState): boolean {
@@ -275,6 +359,7 @@ export function epochOptionsFromState(s: EpochEditState, hasFootage: boolean): E
     ...(s.style && isEpochStyleId(s.style.id) ? { style: s.style.id } : {}),
     music: s.music,
     placement: s.placement,
+    stockBroll: s.stockBroll,
     ...(takes.length ? { takes, ordered: s.ordered } : {}),
   };
 }

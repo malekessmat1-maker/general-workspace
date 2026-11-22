@@ -36,6 +36,7 @@ URL: `https://era.eraai.workers.dev/api/mcp` — Streamable HTTP (MCP 2025-11-25
 | list_projects | Recent edits |
 | get_brand_kit, set_brand_kit | Colours and fonts used by every edit |
 | search, fetch | Find and open edits (ChatGPT deep research shape) |
+| create_clips, get_clips, list_clips, get_clip_download | Long video → short edited clips (the /clips page): each clip costs one export credit |
 
 Credits are charged exactly as on the website (an edit = one export charge; renders included).
 

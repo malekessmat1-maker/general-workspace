@@ -216,6 +216,9 @@ test("service: with Era's engine on, it joins the same clips, always in this ord
   const clips = [{ key: "uploads/u1/a.mp4", name: "a.mp4" }, { key: "uploads/u1/b.mp4", name: "b.mp4" }];
   await service.submit({ userId: "u1", kind: "hybrid", type: "export", prompt: "go", media: clips[0], clips, clipOrder: "story", epoch: { music: "auto" } });
   assert.deepEqual(starts[0].input.epoch, { music: "auto", takes: [clips[1]], ordered: true });
+  // A request without Epoch options (an API or app client) still sends every clip, not only the first.
+  await service.submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "go", media: clips[0], clips });
+  assert.deepEqual(starts[1].input.epoch, { takes: [clips[1]], ordered: true });
 });
 
 test("render: a piece across a join is split there; times are inside each clip", () => {

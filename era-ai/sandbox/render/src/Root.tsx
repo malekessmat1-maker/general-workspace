@@ -1,4 +1,4 @@
-import { Composition, type CalculateMetadataFunction } from "remotion";
+import { Composition, Freeze, useCurrentFrame, type CalculateMetadataFunction } from "remotion";
 import { Main, type RenderProps } from "./Main";
 
 const EMPTY: RenderProps = {
@@ -17,6 +17,33 @@ const metadata: CalculateMetadataFunction<RenderProps> = ({ props }) => ({
   height: props.spec.height,
 });
 
+/**
+ * The overlay alone (transparent, no footage), one output frame per entry of `frames`: frame i shows the video's
+ * frame frames[i]. The renderer passes only frames that look different, so a caption held on screen is drawn once.
+ */
+type OverlayProps = RenderProps & { frames: number[] };
+function Overlay({ frames, ...props }: OverlayProps) {
+  const i = useCurrentFrame();
+  return (
+    <Freeze frame={frames[Math.min(i, frames.length - 1)] ?? 0}>
+      <Main {...props} overlay />
+    </Freeze>
+  );
+}
+// As long as the video itself (Remotion skips Sequences that start past a composition's end); the renderer draws
+// frames 0..frames.length-1 of it.
+const overlayMetadata: CalculateMetadataFunction<OverlayProps> = ({ props }) => ({
+  durationInFrames: Math.max(props.frames.length, props.spec.durationInFrames),
+  fps: props.spec.fps,
+  width: props.spec.width,
+  height: props.spec.height,
+});
+
 export function Root() {
-  return <Composition id="EraRender" component={Main} defaultProps={EMPTY} calculateMetadata={metadata} durationInFrames={30} fps={30} width={1080} height={1920} />;
+  return (
+    <>
+      <Composition id="EraRender" component={Main} defaultProps={EMPTY} calculateMetadata={metadata} durationInFrames={30} fps={30} width={1080} height={1920} />
+      <Composition id="EraOverlay" component={Overlay} defaultProps={{ ...EMPTY, frames: [0] }} calculateMetadata={overlayMetadata} durationInFrames={1} fps={30} width={1080} height={1920} />
+    </>
+  );
 }

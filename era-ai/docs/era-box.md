@@ -23,7 +23,9 @@ Default when `ERA_BOX_DRIVER` is unset: `vercel` on Vercel; otherwise `modal` if
         ├─ vercel  → @vercel/sandbox (src/lib/render/sandbox.ts, src/lib/claude/sandbox.ts)
         ├─ modal   → HTTPS, HMAC-signed ──► box/modal/app.py  `api` (FastAPI)
         │                                      └─ render.spawn(job) / transcribe.spawn(job)
-        │                                            one single-use container from box/image/Dockerfile
+        │                                            a container from box/image/render.Dockerfile /
+        │                                            transcribe.Dockerfile; a render hands frame ranges to
+        │                                            render_chunk containers and joins them
         └─ docker  → HTTP on a private Docker network, HMAC-signed ──► box/runner (Node, Docker socket)
                                                                      └─ docker run era-box (one per job)
 
@@ -88,11 +90,58 @@ each job still runs as uid 10001 in its own fresh work dir, wiped with `/job` wh
 when footage starts uploading (at most once per 45 s per Worker), so the job lands on a started container instead of
 waiting for one to boot. An idle reused GPU container costs ≈ $0.03 per 2-minute window.
 
-**Modal renders** (`box/modal/app.py`): each job is its own function call in a **single-use container**
-(`single_use_containers=True`: never reused for another job), with **no Modal secrets** attached and
-**`restrict_modal_access=True`** (the job can't call Modal's API). The job process runs as uid 10001 with a
-clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are
-deleted when it ends, and the container is discarded. Modal runs containers in gVisor sandboxes. Only the
+**Modal renders** (`box/modal/app.py`) run from their own slim image (`box/image/render.Dockerfile`: Node, Chrome
+Headless Shell, Remotion, ffmpeg and the composition bundle; no Whisper models or CUDA wheels), so a container starts
+much sooner. Each job is its own function call with **no Modal secrets** attached. The job process runs as uid 10001
+with a clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are
+deleted when it ends. Containers are **reused for `ERA_BOX_RENDER_REUSE_S` seconds** (default 120; 0 = single-use),
+and Era sends `POST /v1/warm {"kind":"render"}` once the transcript is in (the plan takes a few seconds more; at most
+once per 30 s per Worker), so the render the customer asks for next lands on a started container.
+
+A render is drawn in **parallel chunks**: the render's container runs `render.mjs --prepare` (download, cut, the
+scenes' media, music, voiceover), then splits the video into parts of about `ERA_BOX_RENDER_CHUNK_S` seconds (default
+2: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
+`ERA_BOX_RENDER_MAX_CHUNKS` = 24; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
+draws the first part itself while `render_chunk` containers
+(`ERA_BOX_CHUNK_CPUS` 8 cores / `ERA_BOX_CHUNK_MEMORY_MB` 12288, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 32 at once,
+kept `ERA_BOX_CHUNK_REUSE_S` = 2 s after a part; one starts in ~3 s) draw the rest, picture only, from a copy of the prepared files. Then
+`render.mjs --assemble` joins the pictures as they are (ffmpeg concat, no re-encode), checks the frame count, lays
+the cut footage's sound under them once (the composition's only sound, so there is no seam) and finishes the audio,
+uploads and reports. A chunk that fails is redrawn by the render's container; if a redraw or the join fails, the
+video is drawn whole (`--single`), as before. `ERA_BOX_RENDER_CHUNK_S=0` always draws whole.
+`ERA_BOX_WARM_CHUNKS` (default 0) makes a render prewarm start that many chunk containers too.
+
+**Over footage, Chrome draws only the overlay.** Passing the footage through Chrome (decode every frame, hand it to
+the page, capture it back) was most of a render's time. With footage, `render.mjs` draws only what goes over it
+(captions, pop-ups, cards, scenes) on a transparent page (the `EraOverlay` composition) and ffmpeg lays that over the
+cut, picking each footage frame by time as Chrome did (black past the cut's end). Frames whose overlay looks the same
+(a caption held between two words, nothing on screen) are drawn once: a frame inside a scene is always its own, a
+captions-only frame is keyed by its captions' exact styles (`src/frameKeys.ts`, using `src/captionStyle.ts`, the code
+the composition draws captions with; tested bit-identical to drawing every frame). On the probe edit (18.6 s, five
+clips, captions) Chrome draws ~240 of 557 frames. Any failure in this path falls back to the old way for that part;
+`ERA_OVERLAY=0` turns it off and `ERA_FRAME_KEYS=0` draws every frame. `--prepare` writes how many frames Chrome
+will draw (`prep/draw.json`); a render with at most `ERA_BOX_RENDER_WHOLE_DRAWN` (default 420) is drawn whole on
+its own, usually prewarmed, container, since starting chunk containers took longer than the drawing (0 = split by
+length as before). The footage now keeps the cut's own colours
+(the old path's round trip through Chrome shifted them slightly). `ERA_GL` picks Chrome's graphics backend (for the
+GPU test, box/bench/gpudraw.py).
+
+**Transcription model server.** A transcription container's prewarm (sent when footage starts uploading) also starts
+`transcribe --serve /asr/asr.sock`: one long-lived process that loads the speech model (and CUDA) once and keeps it.
+Jobs send it their 16 kHz WAV bytes over the socket and get the words back, so no job pays the ~1.5-2 s of loading
+the model; if the server isn't up (or fails) the job loads the model itself, as before (`ERA_BOX_ASR_SERVER=0`
+turns it off). It runs as its own uid (10002): a job's process (uid 10001) can reach the socket but not the
+server's memory, and the server never sees a job's files; it parses only WAV bytes and keeps nothing between jobs.
+After each transcription job every process left running as uid 10001 is killed, so nothing a job started outlives
+it in a reused container. Prewarms are at most one per job type every `ERA_BOX_WARM_EVERY_S` seconds (default 20):
+five clips uploading at once used to start several GPU containers that then sat idle. The `api` endpoint serves up
+to 32 requests at once (`@modal.concurrent`), so a burst of prewarms no longer holds back the job's own start.
+
+Chunk processes get no job environment at all (no token, no URL: they only read Google Fonts). Render and chunk
+containers keep access to Modal's API (a render hands out the chunks; a restricted container can't return a
+multi-MB chunk: Modal refuses its blob upload with 401); their uid-10001 process never sees the container's
+credentials (clean environment, root-only `/proc/1/environ`).
+Transcription containers keep `restrict_modal_access=True`. Modal runs containers in gVisor sandboxes. Only the
 `api` function has the `era-box` secret. Jobs have normal internet egress (they must reach Era's public URL,
 R2 and stock-media hosts).
 
@@ -147,6 +196,7 @@ spend limit** in Modal's dashboard (Settings → Usage) as the hard backstop.
 | | per container-minute | per hour |
 | --- | --- | --- |
 | Render (8 cores, 16 GiB) | ≈ $0.0084 | ≈ $0.50 |
+| Render chunk (8 cores, 12 GiB) | ≈ $0.0079 | ≈ $0.47 |
 | Transcription (L4 + 4 cores, 8 GiB) | ≈ $0.0175 | ≈ $1.05 |
 | Endpoint (0.25 core, 256 MB, scales to zero after 60 s) | ≈ $0.0002 while warm | |
 

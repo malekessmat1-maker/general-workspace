@@ -179,6 +179,11 @@ export type EpochHook = {
   plan(job: JobRow): Promise<string | null>;
   /** Schedules the shadow run; never throws and never delays the customer's job. */
   shadow(job: JobRow): void;
+  /**
+   * Called when an export's footage starts transcribing: Epoch may start downloading and analysing it now, so the plan
+   * after the transcript is quick. Never throws and never delays the job.
+   */
+  prepare?(job: JobRow): void;
 };
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -225,6 +230,14 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
     await store.setTranscriptSandbox(job.id, started.sandbox).catch(() => undefined);
     if (started.result) return (await complete(job.id, token, started.result, client))?.job ?? job;
+    // While the footage is transcribed, Era's engine fetches and analyses it (only its plan is left for later).
+    if (deps.epoch?.prepare && !job.byok && job.job_type === "export") {
+      try {
+        deps.epoch.prepare(job);
+      } catch {
+        /* never in the way of the job */
+      }
+    }
     return { ...job, transcript_status: "pending" };
   }
 
@@ -267,8 +280,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
   async function savePreviews(job: JobRow, stills: Thumbnail[]) {
     if (!deps.savePreview || !store.setPreviews) return;
     try {
-      const saved: { t: number; key: string }[] = [];
-      for (const [i, s] of stills.entries()) saved.push({ t: s.t, key: await deps.savePreview(job, i, Buffer.from(s.jpeg, "base64")) });
+      // all at once: one after another they held the plan back by a second or two
+      const saver = deps.savePreview;
+      const saved = await Promise.all(stills.map(async (s, i) => ({ t: s.t, key: await saver(job, i, Buffer.from(s.jpeg, "base64")) })));
       await store.setPreviews(job.id, saved);
     } catch (err) {
       console.error("[claude] preview stills not saved:", (err as Error).message);
@@ -362,7 +376,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         input.clipOrder = req.clipOrder === "mine" ? "mine" : "story";
         // Era's engine joins the same clips. Always in this order, so its timeline is the joined timeline Era renders;
         // its editor still puts the cuts in story order when the customer lets it.
-        if (input.epoch) input.epoch = { ...input.epoch, takes: input.clips.slice(1), ordered: true };
+        // Every clip goes to it, whether or not the request carried Epoch options (an API or app client often doesn't).
+        input.epoch = { ...(input.epoch ?? {}), takes: input.clips.slice(1), ordered: true };
       }
       // B-roll goes with an export of uploaded footage (never one of its main clips).
       if (req.type === "export" && input.media && req.broll?.length) {

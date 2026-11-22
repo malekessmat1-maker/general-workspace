@@ -20,13 +20,20 @@
  * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
  * BLOB_TOKEN, BLOB_PATHNAME (or UPLOAD_URL, UPLOAD_KEY, UPLOAD_CONTENT_TYPE), VCPUS, and BUNDLE_COPY=1 when APP is
  * read-only (the Era Box image: the prebuilt bundle is copied into WORK_DIR, since rendering writes into it).
+ *   node render.mjs                         the whole job in one process (steps 1-6)
+ *   node render.mjs --prepare               steps 1-3 into WORK_DIR/prep (reports only a failure), then one of:
+ *   node render.mjs --single                  steps 4-6, the video drawn whole
+ *   node render.mjs --chunk FROM TO OUT       frames FROM..TO, picture only (Era Box draws chunks on several containers)
+ *   node render.mjs --assemble COUNT [OUT]    joins WORK_DIR/chunks/chunk-000..: the pictures as they are, the cut's
+ *                                             sound laid under them once; then steps 4 (sound) to 6, or just OUT
  *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
  *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
+ *   node render.mjs --local-prepare SPEC IN prepare a local file for --chunk / --assemble (ERA_LOCAL=1 for local fonts)
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, link, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -134,11 +141,20 @@ async function cut(srcs, spec) {
   const files = Array.isArray(srcs) ? srcs : [srcs];
   const ffmpeg = await ffmpegPath();
   const audio = [];
+  const durations = [];
   for (const [k, src] of files.entries()) {
     const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
     if (!/Video:/.test(probe.stderr)) throw new JobError(files.length > 1 ? `Clip ${k + 1} has no video track the renderer can read.` : "The footage has no video track the renderer can read.");
     audio.push(/Audio:/.test(probe.stderr));
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(probe.stderr);
+    durations.push(d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null);
   }
+  // A piece can't start past the clip's last frame: seeking there gives no frames at all, the piece's file comes out
+  // empty and the join stopped at it (the rest of the video lost its footage). Such a piece starts at the last frames.
+  const startOf = (seg, k) => {
+    const d = durations[k];
+    return d && seg.srcIn > d - 3 / spec.fps ? { ...seg, srcIn: Math.max(0, d - 3 / spec.fps) } : seg;
+  };
   const parallel = Math.max(1, Math.floor(VCPUS / 2));
   let next = 0;
   let done = 0;
@@ -146,7 +162,11 @@ async function cut(srcs, spec) {
     while (next < spec.segments.length) {
       const i = next++;
       const k = Math.min(files.length - 1, Math.max(0, spec.segments[i].src ?? 0));
-      const r = await run(ffmpeg, segmentArgs(files[k], spec.segments[i], i, spec, audio[k], 2));
+      let r = await run(ffmpeg, segmentArgs(files[k], startOf(spec.segments[i], k), i, spec, audio[k], 2));
+      // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
+      if (r.code === 0 && (await frameCount(path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`))) < 1) {
+        r = await run(ffmpeg, segmentArgs(files[k], { ...spec.segments[i], srcIn: 0 }, i, spec, audio[k], 2));
+      }
       if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
       done++;
       await progress("cut", done / (spec.segments.length + 1));
@@ -416,34 +436,282 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
   }
 }
 
-async function draw(spec, cutFile, out, { local = false } = {}) {
-  const serveUrl = await bundleDir();
-  await mkdir(path.join(serveUrl, "public"), { recursive: true });
-  const mediaFiles = await fetchMedia(spec, path.join(serveUrl, "public"));
+// ── Prepared renders ────────────────────────────────────────────────────────
+// A render is prepared once (footage cut, the scenes' media, music and voiceover downloaded) into PREP, then drawn
+// either whole (--single) or in frame ranges (--chunk) that Era Box draws on several containers at once and joins
+// (--assemble: the pieces' pictures are joined as they are, and the soundtrack, which comes only from the cut
+// footage, is laid under them once, so there is no seam in the sound).
+
+/** spec.json (the spec with each scene's media file resolved) and public/ (the cut and the media): all a chunk needs. */
+const PREP = path.join(WORK, "prep");
+const CHUNKS = path.join(WORK, "chunks");
+const ENCODE = { codec: "h264", crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p" };
+
+const t0 = Date.now();
+let tLast = t0;
+/** One line per stage in the job's log (the container's), so a slow render shows where the time went. */
+function mark(stage) {
+  const now = Date.now();
+  console.error(`era-render: ${stage} ${((now - tLast) / 1000).toFixed(1)}s (at ${((now - t0) / 1000).toFixed(1)}s)`);
+  tLast = now;
+}
+
+async function prepare(spec, cutFile) {
+  await mkdir(path.join(PREP, "public"), { recursive: true });
   let videoFile = null;
   if (cutFile) {
-    await mkdir(path.join(serveUrl, "public"), { recursive: true });
     videoFile = `cut-${process.pid}.mp4`;
-    await copyFile(cutFile, path.join(serveUrl, "public", videoFile));
+    await rename(cutFile, path.join(PREP, "public", videoFile));
+  }
+  // The media, the music and the voiceover download at once (the music used to wait for the whole render).
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec)]);
+  await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
+  // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
+  // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).
+  const keys = videoFile && env.ERA_OVERLAY !== "0" ? await frameKeys(spec, 0, spec.durationInFrames - 1) : null;
+  await writeFile(path.join(PREP, "draw.json"), JSON.stringify({ frames: spec.durationInFrames, drawn: keys ? new Set(keys).size : spec.durationInFrames }));
+  mark("media");
+}
+
+async function prepared() {
+  return JSON.parse(await readFile(path.join(PREP, "spec.json"), "utf8"));
+}
+
+/**
+ * Runs a Remotion render with `want` tabs, or with the most Remotion allows if it refuses that many: it counts the
+ * container's cores its own way (8 on an 8-core Modal container, where VCPUS is 16).
+ */
+async function atMostCores(render, want) {
+  try {
+    return await render(want);
+  } catch (e) {
+    const max = Number(/Maximum for --concurrency is (\d+)/.exec(e?.message ?? "")?.[1]);
+    if (!max || max >= want) throw e;
+    return render(max);
+  }
+}
+
+/** Chrome's options: ERA_GL picks its graphics backend (e.g. "angle-egl" on a GPU container; default: Remotion's). */
+const chrome = (local) => ({ ...(local ? { ignoreCertificateErrors: true } : {}), ...(env.ERA_GL ? { gl: env.ERA_GL } : {}) });
+
+/** Draws the prepared render, or frames [from, to] of it with no sound (a chunk), into `out`. */
+async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) {
+  const { spec, videoFile } = await prepared();
+  // With footage: only the overlay is drawn in Chrome and laid over the cut by ffmpeg (ERA_OVERLAY=0: the old way,
+  // Chrome passing every frame of the footage through). If that fails for any reason, the old way draws it.
+  if (spec.hasFootage && videoFile && env.ERA_OVERLAY !== "0") {
+    try {
+      await drawOverlay(out, spec, videoFile, frames ?? [0, spec.durationInFrames - 1], { local, whole: !frames });
+      return;
+    } catch (e) {
+      console.error(`era-render: overlay draw failed (${(e?.message ?? String(e)).slice(0, 200)}); drawing with the footage in Chrome`);
+    }
+  }
+  const serveUrl = await bundleDir();
+  const pub = path.join(serveUrl, "public");
+  await mkdir(pub, { recursive: true });
+  const files = await readdir(path.join(PREP, "public")).catch(() => []);
+  // Into the bundle's public folder: hard links (instant) where the bundle is on the same disk, else copies.
+  for (const f of files) {
+    await rm(path.join(pub, f), { force: true });
+    await link(path.join(PREP, "public", f), path.join(pub, f)).catch(() => copyFile(path.join(PREP, "public", f), path.join(pub, f)));
   }
   const { renderMedia, selectComposition } = await import("@remotion/renderer");
   const inputProps = { spec, videoFile };
   // Local runs behind a TLS-intercepting proxy can't verify fonts.gstatic.com; sandboxes always verify.
-  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
-  const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
+  const chromiumOptions = chrome(local);
   try {
-    await renderMedia({
-      composition, serveUrl, codec: "h264", outputLocation: out, inputProps,
-      concurrency: VCPUS, crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p", audioCodec: "aac", audioBitrate: "192k",
+    const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
+    await atMostCores((concurrency) => renderMedia({
+      composition, serveUrl, outputLocation: out, inputProps, ...ENCODE, concurrency,
+      ...(frames ? { frameRange: frames, muted: true } : { audioCodec: "aac", audioBitrate: "192k" }),
       timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
-      onProgress: ({ progress: p }) => void progress("render", p),
-    });
+      onProgress: frames ? undefined : ({ progress: p }) => void progress("render", p),
+    }), VCPUS);
   } finally {
-    if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
-    for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
+    for (const f of files) await rm(path.join(pub, f), { force: true });
   }
-  const [musicFile, voiceoverFile] = await Promise.all([fetchMusic(spec), fetchVoiceover(spec)]);
-  await finishAudio(out, spec, musicFile, voiceoverFile);
+  mark(frames ? `draw ${frames[0]}-${frames[1]}` : "draw");
+}
+
+// ── The overlay path ────────────────────────────────────────────────────────
+// Chrome drawing the footage itself was most of a render's time (every frame decoded, handed to the page, captured
+// back). Now Chrome draws only what goes over it, on a transparent page, and ffmpeg lays that over the cut in one
+// encode. Frames whose overlay looks exactly the same (a caption held between two words, nothing on screen) are drawn
+// once: a frame inside any scene is always its own, a captions-only frame is known by its captions' exact styles
+// (src/captionStyle.ts, the code the composition itself draws them with).
+
+const durations = new Map();
+/** A media file's duration in seconds (ffmpeg's reading of its header), or null; remembered per file. */
+async function duration(ffmpeg, file) {
+  if (!durations.has(file)) {
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
+    durations.set(file, d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null);
+  }
+  return durations.get(file);
+}
+
+/** frameKeys (src/frameKeys.ts) for frames a..b, or null (draw every frame: ERA_FRAME_KEYS=0, or Node can't load it). */
+async function frameKeys(spec, a, b) {
+  if (env.ERA_FRAME_KEYS === "0") return null;
+  try {
+    const { frameKeys: keys } = await import("./src/frameKeys.ts");
+    return keys(spec, a, b);
+  } catch (e) {
+    console.error(`era-render: frame keys unavailable (${(e?.message ?? String(e)).slice(0, 120)}); drawing every frame`);
+    return null;
+  }
+}
+
+/**
+ * Frames a+lo..a+hi of the video: the cut with the overlay's frames seq/lo..hi over it, picture only. The footage frame
+ * shown at each output frame is picked by time, as Chrome did (the cut's timestamps are not always evenly spaced where
+ * its pieces join): decoded from a second before with its own timestamps, resampled to the frame rate and trimmed.
+ * Blended straight in the delivery format (4:2:0, as the video is delivered; blending in 4:4:4 first measured no
+ * different once subsampled, and slower).
+ */
+async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
+  const from = (a + lo) / spec.fps;
+  const to = (a + hi + 1) / spec.fps;
+  const pre = Math.max(0, from - 1);
+  const n = hi - lo + 1;
+  const cutEnd = await duration(ffmpeg, cut);
+  // Black underneath, wherever the cut's picture ends before the range does (Chrome showed the page's black there).
+  // Always: a file's duration can be its sound's, longer than its picture.
+  const footage = cutEnd !== null && from >= cutEnd - 0.5 / spec.fps ? null
+    : `[0:v]fps=${spec.fps},trim=start=${from.toFixed(6)}:end=${to.toFixed(6)},setpts=PTS-STARTPTS,format=yuv420p`;
+  const black = `color=c=black:s=${spec.width}x${spec.height}:r=${spec.fps}:d=${(n / spec.fps + 1).toFixed(3)},format=yuv420p`;
+  const graph = !footage ? `${black}[base];[1:v]null[ov]`
+    : `${black}[bg];${footage}[fg];[bg][fg]overlay=0:0:eof_action=pass:repeatlast=0[base];[1:v]null[ov]`;
+  const r = await run(ffmpeg, [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+    ...(pre > 0 ? ["-ss", pre.toFixed(6)] : []), "-copyts", "-i", cut,
+    "-framerate", String(spec.fps), "-start_number", String(lo), "-i", path.join(dir, "seq", "%06d.png"),
+    "-filter_threads", String(threads),
+    "-filter_complex", `${graph};[base][ov]overlay=0:0:format=yuv420:eof_action=pass[v]`,
+    "-map", "[v]", "-an", "-frames:v", String(n), "-r", String(spec.fps),
+    "-c:v", "libx264", "-preset", ENCODE.x264Preset, "-crf", String(ENCODE.crf), "-pix_fmt", ENCODE.pixelFormat, "-threads", String(threads),
+    "-movflags", "+faststart", file,
+  ]);
+  if (r.code !== 0) throw new Error(`overlay: ${r.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+}
+
+/** Chrome tabs for `frames` overlay frames: each tab costs a page load (and its fonts), so each gets a few frames. */
+const tabs = (frames) => Math.max(1, Math.min(VCPUS, os.availableParallelism?.() ?? os.cpus().length, Math.ceil(frames / 4)));
+
+async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
+  const n = b - a + 1;
+  const keys = await frameKeys(spec, a, b);
+  // The frames to draw (the first of each look) and, for every frame, which of them it shows.
+  const reps = [];
+  const pick = [];
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = keys ? keys[i] : `f${a + i}`;
+    if (!seen.has(k)) {
+      seen.set(k, reps.length);
+      reps.push(a + i);
+    }
+    pick.push(seen.get(k));
+  }
+  const dir = path.join(path.dirname(out), `${path.basename(out)}.frames`);
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(path.join(dir, "seq"), { recursive: true });
+  const serveUrl = await bundleDir();
+  const { renderFrames, selectComposition } = await import("@remotion/renderer");
+  const chromiumOptions = chrome(local);
+  // Several Chromes, each with a tab or two: one Chrome's tabs all draw through its single (software) GPU process, so
+  // 16 tabs in one Chrome drew 300 frames in 69 s on Era Box, where separate Chromes drew ~40 frames in ~3 s each
+  // (locally, 4 Chromes of 1 tab drew 240 frames in 6.9 s vs 8.5 s for 1 Chrome of 4 tabs).
+  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 2), Math.ceil(reps.length / 12)));
+  const size = Math.ceil(reps.length / groups);
+  const batches = Array.from({ length: groups }, (_, g) => reps.slice(g * size, (g + 1) * size)).filter((x) => x.length);
+  let done = 0;
+  const drawnByPart = await Promise.all(batches.map(async (frames, g) => {
+    const outputDir = path.join(dir, `u${g}`);
+    const inputProps = { spec, videoFile: null, frames };
+    // Its own composition: Remotion draws with the props the composition was selected with, not renderFrames's.
+    const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
+    await atMostCores((concurrency) => renderFrames({
+      composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, frames.length - 1], concurrency,
+      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
+      onFrameUpdate: () => void (whole ? progress("render", 0.85 * (++done / reps.length)) : undefined),
+    }), Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(frames.length))));
+    const files = (await readdir(outputDir)).filter((f) => f.endsWith(".png")).sort();
+    if (files.length !== frames.length) throw new Error(`drew ${files.length} overlay frames, expected ${frames.length}`);
+    return files.map((f) => path.join(outputDir, f));
+  }));
+  const drawn = drawnByPart.flat();
+  // Every frame of the range, in order: hard links to the drawn looks (no copies).
+  for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
+  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn)`);
+  const ffmpeg = await ffmpegPath();
+  const cut = path.join(PREP, "public", videoFile);
+  // ffmpeg's blend runs on one core, so a long range is laid in parts at once (about two cores each) and joined.
+  const parts = Math.max(1, Math.min(Math.floor(VCPUS / 2), Math.ceil(n / 90)));
+  const per = Math.ceil(n / parts);
+  const pieces = [];
+  for (let p = 0; p < parts; p++) {
+    const lo = p * per;
+    const hi = Math.min(n, lo + per) - 1;
+    if (hi >= lo) pieces.push({ lo, hi, file: parts === 1 && !whole ? out : path.join(dir, `part-${p}.mp4`) });
+  }
+  await Promise.all(pieces.map((piece) => composite(ffmpeg, cut, spec, dir, a, piece, Math.max(1, Math.floor(VCPUS / parts)))));
+  if (pieces.length > 1 || whole) {
+    const hasSound = whole && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
+    await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
+    const j = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "parts.txt"),
+      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-shortest"] : ["-an"]),
+      // Exactly n pictures (a "-t" cut rounded the last one away now and then); the sound ends with them.
+      "-c:v", "copy", "-frames:v", String(n), "-movflags", "+faststart", out,
+    ]);
+    if (j.code !== 0) throw new Error(`overlay join: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  }
+  await rm(dir, { recursive: true, force: true });
+  const got = await frameCount(out);
+  if (got !== n) throw new Error(`overlay made ${got} frames, expected ${n}`);
+  mark(`composite ${a}-${b}`);
+}
+
+async function soundtrack(out) {
+  const { spec } = await prepared();
+  const has = (f) => (existsSync(f) ? f : null);
+  await finishAudio(out, spec, has(path.join(WORK, "music")), has(path.join(WORK, "voiceover.mp3")));
+  mark("audio");
+}
+
+/** The frame count of a video's picture (one line per packet, copied, not decoded). */
+async function frameCount(file) {
+  const list = `${file}.crc`;
+  const r = await run(await ffmpegPath(), ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, "-map", "0:v:0", "-c", "copy", "-f", "framecrc", list]);
+  const n = r.code === 0 ? (await readFile(list, "utf8")).split("\n").filter((l) => /^0,/.test(l)).length : -1;
+  await rm(list, { force: true });
+  return n;
+}
+
+class JoinError extends Error {}
+
+/** Joins chunks 0..count-1 (CHUNKS/chunk-NNN.mp4) and lays the cut footage's sound under them, into `out`. */
+async function assemble(count, out) {
+  const { spec, videoFile } = await prepared();
+  const ffmpeg = await ffmpegPath();
+  const names = Array.from({ length: count }, (_, i) => `chunk-${String(i).padStart(3, "0")}.mp4`);
+  for (const n of names) if (!existsSync(path.join(CHUNKS, n))) throw new JoinError(`missing ${n}`);
+  await writeFile(path.join(CHUNKS, "list.txt"), names.map((n) => `file '${n}'`).join("\n"));
+  const joined = path.join(WORK, "joined.mp4");
+  const j = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(CHUNKS, "list.txt"),
+    "-map", "0:v:0", "-c", "copy", joined]);
+  if (j.code !== 0) throw new JoinError(`concat: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  const got = await frameCount(joined);
+  if (got !== spec.durationInFrames) throw new JoinError(`joined ${got} frames, expected ${spec.durationInFrames}`);
+  const cut = videoFile ? path.join(PREP, "public", videoFile) : null;
+  const hasSound = cut && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
+  const m = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", joined, ...(hasSound ? ["-i", cut] : []),
+    "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "copy"] : []), "-c:v", "copy", "-t", String(spec.duration), "-movflags", "+faststart", out]);
+  await rm(joined, { force: true });
+  if (m.code !== 0) throw new JoinError(`mux: ${m.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  mark("join");
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────
@@ -491,57 +759,122 @@ async function upload(file) {
   return { key: blob.pathname, bytes: size };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  if (args[0] === "--bundle-only") {
-    console.log("bundle", await bundleDir());
-    return;
-  }
-  await rm(WORK, { recursive: true, force: true });
-  await mkdir(WORK, { recursive: true });
-
-  if (args[0] === "--local") {
-    const [specFile, input, output] = args.slice(1);
-    const spec = JSON.parse(await readFile(specFile, "utf8"));
-    // Several main clips: IN is their paths, comma-separated, in order.
-    const cutFile = spec.hasFootage ? await cut(input.split(","), spec) : null;
-    await draw(spec, cutFile, output, { local: true });
-    console.log("rendered", output);
-    return;
-  }
-
-  const started = Date.now();
-  try {
-    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
-    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
-    let cutFile = null;
-    if (spec.hasFootage) {
-      if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
-      const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
-      // Every clip downloads at once (four at a time), not one after another.
-      const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
-      let next = 0;
-      const worker = async () => {
-        while (next < count) {
-          const k = next++;
-          const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
-          await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(4, count) }, worker));
-      await progress("download", 1);
-      cutFile = await cut(srcs, spec);
+/** Downloads the footage (every clip at once, four at a time) and cuts it; null for a render without footage. */
+async function footage(spec) {
+  if (!spec.hasFootage) return null;
+  if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
+  const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
+  const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
+  let next = 0;
+  const worker = async () => {
+    while (next < count) {
+      const k = next++;
+      const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
+      await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
     }
-    const out = path.join(WORK, "out.mp4");
-    await draw(spec, cutFile, out);
-    const { key, bytes } = await upload(out);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, count) }, worker));
+  await progress("download", 1);
+  mark("download");
+  const out = await cut(srcs, spec);
+  for (const s of srcs) await rm(s, { force: true });
+  mark("cut");
+  return out;
+}
+
+/** A job step: its own failure is reported to Era (ok: false); `finish` uploads `out` and reports success. */
+async function job(step) {
+  const started = Number(env.ERA_STARTED_MS) || Date.now();
+  try {
+    const finished = await step();
+    if (!finished) return;
+    const { spec } = await prepared();
+    const { key, bytes } = await upload(finished);
+    mark("upload");
     await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
   } catch (e) {
+    if (e instanceof JoinError) {
+      // Not the customer's problem: Era Box draws the whole video in one piece instead (it reports then).
+      console.error(`era-render: join failed (${e.message})`);
+      process.exitCode = 3;
+      return;
+    }
     const error = e instanceof JobError ? e.message : `The renderer stopped unexpectedly (${(e?.message ?? String(e)).slice(0, 200)}).`;
     console.error(e);
     await report({ ok: false, error });
     process.exitCode = 1;
   }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const mode = args[0] ?? "";
+  if (mode === "--bundle-only") {
+    console.log("bundle", await bundleDir());
+    return;
+  }
+  // A chunk or the join works in the prepared WORK dir; everything else starts it afresh.
+  if (!["--chunk", "--assemble", "--single"].includes(mode)) {
+    await rm(WORK, { recursive: true, force: true });
+    await mkdir(WORK, { recursive: true });
+  }
+
+  if (mode === "--local" || mode === "--local-prepare") {
+    const [specFile, input, output] = args.slice(1);
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    // Several main clips: IN is their paths, comma-separated, in order.
+    await prepare(spec, spec.hasFootage ? await cut(input.split(","), spec) : null);
+    if (mode === "--local-prepare") return;
+    await draw(output, { local: true });
+    await soundtrack(output);
+    console.log("rendered", output);
+    return;
+  }
+  // --chunk FROM TO OUT: frames FROM..TO (inclusive), picture only. Exit 0 or 1; never reports to Era.
+  if (mode === "--chunk") {
+    const [from, to] = [Number(args[1]), Number(args[2])];
+    if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from)) throw new Error("--chunk FROM TO OUT");
+    await draw(path.resolve(WORK, args[3]), { frames: [from, to] });
+    return;
+  }
+  // --assemble COUNT [OUT]: joins the chunks and finishes the sound; with OUT it writes the file and reports nothing.
+  if (mode === "--assemble") {
+    const count = Number(args[1]);
+    const out = args[2] ? path.resolve(args[2]) : path.join(WORK, "out.mp4");
+    if (args[2]) {
+      await assemble(count, out);
+      await soundtrack(out);
+      return;
+    }
+    await job(async () => {
+      await assemble(count, out);
+      await soundtrack(out);
+      return out;
+    });
+    return;
+  }
+  // --single: the prepared render drawn whole (also Era Box's fallback when a chunk or the join fails).
+  if (mode === "--single") {
+    const out = path.join(WORK, "out.mp4");
+    await job(async () => {
+      await draw(out);
+      await soundtrack(out);
+      return out;
+    });
+    return;
+  }
+  // --prepare: the job's footage and media, ready for --single or --chunk/--assemble (reports only a failure).
+  // No argument: the whole job in this one process (the Docker runner).
+  await job(async () => {
+    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
+    await prepare(spec, await footage(spec));
+    if (mode === "--prepare") return null;
+    const out = path.join(WORK, "out.mp4");
+    await draw(out);
+    await soundtrack(out);
+    return out;
+  });
 }
 
 await main();

@@ -12,6 +12,7 @@ import {
   moveItem,
   splitClips,
   epochOptionsFromState,
+  stockBrollFor,
   epochOptionsSchema,
   epochPrompt,
   cinematicFromPrompt,
@@ -94,8 +95,9 @@ test("composer options: up to 20 clips, takes only with footage, order only with
   assert.equal(o.style, "cap-0042");
   assert.equal(o.takes!.length, 19, "the main footage + 19 takes");
   assert.equal(o.ordered, true);
-  assert.deepEqual(epochOptionsFromState(s, false), { style: "cap-0042", music: "auto", placement: "auto" });
-  assert.deepEqual(epochOptionsFromState(INITIAL_EPOCH_EDIT, true), { music: "auto", placement: "auto" });
+  assert.deepEqual(epochOptionsFromState(s, false), { style: "cap-0042", music: "auto", placement: "auto", stockBroll: true });
+  assert.deepEqual(epochOptionsFromState(INITIAL_EPOCH_EDIT, true), { music: "auto", placement: "auto", stockBroll: true });
+  assert.equal(epochOptionsFromState({ ...INITIAL_EPOCH_EDIT, stockBroll: false }, true).stockBroll, false);
   assert.ok(takesPending({ ...INITIAL_EPOCH_EDIT, takes: [{ id: "1", name: "a", progress: 0.4 }] }));
   assert.ok(epochOptionsSchema.safeParse(o).success);
   assert.equal(epochOptionsSchema.safeParse({ ...o, takes: takes.slice(0, 20).map((t) => ({ key: t.key })) }).success, false, "21 clips");
@@ -142,7 +144,9 @@ function mockFetch(reply: (c: Call) => unknown) {
   const f = (async (input: string | URL | Request, init: RequestInit = {}) => {
     const c = { url: String(input), method: init.method ?? "GET", body: typeof init.body === "string" ? JSON.parse(init.body) : init.body };
     calls.push(c);
-    return new Response(JSON.stringify(reply(c)), { status: 200, headers: { "Content-Type": "application/json" } });
+    const out = reply(c) as { __status?: number } | null;
+    const status = out && typeof out === "object" && out.__status ? out.__status : 200;
+    return new Response(JSON.stringify(out), { status, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
   return { f, calls };
 }
@@ -275,6 +279,76 @@ test("planner: the creator's brand kit goes with every edit, its logo uploaded a
   assert.equal("brand" in (none.calls.find((c) => c.name === "edit")!.args[1] as object), false);
 });
 
+test("planner: an export's footage is imported while Era transcribes it, and the plan then only waits for it and edits", async () => {
+  const { client, calls } = fakeEpoch();
+  const imports: unknown[][] = [];
+  (client as unknown as Record<string, unknown>).importUrl = async (...args: unknown[]) => (imports.push(args), { id: `as_imp${imports.length}`, status: "processing" });
+  const kept = new Map<string, unknown>();
+  const prepared = { get: async (id: string) => (kept.get(id) as never) ?? null, set: async (id: string, v: unknown) => void kept.set(id, v), drop: async (id: string) => void kept.delete(id) };
+  const { p } = planner(client, { readUrl: async (key) => `https://r2.test/${key}?sig=1`, prepared });
+
+  assert.equal(await p.prepare(job({ transcript: undefined })), true);
+  assert.deepEqual(imports[0][1], { url: "https://r2.test/uploads/u1/main.mp4?sig=1", filename: "main.mp4", contentType: "video/mp4", size: 3 });
+  assert.deepEqual(imports[0][2], { transcribe: false, analyze: true }, "analysed now, never transcribed by Epoch");
+  assert.deepEqual(kept.get(job().id), { main: "as_imp1" });
+
+  assert.ok(await p.plan(job()));
+  assert.deepEqual(calls.map((c) => c.name), ["ready", "edit"], "no upload at plan time");
+  assert.equal((calls[1].args[1] as { assetId: string }).assetId, "as_imp1");
+  assert.ok((calls[1].args[1] as { transcript?: unknown }).transcript, "Era's transcript goes with the edit");
+  assert.equal(kept.size, 0, "the record is dropped once used");
+
+  // takes: each imported (probe only), joined at the plan with Era's transcript
+  const t = fakeEpoch();
+  const timports: unknown[][] = [];
+  (t.client as unknown as Record<string, unknown>).importUrl = async (...args: unknown[]) => (timports.push(args), { id: `as_t${timports.length}`, status: "processing" });
+  const tp = planner(t.client, { readUrl: async (key) => `https://r2.test/${key}`, prepared }).p;
+  const withTakes = { epoch: { takes: [{ key: "uploads/u1/b.mp4" }], ordered: true } };
+  await tp.prepare(job({ ...withTakes, transcript: undefined }));
+  assert.deepEqual(timports.map((a) => a[2]), [{ transcribe: false, analyze: false }, { transcribe: false, analyze: false }]);
+  const early = t.calls.find((c) => c.name === "join")!;
+  assert.deepEqual(early.args[1], ["as_t1", "as_t2"], "the takes are joined at once, in order");
+  assert.equal((early.args[2] as { transcribe?: boolean }).transcribe, false, "no transcript yet: Epoch makes none");
+  assert.deepEqual(kept.get(job().id), { takes: ["as_t1", "as_t2"], joined: "as_joined" });
+  t.calls.length = 0;
+  await tp.plan(job(withTakes));
+  assert.deepEqual(t.calls.map((c) => c.name), ["ready", "edit"], "the plan only waits for the joined video");
+  assert.equal((t.calls[1].args[1] as { assetId: string }).assetId, "as_joined");
+
+  // the early import failed on Epoch: the plan uploads the footage as before
+  const f = fakeEpoch();
+  let first = true;
+  (f.client as unknown as Record<string, unknown>).waitReady = async (...args: unknown[]) => {
+    f.calls.push({ name: "ready", args });
+    if (first) {
+      first = false;
+      throw new Error("asset_failed");
+    }
+    return { id: args[1], status: "ready" };
+  };
+  kept.set(job().id, { main: "as_broken" });
+  assert.ok(await planner(f.client, { prepared }).p.plan(job()));
+  assert.deepEqual(f.calls.map((c) => c.name), ["ready", "upload", "ready", "edit"]);
+
+  // Epoch not "on" for this customer, or no presigned links: nothing is imported early
+  const off = planner(fakeEpoch().client, { defaultMode: "shadow", readUrl: async () => "x", prepared }).p;
+  assert.equal(await off.prepare(job()), false);
+  assert.equal(await planner(fakeEpoch().client).p.prepare(job()), false);
+});
+
+test("client: waitReady rides out the rate limit; importUrl sends analyze/transcribe only when off", async () => {
+  let n = 0;
+  const { f, calls } = mockFetch(() => {
+    n += 1;
+    return n === 1 ? { __status: 429, code: "rate_limited" } : { id: "as_1", status: "ready" };
+  });
+  const c = createEpochClient({ url: "https://epoch.test/", token: "svc" }, f);
+  assert.equal((await c.waitReady("u1", "as_1", { everyMs: 1 })).status, "ready");
+  assert.equal(calls.length, 2);
+  await c.importUrl("u1", { url: "https://r2/x", filename: "x.mp4", contentType: "video/mp4" }, { transcribe: false });
+  assert.deepEqual(calls[2].body, { url: "https://r2/x", filename: "x.mp4", content_type: "video/mp4", transcribe: false });
+});
+
 // ── routes ──────────────────────────────────────────────────────────────────
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -373,4 +447,31 @@ test("routes: brand kit saved per customer; a logo must be a real image of the c
   // cross-site writes are refused
   const cross = await t.r.putBrand(req("/api/epoch/brand", { method: "PUT", headers: { "Content-Type": "application/json", Origin: "https://evil.test" }, body: JSON.stringify({ kit: null }) }));
   assert.equal(cross.status, 403);
+});
+
+test("social styles: picked by id or asked for in the message; the format wins over the adjective", async () => {
+  const { SOCIAL_STYLES, isSocialStyleId, socialFromPrompt } = await import("../src/lib/epoch/editing.ts");
+  assert.equal(SOCIAL_STYLES.length, 6);
+  for (const s of SOCIAL_STYLES) {
+    assert.ok(isEpochStyleId(s.id) && isSocialStyleId(s.id));
+    assert.equal(epochStyleFor({ kind: "hybrid", epoch: { style: s.id } }), s.id);
+  }
+  assert.equal(epochStyleFor({ kind: "caption_only", prompt: "make it viral" }), "viral_talking_head");
+  assert.equal(epochStyleFor({ kind: "hybrid", prompt: "turn this into a podcast clip" }), "podcast_clip");
+  assert.equal(socialFromPrompt("a viral podcast clip"), "podcast_clip");
+  assert.equal(socialFromPrompt("make it a viral ad"), "ugc_ad");
+  assert.equal(socialFromPrompt("edit it like a mini-doc"), "story_doc");
+  assert.equal(socialFromPrompt("clean aesthetic vlog"), "clean_aesthetic");
+  assert.equal(socialFromPrompt("an educational explainer"), "explainer");
+  assert.equal(socialFromPrompt("add captions please"), null);
+  assert.equal(epochStyleFor({ kind: "hybrid", prompt: "a cinematic complex edit, make it viral" }), "cinematic_complex");
+});
+
+test("stock b-roll: the switch wins, a prompt can say no, otherwise Epoch's default", () => {
+  assert.equal(stockBrollFor({ prompt: "make it punchy", epoch: { stockBroll: false } }), false);
+  assert.equal(stockBrollFor({ prompt: "no stock footage please", epoch: { stockBroll: true } }), true);
+  assert.equal(stockBrollFor({ prompt: "no stock footage please" }), false);
+  assert.equal(stockBrollFor({ prompt: "No b-roll, just me talking" }), false);
+  assert.equal(stockBrollFor({ prompt: "make it punchy" }), undefined);
+  assert.ok(epochOptionsSchema.safeParse({ stockBroll: false }).success);
 });

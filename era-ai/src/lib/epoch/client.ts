@@ -36,6 +36,8 @@ export type EpochEditRequest = {
   keepOrder?: boolean;
   /** The customer's own b-roll: asset ids of their uploaded videos, ready on Epoch (cutaways). */
   broll?: string[];
+  /** Stock b-roll cutaways from Epoch's library; left out, Epoch's default (on unless `broll` is given). */
+  stockBroll?: boolean;
 };
 export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
@@ -66,6 +68,8 @@ export type EpochClipPick = {
 export type EpochClipsRequest = {
   assetId: string; count: number; targetSeconds: number; aspect: "9:16" | "4:5" | "1:1" | "16:9"; style: string;
   focus?: string; music?: "none" | "auto"; brand?: unknown; idempotencyKey: string;
+  /** Stock b-roll cutaways in each clip (Epoch's default: on). */
+  stockBroll?: boolean;
 };
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
@@ -188,7 +192,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       userId: string,
       assetIds: readonly string[],
       /** `transcript`: the joined timeline's (Era's), so Epoch doesn't transcribe the join; `preview: false`: no proxy. */
-      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean } = {},
+      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean; transcribe?: boolean } = {},
     ) =>
       call<Asset>(userId, "/v1/assets/join", {
         body: {
@@ -197,6 +201,8 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ordered: opts.ordered === true,
           ...(opts.transcript ? { transcript: opts.transcript } : {}),
           ...(opts.preview === false ? { preview: false } : {}),
+          // no transcript yet (Era is still making it): Epoch doesn't make one; Era's goes with the edit
+          ...(opts.transcribe === false ? { transcribe: false } : {}),
         },
       }),
 
@@ -204,9 +210,17 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      * A long video Epoch downloads itself from a presigned storage link (POST /v1/assets/import): nothing passes
      * through Era. Poll the returned asset (waitReady / asset) until it's ready: transcript, faces and scenes done.
      */
-    importUrl: (userId: string, p: { url: string; filename: string; contentType: string; size?: number }) =>
+    importUrl: (
+      userId: string,
+      p: { url: string; filename: string; contentType: string; size?: number },
+      /** `transcribe: false`: Epoch makes no transcript (Era sends its own with the edit); `analyze: false`: probe only. */
+      opts: { analyze?: boolean; transcribe?: boolean } = {},
+    ) =>
       call<Asset>(userId, "/v1/assets/import", {
-        body: { url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}) },
+        body: {
+          url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}),
+          ...(opts.analyze === false ? { analyze: false } : {}), ...(opts.transcribe === false ? { transcribe: false } : {}),
+        },
       }),
 
     /** The video's best clips (POST /v1/clips): each a timeline to export, strongest first. Same key, same clips. */
@@ -216,6 +230,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style,
           focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
           ...(r.brand ? { brand: r.brand } : {}),
+          ...(typeof r.stockBroll === "boolean" ? { stock_broll: r.stockBroll } : {}),
         },
       }),
 
@@ -234,7 +249,17 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 1_000 } = {}): Promise<Asset> {
       const until = Date.now() + timeoutMs;
       for (;;) {
-        const a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        let a: Asset;
+        try {
+          a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        } catch (err) {
+          // polling too fast for the rate limit is no reason to give up on the footage: wait a moment and ask again
+          if (err instanceof EpochError && err.status === 429 && Date.now() < until) {
+            await new Promise((r) => setTimeout(r, 1_000));
+            continue;
+          }
+          throw err;
+        }
         if (a.status === "ready") return a;
         if (a.status === "failed" || a.status === "deleted" || a.status === "rejected") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
         if (Date.now() > until) throw new EpochError(504, "asset_timeout", "Epoch took too long to process the footage.");
@@ -259,6 +284,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ...(typeof req.editorial === "boolean" ? { editorial: req.editorial } : {}),
           ...(typeof req.keepOrder === "boolean" ? { keep_order: req.keepOrder } : {}),
           ...(req.broll?.length ? { broll: req.broll.slice(0, 20) } : {}),
+          ...(typeof req.stockBroll === "boolean" ? { stock_broll: req.stockBroll } : {}),
         },
       });
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");
@@ -291,6 +317,10 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       call<EpochConsentScript>(userId, `/v1/voices/consent-script?${new URLSearchParams({ voice_name: p.voiceName.slice(0, 80), language: (p.language ?? "en").slice(0, 16) })}`),
 
     asset: (userId: string, assetId: string) => call<EpochAsset>(userId, `/v1/assets/${encodeURIComponent(assetId)}`),
+
+    /** A one-hour download link to a video or image an edit's timeline uses (a stock or library cutaway). */
+    timelineAssetUrl: (userId: string, timelineId: string, assetId: string) =>
+      call<{ id: string; kind: string; url: string; expires_in: number }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/assets/${encodeURIComponent(assetId)}/url`),
 
     /** Step 2: the uploaded recording becomes the consent and the voice sample once verification passes. */
     createVoice: (userId: string, p: { challenge: string; recordingAssetId: string }) =>

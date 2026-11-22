@@ -3,6 +3,10 @@ import type {
   CameraMove, CaptionStyle, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
+import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
+
+/** The customer's own b-roll, by the name the plan gives it ("B-roll 1" … "B-roll 10"). */
+const CHOSEN_BROLL = /^B-roll ([1-9]|10)$/;
 
 /**
  * Plan → render spec. Pure and deterministic: the same plan, footage length and transcript always
@@ -493,13 +497,17 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     const t = o.type.toLowerCase();
     if (t === "zoom") continue;
     const rawType: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
-    if (kind === "caption_only" && rawType !== "text") continue;
+    const rawMedia: SceneMediaRequest | undefined = rawType !== "text" && o.media ? o.media : undefined;
+    // Footage chosen for this edit: the customer's own b-roll ("B-roll 2"), or a cutaway Era's engine picked and
+    // checked against the words ("epoch:…"). Neither is a stock search, so the stock rules below don't apply to it.
+    const chosen = rawType === "broll" && rawMedia?.kind === "video" && (CHOSEN_BROLL.test(rawMedia.query) || rawMedia.query.startsWith(EPOCH_MEDIA_PREFIX));
+    // Caption-only edits keep their text pops and the cutaways chosen for them; other graphics are left out.
+    if (kind === "caption_only" && rawType !== "text" && !chosen) continue;
     const keywords = quotedKeywords(o.detail, rawType === "text" ? 6 : 3);
     if (rawType === "text" && !keywords.length) continue; // a description, not on-screen text
-    const rawMedia: SceneMediaRequest | undefined = rawType !== "text" && o.media ? o.media : undefined;
     // Strip stock video/photo media when B-roll is not allowed (e.g. pure motion graphics requests). Brand logos are still allowed.
     const want: SceneMediaRequest | undefined =
-      forbidStockBroll && rawMedia && rawMedia.kind !== "logo" ? undefined : rawMedia;
+      forbidStockBroll && rawMedia && rawMedia.kind !== "logo" && !chosen ? undefined : rawMedia;
     const type: RenderScene["type"] = forbidStockBroll && rawType === "broll" && !want ? "graphic" : rawType;
     // A scene whose media is found is drawn full frame by the renderer whatever this says (a cutaway); without it, this decides.
     const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
