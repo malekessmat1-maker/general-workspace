@@ -171,8 +171,9 @@ export function splitAt(spec: RenderSpec, t: number): RenderSpec {
   const s = spec.segments[i];
   const left = Math.round(t * spec.fps) - s.startFrame;
   if (left < MIN_SEG_FRAMES || s.frames - left < MIN_SEG_FRAMES) return spec;
-  const a: RenderSegment = { ...s, frames: left };
-  const b: RenderSegment = { ...s, srcIn: r6(s.srcIn + (left / spec.fps) * speedOf(s)), frames: s.frames - left, startFrame: s.startFrame + left };
+  // A piece's picture runs (J/L cuts, speaker switching) don't survive a hand edit: it shows its own footage again.
+  const a: RenderSegment = { ...s, pic: undefined, frames: left };
+  const b: RenderSegment = { ...s, pic: undefined, srcIn: r6(s.srcIn + (left / spec.fps) * speedOf(s)), frames: s.frames - left, startFrame: s.startFrame + left };
   const segments = [...spec.segments.slice(0, i), a, b, ...spec.segments.slice(i + 1)];
   return normalize({ ...spec, segments });
 }
@@ -190,7 +191,7 @@ export function trimSegment(spec: RenderSpec, i: number, edge: "in" | "out", del
   if (edge === "in") {
     d = Math.max(-Math.floor(s.srcIn * spec.fps / sp), Math.min(d, s.frames - MIN_SEG_FRAMES));
     if (!d) return spec;
-    const seg: RenderSegment = { ...s, srcIn: r6(s.srcIn + (d / spec.fps) * sp), frames: s.frames - d };
+    const seg: RenderSegment = { ...s, pic: undefined, srcIn: r6(s.srcIn + (d / spec.fps) * sp), frames: s.frames - d };
     // The piece's own items keep their footage moment: they move back by the trim (those cut off are dropped).
     const { per } = linkByPiece(spec);
     const mine = moveLinked(per[i], -d / spec.fps);
@@ -202,7 +203,7 @@ export function trimSegment(spec: RenderSpec, i: number, edge: "in" | "out", del
   if (maxSrc !== undefined && Number.isFinite(maxSrc) && maxSrc > 0) d = Math.min(d, Math.floor(((maxSrc - s.srcOut) * spec.fps) / sp));
   d = Math.max(d, MIN_SEG_FRAMES - s.frames);
   if (!d) return spec;
-  const seg: RenderSegment = { ...s, frames: s.frames + d };
+  const seg: RenderSegment = { ...s, pic: undefined, frames: s.frames + d };
   const { per } = linkByPiece(spec);
   const mine = clipLinked(per[i], s.startFrame / spec.fps, (s.startFrame + seg.frames) / spec.fps);
   const next = spec.segments.map((x, j) => (j === i ? { seg, from: null as number | null } : { seg: x, from: j }));
@@ -266,7 +267,7 @@ export function setSpeed(spec: RenderSpec, i: number, speed: number): RenderSpec
   const sp = Math.min(4, Math.max(0.25, speed));
   const srcLen = (s.frames / spec.fps) * speedOf(s);
   const frames = Math.max(MIN_SEG_FRAMES, Math.round((srcLen / sp) * spec.fps));
-  const next = spec.segments.map((x, j) => ({ seg: j === i ? { ...x, speed: sp === 1 ? undefined : sp, frames } : x, from: j as number | null }));
+  const next = spec.segments.map((x, j) => ({ seg: j === i ? { ...x, pic: undefined, speed: sp === 1 ? undefined : sp, frames } : x, from: j as number | null }));
   return relay(spec, next);
 }
 

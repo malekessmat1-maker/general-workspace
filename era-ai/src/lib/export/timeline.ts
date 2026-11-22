@@ -151,7 +151,8 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
     const ids: string[] = [];
     for (let i = 0; i < n; i++) {
       const used = spec.segments.filter((s) => (s.src ?? 0) === i);
-      const durationF = Math.max(1, ...used.map((s) => Math.ceil(s.srcOut * fps)));
+      const runs = spec.segments.flatMap((s) => (s.pic ?? []).filter((p) => (p.src ?? s.src ?? 0) === i));
+      const durationF = Math.max(1, ...used.map((s) => Math.ceil(s.srcOut * fps)), ...runs.map((p) => Math.ceil(p.srcIn * fps) + p.frames));
       const name = safeFile(opts.clipNames?.[i] ?? "", `clip-${i + 1}`);
       ids.push(addMedia({ path: `media/footage/${name}.mp4`, kind: "video", hasAudio: true, durationF, source: { kind: "footage", clip: i } }));
     }
@@ -160,8 +161,20 @@ export function buildProject(spec: RenderSpec, opts: TimelineOptions): Project {
         media: ids[s.src ?? 0], name: `Cut ${k + 1}`, startF: s.startFrame, durationF: s.frames, inF: f(s.srcIn),
         speed: s.speed && s.speed > 0 ? s.speed : 1, volume: s.volume ?? 1, scale: s.zoom > 0 ? s.zoom : 1,
       };
+      // A piece with picture runs (J/L cuts, speaker switching): the picture is cut on its own on V1, the sound
+      // stays one clip on A1, so the editor sees the split cut as it is.
+      if (s.pic?.length && (s.speed ?? 1) === 1) {
+        let at = s.startFrame;
+        s.pic.forEach((p, j) => {
+          clips.push(clipAt({ ...c, media: ids[p.src ?? s.src ?? 0], name: `Cut ${k + 1}${s.pic!.length > 1 ? `.${j + 1}` : ""}`, startF: at, durationF: p.frames, inF: f(p.srcIn), track: "V1" }));
+          at += p.frames;
+        });
+        clips.push(clipAt({ ...c, track: "A1", scale: 1 }));
+        return;
+      }
       clips.push(clipAt({ ...c, track: "V1" }), clipAt({ ...c, track: "A1", scale: 1 }));
     });
+    if (spec.segments.some((s) => s.pic?.some((p) => p.crop))) notes.push("Speaker close-ups are cut on V1 at full frame: set each one's crop (Scale/Position) on the person talking, or keep the wide shot.");
     if (spec.segments.some((s) => s.look && s.look !== "natural")) notes.push("Colour looks chosen in Era (warm, mono, film…) are not carried over: grade the footage in your editor.");
     if (spec.transitions?.length) {
       for (const t of spec.transitions) markers.push({ atF: f(t.at), name: `Transition: ${t.kind.replace(/_/g, " ")}`, note: "Era drew this transition over the cut. Add your own here." });

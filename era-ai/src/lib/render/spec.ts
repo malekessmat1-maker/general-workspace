@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  CameraMove, CaptionStyle, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
+  CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
@@ -61,7 +61,18 @@ const span = { start: time, end: time };
 export const planSchema = z.object({
   title: z.string().max(300).optional(),
   duration: z.number().finite().optional(),
-  clips: z.array(z.object({ in: time, out: time })).max(5_000).default([]),
+  clips: z.array(z.object({
+    in: time,
+    out: time,
+    // The picture inside this clip when it isn't the clip's own footage (J/L cuts, speaker switching): from `at`
+    // seconds into the clip the picture plays from `src_in` (source seconds), cropped by `crop` (fractions cut off
+    // the left, top, right and bottom). The sound always stays the clip's own.
+    pic: z.array(z.object({
+      at: z.number().finite().min(0),
+      src_in: z.number().finite().min(0),
+      crop: z.tuple([z.number().min(0).max(0.95), z.number().min(0).max(0.95), z.number().min(0).max(0.95), z.number().min(0).max(0.95)]).optional(),
+    })).max(200).optional().catch(undefined),
+  })).max(5_000).default([]),
   captions: z.array(z.object({ ...span, text: z.string().max(1_000), template: z.string().max(80).optional() })).max(10_000).default([]),
   overlays: z.array(z.object({
     ...span,
@@ -132,15 +143,67 @@ const toFrame = (s: number, fps: number) => Math.round(s * fps);
 type Piece = { srcInF: number; srcOutF: number; startF: number; zoom: number };
 
 /** The plan's clips as whole-frame source ranges, in order. Empty or reversed clips are dropped. */
-export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDuration: number | null): { inF: number; outF: number }[] {
+/** A plan clip's picture runs in frames: from `atF` frames into the clip, the picture plays from source frame `srcF`. */
+type PicRun = { atF: number; srcF: number; crop?: [number, number, number, number] };
+
+export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDuration: number | null): { inF: number; outF: number; pic?: PicRun[] }[] {
   const maxF = sourceDuration && sourceDuration > 0 ? toFrame(sourceDuration, fps) : Infinity;
-  const out: { inF: number; outF: number }[] = [];
+  const out: { inF: number; outF: number; pic?: PicRun[] }[] = [];
   for (const c of clips) {
     const inF = Math.max(0, toFrame(c.in, fps));
     const outF = Math.min(maxF, toFrame(c.out, fps));
-    if (outF - inF >= MIN_FRAMES) out.push({ inF, outF });
+    if (outF - inF < MIN_FRAMES) continue;
+    const pic = (c.pic ?? [])
+      .map((p) => ({ atF: toFrame(p.at, fps), srcF: Math.max(0, Math.min(maxF - 1, toFrame(p.src_in, fps))), crop: p.crop }))
+      .filter((p) => p.atF < outF - inF)
+      .sort((a, b) => a.atF - b.atF);
+    out.push(pic.length ? { inF, outF, pic } : { inF, outF });
   }
   return out;
+}
+
+/**
+ * The picture runs (`RenderSegment.pic`) of each final piece, from its plan clip's `pic`: `clips` are the cut's
+ * clips in output order (their frames partition the output), `segments` the final pieces (after any split by
+ * source). With several main clips (`spans`) a run's joined-timeline source frame becomes its clip and local time.
+ */
+export function pictureParts<T extends RenderSegment>(segments: T[], clips: { inF: number; outF: number; pic?: PicRun[] }[], fps: number, spans: readonly ClipSpan[] | null): T[] {
+  if (!clips.some((c) => c.pic?.length)) return segments;
+  const starts: number[] = [];
+  let at = 0;
+  for (const c of clips) { starts.push(at); at += c.outF - c.inF; }
+  const bounds = spans && spans.length >= 2 ? spans.map((s) => Math.round(s.start * fps)) : null;
+  const locate = (joinedF: number): { src?: number; srcIn: number; endF: number } => {
+    if (!bounds || !spans) return { srcIn: joinedF / fps, endF: Infinity };
+    let k = 0;
+    for (let i = 1; i < bounds.length; i++) if (joinedF >= bounds[i]) k = i;
+    return { src: k, srcIn: Math.max(0, joinedF / fps - spans[k].start), endF: k + 1 < bounds.length ? bounds[k + 1] : Infinity };
+  };
+  return segments.map((seg) => {
+    if ((seg.speed ?? 1) !== 1) return seg;
+    let k = 0;
+    for (let i = 0; i < starts.length; i++) if (seg.startFrame >= starts[i]) k = i;
+    const clip = clips[k];
+    if (!clip?.pic?.length) return seg;
+    const off0 = seg.startFrame - starts[k];
+    const runs = [{ atF: 0, srcF: clip.inF, crop: undefined as PicRun["crop"] }, ...clip.pic].sort((a, b) => a.atF - b.atF);
+    const parts: PicturePart[] = [];
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i];
+      const rEnd = i + 1 < runs.length ? runs[i + 1].atF : Infinity;
+      const a = Math.max(r.atF, off0), b = Math.min(rEnd, off0 + seg.frames);
+      let f = a;
+      while (f < b) {  // a run that crosses into another main clip is split there
+        const where = locate(r.srcF + (f - r.atF));
+        const n = Math.min(b - f, where.endF - (r.srcF + (f - r.atF)));
+        parts.push({ srcIn: where.srcIn, frames: n, ...(where.src !== undefined ? { src: where.src } : {}), ...(r.crop ? { crop: r.crop } : {}) });
+        f += n;
+      }
+    }
+    // the plain case (one run, the piece's own frames, no crop) needs no pic
+    const own = parts.length === 1 && !parts[0].crop && Math.abs(parts[0].srcIn - seg.srcIn) < 0.5 / fps && (parts[0].src ?? seg.src) === seg.src;
+    return own ? seg : { ...seg, pic: parts };
+  });
 }
 
 /** A pause longer than this inside talking is dead air; trimming keeps PAUSE_PAD of it on each side. */
@@ -520,7 +583,9 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
 
   // Dead air goes from talking clips (needs the transcript's word timings).
   const spokenWords = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);
-  if (input.hasFootage && spokenWords.length) clips = tightenClips(clips, spokenWords, fps);
+  // A clip with its own picture runs comes from an editor that already cut the pauses (Epoch): tightening would move
+  // the frames the runs point at.
+  if (input.hasFootage && spokenWords.length && !clips.some((c) => c.pic)) clips = tightenClips(clips, spokenWords, fps);
 
   const zoomOverlays = plan.overlays.filter((o) => o.type.toLowerCase() === "zoom");
   const zoomsSrc = zoomOverlays
@@ -536,7 +601,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   }));
   // Several main clips: the plan cut the joined timeline; each piece is read from its own clip.
   const sourceClips = input.hasFootage && (input.transcript?.clips?.length ?? 0) >= 2 ? input.transcript!.clips! : null;
-  const segments: RenderSegment[] = sourceClips ? splitBySource(joined, sourceClips, fps) : joined;
+  const segments: RenderSegment[] = pictureParts(sourceClips ? splitBySource(joined, sourceClips, fps) : joined, clips, fps, sourceClips);
 
   // Captions, in output order; one never runs into the next.
   const words = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);

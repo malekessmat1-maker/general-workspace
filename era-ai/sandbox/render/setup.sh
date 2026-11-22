@@ -54,6 +54,7 @@ if [ ! -f "$MN" ] && curl -fsSL --retry 3 -o "$MN.part" https://huggingface.co/X
 else
   rm -f "$MN.part"
 fi
+if [ -f "$U2" ] && [ -d "$ORT/linux/x64" ]; then echo "cutout: ready$([ -f "$MN" ] && echo ", sharp pass on")"; else echo "cutout: unavailable (scenes fall back to word cards)"; fi
 
 # Remotion's compositor needs glibc 2.35+. Amazon Linux 2023 has 2.34: give the binary its own glibc
 # (the same fix @remotion/vercel applies). Ubuntu images are new enough and skip this.

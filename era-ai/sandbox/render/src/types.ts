@@ -33,7 +33,17 @@ export type RenderSegment = {
   look?: SegmentLook;
   /** The piece's own sound level, 0 (muted) to 2 (absent: 1). */
   volume?: number;
+  /**
+   * The picture, when it isn't simply this piece's own footage from `srcIn` (the sound always is): runs of frames,
+   * in order, filling `frames`. A J/L cut borrows a few frames from the next or previous shot (the picture leads or
+   * trails the sound), and speaker switching shows each run cropped to whoever is talking. Speed 1 only.
+   */
+  pic?: PicturePart[];
 };
+
+/** A run of picture frames: `frames` frames from clip `src` (absent: the piece's own) starting at `srcIn` (seconds in
+ * that clip), `crop` = fractions cut off the left, top, right and bottom before it fills the frame. */
+export type PicturePart = { srcIn: number; frames: number; src?: number; crop?: [number, number, number, number] };
 
 /** Colour looks the manual editor offers for a piece of footage. */
 export type SegmentLook = "natural" | "vivid" | "warm" | "cool" | "mono" | "film" | "fade";
