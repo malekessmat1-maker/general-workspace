@@ -9,6 +9,7 @@ import type { RenderRefusal } from "@/lib/render/service";
 import { publicRender } from "@/lib/render/status";
 import { renderNotInstalled } from "@/lib/render/supabase-store";
 import { isRowId, rowId } from "@/lib/ids";
+import { brandGate } from "@/lib/teams/gate";
 
 export const maxDuration = 120;
 
@@ -33,11 +34,19 @@ export async function POST(req: Request) {
   if (off) return jsonError(503, "Rendering isn't available right now.", { code: "off" });
   let parsed;
   try {
-    parsed = z.object({ jobId: rowId() }).safeParse(await readJson(req, 2_000));
+    parsed = z.object({ jobId: rowId(), acknowledgeBrand: z.boolean().optional() }).safeParse(await readJson(req, 2_000));
   } catch {
     return jsonError(400, "Invalid request body.");
   }
   if (!parsed.success) return jsonError(400, "Say which plan to render.");
+  // The team's brand rules: "warn" asks first (409 until acknowledged), "block" refuses until the edit follows them.
+  const gate = await brandGate(account.id, parsed.data.jobId);
+  if (gate && (gate.enforce === "block" || !parsed.data.acknowledgeBrand)) {
+    return NextResponse.json(
+      { error: gate.enforce === "block" ? "This edit doesn't follow your team's brand rules yet." : "This edit breaks some of your team's brand rules.", code: "brand_rules", ...gate },
+      { status: gate.enforce === "block" ? 422 : 409 },
+    );
+  }
   try {
     const r = await getRenderService().start(account.id, parsed.data.jobId);
     if (!r.ok) return jsonError(STATUS[r.code], r.reason, { code: r.code });

@@ -110,6 +110,9 @@ function renderAhead(job: JobRow): void {
   if (process.env.ERA_RENDER_AHEAD === "0" || job.status !== "succeeded" || job.job_type === "analysis") return;
   if (claudeConfig().mode === "mock" || renderUnavailable()) return;
   const run = async () => {
+    // Not ahead of a team's brand-rule check: the customer sees the rules it breaks first (lib/teams/gate.ts).
+    const { brandGate } = await import("@/lib/teams/gate");
+    if (await brandGate(job.user_id, job.id)) return console.log(`[render-ahead] ${job.id}: skipped (brand rules)`);
     const r = await getRenderService().prerender(job.user_id, job);
     if (!r.started) console.log(`[render-ahead] ${job.id}: ${r.reason}`);
   };

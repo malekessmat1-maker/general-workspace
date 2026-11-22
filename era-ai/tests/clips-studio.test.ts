@@ -70,7 +70,7 @@ function harness(o: { balance?: number; assetStatus?: string; picks?: number; ex
 
 test("options are clamped to what the engine accepts", () => {
   const o = normalizeOptions({ count: 99, seconds: 3, aspect: "3:2", style: "../evil", focus: "  money  " });
-  assert.deepEqual(o, { count: 20, seconds: 15, aspect: "9:16", style: "dynamic_captions", focus: "money", music: true, stockBroll: true });
+  assert.deepEqual(o, { count: 20, seconds: 15, aspect: "9:16", style: "dynamic_captions", focus: "money", music: true, stockBroll: true, layout: "auto", chat: false });
 });
 
 test("a clip project imports the upload by link, then picks clips, charges one export credit each and renders them", async () => {

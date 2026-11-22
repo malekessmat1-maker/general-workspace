@@ -15,6 +15,20 @@ export const ACCEPT_ATTRIBUTE = [
 /** 5 GiB: the largest object a single S3 PUT accepts. */
 export const MAX_UPLOAD_BYTES = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_BYTES ?? 5 * 1024 ** 3);
 export const MAX_FILES_PER_PROJECT = 10;
+/** 30 GiB: the largest video a resumable multipart upload takes (an 8-hour 1080p stream recording). */
+export const LARGE_UPLOAD_BYTES = Number(process.env.NEXT_PUBLIC_LARGE_UPLOAD_BYTES ?? 30 * 1024 ** 3);
+/** Files above this go up in resumable parts (when the store can do it), not one PUT. */
+export const MULTIPART_ABOVE_BYTES = 200 * 1024 ** 2;
+
+/**
+ * Part size and count for a multipart upload: 16 MiB parts, larger (in whole MiB) when the file would need more than
+ * 9,000 parts (S3's limit is 10,000).
+ */
+export function multipartPlan(size: number): { partSize: number; partCount: number } {
+  const mib = 1024 ** 2;
+  const partSize = Math.max(16 * mib, Math.ceil(size / 9_000 / mib) * mib);
+  return { partSize, partCount: Math.max(1, Math.ceil(size / partSize)) };
+}
 
 /** Resolve the MIME type, trusting the extension when browsers report none (e.g. .mkv). */
 export function resolveVideoType(fileName: string, reported: string): AcceptedVideoType | null {
