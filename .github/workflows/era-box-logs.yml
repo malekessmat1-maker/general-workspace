@@ -63,3 +63,6 @@ jobs:
       - name: Recent logs (era-box)
         run: |
           timeout 120 modal app logs era-box --timestamps 2>&1 | tail -n 300 || true
+      - name: Transcription and prewarm lines
+        run: |
+          timeout 90 modal app logs era-box --timestamps 2>&1 | grep -E "era-transcribe|model server|era-box: (started|refused|transcription)|/v1/(warm|jobs) " | tail -n 120 || true
