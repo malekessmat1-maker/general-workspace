@@ -12,16 +12,16 @@ import { MAX_BROLL, brollLabel, brollUrl, isOwnBrollKey, type BrollItem } from "
  * plan asked for it on (by name), or on its own cutaways, and lays the voiceover over the video.
  */
 
-export function voiceoverKey(userId: string, voice: string, text: string): string {
+export function voiceoverKey(userId: string, voice: string, text: string, ext: "mp3" | "wav" = "mp3"): string {
   const id = createHash("sha256").update(`${voice}\n${text.trim()}`).digest("hex").slice(0, 32);
-  return `results/${userId}/voiceovers/${id}.mp3`;
+  return `results/${userId}/voiceovers/${id}.${ext}`;
 }
 
 const SAFE_KEY = /^[A-Za-z0-9._/-]+$/;
 const clean = (key: string) => key.length <= 300 && !key.includes("..") && !key.includes("//") && SAFE_KEY.test(key);
 
 export const isOwnClipKey = (key: string, userId: string) => clean(key) && key.startsWith(`results/${userId}/shots/`) && /\.mp4$/i.test(key);
-export const isOwnVoiceoverKey = (key: string, userId: string) => clean(key) && key.startsWith(`results/${userId}/voiceovers/`) && /\.mp3$/i.test(key);
+export const isOwnVoiceoverKey = (key: string, userId: string) => clean(key) && key.startsWith(`results/${userId}/voiceovers/`) && /\.(mp3|wav)$/i.test(key);
 
 /** Keys an edit's attachments may carry: the customer's own uploads, AI clips or generated images. Nothing else. */
 export function isOwnAttachmentKey(key: string, userId: string): boolean {
