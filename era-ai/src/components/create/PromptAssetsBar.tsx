@@ -1,5 +1,6 @@
 "use client";
 
+import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
@@ -67,13 +68,13 @@ export function PromptAssetsBar({
   const [generatingAiImage, setGeneratingAiImage] = useState(false);
   const [voiceoverOpen, setVoiceoverOpen] = useState(false);
   const [voiceoverText, setVoiceoverText] = useState("");
-  const [voiceoverPersona, setVoiceoverPersona] = useState("adam");
+  const [voiceoverPersona, setVoiceoverPersona] = useState("nova");
   const [generatingVoiceover, setGeneratingVoiceover] = useState(false);
   const [shortFilmOpen, setShortFilmOpen] = useState(false);
   const [shortFilmPrompt, setShortFilmPrompt] = useState("");
   const [shortFilmGenre, setShortFilmGenre] = useState<"sci-fi" | "cyberpunk" | "noir" | "fantasy" | "documentary" | "drama" | "action">("sci-fi");
   const [shortFilmAspect, setShortFilmAspect] = useState<"16:9" | "9:16">("16:9");
-  const [shortFilmVoice, setShortFilmVoice] = useState("marcus");
+  const [shortFilmVoice, setShortFilmVoice] = useState("orion");
   const [generatingShortFilm, setGeneratingShortFilm] = useState(false);
   const [generatedVoiceover, setGeneratedVoiceover] = useState<{
     audioUrl: string;
@@ -559,11 +560,11 @@ export function PromptAssetsBar({
               onChange={(e) => setShortFilmVoice(e.target.value)}
               className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:outline-none"
             >
-              <option value="marcus">Marcus (Deep Cinema)</option>
-              <option value="adam">Adam (Narrative)</option>
-              <option value="rachel">Rachel (Studio)</option>
-              <option value="bella">Bella (Warm)</option>
-              <option value="tariq">Tariq (Arabic)</option>
+              {VOICE_LIBRARY.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {voiceLabel(v)}
+                </option>
+              ))}
             </select>
 
             <button
@@ -630,10 +631,11 @@ export function PromptAssetsBar({
               dark ? "border-white/15 bg-[#16161a] text-white" : "border-line bg-raised text-ink",
             )}
           >
-            <option value="adam">Adam · Deep Narrative</option>
-            <option value="rachel">Rachel · Crisp Studio</option>
-            <option value="antoni">Antoni · Dynamic Creator</option>
-            <option value="bella">Bella · Warm Editorial</option>
+            {VOICE_LIBRARY.map((v) => (
+              <option key={v.id} value={v.id}>
+                {voiceLabel(v)}
+              </option>
+            ))}
           </select>
           <input
             type="text"
