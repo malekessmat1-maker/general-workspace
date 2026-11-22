@@ -22,14 +22,15 @@ on:
       - "era-ai/box/**"
       - "era-ai/sandbox/render/**"
       - "era-ai/sandbox/transcribe/**"
-      - ".github/workflows/era-box-modal.yml"
+      - "!**/*.md"
+      - "!era-ai/box/bench/**"
 
 permissions:
   contents: read
 
 concurrency:
   group: era-box-modal
-  cancel-in-progress: false
+  cancel-in-progress: true  # a newer push supersedes a queued/running deploy
 
 jobs:
   deploy:

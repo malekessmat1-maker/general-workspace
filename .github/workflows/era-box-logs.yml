@@ -2,11 +2,7 @@
 name: era-box logs
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [claude/vibrant-pascal-ikc1qk]
-    paths:
-      - ".github/workflows/era-box-logs.yml"
+  workflow_dispatch:  # manual only (diagnostic; saves Actions minutes)
 
 permissions:
   contents: read
