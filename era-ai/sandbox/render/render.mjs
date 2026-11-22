@@ -142,7 +142,13 @@ function atempo(speed) {
 }
 
 /** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
-function segmentArgs(src, seg, i, spec, hasAudio, threads) {
+/** `kind`: "av" (the cut's piece) or "a" (its sound only). */
+const segFile = (i, kind = "av") => path.join(WORK, `seg${kind === "av" ? "" : kind}_${String(i).padStart(4, "0")}.${kind === "a" ? "mka" : "mkv"}`);
+
+/** A piece's line in a join's list, with its exact length (see segmentArgs). */
+const joinEntry = (spec, i, file) => `file '${file}'\nduration ${(spec.segments[i].frames / spec.fps).toFixed(6)}`;
+
+function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av") {
   const len = seg.frames / spec.fps;
   const speed = speedOf(seg);
   const w = even(spec.width * seg.zoom);
@@ -152,19 +158,23 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads) {
   const grade = (seg.look && LOOKS[seg.look]) || GRADE;
   const vol = Number.isFinite(seg.volume) ? Math.min(2, Math.max(0, seg.volume)) : 1;
   const retime = speed !== 1 ? `setpts=PTS/${speed.toFixed(6)},` : "";
-  const filter = [
-    `[0:v]${retime}fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
-    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
-  ].join(";");
+  // Each piece's picture and sound start at exactly 0 (setpts), and the join gives each its exact length (joinEntry):
+  // the pieces then sit at their planned frames. Before, a piece began wherever the seek left its first frame and
+  // the join placed it by its file's own timing: about a frame late per cut (a held frame at the cut, the footage
+  // and its sound drifting behind the captions by up to a frame per cut, the last frames cut off).
+  const video = `[0:v]setpts=PTS-STARTPTS,${retime}fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`;
+  const audio = `${audioIn}asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`;
+  const v = kind !== "a";
+  const a = true;
   return [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
     "-ss", seg.srcIn.toFixed(6), "-i", src,
-    ...(hasAudio ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
-    "-filter_complex", filter, "-map", "[v]", "-map", "[a]",
-    "-frames:v", String(seg.frames), "-t", len.toFixed(6),
-    "-c:v", "libx264", "-preset", CUT_PRESET, "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads),
-    "-c:a", "pcm_s16le",
-    path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`),
+    ...(hasAudio || !a ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
+    "-filter_complex", [...(v ? [video] : []), ...(a ? [audio] : [])].join(";"), ...(v ? ["-map", "[v]"] : []), ...(a ? ["-map", "[a]"] : []),
+    ...(v ? ["-frames:v", String(seg.frames)] : []), "-t", len.toFixed(6),
+    ...(v ? ["-c:v", "libx264", "-preset", CUT_PRESET, "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads)] : []),
+    ...(a ? ["-c:a", "pcm_s16le"] : []),
+    segFile(i, kind),
   ];
 }
 
@@ -176,29 +186,14 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads) {
 async function cut(srcs, spec, { after = null } = {}) {
   const list0 = Array.isArray(srcs) ? srcs : [srcs];
   const ffmpeg = await ffmpegPath();
-  const clips = list0.map((src, k) => Promise.resolve(src).then(async (file) => {
-    const probe = await run(ffmpeg, ["-hide_banner", "-i", file]);
-    if (!/Video:/.test(probe.stderr)) throw new JobError(list0.length > 1 ? `Clip ${k + 1} has no video track the renderer can read.` : "The footage has no video track the renderer can read.");
-    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(probe.stderr);
-    return { file, audio: /Audio:/.test(probe.stderr), duration: d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null };
-  }));
-  for (const c of clips) c.catch(() => undefined);  // awaited below; never an unhandled rejection meanwhile
-  // A piece can't start past the clip's last frame: seeking there gives no frames at all, the piece's file comes out
-  // empty and the join stopped at it (the rest of the video lost its footage). Such a piece starts at the last frames.
-  const startOf = (seg, d) => (d && seg.srcIn > d - 3 / spec.fps ? { ...seg, srcIn: Math.max(0, d - 3 / spec.fps) } : seg);
+  const clips = probeClips(list0, ffmpeg);
   const parallel = Math.max(1, Math.floor(VCPUS / 2));
   let next = 0;
   let done = 0;
   const worker = async () => {
     while (next < spec.segments.length) {
       const i = next++;
-      const clip = await clips[Math.min(clips.length - 1, Math.max(0, spec.segments[i].src ?? 0))];
-      let r = await run(ffmpeg, segmentArgs(clip.file, startOf(spec.segments[i], clip.duration), i, spec, clip.audio, 2));
-      // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
-      if (r.code === 0 && (await frameCount(path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`))) < 1) {
-        r = await run(ffmpeg, segmentArgs(clip.file, { ...spec.segments[i], srcIn: 0 }, i, spec, clip.audio, 2));
-      }
-      if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
+      await cutPiece(ffmpeg, clips, spec, i, "av");
       done++;
       await progress("cut", done / (spec.segments.length + 1));
     }
@@ -206,7 +201,7 @@ async function cut(srcs, spec, { after = null } = {}) {
   await after;
   await Promise.all(Array.from({ length: parallel }, worker));
   await Promise.all(clips);  // every clip must be readable, as before, even one no piece uses
-  const list = spec.segments.map((_, i) => `file 'seg_${String(i).padStart(4, "0")}.mkv'`).join("\n");
+  const list = spec.segments.map((_, i) => joinEntry(spec, i, `seg_${String(i).padStart(4, "0")}.mkv`)).join("\n");
   await writeFile(path.join(WORK, "list.txt"), list);
   const out = path.join(WORK, "cut.mp4");
   const joined = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"),
@@ -214,6 +209,185 @@ async function cut(srcs, spec, { after = null } = {}) {
   if (joined.code !== 0) throw new JobError("The cut pieces couldn't be joined.");
   await progress("cut", 1);
   return out;
+}
+
+/** Each clip (a path or a promise of one) probed once it's there: its file, whether it has sound, its duration. */
+function probeClips(srcs, ffmpeg) {
+  const clips = srcs.map((src, k) => Promise.resolve(src).then(async (file) => {
+    if (file === null) return null;
+    const probe = await run(ffmpeg, ["-hide_banner", "-i", file]);
+    if (!/Video:/.test(probe.stderr)) throw new JobError(srcs.length > 1 ? `Clip ${k + 1} has no video track the renderer can read.` : "The footage has no video track the renderer can read.");
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(probe.stderr);
+    return { file, audio: /Audio:/.test(probe.stderr), duration: d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null };
+  }));
+  for (const c of clips) c.catch(() => undefined);  // awaited by their users; never an unhandled rejection meanwhile
+  return clips;
+}
+
+/** Cuts piece i of the edit (segmentArgs `kind`) from its clip, once that clip is there. */
+async function cutPiece(ffmpeg, clips, spec, i, kind) {
+  const clip = await clips[Math.min(clips.length - 1, Math.max(0, spec.segments[i].src ?? 0))];
+  // A piece can't start past the clip's last frame: seeking there gives no frames at all, the piece's file comes out
+  // empty and the join stopped at it (the rest of the video lost its footage). Such a piece starts at the last frames.
+  const d = clip.duration;
+  const seg = d && spec.segments[i].srcIn > d - 3 / spec.fps ? { ...spec.segments[i], srcIn: Math.max(0, d - 3 / spec.fps) } : spec.segments[i];
+  let r = await run(ffmpeg, segmentArgs(clip.file, seg, i, spec, clip.audio, 2, kind));
+  // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
+  if (kind !== "a" && r.code === 0 && (await frameCount(segFile(i, kind))) < 1) {
+    r = await run(ffmpeg, segmentArgs(clip.file, { ...spec.segments[i], srcIn: 0 }, i, spec, clip.audio, 2, kind));
+  }
+  if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
+}
+
+/** The time (s) of a video's first picture, as composite() reads it (decoded, -copyts). */
+async function firstFrameTime(file) {
+  const times = await frameTimes(file, 1);
+  return times.length ? times[0] : 0;
+}
+
+/**
+ * A video's picture times in seconds, in order, as composite() reads them (decoded with -copyts: an MP4's edit list
+ * moves its first pictures, which a stream copy's timestamps don't show). `max`: only the first ones.
+ */
+async function frameTimes(file, max = 0) {
+  const list = `${file}.times`;
+  const r = await run(await ffmpegPath(), ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-copyts", "-i", file, "-map", "0:v:0",
+    ...(max ? ["-frames:v", String(max)] : []), "-enc_time_base", "demux", "-f", "framecrc", list]);
+  if (r.code !== 0) return [];
+  const text = await readFile(list, "utf8");
+  await rm(list, { force: true });
+  const tb = /#tb 0: (\d+)\/(\d+)/.exec(text);
+  const scale = tb ? Number(tb[1]) / Number(tb[2]) : 1;
+  return text.split("\n").filter((l) => /^0,/.test(l)).map((l) => Number(l.split(",")[2]) * scale).sort((x, y) => x - y);
+}
+
+/** The first output frame of each piece of the cut (pieces follow each other, each its `frames` long). */
+function pieceStarts(spec) {
+  const starts = [];
+  let at = 0;
+  for (const seg of spec.segments) {
+    starts.push(at);
+    at += seg.frames;
+  }
+  return starts;
+}
+
+/** The pieces a frame range a..b shows (and the first one's first frame, where a partial cut starts). */
+function piecesFor(spec, [a, b]) {
+  const starts = pieceStarts(spec);
+  const ids = spec.segments.map((seg, i) => i).filter((i) => starts[i] <= b && starts[i] + spec.segments[i].frames - 1 >= a);
+  return { ids, base: ids.length ? starts[ids[0]] : 0 };
+}
+
+/**
+ * Pieces `ids` of the cut joined into `out`: "av" for their picture (a part's cut, for a range of the video) or "a"
+ * for their sound (AAC, as the whole cut's). Cut `parallel` at a time, after `after`.
+ */
+async function cutPieces(clips, spec, ids, kind, out, { after = null, parallel = Math.max(1, Math.floor(VCPUS / 2)) } = {}) {
+  const ffmpeg = await ffmpegPath();
+  await after;
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length) await cutPiece(ffmpeg, clips, spec, ids[next++], kind);
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, ids.length) }, worker));
+  const list = `${out}.txt`;
+  await writeFile(list, ids.map((i) => joinEntry(spec, i, segFile(i, kind))).join("\n"));
+  const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", list,
+    ...(kind === "a" ? ["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k"] : ["-map", "0:v:0", "-c:v", "copy", "-an"]), "-movflags", "+faststart", out]);
+  await rm(list, { force: true });
+  if (r.code !== 0) throw new JobError("The cut pieces couldn't be joined.");
+  for (const i of ids) await rm(segFile(i, kind), { force: true });
+  return out;
+}
+
+/**
+ * Downloads clips `which` (indexes; the job's MEDIA_URL and JOB_TOKEN), four at a time; a promise of each one's path
+ * (null for clips not asked for), resolved as it arrives.
+ */
+function downloadClips(spec, which) {
+  if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
+  const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
+  const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
+  const wanted = [...new Set(which)].filter((k) => k >= 0 && k < count);
+  const arrived = srcs.map(() => {
+    let settle;
+    const p = new Promise((resolve, reject) => (settle = { resolve, reject }));
+    p.catch(() => undefined);
+    return { p, ...settle };
+  });
+  for (let k = 0; k < count; k++) if (!wanted.includes(k)) arrived[k].resolve(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < wanted.length) {
+      const k = wanted[next++];
+      const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
+      try {
+        await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
+        arrived[k].resolve(srcs[k]);
+      } catch (e) {
+        arrived[k].reject(e);
+      }
+    }
+  };
+  const all = Promise.all(Array.from({ length: Math.min(4, Math.max(1, wanted.length)) }, worker));
+  return { clips: arrived.map((a) => a.p), all, srcs };
+}
+
+/** The clips the pieces `ids` come from. */
+const clipsOf = (spec, ids) => ids.map((i) => Math.max(0, spec.segments[i].src ?? 0));
+
+/**
+ * The video's frames split in time between this container (part 0, the first and smallest: it also downloads all
+ * the footage, cuts the sound and puts the parts together) and `helpers` Era Box helpers (the rest, evenly). The
+ * same split on both sides (--segment).
+ */
+function timeParts(spec, helpers) {
+  const n = spec.durationInFrames;
+  const ownShare = Math.min(0.9, Math.max(0.05, Number(env.ERA_HELPER_OWN_SHARE) || 0.16));
+  const own = Math.max(1, Math.ceil(n * ownShare));
+  const per = Math.ceil((n - own) / helpers);
+  const parts = [[0, own - 1]];
+  for (let h = 0; h < helpers; h++) {
+    const a = own + h * per;
+    const b = Math.min(n - 1, a + per - 1);
+    if (a <= b) parts.push([a, b]);
+  }
+  return parts;
+}
+
+/**
+ * One time part of the video, picture only, into `out`: its overlay drawn, its pieces of the footage cut (after the
+ * drawing: both want every core) and the one laid over the other. `clips`: the footage (promises of paths).
+ */
+async function renderPart(spec, [a, b], clips, out, { local, onDrawn } = {}) {
+  const dir = await overlayFrames(out, spec, [a, b], { local, whole: false }).finally(() => onDrawn?.());
+  const { ids } = piecesFor(spec, [a, b]);
+  const partCut = `${out}.cut.mp4`;
+  await cutPieces(clips, spec, ids, "av", partCut);
+  // The part's cut starts at its first piece, which the whole cut has at exactly that piece's first frame.
+  const { base } = piecesFor(spec, [a, b]);
+  const shift = base / spec.fps - (await firstFrameTime(partCut));
+  await layOverlay(out, spec, null, [a, b], dir, { whole: false, cutPath: partCut, shift });
+  await rm(partCut, { force: true });
+  return out;
+}
+
+/**
+ * --segment PART PARTS OUT (an Era Box helper): time part PART of PARTS+1 (timeParts), picture only, into OUT: its
+ * scene media, its overlay, the clips it shows (MEDIA_URL, JOB_TOKEN) cut and laid under it. Nothing else of the job.
+ */
+async function segmentPart(part, parts, out) {
+  const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+  const range = timeParts(spec, parts)[part];
+  if (!range) throw new Error(`no part ${part}`);
+  await mkdir(path.join(PREP, "public"), { recursive: true });
+  const { ids } = piecesFor(spec, range);
+  const dl = downloadClips(spec, clipsOf(spec, ids));
+  await fetchMedia(spec, path.join(PREP, "public"));
+  await renderPart(spec, range, probeClips(dl.clips, await ffmpegPath()), out, { local: env.ERA_LOCAL === "1" });
+  for (const s of dl.srcs) await rm(s, { force: true });
+  mark(`part ${part} of ${parts} (frames ${range[0]}-${range[1]})`);
 }
 
 // ── Remotion ────────────────────────────────────────────────────────────────
@@ -647,7 +821,9 @@ async function overlayDrawn(spec) {
  * app.py's RENDER_WHOLE_DRAWN), instead of preparing everything first and starting --single after. `footageFn` gives
  * the cut. Leaves prep/ as --prepare does (spec.json, draw.json) and prep/whole.json to tell Era Box it's done.
  */
-async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === "1" } = {}) {
+async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === "1", clipsFn = null } = {}) {
+  const helpers = helperParts();
+  if (helpers > 0 && clipsFn) return prepareWithHelpers(spec, clipsFn, drawn, helpers, { local });
   const pub = path.join(PREP, "public");
   await mkdir(pub, { recursive: true });
   const out = path.join(WORK, "out.mp4");
@@ -714,6 +890,99 @@ async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === 
   await soundtrack(out);
   await writeFile(path.join(PREP, "whole.json"), JSON.stringify({ out }));
   return out;
+}
+
+/**
+ * A whole render split in time with Era Box's helpers: each helper renders its part of the picture (overlay drawn,
+ * footage cut, one laid over the other: --segment) in its own container while this one renders the first part, cuts
+ * the sound of the whole edit and mixes it; then the parts are joined (stream copy) and the sound put under them.
+ * A part a helper doesn't deliver (ERA_HELPER_WAIT_S) is rendered here. `clipsFn(which)`: downloadClips' result.
+ */
+async function prepareWithHelpers(spec, clipsFn, drawn, helpers, { local }) {
+  const pub = path.join(PREP, "public");
+  await mkdir(pub, { recursive: true });
+  const ffmpeg = await ffmpegPath();
+  const out = path.join(WORK, "out.mp4");
+  const n = spec.durationInFrames;
+  const parts = timeParts(spec, helpers);
+  const scenes = Promise.all([fetchMedia(spec, pub), fetchLaunchLogo(spec, pub)]);
+  const music = Promise.all([fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
+  for (const p of [scenes, music]) p.catch(() => undefined);
+  const all = spec.segments.map((_, i) => i);
+  const dl = clipsFn(clipsOf(spec, all));
+  const clips = probeClips(dl.clips, ffmpeg);
+  dl.all.then(() => progress("download", 1), () => undefined);
+  const file = (g) => path.join(WORK, `part-${g}.mp4`);
+  const sound = path.join(WORK, "sound.mp4");
+  // The whole edit's sound, cut as soon as the footage is here (it's light), then mixed.
+  const mixed = (async () => {
+    await cutPieces(clips, spec, all, "a", `${sound}.src.mp4`, { parallel: 2 });
+    const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", `${sound}.src.mp4`, "-map", "0:a:0",
+      // The sound ends with the picture, as it did when it was joined to it first ("-shortest").
+      "-t", (n / spec.fps).toFixed(6), "-c", "copy", sound]);
+    if (r.code !== 0) throw new Error(`sound: ${r.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+    await rm(`${sound}.src.mp4`, { force: true });
+    await music;
+    const has = (f) => (existsSync(f) ? f : null);
+    await finishAudio(sound, spec, has(path.join(WORK, "music")), has(path.join(WORK, "voiceover.mp3")));
+  })();
+  mixed.catch(() => undefined);
+  // This container's part: Chrome draws its overlay (the scenes' media first), then its pieces are cut and laid.
+  await scenes;
+  await renderPart(spec, parts[0], clips, file(0), { local });
+  void progress("render", 0.6);
+  mark(`part 0 (frames ${parts[0][0]}-${parts[0][1]})`);
+  // The helpers' parts; one that doesn't come is rendered here.
+  for (let g = 1; g < parts.length; g++) {
+    if (!(await helperPart(g, parts[g][1] - parts[g][0] + 1))) {
+      await renderPart(spec, parts[g], clips, file(g), { local });
+    }
+  }
+  await dl.all;
+  for (const s of dl.srcs) await rm(s, { force: true });
+  await mixed;
+  void progress("render", 0.95);
+  mark("parts and sound");
+  await writeFile(path.join(WORK, "parts.txt"), parts.map((_, g) => `file '${file(g)}'`).join("\n"));
+  const picture = path.join(WORK, "picture.mp4");
+  const j = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "parts.txt"),
+    "-map", "0:v:0", "-c", "copy", picture]);
+  if (j.code !== 0) throw new Error(`parts join: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  const got = await frameCount(picture);
+  if (got !== n) throw new Error(`the parts made ${got} frames, expected ${n}`);
+  const m = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", picture, "-i", sound,
+    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", out]);
+  if (m.code !== 0) throw new Error(`mux: ${m.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  for (const f of [picture, sound, ...parts.map((_, g) => file(g))]) await rm(f, { force: true });
+  await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile: null }));
+  await writeFile(path.join(PREP, "draw.json"), JSON.stringify({ frames: n, drawn }));
+  mark("join");
+  await writeFile(path.join(PREP, "whole.json"), JSON.stringify({ out }));
+  return out;
+}
+
+/**
+ * A helper's part as Era Box leaves it: ERA_HELPERS_DIR/part-N.mp4 and part-N.done (or part-N.failed). Moved to this
+ * job's part-N.mp4 when it has `frames` frames; false when it failed, is wrong or hasn't come by ERA_HELPER_WAIT_S.
+ */
+async function helperPart(part, frames) {
+  const base = path.join(env.ERA_HELPERS_DIR, `part-${part}`);
+  const until = Date.now() + 1000 * (Number(env.ERA_HELPER_WAIT_S) || 45);
+  while (Date.now() < until) {
+    if (existsSync(`${base}.failed`)) break;
+    if (existsSync(`${base}.done`)) {
+      const got = await frameCount(`${base}.mp4`);
+      if (got === frames) {
+        await copyFile(`${base}.mp4`, path.join(WORK, `part-${part}.mp4`));
+        return true;
+      }
+      console.error(`era-render: helper part ${part} has ${got} frames, expected ${frames}; rendering it here`);
+      return false;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  console.error(`era-render: helper part ${part} didn't come; rendering it here`);
+  return false;
 }
 
 /** Whether --prepare draws the whole render itself (see prepareWhole); the overlay's drawn frame count, else null. */
@@ -831,9 +1100,10 @@ async function frameKeys(spec, a, b) {
  * Blended straight in the delivery format (4:2:0, as the video is delivered; blending in 4:4:4 first measured no
  * different once subsampled, and slower).
  */
-async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
-  const from = (a + lo) / spec.fps;
-  const to = (a + hi + 1) / spec.fps;
+async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads, shift = 0) {
+  // shift: where the cut's clock is behind the video's (a part's cut: renderPart).
+  const from = Math.max(0, (a + lo) / spec.fps - shift);
+  const to = (a + hi + 1) / spec.fps - shift;
   const pre = Math.max(0, from - 1);
   const n = hi - lo + 1;
   const cutEnd = await duration(ffmpeg, cut);
@@ -882,37 +1152,19 @@ async function overlayFrames(out, spec, [a, b], { local, whole, onOwnDone }) {
   await mkdir(path.join(dir, "seq"), { recursive: true });
   let done = 0;
   const onFrame = whole ? () => void progress("render", 0.85 * (++done / reps.length)) : undefined;
-  // Era Box's helpers (app.py's render_overlay): other containers drawing parts of the whole render's overlay at once.
-  // One container's Chromes top out at ~25 frames a second however many cores it has, so more containers is what
-  // draws faster. A part a helper doesn't deliver is drawn here.
-  const helpers = whole && a === 0 && b === spec.durationInFrames - 1 ? helperParts() : 0;
   const serveUrl = await bundleDir();
   // A scene's photo or b-roll is a staticFile() of the bundle's public folder: without the links every render with
   // stock b-roll got a 404 here and fell back to Chrome drawing the footage too (about 5-10x slower).
   const unlink = await linkPublic(serveUrl);
   let drawn;
   try {
-    if (helpers > 0) {
-      const parts = splitLooks(reps, helpers);
-      const mine = drawLooks(parts[0], spec, path.join(dir, "own"), serveUrl, { local, onFrame }).finally(() => onOwnDone?.());
-      const theirs = parts.slice(1).map(async (frames, i) => {
-        const got = await helperFrames(i + 1, frames.length);
-        if (got) {
-          for (let k = 0; k < frames.length; k++) onFrame?.();
-          return got;
-        }
-        return drawLooks(frames, spec, path.join(dir, `h${i + 1}`), serveUrl, { local, onFrame });
-      });
-      drawn = (await Promise.all([mine, ...theirs])).flat();
-    } else {
-      drawn = await drawLooks(reps, spec, dir, serveUrl, { local, onFrame }).finally(() => onOwnDone?.());
-    }
+    drawn = await drawLooks(reps, spec, dir, serveUrl, { local, onFrame }).finally(() => onOwnDone?.());
   } finally {
     await unlink();
   }
   // Every frame of the range, in order: hard links to the drawn looks (no copies).
   for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
-  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn${helpers ? `, ${helpers} part(s) by helpers` : ""})`);
+  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn)`);
   return dir;
 }
 
@@ -933,42 +1185,8 @@ async function overlayLooks(spec, a, b) {
   return { reps, pick };
 }
 
-/** The helpers' parts (ERA_HELPER_PARTS, set by Era Box when it started them), 0 without. */
+/** Era Box's helpers for this render (ERA_HELPER_PARTS, set when it started them; their parts land in ERA_HELPERS_DIR), 0 without. */
 const helperParts = () => (env.ERA_HELPERS_DIR ? Math.max(0, Math.min(8, Number(env.ERA_HELPER_PARTS) || 0)) : 0);
-
-/**
- * The looks split between this container (part 0, the first share: it starts drawing at once, a helper only once its
- * container has started) and `helpers` helpers (the rest, evenly). The same split on both sides (--overlay-part).
- */
-function splitLooks(reps, helpers) {
-  // This container also downloads and cuts the footage once its share is drawn: a smaller share than a helper's.
-  const ownShare = Math.min(0.9, Math.max(0.1, Number(env.ERA_HELPER_OWN_SHARE) || 0.25));
-  const own = Math.ceil(reps.length * ownShare);
-  const rest = reps.slice(own);
-  const per = Math.ceil(rest.length / helpers);
-  return [reps.slice(0, own), ...Array.from({ length: helpers }, (_, h) => rest.slice(h * per, (h + 1) * per))];
-}
-
-/**
- * A helper's part, as Era Box leaves it: ERA_HELPERS_DIR/part-N/ with its PNGs (in frame order) and part-N.done, or
- * part-N.failed. Null when it failed, is missing frames or hasn't come by ERA_HELPER_WAIT_S.
- */
-async function helperFrames(part, count) {
-  const base = path.join(env.ERA_HELPERS_DIR, `part-${part}`);
-  const until = Date.now() + 1000 * (Number(env.ERA_HELPER_WAIT_S) || 45);
-  while (Date.now() < until) {
-    if (existsSync(`${base}.failed`)) break;
-    if (existsSync(`${base}.done`)) {
-      const files = (await readdir(base).catch(() => [])).filter((f) => f.endsWith(".png")).sort();
-      if (files.length === count) return files.map((f) => path.join(base, f));
-      console.error(`era-render: helper part ${part} brought ${files.length} frames, expected ${count}; drawing it here`);
-      return null;
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  console.error(`era-render: helper part ${part} didn't come; drawing it here`);
-  return null;
-}
 
 /** Chrome draws the overlay `frames` (frame numbers) into `outDir`; their PNGs in the same order. */
 async function drawLooks(frames, spec, outDir, serveUrl, { local, onFrame }) {
@@ -1009,29 +1227,12 @@ async function drawLooks(frames, spec, outDir, serveUrl, { local, onFrame }) {
   }
 }
 
-/**
- * --overlay-part PART PARTS OUT (an Era Box helper): the spec's scene media, then part PART of PARTS+1 of the whole
- * render's overlay looks (splitLooks) drawn into OUT as PNGs in frame order. No footage, no job environment.
- */
-async function overlayPart(part, parts, out) {
-  const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
-  await mkdir(path.join(PREP, "public"), { recursive: true });
-  await fetchMedia(spec, path.join(PREP, "public"));
-  const { reps } = await overlayLooks(spec, 0, spec.durationInFrames - 1);
-  const frames = splitLooks(reps, parts)[part] ?? [];
-  const serveUrl = await bundleDir();
-  const unlink = await linkPublic(serveUrl);
-  const files = await drawLooks(frames, spec, path.join(WORK, "looks"), serveUrl, { local: env.ERA_LOCAL === "1" }).finally(unlink);
-  await mkdir(out, { recursive: true });
-  for (const [i, f] of files.entries()) await rename(f, path.join(out, `${String(i).padStart(6, "0")}.png`));
-  mark(`overlay part ${part} of ${parts} (${files.length} looks)`);
-}
-
 /** ffmpeg's part of the overlay path: the cut with overlayFrames' PNGs over it, frames a..b, into `out`. */
-async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = whole }) {
+async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = whole, cutPath = null, shift = 0 }) {
   const n = b - a + 1;
   const ffmpeg = await ffmpegPath();
-  const cut = path.join(PREP, "public", videoFile);
+  // cutPath/shift: a part's cut (renderPart), whose clock is `shift` seconds behind the whole cut's.
+  const cut = cutPath ?? path.join(PREP, "public", videoFile);
   // ffmpeg's blend runs on one core, so a long range is laid in parts at once (about two cores each) and joined.
   const parts = Math.max(1, Math.min(Math.floor(VCPUS / 2), Math.ceil(n / 90)));
   const per = Math.ceil(n / parts);
@@ -1041,7 +1242,7 @@ async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = wh
     const hi = Math.min(n, lo + per) - 1;
     if (hi >= lo) pieces.push({ lo, hi, file: parts === 1 && !whole ? out : path.join(dir, `part-${p}.mp4`) });
   }
-  await Promise.all(pieces.map((piece) => composite(ffmpeg, cut, spec, dir, a, piece, Math.max(1, Math.floor(VCPUS / parts)))));
+  await Promise.all(pieces.map((piece) => composite(ffmpeg, cut, spec, dir, a, piece, Math.max(1, Math.floor(VCPUS / parts)), shift)));
   if (pieces.length > 1 || whole) {
     const hasSound = sound && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
     await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
@@ -1223,7 +1424,9 @@ async function main() {
       // ERA_FAKE_DOWNLOAD_MS: a benchmark's stand-in for the footage's download time (there is none locally).
       const fake = Number(env.ERA_FAKE_DOWNLOAD_MS) || 0;
       const clips = input.split(",").map((f) => new Promise((r) => setTimeout(() => r(f), fake)));
-      const out = await prepareWhole(spec, (after) => cut(clips, spec, { after }), drawn, { local: true });
+      const out = await prepareWhole(spec, (after) => cut(clips, spec, { after }), drawn, {
+        local: true, clipsFn: () => ({ clips, all: Promise.all(clips), srcs: [] }),
+      });
       await copyFile(out, output);
       console.log("rendered", output);
       return;
@@ -1235,11 +1438,11 @@ async function main() {
     console.log("rendered", output);
     return;
   }
-  // --overlay-part PART PARTS OUT: an Era Box helper's share of the overlay (overlayPart). Exit 0 or 1.
-  if (mode === "--overlay-part") {
+  // --segment PART PARTS OUT: an Era Box helper's time part of a whole render, picture only (segmentPart). Exit 0 or 1.
+  if (mode === "--segment") {
     const [part, parts] = [Number(args[1]), Number(args[2])];
-    if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts && args[3])) throw new Error("--overlay-part PART PARTS OUT");
-    await overlayPart(part, parts, path.resolve(args[3]));
+    if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts && args[3])) throw new Error("--segment PART PARTS OUT");
+    await segmentPart(part, parts, path.resolve(args[3]));
     return;
   }
   // --chunk FROM TO OUT: frames FROM..TO (inclusive), picture only. Exit 0 or 1; never reports to Era.
@@ -1281,7 +1484,7 @@ async function main() {
     const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
     if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
     const drawn = mode === "--prepare" ? await wholeHere(spec) : null;
-    if (drawn !== null) return prepareWhole(spec, (after) => footage(spec, { after }), drawn);
+    if (drawn !== null) return prepareWhole(spec, (after) => footage(spec, { after }), drawn, { clipsFn: (which) => downloadClips(spec, which) });
     await prepare(spec, await footage(spec));
     if (mode === "--prepare") return null;
     const out = path.join(WORK, "out.mp4");

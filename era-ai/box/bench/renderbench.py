@@ -285,7 +285,7 @@ web_image = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[
 @app.function(image=web_image, cpu=1.0, memory=1024, timeout=1800)
 @modal.asgi_app()
 def fake_era():
-    from fastapi import FastAPI, Request, Response
+    from fastapi import BackgroundTasks, FastAPI, Request, Response
 
     web = FastAPI()
 
@@ -294,10 +294,11 @@ def fake_era():
         return Response(live_state[f"clip-{clip}"], media_type="video/mp4")
 
     @web.put("/upload/{name}")
-    async def upload(name: str, request: Request):
+    async def upload(name: str, request: Request, background: BackgroundTasks):
+        # Answered as soon as the body has arrived (as a storage PUT would); kept for the sample after answering.
         data = await request.body()
         live_state[f"up-{name}"] = {"at": time.time(), "bytes": len(data)}
-        live_state[f"video-{name}"] = data
+        background.add_task(live_state.put, f"video-{name}", data)
         return {}
 
     @web.post("/progress/{name}")
@@ -321,13 +322,23 @@ def fake_era():
     return web
 
 
+LIVE_FOOTAGE = ("https://images-assets.nasa.gov/video/iss061m2627771232_Live_Interviews_Jeanette_Epps_191004/"
+                "iss061m2627771232_Live_Interviews_Jeanette_Epps_191004~large.mp4")
+
+
 def liveprobe(runs: int = 3) -> dict:
     import base64
 
+    # Real footage (a public-domain NASA interview, 1080p), five 4.5 s takes encoded like a phone's (H.264 ~10 Mb/s),
+    # so the cut, the encode and the upload (~7 MB) are a real edit's, not a test pattern's.
+    import urllib.request
+
+    src = Path("/tmp/live-src.mp4")
+    if not src.exists():
+        urllib.request.urlretrieve(LIVE_FOOTAGE, src)
     for k in range(5):
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1080x1920:rate=30:duration=4.5",
-                        "-f", "lavfi", "-i", f"sine=frequency={300 + 80 * k}:duration=4.5", "-shortest", "-c:v", "libx264", "-preset", "veryfast",
-                        "-b:v", "8M", "-c:a", "aac", f"/tmp/live-{k}.mp4"], check=True, timeout=300)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(40 + 23 * k), "-i", str(src), "-t", "4.5", "-c:v", "libx264", "-preset", "veryfast",
+                        "-b:v", "10M", "-c:a", "aac", f"/tmp/live-{k}.mp4"], check=True, timeout=300)
         live_state[f"clip-{k}"] = Path(f"/tmp/live-{k}.mp4").read_bytes()
     base = fake_era.get_web_url().rstrip("/")
     import urllib.request
@@ -363,7 +374,11 @@ def liveprobe(runs: int = 3) -> dict:
         print("RUN", json.dumps(row), flush=True)
         out.append(row)
         if up:
-            Path("live-sample.mp4").write_bytes(live_state[f"video-{name}"])
+            for _ in range(100):  # stored after the upload was answered
+                if f"video-{name}" in live_state:
+                    Path("live-sample.mp4").write_bytes(live_state[f"video-{name}"])
+                    break
+                time.sleep(0.1)
         time.sleep(3)
     return {"runs": out}
 
