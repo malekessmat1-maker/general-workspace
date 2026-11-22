@@ -4,6 +4,9 @@ import type {
 } from "../../../sandbox/render/src/types.ts";
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
+import { launchDuration, parseLaunch } from "./launch.ts";
+import { launchMoves } from "../../../sandbox/render/launch-moves.mjs";
+import { askedCategories, fallbackSound, isPack, PACKS, SfxPicker, sfxUrl, type Moment } from "./sfx.ts";
 
 /** The customer's own b-roll, by the name the plan gives it ("B-roll 1" … "B-roll 10"). */
 const CHOSEN_BROLL = /^B-roll ([1-9]|10)$/;
@@ -80,6 +83,8 @@ export const planSchema = z.object({
     voice: z.string().trim().max(60).optional(),
     url: z.string().trim().max(20_000).optional(),
   }).optional().catch(undefined),
+  // A launch film (src/lib/render/launch.ts): drawn by the launch templates instead of footage and overlays.
+  launch: z.unknown().optional(),
 });
 export type RenderPlan = z.infer<typeof planSchema>;
 
@@ -365,20 +370,78 @@ export const WHOOSH_LEAD = 0.18;
  * One effect per scene entry: a whoosh into anything that covers the frame (a section change, a full-frame
  * scene, a cutaway that asked for media), starting just before the cut so it lands on it; a hit under a
  * text pop; a pop under a card. Effects too close to the one before, or past the end, are dropped.
+ *
+ * With `opts.base` (Epoch's API) and a known pack, each effect is a real recording from Era's SFX library
+ * (src/lib/render/sfx.ts): the pack's family for the moment (money lines get a cash register, calls to action a
+ * notification), varied and seeded by the edit, placed so the sound's moment lands on the cut. A scene's own `sfx`
+ * ask ("record scratch", "riser"…) wins. Without a base the synthesized whoosh/hit/pop play as before.
  */
-export function soundCues(scenes: RenderScene[], duration: number): RenderCue[] {
+export function soundCues(
+  scenes: RenderScene[],
+  duration: number,
+  opts: { pack?: string; base?: string; seed?: string } = {},
+): RenderCue[] {
   const cues: RenderCue[] = [];
+  const pack = isPack(opts.pack) ? PACKS[opts.pack] : opts.base ? PACKS.whoosh_hit : null;
+  const picker = pack && opts.base ? new SfxPicker(opts.seed ?? "era", pack.energy) : null;
+  let money = 0;
   for (const s of scenes) {
     const covers = s.transition || s.fullFrame || Boolean(s.want ?? s.media);
     const sound: RenderCue["sound"] = s.type === "text" ? "hit" : covers ? "whoosh" : "pop";
-    const at = Math.max(0, sound === "whoosh" ? s.start - WHOOSH_LEAD : s.start);
+    const moment = s.start;
+    let cue: RenderCue | null = null;
+    if (picker && pack && opts.base) {
+      const kind: Moment = s.type === "text" && MONEY.test(s.detail) && money < 2 ? "money"
+        : CTA.test(s.detail) ? "cta" : s.type === "text" ? "text" : covers ? "cover" : "card";
+      const cats = askedCategories(s.sfx) ?? (s.transitionType === "glitch" ? ["glitch"] : pack[kind]);
+      const choice = picker.pick(cats, Math.round(moment * 1000));
+      if (choice) {
+        if (kind === "money") money++;
+        cue = { at: Math.max(0, moment - choice.anchorMs / 1000), sound: fallbackSound(choice.category), url: sfxUrl(opts.base, choice), id: choice.id };
+      }
+    }
+    if (!cue) cue = { at: Math.max(0, sound === "whoosh" ? s.start - WHOOSH_LEAD : s.start), sound };
+    cue.at = Math.round(cue.at * 1000) / 1000;
     const last = cues[cues.length - 1];
-    if (at > duration - 0.1 || (last && at - last.at < CUE_GAP)) continue;
-    cues.push({ at: Math.round(at * 1000) / 1000, sound });
+    if (cue.at > duration - 0.1 || (last && cue.at - last.at < CUE_GAP)) continue;
+    cues.push(cue);
     if (cues.length >= MAX_CUES) break;
   }
   return cues;
 }
+
+/**
+ * A launch film's real recorded effects: one on every move of the picture (launch-moves.mjs) that the score doesn't
+ * synthesise itself (typing ticks and logo shimmers stay in the score), picked from the library for the film's style.
+ * Without the library (no base) the score's own synthesised sound design plays instead.
+ */
+export function launchCues(spec: Pick<RenderSpec, "fps" | "duration" | "launch">, base: string | undefined, seed: string): RenderCue[] {
+  if (!base || !spec.launch) return [];
+  const style = spec.launch.style ?? "product_launch";
+  const pack = PACKS[style === "kinetic_reel" ? "whoosh_hit" : style === "keynote" || style === "making_of" ? "ui_pops" : "cinematic_risers"];
+  const picker = new SfxPicker(seed, pack.energy);
+  const families: Record<string, string[]> = {
+    whoosh: pack.cover, impact: style === "keynote" ? ["hit", "impact"] : ["boom", "impact", "braam"], hit: pack.text, pop: pack.card,
+    glitch: ["glitch"], riser: ["riser", "reverse_swell"],
+  };
+  const cues: RenderCue[] = [];
+  for (const m of launchMoves(spec)) {
+    const cats = families[m.kind];
+    if (!cats) continue; // clicks and shimmers stay in the score
+    const choice = picker.pick(cats, m.kind === "riser" ? 6_000 : Math.round(m.at * 1000));
+    if (!choice) continue;
+    const at = Math.round(Math.max(0, m.at - choice.anchorMs / 1000) * 1000) / 1000;
+    const last = cues[cues.length - 1];
+    if (at > spec.duration - 0.1 || (last && at - last.at < CUE_GAP * 0.6)) continue;
+    cues.push({ at, sound: fallbackSound(choice.category), url: sfxUrl(base, choice), id: choice.id });
+    if (cues.length >= MAX_CUES) break;
+  }
+  return cues;
+}
+
+/** Text scenes about money get a "ka-ching" (at most two an edit); calls to action a notification. */
+const MONEY = /\$\s?\d|\b(?:money|revenue|sales|profit|paid|earn(?:ed|ing)?|income|\d+\s?(?:k|m)\b)/i;
+const CTA = /\b(?:subscribe|follow|like and|link in bio|sign up|download)\b/i;
 
 // ── The spec ────────────────────────────────────────────────────────────────
 
@@ -397,6 +460,8 @@ export type SpecInput = {
   prompt?: string;
   /** Selected SFX pack ("none" disables synthetic cues). */
   sfxPack?: string;
+  /** Epoch's API base URL: when set, effects are real recordings from Era's SFX library (served by Epoch). */
+  sfxBase?: string;
 };
 
 export function parseTransitionKind(detail: string, explicit?: TransitionKind): TransitionKind | undefined {
@@ -430,7 +495,10 @@ export function parseVfxLook(detail: string, explicit?: VfxLook): VfxLook | unde
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, aspect } = input;
-  const kind = !input.hasFootage && input.kind === "other" ? "full_motion" : input.kind;
+  // A launch film has no footage: it is its scenes, and as long as they are.
+  const launchLen = !input.hasFootage && plan.launch ? (plan.duration ?? launchDuration(plan.launch)) : null;
+  const launch = launchLen ? parseLaunch(plan.launch, launchLen) : null;
+  const kind = launch || (!input.hasFootage && input.kind === "other") ? "full_motion" : input.kind;
   const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
   if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
 
@@ -493,7 +561,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
 
   // Scenes: motion graphics, text pops and cutaways. Caption-only edits keep only the text pops.
   const scenes: RenderScene[] = [];
-  for (const o of plan.overlays) {
+  for (const o of launch ? [] : plan.overlays) {
     const t = o.type.toLowerCase();
     if (t === "zoom") continue;
     const rawType: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
@@ -534,7 +602,12 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
   const { width, height } = DIMENSIONS[aspect];
-  const sfxCues = input.sfxPack === "none" ? [] : soundCues(scenes, totalF / fps);
+  // A launch film: real recorded effects on its moves (the score adds the rest, sandbox/render/launch-audio.mjs).
+  const sfxCues = input.sfxPack === "none" ? [] : launch
+    ? launchCues({ fps, duration: totalF / fps, launch }, input.sfxBase, `${plan.title ?? ""}:${totalF}`)
+    : soundCues(scenes, totalF / fps, {
+    pack: input.sfxPack, base: input.sfxBase, seed: `${plan.title ?? ""}:${totalF}:${scenes.length}`,
+  });
   return {
     version: 1,
     title: (plan.title ?? "Era edit").slice(0, 120),
@@ -552,9 +625,11 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     scenes,
     zooms,
     sfx: sfxCues,
-    ...(plan.music ? { music: { query: plan.music } } : {}),
+    // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
+    ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,
+    ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
 }

@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { CINEMATIC_STYLES, SOCIAL_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
+import { LAUNCH_STYLES } from "@/lib/render/launch";
+
+/** Launch styles as picker rows: no footage needed, Era makes the whole film from the message. */
+const LAUNCH_ROWS = LAUNCH_STYLES.map((s) => ({ id: `launch:${s.id}`, name: s.label, line: s.about, adds: [] as readonly string[] }));
 
 type Row = { id: string; family: StyleFamily; name: string; font: string; palette: string[]; templates: string[]; popups: string[] };
 type Page = { styles: Row[]; total: number; nextCursor: string | null };
 
 /**
- * The style library (Era's engine, feature `editing`): the six social edit styles and the three cinematic levels (fixed,
+ * The style library (Era's engine, feature `editing`): the social edit styles and trending presets and the three cinematic levels (fixed,
  * shown with a frame of each), then five families of 1,000 styles each, searchable, one page at a time from /api/epoch/styles. Picking a style
  * closes the panel; "Clear" goes back to Era choosing from the message.
  */
@@ -24,7 +28,7 @@ export function StyleLibraryPicker({
   onClose: () => void;
   className?: string;
 }) {
-  const [family, setFamily] = useState<StyleFamily | "cinematic" | "social">("social");
+  const [family, setFamily] = useState<StyleFamily | "cinematic" | "social" | "launch">("social");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -58,15 +62,15 @@ export function StyleLibraryPicker({
 
   // A new family or search starts from the first page (search waits for a pause in typing).
   useEffect(() => {
-    if (family === "cinematic" || family === "social") return; // a fixed list, nothing to fetch
+    if (family === "cinematic" || family === "social" || family === "launch") return; // a fixed list, nothing to fetch
     const t = setTimeout(() => void load(family, query, null), query ? 250 : 0);
     return () => clearTimeout(t);
   }, [family, query]);
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (c: { name: string; line: string; adds: readonly string[] }) =>
     terms.every((t) => `${c.name} ${c.line} ${c.adds.join(" ")}`.toLowerCase().includes(t));
-  const fixed = family === "social" ? SOCIAL_STYLES.filter(matches) : CINEMATIC_STYLES.filter(matches);
-  const isFixed = family === "cinematic" || family === "social";
+  const fixed = family === "social" ? SOCIAL_STYLES.filter(matches) : family === "launch" ? LAUNCH_ROWS.filter(matches) : CINEMATIC_STYLES.filter(matches);
+  const isFixed = family === "cinematic" || family === "social" || family === "launch";
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -96,7 +100,7 @@ export function StyleLibraryPicker({
       </div>
 
       <div role="tablist" aria-label="Style families" className="mb-2 flex gap-1 overflow-x-auto pb-0.5">
-        {[{ id: "social" as const, label: "Social" }, { id: "cinematic" as const, label: "Cinematic" }, ...STYLE_FAMILIES].map((f) => (
+        {[{ id: "social" as const, label: "Social" }, { id: "cinematic" as const, label: "Cinematic" }, { id: "launch" as const, label: "Launch" }, ...STYLE_FAMILIES].map((f) => (
           <button
             key={f.id}
             type="button"
@@ -141,7 +145,12 @@ export function StyleLibraryPicker({
                     selectedId === c.id ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed thumbnail */}
+                  {family === "launch" ? (
+                    <span aria-hidden className="flex h-[54px] w-24 shrink-0 items-center justify-center rounded bg-gradient-to-br from-accent/70 to-ink/80 font-mono text-[10px] uppercase tracking-wider text-white">
+                      {c.name.split(" ")[0]}
+                    </span>
+                  ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- a small fixed thumbnail
                   <img
                     src={"image" in c ? c.image : `/work/social/${c.id}.jpg`}
                     alt=""
@@ -150,6 +159,7 @@ export function StyleLibraryPicker({
                     loading="lazy"
                     className={cn("shrink-0 rounded object-cover", family === "social" ? "h-[71px] w-10" : "h-[54px] w-24")}
                   />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-ink">{c.name}</span>
                     <span className="line-clamp-2 text-[10px] leading-snug text-muted">{c.line}</span>
@@ -159,7 +169,11 @@ export function StyleLibraryPicker({
             ))}
           </ul>
           <p className="px-1 pt-2 text-[10px] leading-snug text-muted">
-            {family === "social" ? "Or write “make it viral”, “podcast clip” or “a mini-doc” in your message." : "Or write “a cinematic complex edit” in your message."}
+            {family === "social"
+              ? "Or write “make it viral”, “a retention edit”, “podcast clip” or “a mini-doc” in your message."
+              : family === "launch"
+                ? "No footage needed: describe the product (name, what it does, features, address) and Era makes the whole film."
+                : "Or write “a cinematic complex edit” in your message."}
           </p>
         </div>
       )}

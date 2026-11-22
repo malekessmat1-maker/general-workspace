@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { StockCredit } from "@/components/legal/StockCredit";
 import { useRouter } from "next/navigation";
 import { Check, Download, Film, Loader2, MessageSquare, RotateCcw, Scissors, Sparkles, Upload, X } from "lucide-react";
 import { displayCredits } from "@/lib/claude/credits";
@@ -290,6 +291,7 @@ export function ClipsStudio() {
               <input type="checkbox" checked={opts.stockBroll} onChange={(e) => set("stockBroll", e.target.checked)} className="size-4 accent-[var(--accent)]" />
               Stock b-roll
             </label>
+            {opts.stockBroll ? <StockCredit className="basis-full" /> : null}
           </div>
           <div className="flex items-center gap-4">
             <p className="text-xs text-muted">

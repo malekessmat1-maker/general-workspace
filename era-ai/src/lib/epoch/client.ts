@@ -48,6 +48,10 @@ export type EpochLanguage = { code: string; name: string; script?: string; rtl?:
 export type EpochConsentScript = { voice_name: string; language: string; script: string; challenge: string; expires_at: string | number; tips?: string };
 export type EpochVoice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; sample_seconds?: number | null; created_at: string; revoked_at?: string | null };
 export type EpochGenJob = { job_id: string; status_url: string; credits: number };
+/** Era's designed voices (GET /v1/voices/library): none is a clone of anyone. */
+export type EpochLibraryVoice = { id: string; name: string; gender: string; age: string; accent: string; language: string; tags: string[]; default_style: string; sample_url: string | null };
+export type EpochVoiceLibrary = { voices: EpochLibraryVoice[]; styles: { id: string; label: string }[] };
+export type EpochVoiceoverRequest = { text: string; voice?: string; voiceId?: number; language?: string; style?: string; speed?: number; idempotencyKey?: string };
 export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
 export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
@@ -291,6 +295,12 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       return r.edits[0];
     },
 
+    /** A launch film's plan (Era render plan JSON with `launch`) from a prompt: Epoch's own rules, nothing charged. */
+    async launchPlan(userId: string, req: { prompt: string; style?: string; seconds?: number; aspect?: string; brand?: Record<string, unknown> }): Promise<Record<string, unknown>> {
+      return call<Record<string, unknown>>(userId, "/v1/launch/plan", { body: { prompt: req.prompt.slice(0, 4000), ...(req.style ? { style: req.style } : {}),
+        ...(req.seconds ? { seconds: req.seconds } : {}), ...(req.aspect ? { aspect: req.aspect } : {}), ...(req.brand ? { brand: req.brand } : {}) } }); // prettier-ignore
+    },
+
     async revise(userId: string, timelineId: string, request: string): Promise<{ timeline: EtsTimeline; explanation: string }> {
       const r = await call<{ explanation: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/revise`, { body: { request: request.slice(0, 20_000) } });
       const tl = await call<{ timeline: EtsTimeline }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}`);
@@ -332,6 +342,24 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
 
     speech: (userId: string, voiceId: number, p: { text: string; language: string; idempotencyKey?: string }) =>
       call<EpochGenJob>(userId, `/v1/voices/${voiceId}/speech`, { body: { text: p.text, language: p.language, ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}) } }),
+
+    voiceLibrary: (userId: string) => call<EpochVoiceLibrary>(userId, "/v1/voices/library"),
+    /** Starts a speech worker ahead of a voiceover (a cold one takes a minute or more to load its model). */
+    voiceWarm: (userId: string, language?: string) =>
+      call<{ warming: boolean }>(userId, `/v1/voices/warm${language ? `?language=${encodeURIComponent(language)}` : ""}`, { body: {} }),
+    /** A voiceover of any length in a library voice (or the user's own verified voice), in a delivery style. */
+    voiceover: (userId: string, p: EpochVoiceoverRequest) =>
+      call<EpochGenJob>(userId, "/v1/voiceover", {
+        body: {
+          text: p.text,
+          ...(p.voice ? { voice: p.voice } : {}),
+          ...(p.voiceId !== undefined ? { voice_id: p.voiceId } : {}),
+          language: (p.language ?? "en").slice(0, 16),
+          ...(p.style ? { style: p.style } : {}),
+          ...(p.speed ? { speed: p.speed } : {}),
+          ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}),
+        },
+      }),
 
     dub: (userId: string, assetId: string, p: { voiceId: number; language: string; lipsync: boolean; confirmOwnFace: boolean; keepBackground?: boolean; idempotencyKey?: string }) =>
       call<EpochGenJob>(userId, `/v1/assets/${encodeURIComponent(assetId)}/dubs`, {

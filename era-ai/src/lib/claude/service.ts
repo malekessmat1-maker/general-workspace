@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
-import { OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
+import { HAIKU, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
 import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
@@ -177,6 +177,9 @@ export type EpochHook = {
   modeFor(userId: string): Promise<"off" | "shadow" | "on">;
   /** Epoch's plan (Era plan JSON), or null to let Claude plan. */
   plan(job: JobRow): Promise<string | null>;
+  /** Whether the job asks for a launch / promo film without footage (Epoch's launch planner), and that plan. */
+  isLaunch?(job: JobRow): boolean;
+  launch?(job: JobRow): Promise<string | null>;
   /** Schedules the shadow run; never throws and never delays the customer's job. */
   shadow(job: JobRow): void;
   /**
@@ -291,6 +294,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
   async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
     if (needsTranscript(job)) return startTranscript(job, client);
+    // A launch / promo film with no footage: Epoch plans it from the prompt (motion templates on a beat grid).
+    if (deps.epoch?.launch && deps.epoch.isLaunch?.(job) && !job.byok) {
+      const on = (await deps.epoch.modeFor(job.user_id).catch(() => "off" as const)) === "on";
+      const planned = on ? await deps.epoch.launch(job).catch(() => null) : null;
+      if (planned && planned.length <= MAX_STORED_OUTPUT) {
+        try {
+          return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: planned, error: null });
+        } catch (err) {
+          console.error("[claude] storing Epoch's launch plan failed:", (err as Error)?.message ?? String(err));
+        }
+      }
+    }
     const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
     const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
     if (epoch && mode === "on") {
@@ -432,6 +447,42 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       if (started.duplicate) return { ok: true, job: started.job, duplicate: true };
       if (started.job.status !== "running") return { ok: true, job: started.job };
       return { ok: true, job: await execute(started.job, client) };
+    },
+
+    /**
+     * A revision made by hand in the manual editor: no planner runs. It is a revision like any other (same credit rules:
+     * the first two of an export are free), whose plan is the plan it was edited from and whose `manual` input carries
+     * the edited timeline; the render builds the video from that (lib/editor/manual-spec.ts). Finished at once.
+     */
+    async submitManual(req: { userId: string; fromJobId: string; spec: unknown; note?: string; clientRequestId?: string }): Promise<SubmitResult> {
+      const from = await store.getJob(req.fromJobId, req.userId);
+      if (!from || from.job_type === "analysis") return { ok: false, code: "invalid_parent", reason: "that plan was not found" };
+      if (from.status !== "succeeded" || !isPlan(from.output)) return { ok: false, code: "invalid_parent", reason: "that plan is not finished" };
+      const exportId = from.parent_job_id ?? from.id;
+      const thread = await store.getThread(exportId, req.userId);
+      const parent = thread?.[0];
+      if (!parent || parent.job_type !== "export" || parent.status !== "succeeded") return { ok: false, code: "invalid_parent", reason: "that export was not found" };
+      const input: JobInput = {
+        kind: parent.kind,
+        type: "revision",
+        prompt: (req.note?.trim() || "Edited by hand in the editor").slice(0, 500),
+        previousPlan: from.output!,
+        manual: { from: from.id, spec: req.spec },
+      };
+      // Their own b-roll and attachments stay available to the render (it reads them from the plan being rendered).
+      const broll = from.input.broll?.length ? from.input.broll : parent.input.broll;
+      if (broll?.length) input.broll = broll;
+      const attachments = from.input.attachments ?? parent.input.attachments;
+      if (attachments?.length) input.attachments = attachments;
+      if (parent.input.durationSeconds) input.durationSeconds = parent.input.durationSeconds;
+      const started = await store.startJob({
+        userId: req.userId, kind: parent.kind, type: "revision", parentJobId: exportId, model: HAIKU, est: { [HAIKU]: 0 }, allowDowngrade: false,
+        input, clientRequestId: req.clientRequestId ?? null, byok: false,
+      });
+      if (!started.ok) return started;
+      if (started.duplicate || started.job.status !== "running") return { ok: true, job: started.job, duplicate: started.duplicate };
+      const done = await store.finishJob({ jobId: started.job.id, ok: true, model: HAIKU, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: from.output!, error: null });
+      return { ok: true, job: done };
     },
 
     /** Starts queued jobs once the month is out of low-balance mode (oldest first). */

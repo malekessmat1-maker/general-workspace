@@ -38,7 +38,7 @@ Motion Graphics vs. AI Visuals & Real B-Roll Media:
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
 - Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
 - Include Studio procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), cinema camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
-- When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
+- When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "nova"} so Era's voice engine narrates it in sync with the captions.
 - "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
@@ -92,7 +92,7 @@ export const STYLE_SKILLS = `# Era style skills
 - cinematic_risers: tension riser sweep leading into section drops and reveals.
 - glitch_sfx: digital static burst and cybernetic stutter synced to glitch transitions.
 - none: no synthetic SFX cues triggered.
-- voiceover: {"text": string, "voice": "adam" | "rachel" | "antoni" | "bella"} — synthesizes studio-grade neural narration at -14 LUFS with automatic background music ducking.
+- voiceover: {"text": string, "voice": one of nova, atlas, kai, luna, orion, ivy, milo, sage, blaze, aria, reed, ember, finn, zara, rex, pixie (English) or noor, faris, yasmin, omar (Arabic), "style"?: narration | conversational | excited | ad | calm | whisper | dramatic | news} — studio-grade narration in Era's own voices, with automatic background music ducking.
 
 ## Website sample styles (customer-selectable presets)
 - Finance Explainer (sample-finance): kinetic typography + animated stat cards (primitive: chart & ui_card) + clean lower thirds, Vu Blue captions, fast pace, zero unsolicited stock B-roll.
@@ -193,6 +193,11 @@ export type JobInput = {
   voiceover?: { key: string; text: string; voice?: string };
   /** Era's engine only (the Epoch `editing` feature): style-library style, music, caption placement, extra takes. */
   epoch?: EpochEditOptions;
+  /**
+   * A revision made by hand in the manual editor (no planner call): `spec` is the edited timeline as the editor sent
+   * it, `from` the plan it was edited from. The render rebuilds a trusted spec from it (lib/editor/manual-spec.ts).
+   */
+  manual?: { from: string; spec: unknown };
 };
 
 const ephemeral = { type: "ephemeral" } as const;

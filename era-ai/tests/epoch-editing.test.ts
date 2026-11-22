@@ -451,7 +451,7 @@ test("routes: brand kit saved per customer; a logo must be a real image of the c
 
 test("social styles: picked by id or asked for in the message; the format wins over the adjective", async () => {
   const { SOCIAL_STYLES, isSocialStyleId, socialFromPrompt } = await import("../src/lib/epoch/editing.ts");
-  assert.equal(SOCIAL_STYLES.length, 6);
+  assert.equal(SOCIAL_STYLES.length, 11);
   for (const s of SOCIAL_STYLES) {
     assert.ok(isEpochStyleId(s.id) && isSocialStyleId(s.id));
     assert.equal(epochStyleFor({ kind: "hybrid", epoch: { style: s.id } }), s.id);
@@ -464,6 +464,10 @@ test("social styles: picked by id or asked for in the message; the format wins o
   assert.equal(socialFromPrompt("clean aesthetic vlog"), "clean_aesthetic");
   assert.equal(socialFromPrompt("an educational explainer"), "explainer");
   assert.equal(socialFromPrompt("add captions please"), null);
+  assert.equal(socialFromPrompt("give me a youtube retention edit"), "trend_retention");
+  assert.equal(socialFromPrompt("a premium edit of this podcast"), "trend_premium");
+  assert.equal(socialFromPrompt("this podcast, premium vibes"), "podcast_clip");
+  for (const s of SOCIAL_STYLES) assert.ok(!/beast|iman|luke/i.test(`${s.name} ${s.line} ${s.adds.join(" ")}`), s.id);
   assert.equal(epochStyleFor({ kind: "hybrid", prompt: "a cinematic complex edit, make it viral" }), "cinematic_complex");
 });
 

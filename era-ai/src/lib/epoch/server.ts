@@ -121,6 +121,8 @@ export function epochHook(): EpochHook | undefined {
   if (!planner) return undefined;
   return {
     applies: (job) => planner.applies(job),
+    isLaunch: (job) => planner.isLaunch(job),
+    launch: (job) => planner.launch(job),
     modeFor: (userId) => planner.modeFor(userId),
     plan: (job) => planner.plan(job),
     prepare(job) {

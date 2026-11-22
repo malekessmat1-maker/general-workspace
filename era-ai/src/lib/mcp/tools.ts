@@ -1,4 +1,5 @@
 import "server-only";
+import { LAUNCH_STYLES } from "@/lib/render/launch";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { looks } from "@/content/looks";
@@ -139,7 +140,7 @@ export const TOOLS: ToolDef[] = [
     name: "list_styles",
     title: "Styles",
     description:
-      "Editing styles for create_edit's `style`: `social` (six short-form edit styles: viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: social + cinematic + base + the first library page.",
+      "Editing styles for create_edit's `style`: `social` (short-form edit styles: viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad, plus trending presets trend_retention, trend_studio_podcast, trend_studio_doc, trend_premium, trend_lifestyle_short), `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: social + cinematic + base + the first library page.",
     inputSchema: {
       type: "object",
       properties: {
@@ -347,6 +348,24 @@ export const TOOLS: ToolDef[] = [
     annotations: WRITE,
   },
   {
+    name: "create_launch_video",
+    title: "Make a launch video",
+    description: `Make a launch / promo film from a prompt alone: the product's name, what it does, its features, and any numbers or quote to use (nothing else is invented). Era plans every shot (kinetic type, product UI, logo builds), writes an original score on the same beat and adds sound design and a voiceover. Pick a launch_style: ${LAUNCH_STYLES.map((s) => `${s.id} (${s.about})`).join("; ")}. Costs ${CR(CREDIT_TENTHS.export)} credits to plan. Poll get_edit, then render_video.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "The product, what it does, its features, its address." },
+        launch_style: { type: "string", enum: LAUNCH_STYLES.map((s) => s.id), default: "product_launch" },
+        aspect_ratio: { type: "string", enum: [...ASPECTS], default: "16:9" },
+        duration_seconds: { type: "number", minimum: 6, maximum: 90 },
+        request_id: { type: "string", pattern: "^[A-Za-z0-9_-]{8,80}$" },
+      },
+      required: ["prompt"],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
     name: "get_edit",
     title: "Edit status",
     description:
@@ -472,7 +491,7 @@ export const TOOLS: ToolDef[] = [
         count: { type: "integer", minimum: CLIPS_MIN, maximum: CLIPS_MAX, default: 5, description: "How many clips." },
         seconds: { type: "integer", minimum: CLIPS_MIN_SECONDS, maximum: CLIPS_MAX_SECONDS, default: 45, description: "About how long each clip is." },
         aspect: { type: "string", enum: [...CLIP_ASPECTS], default: "9:16" },
-        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
+        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad, or a trending preset trend_retention, trend_studio_podcast, trend_studio_doc, trend_premium, trend_lifestyle_short), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
         focus: { type: "string", maxLength: 500, description: "Optional: what the clips should be about (\"clips about pricing\")." },
         music: { type: "boolean", default: false, description: "Add a music bed." },
         stock_broll: { type: "boolean", default: true, description: "Short stock cutaways in each clip where the words name something; false = none." },
@@ -795,6 +814,14 @@ export async function runTool(
       return importFromUrl(userId, args);
     case "create_edit":
       return createEdit(userId, args);
+    case "create_launch_video": {
+      const style = LAUNCH_STYLES.find((s) => s.id === args.launch_style) ?? LAUNCH_STYLES[0];
+      const secs = typeof args.duration_seconds === "number" ? ` ${Math.round(args.duration_seconds)} seconds.` : "";
+      // The launch planner reads the style and the request from these words (src/lib/render/launch.ts isLaunchRequest).
+      const prompt = `Launch video, ${style.label.toLowerCase()} style (${style.id}).${secs}\n${String(args.prompt ?? "")}`;
+      const r = await apiCreateVideo(userId, { prompt, style: "full_motion", aspect_ratio: args.aspect_ratio ?? "16:9", ...(args.request_id ? { request_id: args.request_id } : {}) });
+      return r.ok ? R({ ...r.data, launch_style: style.id, rendering: "render_video" }) : E(r.message);
+    }
     case "create_video": {
       const r = await apiCreateVideo(userId, args);
       return r.ok ? R({ ...r.data, rendering: "render_video" }) : E(r.message);

@@ -3,6 +3,7 @@ import { getAccount } from "@/lib/account";
 import { claudeRpc } from "@/lib/claude/server";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { jsonError } from "@/lib/http";
+import { storageFor } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage/read";
 import { blobConfigured } from "@/lib/storage/blob";
 import { isRowId } from "@/lib/ids";
@@ -42,6 +43,25 @@ export async function GET(req: Request) {
     if (contentRange) headers.set("Content-Range", contentRange);
     if (length) headers.set("Content-Length", length);
     return new Response(res.stream, { status: contentRange ? 206 : 200, headers });
+  }
+  // R2 / S3: byte ranges too (without them the player can't seek, and the editor can't read a clip's length).
+  const ok = range && /^bytes=\d*-\d*$/.test(range) ? range : null;
+  for (const d of storageFor()) {
+    if (ok && d.openRange) {
+      const part = await d.openRange(key, ok).catch(() => null);
+      if (!part) continue;
+      const headers = new Headers({ "Content-Type": part.contentType || "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600" });
+      if (part.size !== null) headers.set("Content-Length", String(part.size));
+      if (part.contentRange) headers.set("Content-Range", part.contentRange);
+      return new Response(part.stream, { status: part.contentRange ? 206 : 200, headers });
+    }
+    const size = await d.objectSize(key).catch(() => null);
+    if (size === null) continue;
+    const whole = await d.open(key).catch(() => null);
+    if (!whole) continue;
+    return new Response(whole.stream, {
+      headers: { "Content-Type": whole.contentType, "Content-Length": String(size), "Accept-Ranges": d.openRange ? "bytes" : "none", "Cache-Control": "private, max-age=3600" },
+    });
   }
   const stored = await openStoredFile(key);
   if (!stored) return jsonError(404, "That footage is no longer stored.");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { StockCredit } from "@/components/legal/StockCredit";
 import { ChevronDown, Palette } from "lucide-react";
 import { MAX_CLIPS, type EpochEditState } from "@/lib/epoch/editing";
 import { resolveVideoType } from "@/lib/storage/config";
@@ -94,6 +95,7 @@ export function EpochEditControls({
           ["off", "Stock b-roll: off"],
         ]}
       />
+      {state.stockBroll ? <StockCredit className="basis-full" /> : null}
 
     </>
   );

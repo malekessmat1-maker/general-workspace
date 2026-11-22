@@ -9,7 +9,10 @@ import { createEpochClient } from "@/lib/epoch/client";
 import { epochConfig } from "@/lib/epoch/server";
 import { getBoxLauncher } from "@/lib/box";
 import { getStorage } from "@/lib/storage";
-import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
+import { createRenderService, type MediaFinder, type RenderRunner, type RenderService, type VoiceFinder } from "./service";
+import { withLaunchVoice, wantsLaunchVoice } from "./launch-voice";
+import { epochVoiceover } from "@/lib/voice/epoch-voiceover";
+import { voiceoverKey } from "@/lib/studio/media";
 import { createSupabaseRenderStore } from "./supabase-store";
 import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
@@ -54,6 +57,30 @@ const media: MediaFinder = (spec, userId) => {
   );
 };
 
+/**
+ * A launch film's lines spoken in Era's own voices (one voice per film, picked by its style) and stored with the
+ * customer's voiceovers; ERA_LAUNCH_VOICE=off keeps the renderer's built-in voice. Skipped under MOCK_CLAUDE.
+ */
+const voice: VoiceFinder = async (spec, userId, ahead) => {
+  if (claudeConfig().mode === "mock" || process.env.ERA_LAUNCH_VOICE === "off" || !wantsLaunchVoice(spec)) return spec;
+  const storage = getStorage();
+  if (!storage || !epochConfig()) return spec;
+  // Made ahead in the background (which may only run ~30 s after its response): only an already-spoken narration;
+  // otherwise the video waits for the customer's request, which speaks it (a render made ahead without it would
+  // keep the built-in voice for good, since a request reuses it).
+  return withLaunchVoice(spec, {
+    ...(ahead ? { onlyCached: true } : {}),
+    speak: async (text, v, style, language) => {
+      const made = await epochVoiceover(userId, { text, voice: v, style, language }, { timeoutMs: 140_000 });
+      return made ? { bytes: made.bytes, words: made.words } : null;
+    },
+    key: (v, signature) => voiceoverKey(userId, v, signature, "wav"),
+    exists: async (key) => (await storage.objectSize(key)) !== null,
+    save: (key, bytes) => storage.put(key, bytes, "audio/wav"),
+    budgetMs: 100_000,
+  });
+};
+
 /** Links to the cutaways Era's engine chose for an edit, or null while it isn't configured. */
 function epochMediaLink(): EpochMediaLink | null {
   const cfg = epochConfig();
@@ -73,7 +100,7 @@ export function renderUnavailable(): string | null {
 
 let cached: RenderService | null = null;
 export function getRenderService(): RenderService {
-  cached ??= createRenderService({ store: withRenderMetrics(createSupabaseRenderStore(serverRpc)), runner, media });
+  cached ??= createRenderService({ store: withRenderMetrics(createSupabaseRenderStore(serverRpc)), runner, media, voice });
   return cached;
 }
 
