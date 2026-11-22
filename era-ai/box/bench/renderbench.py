@@ -21,7 +21,9 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-ERA_AI = HERE.parents[1]
+# era-ai/ when run from the repo. Inside a Modal container this file is /root/renderbench.py, which has no parents[1]:
+# that IndexError(1) on import crashed every container, and Modal retried them until the workflow's timeout.
+ERA_AI = HERE.parents[1] if len(HERE.parents) > 1 else HERE.parent
 CPU_USD, MEM_USD = 0.0000131, 0.00000222
 OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 8.0, "memory": 12288}
 CHUNK_S, MAX_CHUNKS = float(os.environ.get("BENCH_CHUNK_S") or 1.0), 24
@@ -90,7 +92,7 @@ def node(args, work, cores):
     return round(time.time() - t, 1), [l for l in (p.stdout + p.stderr).splitlines() if l.startswith("era-render:")]
 
 
-@app.function(image=full, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1800)
+@app.function(image=full, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
 def before(spawned_at: float) -> dict:
     start = time.time()
     source()
@@ -101,7 +103,7 @@ def before(spawned_at: float) -> dict:
             "usd": round((total + (start - spawned_at)) * rate(OWN), 4)}
 
 
-@app.function(image=slim, cpu=CHUNK["cpu"], memory=CHUNK["memory"], timeout=1200, scaledown_window=2)
+@app.function(image=slim, cpu=CHUNK["cpu"], memory=CHUNK["memory"], timeout=600, scaledown_window=2, retries=0)
 def chunk(task: dict) -> dict:
     entered = time.time()
     if task.get("warm"):
@@ -114,7 +116,7 @@ def chunk(task: dict) -> dict:
             "busy_s": round(time.time() - entered, 1), "marks": marks}
 
 
-@app.function(image=slim, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1800, scaledown_window=120)
+@app.function(image=slim, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, scaledown_window=120, retries=0)
 def chunked(spawned_at: float, label: str) -> dict:
     import threading
 
@@ -139,7 +141,7 @@ def chunked(spawned_at: float, label: str) -> dict:
     th.start()
     outs = []
     for i, c in enumerate(calls, start=1):
-        o = c.get()
+        o = c.get(timeout=600)
         (work / "chunks" / f"chunk-{i:03d}.mp4").write_bytes(o.pop("data"))
         outs.append(o)
     th.join()
@@ -155,8 +157,20 @@ def chunked(spawned_at: float, label: str) -> dict:
 
 @app.local_entrypoint()
 def main():
+    # Fail fast: the first error ends the run (printed whole) instead of anything waiting out the workflow's timeout.
+    import sys
+    import traceback
+
     b = before.spawn(time.time())
-    first = chunked.remote(time.time(), "chunked (cold)")
-    print("RESULT", json.dumps(first))
-    print("RESULT", json.dumps(chunked.remote(time.time(), "chunked (warm)")))
-    print("RESULT", json.dumps(b.get()))
+    try:
+        first = chunked.remote(time.time(), "chunked (cold)")
+        print("RESULT", json.dumps(first), flush=True)
+        print("RESULT", json.dumps(chunked.remote(time.time(), "chunked (warm)")), flush=True)
+        print("RESULT", json.dumps(b.get(timeout=1200)), flush=True)
+    except Exception:
+        traceback.print_exc()
+        try:
+            b.cancel()
+        except Exception:
+            pass
+        sys.exit(1)

@@ -428,3 +428,29 @@ test("service: AI clips and a voiceover made from the same prompt go into the re
   assert.equal(seen!.voiceover?.key, "results/u1/voiceovers/v.mp3");
   assert.equal(seen!.voiceover?.text, "Golden hour hits different");
 });
+
+test("service: a finished plan renders ahead; asking for it then reuses that render; one per project at a time", async () => {
+  const revisedPlan = JSON.stringify({ ...realPlan, captions: realPlan.captions.slice(0, 3) });
+  const jobs = [
+    job({}),
+    job({ id: "rev", job_type: "revision", parent_job_id: "exp", input: { kind: "full_motion", type: "revision", prompt: "fewer captions" }, output: revisedPlan }),
+    job({ id: "ana", job_type: "analysis" }),
+    job({ id: "fail", status: "failed", output: null }),
+  ];
+  const { store } = fakeStore(jobs);
+  let ran = 0;
+  const service = createRenderService({ store, runner: async () => (ran++, { sandbox: "s" }) });
+  assert.deepEqual(await service.prerender("u1", jobs[0]), { started: true, reason: "started" });
+  // The customer asks: the render made ahead comes back, nothing new starts.
+  const asked = await service.start("u1", "exp");
+  assert.ok(asked.ok && !asked.started);
+  assert.equal(ran, 1);
+  // A revision while the export is still rendering waits (it renders when asked, or ahead once the project is free).
+  assert.equal((await service.prerender("u1", jobs[1])).started, false);
+  assert.equal(ran, 1);
+  // Analyses and failed plans are never rendered; a throwing store never throws out of prerender.
+  assert.equal((await service.prerender("u1", jobs[2])).started, false);
+  assert.equal((await service.prerender("u1", jobs[3])).started, false);
+  const broken = createRenderService({ store: { ...store, forJob: async () => { throw new Error("db down"); } }, runner: async () => ({ sandbox: "s" }) });
+  assert.equal((await broken.prerender("u1", jobs[0])).started, false);
+});

@@ -14,5 +14,4 @@ export const fonts = {
   arabic: loadArabic("normal", { weights: ["500", "800"], subsets: ["arabic", "latin"] }).fontFamily,
 };
 
-const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿ]/;
-export const isArabic = (text: string, language: string | null) => language === "ar" || ARABIC.test(text);
+export { isArabic } from "./captionStyle";

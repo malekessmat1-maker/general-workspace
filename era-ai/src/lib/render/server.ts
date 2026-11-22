@@ -4,6 +4,9 @@ import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
 import { createZeroCostImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
+import { attachEpochMedia, type EpochMediaLink } from "./epoch-media";
+import { createEpochClient } from "@/lib/epoch/client";
+import { epochConfig } from "@/lib/epoch/server";
 import { getBoxLauncher } from "@/lib/box";
 import { getStorage } from "@/lib/storage";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService } from "./service";
@@ -46,8 +49,21 @@ const media: MediaFinder = (spec, userId) => {
     store: imageStore(),
     userId,
   });
-  return attachMedia(spec, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate });
+  return attachEpochMedia(spec, userId, epochMediaLink()).then((s) =>
+    attachMedia(s, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate }),
+  );
 };
+
+/** Links to the cutaways Era's engine chose for an edit, or null while it isn't configured. */
+function epochMediaLink(): EpochMediaLink | null {
+  const cfg = epochConfig();
+  if (!cfg) return null;
+  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 15_000 });
+  return async (userId, timelineId, assetId) => {
+    const r = await client.timelineAssetUrl(userId, timelineId, assetId);
+    return r?.url ? { url: r.url, kind: r.kind } : null;
+  };
+}
 
 /** Why rendering can't run here, or null when it can. */
 export function renderUnavailable(): string | null {

@@ -463,6 +463,16 @@ async function prepared() {
 /** Draws the prepared render, or frames [from, to] of it with no sound (a chunk), into `out`. */
 async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) {
   const { spec, videoFile } = await prepared();
+  // With footage: only the overlay is drawn in Chrome and laid over the cut by ffmpeg (ERA_OVERLAY=0: the old way,
+  // Chrome passing every frame of the footage through). If that fails for any reason, the old way draws it.
+  if (spec.hasFootage && videoFile && env.ERA_OVERLAY !== "0") {
+    try {
+      await drawOverlay(out, spec, videoFile, frames ?? [0, spec.durationInFrames - 1], { local, whole: !frames });
+      return;
+    } catch (e) {
+      console.error(`era-render: overlay draw failed (${(e?.message ?? String(e)).slice(0, 200)}); drawing with the footage in Chrome`);
+    }
+  }
   const serveUrl = await bundleDir();
   const pub = path.join(serveUrl, "public");
   await mkdir(pub, { recursive: true });
@@ -488,6 +498,113 @@ async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) 
     for (const f of files) await rm(path.join(pub, f), { force: true });
   }
   mark(frames ? `draw ${frames[0]}-${frames[1]}` : "draw");
+}
+
+// ── The overlay path ────────────────────────────────────────────────────────
+// Chrome drawing the footage itself was most of a render's time (every frame decoded, handed to the page, captured
+// back). Now Chrome draws only what goes over it, on a transparent page, and ffmpeg lays that over the cut in one
+// encode. Frames whose overlay looks exactly the same (a caption held between two words, nothing on screen) are drawn
+// once: a frame inside any scene is always its own, a captions-only frame is known by its captions' exact styles
+// (src/captionStyle.ts, the code the composition itself draws them with).
+
+/** frameKeys (src/frameKeys.ts) for frames a..b, or null (draw every frame: ERA_FRAME_KEYS=0, or Node can't load it). */
+async function frameKeys(spec, a, b) {
+  if (env.ERA_FRAME_KEYS === "0") return null;
+  try {
+    const { frameKeys: keys } = await import("./src/frameKeys.ts");
+    return keys(spec, a, b);
+  } catch (e) {
+    console.error(`era-render: frame keys unavailable (${(e?.message ?? String(e)).slice(0, 120)}); drawing every frame`);
+    return null;
+  }
+}
+
+/**
+ * Frames a+lo..a+hi of the video: the cut with the overlay's frames seq/lo..hi over it, picture only. The footage frame
+ * shown at each output frame is picked by time, as Chrome did (the cut's timestamps are not always evenly spaced where
+ * its pieces join): decoded from a second before with its own timestamps, resampled to the frame rate and trimmed.
+ * Blended straight in the delivery format (4:2:0, as the video is delivered; blending in 4:4:4 first measured no
+ * different once subsampled, and slower).
+ */
+async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
+  const from = (a + lo) / spec.fps;
+  const pre = Math.max(0, from - 1);
+  // Past the end of a cut shorter than the video, black (Chrome showed the page's black background there).
+  const pickBase = `fps=${spec.fps},tpad=stop_mode=add:color=black:stop_duration=${((a + hi + 2) / spec.fps).toFixed(3)},trim=start=${from.toFixed(6)}:end=${((a + hi + 1) / spec.fps).toFixed(6)},setpts=PTS-STARTPTS`;
+  const r = await run(ffmpeg, [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+    ...(pre > 0 ? ["-ss", pre.toFixed(6)] : []), "-copyts", "-i", cut,
+    "-framerate", String(spec.fps), "-start_number", String(lo), "-i", path.join(dir, "seq", "%06d.png"),
+    "-filter_threads", String(threads),
+    "-filter_complex", `[0:v]${pickBase},format=yuv420p[base];[base][1:v]overlay=0:0:format=yuv420:eof_action=pass[v]`,
+    "-map", "[v]", "-an", "-frames:v", String(hi - lo + 1), "-r", String(spec.fps),
+    "-c:v", "libx264", "-preset", ENCODE.x264Preset, "-crf", String(ENCODE.crf), "-pix_fmt", ENCODE.pixelFormat, "-threads", String(threads),
+    "-movflags", "+faststart", file,
+  ]);
+  if (r.code !== 0) throw new Error(`overlay: ${r.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+}
+
+async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
+  const n = b - a + 1;
+  const keys = await frameKeys(spec, a, b);
+  // The frames to draw (the first of each look) and, for every frame, which of them it shows.
+  const reps = [];
+  const pick = [];
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = keys ? keys[i] : `f${a + i}`;
+    if (!seen.has(k)) {
+      seen.set(k, reps.length);
+      reps.push(a + i);
+    }
+    pick.push(seen.get(k));
+  }
+  const dir = path.join(path.dirname(out), `${path.basename(out)}.frames`);
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(path.join(dir, "seq"), { recursive: true });
+  const serveUrl = await bundleDir();
+  const { renderFrames, selectComposition } = await import("@remotion/renderer");
+  const inputProps = { spec, videoFile: null, frames: reps };
+  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
+  const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
+  const drawn = [];
+  await renderFrames({
+    composition, serveUrl, inputProps, outputDir: path.join(dir, "u"), imageFormat: "png", frameRange: [0, reps.length - 1], concurrency: Math.min(VCPUS, Math.max(1, reps.length)),
+    timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
+    onFrameUpdate: (count) => void (whole ? progress("render", 0.85 * (count / reps.length)) : undefined),
+  });
+  const files = (await readdir(path.join(dir, "u"))).filter((f) => f.endsWith(".png")).sort();
+  if (files.length !== reps.length) throw new Error(`drew ${files.length} overlay frames, expected ${reps.length}`);
+  for (const f of files) drawn.push(path.join(dir, "u", f));
+  // Every frame of the range, in order: hard links to the drawn looks (no copies).
+  for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
+  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn)`);
+  const ffmpeg = await ffmpegPath();
+  const cut = path.join(PREP, "public", videoFile);
+  // ffmpeg's blend runs on one core, so a long range is laid in parts at once (about two cores each) and joined.
+  const parts = Math.max(1, Math.min(Math.floor(VCPUS / 2), Math.ceil(n / 90)));
+  const per = Math.ceil(n / parts);
+  const pieces = [];
+  for (let p = 0; p < parts; p++) {
+    const lo = p * per;
+    const hi = Math.min(n, lo + per) - 1;
+    if (hi >= lo) pieces.push({ lo, hi, file: parts === 1 && !whole ? out : path.join(dir, `part-${p}.mp4`) });
+  }
+  await Promise.all(pieces.map((piece) => composite(ffmpeg, cut, spec, dir, a, piece, Math.max(1, Math.floor(VCPUS / parts)))));
+  if (pieces.length > 1 || whole) {
+    const hasSound = whole && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
+    await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
+    const j = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "parts.txt"),
+      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k"] : ["-an"]),
+      "-c:v", "copy", "-t", (n / spec.fps).toFixed(6), "-movflags", "+faststart", out,
+    ]);
+    if (j.code !== 0) throw new Error(`overlay join: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  }
+  await rm(dir, { recursive: true, force: true });
+  const got = await frameCount(out);
+  if (got !== n) throw new Error(`overlay made ${got} frames, expected ${n}`);
+  mark(`composite ${a}-${b}`);
 }
 
 async function soundtrack(out) {

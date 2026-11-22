@@ -7,11 +7,13 @@ import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
 import { getStorage } from "@/lib/storage";
 import { getBoxLauncher } from "@/lib/box";
-import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type StepHook, type Transcriber } from "./service";
+import { createClaudeService, type ByokLookup, type ClaudeService, type JobRow, type PreviewSaver, type StepHook, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 import { epochConfig, epochHook } from "@/lib/epoch/server";
 import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
+import { after } from "next/server";
+import { getRenderService, renderUnavailable } from "@/lib/render/server";
 
 /** When this Worker last asked Era Box to start a render container (one prewarm per 30 s is plenty). */
 let lastRenderWarm = 0;
@@ -100,6 +102,24 @@ export function claudeHealth() {
 export const claudeRpc = serverRpc;
 
 /**
+ * Renders a plan that just finished, ahead of the customer asking (render/service.ts, prerender): after the
+ * response where Next allows it, else in the background. ERA_RENDER_AHEAD=0 turns it off.
+ */
+function renderAhead(job: JobRow): void {
+  if (process.env.ERA_RENDER_AHEAD === "0" || job.status !== "succeeded" || job.job_type === "analysis") return;
+  if (claudeConfig().mode === "mock" || renderUnavailable()) return;
+  const run = async () => {
+    const r = await getRenderService().prerender(job.user_id, job);
+    if (!r.started) console.log(`[render-ahead] ${job.id}: ${r.reason}`);
+  };
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
+
+/**
  * Records each export's whole run (created → finished, so queueing, transcription and planning) when it finishes, for
  * /admin/status and the slow/failed alerts (lib/ops/metrics.ts). Revisions and analyses aren't edits of footage.
  */
@@ -110,6 +130,7 @@ function withEditMetrics(store: ReturnType<typeof createSupabaseClaudeStore>): R
       const job = await store.finishJob(args);
       const fresh = job.finished_at ? Date.now() - Date.parse(job.finished_at) < 60_000 : false;
       const ms = spanMs(job.created_at, job.finished_at);
+      if (fresh) renderAhead(job);
       if (fresh && ms !== null && job.job_type === "export") {
         const clips = job.input.clips?.length ?? (job.input.media ? 1 : undefined);
         await recordStep({ step: "edit", job: job.id, ms, ok: job.status === "succeeded", error: job.status === "succeeded" ? null : job.error, clips });
