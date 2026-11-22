@@ -420,14 +420,14 @@ export function ProblemCross(x: Ctx) {
   const per = Math.max(5, Math.floor((x.len * 0.75) / Math.max(1, items.length)));
   return (
     <Center gap={x.u * 3}>
-      {x.scene.title ? <Words x={x} text={x.scene.title} size={x.u * (x.vertical ? 6.6 : 5)} color={x.c.fg} /> : null}
+      {x.scene.title ? <Words x={x} text={x.scene.title} size={x.u * (x.vertical ? 7.4 : 6.2)} color={x.c.fg} /> : null}
       {items.map((it, i) => {
         const f = x.frame - 6 - i * per;
         const o = lin(f, 0, 5, 0, 1, outCubic);
         const strike = lin(f, Math.floor(per * 0.55), Math.floor(per * 0.55) + 5, 0, 1, outExpo);
         return (
           <div key={i} style={{ position: "relative", opacity: o * (1 - 0.45 * strike), transform: `scale(${0.92 + 0.08 * o})` }}>
-            <div style={{ fontFamily: fonts.inter, fontWeight: 700, fontSize: x.u * (x.vertical ? 4.8 : 3.8), color: x.c.fg, padding: `0 ${x.u}px` }}>{it}</div>
+            <div style={{ fontFamily: fonts.inter, fontWeight: 700, fontSize: x.u * (x.vertical ? 5.6 : 4.8), color: x.c.fg, padding: `0 ${x.u}px` }}>{it}</div>
             <div style={{ position: "absolute", left: 0, top: "52%", height: x.u * 0.6, width: `${strike * 100}%`, background: x.c.accent, transform: "rotate(-2deg)", borderRadius: x.u }} />
           </div>
         );
