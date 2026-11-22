@@ -235,7 +235,7 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
 
   const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
   return {
-    title: tl.title,
+    title: tl.title?.slice(0, 300),
     clips: planClips,
     captions: captions.sort((a, b) => a.start - b.start),
     overlays,
