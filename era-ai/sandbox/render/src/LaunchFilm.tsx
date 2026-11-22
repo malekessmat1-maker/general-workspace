@@ -143,7 +143,9 @@ function SceneView({ spec, scene, startF }: { spec: LaunchSpec; scene: LaunchSce
   const draw = LAUNCH_SCENES[scene.kind] ?? S.KineticTitle;
   const enter = enterStyle(scene.enter, frame, fps, w);
   // Under 2.39:1 bars everything is drawn a little smaller so nothing sits behind them.
-  const boxed = spec.look.letterbox && w > h ? Math.min(1, (w / 2.39 / h) * 1.04) : 1;
+  // (Scenes that paint their own full-frame background keep it edge to edge; their content is small and central.)
+  const ownBackground = scene.kind === "blackout" || scene.kind === "one_more_thing" || scene.kind === "strobe_words" || scene.kind === "keynote_stage";
+  const boxed = spec.look.letterbox && w > h && !ownBackground ? Math.min(1, (w / 2.39 / h) * 1.04) : 1;
   const lightBg = scene.bg === "light" || (!scene.bg && spec.look.theme === "light");
   const vignette = spec.look.vignette * (lightBg ? 0.25 : 1);
   return (
