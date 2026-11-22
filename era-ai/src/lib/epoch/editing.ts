@@ -71,7 +71,7 @@ export function cinematicFromPrompt(prompt: string | undefined): CinematicStyleI
 }
 
 /**
- * Epoch's six social edit styles (style packs of the same ids): edits as they look on short-form platforms today.
+ * Epoch's social edit styles (style packs of the same ids), then its trending presets: edits as they look on short-form platforms today.
  * Each names what the editor does with the footage, so the picker and the assistant can describe it.
  */
 export const SOCIAL_STYLES = [
@@ -111,6 +111,37 @@ export const SOCIAL_STYLES = [
     line: "A hook headline in the first second, quick punch-ins, counters on the claims and a call to action at the end.",
     adds: ["Hook headline", "Quick punch-ins", "Counters on claims", "Call to action"],
   },
+  // Trending: presets Epoch learned by measuring professional edits (style packs trend_*).
+  {
+    id: "trend_retention",
+    name: "Retention",
+    line: "Paced like a top YouTube retention edit: a cut every second, punch-ins, two-word bold captions, pop-ups with sound.",
+    adds: ["Very fast cuts", "Punch-ins", "Two-word bold captions", "Pop-ups with sound"],
+  },
+  {
+    id: "trend_studio_podcast",
+    name: "Studio podcast",
+    line: "Paced like a produced podcast clip: steady cuts and clean two-word captions.",
+    adds: ["Steady cuts", "Clean captions", "Silences trimmed"],
+  },
+  {
+    id: "trend_studio_doc",
+    name: "Documentary",
+    line: "Paced like a produced mini-documentary: b-roll, one big word at a time, slams and swells.",
+    adds: ["B-roll cutaways", "One-word big captions", "Slams and swells"],
+  },
+  {
+    id: "trend_premium",
+    name: "Premium",
+    line: "Slow, premium pacing with long shots and refined, minimal captions.",
+    adds: ["Long, slow shots", "Minimal captions", "Refined look"],
+  },
+  {
+    id: "trend_lifestyle_short",
+    name: "Lifestyle short",
+    line: "A quick lifestyle short: cuts on the beat and almost no text.",
+    adds: ["Cuts on the beat", "Minimal text"],
+  },
 ] as const;
 export type SocialStyleId = (typeof SOCIAL_STYLES)[number]["id"];
 
@@ -123,6 +154,9 @@ export function isSocialStyleId(v: unknown): v is SocialStyleId {
  * Checked in order, so the format wins over the adjective: "a viral podcast clip" is a podcast clip.
  */
 const SOCIAL_PROMPTS: readonly [SocialStyleId, RegExp][] = [
+  // the learned presets a request names win over the families (Epoch's own order)
+  ["trend_retention", /\b(retention (edit|style)|youtube (edit|style)|mr ?beast|high[- ]retention)\b/i],
+  ["trend_premium", /\b(luxury|premium|high[- ]end) (edit|style|look|vibe)\b/i],
   ["podcast_clip", /\b(podcast|two speakers|split[- ]?screen|conversation clip)\b/i],
   ["ugc_ad", /\b(ugc|ads?|advert(isement)?|commercial|product (video|clip|demo)|promo)\b/i],
   ["explainer", /\b(explainer|educational|tutorial|how[- ]to|teach(ing)?|lesson|explain it)\b/i],
