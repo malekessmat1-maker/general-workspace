@@ -103,7 +103,7 @@ scenes' media, music, voiceover), then splits the video into parts of about `ERA
 1: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
 `ERA_BOX_RENDER_MAX_CHUNKS` = 24; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
 draws the first part itself while `render_chunk` containers
-(`ERA_BOX_CHUNK_CPUS` 4 cores / `ERA_BOX_CHUNK_MEMORY_MB` 8192, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 32 at once,
+(`ERA_BOX_CHUNK_CPUS` 8 cores / `ERA_BOX_CHUNK_MEMORY_MB` 12288, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 32 at once,
 kept `ERA_BOX_CHUNK_REUSE_S` = 2 s after a part; one starts in ~3 s) draw the rest, picture only, from a copy of the prepared files. Then
 `render.mjs --assemble` joins the pictures as they are (ffmpeg concat, no re-encode), checks the frame count, lays
 the cut footage's sound under them once (the composition's only sound, so there is no seam) and finishes the audio,
@@ -170,7 +170,7 @@ spend limit** in Modal's dashboard (Settings → Usage) as the hard backstop.
 | | per container-minute | per hour |
 | --- | --- | --- |
 | Render (8 cores, 16 GiB) | ≈ $0.0084 | ≈ $0.50 |
-| Render chunk (4 cores, 8 GiB) | ≈ $0.0042 | ≈ $0.25 |
+| Render chunk (8 cores, 12 GiB) | ≈ $0.0079 | ≈ $0.47 |
 | Transcription (L4 + 4 cores, 8 GiB) | ≈ $0.0175 | ≈ $1.05 |
 | Endpoint (0.25 core, 256 MB, scales to zero after 60 s) | ≈ $0.0002 while warm | |
 

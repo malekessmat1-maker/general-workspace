@@ -99,8 +99,9 @@ LIMITS = {
                    "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
 # A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
-# 4 cores: 8 cores measured 36 s for the same 18 s edit as 4 cores' 40 s, for ~25% more core-seconds per render.
-CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
+# 8 cores: on the live 18 s edit 8-core parts finished in 36 s against 40-45 s on 4 cores, for ~25% more
+# core-seconds (≈ +$0.01 a render); ERA_BOX_CHUNK_CPUS=4 trades those seconds back for the cost.
+CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 8.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 12288)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
 # Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
 # per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 19 parts of 1 s.
 RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.0)
