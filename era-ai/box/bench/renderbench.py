@@ -211,7 +211,7 @@ async function part(g, n, tabs) {
   const frames = Array.from({ length: n }, (_, i) => (240 + g * n + i) % spec.durationInFrames);
   const inputProps = { spec, videoFile: null, frames };
   const comp = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions, puppeteerInstance: browser });
-  const out = `/tmp/diag-${g}`;
+  const out = `/tmp/diag-${process.pid}-${g}`;
   rmSync(out, { recursive: true, force: true });
   const t = Date.now();
   await renderFrames({ composition: { ...comp, props: inputProps }, serveUrl, inputProps, outputDir: out, imageFormat: "png", frameRange: [0, n - 1],
