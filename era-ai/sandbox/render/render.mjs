@@ -606,18 +606,29 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   await mkdir(path.join(dir, "seq"), { recursive: true });
   const serveUrl = await bundleDir();
   const { renderFrames, selectComposition } = await import("@remotion/renderer");
-  const inputProps = { spec, videoFile: null, frames: reps };
   const chromiumOptions = chrome(local);
-  const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
-  const drawn = [];
-  await renderFrames({
-    composition, serveUrl, inputProps, outputDir: path.join(dir, "u"), imageFormat: "png", frameRange: [0, reps.length - 1], concurrency: tabs(reps.length),
-    timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
-    onFrameUpdate: (count) => void (whole ? progress("render", 0.85 * (count / reps.length)) : undefined),
-  });
-  const files = (await readdir(path.join(dir, "u"))).filter((f) => f.endsWith(".png")).sort();
-  if (files.length !== reps.length) throw new Error(`drew ${files.length} overlay frames, expected ${reps.length}`);
-  for (const f of files) drawn.push(path.join(dir, "u", f));
+  // Several Chromes, each with a few tabs: one Chrome's tabs all draw through its single (software) GPU process, so
+  // 16 tabs in one Chrome drew 300 frames in 69 s on Era Box, where separate Chromes drew ~40 frames in ~3 s each.
+  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 4), Math.ceil(reps.length / 16)));
+  const size = Math.ceil(reps.length / groups);
+  const batches = Array.from({ length: groups }, (_, g) => reps.slice(g * size, (g + 1) * size)).filter((x) => x.length);
+  let done = 0;
+  const drawnByPart = await Promise.all(batches.map(async (frames, g) => {
+    const outputDir = path.join(dir, `u${g}`);
+    const inputProps = { spec, videoFile: null, frames };
+    // Its own composition: Remotion draws with the props the composition was selected with, not renderFrames's.
+    const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
+    await renderFrames({
+      composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, frames.length - 1],
+      concurrency: Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(frames.length))),
+      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
+      onFrameUpdate: () => void (whole ? progress("render", 0.85 * (++done / reps.length)) : undefined),
+    });
+    const files = (await readdir(outputDir)).filter((f) => f.endsWith(".png")).sort();
+    if (files.length !== frames.length) throw new Error(`drew ${files.length} overlay frames, expected ${frames.length}`);
+    return files.map((f) => path.join(outputDir, f));
+  }));
+  const drawn = drawnByPart.flat();
   // Every frame of the range, in order: hard links to the drawn looks (no copies).
   for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
   mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn)`);
