@@ -111,7 +111,14 @@ describe("status page", () => {
   test("a service that goes down opens one incident; operational closes it", async () => {
     const t = setup();
     const call = rpc(t);
-    const r1 = await call("server_status_record", { p_checks: [{ service: "render", state: "down", latency_ms: null, detail: "The renderer isn't answering" }] });
+    const down = { service: "render", state: "down", latency_ms: null, detail: "The renderer isn't answering" };
+    // one failed check is a blip, not an incident
+    await t.run((ctx) => ctx.db.insert("status_checks", { service: "render", state: "operational", latency_ms: 300, detail: null, checked_at: new Date(Date.now() - 600_000).toISOString() }));
+    expect((await call("server_status_record", { p_checks: [down] })).opened).toHaveLength(0);
+    await t.run(async (ctx) => {
+      for (const c of await ctx.db.query("status_checks").collect()) await ctx.db.patch(c._id, { checked_at: new Date(Date.parse(c.checked_at) - 120_000).toISOString() });
+    });
+    const r1 = await call("server_status_record", { p_checks: [down] });
     expect(r1.opened).toHaveLength(1);
     const s = await call("server_status_get", {});
     expect(s.incidents[0]).toMatchObject({ service: "render", state: "down", resolved_at: null });

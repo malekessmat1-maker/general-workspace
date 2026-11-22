@@ -22,7 +22,8 @@ export type Check = { service: ServiceId; state: State; latency_ms: number | nul
 
 export const SERVICE_LABEL: Record<ServiceId, string> = { render: "Rendering", planning: "Editing and planning", voice: "Voiceovers", uploads: "Uploads" };
 
-const SLOW_MS = 4_000;
+/** Slower than this is "degraded". Era Box and Epoch's voice catalogue can take several seconds when they start cold. */
+const SLOW_MS = 12_000;
 
 async function timed<T>(run: () => Promise<T>, ms: number): Promise<{ value: T | null; ms: number; error: string | null }> {
   const t = Date.now();
@@ -54,7 +55,7 @@ async function recentFailures(step: Step): Promise<{ state: State; detail: strin
 const worst = (a: State, b: State): State => (a === "down" || b === "down" ? "down" : a === "degraded" || b === "degraded" ? "degraded" : "operational");
 
 async function checkRender(): Promise<Check> {
-  const r = await timed(() => getBoxLauncher().prepare("render"), 10_000);
+  const r = await timed(() => getBoxLauncher().prepare("render"), 25_000);
   const base: State = r.error ? "down" : r.ms > SLOW_MS ? "degraded" : "operational";
   const recent = await recentFailures("render");
   return { service: "render", state: worst(base, recent.state), latency_ms: r.ms, detail: r.error ? "The renderer isn't answering" : recent.detail ? `Renders: ${recent.detail}` : null };
@@ -77,11 +78,11 @@ async function checkVoice(): Promise<Check> {
   const cfg = epochConfig();
   if (!cfg) return { service: "voice", state: "operational", latency_ms: null, detail: null };
   const r = await timed(async () => {
-    const res = await fetch(`${cfg.url.replace(/\/+$/, "")}/v1/voices/library`, { signal: AbortSignal.timeout(8_000) });
+    const res = await fetch(`${cfg.url.replace(/\/+$/, "")}/v1/voices/library`, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { voices?: { sample_url?: string | null }[] };
     return (j.voices ?? []).length;
-  }, 9_000);
+  }, 21_000);
   const state: State = r.error ? "down" : r.value === 0 ? "degraded" : r.ms > SLOW_MS ? "degraded" : "operational";
   return { service: "voice", state, latency_ms: r.ms, detail: r.error ? "Voiceovers aren't answering" : r.value === 0 ? "No voices available" : null };
 }

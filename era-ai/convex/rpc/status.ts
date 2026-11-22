@@ -6,7 +6,7 @@ import { fail, nowIso } from "../lib/util";
 /**
  * The public status page (/status). The Next.js server runs the real health checks (Era Box, Epoch's planner and voice,
  * storage) and records them here through the gateway, at most once a minute per service; a Convex cron asks it to every
- * 5 minutes (convex/statusProbe.ts). A service that stops being operational opens an incident; the incident closes on
+ * 5 minutes (convex/statusProbe.ts). A service that fails two checks in a row opens an incident; the incident closes on
  * the next operational check. Checks older than 3 days are pruned; incidents are kept as the page's history.
  */
 
@@ -31,6 +31,8 @@ export const server_status_record = internalMutation({
       if (!(SERVICES as readonly string[]).includes(c.service) || !(STATES as readonly string[]).includes(c.state)) fail("invalid check", "22023");
       const last = await ctx.db.query("status_checks").withIndex("by_service_checked", (q) => q.eq("service", c.service)).order("desc").first();
       if (last && Date.parse(last.checked_at) + MIN_GAP_MS > Date.now()) continue;
+      // One slow or failed check (a cold start, a blip) isn't an incident: it takes two in a row.
+      const confirmed = last !== null && last.state !== "operational";
       const detail = c.detail ? c.detail.slice(0, 200) : null;
       await ctx.db.insert("status_checks", { service: c.service, state: c.state as State, latency_ms: c.latency_ms, detail, checked_at: now });
       recorded++;
@@ -41,11 +43,11 @@ export const server_status_record = internalMutation({
           await ctx.db.patch(open!._id, { resolved_at: now });
           closed.push(c.service);
         }
-      } else if (!isOpen) {
+      } else if (!isOpen && confirmed) {
         const summary = detail ?? (c.state === "down" ? "Not responding" : "Slower or less reliable than usual");
         await ctx.db.insert("status_incidents", { service: c.service, state: c.state as "degraded" | "down", summary, started_at: now, resolved_at: null, alerted: true });
         opened.push({ service: c.service, state: c.state, summary });
-      } else if (c.state === "down" && open!.state === "degraded") {
+      } else if (isOpen && c.state === "down" && open!.state === "degraded") {
         await ctx.db.patch(open!._id, { state: "down" });
       }
     }
@@ -70,5 +72,15 @@ export const server_status_get = internalQuery({
       services,
       incidents: incidents.map((i) => ({ service: i.service, state: i.state, summary: i.summary, started_at: i.started_at, resolved_at: i.resolved_at })),
     };
+  },
+});
+
+/** Removes incidents opened in a time range (for clearing false alarms by hand: `npx convex run rpc/status:dropIncidents`). */
+export const dropIncidents = internalMutation({
+  args: { from: v.string(), to: v.string() },
+  handler: async (ctx, a) => {
+    const rows = await ctx.db.query("status_incidents").withIndex("by_started", (q) => q.gte("started_at", a.from).lte("started_at", a.to)).take(100);
+    for (const r of rows) await ctx.db.delete(r._id);
+    return rows.length;
   },
 });
