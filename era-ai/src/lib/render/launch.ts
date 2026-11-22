@@ -60,6 +60,9 @@ const sceneSchema = z.object({
 export const launchSchema = z.object({
   version: z.literal(1).default(1),
   style: text(40).optional(),
+  // The film's language (its scaffolding and voiceover) and, for Arabic, right-to-left layout.
+  lang: z.enum(["en", "ar", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh"]).optional().catch(undefined),
+  dir: z.enum(["ltr", "rtl"]).optional().catch(undefined),
   brand: z.object({
     name: text(40).default("Your product"),
     tagline: text(90).optional(),

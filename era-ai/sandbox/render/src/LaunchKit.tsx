@@ -94,8 +94,36 @@ export function beatPulse(spec: LaunchSpec, globalFrame: number, fps: number): n
   return Math.exp(-(phase - Math.floor(phase)) * 7);
 }
 
-export const familyOf = (f: LaunchSpec["brand"]["font"]) =>
-  f === "anton" ? fonts.anton : f === "montserrat" ? fonts.montserrat : f === "archivo" ? fonts.archivo : f === "serif" ? fonts.serif : fonts.inter;
+export const familyOf = (f: LaunchSpec["brand"]["font"], lang?: LaunchSpec["lang"]) => {
+  // Arabic and CJK headlines read best in their own face (a Latin display face only lends them its fallback); the
+  // brand's display face still sets the Latin words (the name, numbers) through the fallback chain.
+  const base = f === "anton" ? fonts.anton : f === "montserrat" ? fonts.montserrat : f === "archivo" ? fonts.archivo : f === "serif" ? fonts.serif : fonts.inter;
+  return lang === "ar" ? `${fonts.arabic}, ${base}` : base;
+};
+/**
+ * The pieces a title animates one by one: its letters, except in a script whose letters join (Arabic), where a
+ * letter on its own takes the wrong shape; there the whole word moves as one.
+ */
+export const glyphs = (text: string): string[] => (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text) ? [text] : text.split(""));
+
+/** The few words the templates draw themselves (UI chrome), in the film's language. */
+const CHROME: Record<string, { feature: string; nav: [string, string, string, string, string] }> = {
+  en: { feature: "Feature", nav: ["Overview", "Projects", "Analytics", "Team", "Settings"] },
+  ar: { feature: "ميزة", nav: ["نظرة عامة", "المشاريع", "التحليلات", "الفريق", "الإعدادات"] },
+  es: { feature: "Función", nav: ["Resumen", "Proyectos", "Analítica", "Equipo", "Ajustes"] },
+  fr: { feature: "Fonction", nav: ["Aperçu", "Projets", "Statistiques", "Équipe", "Réglages"] },
+  de: { feature: "Funktion", nav: ["Übersicht", "Projekte", "Analysen", "Team", "Einstellungen"] },
+  it: { feature: "Funzione", nav: ["Panoramica", "Progetti", "Analisi", "Team", "Impostazioni"] },
+  pt: { feature: "Recurso", nav: ["Visão geral", "Projetos", "Análises", "Equipe", "Configurações"] },
+  ru: { feature: "Функция", nav: ["Обзор", "Проекты", "Аналитика", "Команда", "Настройки"] },
+  ja: { feature: "機能", nav: ["概要", "プロジェクト", "分析", "チーム", "設定"] },
+  ko: { feature: "기능", nav: ["개요", "프로젝트", "분석", "팀", "설정"] },
+  zh: { feature: "功能", nav: ["概览", "项目", "分析", "团队", "设置"] },
+};
+export const chrome = (x: Ctx) => CHROME[x.spec.lang ?? "en"] ?? CHROME.en;
+
+/** Arabic letters join: any letter spacing breaks the word apart. */
+export const tracking = (x: Ctx, em: string) => (x.spec.lang === "ar" ? "0" : em);
 
 /** Relative luminance of a #RRGGBB colour, 0–1. */
 export function luminance(hex: string): number {
@@ -140,7 +168,7 @@ export function Words({ x, text, size, color, delay = 0, stagger = 2.5, weight =
                   style={{
                     display: "inline-block", fontFamily: x.family, fontWeight: weight, fontSize: size, lineHeight: 1.02, color: last ? x.c.accent : color,
                     transform: `translateY(${(1 - s) * 110}%) rotate(${(1 - s) * 4}deg)`, opacity: Math.min(1, s * 1.4),
-                    letterSpacing: x.spec.brand.font === "anton" ? "0.01em" : "-0.025em",
+                    letterSpacing: tracking(x, x.spec.brand.font === "anton" ? "0.01em" : "-0.025em"),
                     textShadow: x.spec.look.glow > 0 && size > x.u * 6 ? `0 0 ${Math.min(size * 0.18, x.u * 3)}px ${hexA(last ? x.c.accent : color, 0.3 * x.spec.look.glow)}` : undefined,
                   }}
                 >

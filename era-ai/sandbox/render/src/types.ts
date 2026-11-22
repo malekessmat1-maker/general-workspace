@@ -190,6 +190,9 @@ export type LaunchSpec = {
   look: { grain: number; glow: number; vignette: number; grid: boolean; theme: "dark" | "light"; letterbox?: boolean };
   /** The launch style it was written in (product_launch, kinetic_reel, keynote, hook_3s, logo_sting, brand_film, making_of). */
   style?: string;
+  /** The film's language; Arabic films are laid out right to left (`dir`). */
+  lang?: "en" | "ar" | "es" | "fr" | "de" | "it" | "pt" | "ru" | "ja" | "ko" | "zh";
+  dir?: "ltr" | "rtl";
   /** The music's tempo and first downbeat (seconds): accents pulse on the beat. */
   bpm: number;
   beat0: number;

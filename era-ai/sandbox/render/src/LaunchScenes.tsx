@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Easing, Img, spring } from "remotion";
 import { fonts } from "./fonts";
-import { Center, Check, Cross, type Ctx, decimalsOf, fitSize, fmt, Glass, hexA, inOut, lin, logoIsWordmark, Mark, nameFamily, outCubic, outExpo, settle, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
+import { Center, Check, chrome, Cross, type Ctx, decimalsOf, fitSize, fmt, Glass, glyphs, hexA, inOut, lin, logoIsWordmark, Mark, nameFamily, outCubic, outExpo, settle, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
 
 /** The product-launch templates: titles, numbers, features, product UI, logos and the call to action. */
 
@@ -15,7 +15,7 @@ export function KineticTitle(x: Ctx) {
     <Center gap={x.u * 2.5}>
       {chars ? (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>
-          {upper.split("").map((ch, i) => {
+          {glyphs(upper).map((ch, i) => {
             const s = spring({ frame: x.frame - i * 1.3, fps: x.fps, config: { damping: 12, stiffness: 210, mass: 0.6 } });
             return (
               <span key={i} style={{ display: "inline-block", whiteSpace: "pre", fontFamily: x.family, fontWeight: 800, fontSize: size, color: x.c.fg, lineHeight: 1,
@@ -301,7 +301,7 @@ export function FeatureCard(x: Ctx) {
               fontFamily: fonts.inter, fontWeight: 800, fontSize: x.u * 3.6, color: "#fff", transform: `scale(${1 + x.pulse * 0.06})` }}>
               {idx ?? "✦"}
             </div>
-            <div style={{ fontFamily: fonts.inter, fontWeight: 600, fontSize: x.u * 2.4, color: x.c.accent, letterSpacing: "0.14em", textTransform: "uppercase" }}>{x.scene.subtitle ? "Feature" : ""}</div>
+            <div style={{ fontFamily: fonts.inter, fontWeight: 600, fontSize: x.u * 2.4, color: x.c.accent, letterSpacing: "0.14em", textTransform: "uppercase" }}>{x.scene.subtitle ? chrome(x).feature : ""}</div>
           </div>
           <Words x={x} text={x.scene.title ?? ""} size={x.u * (x.vertical ? 7.6 : 5.6)} color={x.c.fg} align="left" delay={6} lines={wrapLines(x.scene.title ?? "", x.vertical ? 16 : 22)} />
           {x.scene.subtitle ? (
@@ -452,7 +452,7 @@ export function Dashboard({ x, f, width, height }: { x: Ctx; f: number; width: n
           <div style={{ width: k * 3, height: k * 3, borderRadius: k * 0.8, background: `linear-gradient(135deg, ${x.c.accent}, ${x.c.accent2})` }} />
           <div style={{ fontFamily: fonts.inter, fontWeight: 800, fontSize: k * 1.8, color: x.c.fg }}>{x.spec.brand.name}</div>
         </div>
-        {["Overview", "Projects", "Analytics", "Team", "Settings"].map((n, i) => (
+        {chrome(x).nav.map((n, i) => (
           <div key={n} style={{ fontFamily: fonts.inter, fontWeight: 600, fontSize: k * 1.4, color: i === 0 ? x.c.accent : x.c.muted, padding: `${k * 0.7}px ${k}px`, borderRadius: k * 0.6, background: i === 0 ? hexA(x.c.accent, 0.12) : undefined }}>{n}</div>
         ))}
       </div>
@@ -708,7 +708,7 @@ export function LogoBuild(x: Ctx) {
         <Mark x={x} size={size} build={build} />
       </div>
       <div style={{ display: "flex" }}>
-        {name.split("").map((ch, i) => {
+        {glyphs(name).map((ch, i) => {
           const o = lin(x.frame, 14 + i * 1.2, 22 + i * 1.2, 0, 1, outCubic);
           return <span key={i} style={{ whiteSpace: "pre", fontFamily: nameFamily(x), fontWeight: 800, fontSize: nameSize, color: x.c.fg, opacity: o, transform: `translateY(${(1 - o) * nameSize * 0.4}px)`, display: "inline-block", letterSpacing: "-0.02em" }}>{ch}</span>;
         })}
