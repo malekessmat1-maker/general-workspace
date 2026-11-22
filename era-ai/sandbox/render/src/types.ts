@@ -95,7 +95,8 @@ export type RenderZoom = { start: number; end: number; scale: number };
  * A sound effect on the output timeline, mixed under the footage's own audio: a whoosh into a cutaway
  * or section change, a hit under a text pop, a pop under a card. The sandbox synthesises them with ffmpeg.
  */
-export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop" };
+/** One sound effect: `sound` is the synthesized family (the fallback); `url` a library recording to play instead, `at` where its file starts. */
+export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop"; url?: string; id?: string };
 
 export type RenderSpec = {
   version: 1;
