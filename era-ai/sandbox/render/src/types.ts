@@ -222,7 +222,7 @@ export type RenderSpec = {
    * The voiceover: synthesised from `text`, or the customer's own recording. `key` is a private storage key (a
    * voiceover Era made for this edit); Era hands the file to the sandbox and points `url` at it (file://).
    */
-  voiceover?: { text: string; voice?: string; url?: string; key?: string };
+  voiceover?: { text: string; voice?: string; url?: string; key?: string; words?: { word: string; start: number; end: number }[] };
   /** Fractions of the frame kept clear of captions and text. */
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */

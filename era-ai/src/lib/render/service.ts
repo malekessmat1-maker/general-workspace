@@ -75,7 +75,13 @@ function asTranscript(raw: unknown): Transcriptish | null {
   return ok ? { ...rest, clips: clips.map((c) => ({ start: c.start, end: c.end })) } : rest;
 }
 
-export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder }) {
+/**
+ * Gives a render its voiceover in Era's own voices where the renderer would otherwise use its built-in one. `ahead`:
+ * a render made ahead in the background, which mustn't wait for speech; null then means "not yet, render on request".
+ */
+export type VoiceFinder = (spec: RenderSpec, userId: string, ahead: boolean) => Promise<RenderSpec | null>;
+
+export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder; voice?: VoiceFinder }) {
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
@@ -151,7 +157,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     },
 
     /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */
-    async start(userId: string, jobId: string): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
+    async start(userId: string, jobId: string, opts: { ahead?: boolean } = {}): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
       // Cheap check first, so a repeat click doesn't rebuild the spec.
       const existing = await store.forJob(jobId, userId);
       const decision = startDecision(existing);
@@ -161,7 +167,11 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       // Searching for media happens once, before the render is recorded, so a retry renders the same video.
-      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      const found = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
+      const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
+      if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };
+      const spec = voiced;
       const token = randomBytes(32).toString("base64url");
       const begun = await store.begin({
         userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),
@@ -199,7 +209,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
           const parent = await store.forJob(job.parent_job_id, userId).catch(() => null);
           if (parent && (parent.status === "queued" || parent.status === "rendering")) return { started: false, reason: "the project is already rendering" };
         }
-        const r = await api.start(userId, job.id);
+        const r = await api.start(userId, job.id, { ahead: true });
         return r.ok ? { started: r.started, reason: r.started ? "started" : "already rendered" } : { started: false, reason: r.code };
       } catch (err) {
         return { started: false, reason: `error: ${(err as Error).message}` };
