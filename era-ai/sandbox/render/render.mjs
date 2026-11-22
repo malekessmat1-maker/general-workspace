@@ -308,13 +308,15 @@ const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equ
  * The filter graph for the finished soundtrack, from `base` (an input label: the video's audio, or
  * silence): the voice clean-up (`voice`), background music from input `music` (levelled well under the
  * voice, faded in and out, and ducked further while anyone speaks), the cues' sounds (extra inputs
- * numbered from `first`), all levelled to -14 LUFS (true peak -1.5 dB).
+ * numbered from `first`), all levelled to -14 LUFS, true peak held at or under -1 dBTP.
  */
 /** A cue's own level from the manual editor (`gain`, dB, −24…+12), as a filter step, or nothing. */
 const gainOf = (c) => (Number.isFinite(c.gain) && c.gain !== 0 ? `,volume=${Math.min(12, Math.max(-24, c.gain)).toFixed(1)}dB` : "");
 
 function audioGraph({ cues, base, first, voice, music, duration, speech, bed = -30, fadeIn = 1, musicVolume = 1 }) {
-  const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
+  // One-pass loudnorm lets transients through and AAC adds inter-sample overshoot, so a 4x-oversampled
+  // look-ahead limiter at -2 dBFS follows it: the encoded file's true peak stays at or under -1 dBTP.
+  const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.794:level=0,aresample=48000";
   // Library recordings (a cue with a fetched `file`) are one input each file; the rest share the synthesized sounds.
   const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
   const synth = cues.filter((c) => !c.file);
