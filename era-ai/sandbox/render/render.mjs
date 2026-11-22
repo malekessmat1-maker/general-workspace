@@ -1349,7 +1349,7 @@ async function download(url, token, dest, share = [0, 1]) {
 
 async function upload(file) {
   const size = (await stat(file)).size;
-  await progress("upload", 0);
+  void progress("upload", 0);  // not waited for: the upload and the report are what the customer waits on
   if (env.UPLOAD_URL) {
     // One PUT (R2/S3 take up to 5 GB that way; renders are far smaller). The content type is part of the signature.
     const res = await fetch(env.UPLOAD_URL, {
@@ -1358,7 +1358,7 @@ async function upload(file) {
       signal: AbortSignal.timeout(30 * 60_000),
     });
     if (!res.ok) throw new JobError(`The video was rendered but couldn't be uploaded (HTTP ${res.status}).`);
-    await progress("upload", 1);
+    void progress("upload", 1);
     return { key: env.UPLOAD_KEY, bytes: size };
   }
   const { put } = await import("@vercel/blob/client");
