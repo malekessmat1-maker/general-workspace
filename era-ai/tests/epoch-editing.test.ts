@@ -306,9 +306,14 @@ test("planner: an export's footage is imported while Era transcribes it, and the
   const withTakes = { epoch: { takes: [{ key: "uploads/u1/b.mp4" }], ordered: true } };
   await tp.prepare(job({ ...withTakes, transcript: undefined }));
   assert.deepEqual(timports.map((a) => a[2]), [{ transcribe: false, analyze: false }, { transcribe: false, analyze: false }]);
+  const early = t.calls.find((c) => c.name === "join")!;
+  assert.deepEqual(early.args[1], ["as_t1", "as_t2"], "the takes are joined at once, in order");
+  assert.equal((early.args[2] as { transcribe?: boolean }).transcribe, false, "no transcript yet: Epoch makes none");
+  assert.deepEqual(kept.get(job().id), { takes: ["as_t1", "as_t2"], joined: "as_joined" });
+  t.calls.length = 0;
   await tp.plan(job(withTakes));
-  assert.deepEqual(t.calls.map((c) => c.name), ["ready", "ready", "join", "ready", "edit"]);
-  assert.deepEqual(t.calls.find((c) => c.name === "join")!.args[1], ["as_t1", "as_t2"]);
+  assert.deepEqual(t.calls.map((c) => c.name), ["ready", "edit"], "the plan only waits for the joined video");
+  assert.equal((t.calls[1].args[1] as { assetId: string }).assetId, "as_joined");
 
   // the early import failed on Epoch: the plan uploads the footage as before
   const f = fakeEpoch();

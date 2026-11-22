@@ -192,7 +192,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       userId: string,
       assetIds: readonly string[],
       /** `transcript`: the joined timeline's (Era's), so Epoch doesn't transcribe the join; `preview: false`: no proxy. */
-      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean } = {},
+      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean; transcribe?: boolean } = {},
     ) =>
       call<Asset>(userId, "/v1/assets/join", {
         body: {
@@ -201,6 +201,8 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ordered: opts.ordered === true,
           ...(opts.transcript ? { transcript: opts.transcript } : {}),
           ...(opts.preview === false ? { preview: false } : {}),
+          // no transcript yet (Era is still making it): Epoch doesn't make one; Era's goes with the edit
+          ...(opts.transcribe === false ? { transcribe: false } : {}),
         },
       }),
 

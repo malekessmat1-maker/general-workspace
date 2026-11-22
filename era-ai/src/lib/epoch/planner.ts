@@ -41,7 +41,7 @@ export type EpochRun = {
 export type FootageFile = { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> };
 
 /** The footage Epoch started importing when the edit began (see `prepare`): the main clip, or every take. */
-export type PreparedFootage = { main?: string; takes?: string[] };
+export type PreparedFootage = { main?: string; takes?: string[]; joined?: string };
 
 export type EpochPlannerDeps = {
   client: EpochClient;
@@ -87,10 +87,11 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     const early = await preparedAssets(job, takes.length);
     if (early) {
       try {
-        // Imported while Era was transcribing: usually ready already, so this is one quick look.
-        if (!takes.length) return { asset: await deps.client.waitReady(job.user_id, early[0], { everyMs: 500 }), transcript };
-        await Promise.all(early.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500 })));
-        return await joinOnEpoch(job, early, transcript);
+        // Imported (and the takes joined) while Era was transcribing: usually ready already, so this is one quick look.
+        if (early.joined) return { asset: await deps.client.waitReady(job.user_id, early.joined, { everyMs: 500, timeoutMs: deps.joinTimeoutMs ?? 900_000 }), transcript };
+        if (!takes.length) return { asset: await deps.client.waitReady(job.user_id, early.ids[0], { everyMs: 500 }), transcript };
+        await Promise.all(early.ids.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500 })));
+        return await joinOnEpoch(job, early.ids, transcript);
       } catch {
         // the early import failed (or the link expired): upload the footage now, as before
       }
@@ -127,13 +128,13 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     return { asset, transcript };
   }
 
-  /** The asset ids `prepare` started for this job (the main clip, or one per take in order), or null. */
-  async function preparedAssets(job: JobRow, takes: number): Promise<string[] | null> {
+  /** What `prepare` started for this job (the main clip, or one per take in order, and their join), or null. */
+  async function preparedAssets(job: JobRow, takes: number): Promise<{ ids: string[]; joined?: string } | null> {
     const p = deps.prepared ? await deps.prepared.get(job.id).catch(() => null) : null;
     if (!p) return null;
     void deps.prepared?.drop?.(job.id).catch(() => undefined);
-    if (!takes) return p.main ? [p.main] : null;
-    return p.takes && p.takes.length === takes + 1 ? p.takes : null;
+    if (!takes) return p.main ? { ids: [p.main] } : null;
+    return p.takes && p.takes.length === takes + 1 ? { ids: p.takes, ...(p.joined ? { joined: p.joined } : {}) } : null;
   }
 
   /**
@@ -157,7 +158,21 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
                                             { transcribe: false, analyze: takes.length === 0 })).id; // prettier-ignore
       }),
     );
-    await deps.prepared.set(job.id, takes.length ? { takes: ids } : { main: ids[0] });
+    if (!takes.length) {
+      await deps.prepared.set(job.id, { main: ids[0] });
+      return true;
+    }
+    await deps.prepared.set(job.id, { takes: ids });
+    // The takes are probed in seconds; joining (and analysing the joined video) also starts now, without a
+    // transcript (Era's goes with the edit), so it runs while Era is still transcribing.
+    await Promise.all(ids.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500, timeoutMs: 120_000 })));
+    const joined = await deps.client.join(job.user_id, ids, {
+      filename: `${(job.input.media.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
+      ordered: job.input.epoch?.ordered === true,
+      preview: false,
+      transcribe: false,
+    });
+    await deps.prepared.set(job.id, { takes: ids, joined: joined.id });
     return true;
   }
 
