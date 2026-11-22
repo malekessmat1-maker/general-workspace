@@ -39,6 +39,7 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -312,7 +313,7 @@ const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equ
 /** A cue's own level from the manual editor (`gain`, dB, −24…+12), as a filter step, or nothing. */
 const gainOf = (c) => (Number.isFinite(c.gain) && c.gain !== 0 ? `,volume=${Math.min(12, Math.max(-24, c.gain)).toFixed(1)}dB` : "");
 
-function audioGraph({ cues, base, first, voice, music, duration, speech, musicVolume = 1 }) {
+function audioGraph({ cues, base, first, voice, music, duration, speech, bed = -30, fadeIn = 1, musicVolume = 1 }) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
   // Library recordings (a cue with a fetched `file`) are one input each file; the rest share the synthesized sounds.
   const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
@@ -327,7 +328,7 @@ function audioGraph({ cues, base, first, voice, music, duration, speech, musicVo
   const labels = [];
   if (music !== null) {
     const fadeOut = Math.max(0, duration - 2).toFixed(3);
-    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
+    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=${bed}:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=${fadeIn},afade=t=out:st=${fadeOut}:d=2[music]`);
     if (speech) {
       parts.push(`[${main}]asplit=2[main][key]`, "[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=400[bed]");
       main = "main";
@@ -388,6 +389,11 @@ async function fetchMusic(spec) {
   if (!spec.music?.url) return null;
   const file = path.join(WORK, "music");
   try {
+    // A launch film's score is written for its beat grid here, with its sound design baked in.
+    if (spec.music.url === "launch:score" && spec.launch) {
+      await writeFile(file, launchSoundtrack(spec));
+      return file;
+    }
     if (spec.music.url.startsWith("file://")) {
       await copyFile(fileURLToPath(spec.music.url), file);
       return file;
@@ -420,9 +426,46 @@ async function fetchVoiceover(spec) {
       await copyFile(fileURLToPath(spec.voiceover.url), file);
       return file;
     }
-    const text = (spec.voiceover.text ?? "").trim().slice(0, 200);
+    // A launch film: each scene's line spoken where its scene starts.
+    if (spec.launch && !spec.voiceover.url && spec.launch.scenes?.some((sc) => sc.say)) {
+      const speak = async (line, to) => {
+        const res = await fetch(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(line)}`, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!res.ok || !res.body) return false;
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(to));
+        return true;
+      };
+      const made = await launchVoiceover({ spec, dir: WORK, ffmpeg: await ffmpegPath(), run, speak });
+      if (made) {
+        if (made !== file) await rename(made, file);
+        return file;
+      }
+    }
+    const text = (spec.voiceover.text ?? "").trim();
+    // The built-in voice takes about 200 characters a request: a longer script (a launch film's) is spoken in
+    // sentence-sized pieces and joined, instead of being cut off after its first lines.
+    if (!spec.voiceover.url && text.length > 190) {
+      const pieces = (text.match(/[^.!?]+[.!?]*\s*/g) ?? [text]).reduce((acc, sentence) => {
+        const last = acc[acc.length - 1];
+        if (last !== undefined && (last + sentence).length <= 190) acc[acc.length - 1] = last + sentence;
+        else acc.push(sentence.slice(0, 190));
+        return acc;
+      }, []).map((p) => p.trim()).filter(Boolean).slice(0, 12);
+      const parts = [];
+      for (const [i, piece] of pieces.entries()) {
+        const res = await fetch(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(piece)}`, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!res.ok || !res.body) break;
+        const part = path.join(WORK, `vo-${i}.mp3`);
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+        parts.push(part);
+      }
+      if (!parts.length) return null;
+      const ffmpeg = await ffmpegPath();
+      const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", ...parts.flatMap((f) => ["-i", f]),
+        "-filter_complex", `${parts.map((_, i) => `[${i}:a]`).join("")}concat=n=${parts.length}:v=0:a=1[a]`, "-map", "[a]", "-c:a", "libmp3lame", "-b:a", "128k", file]);
+      return r.code === 0 ? file : null;
+    }
     const url = spec.voiceover.url || (text
-      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`
+      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text.slice(0, 200))}`
       : null);
     if (!url) return null;
     const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
@@ -492,6 +535,8 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     const { inputs, graph } = audioGraph({
       cues: withCues ? cues : [], base: hasAudio ? "0:a" : "1:a", first, voice: withVoice, music: musicIndex, duration: spec.duration, speech: hasAudio,
       musicVolume: Number.isFinite(spec.music?.volume) ? Math.min(2, Math.max(0, spec.music.volume)) : 1,
+      // A launch film's score carries the film (and its sound design): it sits ~8 dB under the voice, not ~14.
+      ...(spec.launch ? { bed: -22, fadeIn: 0.01 } : {}),
     });
     const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
     const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,

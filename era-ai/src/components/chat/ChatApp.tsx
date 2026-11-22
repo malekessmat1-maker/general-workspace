@@ -1,5 +1,6 @@
 "use client";
 
+import { LAUNCH_STYLES } from "@/lib/render/launch";
 import Link from "next/link";
 import { cleanPromptText } from "@/lib/chat/prompt-text";
 import { useRouter } from "next/navigation";
@@ -747,7 +748,10 @@ export function ChatApp({
         : transcript.trim()
           ? { transcript: transcript.trim() }
           : {};
-      const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
+      // A launch style picked in the style library (no footage): the launch planner reads it from this line.
+      const launchStyle = !footage?.key ? LAUNCH_STYLES.find((s) => epochEdit.style?.id === `launch:${s.id}`) : undefined;
+      const launchLine = launchStyle ? `\n\nLaunch video style: ${launchStyle.label} (${launchStyle.id}).` : "";
+      const fullPrompt = `${value}${launchLine}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
       const hadFootage = Boolean(footage?.key);
       // Every main clip goes in `clips` (the first is the footage), edited into one video in the creator's order or
       // the story order. Era's engine gets the same clips from the server, so its options go without takes.

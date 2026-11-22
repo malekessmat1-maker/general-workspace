@@ -178,7 +178,7 @@ transcribe_image = modal.Image.from_dockerfile(
 
 # Renders get their own slim image too (no Whisper models, CUDA wheels or Python venv): box/image/render.Dockerfile.
 # The full image (box/image/Dockerfile, both stacks) stays for the Docker runner.
-_R_CONTEXT = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/src/",
+_R_CONTEXT = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/launch-audio.mjs", "sandbox/render/src/",
               "box/image/render.sh", "box/image/render.Dockerfile")
 
 

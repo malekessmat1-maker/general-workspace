@@ -1,5 +1,6 @@
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CaptionView } from "./Captions";
+import { LaunchFilm } from "./LaunchFilm";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
 import { CutTransitions } from "./Transitions";
 import type { RenderSpec } from "./types";
@@ -36,6 +37,19 @@ export function Main({ spec, videoFile, overlay = false }: RenderProps) {
   const camera = cameraAt(spec, frame, fps);
   const span = (start: number, end: number) => ({ from: f(start, fps), durationInFrames: Math.max(1, f(end, fps) - f(start, fps)) });
   // A scene with real media is a full-frame cutaway in every style.
+  // A launch film is drawn entirely by its own templates (captions, if any, still go on top).
+  if (spec.launch) {
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#000000" }}>
+        <LaunchFilm launch={spec.launch} />
+        {spec.captions.map((c, i) => (
+          <Sequence key={`c${i}`} {...span(c.start, c.end)} name={`caption ${i}`}>
+            <CaptionView caption={c} spec={spec} />
+          </Sequence>
+        ))}
+      </AbsoluteFill>
+    );
+  }
   const full = spec.scenes.filter((s) => s.fullFrame || s.media);
   const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
   return (

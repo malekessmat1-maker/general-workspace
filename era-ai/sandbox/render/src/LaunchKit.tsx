@@ -1,0 +1,229 @@
+import type { CSSProperties, ReactNode } from "react";
+import { AbsoluteFill, Easing, Img, interpolate, spring } from "remotion";
+import { fonts } from "./fonts";
+import type { LaunchScene, LaunchSpec } from "./types";
+
+/** Shared pieces of the launch templates: maths, the scene context, type and cards. */
+
+// ── shared maths ──────────────────────────────────────────────────────────────
+
+export const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+export const lin = (f: number, a: number, b: number, x: number, y: number, easing?: (n: number) => number) =>
+  interpolate(f, [a, b], [x, y], { ...clamp, ...(easing ? { easing } : {}) });
+export const outCubic = Easing.out(Easing.cubic);
+export const outExpo = Easing.out(Easing.exp);
+export const inOut = Easing.inOut(Easing.cubic);
+
+/** Words in lines of at most `max` characters (a word longer than that gets its own line). */
+export function wrapLines(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    if (!cur) cur = w;
+    else if ((cur + " " + w).length <= max) cur += " " + w;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  // No widows: when the last line is much shorter than the rest, re-wrap to the narrowest width that keeps the count.
+  if (lines.length > 1 && lines[lines.length - 1].length < max * 0.5) {
+    const n = lines.length;
+    for (let m = Math.ceil(text.length / n); m <= max; m++) {
+      const again = wrapGreedy(text, m);
+      if (again.length === n) return again;
+    }
+  }
+  return lines;
+}
+
+function wrapGreedy(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    if (!cur) cur = w;
+    else if ((cur + " " + w).length <= max) cur += " " + w;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** An eased 0→1 that lands exactly on 1 (counters must end on their real number). */
+export const settle = (p: number) => (p > 0.985 ? 1 : p);
+
+export const RATIO: Record<LaunchSpec["brand"]["font"], number> = { anton: 0.47, inter: 0.6, montserrat: 0.7, archivo: 0.74, serif: 0.5 };
+
+/** A font size that fits the longest line in `width` pixels, capped at `max`. */
+export function fitSize(lines: string[], width: number, max: number, ratio: number): number {
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  return Math.max(12, Math.min(max, width / (longest * ratio)));
+}
+
+export const hexA = (hex: string, alpha: number) => {
+  const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
+  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
+};
+
+// ── the scene's context ───────────────────────────────────────────────────────
+
+export type Ctx = {
+  spec: LaunchSpec;
+  scene: LaunchScene;
+  frame: number; // since the scene began
+  len: number; // the scene's length in frames
+  fps: number;
+  w: number;
+  h: number;
+  u: number; // 1% of the short side
+  vertical: boolean;
+  pulse: number; // 1 on a beat, decaying to 0 before the next
+  family: string;
+  ratio: number;
+  c: LaunchSpec["brand"]["colors"];
+};
+
+export function beatPulse(spec: LaunchSpec, globalFrame: number, fps: number): number {
+  const t = globalFrame / fps - spec.beat0;
+  if (t < 0 || !(spec.bpm > 0)) return 0;
+  const phase = (t * spec.bpm) / 60;
+  return Math.exp(-(phase - Math.floor(phase)) * 7);
+}
+
+export const familyOf = (f: LaunchSpec["brand"]["font"]) =>
+  f === "anton" ? fonts.anton : f === "montserrat" ? fonts.montserrat : f === "archivo" ? fonts.archivo : f === "serif" ? fonts.serif : fonts.inter;
+
+/** Relative luminance of a #RRGGBB colour, 0–1. */
+export function luminance(hex: string): number {
+  const n = Number.parseInt(hex.replace("#", "").slice(0, 6), 16);
+  if (!Number.isFinite(n)) return 0;
+  const ch = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** The colours for a scene drawn on another background than the film's (kinetic reels flash dark/light/accent). */
+export function sceneColors(c: LaunchSpec["brand"]["colors"], bg: "dark" | "light" | "accent" | undefined, theme: "dark" | "light"): LaunchSpec["brand"]["colors"] {
+  if (!bg || (bg === "dark" && theme === "dark") || (bg === "light" && theme === "light")) return c;
+  if (bg === "light") return { bg: "#F4F4F6", fg: "#0A0A0C", muted: "#5A5C66", accent: c.accent, accent2: c.accent2 };
+  if (bg === "dark") return { bg: "#08080A", fg: "#F4F4F6", muted: "#9A9CA8", accent: c.accent, accent2: c.accent2 };
+  const ink = luminance(c.accent) > 0.4 ? "#0A0A0C" : "#FFFFFF";
+  return { bg: c.accent, fg: ink, muted: ink === "#FFFFFF" ? "rgba(255,255,255,0.75)" : "rgba(10,10,12,0.7)", accent: ink === "#FFFFFF" ? "#0A0A0C" : "#FFFFFF", accent2: c.accent2 };
+}
+
+// ── building blocks ───────────────────────────────────────────────────────────
+
+/** Words springing up one after another. */
+export function Words({ x, text, size, color, delay = 0, stagger = 2.5, weight = 800, accentLast = false, align = "center", lines }: {
+  x: Ctx; text: string; size: number; color: string; delay?: number; stagger?: number; weight?: number; accentLast?: boolean; align?: "center" | "left"; lines?: string[];
+}) {
+  const rows = lines ?? [text];
+  let k = 0;
+  const total = text.split(/\s+/).filter(Boolean).length;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: align === "center" ? "center" : "flex-start", gap: size * 0.08 }}>
+      {rows.map((row, ri) => (
+        <div key={ri} style={{ display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : "flex-start", columnGap: size * 0.26 }}>
+          {row.split(/\s+/).filter(Boolean).map((word, wi) => {
+            const i = k++;
+            const s = spring({ frame: x.frame - delay - i * stagger, fps: x.fps, config: { damping: 15, stiffness: 190, mass: 0.7 } });
+            const last = accentLast && i === total - 1;
+            return (
+              <span key={wi} style={{ display: "inline-block", overflow: "hidden", paddingBottom: size * 0.06 }}>
+                <span
+                  style={{
+                    display: "inline-block", fontFamily: x.family, fontWeight: weight, fontSize: size, lineHeight: 1.02, color: last ? x.c.accent : color,
+                    transform: `translateY(${(1 - s) * 110}%) rotate(${(1 - s) * 4}deg)`, opacity: Math.min(1, s * 1.4),
+                    letterSpacing: x.spec.brand.font === "anton" ? "0.01em" : "-0.025em",
+                    textShadow: x.spec.look.glow > 0 && size > x.u * 6 ? `0 0 ${Math.min(size * 0.18, x.u * 3)}px ${hexA(last ? x.c.accent : color, 0.3 * x.spec.look.glow)}` : undefined,
+                  }}
+                >
+                  {word}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Sub({ x, text, delay, size }: { x: Ctx; text?: string; delay: number; size?: number }) {
+  if (!text) return null;
+  const o = lin(x.frame, delay, delay + 10, 0, 1, outCubic);
+  const px = size ?? x.u * (x.vertical ? 3.6 : 2.8);
+  return (
+    <div style={{ fontFamily: fonts.inter, fontWeight: 500, fontSize: px, color: x.c.muted, opacity: o, transform: `translateY(${(1 - o) * px * 0.6}px)`, textAlign: "center", maxWidth: x.w * 0.8, lineHeight: 1.3 }}>
+      {text}
+    </div>
+  );
+}
+
+export function Center({ children, gap }: { children: ReactNode; gap?: number }) {
+  return <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: gap ?? 24, padding: "0 6%" }}>{children}</AbsoluteFill>;
+}
+
+export function titleBlock(x: Ctx, text: string, maxChars: number, maxPx: number) {
+  const upper = x.spec.brand.font === "anton" ? text.toUpperCase() : text;
+  const lines = wrapLines(upper, maxChars);
+  const size = fitSize(lines, x.w * 0.86, maxPx, x.ratio);
+  return { upper, lines, size };
+}
+
+/** A mark drawn from the brand's name when there is no logo: a gradient tile with its initial. */
+export function Mark({ x, size, build = 1 }: { x: Ctx; size: number; build?: number }) {
+  const logo = x.spec.brand.logo;
+  if (logo) return <Img src={logo} style={{ width: size, height: size, objectFit: "contain", transform: `scale(${0.6 + 0.4 * build})`, opacity: Math.min(1, build * 1.5) }} />;
+  const initial = (x.spec.brand.name.trim()[0] ?? "•").toUpperCase();
+  return (
+    <div
+      style={{
+        width: size, height: size, borderRadius: size * 0.28, background: `linear-gradient(135deg, ${x.c.accent}, ${x.c.accent2})`,
+        display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${0.4 + 0.6 * build}) rotate(${(1 - build) * -25}deg)`,
+        boxShadow: `0 ${size * 0.12}px ${size * 0.5}px ${hexA(x.c.accent, 0.45)}`, opacity: Math.min(1, build * 1.6),
+      }}
+    >
+      <span style={{ fontFamily: fonts.montserrat, fontWeight: 800, fontSize: size * 0.52, color: "#FFFFFF", lineHeight: 1 }}>{initial}</span>
+    </div>
+  );
+}
+
+export function Glass({ x, children, style }: { x: Ctx; children: ReactNode; style?: CSSProperties }) {
+  const light = x.spec.look.theme === "light";
+  return (
+    <div
+      style={{
+        background: light ? "rgba(255,255,255,0.78)" : `linear-gradient(160deg, ${hexA(x.c.fg, 0.09)}, ${hexA(x.c.fg, 0.03)})`,
+        border: `1px solid ${hexA(x.c.fg, light ? 0.1 : 0.14)}`, borderRadius: x.u * 2.4,
+        boxShadow: `0 ${x.u * 2}px ${x.u * 6}px rgba(0,0,0,${light ? 0.12 : 0.35})`, ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export const Check = ({ size, color, draw }: { size: number; color: string; draw: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="11" fill={color} opacity={Math.min(1, draw * 2)} />
+    <path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="16" strokeDashoffset={16 * (1 - draw)} />
+  </svg>
+);
+
+export const Cross = ({ size, color, draw }: { size: number; color: string; draw: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="11" stroke={color} strokeWidth="1.6" opacity={Math.min(1, draw * 2)} />
+    <path d="M8 8l8 8M16 8l-8 8" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeDasharray="12" strokeDashoffset={12 * (1 - draw)} />
+  </svg>
+);
+
+export const fmt = (n: number, decimals: number) => n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+export const decimalsOf = (v: number) => (Number.isInteger(v) ? 0 : Math.min(2, (String(v).split(".")[1] ?? "").length));
+
