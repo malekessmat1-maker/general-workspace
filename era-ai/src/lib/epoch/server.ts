@@ -15,7 +15,7 @@ import { createEpochRoutes, type EpochRoutes } from "./routes";
 import { createSupabaseGenStore } from "./store";
 import { webhookSecrets } from "./webhook";
 import { sequentialReader } from "./stream";
-import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile } from "./planner";
+import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile, type PreparedFootage } from "./planner";
 import { parseBrandKit, type BrandKit } from "./editing";
 
 /**
@@ -60,6 +60,31 @@ async function footage(key: string): Promise<FootageFile | null> {
   };
 }
 
+/** Which Epoch assets an export's early import started (epoch-prep/<job id>.json in Era's storage, until the plan). */
+const PREP_PREFIX = "epoch-prep/";
+const preparedStore = {
+  async get(jobId: string): Promise<PreparedFootage | null> {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return null;
+    const opened = await openStoredFile(`${PREP_PREFIX}${jobId}.json`).catch(() => null);
+    if (!opened) return null;
+    const text = await new Response(opened.stream as ReadableStream<Uint8Array>).text();
+    const p = JSON.parse(text) as PreparedFootage;
+    const ok = (v: unknown) => typeof v === "string" && /^as_[A-Za-z0-9]{1,60}$/.test(v);
+    if (p.main !== undefined && !ok(p.main)) return null;
+    if (p.takes !== undefined && (!Array.isArray(p.takes) || !p.takes.every(ok))) return null;
+    return p;
+  },
+  async set(jobId: string, p: PreparedFootage): Promise<void> {
+    const storage = getStorage();
+    if (!storage || !/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return;
+    await storage.putRecord(`${PREP_PREFIX}${jobId}.json`, p);
+  },
+  async drop(jobId: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return;
+    await getStorage()?.remove([`${PREP_PREFIX}${jobId}.json`]);
+  },
+};
+
 let cached: { key: string; planner: EpochPlanner } | null = null;
 
 export function getEpochPlanner(): EpochPlanner | null {
@@ -76,6 +101,11 @@ export function getEpochPlanner(): EpochPlanner | null {
     runFor: (jobId) => serverRpc<EpochRun | null>("server_epoch_run", { p_job_id: jobId }),
     brandKit,
     logo,
+    readUrl: async (key, seconds) => {
+      const storage = getStorage();
+      return storage?.readUrl ? storage.readUrl(key, seconds) : null;
+    },
+    prepared: preparedStore,
   });
   cached = { key, planner };
   return planner;
@@ -93,6 +123,14 @@ export function epochHook(): EpochHook | undefined {
     applies: (job) => planner.applies(job),
     modeFor: (userId) => planner.modeFor(userId),
     plan: (job) => planner.plan(job),
+    prepare(job) {
+      const run = () => planner.prepare(job).catch((err) => console.error("[epoch] early import failed:", (err as Error).message));
+      try {
+        after(run);
+      } catch {
+        void run();
+      }
+    },
     shadow(job) {
       const run = () => planner.shadow(job).catch((err) => console.error("[epoch] shadow run failed:", (err as Error).message));
       try {

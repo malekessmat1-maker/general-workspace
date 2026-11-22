@@ -208,9 +208,17 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      * A long video Epoch downloads itself from a presigned storage link (POST /v1/assets/import): nothing passes
      * through Era. Poll the returned asset (waitReady / asset) until it's ready: transcript, faces and scenes done.
      */
-    importUrl: (userId: string, p: { url: string; filename: string; contentType: string; size?: number }) =>
+    importUrl: (
+      userId: string,
+      p: { url: string; filename: string; contentType: string; size?: number },
+      /** `transcribe: false`: Epoch makes no transcript (Era sends its own with the edit); `analyze: false`: probe only. */
+      opts: { analyze?: boolean; transcribe?: boolean } = {},
+    ) =>
       call<Asset>(userId, "/v1/assets/import", {
-        body: { url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}) },
+        body: {
+          url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}),
+          ...(opts.analyze === false ? { analyze: false } : {}), ...(opts.transcribe === false ? { transcribe: false } : {}),
+        },
       }),
 
     /** The video's best clips (POST /v1/clips): each a timeline to export, strongest first. Same key, same clips. */
@@ -239,7 +247,17 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 1_000 } = {}): Promise<Asset> {
       const until = Date.now() + timeoutMs;
       for (;;) {
-        const a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        let a: Asset;
+        try {
+          a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        } catch (err) {
+          // polling too fast for the rate limit is no reason to give up on the footage: wait a moment and ask again
+          if (err instanceof EpochError && err.status === 429 && Date.now() < until) {
+            await new Promise((r) => setTimeout(r, 1_000));
+            continue;
+          }
+          throw err;
+        }
         if (a.status === "ready") return a;
         if (a.status === "failed" || a.status === "deleted" || a.status === "rejected") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
         if (Date.now() > until) throw new EpochError(504, "asset_timeout", "Epoch took too long to process the footage.");
