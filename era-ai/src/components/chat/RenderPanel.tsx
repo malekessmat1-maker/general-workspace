@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Clapperboard, Download, Loader2, RotateCcw } from "lucide-react";
 import type { PublicRender } from "@/lib/render/status";
 
-const POLL_MS = 4000;
+// A render takes ~15 s: a 4 s poll added up to 4 s (2 s on average) before the finished video showed.
+const POLL_MS = 1500;
 
 /**
  * Under a finished plan: render it into a video, follow it (queued → rendering → done / failed), then
