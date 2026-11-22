@@ -43,6 +43,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Phones: draw under the notch/home bar (pages pad with the safe-area insets), and let the keyboard
+  // shrink the page on Android so bottom composers stay above it.
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f0e8" },
     { media: "(prefers-color-scheme: dark)", color: "#08090c" },

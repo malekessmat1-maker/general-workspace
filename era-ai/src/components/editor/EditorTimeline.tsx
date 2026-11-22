@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/cn";
 import { moveItem, moveSegment, snap, snapPoints, transitionAtPiece, trimSegment } from "@/lib/editor/ops";
 import { categoryLabel } from "@/lib/editor/templates";
@@ -20,8 +20,19 @@ const TRACKS: Track[] = [
   { key: "sfx", label: "Sounds", height: 30 },
   { key: "audio", label: "Audio", height: 30 },
 ];
+/** Touch screens: taller lanes, so the footage (the lane you trim most) is a 50 px target. */
+const TOUCH_TRACKS: Track[] = [
+  { key: "scenes", label: "Overlays", height: 40 },
+  { key: "captions", label: "Text", height: 40 },
+  { key: "segments", label: "Video", height: 56 },
+  { key: "sfx", label: "Sounds", height: 36 },
+  { key: "audio", label: "Audio", height: 34 },
+];
 const HEAD = 24; // the ruler
 const EDGE = 7; // px of an item's edge that trims or resizes
+const TOUCH_EDGE = 22; // with a finger: each edge's trim zone, so a handle is 44 px across with the gap beside it
+const LONG_PRESS_MS = 450;
+const TAP_SLOP = 8; // px a finger may wander and still count as a tap or a long press
 
 type Drag = {
   kind: "segments" | "captions" | "scenes" | "sfx" | "zooms";
@@ -48,6 +59,8 @@ export function EditorTimeline({
   onSeek,
   onPreview,
   onCommit,
+  onZoom,
+  onLongPress,
 }: {
   spec: RenderSpec;
   present: RenderSpec;
@@ -60,9 +73,70 @@ export function EditorTimeline({
   onSeek: (seconds: number) => void;
   onPreview: (s: RenderSpec | null) => void;
   onCommit: (s: RenderSpec) => void;
+  /** Pinch on the timeline (touch): the new zoom. */
+  onZoom?: (pxPerSec: number) => void;
+  /** Long press on an item (touch): its actions. */
+  onLongPress?: (s: Exclude<Selection, null>) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
+    const on = () => setTouch(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const TR = touch ? TOUCH_TRACKS : TRACKS;
+
+  // Pinch to zoom, keeping the point between the fingers under them. Native listeners: React's are passive.
+  const pxRef = useRef(pxPerSec);
+  const zoomRef = useRef(onZoom);
+  useLayoutEffect(() => {
+    pxRef.current = pxPerSec;
+    zoomRef.current = onZoom;
+  });
+  const anchor = useRef<{ t: number; x: number } | null>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let start: { d: number; px: number } | null = null;
+    const dist = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) start = { d: dist(e), px: pxRef.current };
+    };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !start || !zoomRef.current) return;
+      e.preventDefault();
+      const mid = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const r = el.getBoundingClientRect();
+      const x = mid - r.left;
+      anchor.current = { t: (x + el.scrollLeft) / pxRef.current, x };
+      const next = Math.max(6, Math.min(400, start.px * (dist(e) / Math.max(1, start.d))));
+      if (Math.abs(next - pxRef.current) > 0.5) zoomRef.current(next);
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) start = null;
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const a = anchor.current;
+    if (!el || !a) return;
+    el.scrollLeft = Math.max(0, a.t * pxPerSec - a.x);
+    anchor.current = null;
+  }, [pxPerSec]);
   const width = Math.max(spec.duration * pxPerSec + 120, 300);
   const fps = spec.fps;
   const soundLen = (id?: string) => (sounds.find((s) => s.id === id)?.durationMs ?? 400) / 1000;
@@ -76,6 +150,25 @@ export function EditorTimeline({
   function scrub(e: ReactPointerEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest("[data-item]")) return;
     const el = e.currentTarget;
+    if (e.pointerType === "touch" && !(e.target as HTMLElement).closest("[data-ruler]")) {
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      const up = (ev: PointerEvent) => {
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", cancel);
+        if (Math.abs(ev.clientX - x0) < TAP_SLOP && Math.abs(ev.clientY - y0) < TAP_SLOP) {
+          onSeek(Math.min(spec.duration, timeAt(ev.clientX)));
+          onSelect(null);
+        }
+      };
+      const cancel = () => {
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", cancel);
+      };
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", cancel);
+      return;
+    }
     el.setPointerCapture(e.pointerId);
     onSeek(Math.min(spec.duration, timeAt(e.clientX)));
     if (!(e.target as HTMLElement).closest("[data-ruler]")) onSelect(null);
@@ -88,13 +181,59 @@ export function EditorTimeline({
     el.addEventListener("pointerup", up);
   }
 
+  /**
+   * A finger: a tap selects, a long press opens the item's actions, and only a selected item drags
+   * (so swiping across unselected items scrolls the timeline, as in mobile editors).
+   */
+  function touchItem(e: ReactPointerEvent<HTMLElement>, kind: Exclude<Selection, null>["kind"], i: number): boolean {
+    if (e.pointerType !== "touch") return false;
+    const target = e.currentTarget;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const selected = sel(kind, i);
+    let done = false;
+    const s = { kind, i } as Exclude<Selection, null>;
+    const timer = window.setTimeout(() => {
+      done = true;
+      drag.current = null;
+      onPreview(null);
+      onSelect(s);
+      navigator.vibrate?.(10);
+      // The lifting finger fires a click on whatever the action sheet put under it: swallow that one click.
+      const swallow = (ev: Event) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 1000);
+      onLongPress?.(s);
+    }, LONG_PRESS_MS);
+    const move = (ev: PointerEvent) => {
+      if (Math.abs(ev.clientX - x0) > TAP_SLOP || Math.abs(ev.clientY - y0) > TAP_SLOP) clearTimeout(timer);
+    };
+    const end = (ev: PointerEvent) => {
+      clearTimeout(timer);
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
+      if (!done && !selected && ev.type === "pointerup" && Math.abs(ev.clientX - x0) < TAP_SLOP && Math.abs(ev.clientY - y0) < TAP_SLOP) onSelect(s);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
+    // Not selected yet: let the browser scroll; selection happens on the tap.
+    return !selected;
+  }
+
   function startDrag(e: ReactPointerEvent<HTMLElement>, kind: Drag["kind"], i: number) {
     e.stopPropagation();
     if (e.button !== 0) return;
+    if (touchItem(e, kind, i)) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const resizable = kind !== "sfx";
-    const mode: Drag["mode"] = resizable && x <= EDGE ? "start" : resizable && x >= r.width - EDGE ? "end" : "move";
+    const edge = e.pointerType === "touch" ? Math.min(TOUCH_EDGE, r.width / 3) : EDGE;
+    const mode: Drag["mode"] = resizable && x <= edge ? "start" : resizable && x >= r.width - edge ? "end" : "move";
     drag.current = { kind, i, mode, x0: e.clientX, base: present, moved: false };
     onSelect({ kind, i });
     const target = e.currentTarget;
@@ -114,7 +253,7 @@ export function EditorTimeline({
       const d = drag.current;
       drag.current = null;
       if (!d) return;
-      if (!d.moved) {
+      if (!d.moved || ev.type === "pointercancel") {
         onPreview(null);
         return;
       }
@@ -169,25 +308,31 @@ export function EditorTimeline({
   const sel = (kind: string, i: number) => selection?.kind === kind && selection.i === i;
   const step = pxPerSec >= 120 ? 0.5 : pxPerSec >= 60 ? 1 : pxPerSec >= 25 ? 2 : pxPerSec >= 12 ? 5 : 10;
   const ticks = Array.from({ length: Math.floor(spec.duration / step) + 1 }, (_, i) => i * step);
-  const top = (key: string) => HEAD + TRACKS.slice(0, TRACKS.findIndex((t) => t.key === key)).reduce((a, t) => a + t.height, 0);
-  const trackH = (key: string) => TRACKS.find((t) => t.key === key)!.height;
+  const top = (key: string) => HEAD + TR.slice(0, TR.findIndex((t) => t.key === key)).reduce((a, t) => a + t.height, 0);
+  const trackH = (key: string) => TR.find((t) => t.key === key)!.height;
   const block = (start: number, end: number, key: string) => ({ left: start * pxPerSec, width: Math.max(6, (end - start) * pxPerSec - 1), top: top(key) + 3, height: trackH(key) - 6 });
-  const totalH = HEAD + TRACKS.reduce((a, t) => a + t.height, 0);
+  const totalH = HEAD + TR.reduce((a, t) => a + t.height, 0);
+  // Android opens a context menu on long press; the editor shows its own.
+  const noMenu = (e: ReactMouseEvent) => {
+    if (touch) e.preventDefault();
+  };
+  // A selected item takes the finger (drag/trim); unselected ones let it scroll the timeline.
+  const touchStyle = (kind: string, i: number) => (touch ? { touchAction: sel(kind, i) ? "none" : "pan-x pan-y" } : undefined);
 
   return (
-    <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] bg-stage-raised text-[11px]">
+    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] bg-stage-raised text-[11px] sm:grid-cols-[4.5rem_minmax(0,1fr)]" onContextMenu={noMenu}>
       <div className="border-r border-stage-line">
         <div style={{ height: HEAD }} className="border-b border-stage-line" />
-        {TRACKS.map((t) => (
-          <div key={t.key} style={{ height: t.height }} className="flex items-center border-b border-white/[0.05] px-2 font-medium text-stage-muted">
+        {TR.map((t) => (
+          <div key={t.key} style={{ height: t.height }} className="flex items-center border-b border-white/[0.05] px-1.5 text-[10px] font-medium text-stage-muted sm:px-2 sm:text-[11px]">
             {t.label}
           </div>
         ))}
       </div>
-      <div ref={scroller} className="relative overflow-x-auto overscroll-x-contain" onPointerDown={scrub} aria-label="Timeline" role="group">
+      <div ref={scroller} className="relative overflow-x-auto overscroll-x-contain select-none [-webkit-touch-callout:none] pointer-coarse:touch-pan-x pointer-coarse:touch-pan-y" onPointerDown={scrub} aria-label="Timeline" role="group">
         <div className="relative" style={{ width, height: totalH }}>
           {/* ruler */}
-          <div data-ruler className="absolute inset-x-0 top-0 cursor-col-resize border-b border-stage-line" style={{ height: HEAD }}>
+          <div data-ruler className="absolute inset-x-0 top-0 cursor-col-resize touch-none border-b border-stage-line" style={{ height: HEAD }}>
             {ticks.map((s) => (
               <span key={s} className="absolute top-0 h-full border-l border-stage-line-strong pl-1 font-mono text-[9px] leading-6 text-stage-muted" style={{ left: s * pxPerSec }}>
                 {Math.floor(s / 60)}:{String(Math.floor(s % 60)).padStart(2, "0")}{s % 1 ? ".5" : ""}
@@ -195,7 +340,7 @@ export function EditorTimeline({
             ))}
           </div>
           {/* lanes */}
-          {TRACKS.map((t) => (
+          {TR.map((t) => (
             <div key={t.key} className="absolute inset-x-0 border-b border-white/[0.05]" style={{ top: top(t.key), height: t.height }} />
           ))}
 
@@ -206,13 +351,14 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => startDrag(e, "scenes", i)}
+              onContextMenu={noMenu}
               title={`${s.keywords.join(" ") || s.type} — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] px-1.5 text-left font-medium leading-[28px] active:cursor-grabbing",
                 s.media ? "bg-emerald-600 text-white" : s.type === "text" ? "bg-amber-400 text-black" : "bg-fuchsia-600 text-white",
                 sel("scenes", i) ? "ring-2 ring-white" : "ring-1 ring-black/40 hover:brightness-110",
               )}
-              style={block(s.start, s.end, "scenes")}
+              style={{ ...block(s.start, s.end, "scenes"), ...touchStyle("scenes", i) }}
             >
               {s.media ? "Media" : s.primitive && s.primitive !== "standard" ? s.primitive.replace("_", " ") : s.type === "text" ? "Text" : "Motion"}
               {s.keywords[0] ? ` · ${s.keywords[0]}` : ""}
@@ -226,12 +372,13 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => startDrag(e, "captions", i)}
+              onContextMenu={noMenu}
               title={`“${c.text}” — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] bg-zinc-200 px-1.5 text-left font-medium leading-[28px] text-zinc-900 active:cursor-grabbing",
                 sel("captions", i) ? "ring-2 ring-stage-accent" : "ring-1 ring-black/40 hover:brightness-110",
               )}
-              style={block(c.start, c.end, "captions")}
+              style={{ ...block(c.start, c.end, "captions"), ...touchStyle("captions", i) }}
             >
               {c.text}
             </button>
@@ -249,30 +396,31 @@ export function EditorTimeline({
                     type="button"
                     data-item
                     onPointerDown={(e) => startDrag(e, "segments", i)}
+              onContextMenu={noMenu}
                     title={`Clip ${i + 1}: source ${s.srcIn.toFixed(2)}–${s.srcOut.toFixed(2)} s — drag to reorder, edges to trim`}
                     className={cn(
                       "absolute cursor-grab overflow-hidden rounded-[6px] bg-sky-700 px-1.5 text-left text-white active:cursor-grabbing",
                       sel("segments", i) ? "ring-2 ring-white" : "ring-1 ring-black/50 hover:brightness-110",
                       s.volume === 0 && "opacity-80",
                     )}
-                    style={block(start, end, "segments")}
+                    style={{ ...block(start, end, "segments"), ...touchStyle("segments", i) }}
                   >
                     <span className="block truncate pt-1 font-medium leading-4">Clip {i + 1}{s.speed && s.speed !== 1 ? ` · ${s.speed}×` : ""}</span>
                     <span className="block truncate font-mono text-[9px] leading-4 text-white/70">
                       {(s.src ? `#${s.src + 1} ` : "") + `${s.srcIn.toFixed(1)}–${s.srcOut.toFixed(1)}s`}{s.look ? ` · ${s.look}` : ""}{s.volume === 0 ? " · muted" : ""}
                     </span>
-                    <span className="pointer-events-none absolute inset-y-1 left-0.5 w-1 rounded-full bg-white/40" />
-                    <span className="pointer-events-none absolute inset-y-1 right-0.5 w-1 rounded-full bg-white/40" />
+                    <span className={cn("pointer-events-none absolute inset-y-1 left-0.5 w-1 rounded-full bg-white/40", touch && sel("segments", i) && "w-2 bg-white")} />
+                    <span className={cn("pointer-events-none absolute inset-y-1 right-0.5 w-1 rounded-full bg-white/40", touch && sel("segments", i) && "w-2 bg-white")} />
                   </button>
                   {i > 0 && (
                     <button
                       type="button"
                       data-item
-                      onPointerDown={(e) => { e.stopPropagation(); onSelect({ kind: "transitions", i }); }}
+                      onPointerDown={(e) => { e.stopPropagation(); if (!touchItem(e, "transitions", i)) onSelect({ kind: "transitions", i }); }}
                       aria-label={tr ? `Transition into clip ${i + 1}: ${tr.kind.replace("_", " ")}` : `Add a transition into clip ${i + 1}`}
                       title={tr ? `Transition: ${tr.kind.replace("_", " ")}` : "Add a transition"}
                       className={cn(
-                        "absolute z-10 flex size-3 -translate-x-1/2 rotate-45 items-center justify-center rounded-[2px] border",
+                        "absolute z-10 flex size-3 -translate-x-1/2 rotate-45 items-center justify-center rounded-[2px] border before:absolute before:-inset-3 before:content-['']",
                         tr ? "border-white bg-stage-accent" : "border-white/50 bg-stage-raised hover:bg-white/20",
                         sel("transitions", i) && "ring-2 ring-white",
                       )}
@@ -298,12 +446,13 @@ export function EditorTimeline({
                 type="button"
                 data-item
                 onPointerDown={(e) => startDrag(e, "sfx", i)}
+              onContextMenu={noMenu}
                 title={`${lib ? categoryLabel(lib.category) : c.sound} at ${c.at.toFixed(2)} s — drag to move`}
                 className={cn(
                   "absolute cursor-grab overflow-hidden truncate rounded-[4px] bg-yellow-300 px-1 text-left font-medium leading-[24px] text-black active:cursor-grabbing",
                   sel("sfx", i) ? "ring-2 ring-white" : "ring-1 ring-black/40",
                 )}
-                style={block(c.at, c.at + Math.max(0.25, soundLen(c.id)), "sfx")}
+                style={{ ...block(c.at, c.at + Math.max(0.25, soundLen(c.id)), "sfx"), ...touchStyle("sfx", i) }}
               >
                 {lib ? categoryLabel(lib.category) : c.sound}
               </button>
@@ -315,7 +464,7 @@ export function EditorTimeline({
             <button
               type="button"
               data-item
-              onPointerDown={(e) => { e.stopPropagation(); onSelect({ kind: "voiceover", i: 0 }); }}
+              onPointerDown={(e) => { e.stopPropagation(); if (!touchItem(e, "voiceover", 0)) onSelect({ kind: "voiceover", i: 0 }); }}
               className={cn("absolute truncate rounded-[4px] bg-violet-600 px-1.5 text-left font-medium leading-[24px] text-white", sel("voiceover", 0) && "ring-2 ring-white")}
               style={{ ...block(0, spec.duration, "audio"), height: (trackH("audio") - 6) / (spec.music ? 2 : 1), lineHeight: spec.music ? "12px" : "24px" }}
             >
@@ -326,7 +475,7 @@ export function EditorTimeline({
             <button
               type="button"
               data-item
-              onPointerDown={(e) => { e.stopPropagation(); onSelect({ kind: "music", i: 0 }); }}
+              onPointerDown={(e) => { e.stopPropagation(); if (!touchItem(e, "music", 0)) onSelect({ kind: "music", i: 0 }); }}
               className={cn("absolute truncate rounded-[4px] bg-teal-700 px-1.5 text-left font-medium text-white", sel("music", 0) && "ring-2 ring-white")}
               style={{
                 ...block(0, spec.duration, "audio"),
