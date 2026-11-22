@@ -37,6 +37,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -332,18 +333,34 @@ def _work_dirs(work: Path) -> None:
     work.chmod(0o700)
 
 
-def _run_child(cmd: list[str], child_env: dict, work: Path, deadline: float) -> tuple[int, bool]:
-    """Runs one of the image's entry points as uid 10001 until it ends or the deadline; (exit code, timed out)."""
+def _run_child(cmd: list[str], child_env: dict, work: Path, deadline: float, trace: list | None = None) -> tuple[int, bool]:
+    """Runs one of the image's entry points as uid 10001 until it ends or the deadline; (exit code, timed out).
+    With `trace`, its stage lines ("era-render: ...", stderr) are also kept there, for the call's result."""
+    import threading
+
+    pipe = {"stderr": subprocess.PIPE, "text": True, "errors": "replace"} if trace is not None else {}
     try:
-        proc = subprocess.Popen(cmd, env=child_env, cwd=work, user=JOB_UID, group=JOB_UID, extra_groups=[])
+        proc = subprocess.Popen(cmd, env=child_env, cwd=work, user=JOB_UID, group=JOB_UID, extra_groups=[], **pipe)
     except PermissionError:
         print("era-box: couldn't drop to uid 10001; running the job as the container user")
-        proc = subprocess.Popen(cmd, env=child_env, cwd=work)
+        proc = subprocess.Popen(cmd, env=child_env, cwd=work, **pipe)
+    reader = None
+    if trace is not None:
+        def read() -> None:
+            for line in proc.stderr:
+                print(line, end="", file=sys.stderr)
+                if line.startswith("era-render:") and len(trace) < 200:
+                    trace.append(line.strip()[len("era-render: "):][:200])
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
     try:
         return proc.wait(timeout=max(1.0, deadline - time.time())), False
     except subprocess.TimeoutExpired:
         proc.kill()
         return proc.wait(), True
+    finally:
+        if reader is not None:
+            reader.join(timeout=2)
 
 
 def chunk_plan(frames: int, fps: float, chunk_s: float = RENDER_CHUNK_S, max_chunks: int = RENDER_MAX_CHUNKS,
@@ -428,7 +445,9 @@ def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, 
                 for f in [dest, *dest.iterdir()]:
                     os.chown(f, JOB_UID, JOB_UID)
                 (folder / f"part-{g}.done").touch()
-                print(f"era-box: overlay helper {g} landed {len(members)} frames ({out.get('seconds')}s)")
+                line = f"helper {g} landed {len(members)} looks at {time.time() - job['_helpers_at']:.1f}s (drew for {out.get('seconds')}s)"
+                job.setdefault("_trace", []).append(line)
+                print(f"era-box: overlay {line}")
             except Exception as e:
                 print(f"era-box: overlay helper {g} failed ({type(e).__name__}: {str(e)[:160]})")
                 (folder / f"part-{g}.failed").touch()
@@ -437,6 +456,7 @@ def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, 
                 except Exception:
                     pass
 
+    job["_helpers_at"] = time.time()
     t = threading.Thread(target=land, daemon=True)
     t.start()
     return {"ERA_HELPERS_DIR": str(folder), "ERA_HELPER_PARTS": str(parts)}, calls, t
@@ -451,7 +471,7 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     started = time.time()
     entry = str(JOB_BIN / "render")
     helper_env, helper_calls, helper_thread = _start_helpers(job, work, deadline)
-    code, timed_out = _run_child([entry, "--prepare"], {**child_env, **helper_env}, work, deadline)
+    code, timed_out = _run_child([entry, "--prepare"], {**child_env, **helper_env}, work, deadline, job.setdefault("_trace", []))
     if helper_thread is not None:
         helper_thread.join(timeout=5)
     # Helpers are billed for their own containers (about their seconds of drawing, plus starting).
@@ -478,7 +498,7 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     print(f"era-box: prepared in {time.time() - started:.1f}s; {spec.get('durationInFrames')} frames ({drawn} to draw) in {len(plan)} part(s)")
 
     def single(why: str) -> tuple[str, float]:
-        code, timed_out = _run_child([entry, "--single"], child_env, work, deadline)
+        code, timed_out = _run_child([entry, "--single"], child_env, work, deadline, job.setdefault("_trace", []))
         reason = abnormal_end(timed_out, code)
         if reason:
             report_failure(job, reason)
@@ -631,7 +651,9 @@ def run_job(job: dict) -> dict:
     extra_usd = 0.0
 
     def done(detail: str) -> dict:
-        return {"name": job["name"], "detail": detail, "seconds": round(time.time() - started), "extra_usd": round(extra_usd, 5)}
+        # trace: the render's stage lines, for diagnostics (the call's result only; Era reads name/detail/seconds).
+        return {"name": job["name"], "detail": detail, "seconds": round(time.time() - started), "extra_usd": round(extra_usd, 5),
+                "trace": job.get("_trace") or []}
 
     try:
         if deadline - time.time() < min(300, job["timeoutSeconds"] / 2):

@@ -305,6 +305,12 @@ def fake_era():
         key = f"pr-{name}"
         if key not in live_state:
             live_state[key] = time.time()
+        try:
+            value = (await request.json()).get("progress")
+        except Exception:
+            value = None
+        log = live_state.get(f"prl-{name}", [])
+        live_state[f"prl-{name}"] = [*log, [round(time.time(), 2), value]]
         return {}
 
     @web.post("/callback/{name}")
@@ -352,7 +358,8 @@ def liveprobe(runs: int = 3) -> dict:
             detail = f"{type(e).__name__}: {str(e)[:200]}"
         row = {"run": r, "to_callback_s": round(cb["at"] - t0, 1) if cb else None, "to_upload_s": round(up["at"] - t0, 1) if up else None,
                "to_first_progress_s": round(first - t0, 1) if first else None, "bytes": up and up["bytes"], "ok": cb and cb["body"].get("ok"),
-               "box": detail}
+               "box": detail,
+               "progress": [[round(t - t0, 1), v] for t, v in live_state.get(f"prl-{name}", [])]}
         print("RUN", json.dumps(row), flush=True)
         out.append(row)
         if up:
