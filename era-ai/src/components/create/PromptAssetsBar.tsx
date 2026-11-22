@@ -640,6 +640,7 @@ export function PromptAssetsBar({
           <input
             type="text"
             value={voiceoverText}
+            onFocus={() => void fetch("/api/voice/warm", { method: "POST" }).catch(() => {})}
             onChange={(e) => setVoiceoverText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {

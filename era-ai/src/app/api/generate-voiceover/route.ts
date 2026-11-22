@@ -78,12 +78,14 @@ export async function POST(req: Request) {
         const duration = Math.round(made.seconds * 100) / 100;
         const words = made.words.map((w) => ({ word: w.word, start: Math.round(w.start * 100) / 100, end: Math.round(w.end * 100) / 100 }));
         const transcriptLine = `[0.00–${duration.toFixed(2)}] ${words.map((w) => `${w.word}@${w.start.toFixed(2)}`).join(" ")}`;
+        // Kept in the customer's storage and played from there: a long voiceover is too big to send back inline.
         let key: string | null = null;
         const storage = getStorage();
-        if (body.save) {
-          if (!storage) return NextResponse.json({ error: "The voiceover couldn’t be saved right now." }, { status: 503 });
+        if (storage) {
           key = voiceoverKey(account.id, voice, `${text}|${body.style ?? ""}|${body.speed ?? ""}`, "wav");
           await storage.put(key, made.bytes, made.contentType);
+        } else if (body.save) {
+          return NextResponse.json({ error: "The voiceover couldn’t be saved right now." }, { status: 503 });
         }
         const audioUrl = key ? `/api/claude/asset?key=${encodeURIComponent(key)}` : `data:${made.contentType};base64,${Buffer.from(made.bytes).toString("base64")}`;
         return NextResponse.json({

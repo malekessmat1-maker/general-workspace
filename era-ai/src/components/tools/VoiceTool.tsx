@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Download, Loader2, Mic } from "lucide-react";
 
 import { VOICE_LIBRARY, VOICE_STYLES, voiceLabel } from "@/lib/voice/library";
@@ -16,6 +16,10 @@ export function VoiceTool() {
   const [text, setText] = useState("");
   const [voice, setVoice] = useState<string>("nova");
   const [style, setStyle] = useState<string>("");
+  // Start a speech worker as soon as the tool opens: by the time the script is typed, it's ready.
+  useEffect(() => {
+    void fetch("/api/voice/warm", { method: "POST" }).catch(() => {});
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audio, setAudio] = useState<{ url: string; label: string } | null>(null);

@@ -25,7 +25,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function epochVoiceover(
   userId: string,
   req: EpochVoiceoverRequest,
-  { timeoutMs = 150_000, everyMs = 1_500 }: { timeoutMs?: number; everyMs?: number } = {},
+  { timeoutMs = 240_000, everyMs = 1_500 }: { timeoutMs?: number; everyMs?: number } = {},
 ): Promise<VoiceoverResult | null> {
   const cfg = epochConfig();
   if (!cfg) return null;
@@ -52,4 +52,12 @@ export async function epochVoiceover(
     words: Array.isArray(r.words) ? r.words : [],
     style: r.style ?? null,
   };
+}
+
+/** Fire-and-forget: warm a speech worker for this customer's coming voiceover. */
+export async function warmVoice(userId: string): Promise<boolean> {
+  const cfg = epochConfig();
+  if (!cfg) return false;
+  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 });
+  return client.voiceWarm(userId).then((r) => r.warming).catch(() => false);
 }
