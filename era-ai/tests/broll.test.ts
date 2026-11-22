@@ -102,11 +102,12 @@ test("a stock cutaway Epoch chose is named on its timeline, kept in a caption-on
       { kind: "video", items: [{ type: "clip", asset_ref: "a_main", timeline_start: r(0), source_in: r(0), source_out: r(10) }] },
       { id: "broll", kind: "video", items: [{ type: "clip", asset_ref: "lib_0123456789abcdef0123", timeline_start: r(4), source_in: r(0), source_out: r(2) }] },
       { kind: "motion_graphics", items: [{ type: "graphic", kind: "callout", params: { text: "70%" }, timeline_start: r(7), duration: r(1.5) },
-                                          { type: "graphic", kind: "shape", params: {}, timeline_start: r(1), duration: r(1) }] },
+                                          { type: "graphic", kind: "shape", params: {}, timeline_start: r(1), duration: r(1) },
+                                          { type: "graphic", kind: "counter", params: { from: 0, to: 28, decimals: 0, prefix: "", suffix: "" }, timeline_start: r(8.8), duration: r(1) }] },
     ],
   };
   const plan = planFromTimeline(tl, ["a_own"]);
-  assert.deepEqual(plan.overlays.map((o) => [o.type, o.media?.query ?? o.detail]), [["broll", "epoch:prj_7/lib_0123456789abcdef0123"], ["text", "'70%'"]]);
+  assert.deepEqual(plan.overlays.map((o) => [o.type, o.media?.query ?? o.detail]), [["broll", "epoch:prj_7/lib_0123456789abcdef0123"], ["text", "'70%'"], ["text", "'28'"]]);
   assert.deepEqual(parseEpochMediaRef(plan.overlays[0].media!.query), { timelineId: "prj_7", assetId: "lib_0123456789abcdef0123" });
   assert.equal(parseEpochMediaRef("epoch:a/b/c"), null);
   assert.equal(epochMediaRef("x".repeat(80), "y".repeat(60)), null, "too long for a plan's media query");
