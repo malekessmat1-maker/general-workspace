@@ -57,6 +57,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     }
   }
 
+  // A visitor with no session cookie on a public page: nothing to refresh or protect, so skip the auth middleware
+  // (it would only add work before the cached page is served).
+  if (convex && !isProtected(request.nextUrl.pathname) && !request.cookies.getAll().some((c) => c.name.includes("__convexAuth"))) {
+    return NextResponse.next();
+  }
   if (convex) return convexAuth(request, event);
   if (onConvex()) return NextResponse.next(); // Convex selected but not configured (no NEXT_PUBLIC_CONVEX_URL): nothing to refresh
 
