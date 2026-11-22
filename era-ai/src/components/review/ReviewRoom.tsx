@@ -268,6 +268,9 @@ function Player(props: {
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState<Comment | null>(null);
   const ratio = (ver?.aspect ?? "9:16").replace(":", " / ");
+  // The frame hugs the video: as wide as the column allows, but never taller than 70% of the screen.
+  const [rw, rh] = (ver?.aspect ?? "9:16").split(":").map(Number);
+  const stageWidth = `min(100%, calc(${compare !== null ? 60 : 70}vh * ${rw || 9} / ${rh || 16}))`;
 
   // Follow the playing frame (requestVideoFrameCallback where the browser has it, so the timecode is exact).
   useEffect(() => {
@@ -413,12 +416,12 @@ function Player(props: {
       <div className={`grid gap-3 ${compare !== null ? "md:grid-cols-2" : ""}`}>
         {compare !== null && (
           <figure className="min-w-0">
-            <video ref={b} src={src(compare)} playsInline muted preload="metadata" className="mx-auto max-h-[70vh] w-full rounded-xl bg-black" style={{ aspectRatio: ratio }} />
+            <video ref={b} src={src(compare)} playsInline muted preload="metadata" className="mx-auto rounded-xl bg-black object-contain" style={{ aspectRatio: ratio, width: stageWidth }} />
             <figcaption className="mt-1.5 text-center text-xs text-muted">{link.versions[compare]?.label}</figcaption>
           </figure>
         )}
         <figure className="min-w-0">
-          <div ref={stage} className={`relative mx-auto w-full overflow-hidden rounded-xl bg-black ${mode !== "none" ? "cursor-crosshair touch-none" : ""}`} style={{ aspectRatio: ratio, maxHeight: "70vh" }}
+          <div ref={stage} className={`relative mx-auto overflow-hidden rounded-xl bg-black ${mode !== "none" ? "cursor-crosshair touch-none" : ""}`} style={{ aspectRatio: ratio, width: stageWidth }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}>
             <video ref={a} src={src(version)} playsInline preload="metadata" className="absolute inset-0 size-full object-contain"
               onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)} onEnded={() => setPlaying(false)} onClick={() => mode === "none" && togglePlay()} />
@@ -560,6 +563,7 @@ function Thread({ comments, version, api, name, canManage, onChange }: { comment
   }
 
   const openCount = comments.filter((c) => c.version === version && !c.parent_id && !c.resolved).length;
+  const elsewhere = comments.filter((c) => c.version !== version && !c.parent_id).length;
   return (
     <aside className="min-w-0 rounded-2xl border border-line bg-surface lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto">
       <div className="sticky top-0 z-[1] flex items-center gap-2 border-b border-line bg-surface px-4 py-3">
@@ -571,7 +575,12 @@ function Thread({ comments, version, api, name, canManage, onChange }: { comment
           ))}
         </div>
       </div>
-      {roots.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">{filter === "open" ? "No open comments on this version." : "No comments on this version yet."}</p>}
+      {roots.length === 0 && (
+        <p className="px-4 py-8 text-center text-sm text-muted">
+          {filter === "open" ? "No open comments on this version." : "No comments on this version yet."}
+          {elsewhere > 0 && <><br />{elsewhere} comment{elsewhere === 1 ? "" : "s"} on other versions: pick one from the version menu.</>}
+        </p>
+      )}
       <ul className="divide-y divide-line">
         {roots.map((c) => (
           <li key={c.id} className={`px-4 py-3 ${c.resolved ? "opacity-60" : ""}`}>
