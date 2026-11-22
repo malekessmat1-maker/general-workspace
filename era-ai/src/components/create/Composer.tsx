@@ -537,6 +537,26 @@ export function Composer({
         dropHint="Drop video, photos, or SFX audio to attach"
         optionsKey={`create-${variant}`}
         optionsActive={(sampleId ? 1 : 0) + (lookId ? 1 : 0) + (epochStyle ? 1 : 0) + (aspect !== "9:16" ? 1 : 0)}
+        renderAttach={(open) => (
+          <PromptAssetsBar
+                    onUploadFiles={open}
+                    uploadLabel={focus === "edit" ? "Your footage (required)" : "Your footage, photos or SFX"}
+            effort={effort}
+            onEffortChange={setEffort}
+            photos={photos}
+            onPhotosChange={setPhotos}
+            extraFootage={extraFootage}
+            onExtraFootageChange={setExtraFootage}
+            referenceAnalysis={referenceAnalysis}
+            onReferenceAnalysisChange={setReferenceAnalysis}
+            sfxPack={sfxPack}
+            onSfxPackChange={setSfxPack}
+            customSfxName={customSfxFile?.name ?? null}
+            onCustomSfxChange={setCustomSfxFile}
+            dark={dark}
+            compact={variant === "hero"}
+          />
+        )}
         attachments={
           files.length > 0 ? (
             <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached footage">
@@ -754,24 +774,6 @@ export function Composer({
           )}
 
           </>
-        }
-        leading={
-          <PromptAssetsBar
-            effort={effort}
-            onEffortChange={setEffort}
-            photos={photos}
-            onPhotosChange={setPhotos}
-            extraFootage={extraFootage}
-            onExtraFootageChange={setExtraFootage}
-            referenceAnalysis={referenceAnalysis}
-            onReferenceAnalysisChange={setReferenceAnalysis}
-            sfxPack={sfxPack}
-            onSfxPackChange={setSfxPack}
-            customSfxName={customSfxFile?.name ?? null}
-            onCustomSfxChange={setCustomSfxFile}
-            dark={dark}
-            compact={variant === "hero"}
-          />
         }
         trailing={
           <>
