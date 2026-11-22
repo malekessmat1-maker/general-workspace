@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Easing, Img, spring } from "remotion";
 import { fonts } from "./fonts";
-import { Center, Check, Cross, type Ctx, decimalsOf, fitSize, fmt, Glass, hexA, inOut, lin, Mark, outCubic, outExpo, settle, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
+import { Center, Check, Cross, type Ctx, decimalsOf, fitSize, fmt, Glass, hexA, inOut, lin, logoIsWordmark, Mark, nameFamily, outCubic, outExpo, settle, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
 
 /** The product-launch templates: titles, numbers, features, product UI, logos and the call to action. */
 
@@ -686,6 +686,18 @@ export function LogoBuild(x: Ctx) {
   const name = x.spec.brand.name;
   const nameSize = fitSize([name], x.w * 0.8, x.u * (x.vertical ? 12 : 10), 0.62);
   const circ = Math.PI * size * 1.3;
+  if (logoIsWordmark(x)) {
+    // A wordmark logo: the glow, then the logo itself grows in (it already says the name).
+    return (
+      <Center gap={x.u * 3}>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ position: "absolute", width: size * 2.4, height: size * 2.4, borderRadius: "50%", background: `radial-gradient(circle, ${hexA(x.c.accent, 0.3 * x.spec.look.glow + x.pulse * 0.1)}, transparent 65%)` }} />
+          <Mark x={x} size={size * 1.25} build={build} maxW={x.w * 0.78} />
+        </div>
+        <Sub x={x} text={x.scene.subtitle ?? x.spec.brand.tagline} delay={22} />
+      </Center>
+    );
+  }
   return (
     <Center gap={x.u * 3}>
       <div style={{ position: "relative", width: size * 1.4, height: size * 1.4, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -698,7 +710,7 @@ export function LogoBuild(x: Ctx) {
       <div style={{ display: "flex" }}>
         {name.split("").map((ch, i) => {
           const o = lin(x.frame, 14 + i * 1.2, 22 + i * 1.2, 0, 1, outCubic);
-          return <span key={i} style={{ whiteSpace: "pre", fontFamily: fonts.montserrat, fontWeight: 800, fontSize: nameSize, color: x.c.fg, opacity: o, transform: `translateY(${(1 - o) * nameSize * 0.4}px)`, display: "inline-block", letterSpacing: "-0.02em" }}>{ch}</span>;
+          return <span key={i} style={{ whiteSpace: "pre", fontFamily: nameFamily(x), fontWeight: 800, fontSize: nameSize, color: x.c.fg, opacity: o, transform: `translateY(${(1 - o) * nameSize * 0.4}px)`, display: "inline-block", letterSpacing: "-0.02em" }}>{ch}</span>;
         })}
       </div>
       <Sub x={x} text={x.scene.subtitle ?? x.spec.brand.tagline} delay={26} />
@@ -715,8 +727,8 @@ export function LogoEnd(x: Ctx) {
   return (
     <Center gap={x.u * 2.4}>
       <div style={{ opacity: out, transform: `scale(${0.85 + 0.15 * s})`, display: "flex", flexDirection: "column", alignItems: "center", gap: x.u * 2.4 }}>
-        <Mark x={x} size={size} build={s} />
-        <div style={{ fontFamily: fonts.montserrat, fontWeight: 800, fontSize: nameSize, color: x.c.fg, letterSpacing: "-0.02em", textShadow: `0 0 ${Math.min(nameSize * 0.15, x.u * 3)}px ${hexA(x.c.accent, 0.35 + x.pulse * 0.15)}` }}>{name}</div>
+        <Mark x={x} size={logoIsWordmark(x) ? size * 1.3 : size} build={s} maxW={x.w * 0.72} />
+        {logoIsWordmark(x) ? null : <div style={{ fontFamily: nameFamily(x), fontWeight: 800, fontSize: nameSize, color: x.c.fg, letterSpacing: "-0.02em", textShadow: `0 0 ${Math.min(nameSize * 0.15, x.u * 3)}px ${hexA(x.c.accent, 0.35 + x.pulse * 0.15)}` }}>{name}</div>}
         <Sub x={x} text={x.scene.subtitle ?? x.spec.brand.tagline} delay={8} />
         {x.spec.brand.domain ? <div style={{ fontFamily: fonts.inter, fontWeight: 700, fontSize: x.u * (x.vertical ? 3.4 : 2.6), color: x.c.accent, opacity: lin(x.frame, 14, 22, 0, 1), letterSpacing: "0.04em" }}>{x.spec.brand.domain}</div> : null}
       </div>

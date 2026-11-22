@@ -6,7 +6,11 @@ import { createZeroCostImageGenerator, type ImageStore } from "./generate";
 import { attachMedia } from "./media";
 import { attachEpochMedia, type EpochMediaLink } from "./epoch-media";
 import { createEpochClient } from "@/lib/epoch/client";
-import { epochConfig } from "@/lib/epoch/server";
+import { brandKit, epochConfig } from "@/lib/epoch/server";
+import { isOwnLogoKey } from "@/lib/epoch/editing";
+import { openStoredFile } from "@/lib/storage/read";
+import { applyLaunchBrand, readLaunchLogo } from "./launch-brand";
+import type { RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { getBoxLauncher } from "@/lib/box";
 import { getStorage } from "@/lib/storage";
 import { createRenderService, type MediaFinder, type RenderRunner, type RenderService, type VoiceFinder } from "./service";
@@ -52,10 +56,28 @@ const media: MediaFinder = (spec, userId) => {
     store: imageStore(),
     userId,
   });
-  return attachEpochMedia(spec, userId, epochMediaLink()).then((s) =>
-    attachMedia(s, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate }),
-  );
+  return attachEpochMedia(spec, userId, epochMediaLink())
+    .then((s) => attachMedia(s, { keys: { pexels: process.env.PEXELS_API_KEY, pixabay: process.env.PIXABAY_API_KEY }, generate }))
+    .then((s) => withLaunchBrand(s, userId));
 };
+
+/** A launch film in the creator's brand kit (render/launch-brand.ts): their logo and headline font. Never throws. */
+async function withLaunchBrand(spec: RenderSpec, userId: string): Promise<RenderSpec> {
+  if (!spec.launch) return spec;
+  const kit = await brandKit(userId).catch(() => null);
+  const storage = getStorage();
+  const key = kit?.logoKey && isOwnLogoKey(kit.logoKey, userId) ? kit.logoKey : null;
+  const logo = storage?.readUrl
+    ? await readLaunchLogo(key, {
+        read: async (k) => {
+          const opened = await openStoredFile(k);
+          return opened ? new Uint8Array(await new Response(opened.stream as ReadableStream<Uint8Array>).arrayBuffer()) : null;
+        },
+        signedUrl: (k, seconds) => storage.readUrl!(k, seconds),
+      })
+    : null;
+  return applyLaunchBrand(spec, kit ? { fontFamily: kit.fontFamily, logo } : null);
+}
 
 /**
  * A launch film's lines spoken in Era's own voices (one voice per film, picked by its style) and stored with the

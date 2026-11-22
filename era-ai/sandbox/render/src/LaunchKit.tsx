@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { AbsoluteFill, Easing, Img, interpolate, spring } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile } from "remotion";
 import { fonts } from "./fonts";
 import type { LaunchScene, LaunchSpec } from "./types";
 
@@ -178,9 +178,48 @@ export function titleBlock(x: Ctx, text: string, maxChars: number, maxPx: number
 }
 
 /** A mark drawn from the brand's name when there is no logo: a gradient tile with its initial. */
-export function Mark({ x, size, build = 1 }: { x: Ctx; size: number; build?: number }) {
-  const logo = x.spec.brand.logo;
-  if (logo) return <Img src={logo} style={{ width: size, height: size, objectFit: "contain", transform: `scale(${0.6 + 0.4 * build})`, opacity: Math.min(1, build * 1.5) }} />;
+/** The brand's logo to draw: the renderer's downloaded copy, else its address (the preview), else none. */
+export function logoSrc(x: Ctx): string | undefined {
+  const b = x.spec.brand;
+  return b.logoFile ? staticFile(b.logoFile) : b.logo;
+}
+
+/** A wide logo is a wordmark: it carries the name, so the templates don't write the name beside it again. */
+export const logoIsWordmark = (x: Ctx): boolean => Boolean(logoSrc(x)) && (x.spec.brand.logoAspect ?? 1) >= 2.2;
+
+/** The font the brand's name is written in: the brand kit's headline font when there is one. */
+export const nameFamily = (x: Ctx): string => (x.spec.brand.wordmarkFont ? familyOf(x.spec.brand.wordmarkFont) : fonts.montserrat);
+
+/**
+ * The logo's box for a mark of `size`: its own shape, never stretched. A square logo is `size` by `size`; a wide one
+ * keeps about the same visual weight (shorter and wider), a tall one is `size` high; nothing gets wider than `maxW`.
+ */
+export function logoBox(aspect: number, size: number, maxW: number): { w: number; h: number } {
+  const a = Math.max(0.25, Math.min(8, aspect || 1));
+  let h = a > 1 ? size / Math.sqrt(a) : size;
+  let w = h * a;
+  if (w > maxW) {
+    h *= maxW / w;
+    w = maxW;
+  }
+  return { w, h };
+}
+
+export function Mark({ x, size, build = 1, maxW }: { x: Ctx; size: number; build?: number; maxW?: number }) {
+  const src = logoSrc(x);
+  if (src) {
+    const { w, h } = logoBox(x.spec.brand.logoAspect ?? 1, size, maxW ?? x.w * 0.72);
+    // A soft halo in the text colour keeps a dark logo readable on a dark field (and a light one on a light field).
+    return (
+      <Img
+        src={src}
+        style={{
+          width: w, height: h, objectFit: "contain", transform: `scale(${0.6 + 0.4 * build})`, opacity: Math.min(1, build * 1.5),
+          filter: `drop-shadow(0 0 ${Math.max(2, h * 0.06)}px ${hexA(x.c.fg, 0.22)})`,
+        }}
+      />
+    );
+  }
   const initial = (x.spec.brand.name.trim()[0] ?? "•").toUpperCase();
   return (
     <div
@@ -190,8 +229,27 @@ export function Mark({ x, size, build = 1 }: { x: Ctx; size: number; build?: num
         boxShadow: `0 ${size * 0.12}px ${size * 0.5}px ${hexA(x.c.accent, 0.45)}`, opacity: Math.min(1, build * 1.6),
       }}
     >
-      <span style={{ fontFamily: fonts.montserrat, fontWeight: 800, fontSize: size * 0.52, color: "#FFFFFF", lineHeight: 1 }}>{initial}</span>
+      <span style={{ fontFamily: nameFamily(x), fontWeight: 800, fontSize: size * 0.52, color: "#FFFFFF", lineHeight: 1 }}>{initial}</span>
     </div>
+  );
+}
+
+/**
+ * The logo small in a corner (bottom right; higher up on vertical films, clear of the platforms' buttons and captions),
+ * on the scenes between the opening and the end card. Fades in and out with the scene.
+ */
+export function Watermark({ x }: { x: Ctx }) {
+  const src = logoSrc(x);
+  if (!src || !x.spec.brand.watermark) return null;
+  const { w, h } = logoBox(x.spec.brand.logoAspect ?? 1, x.u * (x.vertical ? 5.5 : 4.2), x.w * 0.2);
+  const o = lin(x.frame, 0, 8, 0, 1) * lin(x.frame, x.len - 6, x.len, 1, 0) * 0.6;
+  const inset = Math.min(x.w, x.h) * 0.05;
+  return (
+    <Img
+      src={src}
+      style={{ position: "absolute", width: w, height: h, objectFit: "contain", right: inset, bottom: x.vertical ? x.h * 0.16 : inset, opacity: o,
+        filter: `drop-shadow(0 0 ${Math.max(2, h * 0.08)}px rgba(0,0,0,0.35))` }}
+    />
   );
 }
 
