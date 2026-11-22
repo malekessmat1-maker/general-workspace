@@ -23,7 +23,7 @@ import modal
 HERE = Path(__file__).resolve().parent
 ERA_AI = HERE.parents[1]
 CPU_USD, MEM_USD = 0.0000131, 0.00000222
-OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 4.0, "memory": 8192}
+OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 8.0, "memory": 12288}
 CHUNK_S, MAX_CHUNKS = float(os.environ.get("BENCH_CHUNK_S") or 1.0), 24
 
 
