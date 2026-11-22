@@ -11,6 +11,10 @@ on:
         description: 'Renderer variants to time (JSON list of {"label", "env"}); empty = the old-vs-new probe'
         required: false
         default: ""
+      mode:
+        description: "probe (old vs new), configs (needs configs) or chunks (the older whole-vs-chunked comparison)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +38,14 @@ jobs:
           set -o pipefail
           # Fails fast: renderbench.py exits on the first error; the whole log's tail is printed on failure.
           export BENCH_CONFIGS='${{ inputs.configs }}'
-          MODE=probe; [ -n "$BENCH_CONFIGS" ] && MODE=configs
-          timeout 1500 modal run box/bench/renderbench.py --mode "$MODE" > bench.log 2>&1 || { tail -80 bench.log; exit 1; }
+          MODE='${{ inputs.mode }}'; [ -n "$MODE" ] || { MODE=probe; [ -n "$BENCH_CONFIGS" ] && MODE=configs; }
+          export BENCH_MODE="$MODE"
+          if ! timeout 1500 modal run box/bench/renderbench.py --mode "$MODE" > bench.log 2>&1; then
+            tail -80 bench.log
+            # A failed image build: print its build log (the run's own log shows only the last line).
+            for im in $(grep -oE 'modal image logs im-[A-Za-z0-9]+' bench.log | awk '{print $4}' | sort -u); do
+              echo "::group::image $im build log"; timeout 120 modal image logs "$im" 2>&1 | tail -150 || true; echo "::endgroup::"
+            done
+            exit 1
+          fi
           grep -E "RESULT" bench.log

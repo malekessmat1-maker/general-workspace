@@ -95,7 +95,13 @@ def node(args, work, cores):
     return round(time.time() - t, 1), [l for l in (p.stdout + p.stderr).splitlines() if l.startswith("era-render:")]
 
 
-@app.function(image=full, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
+# The full job image (render + transcription + Whisper models) is built only for `--mode chunks`, the one mode that
+# uses it: `modal run` builds every function's image, and a rebuild of this one (a cache miss) fails or takes many
+# minutes for nothing in the other modes. BENCH_MODE is set by the workflow; inside a container the function is
+# always defined so Modal finds it.
+FULL_IMAGE = not modal.is_local() or os.environ.get("BENCH_MODE") == "chunks"
+
+
 def before(spawned_at: float) -> dict:
     start = time.time()
     source()
@@ -104,6 +110,10 @@ def before(spawned_at: float) -> dict:
     total = time.time() - start
     return {"run": "before", "cold_start_s": round(start - spawned_at, 1), "render_s": secs, "marks": marks, "frames": spec["durationInFrames"],
             "usd": round((total + (start - spawned_at)) * rate(OWN), 4)}
+
+
+if FULL_IMAGE:
+    before = app.function(image=full, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)(before)
 
 
 @app.function(image=slim, cpu=CHUNK["cpu"], memory=CHUNK["memory"], timeout=600, scaledown_window=2, retries=0)
