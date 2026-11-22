@@ -13,7 +13,7 @@ type Row = { id: string; family: StyleFamily; name: string; font: string; palett
 type Page = { styles: Row[]; total: number; nextCursor: string | null };
 
 /**
- * The style library (Era's engine, feature `editing`): the six social edit styles and the three cinematic levels (fixed,
+ * The style library (Era's engine, feature `editing`): the social edit styles and trending presets and the three cinematic levels (fixed,
  * shown with a frame of each), then five families of 1,000 styles each, searchable, one page at a time from /api/epoch/styles. Picking a style
  * closes the panel; "Clear" goes back to Era choosing from the message.
  */
@@ -170,7 +170,7 @@ export function StyleLibraryPicker({
           </ul>
           <p className="px-1 pt-2 text-[10px] leading-snug text-muted">
             {family === "social"
-              ? "Or write “make it viral”, “podcast clip” or “a mini-doc” in your message."
+              ? "Or write “make it viral”, “a retention edit”, “podcast clip” or “a mini-doc” in your message."
               : family === "launch"
                 ? "No footage needed: describe the product (name, what it does, features, address) and Era makes the whole film."
                 : "Or write “a cinematic complex edit” in your message."}
