@@ -70,9 +70,77 @@ export function cinematicFromPrompt(prompt: string | undefined): CinematicStyleI
   return m ? (`cinematic_${(m[1] ?? m[2]).toLowerCase()}` as CinematicStyleId) : null;
 }
 
-/** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, or a style-library id such as `cap-0042`. */
+/**
+ * Epoch's six social edit styles (style packs of the same ids): edits as they look on short-form platforms today.
+ * Each names what the editor does with the footage, so the picker and the assistant can describe it.
+ */
+export const SOCIAL_STYLES = [
+  {
+    id: "viral_talking_head",
+    name: "Viral talking head",
+    line: "Tight jump cuts with no pauses, punch-ins that land on the words that matter, a hook title in the first second.",
+    adds: ["Silences and fillers cut", "Punch-ins on key words", "Hook title", "Bold captions", "Pop-ups with sound"],
+  },
+  {
+    id: "podcast_clip",
+    name: "Podcast clip",
+    line: "Both speakers stacked in a split screen, one per half, with captions on the seam between them.",
+    adds: ["Two-speaker split screen", "Captions on the seam", "Clean grade"],
+  },
+  {
+    id: "story_doc",
+    name: "Storytelling / doc",
+    line: "A documentary pace: warm film grade, cutaways to your b-roll, a big-word slam on the line that lands.",
+    adds: ["Warm film grade", "Cutaways to your b-roll", "Big-word slam", "Numbers counted up", "Hits under the beats"],
+  },
+  {
+    id: "clean_aesthetic",
+    name: "Clean aesthetic",
+    line: "A soft pastel grade, small lowercase captions and cuts that fall on the music's beat. Nothing loud on screen.",
+    adds: ["Soft pastel grade", "Minimal captions", "Cuts on the beat", "Slow push-ins"],
+  },
+  {
+    id: "explainer",
+    name: "Educational explainer",
+    line: "A numbered chapter card at each point, a checklist, key words highlighted and a progress bar.",
+    adds: ["Chapter cards", "Checklist recap", "Highlighted key words", "Progress bar"],
+  },
+  {
+    id: "ugc_ad",
+    name: "Product / UGC ad",
+    line: "A hook headline in the first second, quick punch-ins, counters on the claims and a call to action at the end.",
+    adds: ["Hook headline", "Quick punch-ins", "Counters on claims", "Call to action"],
+  },
+] as const;
+export type SocialStyleId = (typeof SOCIAL_STYLES)[number]["id"];
+
+export function isSocialStyleId(v: unknown): v is SocialStyleId {
+  return typeof v === "string" && SOCIAL_STYLES.some((c) => c.id === v);
+}
+
+/**
+ * "make it viral", "podcast clip", "a mini-doc"… → the social style (the same words Epoch's own prompt rule reads).
+ * Checked in order, so the format wins over the adjective: "a viral podcast clip" is a podcast clip.
+ */
+const SOCIAL_PROMPTS: readonly [SocialStyleId, RegExp][] = [
+  ["podcast_clip", /\b(podcast|two speakers|split[- ]?screen|conversation clip)\b/i],
+  ["ugc_ad", /\b(ugc|ads?|advert(isement)?|commercial|product (video|clip|demo)|promo)\b/i],
+  ["explainer", /\b(explainer|educational|tutorial|how[- ]to|teach(ing)?|lesson|explain it)\b/i],
+  ["story_doc", /\b(story ?telling|documentary|doc[- ]style|mini[- ]doc|narrative)\b/i],
+  ["clean_aesthetic", /\b(aesthetic|lifestyle|vlog|clean (and )?minimal|minimal(ist)? (edit|style)|soft (look|edit)|day in (my|the) life)\b/i],
+  ["viral_talking_head", /\b(viral|go viral|talking head|tiktok style|reels? style|jump cuts?|punch[- ]?ins?|fast[- ]paced|high[- ]energy)\b/i],
+];
+export function socialFromPrompt(prompt: string | undefined): SocialStyleId | null {
+  for (const [id, re] of SOCIAL_PROMPTS) if (re.test(prompt ?? "")) return id;
+  return null;
+}
+
+/** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, a social style, or a library id (`cap-0042`). */
 export function isEpochStyleId(v: unknown): v is string {
-  return typeof v === "string" && ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || LIBRARY_ID.test(v));
+  return (
+    typeof v === "string" &&
+    ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || isSocialStyleId(v) || LIBRARY_ID.test(v))
+  );
 }
 
 export function isStyleFamily(v: unknown): v is StyleFamily {

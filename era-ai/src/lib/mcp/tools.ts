@@ -29,6 +29,7 @@ import { MAX_BROLL, isOwnBrollKey } from "@/lib/claude/broll";
 import {
   BASE_STYLES,
   CINEMATIC_STYLES,
+  SOCIAL_STYLES,
   DEFAULT_BRAND_KIT,
   MAX_CLIPS,
   MUSIC_CHOICES,
@@ -138,13 +139,13 @@ export const TOOLS: ToolDef[] = [
     name: "list_styles",
     title: "Styles",
     description:
-      "Editing styles for create_edit's `style`: `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: cinematic + base + the first library page.",
+      "Editing styles for create_edit's `style`: `social` (six short-form edit styles: viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: social + cinematic + base + the first library page.",
     inputSchema: {
       type: "object",
       properties: {
         kind: {
           type: "string",
-          enum: ["all", "cinematic", "library", "base", "looks", "motion"],
+          enum: ["all", "social", "cinematic", "library", "base", "looks", "motion"],
           default: "all",
         },
         family: {
@@ -267,7 +268,7 @@ export const TOOLS: ToolDef[] = [
         style: {
           type: "string",
           description:
-            "Optional style id from list_styles (cinematic_light / cinematic_medium / cinematic_complex, a library id like cap-0042, or a base style).",
+            "Optional style id from list_styles (a social style like viral_talking_head or podcast_clip, cinematic_light / cinematic_medium / cinematic_complex, a library id like cap-0042, or a base style).",
         },
         kind: {
           type: "string",
@@ -471,7 +472,7 @@ export const TOOLS: ToolDef[] = [
         count: { type: "integer", minimum: CLIPS_MIN, maximum: CLIPS_MAX, default: 5, description: "How many clips." },
         seconds: { type: "integer", minimum: CLIPS_MIN_SECONDS, maximum: CLIPS_MAX_SECONDS, default: 45, description: "About how long each clip is." },
         aspect: { type: "string", enum: [...CLIP_ASPECTS], default: "9:16" },
-        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
+        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
         focus: { type: "string", maxLength: 500, description: "Optional: what the clips should be about (\"clips about pricing\")." },
         music: { type: "boolean", default: false, description: "Add a music bed." },
         stock_broll: { type: "boolean", default: true, description: "Short stock cutaways in each clip where the words name something; false = none." },
@@ -939,6 +940,14 @@ export async function runTool(
 async function listStyles(userId: string, args: Record<string, unknown>) {
   const kind = String(args.kind ?? "all");
   const out: Record<string, unknown> = {};
+  if (kind === "all" || kind === "social")
+    out.social = SOCIAL_STYLES.map((c) => ({
+      id: c.id,
+      name: c.name,
+      description: c.line,
+      adds: c.adds,
+      preview: `${siteUrl()}/work/social/${c.id}.jpg`,
+    }));
   if (kind === "all" || kind === "cinematic")
     out.cinematic = CINEMATIC_STYLES.map((c) => ({
       id: c.id,
