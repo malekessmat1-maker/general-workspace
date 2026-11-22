@@ -109,7 +109,7 @@ type EtsItem = {
   words?: { text: string; start: RTime; end: RTime }[];
   preset?: string;
   kind?: string;
-  params?: Record<string, unknown> & { text?: unknown };
+  params?: Record<string, unknown>;
 };
 export type EtsTimeline = {
   id: string;
@@ -117,6 +117,15 @@ export type EtsTimeline = {
   metadata?: { created_by?: string; notes?: string | null };
   tracks?: { id?: string; kind: string; enabled?: boolean; items?: EtsItem[] }[];
 };
+
+/** What an Epoch counter lands on, as text: prefix, the number (its decimals), suffix ("$28K", "5%"). */
+function counterText(p: EtsItem["params"]): string {
+  const to = Number(p?.to);
+  if (!Number.isFinite(to)) return "";
+  const decimals = Math.min(Math.max(Math.trunc(Number(p?.decimals) || 0), 0), 3);
+  const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 12) : "");
+  return `${str(p?.prefix)}${to.toFixed(decimals)}${str(p?.suffix)}`.trim();
+}
 
 const sec = (t: RTime | undefined) => (t && t.rate > 0 ? t.value / t.rate : 0);
 
@@ -201,9 +210,10 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     if (start === null || end === null || end <= start) continue;
     overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
   }
-  // A number call-out from Epoch's graphics track is drawn as a text pop too (the other graphics are Epoch's own).
+  // Number call-outs and counters from Epoch's graphics track are drawn as text pops too (its other graphics, the
+  // shapes and lines they sit on, are Epoch's own).
   for (const item of tracks.filter((t) => t.kind === "motion_graphics").flatMap((t) => t.items ?? [])) {
-    const text = item.kind === "callout" && typeof item.params?.text === "string" ? item.params.text.trim() : "";
+    const text = item.kind === "callout" ? (typeof item.params?.text === "string" ? item.params.text.trim() : "") : item.kind === "counter" ? counterText(item.params) : "";
     if (!text) continue;
     const start = toSource(pieces, sec(item.timeline_start));
     const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
@@ -235,7 +245,7 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
 
   const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
   return {
-    title: tl.title,
+    title: tl.title?.slice(0, 300),
     clips: planClips,
     captions: captions.sort((a, b) => a.start - b.start),
     overlays,

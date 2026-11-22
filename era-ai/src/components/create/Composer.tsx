@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, ChevronDown, FileVideo, LayoutGrid, Loader2, Paperclip, Palette, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Check, ChevronDown, FileVideo, LayoutGrid, Palette, RotateCcw, X } from "lucide-react";
 import { upload as blobUpload } from "@vercel/blob/client";
 import { LookScene } from "@/components/looks/LookScene";
 import { looks, getLook, type LookId } from "@/content/looks";
@@ -21,6 +21,7 @@ import { dnaBrief } from "@/lib/dna";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type ReferenceVideoAnalysis } from "@/lib/video-analysis";
 import { cn } from "@/lib/cn";
+import { PromptComposer } from "@/components/ui/PromptComposer";
 import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
 import { PromptAssetsBar } from "./PromptAssetsBar";
 import { StyleLibraryPicker } from "@/components/epoch/StyleLibraryPicker";
@@ -182,7 +183,6 @@ export function Composer({
       ? getOutput(chosenOutput).mode === "edit" ? chosenOutput : "director"
       : getOutput(chosenOutput).mode === "generate" ? chosenOutput : "motion";
   const mode: Mode = getOutput(output).mode;
-  const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState(false);
   const [samplePicker, setSamplePicker] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -190,7 +190,6 @@ export function Composer({
     { status: "idle" | "sending" } | { status: "error"; message: string; code?: string } | { status: "done"; ref: string; credits: number }
   >({ status: "idle" });
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const ids = { prompt: useId(), picker: useId(), samplePicker: useId() };
 
   // Restore a draft handed over from the homepage or kept across sign-up.
@@ -470,15 +469,6 @@ export function Composer({
     }
   }
 
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragging(false);
-    if (e.dataTransfer.files?.length) {
-      void addFiles(e.dataTransfer.files);
-    }
-  }
-
   if (submit.status === "done") {
     return (
       <div role="status" className="frame bg-raised p-6 sm:p-8">
@@ -524,36 +514,52 @@ export function Composer({
           <button type="button" onClick={() => setActiveDna(null)} className="ml-auto text-xs text-muted underline underline-offset-4">Don’t use it</button>
         </p>
       )}
-      <div
-        onDragEnter={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setDragging(true);
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!dragging) setDragging(true);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
-        }}
-        onDrop={onDrop}
-        className={cn(
-          "relative rounded-[22px] border p-3 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[var(--focus)]",
-          dark ? "border-stage-line-strong bg-stage-overlay/90 text-white backdrop-blur-md" : "border-line-strong bg-raised",
-          dragging && "border-accent ring-2 ring-accent/40",
+      <PromptComposer
+        id={ids.prompt}
+        ref={textRef}
+        value={prompt}
+        onChange={setPrompt}
+        onSubmit={() => void send()}
+        canSend={variant === "full" ? canSend : submit.status !== "sending"}
+        busy={submit.status === "sending"}
+        sendLabel={missing ?? "Send"}
+        sendTitle={missing ?? "Send (Enter)"}
+        label="Describe your video"
+        placeholder={focus === "edit" ? EDIT_PLACEHOLDER : PLACEHOLDER}
+        maxLength={4000}
+        minRows={2}
+        onKeyDown={onKeyDown}
+        describedBy={`${ids.prompt}-status`}
+        tone={dark ? "stage" : "default"}
+        onFiles={(list) => void addFiles(list)}
+        accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+        attachLabel={focus === "edit" ? "Attach footage (required)" : "Attach footage, photos or SFX"}
+        dropHint="Drop video, photos, or SFX audio to attach"
+        optionsKey={`create-${variant}`}
+        optionsActive={(sampleId ? 1 : 0) + (lookId ? 1 : 0) + (epochStyle ? 1 : 0) + (aspect !== "9:16" ? 1 : 0)}
+        renderAttach={(open) => (
+          <PromptAssetsBar
+                    onUploadFiles={open}
+                    uploadLabel={focus === "edit" ? "Your footage (required)" : "Your footage, photos or SFX"}
+            effort={effort}
+            onEffortChange={setEffort}
+            photos={photos}
+            onPhotosChange={setPhotos}
+            extraFootage={extraFootage}
+            onExtraFootageChange={setExtraFootage}
+            referenceAnalysis={referenceAnalysis}
+            onReferenceAnalysisChange={setReferenceAnalysis}
+            sfxPack={sfxPack}
+            onSfxPackChange={setSfxPack}
+            customSfxName={customSfxFile?.name ?? null}
+            onCustomSfxChange={setCustomSfxFile}
+            dark={dark}
+            compact={variant === "hero"}
+          />
         )}
-      >
-        {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[22px] bg-accent/20 font-medium text-white backdrop-blur-xs">
-            Drop video, photos, or SFX audio to attach
-          </div>
-        )}
-
-        {/* Attached Main Footage */}
-        {files.length > 0 && (
-          <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached footage">
+        attachments={
+          files.length > 0 ? (
+            <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached footage">
             {files.map((f) => (
               <li
                 key={f.id}
@@ -597,68 +603,10 @@ export function Composer({
               </li>
             ))}
           </ul>
-        )}
-
-        <label htmlFor={ids.prompt} className="sr-only">
-          Describe your video
-        </label>
-        <textarea
-          id={ids.prompt}
-          ref={textRef}
-          rows={variant === "hero" ? 2 : 3}
-          value={prompt}
-          maxLength={4000}
-          onChange={(e) => setPrompt(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={focus === "edit" ? EDIT_PLACEHOLDER : PLACEHOLDER}
-          dir="auto"
-          aria-describedby={`${ids.prompt}-status`}
-          className={cn(
-            "block w-full resize-none bg-transparent px-2 py-1.5 text-[1.0625rem] leading-relaxed outline-none",
-            dark ? "placeholder:text-stage-muted" : "placeholder:text-muted",
-          )}
-        />
-
-        {/* Effort Tier (Lite / Medium / High Opus) + Photos + Extra Footage + Reference Video + SFX Slot */}
-        <div className="mt-2 border-t border-current/10 pt-2.5">
-          <PromptAssetsBar
-            effort={effort}
-            onEffortChange={setEffort}
-            photos={photos}
-            onPhotosChange={setPhotos}
-            extraFootage={extraFootage}
-            onExtraFootageChange={setExtraFootage}
-            referenceAnalysis={referenceAnalysis}
-            onReferenceAnalysisChange={setReferenceAnalysis}
-            sfxPack={sfxPack}
-            onSfxPackChange={setSfxPack}
-            customSfxName={customSfxFile?.name ?? null}
-            onCustomSfxChange={setCustomSfxFile}
-            dark={dark}
-            compact={variant === "hero"}
-          />
-        </div>
-
-        {/* Main Toolbar */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <ToolButton dark={dark} onClick={() => fileRef.current?.click()} label={focus === "edit" ? "Attach footage (required)" : "Attach footage (optional)"}>
-            <Paperclip className="size-4" aria-hidden />
-            <span>Footage</span>
-          </ToolButton>
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(e) => {
-              if (e.target.files?.length) void addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-
+          ) : undefined
+        }
+        options={
+          <>
           {/* Website Samples Picker (replaces the old hybrid surcharge) */}
           <div className="relative">
             <ToolButton
@@ -825,29 +773,18 @@ export function Composer({
             </Link>
           )}
 
-          <div className="ms-auto flex items-center gap-3">
+          </>
+        }
+        trailing={
+          <>
             {estimate !== null && (
               <span className={cn("font-mono text-xs", dark ? "text-stage-muted" : "text-muted")} aria-live="polite">
                 {`${effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} · ${estimate} cr`}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={variant === "full" && !canSend}
-              aria-label={missing ?? "Send"}
-              aria-busy={submit.status === "sending" || undefined}
-              title={missing ?? "Send (Enter)"}
-              className={cn(
-                "flex size-11 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-10px_var(--accent)] transition-[opacity,transform,background-color] duration-[var(--dur-fast)] hover:bg-[color-mix(in_oklab,var(--accent)_88%,white)] active:scale-95 disabled:opacity-40",
-              )}
-            >
-              {submit.status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
-            </button>
-          </div>
-        </div>
-      </div>
-
+          </>
+        }
+      />
 
       {chosenOutput === "retention" && output === "retention" && variant === "full" && <RetentionPanel plan={retention} onChange={setRetention} />}
 

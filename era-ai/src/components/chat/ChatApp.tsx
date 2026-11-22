@@ -7,20 +7,23 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import {
   AlertCircle,
-  ArrowUp,
   AudioLines,
   ChevronDown,
   Clock,
   FileText,
   History,
   LayoutGrid,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Loader2,
   Paintbrush,
-  Paperclip,
   Play,
   Plus,
   Sparkles,
-  Square,
+  SquarePen,
   Wallet,
   Wand2,
   X,
@@ -53,6 +56,8 @@ import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
 import { EpochEditControls, addTakes } from "@/components/epoch/EpochEditControls";
 import { ClipTray } from "@/components/epoch/ClipTray";
+import { PromptComposer } from "@/components/ui/PromptComposer";
+import { useModKey, usePersistentToggle } from "@/lib/ui/use-persistent-toggle";
 import { INITIAL_EPOCH_EDIT, MAX_CLIPS, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
 import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
 import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
@@ -161,11 +166,18 @@ export function ChatApp({
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
   const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
   const style: Kind = chosenStyle ?? (footage ? "hybrid" : "full_motion");
-  const fileRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [pane, setPane] = useState<"chat" | "editor">("chat");
+  // The chats sidebar and the editor panel can each be hidden (remembered); Ctrl/Cmd+B toggles the sidebar.
+  const [sidebarOpen, setSidebarOpen] = usePersistentToggle("era-chat-sidebar", true);
+  const [editorOpen, setEditorOpen] = usePersistentToggle("era-chat-editor", true);
+  const toggleSidebar = useCallback(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) setSidebarOpen();
+    else setDrawer((d) => !d);
+  }, [setSidebarOpen]);
+  useModKey("b", toggleSidebar);
   /** Footage open in the editor: a local file, never uploaded again or downloaded. */
   const [source, setSource] = useState<{ url: string; name: string } | null>(null);
   /** The version playing in the editor (null: always the newest), and whether the hand-trim editor is open. */
@@ -932,8 +944,8 @@ export function ChatApp({
       {/* Left Sidebar: New Chat & Recents (100% clickable client handlers) */}
       <aside
         className={cn(
-          "w-72 shrink-0 flex-col border-r border-line bg-surface/40",
-          drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg pt-[68px] shadow-2xl" : "hidden 2xl:flex",
+          "w-64 shrink-0 flex-col border-r border-line bg-surface/40",
+          drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg pt-[68px] shadow-2xl" : sidebarOpen ? "hidden xl:flex" : "hidden",
         )}
         aria-label="Your chats"
       >
@@ -945,6 +957,17 @@ export function ChatApp({
           >
             <Plus className="size-4" aria-hidden /> New chat
           </button>
+          {!drawer && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Hide sidebar (Ctrl/Cmd+B)"
+              title="Hide sidebar (Ctrl/Cmd+B)"
+              className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink"
+            >
+              <PanelLeftClose className="size-4" aria-hidden />
+            </button>
+          )}
           {drawer && (
             <button
               type="button"
@@ -984,24 +1007,55 @@ export function ChatApp({
           All projects →
         </Link>
       </aside>
-      {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40 2xl:hidden" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40" onClick={() => setDrawer(false)} />}
+      {/* The collapsed sidebar: a slim rail to bring it back, start a chat or open recents. */}
+      {!sidebarOpen && (
+        <nav aria-label="Chats" className="hidden w-14 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface/40 py-3 xl:flex">
+          <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Show sidebar (Ctrl/Cmd+B)" title="Show sidebar (Ctrl/Cmd+B)" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <PanelLeftOpen className="size-4" aria-hidden />
+          </button>
+          <button type="button" onClick={startNewChat} aria-label="New chat" title="New chat" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <Plus className="size-4" aria-hidden />
+          </button>
+          <button type="button" onClick={() => setDrawer(true)} aria-label={`Recent chats (${chats.length})`} title="Recent chats" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <History className="size-4" aria-hidden />
+          </button>
+        </nav>
+      )}
 
       {/* Chat, on the left */}
       <section
         className={cn(
-          "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]",
-          pane === "chat" ? "flex flex-1 lg:flex-none" : "hidden",
+          "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex",
+          editorOpen ? "lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]" : "lg:flex-1",
+          pane === "chat" ? cn("flex flex-1", editorOpen && "lg:flex-none") : "hidden",
         )}
         aria-label="Chat"
       >
         <PaneTabs pane={pane} onChange={setPane} />
-        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5 2xl:hidden">
-          <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-sm hover:bg-surface">
-            <History className="size-4" aria-hidden /> Recents ({chats.length})
+        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-3 py-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Chats (Ctrl/Cmd+B)"
+            title="Chats (Ctrl/Cmd+B)"
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink xl:invisible"
+          >
+            <PanelLeft className="size-4" aria-hidden />
           </button>
-          <span className="truncate text-sm text-muted">{title ?? "New chat"}</span>
-          <button type="button" onClick={startNewChat} className="flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium hover:bg-surface">
-            <Plus className="size-3.5" /> New
+          <span className="min-w-0 flex-1 truncate text-center text-sm text-muted">{title ?? "New chat"}</span>
+          <button
+            type="button"
+            onClick={() => setEditorOpen()}
+            aria-pressed={!editorOpen}
+            aria-label={editorOpen ? "Hide editor panel" : "Show editor panel"}
+            title={editorOpen ? "Hide editor panel" : "Show editor panel"}
+            className="hidden size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink lg:flex"
+          >
+            {editorOpen ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
+          </button>
+          <button type="button" onClick={startNewChat} aria-label="New chat" title="New chat" className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink">
+            <SquarePen className="size-4" aria-hidden />
           </button>
         </div>
 
@@ -1150,15 +1204,51 @@ export function ChatApp({
               </div>
             )}
 
-            {/* The composer: attachments on top, an auto-growing box, then the options and send (as in a chat app). */}
-            <div
-              className={cn(
-                "rounded-[26px] border bg-raised shadow-[0_18px_50px_-30px_rgba(0,0,0,0.6)] transition-[border-color,box-shadow] duration-[var(--dur-base)]",
-                inputLocked ? "border-line" : "border-line-strong focus-within:border-[var(--focus)] focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--focus)_22%,transparent),0_18px_50px_-30px_rgba(0,0,0,0.6)]",
+            {/* The composer (shared with Create): attachments on top, an auto-growing box, settings behind "Options", then send. */}
+            <PromptComposer
+              id="chat-input"
+              ref={inputRef}
+              value={text}
+              onChange={setText}
+              onSubmit={() => void send()}
+              canSend={!inputLocked && Boolean(text.trim()) && !(footage && !footage.key) && !clipsUploading && !brollPending(extraFootage)}
+              placeholder={placeholder}
+              disabled={inputLocked}
+              maxLength={MAX_MESSAGE}
+              running={stoppable}
+              onStop={stop}
+              busy={busy}
+              sendTitle={clipsUploading ? "Waiting for your clips to upload" : brollPending(extraFootage) ? "Waiting for your b-roll to upload" : "Send (Enter)"}
+              onKeyDown={onKeyDown}
+              describedBy="chat-keys"
+              onFiles={(files) => void handleDroppedFiles(files)}
+              accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+              attachLabel={exportId ? "Add footage, photos or SFX" : `Add clips (up to ${MAX_CLIPS}), photos or SFX`}
+              attachDisabled={!exportId && clips.length >= MAX_CLIPS}
+              dropHint={exportId ? "Drop footage, photos or SFX audio to add mid-chat" : `Drop up to ${MAX_CLIPS} clips, photos, a logo or SFX audio`}
+              optionsKey="chat"
+              optionsActive={(aspect !== "9:16" ? 1 : 0) + (sampleId ? 1 : 0) + (showTranscript ? 1 : 0)}
+              renderAttach={(open) => (
+                  <PromptAssetsBar
+                    onUploadFiles={open}
+                    uploadLabel={exportId ? "Add footage, photos or SFX" : `Your clips (up to ${MAX_CLIPS}), photos or SFX`}
+                    effort={effort}
+                    onEffortChange={setEffort}
+                    photos={photos}
+                    onPhotosChange={setPhotos}
+                    extraFootage={extraFootage}
+                    onExtraFootageChange={setExtraFootage}
+                    referenceAnalysis={referenceAnalysis}
+                    onReferenceAnalysisChange={setReferenceAnalysis}
+                    sfxPack={sfxPack}
+                    onSfxPackChange={setSfxPack}
+                    customSfxName={customSfxFile?.name ?? null}
+                    onCustomSfxChange={setCustomSfxFile}
+                    compact
+                  />
               )}
-            >
-              {!exportId && clips.length > 0 && (
-                <div className="px-2 pt-2">
+              attachments={
+                !exportId && clips.length > 0 ? (
                   <ClipTray
                     clips={clips}
                     max={MAX_CLIPS}
@@ -1169,28 +1259,11 @@ export function ChatApp({
                     onRemove={removeClip}
                     disabled={inputLocked || clipsUploading}
                   />
-                </div>
-              )}
-              <label htmlFor="chat-input" className="sr-only">
-                Message
-              </label>
-              <textarea
-                id="chat-input"
-                ref={inputRef}
-                rows={1}
-                value={text}
-                maxLength={MAX_MESSAGE}
-                disabled={inputLocked}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={placeholder}
-                aria-describedby="chat-keys"
-                dir="auto"
-                className="block max-h-[240px] min-h-[3.25rem] w-full resize-none bg-transparent px-4 pb-1.5 pt-3.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none disabled:cursor-not-allowed"
-              />
-
-              {!exportId && (
-                <div className="flex flex-wrap items-center gap-1.5 px-3 pt-1">
+                ) : undefined
+              }
+              options={
+                !exportId ? (
+                  <>
                   <Pick
                     label="Shape"
                     value={aspect}
@@ -1264,38 +1337,11 @@ export function ChatApp({
                       <FileText className="size-3.5" aria-hidden /> Transcript
                     </button>
                   )}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 px-2.5 pb-2.5 pt-2">
-                {!exportId && (
-                  <>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      multiple
-                      accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
-                      className="sr-only"
-                      tabIndex={-1}
-                      aria-hidden
-                      onChange={(e) => {
-                        if (e.target.files?.length) void handleDroppedFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={inputLocked || clips.length >= MAX_CLIPS}
-                      aria-label={`Add video clips (up to ${MAX_CLIPS})`}
-                      title={`Add your clips — up to ${MAX_CLIPS} per video, ${MAX_FOOTAGE_SECONDS / 60} minutes in total, edited into one video`}
-                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
-                    >
-                      <Paperclip className="size-4" aria-hidden />
-                      <span className="hidden sm:inline">{clips.length ? `Clips ${clips.length}/${MAX_CLIPS}` : "Add clips"}</span>
-                    </button>
                   </>
-                )}
+                ) : undefined
+              }
+              leading={
+                <>
                 {dnaLib.entries.length > 0 && (
                   <label className="relative inline-flex shrink-0" title="Your DNA: VIVI edits in your style while it's selected">
                     <span className="sr-only">Your DNA</span>
@@ -1310,23 +1356,9 @@ export function ChatApp({
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
                   </label>
                 )}
-                <div className="min-w-0 flex-1">
-                  <PromptAssetsBar
-                    effort={effort}
-                    onEffortChange={setEffort}
-                    photos={photos}
-                    onPhotosChange={setPhotos}
-                    extraFootage={extraFootage}
-                    onExtraFootageChange={setExtraFootage}
-                    referenceAnalysis={referenceAnalysis}
-                    onReferenceAnalysisChange={setReferenceAnalysis}
-                    sfxPack={sfxPack}
-                    onSfxPackChange={setSfxPack}
-                    customSfxName={customSfxFile?.name ?? null}
-                    onCustomSfxChange={setCustomSfxFile}
-                    compact
-                  />
-                </div>
+                </>
+              }
+              trailing={
                 <button
                   type="button"
                   onClick={() => void sendZeroCost()}
@@ -1340,30 +1372,8 @@ export function ChatApp({
                   <Sparkles className="size-3.5" aria-hidden />
                   <span>$0</span>
                 </button>
-                {stoppable ? (
-                  <button
-                    type="button"
-                    onClick={stop}
-                    aria-label="Stop"
-                    title="Stop (Esc)"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-bg transition-transform duration-[var(--dur-fast)] active:scale-90"
-                  >
-                    <Square className="size-3.5" fill="currentColor" aria-hidden />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void send()}
-                    disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key) || clipsUploading || brollPending(extraFootage)}
-                    aria-label={busy ? "Working…" : "Send"}
-                    title={clipsUploading ? "Waiting for your clips to upload" : brollPending(extraFootage) ? "Waiting for your b-roll to upload" : "Send (Enter)"}
-                    className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
-                  >
-                    {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
-                  </button>
-                )}
-              </div>
-            </div>
+              }
+            />
             <p id="chat-keys" className="mt-1.5 hidden text-center text-[11px] text-muted sm:block">
               <kbd className="font-sans font-medium text-ink-2">Enter</kbd> to send · <kbd className="font-sans font-medium text-ink-2">Shift</kbd> + <kbd className="font-sans font-medium text-ink-2">Enter</kbd> for a new line
               {stoppable && <> · <kbd className="font-sans font-medium text-ink-2">Esc</kbd> to stop</>}
@@ -1393,7 +1403,7 @@ export function ChatApp({
 
       {/* Editor, on the right */}
       <section
-        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:p-4", editorOpen ? "lg:block" : "lg:hidden", pane === "editor" ? "block" : "hidden")}
         aria-label="Editor"
       >
         <PaneTabs pane={pane} onChange={setPane} dark />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
+import { Check, Clapperboard, Film, ImagePlus, Loader2, Paperclip, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
 import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
@@ -38,6 +38,9 @@ export type PromptAssetsBarProps = {
   onCustomSfxChange: (file: File | null) => void;
   dark?: boolean;
   compact?: boolean;
+  /** Puts "Upload files" (your clips, photos, SFX) first in the "+" menu. */
+  onUploadFiles?: () => void;
+  uploadLabel?: string;
 };
 
 export function PromptAssetsBar({
@@ -55,6 +58,8 @@ export function PromptAssetsBar({
   onCustomSfxChange,
   dark = false,
   compact = false,
+  onUploadFiles,
+  uploadLabel = "Upload files",
 }: PromptAssetsBarProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const extraVideoInputRef = useRef<HTMLInputElement>(null);
@@ -352,10 +357,10 @@ export function PromptAssetsBar({
             onClick={() => setAddMenuOpen((v) => !v)}
             aria-expanded={addMenuOpen}
             aria-haspopup="menu"
-            aria-label="Add photos, footage, voiceover, SFX and more"
-            title="Add photos, footage, voiceover, SFX and more"
+            aria-label={onUploadFiles ? "Add files, voiceover, SFX and more" : "Add photos, footage, voiceover, SFX and more"}
+            title={onUploadFiles ? "Add files, voiceover, SFX and more" : "Add photos, footage, voiceover, SFX and more"}
             className={cn(
-              "inline-flex size-8 items-center justify-center rounded-full border transition-colors",
+              cn("inline-flex items-center justify-center rounded-full border transition-colors", onUploadFiles ? "size-9" : "size-8"),
               addMenuOpen
                 ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
                 : dark
@@ -376,6 +381,26 @@ export function PromptAssetsBar({
                   dark ? "border-white/15 bg-[#16161a] text-white" : "border-line-strong bg-raised text-ink",
                 )}
               >
+                {onUploadFiles && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        onUploadFiles();
+                      }}
+                      className={cn("flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left", dark ? "hover:bg-white/10" : "hover:bg-surface")}
+                    >
+                      <Paperclip className="size-4 shrink-0 text-[#ff5a1f]" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">{uploadLabel}</span>
+                        <span className={cn("block truncate text-[11px]", dark ? "text-white/55" : "text-muted")}>Your clips, photos or SFX — or drop them on the box</span>
+                      </span>
+                    </button>
+                    <div className={cn("my-1 border-t", dark ? "border-white/10" : "border-line")} />
+                  </>
+                )}
                 {(
                   [
                     { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },

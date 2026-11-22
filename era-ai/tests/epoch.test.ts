@@ -270,3 +270,16 @@ test("planner: failures fall back to Claude and are recorded; shadow makes a rev
   await planner(exp.client, used).exported(job().id, "someone-else", async () => true);
   assert.deepEqual(exp.calls, ["final"]);
 });
+
+test("planner: an Epoch plan Era's renderer can't read is never stored: the other planner takes the edit", async () => {
+  const runs = new Map<string, EpochRun>();
+  const far: EtsTimeline = { id: "tl_far", tracks: [{ kind: "video", items: [{ type: "clip", timeline_start: r(0), source_in: r(0), source_out: r(10_000_000) }] }] };
+  const bad = fakeEpoch({ edit: async () => ({ id: "tl_far", timeline: far, critique: { score: 50 }, valid: true }) });
+  assert.equal(await planner(bad.client, runs).plan(job()), null);
+  assert.equal(runs.get(job().id)!.status, "failed");
+  assert.match(runs.get(job().id)!.error!, /renderer can read/);
+  // a long title is trimmed rather than failing the plan
+  const long = fakeEpoch({ edit: async () => ({ id: "tl_9", timeline: { ...TIMELINE, title: "x".repeat(500) }, critique: { score: 80 }, valid: true }) });
+  const out = await planner(long.client).plan(job());
+  assert.equal(JSON.parse(out!).title.length, 300);
+});
