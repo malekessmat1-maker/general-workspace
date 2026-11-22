@@ -81,6 +81,11 @@ function asTranscript(raw: unknown): Transcriptish | null {
  */
 export type VoiceFinder = (spec: RenderSpec, userId: string, ahead: boolean) => Promise<RenderSpec | null>;
 
+/** Retry once by itself: only a first attempt that failed. */
+export function shouldAutoRetry(render: Pick<RenderRow, "status" | "attempt">): boolean {
+  return render.status === "failed" && render.attempt === 1;
+}
+
 export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder; voice?: VoiceFinder }) {
   const { store } = deps;
 
@@ -183,6 +188,8 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         run = await deps.runner(begun.render, token, spec, prep.mediaKey);
       } catch {
         const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "The render sandbox couldn't start. Try again in a minute." });
+        // A first try that couldn't start is retried once, at once (free, like every retry).
+        if (shouldAutoRetry(failed?.render ?? begun.render)) return api.start(userId, jobId, opts);
         return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true };
       }
       if (run.result) {
@@ -224,6 +231,21 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     /** The sandbox's result. Returns null when the token doesn't match a running render. */
     complete(id: string, token: string, result: FinishResult) {
       return store.finish(id, hashRenderToken(token), result);
+    },
+
+    /**
+     * A first try that failed starts again once by itself, free: most failures are a container or network hiccup.
+     * Never throws; false when nothing was started.
+     */
+    async autoRetry(render: Pick<RenderRow, "status" | "attempt" | "user_id" | "plan_job_id">): Promise<boolean> {
+      if (!shouldAutoRetry(render)) return false;
+      try {
+        const again = await api.start(render.user_id, render.plan_job_id);
+        return again.ok && again.started;
+      } catch (err) {
+        console.error("[render] automatic retry couldn't start:", (err as Error).message);
+        return false;
+      }
     },
   };
   return api;

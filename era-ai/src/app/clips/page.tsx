@@ -7,11 +7,11 @@ import { epochFeaturesFor } from "@/lib/epoch/server";
 
 export const metadata: Metadata = {
   title: "Clips — turn a long video into short clips",
-  description: "Upload a podcast, talk or vlog. Era finds the best moments, cuts each into a short with captions and motion, and reframes it for vertical.",
+  description: "Upload a podcast, stream or long video. Era finds the moments people react to, cuts each into a short with captions and motion, and lays it out for vertical.",
   alternates: { canonical: "/clips" },
 };
 
-const LEAD = "Upload a podcast, interview, talk or vlog. Era finds the strongest moments, cuts each one into a finished short with captions and motion, and reframes it around the speaker.";
+const LEAD = "Upload a podcast, stream, interview or talk — up to 8 hours. Era finds the moments people react to, cuts each one into a finished short with captions and motion, and lays it out for vertical: the speaker, a split screen, or your facecam over the gameplay.";
 
 /** Long video → short clips. */
 export default async function ClipsPage() {

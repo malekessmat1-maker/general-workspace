@@ -1,4 +1,4 @@
-import type { EpochClient, EpochClipPick } from "../epoch/client.ts";
+import type { ClipLayout, EpochClient, EpochClipPick } from "../epoch/client.ts";
 import { friendlyEpochError } from "../epoch/client.ts";
 import type { GenStore } from "../epoch/jobs.ts";
 
@@ -24,8 +24,15 @@ export const MIN_SECONDS = 15;
 export const MAX_SECONDS = 90;
 export const ASPECTS = ["9:16", "1:1", "4:5", "16:9"] as const;
 export type ClipAspect = (typeof ASPECTS)[number];
-/** Long uploads take a while to analyse; a project still not ready after this is failed. */
-export const ANALYSIS_TIMEOUT_MS = 3 * 60 * 60_000;
+/** Long uploads take a while to analyse (an 8-hour stream: about an hour); a project still not ready after this fails. */
+export const ANALYSIS_TIMEOUT_MS = 4 * 60 * 60_000;
+export const LAYOUTS = ["auto", "speaker", "split", "stream"] as const;
+/** A trim moves a clip's edges at most this far (seconds) and keeps it 5–180 s long. */
+export const TRIM_REACH = 60;
+export const TRIM_MIN = 5;
+export const TRIM_MAX = 180;
+/** A stream's chat replay, counted per second (lib/clips/chat.ts), at most ten hours of it. */
+export type ChatCounts = { perSecond: number[]; hypePerSecond: number[] };
 
 export type ClipState = "waiting" | "rendering" | "ready" | "failed" | "no_credits";
 export type ClipItem = {
@@ -36,6 +43,10 @@ export type ClipItem = {
   reasons: string[];
   seconds: number;
   source: { start: number; end: number } | null;
+  /** 1–99: how strong this moment is next to the rest of the video. */
+  virality?: number;
+  /** How many times the creator re-cut it. */
+  trims?: number;
   timelineId: string;
   state: ClipState;
   genJobId?: string | null;
@@ -44,7 +55,13 @@ export type ClipItem = {
   error?: string | null;
 };
 /** `stockBroll`: library cutaways in each clip (absent on projects made before the switch existed: on). */
-export type ClipOptions = { count: number; seconds: number; aspect: ClipAspect; style: string; focus: string; music: boolean; stockBroll?: boolean };
+export type ClipOptions = {
+  count: number; seconds: number; aspect: ClipAspect; style: string; focus: string; music: boolean; stockBroll?: boolean;
+  /** Vertical layout: follow the speaker, two speakers stacked, a stream's facecam over the gameplay, or auto. */
+  layout?: ClipLayout;
+  /** Whether a chat replay was given (the counts themselves stay in the record). */
+  chat?: boolean;
+};
 export type ClipStage = "analyzing" | "finding" | "rendering" | "done" | "failed";
 export type ClipProject = {
   id: string;
@@ -53,6 +70,9 @@ export type ClipProject = {
   key: string;
   size: number;
   opts: ClipOptions;
+  /** The creator's own direct link to the file, when it came from a link rather than an upload. */
+  url?: string | null;
+  chat?: ChatCounts | null;
   assetId: string | null;
   stage: ClipStage;
   error: string | null;
@@ -88,7 +108,12 @@ export type ClipsDeps = {
 };
 
 export type CreateInput = {
+  /** An upload under uploads/<user>/, or empty with `url`. */
   key: string;
+  /** The creator's own direct https link to the video file (instead of an upload). */
+  url?: string;
+  layout?: string;
+  chat?: ChatCounts | null;
   name: string;
   count?: number;
   seconds?: number;
@@ -119,6 +144,7 @@ export function contentTypeFor(name: string): string {
 export function normalizeOptions(i: Partial<CreateInput>): ClipOptions {
   const aspect = (ASPECTS as readonly string[]).includes(i.aspect ?? "") ? (i.aspect as ClipAspect) : "9:16";
   const style = typeof i.style === "string" && /^[\w-]{1,60}$/.test(i.style) ? i.style : "dynamic_captions";
+  const layout = (LAYOUTS as readonly string[]).includes(i.layout ?? "") ? (i.layout as ClipLayout) : "auto";
   return {
     count: clamp(Number(i.count ?? 5) || 5, MIN_CLIPS, MAX_CLIPS),
     seconds: clamp(Number(i.seconds ?? 45) || 45, MIN_SECONDS, MAX_SECONDS),
@@ -127,6 +153,8 @@ export function normalizeOptions(i: Partial<CreateInput>): ClipOptions {
     focus: (i.focus ?? "").toString().trim().slice(0, 500),
     music: i.music !== false,
     stockBroll: i.stockBroll !== false,
+    layout,
+    chat: !!i.chat && Array.isArray(i.chat.perSecond) && i.chat.perSecond.length > 0,
   };
 }
 
@@ -139,8 +167,8 @@ export function view(p: ClipProject): ClipProjectView {
     createdAt: p.createdAt,
     opts: p.opts,
     clips: p.clips.map((c) => {
-      const { rank, title, hook, score, reasons, seconds, source, state, progress, error } = c;
-      return { rank, title, hook, score, reasons, seconds, source, state, progress, error, downloadable: state === "ready" };
+      const { rank, title, hook, score, reasons, seconds, source, state, progress, error, virality, trims } = c;
+      return { rank, title, hook, score, reasons, seconds, source, state, progress, error, virality, trims, downloadable: state === "ready" };
     }),
   };
 }
@@ -155,6 +183,11 @@ export function friendlyReason(r: string): string {
   if (t.startsWith("punchline")) return "Punchline";
   if (t.startsWith("expression")) return "Big reaction";
   if (t.startsWith("on the topic")) return "On your topic";
+  if (t.startsWith("chat")) return "Chat went wild";
+  if (t.startsWith("laughter")) return "Laughter";
+  if (t.startsWith("reaction")) return "Big reaction";
+  if (t.startsWith("energy")) return "High energy";
+  if (t.startsWith("action")) return "Fast action";
   return "Strong moment";
 }
 
@@ -167,9 +200,19 @@ function itemOf(c: EpochClipPick): ClipItem {
     reasons: [...new Set((c.reasons ?? []).map((r) => friendlyReason(String(r))))].slice(0, 4),
     seconds: Math.round((c.seconds ?? 0) * 10) / 10,
     source: c.source ? { start: c.source.start, end: c.source.end } : null,
+    ...(typeof c.virality === "number" ? { virality: Math.max(1, Math.min(99, Math.round(c.virality))) } : {}),
     timelineId: c.id,
     state: "waiting",
   };
+}
+
+/** A chat replay's counts, checked: numbers only, at most ten hours, or null. */
+export function cleanChat(chat: ChatCounts | null | undefined): ChatCounts | null {
+  if (!chat || !Array.isArray(chat.perSecond) || !chat.perSecond.length) return null;
+  const num = (xs: unknown[]) => xs.slice(0, 36_000).map((x) => (Number.isFinite(Number(x)) && Number(x) > 0 ? Math.min(10_000, Math.round(Number(x))) : 0));
+  const perSecond = num(chat.perSecond);
+  const hype = num(Array.isArray(chat.hypePerSecond) ? chat.hypePerSecond : []);
+  return { perSecond, hypePerSecond: perSecond.map((_, i) => Math.min(hype[i] ?? 0, perSecond[i])) };
 }
 
 export function createClipsService(d: ClipsDeps) {
@@ -182,21 +225,75 @@ export function createClipsService(d: ClipsDeps) {
   }
 
   async function create(userId: string, input: CreateInput): Promise<ClipProjectView> {
-    if (!input.key.startsWith(`uploads/${userId}/`)) throw new ClipsError(403, "That video isn't yours.", "forbidden");
-    const size = await d.objectSize(input.key);
-    if (!size) throw new ClipsError(409, "The upload hasn't finished yet. Try again in a moment.", "not_uploaded");
-    const name = (input.name || "video.mp4").slice(0, 200);
+    const link = (input.url ?? "").trim();
+    let size = 0;
+    if (link) {
+      let u: URL;
+      try {
+        u = new URL(link);
+      } catch {
+        throw new ClipsError(400, "That link isn't a web address.", "bad_link");
+      }
+      if (u.protocol !== "https:" || u.username || u.password) throw new ClipsError(400, "Video links must be https links to the file itself.", "bad_link");
+    } else {
+      if (!input.key.startsWith(`uploads/${userId}/`)) throw new ClipsError(403, "That video isn't yours.", "forbidden");
+      size = (await d.objectSize(input.key)) ?? 0;
+      if (!size) throw new ClipsError(409, "The upload hasn't finished yet. Try again in a moment.", "not_uploaded");
+    }
+    const fromLink = link ? decodeURIComponent(new URL(link).pathname.split("/").pop() || "") : "";
+    const name = (input.name || fromLink || "video.mp4").slice(0, 200);
+    const chat = cleanChat(input.chat);
     const p: ClipProject = {
-      id: newId(), userId, name, key: input.key, size, opts: normalizeOptions(input), assetId: null, stage: "analyzing",
-      error: null, createdAt: now(), updatedAt: now(), clips: [],
+      id: newId(), userId, name, key: link ? "" : input.key, size, opts: normalizeOptions({ ...input, chat }), url: link || null,
+      chat, assetId: null, stage: "analyzing", error: null, createdAt: now(), updatedAt: now(), clips: [],
     };
     try {
-      const url = await d.readUrl(input.key, 6 * 3600);
-      const asset = await d.client.importUrl(userId, { url, filename: name, contentType: contentTypeFor(name), size });
+      const asset = link
+        ? await d.client.importUrl(userId, { url: link, filename: name, contentType: contentTypeFor(name), publicLink: true })
+        : await d.client.importUrl(userId, { url: await d.readUrl(input.key, 6 * 3600), filename: name, contentType: contentTypeFor(name), size });
       p.assetId = asset.id;
+    } catch (err) {
+      throw new ClipsError(link ? 400 : 502, friendlyEpochError(err), link ? "bad_link" : "engine_unavailable");
+    }
+    await save(p);
+    return view(p);
+  }
+
+  /**
+   * Re-cuts one clip to the creator's own start and end (source seconds, within TRIM_REACH of where it was): the
+   * engine re-edits exactly that stretch, and the clip renders again (one more clip credit, like any render).
+   */
+  async function trim(userId: string, id: string, rank: number, start: number, end: number): Promise<ClipProjectView | null> {
+    const p = await d.records.read(userId, id);
+    if (!p || p.userId !== userId || !p.assetId) return null;
+    const c = p.clips.find((x) => x.rank === rank);
+    if (!c || !c.source) throw new ClipsError(404, "That clip isn't there.", "no_clip");
+    if (c.state === "rendering" || c.state === "waiting") throw new ClipsError(409, "Wait for this clip to finish first.", "busy");
+    const a = Math.round(start * 100) / 100;
+    const b = Math.round(end * 100) / 100;
+    if (!(b - a >= TRIM_MIN && b - a <= TRIM_MAX) || a < Math.max(0, c.source.start - TRIM_REACH) || b > c.source.end + TRIM_REACH) {
+      throw new ClipsError(400, `Keep a clip ${TRIM_MIN}–${TRIM_MAX} seconds long, within a minute of where it was.`, "bad_trim");
+    }
+    const n = (c.trims ?? 0) + 1;
+    let pick: EpochClipPick | undefined;
+    try {
+      const r = await d.client.clips(p.userId, {
+        assetId: p.assetId, count: 1, targetSeconds: Math.min(180, Math.max(10, b - a)), aspect: p.opts.aspect, style: p.opts.style,
+        music: p.opts.music ? "auto" : "none", idempotencyKey: `clips-${p.id}-r${rank}-t${n}-${Math.round(a * 10)}-${Math.round(b * 10)}`,
+        stockBroll: p.opts.stockBroll !== false, layout: p.opts.layout, chat: p.chat ?? undefined, trim: { start: a, end: b },
+      });
+      pick = r.clips?.[0];
     } catch (err) {
       throw new ClipsError(502, friendlyEpochError(err), "engine_unavailable");
     }
+    if (!pick) throw new ClipsError(422, "There's no speech in that stretch to cut a clip from.", "no_speech");
+    const fresh = itemOf({ ...pick, rank });
+    Object.assign(c, {
+      title: c.title, hook: fresh.hook || c.hook, seconds: fresh.seconds, source: fresh.source ?? { start: a, end: b },
+      timelineId: fresh.timelineId, state: "waiting" as ClipState, genJobId: null, exportId: null, progress: null, error: null, trims: n,
+    });
+    if (p.stage === "done") p.stage = "rendering";
+    await advance(p);
     await save(p);
     return view(p);
   }
@@ -225,7 +322,7 @@ export function createClipsService(d: ClipsDeps) {
       const r = await d.client.clips(p.userId, {
         assetId: p.assetId, count: p.opts.count, targetSeconds: p.opts.seconds, aspect: p.opts.aspect, style: p.opts.style,
         focus: p.opts.focus, music: p.opts.music ? "auto" : "none", idempotencyKey: `clips-${p.id}`,
-        stockBroll: p.opts.stockBroll !== false,
+        stockBroll: p.opts.stockBroll !== false, layout: p.opts.layout, chat: p.chat ?? undefined,
       });
       p.clips = (r.clips ?? []).map(itemOf).sort((a, b) => a.rank - b.rank);
       if (!p.clips.length) {
@@ -242,7 +339,7 @@ export function createClipsService(d: ClipsDeps) {
     for (const c of p.clips) {
       if (c.state === "waiting" && !outOfCredits) {
         const started = await d.store.start({
-          userId: p.userId, kind: "export", credits: CLIP_TENTHS, requestId: `clip-${p.id}-${c.rank}`,
+          userId: p.userId, kind: "export", credits: CLIP_TENTHS, requestId: `clip-${p.id}-${c.rank}${c.trims ? `-t${c.trims}` : ""}`,
           params: { clips: p.id, rank: c.rank, timeline_id: c.timelineId },
         });
         if (!started.ok) {
@@ -259,7 +356,7 @@ export function createClipsService(d: ClipsDeps) {
         }
         c.genJobId = started.job.id;
         try {
-          const e = await d.client.createExport(p.userId, c.timelineId, { idempotencyKey: `clip-${p.id}-${c.rank}` });
+          const e = await d.client.createExport(p.userId, c.timelineId, { idempotencyKey: `clip-${p.id}-${c.rank}${c.trims ? `-t${c.trims}` : ""}` });
           c.exportId = e.id;
           c.state = "rendering";
           c.progress = 0;
@@ -336,7 +433,7 @@ export function createClipsService(d: ClipsDeps) {
     return d.client.exportDownloadUrl(userId, c.exportId);
   }
 
-  return { create, get, list, retry, downloadUrl, advance };
+  return { create, get, list, retry, trim, downloadUrl, advance };
 }
 
 export type ClipsService = ReturnType<typeof createClipsService>;

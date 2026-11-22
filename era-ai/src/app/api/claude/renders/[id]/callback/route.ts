@@ -45,8 +45,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/claude/renders/
     const size = expected === result.key ? await storedSize(result.key) : null;
     result = size !== null ? { ok: true, key: result.key, bytes: size, duration: result.duration } : { ok: false, error: "The video was rendered but couldn't be saved. Try again for free." };
   }
-  const done = await getRenderService().complete(id, token, result);
+  const service = getRenderService();
+  const done = await service.complete(id, token, result);
   if (!done) return jsonError(404, "Not found.");
   after(() => getBoxLauncher().stop(done.sandbox));
+  // A first try that failed is rendered again once, by itself (render/service.ts autoRetry).
+  if (done.render.status === "failed") after(() => service.autoRetry(done.render).then(() => undefined));
   return NextResponse.json({ ok: true, status: done.render.status });
 }
