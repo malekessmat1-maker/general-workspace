@@ -477,6 +477,20 @@ async function prepared() {
   return JSON.parse(await readFile(path.join(PREP, "spec.json"), "utf8"));
 }
 
+/**
+ * Runs a Remotion render with `want` tabs, or with the most Remotion allows if it refuses that many: it counts the
+ * container's cores its own way (8 on an 8-core Modal container, where VCPUS is 16).
+ */
+async function atMostCores(render, want) {
+  try {
+    return await render(want);
+  } catch (e) {
+    const max = Number(/Maximum for --concurrency is (\d+)/.exec(e?.message ?? "")?.[1]);
+    if (!max || max >= want) throw e;
+    return render(max);
+  }
+}
+
 /** Chrome's options: ERA_GL picks its graphics backend (e.g. "angle-egl" on a GPU container; default: Remotion's). */
 const chrome = (local) => ({ ...(local ? { ignoreCertificateErrors: true } : {}), ...(env.ERA_GL ? { gl: env.ERA_GL } : {}) });
 
@@ -508,12 +522,12 @@ async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) 
   const chromiumOptions = chrome(local);
   try {
     const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
-    await renderMedia({
-      composition, serveUrl, outputLocation: out, inputProps, ...ENCODE,
+    await atMostCores((concurrency) => renderMedia({
+      composition, serveUrl, outputLocation: out, inputProps, ...ENCODE, concurrency,
       ...(frames ? { frameRange: frames, muted: true } : { audioCodec: "aac", audioBitrate: "192k" }),
-      concurrency: Math.min(VCPUS, os.availableParallelism?.() ?? os.cpus().length), timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
+      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
       onProgress: frames ? undefined : ({ progress: p }) => void progress("render", p),
-    });
+    }), VCPUS);
   } finally {
     for (const f of files) await rm(path.join(pub, f), { force: true });
   }
@@ -618,12 +632,11 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
     const inputProps = { spec, videoFile: null, frames };
     // Its own composition: Remotion draws with the props the composition was selected with, not renderFrames's.
     const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
-    await renderFrames({
-      composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, frames.length - 1],
-      concurrency: Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(frames.length))),
+    await atMostCores((concurrency) => renderFrames({
+      composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, frames.length - 1], concurrency,
       timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
       onFrameUpdate: () => void (whole ? progress("render", 0.85 * (++done / reps.length)) : undefined),
-    });
+    }), Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(frames.length))));
     const files = (await readdir(outputDir)).filter((f) => f.endsWith(".png")).sort();
     if (files.length !== frames.length) throw new Error(`drew ${files.length} overlay frames, expected ${frames.length}`);
     return files.map((f) => path.join(outputDir, f));
