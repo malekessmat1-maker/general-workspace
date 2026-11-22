@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { useAuthToken } from "@convex-dev/auth/react";
 import { cn } from "@/lib/cn";
 
 const CONVEX = process.env.NEXT_PUBLIC_ERA_BACKEND?.trim().toLowerCase() === "convex";
@@ -17,10 +16,8 @@ export function useAccount() {
   const pathname = usePathname();
   const [state, setState] = useState<{ ready: boolean; account: Account | null }>({ ready: false, account: null });
   const [version, setVersion] = useState(0);
-  // Convex Auth (NEXT_PUBLIC_ERA_BACKEND=convex): the session token changes on sign-in, sign-out and refresh.
-  // Without the Convex provider (Supabase) this is always null.
-  const convexToken = useAuthToken();
-  const signedIn = convexToken !== null;
+  // Sign-in and sign-out navigate (router.replace / a form post), so the pathname change refetches the account; the
+  // Convex auth client isn't mounted on most pages (components/auth/AuthBoundary.tsx).
 
   useEffect(() => {
     // The Supabase client is only loaded on the Supabase backend, so Convex pages don't download it.
@@ -49,7 +46,7 @@ export function useAccount() {
     return () => {
       cancelled = true;
     };
-  }, [pathname, version, signedIn]);
+  }, [pathname, version]);
 
   return state;
 }

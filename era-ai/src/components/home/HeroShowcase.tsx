@@ -18,13 +18,22 @@ function Phone({ id, label, className }: { id: ReelId; label: string; className?
   // text and scripts the first screen needs.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const go = () => setReady(true);
-    if (document.readyState === "complete") {
-      const t = window.setTimeout(go, 300);
-      return () => window.clearTimeout(t);
-    }
-    window.addEventListener("load", go, { once: true });
-    return () => window.removeEventListener("load", go);
+    // After load, then when the main thread is idle (or 2 s at most): the first screen is interactive before any video
+    // byte is fetched.
+    let t = 0;
+    let idle = 0;
+    const go = () => {
+      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+      if (w.requestIdleCallback) idle = w.requestIdleCallback(() => setReady(true), { timeout: 2000 });
+      else t = window.setTimeout(() => setReady(true), 1200);
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    return () => {
+      window.removeEventListener("load", go);
+      window.clearTimeout(t);
+      (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idle);
+    };
   }, []);
   useEffect(() => {
     const el = ref.current;

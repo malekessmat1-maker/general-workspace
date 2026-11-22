@@ -2,7 +2,7 @@
 
 import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
 import { useEffect, useRef, useState } from "react";
-import { Check, Clapperboard, Film, ImagePlus, Loader2, Paperclip, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
+import { Check, Clapperboard, Film, ImagePlus, Loader2, Paperclip, Plus, Sparkles, Volume2, Wand2, X, ChevronDown } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
 import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
@@ -39,6 +39,8 @@ export type PromptAssetsBarProps = {
   onCustomSfxChange: (file: File | null) => void;
   dark?: boolean;
   compact?: boolean;
+  /** Leave the effort tier out of the row (it lives in the Options panel instead: EffortSelect). */
+  hideEffort?: boolean;
   /** Puts "Upload files" (your clips, photos, SFX) first in the "+" menu. */
   onUploadFiles?: () => void;
   uploadLabel?: string;
@@ -58,6 +60,7 @@ export function PromptAssetsBar({
   customSfxName,
   onCustomSfxChange,
   dark = false,
+  hideEffort = false,
   compact = false,
   onUploadFiles,
   uploadLabel = "Upload files",
@@ -465,6 +468,7 @@ export function PromptAssetsBar({
           )}
         </div>
 
+        {!hideEffort && (
         <div
           className={cn(
             "inline-flex min-w-0 items-center gap-0.5 rounded-full border p-0.5",
@@ -503,6 +507,7 @@ export function PromptAssetsBar({
             );
           })}
         </div>
+        )}
 
       </div>
 
@@ -795,5 +800,29 @@ export function PromptAssetsBar({
         </div>
       )}
     </div>
+  );
+}
+
+/** The effort tier as one labelled select, for a composer's Options panel. */
+export function EffortSelect({ value, onChange, dark = false }: { value: EffortTier; onChange: (tier: EffortTier) => void; dark?: boolean }) {
+  return (
+    <label className="relative inline-flex shrink-0" title={EFFORT_OPTIONS.find((t) => t.id === value)?.hint}>
+      <span className="sr-only">Effort</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as EffortTier)}
+        className={cn(
+          "h-8 appearance-none rounded-full border pl-3 pr-7 text-xs font-medium",
+          dark ? "border-white/15 bg-white/[0.04] text-white/85" : "border-line bg-bg text-ink-2",
+        )}
+      >
+        {EFFORT_OPTIONS.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label} effort · {t.cost}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
+    </label>
   );
 }

@@ -23,7 +23,7 @@ import { fileToCompactDataUrl, type ExtraFootageItem, type PhotoItem, type Refer
 import { cn } from "@/lib/cn";
 import { PromptComposer } from "@/components/ui/PromptComposer";
 import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
-import { PromptAssetsBar } from "./PromptAssetsBar";
+import { EffortSelect, PromptAssetsBar } from "./PromptAssetsBar";
 import { StyleLibraryPicker } from "@/components/epoch/StyleLibraryPicker";
 
 export type Mode = "generate" | "edit";
@@ -543,6 +543,7 @@ export function Composer({
                     uploadLabel={focus === "edit" ? "Your footage (required)" : "Your footage, photos or SFX"}
             effort={effort}
             onEffortChange={setEffort}
+            hideEffort
             photos={photos}
             onPhotosChange={setPhotos}
             extraFootage={extraFootage}
@@ -607,6 +608,7 @@ export function Composer({
         }
         options={
           <>
+          <EffortSelect value={effort} onChange={setEffort} dark={dark} />
           {/* Website Samples Picker (replaces the old hybrid surcharge) */}
           <div className="relative">
             <ToolButton
@@ -821,7 +823,7 @@ export function Composer({
           </p>
         ) : account ? (
           <p>
-            {account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · {studio ? "Era shows you the plan before anything is charged" : "Enter to send, Shift + Enter for a new line"}
+            {account.unlimited ? "Unlimited credits" : `${account.balance.toLocaleString("en-US")} credits available`} · {studio ? "Era shows you the plan before anything is charged" : "Nothing is charged until you send"}
           </p>
         ) : null}
       </div>

@@ -1,13 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Noto_Sans_Arabic, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
-import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
-import { ConvexClientProvider } from "@/components/auth/ConvexClientProvider";
 import { Providers } from "@/components/layout/Providers";
-import { convexUrl, onConvex } from "@/lib/backend";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { ChapterRail } from "@/components/layout/ChapterRail";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { site } from "@/content/site";
 import { PreviewBar } from "@/components/ui/PreviewBar";
@@ -79,33 +75,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <PreviewBar />
         <span hidden>{`Impact-Site-Verification: ${IMPACT_SITE_VERIFICATION}`}</span>
-        <AuthProviders>
-          <Providers>
+        {/* The Convex Auth browser client is mounted only where it's used: components/auth/AuthBoundary.tsx. */}
+        <Providers>
             <SiteHeader />
             <main id="main" className="flex-1">
               {children}
             </main>
-            <ChapterRail />
             <FooterGate>
               <SiteFooter />
             </FooterGate>
-          </Providers>
-        </AuthProviders>
+        </Providers>
       </body>
     </html>
-  );
-}
-
-/**
- * Convex Auth's session for the browser (ERA_BACKEND=convex only). It reads the session cookie, so on Convex every
- * page renders per request; on Supabase nothing is added and pages stay as they were.
- * shouldHandleCode=false: Era's codes are typed into the form, never sent as ?code= links.
- */
-function AuthProviders({ children }: { children: React.ReactNode }) {
-  if (!onConvex() || !convexUrl()) return <>{children}</>;
-  return (
-    <ConvexAuthNextjsServerProvider shouldHandleCode={false}>
-      <ConvexClientProvider>{children}</ConvexClientProvider>
-    </ConvexAuthNextjsServerProvider>
   );
 }

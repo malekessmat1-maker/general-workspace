@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
-import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
+import { EffortSelect, PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { dnaBrief } from "@/lib/dna";
@@ -1233,6 +1233,7 @@ export function ChatApp({
                     uploadLabel={exportId ? "Add footage, photos or SFX" : `Your clips (up to ${MAX_CLIPS}), photos or SFX`}
                     effort={effort}
                     onEffortChange={setEffort}
+                    hideEffort
                     photos={photos}
                     onPhotosChange={setPhotos}
                     extraFootage={extraFootage}
@@ -1263,6 +1264,7 @@ export function ChatApp({
               options={
                 !exportId ? (
                   <>
+                  <EffortSelect value={effort} onChange={setEffort} />
                   <Pick
                     label="Shape"
                     value={aspect}
@@ -1336,6 +1338,16 @@ export function ChatApp({
                       <FileText className="size-3.5" aria-hidden /> Transcript
                     </button>
                   )}
+                  {/* The no-cost path: plan, preview and export in the browser. Tucked here so the box keeps one send button. */}
+                  <button
+                    type="button"
+                    onClick={() => void sendZeroCost()}
+                    disabled={busy || text.trim().length < 3}
+                    title="Plan, preview and export in your browser at no cost (0 credits)"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong disabled:opacity-40"
+                  >
+                    <Sparkles className="size-3.5" aria-hidden /> Free preview ($0)
+                  </button>
                   </>
                 ) : undefined
               }
@@ -1357,26 +1369,11 @@ export function ChatApp({
                 )}
                 </>
               }
-              trailing={
-                <button
-                  type="button"
-                  onClick={() => void sendZeroCost()}
-                  disabled={busy || text.trim().length < 3}
-                  aria-label="Free ($0): plan, preview and export in your browser at no cost"
-                  title="Generate edit plan, 60fps preview, AI voiceover & browser video export at $0.00 cost (0 credits)"
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-500 transition-opacity hover:bg-emerald-500/25 disabled:opacity-35",
-                  )}
-                >
-                  <Sparkles className="size-3.5" aria-hidden />
-                  <span>$0</span>
-                </button>
-              }
             />
-            <p id="chat-keys" className="mt-1.5 hidden text-center text-[11px] text-muted sm:block">
-              <kbd className="font-sans font-medium text-ink-2">Enter</kbd> to send · <kbd className="font-sans font-medium text-ink-2">Shift</kbd> + <kbd className="font-sans font-medium text-ink-2">Enter</kbd> for a new line
-              {stoppable && <> · <kbd className="font-sans font-medium text-ink-2">Esc</kbd> to stop</>}
+            <p id="chat-keys" className="sr-only">
+              Enter to send, Shift and Enter for a new line{stoppable ? ", Escape to stop" : ""}.
             </p>
+            {/* One quiet line under the box: what this costs and what's left. */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted">
               {exportId && canRevise && (
                 <span className="inline-flex items-center gap-1.5">
@@ -1390,9 +1387,9 @@ export function ChatApp({
                 </button>
               )}
               {wallet && (
-                <span className="text-muted">
-                  {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
-                  {wallet.balance.toLocaleString("en-US")} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                <span>
+                  {!exportId && <>{effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} effort · {exportCost} cr · </>}
+                  {wallet.balance.toLocaleString("en-US")} credits left · {wallet.exportsToday}/{wallet.exportLimit} exports today
                 </span>
               )}
             </div>

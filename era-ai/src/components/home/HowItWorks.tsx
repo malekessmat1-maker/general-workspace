@@ -1,5 +1,4 @@
 import { FileVideo, MessageSquareText, Sparkles } from "lucide-react";
-import { RevealGroup, RevealItem, Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 
 const STEPS = [
@@ -28,12 +27,12 @@ export function HowItWorks() {
   return (
     <section id="process" aria-labelledby="process-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era">
-        <Reveal>
+        <div>
           <SectionHeader id="process-title" eyebrow="How it works" title="Three steps. No timeline." lead="You describe the video; Era’s editor makes the hundreds of small decisions an edit needs." />
-        </Reveal>
-        <RevealGroup as="ol" className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3" stagger={0.08}>
+        </div>
+        <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3">
           {STEPS.map((s, i) => (
-            <RevealItem as="li" key={s.title} className="flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+            <li key={s.title} className="flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-6">
               <div className="flex items-center justify-between">
                 <span className="flex size-11 items-center justify-center rounded-full bg-raised text-accent-ink ring-1 ring-line">
                   <s.icon className="size-5" aria-hidden />
@@ -47,9 +46,9 @@ export function HowItWorks() {
                   <i key={j} className={`h-2 rounded-full ${t}`} />
                 ))}
               </div>
-            </RevealItem>
+            </li>
           ))}
-        </RevealGroup>
+        </ol>
       </div>
     </section>
   );
