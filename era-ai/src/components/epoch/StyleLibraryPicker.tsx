@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { CINEMATIC_STYLES, SOCIAL_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
+import Link from "next/link";
+import { CINEMATIC_STYLES, MY_STYLE_ID, MY_STYLE_NAME, SOCIAL_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
 import { LAUNCH_STYLES } from "@/lib/render/launch";
 
 /** Launch styles as picker rows: no footage needed, Era makes the whole film from the message. */
@@ -37,6 +38,14 @@ export function StyleLibraryPicker({
   const [error, setError] = useState<string | null>(null);
   const request = useRef(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The creator's learned style ("My style", Settings → My style): offered first when it's ready.
+  const [mine, setMine] = useState<{ status: string; card: string[]; measured: number } | null | undefined>(undefined);
+  useEffect(() => {
+    fetch("/api/epoch/my-style", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ style: { status: string; card: string[]; measured: number } | null }>) : { style: null }))
+      .then((d) => setMine(d.style))
+      .catch(() => setMine(null));
+  }, []);
 
   async function load(fam: StyleFamily, q: string, from: string | null) {
     const n = ++request.current;
@@ -132,6 +141,29 @@ export function StyleLibraryPicker({
 
       {isFixed && (
         <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
+          {family === "social" && !query && mine !== undefined && (
+            mine?.status === "ready" ? (
+              <button
+                type="button"
+                onClick={() => onPick({ id: MY_STYLE_ID, name: MY_STYLE_NAME })}
+                aria-pressed={selectedId === MY_STYLE_ID}
+                className={cn(
+                  "mb-1.5 flex w-full items-center gap-2.5 rounded-lg border p-2 text-start text-xs",
+                  selectedId === MY_STYLE_ID ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
+                )}
+              >
+                <span aria-hidden className="flex h-[54px] w-10 shrink-0 items-center justify-center rounded bg-gradient-to-b from-accent/80 to-ink/80 text-[10px] font-semibold text-white">You</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-ink">{MY_STYLE_NAME}</span>
+                  <span className="line-clamp-2 text-[10px] leading-snug text-muted">{mine.card.slice(0, 2).join(" · ") || `Learned from ${mine.measured} of your videos`}</span>
+                </span>
+              </button>
+            ) : (
+              <Link href="/settings?tab=style" className="mb-1.5 block rounded-lg border border-dashed border-line p-2 text-[11px] text-muted hover:border-line-strong">
+                {mine && (mine.status === "queued" || mine.status === "measuring") ? "Era is learning your style…" : "Teach Era your own style from your videos →"}
+              </Link>
+            )
+          )}
           {fixed.length === 0 && <p className="px-1 py-2 text-xs text-muted">No styles match that. Try another word.</p>}
           <ul className="grid gap-1.5">
             {fixed.map((c) => (

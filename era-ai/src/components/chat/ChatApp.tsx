@@ -58,7 +58,7 @@ import { EpochEditControls, addTakes } from "@/components/epoch/EpochEditControl
 import { ClipTray } from "@/components/epoch/ClipTray";
 import { PromptComposer } from "@/components/ui/PromptComposer";
 import { useModKey, usePersistentToggle } from "@/lib/ui/use-persistent-toggle";
-import { INITIAL_EPOCH_EDIT, MAX_CLIPS, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
+import { INITIAL_EPOCH_EDIT, MAX_CLIPS, MY_STYLE_ID, MY_STYLE_NAME, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
 import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
 import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
 import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } from "@/lib/broll-upload";
@@ -156,7 +156,13 @@ export function ChatApp({
   const [aspect, setAspect] = useState<Aspect>("9:16");
   /** Era's engine's editing options (feature `editing`); unused, and never shown, without it. */
   const epochEditing = Boolean(epochFeatures?.includes("editing"));
+  // /chat?style=my-style (onboarding, Settings → My style) opens with the creator's learned style picked.
   const [epochEdit, setEpochEdit] = useState<EpochEditState>(INITIAL_EPOCH_EDIT);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("style") !== MY_STYLE_ID) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the URL after hydration
+    setEpochEdit((s) => ({ ...s, style: { id: MY_STYLE_ID, name: MY_STYLE_NAME } }));
+  }, []);
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */

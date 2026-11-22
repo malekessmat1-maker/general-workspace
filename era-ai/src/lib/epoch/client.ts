@@ -1,5 +1,5 @@
 import type { EpochPlatform, EpochStyle, EpochTranscript, EtsTimeline } from "./convert.ts";
-import type { EpochBrand, LibraryStyle, MusicChoice, StyleFamily } from "./editing.ts";
+import { MY_STYLE_ID, MY_STYLE_NAME, type EpochBrand, type LibraryStyle, type MusicChoice, type StyleFamily } from "./editing.ts";
 
 /**
  * Era's server talking to Epoch's control plane. It acts for one user at a time with Epoch's service token
@@ -40,6 +40,25 @@ export type EpochEditRequest = {
   stockBroll?: boolean;
 };
 export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
+/** The learned style's sliders (Epoch my_style.TWEAKS): each optional, 1.0 / the measured value = as learned. */
+export type EpochStyleTweaks = { pace?: number; caption_size?: number; zooms?: number; music_db?: number; sfx?: "learned" | "off" | "cuts" | "pops" | "both" };
+/** A saved style on Epoch; `learned` is set once the creator taught it from their videos. */
+export type EpochMyStyle = {
+  name: string;
+  learned?: {
+    status: "queued" | "measuring" | "ready" | "failed";
+    videos: string[];
+    measured: number;
+    progress: number;
+    error?: string | null;
+    notes?: string[];
+    card: string[];
+    tweaks: EpochStyleTweaks;
+    profile?: Record<string, unknown> | null;
+    pack?: { id: string; music?: { gain_db?: number } } & Record<string, unknown> | null;
+  } | null;
+};
+
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
 type Asset = { id: string; status: string; error?: string | null };
 type UploadInit = { asset_id: string; upload_id: string; part_size: number; part_count: number; parts: { number: number; url: string }[] };
@@ -231,7 +250,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     clips: (userId: string, r: EpochClipsRequest) =>
       call<{ clips: EpochClipPick[]; found?: number; replayed?: boolean }>(userId, "/v1/clips", {
         body: {
-          asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style,
+          asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style === MY_STYLE_ID ? "dynamic_captions" : r.style,
           focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
           ...(r.brand ? { brand: r.brand } : {}),
           ...(typeof r.stockBroll === "boolean" ? { stock_broll: r.stockBroll } : {}),
@@ -279,7 +298,8 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     async edit(userId: string, req: EpochEditRequest): Promise<EpochEdit> {
       const r = await call<{ edits: EpochEdit[] }>(userId, "/v1/edits", {
         body: {
-          asset_id: req.assetId, style: req.style, platform: req.platform, prompt: req.prompt.slice(0, 20_000),
+          // the creator's learned style: Epoch fills the pack (and its other saved settings) from it
+          asset_id: req.assetId, ...(req.style === MY_STYLE_ID ? { my_style: MY_STYLE_NAME } : { style: req.style }), platform: req.platform, prompt: req.prompt.slice(0, 20_000),
           ...(req.transcript ? { transcript: req.transcript } : {}),
           idempotency_key: req.idempotencyKey.slice(0, 120), ...(req.targetSeconds ? { target_seconds: req.targetSeconds } : {}),
           ...(req.brand ? { brand: req.brand } : {}),
@@ -294,6 +314,29 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");
       return r.edits[0];
     },
+
+    // ── the creator's learned style (Epoch's my-styles: learned from their own finished videos) ──
+
+    /** The saved style `name` (with `learned`: status, card, sliders), or null when there is none. */
+    async myStyle(userId: string, name: string = MY_STYLE_NAME): Promise<EpochMyStyle | null> {
+      try {
+        return await call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}`);
+      } catch (e) {
+        if (e instanceof EpochError && e.status === 404) return null;
+        throw e;
+      }
+    },
+
+    /** Learn `name` from these of the creator's videos (Epoch assets): runs in the background, poll myStyle. */
+    learnStyle: (userId: string, assetIds: readonly string[], tweaks: EpochStyleTweaks = {}, name: string = MY_STYLE_NAME) =>
+      call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}/learn`, { body: { asset_ids: [...assetIds].slice(0, 20), tweaks } }),
+
+    /** Move the learned style's sliders. */
+    tweakStyle: (userId: string, tweaks: EpochStyleTweaks, name: string = MY_STYLE_NAME) =>
+      call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}/tweaks`, { method: "PATCH", body: tweaks }),
+
+    deleteMyStyle: (userId: string, name: string = MY_STYLE_NAME) =>
+      call<{ deleted: boolean }>(userId, `/v1/my-styles/${encodeURIComponent(name)}`, { method: "DELETE" }),
 
     /** A launch film's plan (Era render plan JSON with `launch`) from a prompt: Epoch's own rules, nothing charged. */
     async launchPlan(userId: string, req: { prompt: string; style?: string; seconds?: number; aspect?: string; brand?: Record<string, unknown> }): Promise<Record<string, unknown>> {

@@ -170,10 +170,17 @@ export function socialFromPrompt(prompt: string | undefined): SocialStyleId | nu
 }
 
 /** A style Epoch's POST /v1/edits takes: a base pack, a cinematic level, a social style, or a library id (`cap-0042`). */
+/**
+ * The creator's own style, learned from their finished videos (Epoch's my-styles, /my-style). Picked like any style;
+ * the edit then asks Epoch for its saved style `MY_STYLE_NAME` instead of naming a pack.
+ */
+export const MY_STYLE_ID = "my-style";
+export const MY_STYLE_NAME = "My style";
+
 export function isEpochStyleId(v: unknown): v is string {
   return (
     typeof v === "string" &&
-    ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || isSocialStyleId(v) || LIBRARY_ID.test(v))
+    ((BASE_STYLES as readonly string[]).includes(v) || isCinematicStyleId(v) || isSocialStyleId(v) || LIBRARY_ID.test(v) || v === MY_STYLE_ID)
   );
 }
 

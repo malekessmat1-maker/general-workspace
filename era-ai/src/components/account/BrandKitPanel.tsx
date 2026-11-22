@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ColorField } from "@/components/ui/ColorField";
 import { ARABIC_FONTS, BRAND_FONTS, DEFAULT_BRAND_KIT, LOGO_TYPES, MAX_LOGO_BYTES, type BrandKit } from "@/lib/epoch/editing";
@@ -23,7 +23,8 @@ export function BrandKitPanel() {
   const [saved, setSaved] = useState<BrandKit | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [busy, setBusy] = useState<"save" | "logo" | "remove" | null>(null);
+  const [busy, setBusy] = useState<"save" | "logo" | "remove" | "link" | null>(null);
+  const [link, setLink] = useState("");
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const localPreview = useRef<string | null>(null);
@@ -57,6 +58,26 @@ export function BrandKitPanel() {
         setLogoUrl(null);
       }
       setMessage({ text: next ? "Saved. Your next edits use this brand kit." : "Brand kit removed." });
+    } catch (e) {
+      setMessage({ text: (e as Error).message, error: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Fills the kit from the creator's website, YouTube channel or TikTok; they review it and save. */
+  async function fromLink() {
+    if (!link.trim()) return;
+    setBusy("link");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/epoch/brand/from-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link.trim() }) });
+      const d = (await res.json().catch(() => ({}))) as { kit?: BrandKit; logoUrl?: string | null; name?: string | null; found?: { colors: string[]; fonts: string[]; logo: boolean }; error?: string };
+      if (!res.ok || !d.kit) throw new Error(d.error ?? "That link couldn’t be read.");
+      setKit({ ...d.kit, logoKey: d.kit.logoKey ?? kit?.logoKey ?? null });
+      if (d.logoUrl) setLogoUrl(d.logoUrl);
+      const what = [d.found?.logo ? "logo" : null, d.found?.colors.length ? "colours" : null, d.found?.fonts.length ? "fonts" : null].filter(Boolean);
+      setMessage({ text: what.length ? `Found your ${what.join(", ")}${d.name ? ` for ${d.name}` : ""}. Check it below and save.` : "Nothing brand-specific was found on that page. Set it by hand below." });
     } catch (e) {
       setMessage({ text: (e as Error).message, error: true });
     } finally {
@@ -101,6 +122,38 @@ export function BrandKitPanel() {
 
   return (
     <div className="grid gap-8">
+      <form
+        className="grid gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void fromLink();
+        }}
+      >
+        <label htmlFor="brand-link" className="t-label text-muted">
+          Fill it from a link
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Link2 className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              id="brand-link"
+              type="text"
+              autoComplete="url"
+              inputMode="url"
+              value={link}
+              onChange={(e) => setLink(e.target.value.slice(0, 500))}
+              placeholder="Your website, YouTube channel or TikTok"
+              className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface ps-9 pe-3 text-sm text-ink placeholder:text-muted"
+            />
+          </div>
+          <Button type="submit" variant="outline" disabled={busy !== null || !link.trim()}>
+            {busy === "link" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            {busy === "link" ? "Reading…" : "Read my brand"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted">Era reads the page’s logo, colours and fonts. Nothing is saved until you press Save.</p>
+      </form>
+
       <div className="frame flex flex-col gap-4 bg-raised p-5 sm:flex-row sm:items-center" aria-label="Preview">
         <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-line" style={{ background: kit.secondary }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own logo, served privately */}

@@ -234,6 +234,12 @@ export function epochRoutes(): EpochRoutes | null {
       get: (userId) => serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }),
       set: (userId, kit) => serverRpc<unknown>("server_brand_kit_set", { p_user_id: userId, p_kit: kit }),
     },
+    readUrl: async (key, seconds) => {
+      const storage = getStorage();
+      return storage?.readUrl ? storage.readUrl(key, seconds) : null;
+    },
+    objectSize: async (key) => (await getStorage()?.objectSize(key).catch(() => null)) ?? null,
+    youtubeKey: () => process.env.YOUTUBE_API_KEY || undefined,
     files: {
       async put(key, body, contentType) {
         const storage = getStorage();

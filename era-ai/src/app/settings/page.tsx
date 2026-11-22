@@ -6,6 +6,7 @@ import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { ConnectAiApps } from "@/components/account/ConnectAiApps";
 import { EpochLearning } from "@/components/account/EpochLearning";
 import { BrandKitPanel } from "@/components/account/BrandKitPanel";
+import { MyStylePanel } from "@/components/account/MyStylePanel";
 import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import {
@@ -119,7 +120,7 @@ export default async function SettingsPage({
       ? [{ id: "voice", label: "Your voice" }]
       : []),
     ...(epochFeatures.includes("editing")
-      ? [{ id: "brand", label: "Brand kit" }]
+      ? [{ id: "brand", label: "Brand kit" }, { id: "style", label: "My style" }]
       : []),
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
@@ -183,6 +184,15 @@ export default async function SettingsPage({
               lead="Your colours, fonts and logo. Era’s editor uses them for captions and graphics in your edits."
             >
               <BrandKitPanel />
+            </Panel>
+          )}
+
+          {tab === "style" && (
+            <Panel
+              title="My style"
+              lead="Show Era a few of your finished videos and it learns how you edit: pacing, captions, zooms, sound and colour. Then pick “My style” for any new edit."
+            >
+              <MyStylePanel />
             </Panel>
           )}
 
