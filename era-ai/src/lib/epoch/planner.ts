@@ -4,6 +4,7 @@ import { EpochError } from "./client.ts";
 import { epochStyleFor, planFromTimeline, platformFor, transcriptFromText, type EpochTranscript } from "./convert.ts";
 import { epochPrompt, musicFor, stockBrollFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
 import { MAX_BROLL } from "../claude/broll.ts";
+import { parsePlan } from "../render/spec.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -255,7 +256,9 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
           const r = await deps.client.revise(job.user_id, parent.epoch_timeline_id, job.input.prompt);
           await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, epoch_timeline_id: parent.epoch_timeline_id,
                               created_by: r.timeline.metadata?.created_by ?? null, latency_ms: now() - started }).catch(() => undefined); // prettier-ignore
-          return JSON.stringify({ ...planFromTimeline(r.timeline), notes: r.explanation });
+          const revised = JSON.stringify({ ...planFromTimeline(r.timeline), notes: r.explanation });
+          if (!parsePlan(revised).ok) throw new EpochError(422, "unreadable_plan", "Epoch's revision isn't one Era's renderer can read.");
+          return revised;
         } catch (err) {
           // 422 needs_brain: a change the rule-based editor can't make yet. Claude takes it from the current plan.
           await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "failed", used: false, error: short(err), latency_ms: now() - started }).catch(() => undefined);
@@ -266,6 +269,8 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         const { asset, edit, broll } = await planExport(job);
         const plan = planFromTimeline(edit.timeline, broll);
         if (!plan.clips.length) throw new EpochError(422, "empty_plan", "Epoch's edit used none of the footage.");
+        // Never store a plan Era's renderer can't read: the other planner takes the edit instead.
+        if (!parsePlan(JSON.stringify(plan)).ok) throw new EpochError(422, "unreadable_plan", "Epoch's edit isn't one Era's renderer can read.");
         await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, epoch_asset_id: asset.id, epoch_timeline_id: edit.id,
                             created_by: edit.timeline.metadata?.created_by ?? null, critique_score: edit.critique?.score ?? null, latency_ms: now() - started }); // prettier-ignore
         return JSON.stringify(plan);
