@@ -4,7 +4,7 @@
  *  - The link token is HMAC-SHA256(key, nonce), base64url, 32 chars. Convex stores the random nonce and SHA-256(token);
  *    the key is derived from ERA_SERVER_TOKEN, which only the Next.js server holds. So the owner's page can always show
  *    the share link again, while a copy of the database alone can't produce a working link.
- *  - Passwords: PBKDF2-SHA256, 120 000 iterations, 16-byte salt.
+ *  - Passwords: PBKDF2-SHA256, 100 000 iterations (the most Workers allows), 16-byte salt.
  *  - After the right password the browser gets a signed, HttpOnly cookie for that link (12 hours), so the password isn't
  *    sent again with every request.
  */
@@ -46,7 +46,8 @@ export async function newLink(secret: string): Promise<{ nonce: string; token: s
   return { nonce, token, hash: await sha256Hex(token) };
 }
 
-const ITERATIONS = 120_000;
+// Cloudflare Workers refuses PBKDF2 above 100 000 iterations.
+const ITERATIONS = 100_000;
 
 export async function hashPassword(password: string, saltB64?: string): Promise<{ salt: string; hash: string }> {
   const salt = saltB64 ? Uint8Array.from(atob(saltB64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
