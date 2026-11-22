@@ -112,6 +112,8 @@ type EtsItem = {
   preset?: string;
   kind?: string;
   params?: Record<string, unknown>;
+  /** A clip's crop (fractions cut off each side): speaker switching frames one person. */
+  transform?: { crop?: { left?: number; top?: number; right?: number; bottom?: number } };
 };
 export type EtsTimeline = {
   id: string;
@@ -153,6 +155,30 @@ function toSource(pieces: Piece[], t: number): number | null {
   return p ? p.srcIn + (t - p.tlStart) : null;
 }
 
+type PicRun = NonNullable<RenderPlan["clips"][number]["pic"]>[number];
+
+/** The picture runs over cut clip `c` (timeline order): every footage clip that overlaps it, from where it starts,
+ * cropped like it. None when the picture is simply `c`'s own footage. Only clips of the same footage count (Era
+ * renders one main footage; another camera's clip leaves `c`'s own picture there). */
+function pictureOf(c: EtsItem, footage: EtsItem[]): PicRun[] | undefined {
+  const t0 = sec(c.timeline_start), t1 = t0 + (sec(c.source_out) - sec(c.source_in));
+  const runs: PicRun[] = [];
+  for (const v of footage) {
+    if (v.asset_ref !== c.asset_ref || typeof v.speed === "object" || (v.speed ?? 1) !== 1) continue;
+    const v0 = sec(v.timeline_start), v1 = v0 + (sec(v.source_out) - sec(v.source_in));
+    if (v1 <= t0 + 1e-6 || v0 >= t1 - 1e-6) continue;
+    const a = Math.max(t0, v0);
+    const k = v.transform?.crop;
+    const crop = k && [k.left, k.top, k.right, k.bottom].some((x) => (x ?? 0) > 0)
+      ? ([k.left ?? 0, k.top ?? 0, k.right ?? 0, k.bottom ?? 0].map((x) => Math.min(0.95, Math.max(0, x))) as [number, number, number, number])
+      : undefined;
+    runs.push({ at: round(a - t0), src_in: round(sec(v.source_in) + (a - v0)), ...(crop ? { crop } : {}) });
+  }
+  runs.sort((x, y) => x.at - y.at);
+  const own = runs.length === 1 && runs[0].at === 0 && !runs[0].crop && Math.abs(runs[0].src_in - sec(c.source_in)) < 0.02;
+  return runs.length && !own ? runs : undefined;
+}
+
 /**
  * An Epoch timeline as an Era render plan: the footage clips in timeline order become the cut; captions and text
  * layers (timeline time) are mapped back to source seconds, which is what Era's plan uses. Clips of the customer's
@@ -171,12 +197,21 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
   const brollOrder = [...brollAssets];
   for (const i of videoItems) if (isBroll(i) && i.asset_ref && !brollOrder.includes(i.asset_ref)) brollOrder.push(i.asset_ref);
   const clips = videoItems.filter((i) => !isBroll(i)).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  // The dialogue on its own track (J/L cuts, speaker switching): the sound's cut is the plan's cut, and the picture
+  // clips over each piece of it become that clip's picture runs.
+  const dialog = tracks
+    .filter((t) => t.kind === "voice" && t.id === "dialog")
+    .flatMap((t) => t.items ?? [])
+    .filter((i) => i.type === "clip" && i.source_in && i.source_out)
+    .sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  const cut = dialog.length ? dialog : clips;
   const pieces: Piece[] = [];
   const planClips: RenderPlan["clips"] = [];
-  for (const c of clips) {
+  for (const c of cut) {
     const srcIn = sec(c.source_in), srcOut = sec(c.source_out);
     if (!(srcOut > srcIn)) continue;
-    planClips.push({ in: round(srcIn), out: round(srcOut) });
+    const pic = pictureOf(c, clips);
+    planClips.push(pic ? { in: round(srcIn), out: round(srcOut), pic } : { in: round(srcIn), out: round(srcOut) });
     if (typeof c.speed !== "object" && (c.speed ?? 1) === 1) {
       const tlStart = sec(c.timeline_start);
       pieces.push({ tlStart, tlEnd: tlStart + (srcOut - srcIn), srcIn });

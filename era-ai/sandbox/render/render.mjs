@@ -153,7 +153,23 @@ const segFile = (i, kind = "av") => path.join(WORK, `seg${kind === "av" ? "" : k
 /** A piece's line in a join's list, with its exact length (see segmentArgs). */
 const joinEntry = (spec, i, file) => `file '${file}'\nduration ${(spec.segments[i].frames / spec.fps).toFixed(6)}`;
 
-function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av") {
+/** The picture of a piece with picture runs (`seg.pic`: J/L cuts, speaker switching): each run read from its own clip
+ * (`partFiles[j]`), cropped, filled to the frame like any piece and cut to its frames, the runs joined in order. */
+function pictureRuns(seg, spec, partFiles, w, h, grade, firstInput) {
+  const chains = [];
+  const labels = [];
+  seg.pic.forEach((part, j) => {
+    const [l, t, r, b] = part.crop ?? [0, 0, 0, 0];
+    const crop = part.crop ? `crop=trunc(iw*${(1 - l - r).toFixed(5)}/2)*2:trunc(ih*${(1 - t - b).toFixed(5)}/2)*2:trunc(iw*${l.toFixed(5)}):trunc(ih*${t.toFixed(5)}),` : "";
+    chains.push(`[${firstInput + j}:v]setpts=PTS-STARTPTS,fps=${spec.fps},${crop}scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=1,trim=end_frame=${part.frames},setpts=PTS-STARTPTS[p${j}]`);
+    labels.push(`[p${j}]`);
+  });
+  chains.push(`${labels.join("")}concat=n=${labels.length}:v=1:a=0,tpad=stop_mode=clone:stop_duration=2[v]`);
+  const inputs = seg.pic.flatMap((part, j) => ["-ss", part.srcIn.toFixed(6), "-i", partFiles[j]]);
+  return { chains, inputs };
+}
+
+function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av", partFiles = null) {
   const len = seg.frames / spec.fps;
   const speed = speedOf(seg);
   const w = even(spec.width * seg.zoom);
@@ -171,11 +187,14 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av") {
   const audio = `${audioIn}asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`;
   const v = kind !== "a";
   const a = true;
+  // Picture runs (J/L cuts, speaker switching) replace the piece's own picture; its sound is unchanged.
+  const runs = v && seg.pic?.length && partFiles ? pictureRuns(seg, spec, partFiles, w, h, grade, hasAudio ? 1 : 2) : null;
   return [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
     "-ss", seg.srcIn.toFixed(6), "-i", src,
     ...(hasAudio || !a ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
-    "-filter_complex", [...(v ? [video] : []), ...(a ? [audio] : [])].join(";"), ...(v ? ["-map", "[v]"] : []), ...(a ? ["-map", "[a]"] : []),
+    ...(runs ? runs.inputs : []),
+    "-filter_complex", [...(v ? (runs ? runs.chains : [video]) : []), ...(a ? [audio] : [])].join(";"), ...(v ? ["-map", "[v]"] : []), ...(a ? ["-map", "[a]"] : []),
     ...(v ? ["-frames:v", String(seg.frames)] : []), "-t", len.toFixed(6),
     ...(v ? ["-c:v", "libx264", "-preset", CUT_PRESET, "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads)] : []),
     ...(a ? ["-c:a", "pcm_s16le"] : []),
@@ -236,10 +255,14 @@ async function cutPiece(ffmpeg, clips, spec, i, kind) {
   // empty and the join stopped at it (the rest of the video lost its footage). Such a piece starts at the last frames.
   const d = clip.duration;
   const seg = d && spec.segments[i].srcIn > d - 3 / spec.fps ? { ...spec.segments[i], srcIn: Math.max(0, d - 3 / spec.fps) } : spec.segments[i];
-  let r = await run(ffmpeg, segmentArgs(clip.file, seg, i, spec, clip.audio, 2, kind));
+  // Picture runs read their own clips (another take's frames for a J/L cut), each once it has arrived.
+  const partFiles = seg.pic?.length && kind !== "a"
+    ? await Promise.all(seg.pic.map(async (part) => (await clips[Math.min(clips.length - 1, Math.max(0, part.src ?? seg.src ?? 0))]).file))
+    : null;
+  let r = await run(ffmpeg, segmentArgs(clip.file, seg, i, spec, clip.audio, 2, kind, partFiles));
   // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
   if (kind !== "a" && r.code === 0 && (await frameCount(segFile(i, kind))) < 1) {
-    r = await run(ffmpeg, segmentArgs(clip.file, { ...spec.segments[i], srcIn: 0 }, i, spec, clip.audio, 2, kind));
+    r = await run(ffmpeg, segmentArgs(clip.file, { ...spec.segments[i], srcIn: 0, pic: undefined }, i, spec, clip.audio, 2, kind));
   }
   if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
 }
