@@ -447,7 +447,8 @@ def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, 
             dest.write_bytes(out["mp4"])
             os.chown(dest, JOB_UID, JOB_UID)
             (folder / f"part-{g}.done").touch()
-            line = f"helper {g} landed its part at {time.time() - started:.1f}s (rendered in {out.get('seconds')}s; {len(out['mp4']) // 1024} KiB)"
+            line = (f"helper {g} landed its part at {time.time() - started:.1f}s (rendered in {out.get('seconds')}s; {len(out['mp4']) // 1024} KiB: "
+                    + "; ".join(out.get("trace") or []) + ")")
             job.setdefault("_trace", []).append(line)
             print(f"era-box: {line}")
         except Exception as e:
@@ -746,12 +747,13 @@ def render_segment(task: dict) -> dict:
         g, n = int(task["part"]), int(task["parts"])
         deadline = min(float(task.get("deadline") or time.time() + 300), time.time() + 300)
         out = work / "part.mp4"
-        code, timed_out = _run_child([str(JOB_BIN / "render"), "--segment", str(g), str(n), str(out)], child_env, work, deadline)
+        trace: list = []
+        code, timed_out = _run_child([str(JOB_BIN / "render"), "--segment", str(g), str(n), str(out)], child_env, work, deadline, trace)
         if timed_out or code != 0:
             raise RuntimeError(f"part {g} {'timed out' if timed_out else f'exit {code}'}")
         data = out.read_bytes()
         print(f"era-box: part {g}/{n} rendered in {time.time() - started:.1f}s ({len(data) // 1024} KiB)")
-        return {"mp4": data, "seconds": round(time.time() - started, 1)}
+        return {"mp4": data, "seconds": round(time.time() - started, 1), "trace": trace}
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

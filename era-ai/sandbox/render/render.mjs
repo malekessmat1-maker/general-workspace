@@ -369,6 +369,7 @@ async function renderPart(spec, [a, b], clips, out, { local, onDrawn } = {}) {
   cutting.catch(() => undefined);
   const dir = await overlayFrames(out, spec, [a, b], { local, whole: false }).finally(() => onDrawn?.());
   await cutting;
+  console.error(`era-render: (part ${a}-${b} cut by ${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   // The part's cut starts at its first piece, which the whole cut has at exactly that piece's first frame.
   const { base } = piecesFor(spec, [a, b]);
   const shift = base / spec.fps - (await firstFrameTime(partCut));
@@ -389,6 +390,7 @@ async function segmentPart(part, parts, out) {
   await mkdir(path.join(PREP, "public"), { recursive: true });
   const { ids } = piecesFor(spec, range);
   const dl = downloadClips(spec, clipsOf(spec, ids));
+  dl.all.then(() => console.error(`era-render: (clips downloaded at ${((Date.now() - t0) / 1000).toFixed(1)}s)`), () => undefined);
   await fetchMedia(spec, path.join(PREP, "public"));
   await renderPart(spec, range, probeClips(dl.clips, await ffmpegPath()), out, { local: env.ERA_LOCAL === "1" });
   for (const s of dl.srcs) await rm(s, { force: true });
