@@ -1,6 +1,6 @@
 import type { JobKind } from "../claude/models.ts";
 import type { RenderPlan } from "../render/spec.ts";
-import { cinematicFromPrompt, isEpochStyleId } from "./editing.ts";
+import { cinematicFromPrompt, isEpochStyleId, socialFromPrompt } from "./editing.ts";
 import { brollLabel } from "../claude/broll.ts";
 
 /**
@@ -32,12 +32,13 @@ export const STYLE_FOR_KIND: Record<JobKind, EpochStyle> = {
 
 /**
  * The style Epoch edits a job in: the style the customer picked from Epoch's library (the `editing` feature), else a
- * cinematic level the message asks for ("a cinematic complex edit"), else the base pack for the job's kind, as before.
+ * cinematic level the message asks for ("a cinematic complex edit"), else a social style it asks for ("make it viral",
+ * "podcast clip"), else the base pack for the job's kind, as before.
  */
 export function epochStyleFor(input: { kind: JobKind; epoch?: { style?: string }; prompt?: string }): string {
   const picked = input.epoch?.style;
   if (picked && isEpochStyleId(picked)) return picked;
-  return cinematicFromPrompt(input.prompt) ?? STYLE_FOR_KIND[input.kind];
+  return cinematicFromPrompt(input.prompt) ?? socialFromPrompt(input.prompt) ?? STYLE_FOR_KIND[input.kind];
 }
 
 /** The platform a "Format: 16:9" line points at (vertical is TikTok unless the prompt names another). */
