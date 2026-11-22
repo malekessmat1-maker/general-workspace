@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Clapperboard, Download, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, Clapperboard, Download, Layers, Loader2, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import type { PublicRender } from "@/lib/render/status";
 
 // A render takes ~15 s: a 4 s poll added up to 4 s (2 s on average) before the finished video showed.
@@ -101,6 +102,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
               <Download className="size-4" aria-hidden /> Download MP4
             </a>
           )}
+          <ProjectExport jobId={jobId} />
           <span className="text-xs text-muted">
             {[render.duration ? `${Math.round(render.duration)} s` : null, render.bytes ? `${(render.bytes / 1024 / 1024).toFixed(1)} MB` : null,
               render.expiresAt ? `kept until ${new Date(render.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : null].filter(Boolean).join(" · ")}
@@ -153,5 +155,70 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * "Editable project": the edit as a Premiere Pro / DaVinci Resolve / Final Cut Pro timeline with its media, as a zip
+ * (/api/editor/project). Asks first, so a plan without it gets the upgrade message instead of a broken download.
+ */
+export function ProjectExport({ jobId, tone = "light" }: { jobId: string; tone?: "light" | "dark" }) {
+  const [state, setState] = useState<"idle" | "checking" | "started">("idle");
+  const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
+  const url = `/api/editor/project?jobId=${encodeURIComponent(jobId)}`;
+  async function go() {
+    setState("checking");
+    setMessage(null);
+    try {
+      const res = await fetch(`${url}&check=1`, { cache: "no-store" });
+      const d = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string };
+      if (!res.ok || !d.ok) {
+        setMessage({ text: d.error ?? "The project couldn't be prepared. Please try again.", upgrade: d.code === "plan_upgrade_required" });
+        setState("idle");
+        return;
+      }
+      // A download, not a page: the browser saves the zip as it streams.
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setState("started");
+      setTimeout(() => setState("idle"), 6_000);
+    } catch {
+      setMessage({ text: "We couldn't reach the server. Check your connection and try again.", upgrade: false });
+      setState("idle");
+    }
+  }
+  const dark = tone === "dark";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void go()}
+        disabled={state === "checking"}
+        title="A timeline for Premiere Pro, DaVinci Resolve or Final Cut Pro, with every clip, caption and sound"
+        className={
+          dark
+            ? "inline-flex h-9 items-center gap-1.5 rounded-full border border-stage-line px-4 text-sm font-medium text-stage-ink hover:bg-white/10 disabled:opacity-60"
+            : "inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium hover:bg-raised disabled:opacity-60"
+        }
+      >
+        {state === "checking" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Layers className="size-4" aria-hidden />}
+        {state === "started" ? "Download starting…" : "Editable project"}
+        <span className={dark ? "hidden text-xs text-stage-muted sm:inline" : "hidden text-xs text-muted sm:inline"}>Premiere · Resolve · Final Cut</span>
+      </button>
+      {message && (
+        <p role="status" className={dark ? "basis-full text-xs text-stage-muted" : "basis-full text-xs text-muted"}>
+          {message.text.replace(/ Upgrade your plan at \/pricing to use it\.$/, "")}{" "}
+          {message.upgrade && (
+            <Link href="/pricing" className="underline underline-offset-2">
+              See plans
+            </Link>
+          )}
+        </p>
+      )}
+    </>
   );
 }
