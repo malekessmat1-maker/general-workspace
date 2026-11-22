@@ -41,7 +41,7 @@ COPY sandbox/transcribe/transcribe.py /opt/era-transcribe-app/transcribe.py
 
 # ── Render: Chrome's libraries, Remotion + ffmpeg-static (pinned in sandbox/render/package.json), Chrome Headless Shell
 # (ensureBrowser picks Google's x86-64 build or Remotion's Linux arm64 build) and the prebuilt composition bundle.
-COPY sandbox/render/package.json sandbox/render/setup.sh sandbox/render/render.mjs /opt/era-render-src/
+COPY sandbox/render/package.json sandbox/render/setup.sh sandbox/render/render.mjs sandbox/render/launch-audio.mjs /opt/era-render-src/
 COPY sandbox/render/src/ /opt/era-render-src/src/
 RUN HOME=/root APP=/opt/era-render /opt/era-render-src/setup.sh \
  && node -e "const f=require('/opt/era-render/node_modules/ffmpeg-static'); if(!f||!require('fs').existsSync(f)) process.exit(1); console.log('ffmpeg', f)" \

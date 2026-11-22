@@ -177,6 +177,9 @@ export type EpochHook = {
   modeFor(userId: string): Promise<"off" | "shadow" | "on">;
   /** Epoch's plan (Era plan JSON), or null to let Claude plan. */
   plan(job: JobRow): Promise<string | null>;
+  /** Whether the job asks for a launch / promo film without footage (Epoch's launch planner), and that plan. */
+  isLaunch?(job: JobRow): boolean;
+  launch?(job: JobRow): Promise<string | null>;
   /** Schedules the shadow run; never throws and never delays the customer's job. */
   shadow(job: JobRow): void;
   /**
@@ -291,6 +294,18 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
   async function execute(job: JobRow, client: ClaudeClient = deps.client): Promise<JobRow> {
     if (needsTranscript(job)) return startTranscript(job, client);
+    // A launch / promo film with no footage: Epoch plans it from the prompt (motion templates on a beat grid).
+    if (deps.epoch?.launch && deps.epoch.isLaunch?.(job) && !job.byok) {
+      const on = (await deps.epoch.modeFor(job.user_id).catch(() => "off" as const)) === "on";
+      const planned = on ? await deps.epoch.launch(job).catch(() => null) : null;
+      if (planned && planned.length <= MAX_STORED_OUTPUT) {
+        try {
+          return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output: planned, error: null });
+        } catch (err) {
+          console.error("[claude] storing Epoch's launch plan failed:", (err as Error)?.message ?? String(err));
+        }
+      }
+    }
     const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
     const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
     if (epoch && mode === "on") {

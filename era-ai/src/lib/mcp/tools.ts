@@ -1,4 +1,5 @@
 import "server-only";
+import { LAUNCH_STYLES } from "@/lib/render/launch";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { looks } from "@/content/looks";
@@ -340,6 +341,24 @@ export const TOOLS: ToolDef[] = [
         },
         focus: { type: "string", enum: ["captions", "cuts", "reframe"] },
         request_id: { type: "string" },
+      },
+      required: ["prompt"],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: "create_launch_video",
+    title: "Make a launch video",
+    description: `Make a launch / promo film from a prompt alone: the product's name, what it does, its features, and any numbers or quote to use (nothing else is invented). Era plans every shot (kinetic type, product UI, logo builds), writes an original score on the same beat and adds sound design and a voiceover. Pick a launch_style: ${LAUNCH_STYLES.map((s) => `${s.id} (${s.about})`).join("; ")}. Costs ${CR(CREDIT_TENTHS.export)} credits to plan. Poll get_edit, then render_video.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        prompt: { type: "string", minLength: 3, maxLength: 4000, description: "The product, what it does, its features, its address." },
+        launch_style: { type: "string", enum: LAUNCH_STYLES.map((s) => s.id), default: "product_launch" },
+        aspect_ratio: { type: "string", enum: [...ASPECTS], default: "16:9" },
+        duration_seconds: { type: "number", minimum: 6, maximum: 90 },
+        request_id: { type: "string", pattern: "^[A-Za-z0-9_-]{8,80}$" },
       },
       required: ["prompt"],
       additionalProperties: false,
@@ -795,6 +814,14 @@ export async function runTool(
       return importFromUrl(userId, args);
     case "create_edit":
       return createEdit(userId, args);
+    case "create_launch_video": {
+      const style = LAUNCH_STYLES.find((s) => s.id === args.launch_style) ?? LAUNCH_STYLES[0];
+      const secs = typeof args.duration_seconds === "number" ? ` ${Math.round(args.duration_seconds)} seconds.` : "";
+      // The launch planner reads the style and the request from these words (src/lib/render/launch.ts isLaunchRequest).
+      const prompt = `Launch video, ${style.label.toLowerCase()} style (${style.id}).${secs}\n${String(args.prompt ?? "")}`;
+      const r = await apiCreateVideo(userId, { prompt, style: "full_motion", aspect_ratio: args.aspect_ratio ?? "16:9", ...(args.request_id ? { request_id: args.request_id } : {}) });
+      return r.ok ? R({ ...r.data, launch_style: style.id, rendering: "render_video" }) : E(r.message);
+    }
     case "create_video": {
       const r = await apiCreateVideo(userId, args);
       return r.ok ? R({ ...r.data, rendering: "render_video" }) : E(r.message);

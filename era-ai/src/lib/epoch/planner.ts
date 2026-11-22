@@ -4,6 +4,8 @@ import { EpochError } from "./client.ts";
 import { epochStyleFor, planFromTimeline, platformFor, transcriptFromText, type EpochTranscript } from "./convert.ts";
 import { epochPrompt, musicFor, stockBrollFor, toEpochBrand, type BrandKit, type EpochBrand } from "./editing.ts";
 import { MAX_BROLL } from "../claude/broll.ts";
+import { aspectFromPrompt } from "../render/spec.ts";
+import { isLaunchRequest, LAUNCH_STYLES } from "../render/launch.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -236,6 +238,29 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
   return {
     modeFor,
     prepare,
+
+    /** "isLaunch": an export with no footage that asks for a launch / promo film (Epoch's launch planner makes it). */
+    isLaunch(job: JobRow): boolean {
+      return job.job_type === "export" && !job.input.media?.key && !job.input.clips?.length && isLaunchRequest(job.input.prompt);
+    },
+
+    /** A launch film's plan (Era plan JSON), or null to let Claude plan it. The creator's brand kit colours go in. */
+    async launch(job: JobRow): Promise<string | null> {
+      const started = now();
+      try {
+        const kit = deps.brandKit ? await deps.brandKit(job.user_id).catch(() => null) : null;
+        const style = LAUNCH_STYLES.find((s) => new RegExp(`\\b(${s.id.replace("_", "[ _-]")}|${s.label})\\b`, "i").test(job.input.prompt))?.id;
+        const plan = await deps.client.launchPlan(job.user_id, {
+          prompt: job.input.prompt, aspect: aspectFromPrompt(job.input.prompt), ...(style ? { style } : {}),
+          ...(kit ? { brand: { colors: [kit.primary, kit.accent].filter((c) => /^#[0-9a-fA-F]{6}$/.test(c)) } } : {}),
+        });
+        await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, created_by: "epoch-launch", latency_ms: now() - started }).catch(() => undefined);
+        return JSON.stringify(plan);
+      } catch (err) {
+        await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "failed", used: false, error: short(err), latency_ms: now() - started }).catch(() => undefined);
+        return null;
+      }
+    },
 
     /** "applies": the job is one Epoch can plan (an export or revision of uploaded footage). */
     applies(job: JobRow): boolean {

@@ -97,6 +97,81 @@ export type RenderZoom = { start: number; end: number; scale: number };
  */
 export type RenderCue = { at: number; sound: "whoosh" | "hit" | "pop" };
 
+/**
+ * A launch / promo film, composed entirely from motion templates (no footage): Epoch writes it from a prompt and the
+ * brand (src/epoch/launch in Epoch), Era renders it. Every scene is one of LAUNCH_SCENE_KINDS; times are seconds on the
+ * output timeline, already snapped to the music's beat grid.
+ */
+export type LaunchSceneKind =
+  | "kinetic_title" | "word_stack" | "type_on" | "split_reveal" | "glitch_title" | "marquee" | "spotlight"
+  | "big_number" | "stat_counter" | "chart_bars" | "chart_line" | "countdown"
+  | "feature_card" | "feature_grid" | "checklist" | "comparison" | "timeline_steps" | "problem_cross"
+  | "ui_zoom" | "ui_dashboard" | "browser_mockup" | "phone_mockup" | "chat_bubbles" | "terminal"
+  | "logo_build" | "logo_end" | "testimonial" | "badge_burst" | "cta"
+  // Kinetic reel
+  | "word_slam" | "hud_status" | "grid_tunnel" | "strobe_words" | "token_swap"
+  // Keynote
+  | "keynote_stage" | "glass_slab" | "statement" | "bento_grid" | "two_sizes" | "availability" | "one_more_thing"
+  // Cinematic hook
+  | "hourglass" | "count_hits" | "blackout"
+  // Brand film
+  | "serif_statement" | "value_triptych"
+  // Making-of
+  | "editor_timeline" | "layers_explode" | "before_after" | "waveform_collapse" | "prompt_generate"
+  // Endings
+  | "logo_lockup" | "url_endcard";
+
+export type LaunchTransition = "cut" | "whip" | "zoom" | "flash" | "wipe" | "glitch" | "dip" | "slide_up";
+export type LaunchCamera = "none" | "push" | "pull" | "pan_left" | "pan_right" | "orbit" | "drift";
+
+export type LaunchScene = {
+  kind: LaunchSceneKind;
+  start: number;
+  end: number;
+  title?: string;
+  subtitle?: string;
+  /** Bullet points, feature names, chart labels, chat lines, words of a stack: what the kind lists. */
+  items?: string[];
+  /** A number to count to (stat_counter, big_number, chart values come from `values`). */
+  value?: number;
+  values?: number[];
+  prefix?: string;
+  suffix?: string;
+  /** A unit for each of `values` ("%", "K", "+"), when they differ. */
+  units?: string[];
+  /** A product screenshot or other image (https or file://), for ui_zoom / browser_mockup / phone_mockup. */
+  image?: string;
+  /** A video (https or file://) played muted inside a device, slab or before/after scene. */
+  video?: string;
+  /** Background for this scene only (kinetic reels flash between dark and light). */
+  bg?: "dark" | "light" | "accent";
+  enter?: LaunchTransition;
+  camera?: LaunchCamera;
+  /** The voiceover line spoken as this scene starts. */
+  say?: string;
+};
+
+export type LaunchSpec = {
+  version: 1;
+  brand: {
+    name: string;
+    tagline?: string;
+    /** The logo (https or file://). Without one, a mark is drawn from the name. */
+    logo?: string;
+    /** A domain shown in browser mockups ("era.ai"); made from the name when absent. */
+    domain?: string;
+    colors: { bg: string; fg: string; accent: string; accent2: string; muted: string };
+    font: "inter" | "anton" | "montserrat" | "archivo" | "serif";
+  };
+  look: { grain: number; glow: number; vignette: number; grid: boolean; theme: "dark" | "light"; letterbox?: boolean };
+  /** The launch style it was written in (product_launch, kinetic_reel, keynote, hook_3s, logo_sting, brand_film, making_of). */
+  style?: string;
+  /** The music's tempo and first downbeat (seconds): accents pulse on the beat. */
+  bpm: number;
+  beat0: number;
+  scenes: LaunchScene[];
+};
+
 export type RenderSpec = {
   version: 1;
   title: string;
@@ -134,4 +209,6 @@ export type RenderSpec = {
   safe: { top: number; bottom: number; left: number; right: number };
   /** Transcript language (e.g. "ar" switches to an Arabic-capable font and right-to-left text). */
   language: string | null;
+  /** A launch film: drawn entirely by the launch templates (LaunchFilm.tsx) instead of footage and scenes. */
+  launch?: LaunchSpec;
 };

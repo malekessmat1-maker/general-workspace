@@ -4,6 +4,7 @@ import type {
 } from "../../../sandbox/render/src/types.ts";
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
+import { launchDuration, parseLaunch } from "./launch.ts";
 
 /** The customer's own b-roll, by the name the plan gives it ("B-roll 1" … "B-roll 10"). */
 const CHOSEN_BROLL = /^B-roll ([1-9]|10)$/;
@@ -80,6 +81,8 @@ export const planSchema = z.object({
     voice: z.string().trim().max(60).optional(),
     url: z.string().trim().max(20_000).optional(),
   }).optional().catch(undefined),
+  // A launch film (src/lib/render/launch.ts): drawn by the launch templates instead of footage and overlays.
+  launch: z.unknown().optional(),
 });
 export type RenderPlan = z.infer<typeof planSchema>;
 
@@ -430,7 +433,10 @@ export function parseVfxLook(detail: string, explicit?: VfxLook): VfxLook | unde
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, aspect } = input;
-  const kind = !input.hasFootage && input.kind === "other" ? "full_motion" : input.kind;
+  // A launch film has no footage: it is its scenes, and as long as they are.
+  const launchLen = !input.hasFootage && plan.launch ? (plan.duration ?? launchDuration(plan.launch)) : null;
+  const launch = launchLen ? parseLaunch(plan.launch, launchLen) : null;
+  const kind = launch || (!input.hasFootage && input.kind === "other") ? "full_motion" : input.kind;
   const sourceDuration = input.sourceDuration ?? input.transcript?.duration ?? null;
   if (!input.hasFootage && kind !== "full_motion") throw new RenderSpecError("This edit needs footage to render. Start a new chat with your video attached.");
 
@@ -493,7 +499,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
 
   // Scenes: motion graphics, text pops and cutaways. Caption-only edits keep only the text pops.
   const scenes: RenderScene[] = [];
-  for (const o of plan.overlays) {
+  for (const o of launch ? [] : plan.overlays) {
     const t = o.type.toLowerCase();
     if (t === "zoom") continue;
     const rawType: RenderScene["type"] = t === "text" ? "text" : t === "broll" || t === "b-roll" ? "broll" : "graphic";
@@ -534,7 +540,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
   const { width, height } = DIMENSIONS[aspect];
-  const sfxCues = input.sfxPack === "none" ? [] : soundCues(scenes, totalF / fps);
+  const sfxCues = input.sfxPack === "none" || launch ? [] : soundCues(scenes, totalF / fps);
   return {
     version: 1,
     title: (plan.title ?? "Era edit").slice(0, 120),
@@ -552,9 +558,11 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     scenes,
     zooms,
     sfx: sfxCues,
-    ...(plan.music ? { music: { query: plan.music } } : {}),
+    // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
+    ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
     safe: SAFE_AREAS[aspect],
     language: input.transcript?.language ?? null,
+    ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
 }
