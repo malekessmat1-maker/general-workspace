@@ -11,7 +11,8 @@ import { assertServerToken, fail } from "./lib/util";
  * them through `gateway:call` with ERA_SERVER_TOKEN, exactly as it called `supabase.rpc(fn, { p_token, ...args })`
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
  * complete list (148): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites,
- * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts).
+ * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts); plus, Convex only,
+ * teams (rpc/teams.ts), review links (rpc/review.ts) and the public status page (rpc/status.ts).
  */
 
 type Kind = "mutation" | "query";
@@ -176,6 +177,38 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_project_live: ["query", internal.rpc.legacy.server_project_live],
   server_api_entitled: ["query", internal.rpc.legacy.server_api_entitled],
   server_auto_refill_status: ["query", internal.rpc.legacy.server_auto_refill_status],
+  // rpc/teams.ts (teams for brands and agencies)
+  server_team_get: ["query", internal.rpc.teams.server_team_get],
+  server_team_create: ["mutation", internal.rpc.teams.server_team_create],
+  server_team_rename: ["mutation", internal.rpc.teams.server_team_rename],
+  server_team_invite: ["mutation", internal.rpc.teams.server_team_invite],
+  server_team_accept: ["mutation", internal.rpc.teams.server_team_accept],
+  server_team_set_role: ["mutation", internal.rpc.teams.server_team_set_role],
+  server_team_remove: ["mutation", internal.rpc.teams.server_team_remove],
+  server_team_settings: ["mutation", internal.rpc.teams.server_team_settings],
+  server_team_brand: ["mutation", internal.rpc.teams.server_team_brand],
+  server_team_activity: ["query", internal.rpc.teams.server_team_activity],
+  server_team_rules_for: ["query", internal.rpc.teams.server_team_rules_for],
+  server_team_training_locked: ["query", internal.rpc.teams.server_team_training_locked],
+  server_team_export: ["query", internal.rpc.teams.server_team_export],
+  server_team_delete: ["mutation", internal.rpc.teams.server_team_delete],
+  // rpc/review.ts (review links)
+  server_review_create: ["mutation", internal.rpc.review.server_review_create],
+  server_review_add_version: ["mutation", internal.rpc.review.server_review_add_version],
+  server_review_update: ["mutation", internal.rpc.review.server_review_update],
+  server_review_delete: ["mutation", internal.rpc.review.server_review_delete],
+  server_review_list: ["query", internal.rpc.review.server_review_list],
+  server_review_manage_get: ["query", internal.rpc.review.server_review_manage_get],
+  server_review_open: ["query", internal.rpc.review.server_review_open],
+  server_review_password_failed: ["mutation", internal.rpc.review.server_review_password_failed],
+  server_review_comments: ["query", internal.rpc.review.server_review_comments],
+  server_review_comment_add: ["mutation", internal.rpc.review.server_review_comment_add],
+  server_review_comment_resolve: ["mutation", internal.rpc.review.server_review_comment_resolve],
+  server_review_comment_delete: ["mutation", internal.rpc.review.server_review_comment_delete],
+  server_review_decide: ["mutation", internal.rpc.review.server_review_decide],
+  // rpc/status.ts (public status page)
+  server_status_record: ["mutation", internal.rpc.status.server_status_record],
+  server_status_get: ["query", internal.rpc.status.server_status_get],
 };
 
 export async function runRpc(ctx: MutationCtx, fn: string, args: Record<string, unknown>): Promise<unknown> {

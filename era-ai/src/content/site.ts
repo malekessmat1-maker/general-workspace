@@ -70,6 +70,7 @@ export const footerNav = {
     { href: "/#process", label: "How it works" },
     { href: "/#faq", label: "FAQ" },
     { href: "/support", label: "Support" },
+    { href: "/status", label: "System status" },
     { href: "/projects", label: "My projects" },
     { href: "/settings", label: "Settings" },
   ],
@@ -89,5 +90,6 @@ export const appFooterNav = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/support", label: "Support" },
+  { href: "/status", label: "Status" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
