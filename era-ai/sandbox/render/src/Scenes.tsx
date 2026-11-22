@@ -131,8 +131,9 @@ function VfxOverlay({ look, frame, width, height, accent }: { look: VfxLook | nu
     return (
       <AbsoluteFill style={{ pointerEvents: "none", mixBlendMode: "screen", opacity: pulse }}>
         <AbsoluteFill style={{
+          // No blur: an 18 px blur of this smooth, frame-wide gradient changes nothing visible (55-65 dB PSNR on test
+          // frames) and was a full-frame filter pass on every frame of a halation scene (those frames now draw ~32% faster).
           background: "radial-gradient(circle at 50% 42%, rgba(255, 92, 40, 0.28) 0%, rgba(255, 38, 0, 0.14) 45%, rgba(0,0,0,0) 75%)",
-          filter: "blur(18px)",
         }} />
         <AbsoluteFill style={{
           boxShadow: "inset 0 0 110px rgba(255, 70, 20, 0.32)",

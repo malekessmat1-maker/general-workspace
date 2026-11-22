@@ -1,5 +1,8 @@
 """Era Box render benchmark (.github/workflows/era-box-renderbench.yml): `modal run box/bench/renderbench.py` from era-ai/.
 
+Default (`--mode probe`): the live probe's edit (box/bench/probe-spec.json) over synthetic clips, drawn the old way and
+the new way, three times each, on one Era Box render container (`probe` below). `--mode chunks`: the older comparison:
+
 Times one synthetic 9:16 edit (the tests' 42 s, 20-cut plan fixture over a generated test-pattern video with a tone;
 no customer media, nothing deployed) three ways, each from a cold container:
   before   the full job image (box/image/Dockerfile), one 8-core container drawing the whole video
@@ -155,12 +158,47 @@ def chunked(spawned_at: float, label: str) -> dict:
             "usd": round(usd, 4), "usd_idle_after": round(120 * rate(OWN) + len(outs) * 2 * rate(CHUNK), 4)}
 
 
+PROBE_FILE = HERE / "probe-spec.json"
+probe_image = slim.add_local_file(PROBE_FILE, "/bench/probe-spec.json") if PROBE_FILE.exists() else slim
+
+
+@app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
+def probe(runs: int = 3) -> dict:
+    """The live probe's edit (its render spec, box/bench/probe-spec.json: 5 clips, captions, 2 text pops, 9:16, 17.4 s)
+    over five synthetic clips, drawn on one Era Box render container: the old way (Chrome passes the footage
+    through, ERA_OVERLAY=0) and the new (overlay only, each look once), `runs` times each, alternating."""
+    for k in range(5):
+        subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate=30:duration=4.5",
+                        "-f", "lavfi", "-i", f"sine=frequency={300 + 80 * k}:duration=4.5", "-shortest", "-c:v", "libx264",
+                        "-preset", "ultrafast", "-c:a", "aac", f"/tmp/clip-{k}.mp4"], check=True, timeout=120)
+    clips = ",".join(f"/tmp/clip-{k}.mp4" for k in range(5))
+    out = {"before": [], "after": []}
+    for r in range(runs):
+        for label, overlay in (("before", "0"), ("after", "1")):
+            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{label}-{r}", "BUNDLE_COPY": "1", "ERA_OVERLAY": overlay}
+            t = time.time()
+            p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/probe-spec.json", clips, f"/tmp/{label}-{r}.mp4"],
+                               env=env, capture_output=True, text=True, cwd="/opt/era-render", timeout=600)
+            if p.returncode != 0:
+                raise RuntimeError(f"{label} exit {p.returncode}: {(p.stdout + p.stderr)[-600:]}")
+            marks = [l for l in (p.stdout + p.stderr).splitlines() if l.startswith("era-render:")]
+            out[label].append({"s": round(time.time() - t, 1), "marks": marks})
+    return out
+
+
 @app.local_entrypoint()
-def main():
+def main(mode: str = "probe"):
     # Fail fast: the first error ends the run (printed whole) instead of anything waiting out the workflow's timeout.
     import sys
     import traceback
 
+    if mode == "probe":
+        try:
+            print("RESULT", json.dumps(probe.remote()), flush=True)
+        except Exception:
+            traceback.print_exc()
+            sys.exit(1)
+        return
     b = before.spawn(time.time())
     try:
         first = chunked.remote(time.time(), "chunked (cold)")
