@@ -46,7 +46,13 @@ const STAGES: { id: ClipProjectView["stage"] | "uploading"; label: string }[] = 
 type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean; stockBroll: boolean; layout: string };
 const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true, stockBroll: true, layout: "auto" };
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const fmt = (s: number) => {
+  const t = Math.max(0, Math.round(s));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const ss = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
 
 function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: readonly { id: T; label: string; hint?: string }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -308,7 +314,7 @@ export function ClipsStudio() {
                 inputMode="url"
                 value={link}
                 onChange={(e) => setLink(e.target.value.slice(0, 2000))}
-                placeholder="…or paste a direct link to the video file"
+                placeholder="…or paste a link to the file"
                 className="h-10 w-full rounded-full border border-line bg-bg px-4 text-sm text-ink placeholder:text-muted focus:border-ink/50 focus:outline-none"
               />
             </div>
@@ -487,17 +493,17 @@ export function ClipsStudio() {
                         <span>{c.state === "rendering" ? `Editing… ${Math.round((c.progress ?? 0) * 100)}%` : c.state === "waiting" ? "Waiting to start" : c.error}</span>
                       </div>
                     )}
-                    <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">#{c.rank}</span>
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
+                      #{c.rank}
+                      {typeof c.virality === "number" && (
+                        <span title={`Stronger than about ${c.virality}% of the video`} className="inline-flex items-center gap-0.5 border-l border-white/25 pl-1.5">
+                          <Flame className="size-3 text-[#ff8a3d]" aria-hidden />
+                          {c.virality}
+                        </span>
+                      )}
+                    </span>
                     <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white backdrop-blur">{fmt(c.seconds)}</span>
-                    {typeof c.virality === "number" && (
-                      <span
-                        title={`Stronger than about ${c.virality}% of the video`}
-                        className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur"
-                      >
-                        <Flame className="size-3 text-[#ff8a3d]" aria-hidden />
-                        {c.virality}
-                      </span>
-                    )}
+
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <h3 className="text-[0.95rem] font-semibold leading-snug text-ink">{c.title}</h3>
