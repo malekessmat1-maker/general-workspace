@@ -218,8 +218,14 @@ async function cut(srcs, spec, { after = null } = {}) {
 
 // ── Remotion ────────────────────────────────────────────────────────────────
 
-/** Bundles the composition once per version of its source (the snapshot keeps it). */
-async function bundleDir() {
+/** Bundles the composition once per version of its source (the snapshot keeps it); once per process. */
+let bundling = null;
+function bundleDir() {
+  bundling ??= makeBundle();
+  return bundling;
+}
+
+async function makeBundle() {
   const files = (await readdir(path.join(APP, "src"))).sort();
   const hash = createHash("sha256");
   for (const f of files) hash.update(f).update(await readFile(path.join(APP, "src", f)));
@@ -867,12 +873,53 @@ async function drawOverlay(out, spec, videoFile, range, { local, whole }) {
  */
 async function overlayFrames(out, spec, [a, b], { local, whole }) {
   const n = b - a + 1;
+  const { reps, pick } = await overlayLooks(spec, a, b);
+  const dir = path.join(path.dirname(out), `${path.basename(out)}.frames`);
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(path.join(dir, "seq"), { recursive: true });
+  let done = 0;
+  const onFrame = whole ? () => void progress("render", 0.85 * (++done / reps.length)) : undefined;
+  // Era Box's helpers (app.py's render_overlay): other containers drawing parts of the whole render's overlay at once.
+  // One container's Chromes top out at ~25 frames a second however many cores it has, so more containers is what
+  // draws faster. A part a helper doesn't deliver is drawn here.
+  const helpers = whole && a === 0 && b === spec.durationInFrames - 1 ? helperParts() : 0;
+  const serveUrl = await bundleDir();
+  // A scene's photo or b-roll is a staticFile() of the bundle's public folder: without the links every render with
+  // stock b-roll got a 404 here and fell back to Chrome drawing the footage too (about 5-10x slower).
+  const unlink = await linkPublic(serveUrl);
+  let drawn;
+  try {
+    if (helpers > 0) {
+      const parts = splitLooks(reps, helpers);
+      const mine = drawLooks(parts[0], spec, path.join(dir, "own"), serveUrl, { local, onFrame });
+      const theirs = parts.slice(1).map(async (frames, i) => {
+        const got = await helperFrames(i + 1, frames.length);
+        if (got) {
+          for (let k = 0; k < frames.length; k++) onFrame?.();
+          return got;
+        }
+        return drawLooks(frames, spec, path.join(dir, `h${i + 1}`), serveUrl, { local, onFrame });
+      });
+      drawn = (await Promise.all([mine, ...theirs])).flat();
+    } else {
+      drawn = await drawLooks(reps, spec, dir, serveUrl, { local, onFrame });
+    }
+  } finally {
+    await unlink();
+  }
+  // Every frame of the range, in order: hard links to the drawn looks (no copies).
+  for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
+  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn${helpers ? `, ${helpers} part(s) by helpers` : ""})`);
+  return dir;
+}
+
+/** The frames to draw for a..b (the first of each look) and, for every frame, which of them it shows. */
+async function overlayLooks(spec, a, b) {
   const keys = await frameKeys(spec, a, b);
-  // The frames to draw (the first of each look) and, for every frame, which of them it shows.
   const reps = [];
   const pick = [];
   const seen = new Map();
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < b - a + 1; i++) {
     const k = keys ? keys[i] : `f${a + i}`;
     if (!seen.has(k)) {
       seen.set(k, reps.length);
@@ -880,22 +927,57 @@ async function overlayFrames(out, spec, [a, b], { local, whole }) {
     }
     pick.push(seen.get(k));
   }
-  const dir = path.join(path.dirname(out), `${path.basename(out)}.frames`);
-  await rm(dir, { recursive: true, force: true });
-  await mkdir(path.join(dir, "seq"), { recursive: true });
-  const serveUrl = await bundleDir();
-  // A scene's photo or b-roll is a staticFile() of the bundle's public folder: without the links every render with
-  // stock b-roll got a 404 here and fell back to Chrome drawing the footage too (about 5-10x slower).
-  const unlink = await linkPublic(serveUrl);
+  return { reps, pick };
+}
+
+/** The helpers' parts (ERA_HELPER_PARTS, set by Era Box when it started them), 0 without. */
+const helperParts = () => (env.ERA_HELPERS_DIR ? Math.max(0, Math.min(8, Number(env.ERA_HELPER_PARTS) || 0)) : 0);
+
+/**
+ * The looks split between this container (part 0, the first share: it starts drawing at once, a helper only once its
+ * container has started) and `helpers` helpers (the rest, evenly). The same split on both sides (--overlay-part).
+ */
+function splitLooks(reps, helpers) {
+  const ownShare = Math.min(0.9, Math.max(0.1, Number(env.ERA_HELPER_OWN_SHARE) || 0.4));
+  const own = Math.ceil(reps.length * ownShare);
+  const rest = reps.slice(own);
+  const per = Math.ceil(rest.length / helpers);
+  return [reps.slice(0, own), ...Array.from({ length: helpers }, (_, h) => rest.slice(h * per, (h + 1) * per))];
+}
+
+/**
+ * A helper's part, as Era Box leaves it: ERA_HELPERS_DIR/part-N/ with its PNGs (in frame order) and part-N.done, or
+ * part-N.failed. Null when it failed, is missing frames or hasn't come by ERA_HELPER_WAIT_S.
+ */
+async function helperFrames(part, count) {
+  const base = path.join(env.ERA_HELPERS_DIR, `part-${part}`);
+  const until = Date.now() + 1000 * (Number(env.ERA_HELPER_WAIT_S) || 45);
+  while (Date.now() < until) {
+    if (existsSync(`${base}.failed`)) break;
+    if (existsSync(`${base}.done`)) {
+      const files = (await readdir(base).catch(() => [])).filter((f) => f.endsWith(".png")).sort();
+      if (files.length === count) return files.map((f) => path.join(base, f));
+      console.error(`era-render: helper part ${part} brought ${files.length} frames, expected ${count}; drawing it here`);
+      return null;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  console.error(`era-render: helper part ${part} didn't come; drawing it here`);
+  return null;
+}
+
+/** Chrome draws the overlay `frames` (frame numbers) into `outDir`; their PNGs in the same order. */
+async function drawLooks(frames, spec, outDir, serveUrl, { local, onFrame }) {
+  if (!frames.length) return [];
+  await mkdir(outDir, { recursive: true });
   const { openBrowser, renderFrames, selectComposition } = await import("@remotion/renderer");
   const chromiumOptions = chrome(local);
   // Several Chromes, each with a tab or two: one Chrome's tabs all draw through its single (software) GPU process, so
   // 16 tabs in one Chrome drew 300 frames in 69 s on Era Box, where separate Chromes drew ~40 frames in ~3 s each
   // (locally, 4 Chromes of 1 tab drew 240 frames in 6.9 s vs 8.5 s for 1 Chrome of 4 tabs).
-  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 2), Math.ceil(reps.length / 12)));
-  const size = Math.ceil(reps.length / groups);
-  const batches = Array.from({ length: groups }, (_, g) => reps.slice(g * size, (g + 1) * size)).filter((x) => x.length);
-  let done = 0;
+  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 2), Math.ceil(frames.length / 12)));
+  const size = Math.ceil(frames.length / groups);
+  const batches = Array.from({ length: groups }, (_, g) => frames.slice(g * size, (g + 1) * size)).filter((x) => x.length);
   // One Chrome per part (selectComposition used to start a Chrome of its own for each part just to read the
   // composition's size, then renderFrames started another). The composition's size depends only on the spec, so it is
   // read once and each part gets it with its own frames.
@@ -903,29 +985,42 @@ async function overlayFrames(out, spec, [a, b], { local, whole }) {
   try {
     const selected = await selectComposition({ serveUrl, id: "EraOverlay", inputProps: { spec, videoFile: null, frames: batches[0] }, logLevel: "error",
       chromiumOptions, puppeteerInstance: browsers[0] });
-    const drawnByPart = await Promise.all(batches.map(async (frames, g) => {
-      const outputDir = path.join(dir, `u${g}`);
-      const inputProps = { spec, videoFile: null, frames };
+    const drawnByPart = await Promise.all(batches.map(async (part, g) => {
+      const outputDir = path.join(outDir, `u${g}`);
+      const inputProps = { spec, videoFile: null, frames: part };
       // Remotion draws with the composition's props, not renderFrames's inputProps: each part's own frames.
       const composition = { ...selected, props: inputProps };
       await atMostCores((concurrency) => renderFrames({
-        composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, frames.length - 1], concurrency,
+        composition, serveUrl, inputProps, outputDir, imageFormat: "png", frameRange: [0, part.length - 1], concurrency,
         timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, puppeteerInstance: browsers[g], onStart: () => undefined,
-        onFrameUpdate: () => void (whole ? progress("render", 0.85 * (++done / reps.length)) : undefined),
-      }), Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(frames.length))));
+        onFrameUpdate: () => onFrame?.(),
+      }), Math.max(1, Math.min(Math.floor(VCPUS / batches.length), tabs(part.length))));
       const files = (await readdir(outputDir)).filter((f) => f.endsWith(".png")).sort();
-      if (files.length !== frames.length) throw new Error(`drew ${files.length} overlay frames, expected ${frames.length}`);
+      if (files.length !== part.length) throw new Error(`drew ${files.length} overlay frames, expected ${part.length}`);
       return files.map((f) => path.join(outputDir, f));
     }));
-    const drawn = drawnByPart.flat();
-    // Every frame of the range, in order: hard links to the drawn looks (no copies).
-    for (let i = 0; i < n; i++) await link(drawn[pick[i]], path.join(dir, "seq", `${String(i).padStart(6, "0")}.png`));
+    return drawnByPart.flat();
   } finally {
     await Promise.all(browsers.map((b) => b.close({ silent: true }).catch(() => undefined)));
-    await unlink();
   }
-  mark(`overlay ${a}-${b} (${reps.length} of ${n} frames drawn)`);
-  return dir;
+}
+
+/**
+ * --overlay-part PART PARTS OUT (an Era Box helper): the spec's scene media, then part PART of PARTS+1 of the whole
+ * render's overlay looks (splitLooks) drawn into OUT as PNGs in frame order. No footage, no job environment.
+ */
+async function overlayPart(part, parts, out) {
+  const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+  await mkdir(path.join(PREP, "public"), { recursive: true });
+  await fetchMedia(spec, path.join(PREP, "public"));
+  const { reps } = await overlayLooks(spec, 0, spec.durationInFrames - 1);
+  const frames = splitLooks(reps, parts)[part] ?? [];
+  const serveUrl = await bundleDir();
+  const unlink = await linkPublic(serveUrl);
+  const files = await drawLooks(frames, spec, path.join(WORK, "looks"), serveUrl, { local: env.ERA_LOCAL === "1" }).finally(unlink);
+  await mkdir(out, { recursive: true });
+  for (const [i, f] of files.entries()) await rename(f, path.join(out, `${String(i).padStart(6, "0")}.png`));
+  mark(`overlay part ${part} of ${parts} (${files.length} looks)`);
 }
 
 /** ffmpeg's part of the overlay path: the cut with overlayFrames' PNGs over it, frames a..b, into `out`. */
@@ -1134,6 +1229,13 @@ async function main() {
     await draw(output, { local: true });
     await soundtrack(output);
     console.log("rendered", output);
+    return;
+  }
+  // --overlay-part PART PARTS OUT: an Era Box helper's share of the overlay (overlayPart). Exit 0 or 1.
+  if (mode === "--overlay-part") {
+    const [part, parts] = [Number(args[1]), Number(args[2])];
+    if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts && args[3])) throw new Error("--overlay-part PART PARTS OUT");
+    await overlayPart(part, parts, path.resolve(args[3]));
     return;
   }
   // --chunk FROM TO OUT: frames FROM..TO (inclusive), picture only. Exit 0 or 1; never reports to Era.

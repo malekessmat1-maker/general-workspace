@@ -113,6 +113,13 @@ RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter vide
 # drawing, where starting chunk containers cost more than it saved (live probe: 33.8 s split in 9, ~6 s of it
 # waiting for chunk containers to start). 0 = always split by length as before.
 RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
+# Overlay helpers: a whole render's overlay (render.mjs prepareWhole) is drawn by this many render_overlay containers
+# besides the render's own, started with the job so they draw while it downloads and cuts the footage. One
+# container's Chromes top out at ~25 frames a second whatever its cores (benchmark diag: 8 or 16 cores, one or several
+# Node processes), so containers are what scale. Only over footage, at least HELPERS_MIN_FRAMES long, and when every
+# scene's media is a public https URL (a helper gets no job token). 0 = off.
+OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 2))
+HELPERS_MIN_FRAMES = int(_num("ERA_BOX_HELPERS_MIN_FRAMES", 150))
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 150.0)
@@ -157,6 +164,7 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 2)),
     "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)), "ERA_BOX_WARM_EVERY_S": int(_num("ERA_BOX_WARM_EVERY_S", 20)),
     "ERA_BOX_ASR_SERVER": env.get("ERA_BOX_ASR_SERVER", "1"),
+    "ERA_BOX_OVERLAY_HELPERS": OVERLAY_HELPERS, "ERA_BOX_HELPERS_MIN_FRAMES": HELPERS_MIN_FRAMES,
 }.items()}
 
 # Transcription gets its own slim image (no Node/Chrome/Remotion): a fraction of the size, so a GPU container starts
@@ -374,6 +382,66 @@ def _post_progress(job: dict, value: float) -> None:
         pass
 
 
+def helper_parts(spec: dict) -> int:
+    """How many overlay helpers this render gets (see OVERLAY_HELPERS); 0 when it doesn't qualify."""
+    if OVERLAY_HELPERS <= 0 or not spec.get("hasFootage") or spec.get("launch"):
+        return 0
+    if int(spec.get("durationInFrames") or 0) < HELPERS_MIN_FRAMES:
+        return 0
+    for scene in spec.get("scenes") or []:
+        url = (scene.get("media") or {}).get("url")
+        if url and not str(url).startswith("https://"):
+            return 0
+    return min(OVERLAY_HELPERS, 8)
+
+
+def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, object]:
+    """Starts the overlay helpers for a render; (env for render.mjs, the calls, the thread that lands their frames)."""
+    import io
+    import tarfile
+    import threading
+
+    try:
+        raw = (JOB_DIR / "spec.json").read_bytes()
+        parts = helper_parts(json.loads(raw))
+    except Exception:
+        return {}, [], None
+    if parts <= 0:
+        return {}, [], None
+    folder = work / "helpers"
+    folder.mkdir(mode=0o755, exist_ok=True)
+    os.chown(folder, JOB_UID, JOB_UID)
+    try:
+        calls = [render_overlay.spawn({"spec": raw, "part": g, "parts": parts, "deadline": deadline}) for g in range(1, parts + 1)]
+    except Exception as e:
+        print(f"era-box: overlay helpers not started ({type(e).__name__})")
+        return {}, [], None
+
+    def land() -> None:
+        for g, call in enumerate(calls, start=1):
+            dest = folder / f"part-{g}"
+            try:
+                out = call.get(timeout=max(1.0, min(deadline, time.time() + 90) - time.time()))
+                with tarfile.open(fileobj=io.BytesIO(out["tar"]), mode="r") as tar:
+                    members = [m for m in tar.getmembers() if m.isfile() and "/" not in m.name and m.name.endswith(".png")]
+                    tar.extractall(dest, members=members)
+                for f in [dest, *dest.iterdir()]:
+                    os.chown(f, JOB_UID, JOB_UID)
+                (folder / f"part-{g}.done").touch()
+                print(f"era-box: overlay helper {g} landed {len(members)} frames ({out.get('seconds')}s)")
+            except Exception as e:
+                print(f"era-box: overlay helper {g} failed ({type(e).__name__}: {str(e)[:160]})")
+                (folder / f"part-{g}.failed").touch()
+                try:
+                    call.cancel()
+                except Exception:
+                    pass
+
+    t = threading.Thread(target=land, daemon=True)
+    t.start()
+    return {"ERA_HELPERS_DIR": str(folder), "ERA_HELPER_PARTS": str(parts)}, calls, t
+
+
 def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tuple[str, float]:
     """A render in steps (render.mjs --prepare, then --chunk/--assemble or --single); (detail, extra USD for chunks)."""
     import io
@@ -382,7 +450,12 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
 
     started = time.time()
     entry = str(JOB_BIN / "render")
-    code, timed_out = _run_child([entry, "--prepare"], child_env, work, deadline)
+    helper_env, helper_calls, helper_thread = _start_helpers(job, work, deadline)
+    code, timed_out = _run_child([entry, "--prepare"], {**child_env, **helper_env}, work, deadline)
+    if helper_thread is not None:
+        helper_thread.join(timeout=5)
+    # Helpers are billed for their own containers (about their seconds of drawing, plus starting).
+    helper_extra = len(helper_calls) * 12 * estimate_rate(CHUNK_LIMITS)
     if timed_out or code != 0:
         reason = abnormal_end(timed_out, code)
         if reason:
@@ -392,8 +465,8 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     if (run / "prep" / "whole.json").exists():
         # A render it would draw whole anyway: --prepare drew it too, with the overlay drawn while the footage
         # downloaded (render.mjs prepareWhole), and has uploaded it and reported to Era.
-        print(f"era-box: rendered whole in prepare in {time.time() - started:.1f}s")
-        return "whole in prepare, exit 0", 0.0
+        print(f"era-box: rendered whole in prepare in {time.time() - started:.1f}s ({len(helper_calls)} overlay helpers)")
+        return f"whole in prepare ({len(helper_calls)} helpers), exit 0", helper_extra
     spec = json.loads((run / "prep" / "spec.json").read_text())["spec"]
     plan = chunk_plan(int(spec.get("durationInFrames") or 0), float(spec.get("fps") or 30))
     try:
@@ -634,6 +707,35 @@ def draw_chunk(task: dict) -> dict:
         shutil.rmtree(work, ignore_errors=True)
 
 
+def draw_overlay_part(task: dict) -> dict:
+    """An overlay helper: part task["part"] of task["parts"] of a whole render's overlay looks (render.mjs --overlay-part),
+    from the render's spec alone, as a tar of PNGs. The process gets no job environment: no tokens, no URLs."""
+    import io
+    import tarfile
+
+    started = time.time()
+    work = Path(tempfile.mkdtemp(prefix="era-overlay-"))
+    try:
+        _work_dirs(work)
+        spec = work / "spec.json"
+        spec.write_bytes(task["spec"])
+        os.chown(spec, JOB_UID, JOB_UID)
+        child_env = _child_env(work, CHUNK_LIMITS["cpu"], {"BUNDLE_COPY": "1", "SPEC_PATH": str(spec)})
+        g, n = int(task["part"]), int(task["parts"])
+        deadline = min(float(task.get("deadline") or time.time() + 300), time.time() + 300)
+        code, timed_out = _run_child([str(JOB_BIN / "render"), "--overlay-part", str(g), str(n), str(work / "out")], child_env, work, deadline)
+        if timed_out or code != 0:
+            raise RuntimeError(f"overlay part {g} {'timed out' if timed_out else f'exit {code}'}")
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w") as tar:
+            for f in sorted((work / "out").glob("*.png")):
+                tar.add(f, arcname=f.name)
+        print(f"era-box: overlay part {g}/{n} drawn in {time.time() - started:.1f}s")
+        return {"tar": buf.getvalue(), "seconds": round(time.time() - started, 1)}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 # Transcription: any of these GPUs (the first free one), so a job never queues for one model of card.
 TRANSCRIBE_GPUS = [g for g in (env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4").split(",") if g.strip()]
 # Containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs as uid 10001),
@@ -694,6 +796,14 @@ def transcribe(job: dict) -> dict:
               **({"single_use_containers": False, "scaledown_window": CHUNK_REUSE_S} if CHUNK_REUSE_S > 0 else {"single_use_containers": True}))
 def render_chunk(task: dict) -> dict:
     return _warm(task) or draw_chunk(task)
+
+
+# Same image and size as a chunk container; billed only while it draws (a couple of seconds of reuse).
+@app.function(name="render_overlay", image=render_image, cpu=CHUNK_LIMITS["cpu"], memory=CHUNK_LIMITS["memory"], timeout=10 * 60,
+              max_containers=CHUNK_LIMITS["max"], restrict_modal_access=False, env=RUNTIME_ENV,
+              **({"single_use_containers": False, "scaledown_window": CHUNK_REUSE_S} if CHUNK_REUSE_S > 0 else {"single_use_containers": True}))
+def render_overlay(task: dict) -> dict:
+    return _warm(task) or draw_overlay_part(task)
 
 
 FUNCTIONS = {"render": render, "transcribe": transcribe}
