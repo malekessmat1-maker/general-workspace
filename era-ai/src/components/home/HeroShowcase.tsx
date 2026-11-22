@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { type ReelId, reelPoster, reelSrc } from "./cinema/reel";
+import { type ReelId, reelSrc } from "./cinema/reel";
 
 /** Three finished edits from Era's sample library, shown the way people will watch them: on a phone. */
 const PHONES: { id: ReelId; label: string }[] = [
@@ -14,26 +14,17 @@ const PHONES: { id: ReelId; label: string }[] = [
 
 function Phone({ id, label, className }: { id: ReelId; label: string; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  // The poster paints first; the video itself is fetched only once the page has loaded, so it never competes with the
-  // text and scripts the first screen needs.
+  // The still paints first. The video is fetched on the visitor's first interaction (scroll, touch, pointer, key), so
+  // the first screen never waits on it and phones don't spend data on video nobody looked at.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    // After load, then when the main thread is idle (or 2 s at most): the first screen is interactive before any video
-    // byte is fetched.
-    let t = 0;
-    let idle = 0;
+    const events = ["pointermove", "pointerdown", "touchstart", "scroll", "keydown", "wheel"] as const;
     const go = () => {
-      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-      if (w.requestIdleCallback) idle = w.requestIdleCallback(() => setReady(true), { timeout: 2000 });
-      else t = window.setTimeout(() => setReady(true), 1200);
+      setReady(true);
+      events.forEach((e) => window.removeEventListener(e, go));
     };
-    if (document.readyState === "complete") go();
-    else window.addEventListener("load", go, { once: true });
-    return () => {
-      window.removeEventListener("load", go);
-      window.clearTimeout(t);
-      (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idle);
-    };
+    events.forEach((e) => window.addEventListener(e, go, { once: true, passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, go));
   }, []);
   useEffect(() => {
     const el = ref.current;
@@ -48,13 +39,13 @@ function Phone({ id, label, className }: { id: ReelId; label: string; className?
   }, [ready]);
   return (
     <figure className={cn("relative overflow-hidden rounded-[22px] bg-screen shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10", className)}>
-      {/* The still paints with the first screen (high priority); the video plays over it once the page is idle. */}
+      {/* The still paints with the first screen (high priority, a same-origin static file: /reel redirects to the media
+          bucket); the video plays over it once the page is idle. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={reelPoster(id)} alt="" aria-hidden fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <img src={`/home/phone-${id}.jpg`} alt="" aria-hidden fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" />
       <video
         ref={ref}
         src={ready ? reelSrc(id) : undefined}
-        poster={reelPoster(id)}
         muted
         loop
         playsInline
