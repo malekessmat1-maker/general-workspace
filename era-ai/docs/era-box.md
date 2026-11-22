@@ -100,11 +100,11 @@ once per 30 s per Worker), so the render the customer asks for next lands on a s
 
 A render is drawn in **parallel chunks**: the render's container runs `render.mjs --prepare` (download, cut, the
 scenes' media, music, voiceover), then splits the video into parts of about `ERA_BOX_RENDER_CHUNK_S` seconds (default
-2.5: Chrome draws Era's motion scenes at only ~3-12 frames a second per container; at most
-`ERA_BOX_RENDER_MAX_CHUNKS` = 16; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
+1.5: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
+`ERA_BOX_RENDER_MAX_CHUNKS` = 24; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
 draws the first part itself while `render_chunk` containers
-(`ERA_BOX_CHUNK_CPUS` 4 cores / `ERA_BOX_CHUNK_MEMORY_MB` 8192, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 32 at once,
-reused for `ERA_BOX_CHUNK_REUSE_S` = 60 s) draw the rest, picture only, from a copy of the prepared files. Then
+(`ERA_BOX_CHUNK_CPUS` 4 cores / `ERA_BOX_CHUNK_MEMORY_MB` 8192, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 48 at once,
+reused for `ERA_BOX_CHUNK_REUSE_S` = 15 s; one starts in ~3 s) draw the rest, picture only, from a copy of the prepared files. Then
 `render.mjs --assemble` joins the pictures as they are (ffmpeg concat, no re-encode), checks the frame count, lays
 the cut footage's sound under them once (the composition's only sound, so there is no seam) and finishes the audio,
 uploads and reports. A chunk that fails is redrawn by the render's container; if a redraw or the join fails, the

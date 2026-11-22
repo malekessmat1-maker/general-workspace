@@ -99,11 +99,11 @@ LIMITS = {
                    "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
 # A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
-CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
+CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 48))}
 # Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
-# per container, so chunks are short: an 18 s edit is 8 parts, each drawn in ~10-25 s.
-RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 2.5)
-RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 16))
+# per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 13 parts of 1.5 s.
+RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.5)
+RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 24))
 RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
@@ -145,7 +145,7 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_CHUNK_CPUS": CHUNK_LIMITS["cpu"], "ERA_BOX_CHUNK_MEMORY_MB": CHUNK_LIMITS["memory"],
     "ERA_BOX_MAX_CHUNK_CONTAINERS": CHUNK_LIMITS["max"], "ERA_BOX_RENDER_CHUNK_S": RENDER_CHUNK_S,
     "ERA_BOX_RENDER_MAX_CHUNKS": RENDER_MAX_CHUNKS, "ERA_BOX_RENDER_WHOLE_UNDER_S": RENDER_WHOLE_UNDER_S,
-    "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 60)),
+    "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 15)),
     "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)),
 }.items()}
 
@@ -556,10 +556,10 @@ TRANSCRIBE_GPUS = [g for g in (env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4
 # Containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs as uid 10001),
 # so back-to-back edits and a prewarm (POST /v1/warm: transcription when footage starts uploading, a render when the
 # plan is being written) skip the cold start. An idle container is billed until it scales down: 120 s of an idle GPU
-# ≈ $0.03, of an idle render container ≈ $0.02, of a chunk container (60 s) ≈ $0.004. 0 = single-use.
+# ≈ $0.03, of an idle render container ≈ $0.02, of a chunk container (15 s) ≈ $0.001. 0 = single-use.
 TRANSCRIBE_REUSE_S = int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120))
 RENDER_REUSE_S = int(_num("ERA_BOX_RENDER_REUSE_S", 120))
-CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 60))
+CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 15))  # a chunk container starts in ~3 s anyway
 WARM_CHUNKS = int(_num("ERA_BOX_WARM_CHUNKS", 0))  # chunk containers a render prewarm also starts (0: they start cold)
 
 
