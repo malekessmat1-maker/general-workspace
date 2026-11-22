@@ -20,13 +20,20 @@
  * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
  * BLOB_TOKEN, BLOB_PATHNAME (or UPLOAD_URL, UPLOAD_KEY, UPLOAD_CONTENT_TYPE), VCPUS, and BUNDLE_COPY=1 when APP is
  * read-only (the Era Box image: the prebuilt bundle is copied into WORK_DIR, since rendering writes into it).
+ *   node render.mjs                         the whole job in one process (steps 1-6)
+ *   node render.mjs --prepare               steps 1-3 into WORK_DIR/prep (reports only a failure), then one of:
+ *   node render.mjs --single                  steps 4-6, the video drawn whole
+ *   node render.mjs --chunk FROM TO OUT       frames FROM..TO, picture only (Era Box draws chunks on several containers)
+ *   node render.mjs --assemble COUNT [OUT]    joins WORK_DIR/chunks/chunk-000..: the pictures as they are, the cut's
+ *                                             sound laid under them once; then steps 4 (sound) to 6, or just OUT
  *   node render.mjs --bundle-only           bundle the composition (setup / snapshot)
  *   node render.mjs --local SPEC IN OUT     render a file locally (network only for fonts and the scenes' media)
+ *   node render.mjs --local-prepare SPEC IN prepare a local file for --chunk / --assemble (ERA_LOCAL=1 for local fonts)
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, link, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -416,34 +423,111 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
   }
 }
 
-async function draw(spec, cutFile, out, { local = false } = {}) {
-  const serveUrl = await bundleDir();
-  await mkdir(path.join(serveUrl, "public"), { recursive: true });
-  const mediaFiles = await fetchMedia(spec, path.join(serveUrl, "public"));
+// ── Prepared renders ────────────────────────────────────────────────────────
+// A render is prepared once (footage cut, the scenes' media, music and voiceover downloaded) into PREP, then drawn
+// either whole (--single) or in frame ranges (--chunk) that Era Box draws on several containers at once and joins
+// (--assemble: the pieces' pictures are joined as they are, and the soundtrack, which comes only from the cut
+// footage, is laid under them once, so there is no seam in the sound).
+
+/** spec.json (the spec with each scene's media file resolved) and public/ (the cut and the media): all a chunk needs. */
+const PREP = path.join(WORK, "prep");
+const CHUNKS = path.join(WORK, "chunks");
+const ENCODE = { codec: "h264", crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p" };
+
+const t0 = Date.now();
+let tLast = t0;
+/** One line per stage in the job's log (the container's), so a slow render shows where the time went. */
+function mark(stage) {
+  const now = Date.now();
+  console.error(`era-render: ${stage} ${((now - tLast) / 1000).toFixed(1)}s (at ${((now - t0) / 1000).toFixed(1)}s)`);
+  tLast = now;
+}
+
+async function prepare(spec, cutFile) {
+  await mkdir(path.join(PREP, "public"), { recursive: true });
   let videoFile = null;
   if (cutFile) {
-    await mkdir(path.join(serveUrl, "public"), { recursive: true });
     videoFile = `cut-${process.pid}.mp4`;
-    await copyFile(cutFile, path.join(serveUrl, "public", videoFile));
+    await rename(cutFile, path.join(PREP, "public", videoFile));
+  }
+  // The media, the music and the voiceover download at once (the music used to wait for the whole render).
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec)]);
+  await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
+  mark("media");
+}
+
+async function prepared() {
+  return JSON.parse(await readFile(path.join(PREP, "spec.json"), "utf8"));
+}
+
+/** Draws the prepared render, or frames [from, to] of it with no sound (a chunk), into `out`. */
+async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) {
+  const { spec, videoFile } = await prepared();
+  const serveUrl = await bundleDir();
+  const pub = path.join(serveUrl, "public");
+  await mkdir(pub, { recursive: true });
+  const files = await readdir(path.join(PREP, "public")).catch(() => []);
+  // Into the bundle's public folder: hard links (instant) where the bundle is on the same disk, else copies.
+  for (const f of files) {
+    await rm(path.join(pub, f), { force: true });
+    await link(path.join(PREP, "public", f), path.join(pub, f)).catch(() => copyFile(path.join(PREP, "public", f), path.join(pub, f)));
   }
   const { renderMedia, selectComposition } = await import("@remotion/renderer");
   const inputProps = { spec, videoFile };
   // Local runs behind a TLS-intercepting proxy can't verify fonts.gstatic.com; sandboxes always verify.
   const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
-  const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
   try {
+    const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
     await renderMedia({
-      composition, serveUrl, codec: "h264", outputLocation: out, inputProps,
-      concurrency: VCPUS, crf: 20, x264Preset: "veryfast", pixelFormat: "yuv420p", audioCodec: "aac", audioBitrate: "192k",
-      timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
-      onProgress: ({ progress: p }) => void progress("render", p),
+      composition, serveUrl, outputLocation: out, inputProps, ...ENCODE,
+      ...(frames ? { frameRange: frames, muted: true } : { audioCodec: "aac", audioBitrate: "192k" }),
+      concurrency: VCPUS, timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions,
+      onProgress: frames ? undefined : ({ progress: p }) => void progress("render", p),
     });
   } finally {
-    if (videoFile) await rm(path.join(serveUrl, "public", videoFile), { force: true });
-    for (const f of mediaFiles) await rm(path.join(serveUrl, "public", f), { force: true });
+    for (const f of files) await rm(path.join(pub, f), { force: true });
   }
-  const [musicFile, voiceoverFile] = await Promise.all([fetchMusic(spec), fetchVoiceover(spec)]);
-  await finishAudio(out, spec, musicFile, voiceoverFile);
+  mark(frames ? `draw ${frames[0]}-${frames[1]}` : "draw");
+}
+
+async function soundtrack(out) {
+  const { spec } = await prepared();
+  const has = (f) => (existsSync(f) ? f : null);
+  await finishAudio(out, spec, has(path.join(WORK, "music")), has(path.join(WORK, "voiceover.mp3")));
+  mark("audio");
+}
+
+/** The frame count of a video's picture (one line per packet, copied, not decoded). */
+async function frameCount(file) {
+  const list = `${file}.crc`;
+  const r = await run(await ffmpegPath(), ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, "-map", "0:v:0", "-c", "copy", "-f", "framecrc", list]);
+  const n = r.code === 0 ? (await readFile(list, "utf8")).split("\n").filter((l) => /^0,/.test(l)).length : -1;
+  await rm(list, { force: true });
+  return n;
+}
+
+class JoinError extends Error {}
+
+/** Joins chunks 0..count-1 (CHUNKS/chunk-NNN.mp4) and lays the cut footage's sound under them, into `out`. */
+async function assemble(count, out) {
+  const { spec, videoFile } = await prepared();
+  const ffmpeg = await ffmpegPath();
+  const names = Array.from({ length: count }, (_, i) => `chunk-${String(i).padStart(3, "0")}.mp4`);
+  for (const n of names) if (!existsSync(path.join(CHUNKS, n))) throw new JoinError(`missing ${n}`);
+  await writeFile(path.join(CHUNKS, "list.txt"), names.map((n) => `file '${n}'`).join("\n"));
+  const joined = path.join(WORK, "joined.mp4");
+  const j = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(CHUNKS, "list.txt"),
+    "-map", "0:v:0", "-c", "copy", joined]);
+  if (j.code !== 0) throw new JoinError(`concat: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  const got = await frameCount(joined);
+  if (got !== spec.durationInFrames) throw new JoinError(`joined ${got} frames, expected ${spec.durationInFrames}`);
+  const cut = videoFile ? path.join(PREP, "public", videoFile) : null;
+  const hasSound = cut && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
+  const m = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", joined, ...(hasSound ? ["-i", cut] : []),
+    "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "copy"] : []), "-c:v", "copy", "-t", String(spec.duration), "-movflags", "+faststart", out]);
+  await rm(joined, { force: true });
+  if (m.code !== 0) throw new JoinError(`mux: ${m.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+  mark("join");
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────
@@ -491,57 +575,122 @@ async function upload(file) {
   return { key: blob.pathname, bytes: size };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  if (args[0] === "--bundle-only") {
-    console.log("bundle", await bundleDir());
-    return;
-  }
-  await rm(WORK, { recursive: true, force: true });
-  await mkdir(WORK, { recursive: true });
-
-  if (args[0] === "--local") {
-    const [specFile, input, output] = args.slice(1);
-    const spec = JSON.parse(await readFile(specFile, "utf8"));
-    // Several main clips: IN is their paths, comma-separated, in order.
-    const cutFile = spec.hasFootage ? await cut(input.split(","), spec) : null;
-    await draw(spec, cutFile, output, { local: true });
-    console.log("rendered", output);
-    return;
-  }
-
-  const started = Date.now();
-  try {
-    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
-    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
-    let cutFile = null;
-    if (spec.hasFootage) {
-      if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
-      const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
-      // Every clip downloads at once (four at a time), not one after another.
-      const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
-      let next = 0;
-      const worker = async () => {
-        while (next < count) {
-          const k = next++;
-          const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
-          await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(4, count) }, worker));
-      await progress("download", 1);
-      cutFile = await cut(srcs, spec);
+/** Downloads the footage (every clip at once, four at a time) and cuts it; null for a render without footage. */
+async function footage(spec) {
+  if (!spec.hasFootage) return null;
+  if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
+  const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
+  const srcs = Array.from({ length: count }, (_, k) => path.join(WORK, k ? `source-${k}` : "source"));
+  let next = 0;
+  const worker = async () => {
+    while (next < count) {
+      const k = next++;
+      const url = k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL;
+      await download(url, env.JOB_TOKEN, srcs[k], count > 1 ? [k / count, (k + 1) / count] : [0, 1]);
     }
-    const out = path.join(WORK, "out.mp4");
-    await draw(spec, cutFile, out);
-    const { key, bytes } = await upload(out);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, count) }, worker));
+  await progress("download", 1);
+  mark("download");
+  const out = await cut(srcs, spec);
+  for (const s of srcs) await rm(s, { force: true });
+  mark("cut");
+  return out;
+}
+
+/** A job step: its own failure is reported to Era (ok: false); `finish` uploads `out` and reports success. */
+async function job(step) {
+  const started = Number(env.ERA_STARTED_MS) || Date.now();
+  try {
+    const finished = await step();
+    if (!finished) return;
+    const { spec } = await prepared();
+    const { key, bytes } = await upload(finished);
+    mark("upload");
     await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
   } catch (e) {
+    if (e instanceof JoinError) {
+      // Not the customer's problem: Era Box draws the whole video in one piece instead (it reports then).
+      console.error(`era-render: join failed (${e.message})`);
+      process.exitCode = 3;
+      return;
+    }
     const error = e instanceof JobError ? e.message : `The renderer stopped unexpectedly (${(e?.message ?? String(e)).slice(0, 200)}).`;
     console.error(e);
     await report({ ok: false, error });
     process.exitCode = 1;
   }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const mode = args[0] ?? "";
+  if (mode === "--bundle-only") {
+    console.log("bundle", await bundleDir());
+    return;
+  }
+  // A chunk or the join works in the prepared WORK dir; everything else starts it afresh.
+  if (!["--chunk", "--assemble", "--single"].includes(mode)) {
+    await rm(WORK, { recursive: true, force: true });
+    await mkdir(WORK, { recursive: true });
+  }
+
+  if (mode === "--local" || mode === "--local-prepare") {
+    const [specFile, input, output] = args.slice(1);
+    const spec = JSON.parse(await readFile(specFile, "utf8"));
+    // Several main clips: IN is their paths, comma-separated, in order.
+    await prepare(spec, spec.hasFootage ? await cut(input.split(","), spec) : null);
+    if (mode === "--local-prepare") return;
+    await draw(output, { local: true });
+    await soundtrack(output);
+    console.log("rendered", output);
+    return;
+  }
+  // --chunk FROM TO OUT: frames FROM..TO (inclusive), picture only. Exit 0 or 1; never reports to Era.
+  if (mode === "--chunk") {
+    const [from, to] = [Number(args[1]), Number(args[2])];
+    if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from)) throw new Error("--chunk FROM TO OUT");
+    await draw(path.resolve(WORK, args[3]), { frames: [from, to] });
+    return;
+  }
+  // --assemble COUNT [OUT]: joins the chunks and finishes the sound; with OUT it writes the file and reports nothing.
+  if (mode === "--assemble") {
+    const count = Number(args[1]);
+    const out = args[2] ? path.resolve(args[2]) : path.join(WORK, "out.mp4");
+    if (args[2]) {
+      await assemble(count, out);
+      await soundtrack(out);
+      return;
+    }
+    await job(async () => {
+      await assemble(count, out);
+      await soundtrack(out);
+      return out;
+    });
+    return;
+  }
+  // --single: the prepared render drawn whole (also Era Box's fallback when a chunk or the join fails).
+  if (mode === "--single") {
+    const out = path.join(WORK, "out.mp4");
+    await job(async () => {
+      await draw(out);
+      await soundtrack(out);
+      return out;
+    });
+    return;
+  }
+  // --prepare: the job's footage and media, ready for --single or --chunk/--assemble (reports only a failure).
+  // No argument: the whole job in this one process (the Docker runner).
+  await job(async () => {
+    const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
+    if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
+    await prepare(spec, await footage(spec));
+    if (mode === "--prepare") return null;
+    const out = path.join(WORK, "out.mp4");
+    await draw(out);
+    await soundtrack(out);
+    return out;
+  });
 }
 
 await main();

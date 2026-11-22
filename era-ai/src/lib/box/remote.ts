@@ -50,10 +50,10 @@ function remoteLauncher(name: "modal" | "docker", settings: () => RemoteBoxSetti
       const { status, data } = await call<{ month: string; usd: number; budget_usd: number }>("GET", "/v1/usage").catch(() => ({ status: 0, data: null }));
       return status === 200 && data ? data : null;
     },
-    async warm() {
-      // Only the Modal box keeps transcription containers for a few minutes; older boxes answer 404 (ignored).
+    async warm(kind = "transcribe") {
+      // Only the Modal box keeps containers for a few minutes; older boxes answer 404 (ignored).
       if (name !== "modal") return;
-      await call("POST", "/v1/warm", {}, 5_000).catch(() => undefined);
+      await call("POST", "/v1/warm", { kind }, 5_000).catch(() => undefined);
     },
     uploadUnavailable: () => boxUploadUnavailable(name),
   };

@@ -23,7 +23,9 @@ Default when `ERA_BOX_DRIVER` is unset: `vercel` on Vercel; otherwise `modal` if
         ├─ vercel  → @vercel/sandbox (src/lib/render/sandbox.ts, src/lib/claude/sandbox.ts)
         ├─ modal   → HTTPS, HMAC-signed ──► box/modal/app.py  `api` (FastAPI)
         │                                      └─ render.spawn(job) / transcribe.spawn(job)
-        │                                            one single-use container from box/image/Dockerfile
+        │                                            a container from box/image/render.Dockerfile /
+        │                                            transcribe.Dockerfile; a render hands frame ranges to
+        │                                            render_chunk containers and joins them
         └─ docker  → HTTP on a private Docker network, HMAC-signed ──► box/runner (Node, Docker socket)
                                                                      └─ docker run era-box (one per job)
 
@@ -88,11 +90,30 @@ each job still runs as uid 10001 in its own fresh work dir, wiped with `/job` wh
 when footage starts uploading (at most once per 45 s per Worker), so the job lands on a started container instead of
 waiting for one to boot. An idle reused GPU container costs ≈ $0.03 per 2-minute window.
 
-**Modal renders** (`box/modal/app.py`): each job is its own function call in a **single-use container**
-(`single_use_containers=True`: never reused for another job), with **no Modal secrets** attached and
-**`restrict_modal_access=True`** (the job can't call Modal's API). The job process runs as uid 10001 with a
-clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are
-deleted when it ends, and the container is discarded. Modal runs containers in gVisor sandboxes. Only the
+**Modal renders** (`box/modal/app.py`) run from their own slim image (`box/image/render.Dockerfile`: Node, Chrome
+Headless Shell, Remotion, ffmpeg and the composition bundle; no Whisper models or CUDA wheels), so a container starts
+much sooner. Each job is its own function call with **no Modal secrets** attached. The job process runs as uid 10001
+with a clean environment (none of the container's variables), in a fresh temporary work dir; work dir and inputs are
+deleted when it ends. Containers are **reused for `ERA_BOX_RENDER_REUSE_S` seconds** (default 120; 0 = single-use),
+and Era sends `POST /v1/warm {"kind":"render"}` once the transcript is in (the plan takes a few seconds more; at most
+once per 30 s per Worker), so the render the customer asks for next lands on a started container.
+
+A render is drawn in **parallel chunks**: the render's container runs `render.mjs --prepare` (download, cut, the
+scenes' media, music, voiceover), then splits the video into parts of about `ERA_BOX_RENDER_CHUNK_S` seconds (default
+7, at most `ERA_BOX_RENDER_MAX_CHUNKS` = 10; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 10 s are drawn whole). It
+draws the first part itself (it has twice the cores, so twice the frames) while `render_chunk` containers
+(`ERA_BOX_CHUNK_CPUS` 4 cores / `ERA_BOX_CHUNK_MEMORY_MB` 8192, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 24 at once,
+reused for `ERA_BOX_CHUNK_REUSE_S` = 60 s) draw the rest, picture only, from a copy of the prepared files. Then
+`render.mjs --assemble` joins the pictures as they are (ffmpeg concat, no re-encode), checks the frame count, lays
+the cut footage's sound under them once (the composition's only sound, so there is no seam) and finishes the audio,
+uploads and reports. A chunk that fails is redrawn by the render's container; if a redraw or the join fails, the
+video is drawn whole (`--single`), as before. `ERA_BOX_RENDER_CHUNK_S=0` always draws whole.
+`ERA_BOX_WARM_CHUNKS` (default 0) makes a render prewarm start that many chunk containers too.
+
+Chunk containers get **`restrict_modal_access=True`** and no job environment at all (no token, no URL: they only
+read Google Fonts). The render's own container keeps access to Modal's API, because it hands out the chunks; its
+uid-10001 process never sees the container's credentials (clean environment, root-only `/proc/1/environ`).
+Transcription containers keep `restrict_modal_access=True`. Modal runs containers in gVisor sandboxes. Only the
 `api` function has the `era-box` secret. Jobs have normal internet egress (they must reach Era's public URL,
 R2 and stock-media hosts).
 
@@ -147,6 +168,7 @@ spend limit** in Modal's dashboard (Settings → Usage) as the hard backstop.
 | | per container-minute | per hour |
 | --- | --- | --- |
 | Render (8 cores, 16 GiB) | ≈ $0.0084 | ≈ $0.50 |
+| Render chunk (4 cores, 8 GiB) | ≈ $0.0042 | ≈ $0.25 |
 | Transcription (L4 + 4 cores, 8 GiB) | ≈ $0.0175 | ≈ $1.05 |
 | Endpoint (0.25 core, 256 MB, scales to zero after 60 s) | ≈ $0.0002 while warm | |
 

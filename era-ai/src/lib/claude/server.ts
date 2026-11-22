@@ -7,11 +7,26 @@ import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
 import { getStorage } from "@/lib/storage";
 import { getBoxLauncher } from "@/lib/box";
-import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type Transcriber } from "./service";
+import { createClaudeService, type ByokLookup, type ClaudeService, type PreviewSaver, type StepHook, type Transcriber } from "./service";
 import { createSupabaseClaudeStore, notInstalled } from "./supabase-store";
 import { epochConfig, epochHook } from "@/lib/epoch/server";
 import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
+
+/** When this Worker last asked Era Box to start a render container (one prewarm per 30 s is plenty). */
+let lastRenderWarm = 0;
+
+/**
+ * Each step's metrics; and once the transcript is in (the plan takes a few seconds more), a render container is
+ * started, so the render the customer asks for next lands on a started one (Era Box keeps it for about two minutes).
+ */
+const onStep: StepHook = async (ev) => {
+  if (ev.step === "transcribe" && ev.ok && Date.now() - lastRenderWarm > 30_000) {
+    lastRenderWarm = Date.now();
+    void getBoxLauncher().warm?.("render").catch(() => undefined);
+  }
+  await recordStep(ev);
+};
 
 /**
  * The customer's own key, if they saved one and their plan includes it. It goes straight to
@@ -67,7 +82,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep: recordStep }) };
+  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep }) };
   return cached.service;
 }
 
