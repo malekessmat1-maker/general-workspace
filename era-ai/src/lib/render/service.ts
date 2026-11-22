@@ -5,6 +5,7 @@ import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from ".
 import { startDecision, type RenderRow } from "./status.ts";
 import { applyStudioMedia } from "../studio/media.ts";
 import { MAX_MAIN_CLIPS, type ClipSpan } from "../claude/clips.ts";
+import { ManualSpecError, buildManualSpec } from "../editor/manual-spec.ts";
 
 /**
  * Renders a VIVI plan into a video:
@@ -78,8 +79,25 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
-  async function prepare(userId: string, jobId: string): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
+  async function prepare(userId: string, jobId: string, depth = 0): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
     const job = await store.getJob(jobId, userId);
+    // A hand edit (the manual editor): its timeline, made safe against the server's spec of the plan it was edited from.
+    const manual = job?.input.manual;
+    if (job && manual && job.job_type === "revision") {
+      if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This edit isn't saved yet." };
+      if (depth > 8 || typeof manual.from !== "string" || manual.from === job.id) return { ok: false, code: "invalid_plan", reason: "This edit can't be rendered." };
+      const base = await prepare(userId, manual.from, depth + 1);
+      if (!base.ok) return base;
+      if (base.exportJob.id !== (job.parent_job_id ?? job.id)) return { ok: false, code: "not_found", reason: "That plan was not found." };
+      try {
+        const sfxBase = process.env.ERA_SFX_LIBRARY === "off" ? undefined : process.env.EPOCH_API_URL?.trim() || undefined;
+        const spec = buildManualSpec(manual.spec, base.spec, { userId, sfxBase }, base.brollJobId);
+        return { ok: true, job, exportJob: base.exportJob, spec, mediaKey: base.mediaKey, brollJobId: job.input.broll?.length ? job.id : base.brollJobId };
+      } catch (err) {
+        if (err instanceof ManualSpecError) return { ok: false, code: "invalid_plan", reason: err.message };
+        throw err;
+      }
+    }
     if (!job || job.job_type === "analysis") return { ok: false, code: "not_found", reason: "That plan was not found." };
     if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This plan isn't finished yet." };
     const exportJob = job.parent_job_id ? await store.getJob(job.parent_job_id, userId) : job;
@@ -104,6 +122,8 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         brollAllowed,
         prompt: combinedPrompt,
         sfxPack,
+        // Real recordings from Era's SFX library (stored and served by Epoch); ERA_SFX_LIBRARY=off keeps the synthesized ones.
+        sfxBase: process.env.ERA_SFX_LIBRARY === "off" ? undefined : process.env.EPOCH_API_URL?.trim() || undefined,
       });
       // AI clips and a voiceover made for this edit from the same prompt (lib/studio): only the customer's own keys.
       // The customer's own b-roll goes in only with their footage (the sandbox fetches it with the render's token).

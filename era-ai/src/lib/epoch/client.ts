@@ -295,6 +295,12 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       return r.edits[0];
     },
 
+    /** A launch film's plan (Era render plan JSON with `launch`) from a prompt: Epoch's own rules, nothing charged. */
+    async launchPlan(userId: string, req: { prompt: string; style?: string; seconds?: number; aspect?: string; brand?: Record<string, unknown> }): Promise<Record<string, unknown>> {
+      return call<Record<string, unknown>>(userId, "/v1/launch/plan", { body: { prompt: req.prompt.slice(0, 4000), ...(req.style ? { style: req.style } : {}),
+        ...(req.seconds ? { seconds: req.seconds } : {}), ...(req.aspect ? { aspect: req.aspect } : {}), ...(req.brand ? { brand: req.brand } : {}) } }); // prettier-ignore
+    },
+
     async revise(userId: string, timelineId: string, request: string): Promise<{ timeline: EtsTimeline; explanation: string }> {
       const r = await call<{ explanation: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/revise`, { body: { request: request.slice(0, 20_000) } });
       const tl = await call<{ timeline: EtsTimeline }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}`);

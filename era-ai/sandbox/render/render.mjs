@@ -39,6 +39,7 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -113,16 +114,42 @@ const even = (n) => Math.ceil(n / 2) * 2;
 /** A light grade for the creator's footage: a touch more contrast and colour and a little crispness, the look of a finished edit. */
 const GRADE = "eq=contrast=1.05:saturation=1.1:gamma=0.98,unsharp=5:5:0.35:5:5:0";
 
+/** Colour looks from the manual editor (a piece's `look`); the default is GRADE. */
+const LOOKS = {
+  natural: "eq=contrast=1.0:saturation=1.0",
+  vivid: "eq=contrast=1.1:saturation=1.35:gamma=0.97,unsharp=5:5:0.4:5:5:0",
+  warm: "eq=contrast=1.05:saturation=1.1,colorbalance=rs=0.08:gs=0.02:bs=-0.08:rm=0.06:bm=-0.05",
+  cool: "eq=contrast=1.05:saturation=1.05,colorbalance=rs=-0.06:bs=0.09:rm=-0.04:bm=0.07",
+  mono: "hue=s=0,eq=contrast=1.12",
+  film: "eq=contrast=1.08:saturation=0.85:gamma=1.02,colorbalance=rs=0.04:bs=-0.03,noise=alls=6:allf=t",
+  fade: "eq=contrast=0.88:saturation=0.8:brightness=0.03",
+};
+/** A piece's playback speed, kept to what ffmpeg handles well. */
+const speedOf = (seg) => (Number.isFinite(seg.speed) && seg.speed > 0 ? Math.min(4, Math.max(0.25, seg.speed)) : 1);
+/** atempo takes 0.5–2 per stage: a chain of stages for any speed in range. */
+function atempo(speed) {
+  const parts = [];
+  let s = speed;
+  while (s > 2) { parts.push("atempo=2"); s /= 2; }
+  while (s < 0.5) { parts.push("atempo=0.5"); s /= 0.5; }
+  parts.push(`atempo=${s.toFixed(6)}`);
+  return parts.join(",");
+}
+
 /** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
 function segmentArgs(src, seg, i, spec, hasAudio, threads) {
   const len = seg.frames / spec.fps;
+  const speed = speedOf(seg);
   const w = even(spec.width * seg.zoom);
   const h = even(spec.height * seg.zoom);
   const audioIn = hasAudio ? "[0:a:0]" : "[1:a]";
   const fade = Math.min(0.012, len / 4);
+  const grade = (seg.look && LOOKS[seg.look]) || GRADE;
+  const vol = Number.isFinite(seg.volume) ? Math.min(2, Math.max(0, seg.volume)) : 1;
+  const retime = speed !== 1 ? `setpts=PTS/${speed.toFixed(6)},` : "";
   const filter = [
-    `[0:v]fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${GRADE},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
-    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
+    `[0:v]${retime}fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
+    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
   ].join(";");
   return [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
@@ -283,10 +310,16 @@ const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equ
  * voice, faded in and out, and ducked further while anyone speaks), the cues' sounds (extra inputs
  * numbered from `first`), all levelled to -14 LUFS (true peak -1.5 dB).
  */
-function audioGraph({ cues, base, first, voice, music, duration, speech }) {
+/** A cue's own level from the manual editor (`gain`, dB, −24…+12), as a filter step, or nothing. */
+const gainOf = (c) => (Number.isFinite(c.gain) && c.gain !== 0 ? `,volume=${Math.min(12, Math.max(-24, c.gain)).toFixed(1)}dB` : "");
+
+function audioGraph({ cues, base, first, voice, music, duration, speech, bed = -30, fadeIn = 1, musicVolume = 1 }) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
-  const kinds = Object.keys(SOUNDS).filter((k) => cues.some((c) => c.sound === k));
-  const inputs = kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]);
+  // Library recordings (a cue with a fetched `file`) are one input each file; the rest share the synthesized sounds.
+  const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
+  const synth = cues.filter((c) => !c.file);
+  const kinds = Object.keys(SOUNDS).filter((k) => synth.some((c) => c.sound === k));
+  const inputs = [...kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]), ...files.flatMap((f) => ["-i", f])];
   const parts = [];
   // The voice: cleaned up, and at a steady level when music has to sit under it.
   const prep = ["aformat=channel_layouts=stereo:sample_rates=48000", voice ? VOICE : null, music !== null ? "loudnorm=I=-16:TP=-2" : null].filter(Boolean).join(",");
@@ -295,7 +328,7 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   const labels = [];
   if (music !== null) {
     const fadeOut = Math.max(0, duration - 2).toFixed(3);
-    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
+    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=${bed}:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=${fadeIn},afade=t=out:st=${fadeOut}:d=2[music]`);
     if (speech) {
       parts.push(`[${main}]asplit=2[main][key]`, "[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=400[bed]");
       main = "main";
@@ -304,11 +337,21 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
     }
     labels.push("[bed]");
   }
+  files.forEach((f, i) => {
+    const mine = cues.filter((c) => c.file === f);
+    const tag = `f${i}`;
+    // Library sounds come levelled per family; they sit under the voice like the synthesized ones (-6 dB).
+    parts.push(`[${first + kinds.length + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,volume=-6dB,asplit=${mine.length}${mine.map((_, j) => `[${tag}${j}r]`).join("")}`);
+    mine.forEach((c, j) => {
+      parts.push(`[${tag}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1${gainOf(c)}[${tag}${j}]`);
+      labels.push(`[${tag}${j}]`);
+    });
+  });
   kinds.forEach((k, i) => {
-    const mine = cues.filter((c) => c.sound === k);
+    const mine = synth.filter((c) => c.sound === k);
     parts.push(`[${first + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,asplit=${mine.length}${mine.map((_, j) => `[${k}${j}r]`).join("")}`);
     mine.forEach((c, j) => {
-      parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${k}${j}]`);
+      parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1${gainOf(c)}[${k}${j}]`);
       labels.push(`[${k}${j}]`);
     });
   });
@@ -316,11 +359,41 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   return { inputs, graph: parts.join(";") };
 }
 
+/**
+ * Downloads the library recordings the cues ask for (Era's SFX library, served by Epoch) into PREP; a cue whose file
+ * can't be had keeps its synthesized sound. Each distinct file is fetched once, all at the same time.
+ */
+async function fetchSfx(spec) {
+  const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && typeof c.url === "string" && /^https:\/\//.test(c.url)) : [];
+  if (!cues.length) return;
+  const dir = path.join(PREP, "sfx");
+  await mkdir(dir, { recursive: true });
+  const urls = [...new Set(cues.map((c) => c.url))].slice(0, 80);
+  const got = new Map();
+  await Promise.all(urls.map(async (url, i) => {
+    const file = path.join(dir, `s${i}.ogg`);
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { "User-Agent": "EraRender/1.0" } });
+      if (!res.ok || !res.body) return;
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+      got.set(url, file);
+    } catch {
+      // the synthesized sound plays instead
+    }
+  }));
+  for (const c of spec.sfx) if (c && got.has(c.url)) c.file = got.get(c.url);
+}
+
 /** Downloads the plan's background music (a public Creative Commons track); null if there is none or it fails. */
 async function fetchMusic(spec) {
   if (!spec.music?.url) return null;
   const file = path.join(WORK, "music");
   try {
+    // A launch film's score is written for its beat grid here, with its sound design baked in.
+    if (spec.music.url === "launch:score" && spec.launch) {
+      await writeFile(file, launchSoundtrack(spec));
+      return file;
+    }
     if (spec.music.url.startsWith("file://")) {
       await copyFile(fileURLToPath(spec.music.url), file);
       return file;
@@ -353,9 +426,46 @@ async function fetchVoiceover(spec) {
       await copyFile(fileURLToPath(spec.voiceover.url), file);
       return file;
     }
-    const text = (spec.voiceover.text ?? "").trim().slice(0, 200);
+    // A launch film: each scene's line spoken where its scene starts.
+    if (spec.launch && !spec.voiceover.url && spec.launch.scenes?.some((sc) => sc.say)) {
+      const speak = async (line, to) => {
+        const res = await fetch(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(line)}`, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!res.ok || !res.body) return false;
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(to));
+        return true;
+      };
+      const made = await launchVoiceover({ spec, dir: WORK, ffmpeg: await ffmpegPath(), run, speak });
+      if (made) {
+        if (made !== file) await rename(made, file);
+        return file;
+      }
+    }
+    const text = (spec.voiceover.text ?? "").trim();
+    // The built-in voice takes about 200 characters a request: a longer script (a launch film's) is spoken in
+    // sentence-sized pieces and joined, instead of being cut off after its first lines.
+    if (!spec.voiceover.url && text.length > 190) {
+      const pieces = (text.match(/[^.!?]+[.!?]*\s*/g) ?? [text]).reduce((acc, sentence) => {
+        const last = acc[acc.length - 1];
+        if (last !== undefined && (last + sentence).length <= 190) acc[acc.length - 1] = last + sentence;
+        else acc.push(sentence.slice(0, 190));
+        return acc;
+      }, []).map((p) => p.trim()).filter(Boolean).slice(0, 12);
+      const parts = [];
+      for (const [i, piece] of pieces.entries()) {
+        const res = await fetch(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(piece)}`, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!res.ok || !res.body) break;
+        const part = path.join(WORK, `vo-${i}.mp3`);
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+        parts.push(part);
+      }
+      if (!parts.length) return null;
+      const ffmpeg = await ffmpegPath();
+      const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", ...parts.flatMap((f) => ["-i", f]),
+        "-filter_complex", `${parts.map((_, i) => `[${i}:a]`).join("")}concat=n=${parts.length}:v=0:a=1[a]`, "-map", "[a]", "-c:a", "libmp3lame", "-b:a", "128k", file]);
+      return r.code === 0 ? file : null;
+    }
     const url = spec.voiceover.url || (text
-      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`
+      ? `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text.slice(0, 200))}`
       : null);
     if (!url) return null;
     const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "Mozilla/5.0" } });
@@ -424,6 +534,9 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     const first = 1 + (hasAudio ? 0 : 1) + (withMusic ? 1 : 0);
     const { inputs, graph } = audioGraph({
       cues: withCues ? cues : [], base: hasAudio ? "0:a" : "1:a", first, voice: withVoice, music: musicIndex, duration: spec.duration, speech: hasAudio,
+      musicVolume: Number.isFinite(spec.music?.volume) ? Math.min(2, Math.max(0, spec.music.volume)) : 1,
+      // A launch film's score carries the film (and its sound design): it sits ~8 dB under the voice, not ~14.
+      ...(spec.launch ? { bed: -22, fadeIn: 0.01 } : {}),
     });
     const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
     const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,
@@ -464,7 +577,7 @@ async function prepare(spec, cutFile) {
     await rename(cutFile, path.join(PREP, "public", videoFile));
   }
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
-  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec)]);
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
   // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
   // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).

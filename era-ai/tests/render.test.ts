@@ -454,3 +454,41 @@ test("service: a finished plan renders ahead; asking for it then reuses that ren
   const broken = createRenderService({ store: { ...store, forJob: async () => { throw new Error("db down"); } }, runner: async () => ({ sandbox: "s" }) });
   assert.equal((await broken.prerender("u1", jobs[0])).started, false);
 });
+
+test("service: a hand edit (manual editor) renders its own timeline, rebuilt against the plan it came from", async () => {
+  const edit = {
+    aspect: "1:1",
+    segments: [{ srcIn: 2, frames: 45, zoom: 1, look: "mono" }, { srcIn: 10, frames: 30, zoom: 1.3, speed: 2 }],
+    captions: [{ start: 0.2, end: 1, text: "edited by hand", style: "minimal", words: [] }],
+    scenes: [],
+    transitions: [{ at: 1.5, kind: "flash" }],
+  };
+  const manual = job({
+    id: "man", job_type: "revision", parent_job_id: "exp", credits_tenths: 0,
+    input: { kind: "full_motion", type: "revision", prompt: "Edited by hand", manual: { from: "exp", spec: edit } },
+  });
+  const { store } = fakeStore([job({}), manual]);
+  let rendered: import("../sandbox/render/src/types.ts").RenderSpec | null = null;
+  const service = createRenderService({ store, runner: async (_r, _t, spec, mediaKey) => {
+    rendered = spec;
+    assert.equal(mediaKey, "uploads/u1/2026-10-19/a.mov");
+    return { sandbox: "s" };
+  } });
+  const r = await service.start("u1", "man");
+  assert.ok(r.ok && r.started);
+  const s = rendered as unknown as import("../sandbox/render/src/types.ts").RenderSpec;
+  assert.equal(s.aspect, "1:1");
+  assert.equal(s.segments.length, 2);
+  assert.equal(s.segments[0].look, "mono");
+  assert.equal(s.segments[1].srcOut, 12); // 30 frames at 2x
+  assert.equal(s.durationInFrames, 75);
+  assert.equal(s.captions[0].text, "edited by hand");
+  assert.deepEqual(s.transitions, [{ at: 1.5, kind: "flash" }]);
+
+  // An edit claiming another project's plan is refused.
+  const stray = job({ id: "stray", job_type: "revision", parent_job_id: "exp", input: { kind: "full_motion", type: "revision", prompt: "x", manual: { from: "other", spec: edit } } });
+  const other = job({ id: "other", parent_job_id: null });
+  const { store: s2 } = fakeStore([job({}), stray, other]);
+  const refused = await createRenderService({ store: s2, runner: async () => ({ sandbox: "s" }) }).start("u1", "stray");
+  assert.equal(refused.ok, false);
+});

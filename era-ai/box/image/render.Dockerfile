@@ -16,7 +16,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
 
-COPY sandbox/render/package.json sandbox/render/setup.sh sandbox/render/render.mjs /opt/era-render-src/
+COPY sandbox/render/package.json sandbox/render/setup.sh sandbox/render/render.mjs sandbox/render/launch-audio.mjs sandbox/render/launch-moves.mjs /opt/era-render-src/
 COPY sandbox/render/src/ /opt/era-render-src/src/
 RUN HOME=/root APP=/opt/era-render /opt/era-render-src/setup.sh \
  && node -e "const f=require('/opt/era-render/node_modules/ffmpeg-static'); if(!f||!require('fs').existsSync(f)) process.exit(1); console.log('ffmpeg', f)" \

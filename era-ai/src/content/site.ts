@@ -50,6 +50,7 @@ export const primaryNav = [
   { href: "/video", label: "AI Video", hint: "Generate AI video clips from a description" },
   { href: "/voice", label: "Voice", hint: "Clone your voice, make a voiceover, dub a video" },
   { href: "/edit", label: "Edit", hint: "Upload your footage and say how to edit it" },
+  { href: "/editor", label: "Editor", hint: "Edit by hand on a timeline: trim, split, captions, sounds" },
   { href: "/clips", label: "Clips", hint: "Turn a long video into short, edited clips" },
   { href: "/pricing", label: "Pricing", hint: "Plans and credits" },
 ] as const;
@@ -60,6 +61,7 @@ export const footerNav = {
     { href: "/video", label: "AI Video" },
     { href: "/voice", label: "Voice" },
     { href: "/edit", label: "Edit your footage" },
+    { href: "/editor", label: "Timeline editor" },
     { href: "/clips", label: "Long video to clips" },
     { href: "/create", label: "Create a video" },
     { href: "/style-lab", label: "Style test" },

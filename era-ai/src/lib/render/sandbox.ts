@@ -38,7 +38,7 @@ export const renderVcpus = () => {
 export { renderOutputKey };
 
 async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: number }[]> {
-  const top = ["package.json", "setup.sh", "render.mjs"];
+  const top = ["package.json", "setup.sh", "render.mjs", "launch-audio.mjs", "launch-moves.mjs"];
   const src = (await readdir(join(DIR, "src"))).filter((f) => /\.(ts|tsx)$/.test(f));
   const files = [...top, ...src.map((f) => `src/${f}`)];
   const contents = await Promise.all(files.map((f) => readFile(join(DIR, f))));

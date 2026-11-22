@@ -1,8 +1,9 @@
 "use client";
 
 import { Player, type PlayerRef } from "@remotion/player";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronLeft, ChevronRight, Expand, Loader2, MessageSquarePlus, Pause, Play, Repeat, Scissors, Volume2, VolumeX, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Loader2, MessageSquarePlus, Pause, Pencil, Play, Repeat, Scissors, Volume2, VolumeX, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { aspectFromPrompt, buildRenderSpec, RenderSpecError } from "@/lib/render/spec";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types";
@@ -127,6 +128,15 @@ export function StudioEditor({
         </select>
         <span className="hidden text-[11px] text-stage-muted sm:inline">{version.id === versions.at(-1)?.id ? "Latest" : "Earlier version"}</span>
         <div className="ms-auto flex items-center gap-1.5">
+          {!version.local && isUuid(version.id) && (
+            <Link
+              href={`/editor?job=${version.id}`}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 text-xs font-medium text-black transition-colors duration-[var(--dur-fast)] hover:bg-white/90"
+              title="Open this version on the full timeline editor"
+            >
+              <Pencil className="size-3.5" aria-hidden /> Edit manually
+            </Link>
+          )}
           {onHandEdit && (
             <button type="button" onClick={onHandEdit} className="h-9 whitespace-nowrap rounded-lg border border-stage-line-strong px-3 text-xs text-stage-ink transition-colors duration-[var(--dur-fast)] hover:bg-white/10">
               Trim by hand

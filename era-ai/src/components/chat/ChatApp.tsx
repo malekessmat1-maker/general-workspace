@@ -1,5 +1,6 @@
 "use client";
 
+import { LAUNCH_STYLES } from "@/lib/render/launch";
 import Link from "next/link";
 import { cleanPromptText } from "@/lib/chat/prompt-text";
 import { useRouter } from "next/navigation";
@@ -747,7 +748,10 @@ export function ChatApp({
         : transcript.trim()
           ? { transcript: transcript.trim() }
           : {};
-      const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
+      // A launch style picked in the style library (no footage): the launch planner reads it from this line.
+      const launchStyle = !footage?.key ? LAUNCH_STYLES.find((s) => epochEdit.style?.id === `launch:${s.id}`) : undefined;
+      const launchLine = launchStyle ? `\n\nLaunch video style: ${launchStyle.label} (${launchStyle.id}).` : "";
+      const fullPrompt = `${value}${launchLine}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
       const hadFootage = Boolean(footage?.key);
       // Every main clip goes in `clips` (the first is the footage), edited into one video in the creator's order or
       // the story order. Era's engine gets the same clips from the server, so its options go without takes.
@@ -1024,7 +1028,7 @@ export function ChatApp({
         className={cn(
           "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex",
           editorOpen ? "lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]" : "lg:flex-1",
-          pane === "chat" ? "flex flex-1 lg:flex-none" : "hidden",
+          pane === "chat" ? cn("flex flex-1", editorOpen && "lg:flex-none") : "hidden",
         )}
         aria-label="Chat"
       >
@@ -1035,7 +1039,7 @@ export function ChatApp({
             onClick={toggleSidebar}
             aria-label="Chats (Ctrl/Cmd+B)"
             title="Chats (Ctrl/Cmd+B)"
-            className={cn("flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink", sidebarOpen && "xl:invisible")}
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink xl:invisible"
           >
             <PanelLeft className="size-4" aria-hidden />
           </button>
@@ -1224,6 +1228,25 @@ export function ChatApp({
               dropHint={exportId ? "Drop footage, photos or SFX audio to add mid-chat" : `Drop up to ${MAX_CLIPS} clips, photos, a logo or SFX audio`}
               optionsKey="chat"
               optionsActive={(aspect !== "9:16" ? 1 : 0) + (sampleId ? 1 : 0) + (showTranscript ? 1 : 0)}
+              renderAttach={(open) => (
+                  <PromptAssetsBar
+                    onUploadFiles={open}
+                    uploadLabel={exportId ? "Add footage, photos or SFX" : `Your clips (up to ${MAX_CLIPS}), photos or SFX`}
+                    effort={effort}
+                    onEffortChange={setEffort}
+                    photos={photos}
+                    onPhotosChange={setPhotos}
+                    extraFootage={extraFootage}
+                    onExtraFootageChange={setExtraFootage}
+                    referenceAnalysis={referenceAnalysis}
+                    onReferenceAnalysisChange={setReferenceAnalysis}
+                    sfxPack={sfxPack}
+                    onSfxPackChange={setSfxPack}
+                    customSfxName={customSfxFile?.name ?? null}
+                    onCustomSfxChange={setCustomSfxFile}
+                    compact
+                  />
+              )}
               attachments={
                 !exportId && clips.length > 0 ? (
                   <ClipTray
@@ -1333,23 +1356,6 @@ export function ChatApp({
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
                   </label>
                 )}
-                  <div className="min-w-0 flex-1">
-                  <PromptAssetsBar
-                    effort={effort}
-                    onEffortChange={setEffort}
-                    photos={photos}
-                    onPhotosChange={setPhotos}
-                    extraFootage={extraFootage}
-                    onExtraFootageChange={setExtraFootage}
-                    referenceAnalysis={referenceAnalysis}
-                    onReferenceAnalysisChange={setReferenceAnalysis}
-                    sfxPack={sfxPack}
-                    onSfxPackChange={setSfxPack}
-                    customSfxName={customSfxFile?.name ?? null}
-                    onCustomSfxChange={setCustomSfxFile}
-                    compact
-                  />
-                  </div>
                 </>
               }
               trailing={

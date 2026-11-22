@@ -45,6 +45,8 @@ export type PromptComposerProps = {
   accept?: string;
   attachLabel?: string;
   attachDisabled?: boolean;
+  /** Replace the default "+" with your own (e.g. a menu); call `open` to show the file picker. */
+  renderAttach?: (open: () => void) => ReactNode;
   dropHint?: string;
   /** Chips for what's attached, above the text. */
   attachments?: ReactNode;
@@ -90,6 +92,7 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
     accept,
     attachLabel = "Attach files",
     attachDisabled,
+    renderAttach,
     dropHint = "Drop files to attach",
     attachments,
     options,
@@ -234,19 +237,23 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
                   if (files.length) onFiles(files);
                 }}
               />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                disabled={disabled || attachDisabled}
-                aria-label={attachLabel}
-                title={attachLabel}
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-40",
-                  stage ? "border-stage-line-strong hover:bg-white/10" : "border-line hover:border-line-strong hover:bg-surface",
-                )}
-              >
-                <Plus className="size-[18px]" aria-hidden />
-              </button>
+              {renderAttach ? (
+                renderAttach(() => fileRef.current?.click())
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={disabled || attachDisabled}
+                  aria-label={attachLabel}
+                  title={attachLabel}
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-40",
+                    stage ? "border-stage-line-strong hover:bg-white/10" : "border-line hover:border-line-strong hover:bg-surface",
+                  )}
+                >
+                  <Plus className="size-[18px]" aria-hidden />
+                </button>
+              )}
             </>
           )}
           {options && (
