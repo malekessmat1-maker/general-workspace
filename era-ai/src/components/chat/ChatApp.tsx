@@ -1024,7 +1024,7 @@ export function ChatApp({
         className={cn(
           "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex",
           editorOpen ? "lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]" : "lg:flex-1",
-          pane === "chat" ? "flex flex-1 lg:flex-none" : "hidden",
+          pane === "chat" ? cn("flex flex-1", editorOpen && "lg:flex-none") : "hidden",
         )}
         aria-label="Chat"
       >
@@ -1035,7 +1035,7 @@ export function ChatApp({
             onClick={toggleSidebar}
             aria-label="Chats (Ctrl/Cmd+B)"
             title="Chats (Ctrl/Cmd+B)"
-            className={cn("flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink", sidebarOpen && "xl:invisible")}
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink xl:invisible"
           >
             <PanelLeft className="size-4" aria-hidden />
           </button>
