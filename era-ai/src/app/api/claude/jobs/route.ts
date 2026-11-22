@@ -14,6 +14,7 @@ import { epochFeaturesFor } from "@/lib/epoch/server";
 import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
 import { MAX_BROLL, isOwnBrollKey } from "@/lib/claude/broll";
 import { recordStep } from "@/lib/ops/metrics";
+import { ensureDefaultChoice } from "@/lib/training/server";
 
 export const maxDuration = 300;
 
@@ -152,6 +153,8 @@ export async function POST(req: Request) {
   if (b.voiceover && !isOwnVoiceoverKey(b.voiceover.key, account.id)) return jsonError(403, "That voiceover doesn't belong to your account.");
   const { uploadMs, ...request } = b;
   try {
+    // "Help improve Era's editor" starts on outside the EU/EEA, the UK and Switzerland (a choice made is never changed).
+    ensureDefaultChoice(account.id, req.headers.get("cf-ipcountry"));
     const result = await service.submit({ userId: account.id, ...request });
     if (result.ok && uploadMs !== undefined && b.media) {
       await recordStep({ step: "upload", job: result.job.id, ms: uploadMs, ok: true, clips: b.clips?.length ?? 1 });

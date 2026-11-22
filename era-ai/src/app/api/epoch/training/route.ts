@@ -5,23 +5,30 @@ import { EpochError, createEpochClient } from "@/lib/epoch/client";
 import { EPOCH_TRAINING_TERMS } from "@/lib/epoch/planner";
 import { epochConfig } from "@/lib/epoch/server";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
+import { DEFAULT_ON_TERMS, defaultOnFor } from "@/lib/training/signals";
 
 /**
- * The customer's choice to let Epoch learn from their own edits (off by default). Only edits Epoch drafted are
- * ever kept, and turning it off deletes what was kept. Claude's plans are never used for training.
+ * The customer's choice to let Era's editing engine learn from their edits ("Help improve Era's editor"). It starts on
+ * outside the EU/EEA, the UK and Switzerland, and off there until they turn it on; turning it off deletes what was kept.
+ * Plans made by a hosted model are never used for training.
  */
 function client() {
   const cfg = epochConfig();
   return cfg ? createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 10_000 }) : null;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   const c = client();
   if (!c) return NextResponse.json({ available: false, allowed: false });
   try {
-    const t = await c.training(account.id);
+    let t = await c.training(account.id);
+    // No choice on record yet: it starts on where that's allowed (lib/training/signals.ts), so the switch shows the truth.
+    if (t.terms_version === null && defaultOnFor(req.headers.get("cf-ipcountry"))) {
+      await c.setTraining(account.id, true, DEFAULT_ON_TERMS);
+      t = { allowed: true, terms_version: DEFAULT_ON_TERMS };
+    }
     return NextResponse.json({ available: true, allowed: t.allowed, termsVersion: t.terms_version, currentTerms: EPOCH_TRAINING_TERMS },
                              { headers: { "Cache-Control": "private, no-store" } }); // prettier-ignore
   } catch {

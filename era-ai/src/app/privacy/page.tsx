@@ -32,11 +32,11 @@ export default function PrivacyPage() {
             ["Your own Anthropic API key, if you save one (stored encrypted)", "Running your jobs on your key", "Art. 6(1)(b)"],
             ["API keys for our API (stored only as a hash) and connected apps", "Letting your tools use your account", "Art. 6(1)(b)"],
             ["Messages to support and form sign-ups", "Answering you; email updates you asked for", "Art. 6(1)(b); Art. 6(1)(a): consent for email updates"],
-            ["Only if you turn on “Help improve Era’s editor” in Settings: the timeline Era’s own engine drafted for you, the version you exported, and the transcript (never the video)", "Improving Era’s own editing engine", "Art. 6(1)(a): your consent, which you can withdraw at any time"],
+            ["While “Help improve Era’s editor” is on in Settings: the edits Era’s own engine drafted for you, the changes you asked for or made by hand in the editor, whether you rendered, downloaded or dropped each edit, your prompts and the transcript (never the video itself)", "Improving Era’s own editing engine", "EU/EEA, UK and Switzerland: Art. 6(1)(a), your consent (off until you turn it on). Elsewhere: on by default; you can turn it off at any time"],
             ["Technical data: IP address, browser, request and security logs", "Running the service safely, preventing abuse, fixing faults", "Art. 6(1)(f): our legitimate interest in a secure service"],
           ]}
         />
-        <p>We don’t use advertising or tracking cookies, we don’t sell personal data, and we don’t use your content to train AI models unless you turn on “Help improve Era’s editor” in Settings (off by default). That covers only edits Era’s own engine drafted, never edits planned by Claude and never your video, and turning it off deletes what was kept. You need to give us the account and content data for us to provide the service.</p>
+        <p>We don’t use advertising or tracking cookies, we don’t sell personal data, and we use your edits to improve Era’s own editing engine only while “Help improve Era’s editor” is on in Settings. It is off in the EU/EEA, the UK and Switzerland until you turn it on, and on by default elsewhere. Your edits and the changes you make may be used to improve Era’s editing models; that covers your prompts, plans, transcripts and hand edits, never your video, and never edits planned by a third-party AI model. To opt out, turn the setting off in Settings: that also deletes what was kept, and deleting a project deletes what was kept of it. You need to give us the account and content data for us to provide the service.</p>
       </section>
 
       <section>

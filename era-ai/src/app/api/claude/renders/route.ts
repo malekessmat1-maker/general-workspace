@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { epochExported } from "@/lib/epoch/server";
+import { exportUsed } from "@/lib/training/server";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getRenderService, renderStore, renderUnavailable } from "@/lib/render/server";
 import type { RenderRefusal } from "@/lib/render/service";
@@ -40,7 +41,10 @@ export async function POST(req: Request) {
   try {
     const r = await getRenderService().start(account.id, parsed.data.jobId);
     if (!r.ok) return jsonError(STATUS[r.code], r.reason, { code: r.code });
-    if (r.started) epochExported(r.render.export_id, account.id); // Epoch learns from it only if the customer opted in
+    // Epoch learns from it only if the customer allows it. Asked for, not only started: a render made ahead
+    // (when the plan finished) is already running or done when the customer asks for it.
+    epochExported(r.render.export_id, account.id);
+    exportUsed(account.id, r.render.export_id, parsed.data.jobId, "render");
     return NextResponse.json({ render: publicRender(r.render) }, { status: r.started ? 202 : 200 });
   } catch (err) {
     if (renderNotInstalled(err)) return jsonError(503, NOT_SET_UP, { code: "not_installed" });

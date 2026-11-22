@@ -160,6 +160,25 @@ export default async function AdminStatusPage() {
         <p className="mt-4 text-sm">
           {epoch?.configured ? `Mode ${epoch.mode} · ${epoch.healthy ? "healthy" : "not answering"}` : "Not configured."}
         </p>
+        {epoch?.configured && (
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <Card
+              title="Training examples collected"
+              value={epoch.training?.era ? String(epoch.training.era.training_examples) : "—"}
+              note={epoch.training?.era ? `kept ${epoch.training.era.outcomes.kept ?? 0} · changed ${epoch.training.era.outcomes.changed ?? 0} · abandoned ${epoch.training.era.outcomes.abandoned ?? 0}` : "not reported"}
+            />
+            <Card
+              title="Edits being followed"
+              value={epoch.training?.era ? String(epoch.training.era.usable_exports) : "—"}
+              note={epoch.training?.era ? `${epoch.training.era.users} customers · ${epoch.training.era.claude_exports} left out (other planner)` : "not reported"}
+            />
+            <Card
+              title="Exported-draft examples"
+              value={epoch.training ? String(epoch.training.examples) : "—"}
+              note="edits of the engine's drafts, as exported"
+            />
+          </div>
+        )}
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { storageFor } from "@/lib/storage";
 import { effectiveStatus } from "@/lib/render/status";
 import { currentUser } from "@/lib/supabase/server";
 import { isRowId } from "@/lib/ids";
+import { exportUsed } from "@/lib/training/server";
 
 export const maxDuration = 300;
 
@@ -28,7 +29,11 @@ export async function GET(req: Request, ctx: RouteContext<"/api/claude/renders/[
   const headers = new Headers({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, no-store" });
   if (file.size !== null) headers.set("content-length", String(file.size));
   if (file.contentRange) headers.set("content-range", file.contentRange);
-  if (new URL(req.url).searchParams.get("download") === "1") headers.set("Content-Disposition", `attachment; filename="era-${id.slice(0, 8)}.mp4"`);
+  if (new URL(req.url).searchParams.get("download") === "1") {
+    headers.set("Content-Disposition", `attachment; filename="era-${id.slice(0, 8)}.mp4"`);
+    // One signal per download, not per byte range a resumed download asks for.
+    if (!range || /^bytes=0-/.test(range)) exportUsed(account.id, row.export_id, row.plan_job_id, "download");
+  }
   return new Response(file.stream, { status: file.contentRange ? 206 : 200, headers });
 }
 

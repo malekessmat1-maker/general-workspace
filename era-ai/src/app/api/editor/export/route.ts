@@ -10,6 +10,7 @@ import { rowId } from "@/lib/ids";
 import { getRenderService, renderUnavailable } from "@/lib/render/server";
 import type { RenderRefusal } from "@/lib/render/service";
 import { publicRender } from "@/lib/render/status";
+import { exportUsed } from "@/lib/training/server";
 
 export const maxDuration = 120;
 
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
     if (saved.job.status !== "succeeded") return NextResponse.json({ job: publicJob(saved.job), render: null }, { status: 202 });
     const r = await getRenderService().start(account.id, saved.job.id);
     if (!r.ok) return jsonError(STATUS[r.code], r.reason, { code: r.code, job: publicJob(saved.job) });
+    exportUsed(account.id, r.render.export_id, saved.job.id, "render");
     return NextResponse.json({ job: publicJob(saved.job), render: publicRender(r.render) }, { status: r.started ? 202 : 200 });
   } catch (err) {
     if (notInstalled(err)) return jsonError(503, "Exporting isn't set up yet.", { code: "not_installed" });

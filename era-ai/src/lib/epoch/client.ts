@@ -381,6 +381,15 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     job: (userId: string, jobId: string) => call<EpochJob>(userId, `/v1/jobs/${encodeURIComponent(jobId)}`),
 
     training: (userId: string) => call<{ allowed: boolean; terms_version: string | null }>(userId, "/v1/me/training"),
+    /** One edit signal for Era's own editing engine (kept only for customers who allow it; lib/training). */
+    trainingEvent: (userId: string, event: unknown) => call<{ recorded: boolean }>(userId, "/v1/me/training/events", { body: event }),
+    /** Counts of what Era's editing engine has kept to learn from (service token; no content). */
+    trainingStats: () =>
+      call<{ examples: number; era?: { training_examples: number; usable_exports: number; claude_exports: number; users: number; outcomes: Record<string, number> } }>(
+        "era-admin", "/v1/admin/customer/stats"),
+    /** The customer deleted this export: what was kept of it goes too. */
+    forgetExport: (userId: string, exportId: string) =>
+      call<{ deleted: number }>(userId, `/v1/me/training/exports/${encodeURIComponent(exportId)}`, { method: "DELETE" }),
     setTraining: (userId: string, allowed: boolean, termsVersion: string) =>
       call<{ allowed: boolean; deleted: number }>(userId, "/v1/me/training", { method: "PUT", body: { allowed, terms_version: termsVersion } }),
   };

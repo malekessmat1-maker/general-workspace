@@ -161,7 +161,8 @@ export async function epochAdminStatus() {
   if (!cfg) return { configured: false as const };
   const healthy = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
   const summary = await serverRpc<Record<string, unknown>>("server_epoch_summary", {}).catch(() => null);
-  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary };
+  const training = await createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 }).trainingStats().catch(() => null);
+  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary, training };
 }
 
 // ── Features: voice, dub, lipsync, languages, export (features.ts) ─────────────

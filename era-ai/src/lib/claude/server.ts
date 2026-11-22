@@ -14,6 +14,7 @@ import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
 import { after } from "next/server";
 import { getRenderService, renderUnavailable } from "@/lib/render/server";
+import { planFinished } from "@/lib/training/server";
 
 /** When this Worker last asked Era Box to start a render container (one prewarm per 30 s is plenty). */
 let lastRenderWarm = 0;
@@ -131,6 +132,8 @@ function withEditMetrics(store: ReturnType<typeof createSupabaseClaudeStore>): R
       const fresh = job.finished_at ? Date.now() - Date.parse(job.finished_at) < 60_000 : false;
       const ms = spanMs(job.created_at, job.finished_at);
       if (fresh) renderAhead(job);
+      // Era's own editing engine learns from what customers keep and change (only for those who allow it).
+      if (fresh) planFinished(job, args.usage.input_tokens + args.usage.output_tokens > 0 || args.costUsd > 0);
       if (fresh && ms !== null && job.job_type === "export") {
         const clips = job.input.clips?.length ?? (job.input.media ? 1 : undefined);
         await recordStep({ step: "edit", job: job.id, ms, ok: job.status === "succeeded", error: job.status === "succeeded" ? null : job.error, clips });
