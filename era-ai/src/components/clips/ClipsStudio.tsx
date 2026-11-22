@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { StockCredit } from "@/components/legal/StockCredit";
 import { useRouter } from "next/navigation";
-import { Check, Download, Film, Loader2, MessageSquare, RotateCcw, Scissors, Sparkles, Upload, X } from "lucide-react";
+import { Check, Download, Film, Flame, Link2, Loader2, MessageSquare, MessagesSquare, RotateCcw, Scissors, Sparkles, Upload, X } from "lucide-react";
 import { displayCredits } from "@/lib/claude/credits";
 import { savePendingChat } from "@/lib/chat-handoff";
-import { CLIP_TENTHS } from "@/lib/clips/service";
+import { CLIP_TENTHS, TRIM_MAX, TRIM_MIN, TRIM_REACH } from "@/lib/clips/service";
+import { countChat, type ChatCounts } from "@/lib/clips/chat";
+import { MULTIPART_ABOVE_BYTES } from "@/lib/storage/config";
 import type { ClipProjectView } from "@/lib/clips/service";
 import { cn } from "@/lib/cn";
-import { uploadFootage } from "@/lib/upload-footage";
+import { uploadFootage, uploadLargeFootage } from "@/lib/upload-footage";
 
 const COUNTS = [3, 5, 8, 10, 15, 20] as const;
 const LENGTHS = [15, 30, 45, 60, 90] as const;
@@ -26,6 +28,12 @@ const STYLES = [
   { id: "cinematic_light", label: "Cinematic", hint: "Film grade, headlines beside the speaker" },
 ] as const;
 const FOCUS_IDEAS = ["the funniest moments", "advice and tips", "a story", "money and business", "bold opinions"];
+const LAYOUTS = [
+  { id: "auto", label: "Auto", hint: "Picked from the video: a facecam stream gets the stream layout" },
+  { id: "speaker", label: "Follow the speaker", hint: "One person, kept in frame" },
+  { id: "split", label: "Split screen", hint: "Two people stacked: a podcast or interview" },
+  { id: "stream", label: "Stream", hint: "Your facecam on top, the gameplay below" },
+] as const;
 
 const STAGES: { id: ClipProjectView["stage"] | "uploading"; label: string }[] = [
   { id: "uploading", label: "Uploading" },
@@ -35,8 +43,8 @@ const STAGES: { id: ClipProjectView["stage"] | "uploading"; label: string }[] = 
   { id: "done", label: "Done" },
 ];
 
-type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean; stockBroll: boolean };
-const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true, stockBroll: true };
+type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean; stockBroll: boolean; layout: string };
+const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true, stockBroll: true, layout: "auto" };
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -73,8 +81,12 @@ export function ClipsStudio() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [drag, setDrag] = useState(false);
+  const [link, setLink] = useState("");
+  const [chat, setChat] = useState<{ name: string; counts: ChatCounts } | null>(null);
+  const [trimming, setTrimming] = useState<{ rank: number; start: number; end: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const chatInput = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof Opts>(k: K, v: Opts[K]) => setOpts((o) => ({ ...o, [k]: v }));
 
@@ -123,27 +135,53 @@ export function ClipsStudio() {
       return;
     }
     setFile(f);
+    setLink("");
+  }
+
+  async function pickChat(f: File | null | undefined) {
+    setError(null);
+    if (!f) return;
+    if (f.size > 400 * 1024 ** 2) {
+      setError("That chat file is too large (400 MB at most).");
+      return;
+    }
+    try {
+      const counts = countChat(await f.text());
+      setChat({ name: f.name, counts });
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   async function start() {
-    if (!file) return;
+    const url = link.trim();
+    if (!file && !url) return;
     setError(null);
     setProject(null);
     const ac = new AbortController();
     abort.current = ac;
     try {
-      setUpload(0);
-      const key = await uploadFootage(file, (p) => setUpload(p), ac.signal);
-      setUpload(1);
+      let source: { key: string; name: string } | { url: string; name: string };
+      if (file) {
+        setUpload(0);
+        const send = file.size > MULTIPART_ABOVE_BYTES ? uploadLargeFootage : uploadFootage;
+        const key = await send(file, (p) => setUpload(p), ac.signal);
+        setUpload(1);
+        source = { key, name: file.name };
+      } else {
+        source = { url, name: decodeURIComponent(new URL(url).pathname.split("/").pop() || "") || "video.mp4" };
+      }
+      const counts = chat?.counts;
       const r = await fetch("/api/clips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, name: file.name, ...opts }),
+        body: JSON.stringify({ ...source, ...opts, ...(counts ? { chat: { perSecond: counts.perSecond, hypePerSecond: counts.hypePerSecond } } : {}) }),
       });
       const d = (await r.json().catch(() => ({}))) as { project?: ClipProjectView; error?: string };
       if (!r.ok || !d.project) throw new Error(d.error ?? "Couldn't start. Try again.");
       setProject(d.project);
       setFile(null);
+      setLink("");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -160,6 +198,39 @@ export function ClipsStudio() {
     if (d.project) setProject(d.project);
     else setError(d.error ?? "Couldn't retry.");
     setBusy(null);
+  }
+
+  async function saveTrim() {
+    if (!project || !trimming) return;
+    const { rank, start, end } = trimming;
+    setBusy(rank);
+    const r = await fetch(`/api/clips/${project.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "trim", rank, start, end }),
+    });
+    const d = (await r.json().catch(() => ({}))) as { project?: ClipProjectView; error?: string };
+    setBusy(null);
+    if (d.project) {
+      setProject(d.project);
+      setTrimming(null);
+    } else setError(d.error ?? "Couldn't re-cut that clip.");
+  }
+
+  function downloadAll() {
+    if (!project) return;
+    project.clips
+      .filter((c) => c.state === "ready")
+      .forEach((c, i) => {
+        window.setTimeout(() => {
+          const a = document.createElement("a");
+          a.href = `/api/clips/${project.id}/download?rank=${c.rank}`;
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, i * 900);
+      });
   }
 
   async function toChat(rank: number, title: string) {
@@ -185,7 +256,10 @@ export function ClipsStudio() {
       {/* ── new project ── */}
       <section aria-labelledby="new" className="rounded-[22px] border border-line bg-raised p-5 md:p-7">
         <h2 id="new" className="t-h3">New clips</h2>
-        <p className="mt-1.5 text-sm text-muted">Up to 3 hours and 5 GB. Clips start on a hook and end on a finished sentence, and stay on the speaker.</p>
+        <p className="mt-1.5 text-sm text-muted">
+          Podcasts, streams and long videos, up to 8 hours and 30 GB. Era finds the moments people react to — the hooks, the laughs, the
+          chat spikes — and cuts each into a finished short.
+        </p>
 
         <div
           onDragOver={(e) => {
@@ -217,13 +291,28 @@ export function ClipsStudio() {
           ) : (
             <>
               <Upload className="size-6 text-muted" aria-hidden />
-              <p className="mt-3 text-sm text-ink-2">Drop your long video here</p>
+              <p className="mt-3 text-sm text-ink-2">Drop your podcast, stream or long video here</p>
               <button type="button" onClick={() => input.current?.click()} className="mt-3 inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-bg">
                 Choose a video
               </button>
             </>
           )}
           <input ref={input} type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          {!file && upload === null && (
+            <div className="mt-5 flex w-full max-w-md items-center gap-2">
+              <Link2 className="size-4 shrink-0 text-muted" aria-hidden />
+              <label htmlFor="clip-link" className="sr-only">Or a link to the video file</label>
+              <input
+                id="clip-link"
+                type="url"
+                inputMode="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value.slice(0, 2000))}
+                placeholder="…or paste a direct link to the video file"
+                className="h-10 w-full rounded-full border border-line bg-bg px-4 text-sm text-ink placeholder:text-muted focus:border-ink/50 focus:outline-none"
+              />
+            </div>
+          )}
           {upload !== null && (
             <div className="mt-5 w-full max-w-sm">
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
@@ -290,6 +379,38 @@ export function ClipsStudio() {
           </div>
         </div>
 
+            <div>
+              <p className="text-sm font-medium text-ink">Layout</p>
+              <div className="mt-2">
+                <Segmented label="Layout" value={opts.layout} options={LAYOUTS} onChange={(v) => set("layout", v)} />
+              </div>
+              <p className="mt-1.5 text-xs text-muted">{LAYOUTS.find((l) => l.id === opts.layout)?.hint}</p>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-ink">
+                Stream chat replay <span className="font-normal text-muted">(optional)</span>
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Your chat log (Twitch chat JSON, YouTube live chat, or a timestamped text file): the moments chat exploded become clips. Read on
+                your device — only the per-second counts are sent.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => chatInput.current?.click()} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs text-ink hover:border-ink/40">
+                  <MessagesSquare className="size-3.5" /> {chat ? "Change chat file" : "Add chat file"}
+                </button>
+                {chat && (
+                  <span className="inline-flex items-center gap-2 text-xs text-ink-2">
+                    {chat.name} · {chat.counts.messages.toLocaleString()} messages
+                    <button type="button" aria-label="Remove chat file" onClick={() => setChat(null)} className="rounded-full p-1 text-muted hover:text-ink">
+                      <X className="size-3.5" />
+                    </button>
+                  </span>
+                )}
+                <input ref={chatInput} type="file" accept=".json,.jsonl,.txt,.csv,.log,application/json,text/plain,text/csv" className="sr-only" onChange={(e) => void pickChat(e.target.files?.[0])} />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-5">
             <label className="flex items-center gap-2 text-sm text-ink-2">
               <input type="checkbox" checked={opts.music} onChange={(e) => set("music", e.target.checked)} className="size-4 accent-[var(--accent)]" />
@@ -311,7 +432,7 @@ export function ClipsStudio() {
             </p>
             <button
               type="button"
-              disabled={!file || upload !== null}
+              disabled={(!file && !/^https:\/\/\S+$/.test(link.trim())) || upload !== null}
               onClick={start}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white disabled:opacity-40"
             >
@@ -331,10 +452,15 @@ export function ClipsStudio() {
               <h2 id="now" className="t-h3">{project?.name ?? file?.name ?? "Your clips"}</h2>
               {project && project.stage !== "failed" && (
                 <p className="mt-1 text-sm text-muted">
-                  {project.stage === "done" ? `${readyCount} of ${project.clips.length} clips ready` : "You can leave this page — your clips keep going and wait here."}
+                  {project.stage === "done" ? `${readyCount} of ${project.clips.length} clips ready, strongest first` : "You can leave this page — your clips keep going and wait here."}
                 </p>
               )}
             </div>
+            {readyCount > 1 && (
+              <button type="button" onClick={downloadAll} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-ink hover:border-ink/40">
+                <Download className="size-4" /> Download all ({readyCount})
+              </button>
+            )}
           </div>
           {project?.stage !== "failed" && (
             <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -363,6 +489,15 @@ export function ClipsStudio() {
                     )}
                     <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">#{c.rank}</span>
                     <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white backdrop-blur">{fmt(c.seconds)}</span>
+                    {typeof c.virality === "number" && (
+                      <span
+                        title={`Stronger than about ${c.virality}% of the video`}
+                        className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur"
+                      >
+                        <Flame className="size-3 text-[#ff8a3d]" aria-hidden />
+                        {c.virality}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <h3 className="text-[0.95rem] font-semibold leading-snug text-ink">{c.title}</h3>
@@ -377,7 +512,18 @@ export function ClipsStudio() {
                         ))}
                       </div>
                     )}
-                    {c.source && <p className="mt-2 text-[11px] text-muted">From {fmt(c.source.start)} – {fmt(c.source.end)} in the original</p>}
+                    {c.source && <p className="mt-2 text-[11px] text-muted">From {fmt(c.source.start)} – {fmt(c.source.end)} in the original{c.trims ? " · re-cut" : ""}</p>}
+                    {trimming?.rank === c.rank && c.source && (
+                      <TrimRange
+                        around={c.source}
+                        value={trimming}
+                        onChange={(start, end) => setTrimming({ rank: c.rank, start, end })}
+                        onCancel={() => setTrimming(null)}
+                        onSave={() => void saveTrim()}
+                        saving={busy === c.rank}
+                        credits={perClip}
+                      />
+                    )}
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                       {c.state === "ready" && (
                         <>
@@ -387,6 +533,11 @@ export function ClipsStudio() {
                           <button type="button" disabled={busy === c.rank} onClick={() => toChat(c.rank, c.title)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs text-ink hover:border-ink/40 disabled:opacity-50">
                             {busy === c.rank ? <Loader2 className="size-3.5 animate-spin" /> : <MessageSquare className="size-3.5" />} Edit in chat
                           </button>
+                          {c.source && trimming?.rank !== c.rank && (
+                            <button type="button" onClick={() => setTrimming({ rank: c.rank, start: c.source!.start, end: c.source!.end })} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs text-ink hover:border-ink/40">
+                              <Scissors className="size-3.5" /> Trim
+                            </button>
+                          )}
                         </>
                       )}
                       {c.state === "no_credits" && (
@@ -426,6 +577,106 @@ export function ClipsStudio() {
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+/**
+ * Two handles on the stretch of the original around a clip (a minute either side): drag them (or nudge with the
+ * buttons / arrow keys) to move where the clip starts and ends, then re-cut. Handles are 44 px touch targets.
+ */
+function TrimRange({ around, value, onChange, onCancel, onSave, saving, credits }: {
+  around: { start: number; end: number };
+  value: { start: number; end: number };
+  onChange: (start: number, end: number) => void;
+  onCancel: () => void;
+  onSave: () => void;
+  saving: boolean;
+  credits: number;
+}) {
+  const lo = Math.max(0, around.start - TRIM_REACH);
+  const hi = around.end + TRIM_REACH;
+  const bar = useRef<HTMLDivElement>(null);
+  const pct = (t: number) => ((t - lo) / (hi - lo)) * 100;
+  const clampPair = (a: number, b: number, moving: "start" | "end") => {
+    let s = Math.max(lo, Math.min(hi, a));
+    let e = Math.max(lo, Math.min(hi, b));
+    if (moving === "start") s = Math.min(Math.max(s, e - TRIM_MAX), e - TRIM_MIN);
+    else e = Math.max(Math.min(e, s + TRIM_MAX), s + TRIM_MIN);
+    return [Math.round(s * 10) / 10, Math.round(e * 10) / 10] as const;
+  };
+  const set = (moving: "start" | "end", t: number) => {
+    const [s, e] = moving === "start" ? clampPair(t, value.end, "start") : clampPair(value.start, t, "end");
+    onChange(s, e);
+  };
+  const drag = (moving: "start" | "end") => (ev: React.PointerEvent<HTMLButtonElement>) => {
+    ev.preventDefault();
+    const el = bar.current;
+    if (!el) return;
+    const target = ev.currentTarget;
+    target.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      set(moving, lo + ((e.clientX - r.left) / r.width) * (hi - lo));
+    };
+    const up = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+      target.removeEventListener("pointercancel", up);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
+    target.addEventListener("pointercancel", up);
+  };
+  const key = (moving: "start" | "end") => (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 5 : 0.5;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      set(moving, value[moving] + (e.key === "ArrowLeft" ? -step : step));
+    }
+  };
+  const handle = (moving: "start" | "end") => (
+    <button
+      type="button"
+      role="slider"
+      aria-label={moving === "start" ? "Clip start" : "Clip end"}
+      aria-valuemin={Math.round(lo)}
+      aria-valuemax={Math.round(hi)}
+      aria-valuenow={value[moving]}
+      aria-valuetext={fmt(value[moving])}
+      onPointerDown={drag(moving)}
+      onKeyDown={key(moving)}
+      className="absolute top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center focus:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-accent"
+      style={{ left: `${pct(value[moving])}%` }}
+    >
+      <span className="h-7 w-2.5 rounded-full bg-ink shadow" />
+    </button>
+  );
+  return (
+    <div className="mt-3 rounded-[14px] border border-line bg-bg/60 p-3">
+      <div className="flex items-center justify-between text-[11px] text-muted">
+        <span>{fmt(value.start)}</span>
+        <span className="font-medium text-ink">{Math.round(value.end - value.start)}s</span>
+        <span>{fmt(value.end)}</span>
+      </div>
+      <div ref={bar} className="relative mx-3 my-3 h-11">
+        <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-line" />
+        <div className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-accent/25" style={{ left: `${pct(around.start)}%`, width: `${pct(around.end) - pct(around.start)}%` }} />
+        <div className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-accent" style={{ left: `${pct(value.start)}%`, width: `${pct(value.end) - pct(value.start)}%` }} />
+        {handle("start")}
+        {handle("end")}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted">Drag the handles · re-cutting renders it again ({credits} credits)</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={onCancel} className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-xs text-ink hover:border-ink/40">
+            Cancel
+          </button>
+          <button type="button" disabled={saving} onClick={onSave} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-medium text-bg disabled:opacity-50">
+            {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Scissors className="size-3.5" />} Re-cut
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

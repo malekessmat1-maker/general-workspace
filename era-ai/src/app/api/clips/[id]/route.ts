@@ -19,9 +19,12 @@ export async function GET(_req: Request, { params }: Ctx) {
   }
 }
 
-const body = z.object({ action: z.literal("retry"), rank: z.number().int().min(1).max(20) });
+const body = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("retry"), rank: z.number().int().min(1).max(20) }),
+  z.object({ action: z.literal("trim"), rank: z.number().int().min(1).max(20), start: z.number().min(0).max(36_000), end: z.number().min(0).max(36_000) }),
+]);
 
-/** Retries a clip skipped for lack of credits (after a top-up). */
+/** Retries a clip skipped for lack of credits (after a top-up), or re-cuts one to the creator's own start and end. */
 export async function POST(req: Request, { params }: Ctx) {
   if (!sameOrigin(req)) return jsonError(403, "Cross-site request blocked.");
   const svc = clipsService();
@@ -31,13 +34,14 @@ export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   let parsed;
   try {
-    parsed = body.safeParse(await readJson(req, 1_000));
+    parsed = body.safeParse(await readJson(req, 2_000));
   } catch {
     return jsonError(400, "Invalid request body.");
   }
   if (!parsed.success) return jsonError(400, "Invalid request.");
   try {
-    const p = await svc.retry(who.id, id, parsed.data.rank);
+    const a = parsed.data;
+    const p = a.action === "trim" ? await svc.trim(who.id, id, a.rank, a.start, a.end) : await svc.retry(who.id, id, a.rank);
     return p ? clipsJson({ project: p }) : clipsError(404, "No such clip project.");
   } catch (err) {
     return clipsFailure(err);

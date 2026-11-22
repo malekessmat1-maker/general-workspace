@@ -23,6 +23,37 @@ export interface ObjectStore {
   remove(keys: readonly string[]): Promise<void>;
   /** A presigned URL, or null when this store can't make one (an R2 binding without S3 keys). */
   presign(method: "GET" | "PUT", key: string, expiresInSeconds: number, contentType?: string): Promise<string | null>;
+  /** S3 multipart uploads (resumable browser uploads of very large files), when the store speaks the S3 API. */
+  multipart?: Multipart;
+}
+
+/** One uploaded part of a multipart upload. */
+export type UploadedPart = { number: number; etag: string; size: number };
+
+/**
+ * S3 multipart uploads: the browser PUTs each part straight to the bucket with a presigned link and can resume after a
+ * dropped connection (the parts already stored are listed from the bucket itself, so it needn't read ETag headers).
+ */
+export interface Multipart {
+  create(key: string, contentType: string): Promise<string>;
+  partUrl(key: string, uploadId: string, part: number, expiresInSeconds: number): Promise<string>;
+  listParts(key: string, uploadId: string): Promise<UploadedPart[]>;
+  complete(key: string, uploadId: string, parts: readonly { number: number; etag: string }[]): Promise<void>;
+  abort(key: string, uploadId: string): Promise<void>;
+}
+
+/** Parses a ListParts response. */
+export function parseListParts(xml: string): { parts: UploadedPart[]; next: number | null } {
+  const parts: UploadedPart[] = [];
+  for (const m of xml.matchAll(/<Part>([\s\S]*?)<\/Part>/g)) {
+    const body = m[1];
+    const number = Number(body.match(/<PartNumber>(\d+)<\/PartNumber>/)?.[1] ?? 0);
+    const etag = xmlText(body.match(/<ETag>([\s\S]*?)<\/ETag>/)?.[1] ?? "").replace(/"/g, "");
+    if (number && etag) parts.push({ number, etag, size: Number(body.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0) });
+  }
+  const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
+  const next = truncated ? Number(xml.match(/<NextPartNumberMarker>(\d+)<\/NextPartNumberMarker>/)?.[1] ?? 0) || null : null;
+  return { parts, next };
 }
 
 type Fetch = (input: Request | string, init?: RequestInit) => Promise<Response>;
@@ -124,6 +155,50 @@ export function s3ObjectStore(c: S3Settings, fetchImpl: Fetch = (i, init) => fet
       });
       return signed.url;
     },
+    multipart: {
+      async create(key, contentType) {
+        const res = await send(`${url(key)}?uploads`, { method: "POST", headers: { "content-type": contentType } });
+        const xml = await res.text();
+        const id = xml.match(/<UploadId>([\s\S]*?)<\/UploadId>/)?.[1];
+        if (!res.ok || !id) throw new Error(`storage multipart start answered ${res.status}`);
+        return xmlText(id);
+      },
+      async partUrl(key, uploadId, part, expiresInSeconds) {
+        const u = new URL(url(key));
+        u.searchParams.set("partNumber", String(part));
+        u.searchParams.set("uploadId", uploadId);
+        u.searchParams.set("X-Amz-Expires", String(Math.min(Math.max(Math.floor(expiresInSeconds), 60), 7 * 24 * 3600)));
+        const signed = await aws.sign(u.toString(), { method: "PUT", aws: { signQuery: true } });
+        return signed.url;
+      },
+      async listParts(key, uploadId) {
+        const out: UploadedPart[] = [];
+        let marker: number | null = 0;
+        while (marker !== null) {
+          const q = new URLSearchParams({ uploadId, "max-parts": "1000", ...(marker ? { "part-number-marker": String(marker) } : {}) });
+          const res = await send(`${url(key)}?${q}`);
+          if (res.status === 404) return (await res.body?.cancel(), []);
+          if (!res.ok) throw new Error(`storage list parts answered ${res.status}`);
+          const page = parseListParts(await res.text());
+          out.push(...page.parts);
+          marker = page.next;
+        }
+        return out.sort((a, b) => a.number - b.number);
+      },
+      async complete(key, uploadId, parts) {
+        const body = `<CompleteMultipartUpload>${[...parts]
+          .sort((a, b) => a.number - b.number)
+          .map((p) => `<Part><PartNumber>${p.number}</PartNumber><ETag>"${p.etag.replace(/"/g, "")}"</ETag></Part>`)
+          .join("")}</CompleteMultipartUpload>`;
+        const res = await send(`${url(key)}?uploadId=${encodeURIComponent(uploadId)}`, { method: "POST", body, headers: { "content-type": "application/xml" } });
+        const text = await res.text();
+        if (!res.ok || /<Error>/.test(text)) throw new Error(`storage multipart finish answered ${res.status}`);
+      },
+      async abort(key, uploadId) {
+        const res = await send(`${url(key)}?uploadId=${encodeURIComponent(uploadId)}`, { method: "DELETE" });
+        await res.body?.cancel();
+      },
+    },
   };
 }
 
@@ -180,6 +255,8 @@ export function r2BindingStore(bucket: R2BucketLike, presigner: ObjectStore | nu
     async presign(method, key, expiresInSeconds, contentType) {
       return presigner ? presigner.presign(method, key, expiresInSeconds, contentType) : null;
     },
+    // Browser multipart uploads go through the bucket's S3 API (same bucket as the binding).
+    ...(presigner?.multipart ? { multipart: presigner.multipart } : {}),
   };
 }
 
