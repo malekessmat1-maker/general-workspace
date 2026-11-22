@@ -247,21 +247,30 @@ export function ClipsStudio() {
               <Segmented label="Length of each clip" value={opts.seconds} options={LENGTHS.map((n) => ({ id: n, label: `${n}s` }))} onChange={(v) => set("seconds", v)} />
             </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-ink">Shape</p>
-            <div className="mt-2">
-              <Segmented label="Shape" value={opts.aspect} options={ASPECTS.map((a) => ({ id: a.id, label: `${a.label} ${a.id}`, hint: a.hint }))} onChange={(v) => set("aspect", v)} />
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-ink">Edit style</p>
-            <div className="mt-2">
-              <Segmented label="Edit style" value={opts.style} options={STYLES} onChange={(v) => set("style", v)} />
-            </div>
-          </div>
         </div>
 
-        <div className="mt-6">
+        {/* How many and how long cover most runs; everything else waits behind one toggle. */}
+        <details className="group mt-5 rounded-[var(--radius-md)] border border-line">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+            More options
+            <span aria-hidden className="text-muted transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div className="grid gap-5 border-t border-line px-4 pb-5 pt-4">
+            <div className="grid gap-5 md:grid-cols-2">
+          <div>
+              <p className="text-sm font-medium text-ink">Shape</p>
+              <div className="mt-2">
+                <Segmented label="Shape" value={opts.aspect} options={ASPECTS.map((a) => ({ id: a.id, label: `${a.label} ${a.id}`, hint: a.hint }))} onChange={(v) => set("aspect", v)} />
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-ink">Edit style</p>
+              <div className="mt-2">
+                <Segmented label="Edit style" value={opts.style} options={STYLES} onChange={(v) => set("style", v)} />
+              </div>
+            </div>
+            </div>
+        <div>
           <label htmlFor="focus" className="text-sm font-medium text-ink">
             What to look for <span className="font-normal text-muted">(optional)</span>
           </label>
@@ -281,8 +290,7 @@ export function ClipsStudio() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-5">
+            <div className="flex flex-wrap items-center gap-5">
             <label className="flex items-center gap-2 text-sm text-ink-2">
               <input type="checkbox" checked={opts.music} onChange={(e) => set("music", e.target.checked)} className="size-4 accent-[var(--accent)]" />
               Background music
@@ -293,6 +301,10 @@ export function ClipsStudio() {
             </label>
             {opts.stockBroll ? <StockCredit className="basis-full" /> : null}
           </div>
+          </div>
+        </details>
+
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
           <div className="flex items-center gap-4">
             <p className="text-xs text-muted">
               {perClip} credits a clip, charged as each one is made · up to {perClip * opts.count} for {opts.count}
@@ -301,7 +313,7 @@ export function ClipsStudio() {
               type="button"
               disabled={!file || upload !== null}
               onClick={start}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_var(--accent)] disabled:opacity-40"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white disabled:opacity-40"
             >
               {upload !== null ? <Loader2 className="size-4 animate-spin" /> : <Scissors className="size-4" />}
               Make clips

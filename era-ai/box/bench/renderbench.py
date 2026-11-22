@@ -211,7 +211,7 @@ async function part(g, n, tabs) {
   const frames = Array.from({ length: n }, (_, i) => (240 + g * n + i) % spec.durationInFrames);
   const inputProps = { spec, videoFile: null, frames };
   const comp = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions, puppeteerInstance: browser });
-  const out = `/tmp/diag-${g}`;
+  const out = `/tmp/diag-${process.pid}-${g}`;
   rmSync(out, { recursive: true, force: true });
   const t = Date.now();
   await renderFrames({ composition: { ...comp, props: inputProps }, serveUrl, inputProps, outputDir: out, imageFormat: "png", frameRange: [0, n - 1],
@@ -231,13 +231,21 @@ console.log(JSON.stringify({ chromes, frames_each: n, tabs, wall: (Date.now() - 
 def diag() -> dict:
     """Where Chrome's overlay time goes on an Era Box render container: the container's CPU limits and shared memory,
     then frames drawn by 1 Chrome alone vs several at once (scaling)."""
-    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()  # noqa: E731
+    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()
     out = {"nproc": sh("nproc"), "cpu_max": sh("cat /sys/fs/cgroup/cpu.max 2>/dev/null"), "shm": sh("df -h /dev/shm | tail -1"),
            "cpu_model": sh("grep -m1 'model name' /proc/cpuinfo"), "runs": []}
     Path("/opt/era-render/diag.mjs").write_text(DIAG_JS)
     for args in (("1", "40", "1"), ("1", "40", "1"), ("1", "40", "2"), ("4", "40", "1"), ("8", "40", "1"), ("8", "40", "2"), ("16", "20", "1")):
         p = subprocess.run(["node", "/opt/era-render/diag.mjs", *args], capture_output=True, text=True, cwd="/opt/era-render", timeout=600, check=False)
         out["runs"].append((p.stdout.strip().splitlines() or [p.stderr[-300:]])[-1])
+    # The same frames from several Node processes at once (each its own Remotion server and CDP connections): if this is
+    # much faster than one process driving as many Chromes, one Node process is the bottleneck.
+    for procs, chromes in ((2, 4), (4, 2), (8, 1)):
+        t = time.time()
+        ps = [subprocess.Popen(["node", "/opt/era-render/diag.mjs", str(chromes), "40", "1"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               text=True, cwd="/opt/era-render") for _ in range(procs)]
+        outs = [x.communicate(timeout=600)[0].strip().splitlines()[-1:] for x in ps]
+        out["runs"].append(f"{procs} procs x {chromes} chromes x 40 frames: wall {time.time() - t:.1f}s {outs}")
     return out
 
 
@@ -273,7 +281,9 @@ def main(mode: str = "probe"):
     import traceback
 
     if mode == "diag":
-        print("RESULT", json.dumps(diag.remote()), flush=True)
+        cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
+        fn = diag if cpus == OWN["cpu"] else diag.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))
+        print("RESULT", json.dumps({"cpus": cpus, **fn.remote()}), flush=True)
         return
     if mode == "configs":
         # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
