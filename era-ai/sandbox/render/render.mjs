@@ -338,21 +338,37 @@ function downloadClips(spec, which) {
 const clipsOf = (spec, ids) => ids.map((i) => Math.max(0, spec.segments[i].src ?? 0));
 
 /**
- * The video's frames split in time between this container (part 0, the first and smallest: it also downloads all
- * the footage, cuts the sound and puts the parts together) and `helpers` Era Box helpers (the rest, evenly). The
- * same split on both sides (--segment).
+ * The video's frames split in time between this container (part 0, the first: it also downloads all the footage,
+ * cuts the sound and puts the parts together, so it gets the smallest share) and `helpers` Era Box helpers. Split by
+ * work, not frames: each frame costs its composite, a new look also Chrome's drawing (about 3x as much: frameKeys),
+ * a frame of footage its cut. The same split on both sides (--segment).
  */
-function timeParts(spec, helpers) {
+async function timeParts(spec, helpers) {
   const n = spec.durationInFrames;
-  const ownShare = Math.min(0.9, Math.max(0.05, Number(env.ERA_HELPER_OWN_SHARE) || 0.1));
-  const own = Math.max(1, Math.ceil(n * ownShare));
-  const per = Math.ceil((n - own) / helpers);
-  const parts = [[0, own - 1]];
-  for (let h = 0; h < helpers; h++) {
-    const a = own + h * per;
-    const b = Math.min(n - 1, a + per - 1);
-    if (a <= b) parts.push([a, b]);
+  const keys = (await frameKeys(spec, 0, n - 1).catch(() => null)) ?? [];
+  const seen = new Set();
+  const cost = Array.from({ length: n }, (_, f) => {
+    const k = keys[f] ?? `f${f}`;
+    const fresh = !seen.has(k);
+    seen.add(k);
+    return 1 + (fresh ? 3 : 0);
+  });
+  const total = cost.reduce((x, y) => x + y, 0);
+  const ownShare = Math.min(0.9, Math.max(0.05, Number(env.ERA_HELPER_OWN_SHARE) || 0.12));
+  const targets = [ownShare * total];
+  for (let h = 1; h <= helpers; h++) targets.push(ownShare * total + (h * (1 - ownShare) * total) / helpers);
+  const parts = [];
+  let start = 0;
+  let acc = 0;
+  for (let f = 0; f < n; f++) {
+    acc += cost[f];
+    const g = parts.length;
+    if (g < helpers && acc >= targets[g] && f < n - 1) {
+      parts.push([start, f]);
+      start = f + 1;
+    }
   }
+  parts.push([start, n - 1]);
   return parts;
 }
 
@@ -385,7 +401,7 @@ async function renderPart(spec, [a, b], clips, out, { local, onDrawn } = {}) {
 async function segmentPart(part, parts, out) {
   env.ERA_PART = "1";  // composite in smaller pieces at once (layOverlay)
   const spec = JSON.parse(await readFile(env.SPEC_PATH, "utf8"));
-  const range = timeParts(spec, parts)[part];
+  const range = (await timeParts(spec, parts))[part];
   if (!range) throw new Error(`no part ${part}`);
   await mkdir(path.join(PREP, "public"), { recursive: true });
   const { ids } = piecesFor(spec, range);
@@ -911,7 +927,7 @@ async function prepareWithHelpers(spec, clipsFn, drawn, helpers, { local }) {
   const ffmpeg = await ffmpegPath();
   const out = path.join(WORK, "out.mp4");
   const n = spec.durationInFrames;
-  const parts = timeParts(spec, helpers);
+  const parts = await timeParts(spec, helpers);
   const scenes = Promise.all([fetchMedia(spec, pub), fetchLaunchLogo(spec, pub)]);
   const music = Promise.all([fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   for (const p of [scenes, music]) p.catch(() => undefined);
