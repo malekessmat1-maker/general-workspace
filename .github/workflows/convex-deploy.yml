@@ -26,15 +26,20 @@ jobs:
           cache: npm
           cache-dependency-path: era-ai/package-lock.json
       - name: Check key
+        id: key
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: |
           if [ -z "$CONVEX_DEPLOY_KEY" ]; then
-            echo "::error::Add the CONVEX_DEPLOY_KEY repository secret (Convex dashboard → Settings → Deploy keys → Production)."
-            exit 1
+            echo "::warning::No CONVEX_DEPLOY_KEY secret; skipping (Convex is deployed by hand until it is added)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - run: npm ci
+      - if: steps.key.outputs.ok == 'true'
+        run: npm ci
       - name: Deploy
+        if: steps.key.outputs.ok == 'true'
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: npx convex deploy --yes
