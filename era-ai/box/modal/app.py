@@ -120,10 +120,11 @@ RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
 # first part and the sound; the parts are joined by stream copy. One container's Chromes top out at ~25 overlay frames
 # a second whatever its cores (benchmark diag), and its encode is CPU-bound, so containers are what scale. Only over
 # footage, at least HELPERS_MIN_FRAMES long, and when every scene's media can be fetched by a helper. 0 = off.
-OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 4))
+OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 6))
 # A helper container stays started this long after drawing or a prewarm (a render's prewarm starts its helpers too:
-# a cold helper took ~6 s to start, longer than the share it was sent to draw). Idle cost ≈ $0.004 per helper-minute.
-HELPER_REUSE_S = int(_num("ERA_BOX_HELPER_REUSE_S", 45))
+# a cold helper took 6-15 s to start, longer than its part takes). Idle cost ≈ $0.008 per helper-minute (8 cores, 12 GiB);
+# a prewarmed render with 6 helpers costs ≈ $0.03-0.05 in helpers (their work plus HELPER_REUSE_S idle).
+HELPER_REUSE_S = int(_num("ERA_BOX_HELPER_REUSE_S", 30))
 HELPERS_MIN_FRAMES = int(_num("ERA_BOX_HELPERS_MIN_FRAMES", 150))
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
@@ -433,15 +434,16 @@ def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, 
     folder = work / "helpers"
     folder.mkdir(mode=0o755, exist_ok=True)
     os.chown(folder, JOB_UID, JOB_UID)
-    try:
-        calls = [render_overlay.spawn({"spec": raw, "part": g, "parts": parts, "deadline": deadline, "env": media}) for g in range(1, parts + 1)]
-    except Exception as e:
-        print(f"era-box: helpers not started ({type(e).__name__})")
-        return {}, [], []
     started = time.time()
+    calls: list = []
 
-    def land(g: int, call) -> None:
+    def land(g: int) -> None:
+        # Each helper is started from its own thread, so none waits for the others' start calls (~0.3 s each), and
+        # the render's own process doesn't wait for any of them.
+        call = None
         try:
+            call = render_overlay.spawn({"spec": raw, "part": g, "parts": parts, "deadline": deadline, "env": media})
+            calls.append(call)
             out = call.get(timeout=max(1.0, min(deadline, time.time() + 90) - time.time()))
             dest = folder / f"part-{g}.mp4"
             dest.write_bytes(out["mp4"])
@@ -455,14 +457,15 @@ def _start_helpers(job: dict, work: Path, deadline: float) -> tuple[dict, list, 
             print(f"era-box: helper {g} failed ({type(e).__name__}: {str(e)[:160]})")
             (folder / f"part-{g}.failed").touch()
             try:
-                call.cancel()
+                if call is not None:
+                    call.cancel()
             except Exception:
                 pass
 
-    threads = [threading.Thread(target=land, args=(g, c), daemon=True) for g, c in enumerate(calls, start=1)]
+    threads = [threading.Thread(target=land, args=(g,), daemon=True) for g in range(1, parts + 1)]
     for t in threads:
         t.start()
-    return {"ERA_HELPERS_DIR": str(folder), "ERA_HELPER_PARTS": str(parts)}, calls, threads
+    return {"ERA_HELPERS_DIR": str(folder), "ERA_HELPER_PARTS": str(parts)}, [None] * parts, threads
 
 
 def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tuple[str, float]:
@@ -478,7 +481,7 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     for t in helper_threads:
         t.join(timeout=1)
     # Helpers are billed for their own containers (about their seconds of drawing, plus starting).
-    helper_extra = len(helper_calls) * 12 * estimate_rate(CHUNK_LIMITS)
+    helper_extra = len(helper_calls) * (12 + HELPER_REUSE_S) * estimate_rate(CHUNK_LIMITS)
     if timed_out or code != 0:
         reason = abnormal_end(timed_out, code)
         if reason:
