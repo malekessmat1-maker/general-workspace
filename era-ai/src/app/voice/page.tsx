@@ -41,6 +41,8 @@ export default async function VoicePage() {
           <div className="mt-4">{voiceAllowed ? <VoiceTool /> : <ToolNote>{includedWith("voice")}</ToolNote>}</div>
         </section>
 
+        {/* A feature the plan includes but that isn't switched on yet stays hidden; it appears once the switch is on. */}
+        {(canClone || !voiceAllowed) && (
         <section aria-labelledby="clone">
           <h2 id="clone" className="t-h3">Clone your voice</h2>
           <p className="mt-1.5 text-sm text-muted">Record a short script once, then make speech in your own voice.</p>
@@ -48,11 +50,13 @@ export default async function VoicePage() {
             {canClone ? (
               <VoiceStudio languagesAvailable={features.includes("languages")} />
             ) : (
-              <ToolNote>{voiceAllowed ? "Voice cloning isn’t switched on for your account yet." : includedWith("voice")}</ToolNote>
+              <ToolNote>{includedWith("voice")}</ToolNote>
             )}
           </div>
         </section>
+        )}
 
+        {(canDub || !dubAllowed) && (
         <section aria-labelledby="dub">
           <h2 id="dub" className="t-h3">Dub a video</h2>
           <p className="mt-1.5 text-sm text-muted">Translate a finished edit into another language, in your own voice.</p>
@@ -62,10 +66,11 @@ export default async function VoicePage() {
                 Open a finished video in <Link href="/chat" className="font-medium text-ink underline underline-offset-4">Studio</Link> and press <strong>Dub in my voice</strong> under it.
               </p>
             ) : (
-              <p>{dubAllowed ? "Dubbing isn’t switched on for your account yet." : includedWith("dub")} <Link href="/pricing" className="font-medium text-ink underline underline-offset-4">See plans</Link></p>
+              <p>{includedWith("dub")} <Link href="/pricing" className="font-medium text-ink underline underline-offset-4">See plans</Link></p>
             )}
           </div>
         </section>
+        )}
       </div>
     </>
   );

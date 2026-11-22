@@ -22,9 +22,10 @@
   --muted: #5e5a52; /* 6.0:1 on --bg */
   --line: rgb(18 17 15 / 0.12);
   --line-strong: rgb(18 17 15 / 0.24);
-  --accent: #2f5bea; /* Era blue, fills: white text 5.5:1 */
-  --accent-ink: #1f45c7; /* accent used as text on paper: 6.7:1 */
-  --accent-soft: #3563f0;
+  /* One accent in both themes (2026-11 calm revision): Ember, deepened on paper so white text passes AA. */
+  --accent: #c2410c; /* fills: white text 5.2:1 */
+  --accent-ink: #9a3412; /* accent used as text on paper: 7.0:1 */
+  --accent-soft: #d9551f;
   --on-accent: #ffffff;
   --signal: #ff5a1f; /* Ember: logo playhead, live/recording cues only */
   --signal-ink: #b8340a;
@@ -33,7 +34,7 @@
   --track-motion: #6a5cf5;
   --screen: #0d0d0b; /* monitors are always dark, like a real viewer */
   --screen-ink: #f3f0e8;
-  --focus: #2f5bea;
+  --focus: #12110f;
   --success: #1f7a4d;
   --warning: #8a5a00;
   --danger: #b42318;
@@ -75,6 +76,7 @@
   --accent: #ff5a1f;
   --accent-ink: #ff7a4a;
   --on-accent: #12110f;
+  --signal-ink: #ff7a4a;
   --screen: #050504;
   --focus: #a59cff;
   --success: #4ccb8a;
@@ -811,7 +813,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(60% 42% at 72% -6%, rgb(255 90 31 / 0.14), transparent 70%), radial-gradient(40% 30% at 8% 0%, rgb(106 92 245 / 0.08), transparent 70%);
+  background: radial-gradient(60% 42% at 72% -6%, rgb(255 90 31 / 0.06), transparent 70%);
 }
 :root[data-theme="light"] body::before { background: none; }
 .cut-wipe {

@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { useAuthToken } from "@convex-dev/auth/react";
-import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
 const CONVEX = process.env.NEXT_PUBLIC_ERA_BACKEND?.trim().toLowerCase() === "convex";
@@ -24,10 +23,18 @@ export function useAccount() {
   const signedIn = convexToken !== null;
 
   useEffect(() => {
-    const sub = CONVEX ? null : supabaseBrowser().auth.onAuthStateChange(() => setVersion((v) => v + 1)).data.subscription;
+    // The Supabase client is only loaded on the Supabase backend, so Convex pages don't download it.
+    let sub: { unsubscribe: () => void } | null = null;
+    let gone = false;
+    if (!CONVEX) {
+      void import("@/lib/supabase/client").then(({ supabaseBrowser }) => {
+        if (!gone) sub = supabaseBrowser().auth.onAuthStateChange(() => setVersion((v) => v + 1)).data.subscription;
+      });
+    }
     const onCredits = () => setVersion((v) => v + 1);
     window.addEventListener("era:credits", onCredits);
     return () => {
+      gone = true;
       sub?.unsubscribe();
       window.removeEventListener("era:credits", onCredits);
     };

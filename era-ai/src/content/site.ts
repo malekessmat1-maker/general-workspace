@@ -11,9 +11,9 @@ export const site = {
   get url(): string {
     return siteUrl();
   },
-  tagline: "Motion graphics and editing, built from your brief.",
+  tagline: "Footage in. Motion out.",
   description:
-    "Era AI edits your footage and builds the motion around it — captions, pop-up graphics, full motion design and hybrid edits. Pick your style in minutes, upload your footage, pay with credits.",
+    "Era is an AI video editor. Upload your clips, say what you want, and get a finished edit with cuts, captions, motion graphics and sound, ready to post.",
   /** CLIENT-APPROVAL: real support inbox. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "eraaistudios1@gmail.com",
 } as const;
@@ -49,7 +49,6 @@ export const primaryNav = [
   { href: "/chat", label: "Studio", hint: "One prompt: Era makes the clips, the voice and the edit" },
   { href: "/video", label: "AI Video", hint: "Generate AI video clips from a description" },
   { href: "/voice", label: "Voice", hint: "Clone your voice, make a voiceover, dub a video" },
-  { href: "/edit", label: "Edit", hint: "Upload your footage and say how to edit it" },
   { href: "/editor", label: "Editor", hint: "Edit by hand on a timeline: trim, split, captions, sounds" },
   { href: "/clips", label: "Clips", hint: "Turn a long video into short, edited clips" },
   { href: "/pricing", label: "Pricing", hint: "Plans and credits" },
@@ -63,38 +62,32 @@ export const footerNav = {
     { href: "/edit", label: "Edit your footage" },
     { href: "/editor", label: "Timeline editor" },
     { href: "/clips", label: "Long video to clips" },
-    { href: "/create", label: "Create a video" },
-    { href: "/style-lab", label: "Style test" },
-    { href: "/pricing", label: "Pricing & credits" },
-    { href: "/pricing#priority", label: "Priority queue" },
+    { href: "/pricing", label: "Pricing" },
     { href: "/developers", label: "API & MCP" },
-    { href: "/creators", label: "My DNA (your style)" },
   ],
-  Explore: [
-    { href: "/#before-after", label: "Before / after" },
+  Company: [
+    { href: "/#samples", label: "Examples" },
     { href: "/#process", label: "How it works" },
-    { href: "/#motion", label: "Motion types" },
-    { href: "/#looks", label: "Looks" },
-    { href: "/#smart", label: "Smart editing" },
-    { href: "/#brand-kit", label: "Brand kit" },
-    { href: "/#samples", label: "Samples" },
     { href: "/#faq", label: "FAQ" },
-  ],
-  Account: [
-    { href: "/signup", label: "Sign up" },
-    { href: "/login", label: "Log in" },
+    { href: "/support", label: "Support" },
     { href: "/projects", label: "My projects" },
     { href: "/settings", label: "Settings" },
-    { href: "/support", label: "Support" },
   ],
   Legal: [
-    { href: "/terms", label: "Terms of service" },
-    { href: "/privacy", label: "Privacy policy" },
-    { href: "/refunds", label: "Refunds & cancellation" },
+    { href: "/terms", label: "Terms" },
+    { href: "/privacy", label: "Privacy" },
+    { href: "/refunds", label: "Refunds" },
     { href: "/legal-notice", label: "Legal notice" },
     { href: "/legal/acceptable-use", label: "Acceptable use" },
-    { href: "/legal/api-terms", label: "API terms" },
-    { href: "/legal/cookies", label: "Cookies & storage" },
+    { href: "/legal/cookies", label: "Cookies" },
     { href: "/legal/credits", label: "Video credits" },
   ],
 } as const;
+
+/** The one-line footer under app screens (studio, projects, settings, tools). */
+export const appFooterNav = [
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/support", label: "Support" },
+  { href: "/pricing", label: "Pricing" },
+] as const;

@@ -13,15 +13,15 @@ export default function NotFound() {
         ))}
       </div>
       <div className="container-era relative py-28">
-        <p className="t-label text-accent-ink">404 · 00:00:04:04 · Frame missing</p>
+        <p className="t-label text-accent-ink">Error 404</p>
         <h1 className="t-display mt-6 max-w-[12ch]">This shot didn’t make the cut.</h1>
-        <p className="t-lead mt-6 max-w-xl">The page you’re looking for has moved or never existed. Here’s where most people head next.</p>
+        <p className="t-lead mt-6 max-w-xl">The page you’re looking for has moved or never existed. Try the homepage or open Studio.</p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/" size="lg" arrow>
             Back to home
           </ButtonLink>
-          <ButtonLink href="/style-lab" size="lg" variant="outline">
-            Take the style test
+          <ButtonLink href="/chat" size="lg" variant="ghost">
+            Open Studio
           </ButtonLink>
         </div>
       </div>

@@ -1,4 +1,33 @@
-# Era UI: declutter proposal (for your decision — nothing below has been removed)
+# Era UI: declutter proposal
+
+## Decision (2026-11-22)
+You said: "do whatever u think is best and professional". Applied with the calm brand revision (see
+`era-ai/DESIGN_SYSTEM.md` §0):
+
+| # | Item | Done? | Why |
+|---|---|---|---|
+| 1 | Chat suggestions 9 → 4 | **Applied** (4 chips) | Keeps the box near the middle |
+| 2 | "$0" button into Options | Not yet | The prompt box is being reworked for phones right now; moving its controls in parallel would collide. Next pass |
+| 3 | Effort switch into Options | Not yet | Same reason as 2 |
+| 4 | One hint line under the box | Not yet | Same reason as 2 |
+| 5 | Create redirects to Chat | **Skipped** | Sign-in and many links land on /create with `mode`, `look` and `output`; Chat can't take those yet. Create is slimmer instead (6, 7) |
+| 6 | Remove the pricing columns on Create | **Applied** | Pricing lives on /pricing |
+| 7 | One row of looks on Create | **Applied** (4 looks; link to the style test) | |
+| 8 | Shorter homepage | **Applied**: opener with real Era edits → prompt box → how it works → examples → pricing → privacy → FAQ → final call | 20,400 px → 7,500 px |
+| 9 | My projects contradiction | **Applied**: "Chats" and "Projects" lists; "No projects yet" only when both are empty | Thumbnails left for later |
+| 10 | Voice cards that aren't on yet | **Applied**: hidden until switched on (plan upsell still shows) | |
+| 11 | Clips options | **Applied**: how many + length shown, the rest under "More options" | |
+| 12 | Settings help card | Left as is | Fine as it is |
+| 13 | One-line footer on app pages | **Applied** | |
+| 14 | "[Legal name] · [Business address]" in footer | **Applied**: the footer shows "Era AI · Cairo, Egypt" until the real name/address env vars are set | The legal-notice page still shows the placeholders, because the law needs the real details there: set `NEXT_PUBLIC_LEGAL_NAME` and `NEXT_PUBLIC_LEGAL_ADDRESS` |
+| 15 | Nav numbers | **Applied**: removed; "Edit" dropped from the top bar (Studio covers it; still in the footer) | |
+
+Also: the homepage no longer opens on hand-made POWER spec edits (it shows Era's own sample edits); the page-change wipe
+and the scroll timeline rail are gone; one accent colour (Ember) in both themes.
+
+---
+
+## Original proposal
 
 Screenshots ("before", live site, 1440 px wide) are in
 `/tmp/claude-0/-home-user/e6506e68-d393-5fc4-947f-fbc1e6b3bdcd/scratchpad/ui/before/`.

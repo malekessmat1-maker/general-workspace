@@ -3,17 +3,10 @@ import { claudeHealth } from "@/lib/claude/server";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
 import { Hero } from "@/components/home/Hero";
-import { LooksGallery } from "@/components/home/LooksGallery";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
-import { BeforeAfterSection } from "@/components/home/BeforeAfterSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { SmartFeatures } from "@/components/home/SmartFeatures";
-import { BrandKitSection } from "@/components/home/BrandKitSection";
-import { CinematicStyles } from "@/components/home/CinematicStyles";
-import { RealWork } from "@/components/home/RealWork";
+import { SampleGrid } from "@/components/home/SampleGrid";
 import { TrustLine } from "@/components/home/TrustLine";
-import { MadeWithWall } from "@/components/home/cinema/MadeWithWall";
-import { StyleReel } from "@/components/home/cinema/StyleReel";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { languageAlternates } from "@/content/i18n";
 
@@ -22,45 +15,28 @@ export const metadata: Metadata = {
 };
 
 /**
- * The homepage tells one story: a raw recording next to a finished edit → more before/afters → how it works → the
- * edit styles → what the editor decides for you → your brand → finished samples → pricing → privacy and questions →
- * your turn. Each data-chapter becomes a marker on the timeline at the bottom of the screen.
+ * The homepage, kept short (2026-11 declutter): the opener with real Era edits and the prompt box → how it works →
+ * examples → pricing → questions → one last call to action.
  *
- * No longer rendered here (components kept, see HANDOVER.md §13): IntroOpening, TunnelHero (replaced by the
- * before/after hero), DraftsScene, EditPlan, EditStack (replaced by HowItWorks), FormatMorph, CaptionShowcase, AiCinema,
- * FieldReel.
+ * No longer rendered here (components kept, see HANDOVER.md §13): HomeHero (before/after of hand-made spec edits),
+ * BeforeAfterSection, StyleReel, CinematicStyles, LooksGallery, SmartFeatures, BrandKitSection, RealWork, MadeWithWall,
+ * plus the older IntroOpening, TunnelHero, DraftsScene, EditPlan, EditStack, FormatMorph, CaptionShowcase, AiCinema,
+ * FieldReel. Without data-chapter sections the bottom timeline rail stays hidden.
  */
 export default function HomePage() {
   return (
     <>
-      <div data-chapter="Opening">
-        <Hero studio={claudeHealth().mode !== "off"} />
-      </div>
-      <div data-chapter="Before / after"><BeforeAfterSection /></div>
-      <div data-chapter="How it works"><HowItWorks /></div>
-      <div data-chapter="Styles">
-        <StyleReel />
-        <CinematicStyles />
-        <LooksGallery />
-      </div>
-      <div data-chapter="Smart editing"><SmartFeatures /></div>
-      <div data-chapter="Brand kit"><BrandKitSection /></div>
-      <div data-chapter="Samples">
-        <RealWork />
-        <MadeWithWall />
-      </div>
-      <div data-chapter="Pricing"><PricingTeaser /></div>
-      <div data-chapter="FAQ">
-        <TrustLine />
-        <Faq />
-      </div>
-      <div data-chapter="Your turn">
-        <FinalCta />
-        <div className="border-t border-line">
-          <div className="container-era flex flex-wrap items-center justify-between gap-3 py-6">
-            <p className="text-sm text-muted">Era in your language</p>
-            <LanguageSwitcher current="en" />
-          </div>
+      <Hero studio={claudeHealth().mode !== "off"} />
+      <HowItWorks />
+      <SampleGrid />
+      <PricingTeaser />
+      <TrustLine />
+      <Faq />
+      <FinalCta />
+      <div className="border-t border-line">
+        <div className="container-era flex flex-wrap items-center justify-between gap-3 py-6">
+          <p className="text-sm text-muted">Era in your language</p>
+          <LanguageSwitcher current="en" />
         </div>
       </div>
     </>
