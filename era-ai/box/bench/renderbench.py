@@ -199,6 +199,48 @@ def configs(variants: list, runs: int = 2, cpus: float = OWN["cpu"]) -> dict:
     return out
 
 
+DIAG_JS = r"""
+import { openBrowser, renderFrames, selectComposition } from "@remotion/renderer";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
+const spec = JSON.parse(readFileSync("/bench/probe-spec.json", "utf8"));
+const root = "/opt/era-render/bundles";
+const serveUrl = `${root}/${readdirSync(root)[0]}`;
+const chromiumOptions = process.env.ERA_GL ? { gl: process.env.ERA_GL } : {};
+async function part(g, n, tabs) {
+  const browser = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+  const frames = Array.from({ length: n }, (_, i) => (240 + g * n + i) % spec.durationInFrames);
+  const inputProps = { spec, videoFile: null, frames };
+  const comp = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions, puppeteerInstance: browser });
+  const out = `/tmp/diag-${g}`;
+  rmSync(out, { recursive: true, force: true });
+  const t = Date.now();
+  await renderFrames({ composition: { ...comp, props: inputProps }, serveUrl, inputProps, outputDir: out, imageFormat: "png", frameRange: [0, n - 1],
+    concurrency: tabs, logLevel: "error", chromiumOptions, puppeteerInstance: browser, onStart: () => {}, onFrameUpdate: () => {} });
+  const s = (Date.now() - t) / 1000;
+  await browser.close({ silent: true });
+  return s;
+}
+const [chromes, n, tabs] = process.argv.slice(2).map(Number);
+const t = Date.now();
+const each = await Promise.all(Array.from({ length: chromes }, (_, g) => part(g, n, tabs)));
+console.log(JSON.stringify({ chromes, frames_each: n, tabs, wall: (Date.now() - t) / 1000, draw_each: each }));
+"""
+
+
+@app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
+def diag() -> dict:
+    """Where Chrome's overlay time goes on an Era Box render container: the container's CPU limits and shared memory,
+    then frames drawn by 1 Chrome alone vs several at once (scaling)."""
+    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()  # noqa: E731
+    out = {"nproc": sh("nproc"), "cpu_max": sh("cat /sys/fs/cgroup/cpu.max 2>/dev/null"), "shm": sh("df -h /dev/shm | tail -1"),
+           "cpu_model": sh("grep -m1 'model name' /proc/cpuinfo"), "runs": []}
+    Path("/opt/era-render/diag.mjs").write_text(DIAG_JS)
+    for args in (("1", "40", "1"), ("1", "40", "1"), ("1", "40", "2"), ("4", "40", "1"), ("8", "40", "1"), ("8", "40", "2"), ("16", "20", "1")):
+        p = subprocess.run(["node", "/opt/era-render/diag.mjs", *args], capture_output=True, text=True, cwd="/opt/era-render", timeout=600, check=False)
+        out["runs"].append((p.stdout.strip().splitlines() or [p.stderr[-300:]])[-1])
+    return out
+
+
 @app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
 def probe(runs: int = 3) -> dict:
     """The live probe's edit (its render spec, box/bench/probe-spec.json: 5 clips, captions, 2 text pops, 9:16, 17.4 s)
@@ -230,6 +272,9 @@ def main(mode: str = "probe"):
     import sys
     import traceback
 
+    if mode == "diag":
+        print("RESULT", json.dumps(diag.remote()), flush=True)
+        return
     if mode == "configs":
         # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
         try:
