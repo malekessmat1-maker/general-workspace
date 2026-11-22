@@ -1081,11 +1081,11 @@ export function ChatApp({
                       <Paintbrush className="size-4" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-ink">Set up your brand kit</p>
-                      <p className="mt-0.5 text-sm text-muted">Upload your logo and colours once — every edit uses them and ends on your logo.</p>
+                      <p className="text-sm font-medium text-ink">Set up your brand in 1 minute</p>
+                      <p className="mt-0.5 text-sm text-muted">Paste your website or channel link and Era reads your logo, colours and fonts. Every edit uses them.</p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Link href="/settings?tab=brand" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-on-accent">
-                          Open Brand kit
+                        <Link href="/welcome" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-on-accent">
+                          Set up my brand
                         </Link>
                         <button type="button" onClick={dismissBrandNudge} className="inline-flex h-9 items-center rounded-full px-3 text-sm text-muted hover:bg-surface hover:text-ink">
                           Not now

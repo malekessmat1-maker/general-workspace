@@ -22,6 +22,15 @@ function safeNext(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/create";
 }
 
+/**
+ * Where a brand-new account goes first. Signing up happens once per person, so this is the one-time first run: the
+ * 1-minute brand setup at /welcome, unless the sign-up came from a page that asked to come back somewhere specific
+ * (checkout, a shared link), which keeps its place.
+ */
+export function afterSignup(next: string): string {
+  return ["/create", "/chat", "/"].includes(next.split("?")[0]) ? "/welcome" : next;
+}
+
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -64,13 +73,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         return;
       }
       if (mode === "signup") {
-        const r = await auth.signUp(email, password, name, next);
+        const r = await auth.signUp(email, password, name, afterSignup(next));
         if (r === "exists") {
           setError("That email already has an account. Log in instead — or reset your password if you’ve forgotten it.");
           return;
         }
         if (r === "signedIn") {
-          router.replace(next);
+          router.replace(afterSignup(next));
           router.refresh();
         } else {
           setPendingPassword(password);
@@ -103,7 +112,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         onVerified={(passwordSet) => {
           // Supabase: the recovery code opens a session and the new password is chosen on /reset-password.
           // Convex: the new password went with the code, so this ends where /reset-password would.
-          router.replace(codeFor === "recovery" ? (passwordSet ? "/settings?tab=security&updated=1" : "/reset-password") : next);
+          router.replace(codeFor === "recovery" ? (passwordSet ? "/settings?tab=security&updated=1" : "/reset-password") : mode === "signup" ? afterSignup(next) : next);
           router.refresh();
         }}
         onBack={() => setSentTo(null)}
