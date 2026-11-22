@@ -3,13 +3,9 @@
 # and warm. era-ai/box/bench/renderbench.py. Read-only: deploys nothing, uses no customer media.
 name: era-box render benchmark
 
+# Run by hand only (it spends Modal credit); the live probe (scripts/probe) gives the real timings.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/vibrant-pascal-ikc1qk]
-    paths:
-      - ".github/workflows/era-box-renderbench.yml"
-      - "era-ai/box/bench/renderbench.py"
 
 permissions:
   contents: read
@@ -17,7 +13,7 @@ permissions:
 jobs:
   bench:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 30
     env:
       MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
@@ -31,4 +27,6 @@ jobs:
         working-directory: era-ai
         run: |
           set -o pipefail
-          timeout 2700 modal run box/bench/renderbench.py 2>&1 | tee bench.log | grep -E "RESULT|Error|error|Traceback" | tail -30
+          # Fails fast: renderbench.py exits on the first error; the whole log's tail is printed on failure.
+          timeout 1500 modal run box/bench/renderbench.py > bench.log 2>&1 || { tail -80 bench.log; exit 1; }
+          grep -E "RESULT" bench.log
