@@ -607,9 +607,10 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   const serveUrl = await bundleDir();
   const { renderFrames, selectComposition } = await import("@remotion/renderer");
   const chromiumOptions = chrome(local);
-  // Several Chromes, each with a few tabs: one Chrome's tabs all draw through its single (software) GPU process, so
-  // 16 tabs in one Chrome drew 300 frames in 69 s on Era Box, where separate Chromes drew ~40 frames in ~3 s each.
-  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 4), Math.ceil(reps.length / 16)));
+  // Several Chromes, each with a tab or two: one Chrome's tabs all draw through its single (software) GPU process, so
+  // 16 tabs in one Chrome drew 300 frames in 69 s on Era Box, where separate Chromes drew ~40 frames in ~3 s each
+  // (locally, 4 Chromes of 1 tab drew 240 frames in 6.9 s vs 8.5 s for 1 Chrome of 4 tabs).
+  const groups = Math.max(1, Math.min(Number(env.ERA_CHROMES) || Math.floor(VCPUS / 2), Math.ceil(reps.length / 12)));
   const size = Math.ceil(reps.length / groups);
   const batches = Array.from({ length: groups }, (_, g) => reps.slice(g * size, (g + 1) * size)).filter((x) => x.length);
   let done = 0;
@@ -649,8 +650,9 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
     await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
     const j = await run(ffmpeg, [
       "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "parts.txt"),
-      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k"] : ["-an"]),
-      "-c:v", "copy", "-t", (n / spec.fps).toFixed(6), "-movflags", "+faststart", out,
+      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-shortest"] : ["-an"]),
+      // Exactly n pictures (a "-t" cut rounded the last one away now and then); the sound ends with them.
+      "-c:v", "copy", "-frames:v", String(n), "-movflags", "+faststart", out,
     ]);
     if (j.code !== 0) throw new Error(`overlay join: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
   }
