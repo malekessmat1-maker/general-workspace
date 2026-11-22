@@ -176,7 +176,7 @@ probe_image = slim.add_local_file(PROBE_FILE, "/bench/probe-spec.json") if PROBE
 
 
 @app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
-def configs(variants: list, runs: int = 2) -> dict:
+def configs(variants: list, runs: int = 2, cpus: float = OWN["cpu"]) -> dict:
     """The live probe's edit (as `probe`) drawn the new way under each variant: a label and the renderer's environment
     (e.g. ERA_WHOLE_DRAWN, ERA_CHROMES, ERA_GL, ERA_CUT_PRESET), `runs` times each, round-robin, on one container."""
     for k in range(5):
@@ -187,7 +187,7 @@ def configs(variants: list, runs: int = 2) -> dict:
     out = {v["label"]: [] for v in variants}
     for r in range(runs):
         for v in variants:
-            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{r}", "BUNDLE_COPY": "1", "ERA_LOCAL": "1",
+            env = {**os.environ, "VCPUS": str(int(cpus * 2)), "WORK_DIR": f"/tmp/w-{r}", "BUNDLE_COPY": "1", "ERA_LOCAL": "1",
                    **{k: str(x) for k, x in v.get("env", {}).items()}}
             t = time.time()
             p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/probe-spec.json", clips, f"/tmp/out-{r}.mp4"],
@@ -233,7 +233,10 @@ def main(mode: str = "probe"):
     if mode == "configs":
         # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
         try:
-            print("RESULT", json.dumps(configs.remote(json.loads(os.environ["BENCH_CONFIGS"]))), flush=True)
+            # BENCH_CPUS: the render container's cores (Era Box's ERA_BOX_RENDER_CPUS; default 8).
+            cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
+            fn = configs if cpus == OWN["cpu"] else configs.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))
+            print("RESULT", json.dumps({"cpus": cpus, **fn.remote(json.loads(os.environ["BENCH_CONFIGS"]), cpus=cpus)}), flush=True)
         except Exception:
             traceback.print_exc()
             sys.exit(1)
