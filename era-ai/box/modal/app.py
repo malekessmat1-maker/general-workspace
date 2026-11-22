@@ -119,7 +119,10 @@ RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
 # container's Chromes top out at ~25 frames a second whatever its cores (benchmark diag: 8 or 16 cores, one or several
 # Node processes), so containers are what scale. Only over footage, at least HELPERS_MIN_FRAMES long, and when every
 # scene's media is a public https URL (a helper gets no job token). 0 = off.
-OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 2))
+OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 3))
+# A helper container stays started this long after drawing or a prewarm (a render's prewarm starts its helpers too:
+# a cold helper took ~6 s to start, longer than the share it was sent to draw). Idle cost ≈ $0.004 per helper-minute.
+HELPER_REUSE_S = int(_num("ERA_BOX_HELPER_REUSE_S", 45))
 HELPERS_MIN_FRAMES = int(_num("ERA_BOX_HELPERS_MIN_FRAMES", 150))
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
@@ -165,7 +168,7 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 2)),
     "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)), "ERA_BOX_WARM_EVERY_S": int(_num("ERA_BOX_WARM_EVERY_S", 20)),
     "ERA_BOX_ASR_SERVER": env.get("ERA_BOX_ASR_SERVER", "1"),
-    "ERA_BOX_OVERLAY_HELPERS": OVERLAY_HELPERS, "ERA_BOX_HELPERS_MIN_FRAMES": HELPERS_MIN_FRAMES,
+    "ERA_BOX_OVERLAY_HELPERS": OVERLAY_HELPERS, "ERA_BOX_HELPERS_MIN_FRAMES": HELPERS_MIN_FRAMES, "ERA_BOX_HELPER_REUSE_S": HELPER_REUSE_S,
 }.items()}
 
 # Transcription gets its own slim image (no Node/Chrome/Remotion): a fraction of the size, so a GPU container starts
@@ -797,6 +800,12 @@ def _warm(job: dict) -> dict | None:
         return None
     if job.get("kind") == "transcribe":
         ensure_asr_server()  # the model loads now, while the footage is still uploading
+    if job.get("kind") == "render" and OVERLAY_HELPERS > 0 and not job.get("helper"):
+        try:  # the render's overlay helpers start now too (held a moment so each is its own container)
+            for _ in range(OVERLAY_HELPERS):
+                render_overlay.spawn({"warm": True, "helper": True, "hold": 3})
+        except Exception as e:
+            print(f"era-box: overlay helpers not prewarmed ({type(e).__name__})")
     time.sleep(min(5.0, float(job.get("hold") or 0)))
     return {"name": "warm", "detail": "warm", "seconds": 0}
 
@@ -820,10 +829,10 @@ def render_chunk(task: dict) -> dict:
     return _warm(task) or draw_chunk(task)
 
 
-# Same image and size as a chunk container; billed only while it draws (a couple of seconds of reuse).
+# Same image and size as a chunk container; kept started HELPER_REUSE_S after use or a prewarm.
 @app.function(name="render_overlay", image=render_image, cpu=CHUNK_LIMITS["cpu"], memory=CHUNK_LIMITS["memory"], timeout=10 * 60,
               max_containers=CHUNK_LIMITS["max"], restrict_modal_access=False, env=RUNTIME_ENV,
-              **({"single_use_containers": False, "scaledown_window": CHUNK_REUSE_S} if CHUNK_REUSE_S > 0 else {"single_use_containers": True}))
+              **({"single_use_containers": False, "scaledown_window": HELPER_REUSE_S} if HELPER_REUSE_S > 0 else {"single_use_containers": True}))
 def render_overlay(task: dict) -> dict:
     return _warm(task) or draw_overlay_part(task)
 

@@ -656,14 +656,17 @@ async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === 
   const scenes = Promise.all([fetchMedia(spec, pub), fetchLaunchLogo(spec, pub)]);
   const sound = Promise.all([fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   for (const p of [scenes, sound]) p.catch(() => undefined);  // awaited below, after the cut
-  const frames = scenes.then(() => overlayFrames(out, spec, [0, last], { local, whole: true })).catch((e) => {
+  // The cutting waits for this container's own Chrome work only (not for helpers' parts still on their way).
+  let ownDone;
+  const own = new Promise((r) => (ownDone = r));
+  const frames = scenes.then(() => overlayFrames(out, spec, [0, last], { local, whole: true, onOwnDone: ownDone })).catch((e) => {
     console.error(`era-render: overlay draw failed (${(e?.message ?? String(e)).slice(0, 200)}); drawing after the cut`);
     return null;
-  });
+  }).finally(() => ownDone());
   let cutFile;
   try {
     // The footage downloads while Chrome draws; the cutting (all cores) starts once Chrome is done.
-    cutFile = await footageFn(frames);
+    cutFile = await footageFn(own);
   } catch (e) {
     await frames;  // Chrome finishes (or fails) before the job reports, so nothing is left drawing
     throw e;
@@ -871,7 +874,7 @@ async function drawOverlay(out, spec, videoFile, range, { local, whole }) {
  * links to the looks actually drawn). Needs only the spec and the scenes' media (prep/public), not the cut, so a whole
  * render draws it while the footage is still downloading and being cut (prepareWhole).
  */
-async function overlayFrames(out, spec, [a, b], { local, whole }) {
+async function overlayFrames(out, spec, [a, b], { local, whole, onOwnDone }) {
   const n = b - a + 1;
   const { reps, pick } = await overlayLooks(spec, a, b);
   const dir = path.join(path.dirname(out), `${path.basename(out)}.frames`);
@@ -891,7 +894,7 @@ async function overlayFrames(out, spec, [a, b], { local, whole }) {
   try {
     if (helpers > 0) {
       const parts = splitLooks(reps, helpers);
-      const mine = drawLooks(parts[0], spec, path.join(dir, "own"), serveUrl, { local, onFrame });
+      const mine = drawLooks(parts[0], spec, path.join(dir, "own"), serveUrl, { local, onFrame }).finally(() => onOwnDone?.());
       const theirs = parts.slice(1).map(async (frames, i) => {
         const got = await helperFrames(i + 1, frames.length);
         if (got) {
@@ -902,7 +905,7 @@ async function overlayFrames(out, spec, [a, b], { local, whole }) {
       });
       drawn = (await Promise.all([mine, ...theirs])).flat();
     } else {
-      drawn = await drawLooks(reps, spec, dir, serveUrl, { local, onFrame });
+      drawn = await drawLooks(reps, spec, dir, serveUrl, { local, onFrame }).finally(() => onOwnDone?.());
     }
   } finally {
     await unlink();
@@ -938,7 +941,8 @@ const helperParts = () => (env.ERA_HELPERS_DIR ? Math.max(0, Math.min(8, Number(
  * container has started) and `helpers` helpers (the rest, evenly). The same split on both sides (--overlay-part).
  */
 function splitLooks(reps, helpers) {
-  const ownShare = Math.min(0.9, Math.max(0.1, Number(env.ERA_HELPER_OWN_SHARE) || 0.4));
+  // This container also downloads and cuts the footage once its share is drawn: a smaller share than a helper's.
+  const ownShare = Math.min(0.9, Math.max(0.1, Number(env.ERA_HELPER_OWN_SHARE) || 0.25));
   const own = Math.ceil(reps.length * ownShare);
   const rest = reps.slice(own);
   const per = Math.ceil(rest.length / helpers);
