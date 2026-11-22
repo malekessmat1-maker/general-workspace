@@ -350,8 +350,10 @@ def liveprobe(runs: int = 3) -> dict:
     render_fn.spawn({"warm": True, "kind": "render", "hold": 0})  # Era prewarms while the plan is written
     time.sleep(10)
     out = []
-    for r in range(runs):
-        name = f"render-liveprobe-{int(time.time())}-{r}"
+    # Run -1 warms the containers after a deploy (a fresh image's first start is far slower than a live render's,
+    # which Era prewarms while the plan is written); it is reported but not one of the timed runs.
+    for r in range(-1, runs):
+        name = f"render-liveprobe-{int(time.time())}-{r + 1}"
         env = {"MEDIA_URL": f"{base}/media/{name}", "CALLBACK_URL": f"{base}/callback/{name}", "PROGRESS_URL": f"{base}/progress/{name}",
                "JOB_TOKEN": "liveprobe", "UPLOAD_URL": f"{base}/upload/{name}", "UPLOAD_KEY": f"liveprobe/{name}.mp4"}
         job = {"name": name, "kind": "render", "env": env, "files": [{"path": "spec.json", "data": spec}], "timeoutSeconds": 900,
@@ -380,7 +382,8 @@ def liveprobe(runs: int = 3) -> dict:
                     break
                 time.sleep(0.1)
         time.sleep(3)
-    return {"runs": out}
+    timed = sorted(x["to_callback_s"] for x in out if x["run"] >= 0 and x["to_callback_s"] is not None)
+    return {"median_to_callback_s": timed[len(timed) // 2] if timed else None, "runs": out}
 
 
 @app.local_entrypoint()
