@@ -99,9 +99,8 @@ LIMITS = {
                    "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
 # A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
-# 8 cores: the heaviest stretches (big CSS blurs at 1080x1920) take ~6 s a frame per Chrome tab, so a part's time is
-# set by how many frames each of its tabs draws; 16 tabs halve it for about the same core-seconds.
-CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 8.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 12288)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
+# 4 cores: 8 cores measured 36 s for the same 18 s edit as 4 cores' 40 s, for ~25% more core-seconds per render.
+CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
 # Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
 # per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 19 parts of 1 s.
 RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.0)
@@ -147,7 +146,7 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_CHUNK_CPUS": CHUNK_LIMITS["cpu"], "ERA_BOX_CHUNK_MEMORY_MB": CHUNK_LIMITS["memory"],
     "ERA_BOX_MAX_CHUNK_CONTAINERS": CHUNK_LIMITS["max"], "ERA_BOX_RENDER_CHUNK_S": RENDER_CHUNK_S,
     "ERA_BOX_RENDER_MAX_CHUNKS": RENDER_MAX_CHUNKS, "ERA_BOX_RENDER_WHOLE_UNDER_S": RENDER_WHOLE_UNDER_S,
-    "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 15)),
+    "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 2)),
     "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)),
 }.items()}
 
@@ -559,10 +558,10 @@ TRANSCRIBE_GPUS = [g for g in (env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4
 # Containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs as uid 10001),
 # so back-to-back edits and a prewarm (POST /v1/warm: transcription when footage starts uploading, a render when the
 # plan is being written) skip the cold start. An idle container is billed until it scales down: 120 s of an idle GPU
-# ≈ $0.03, of an idle render container ≈ $0.02, of a chunk container (15 s) ≈ $0.001. 0 = single-use.
+# ≈ $0.03, of an idle render container ≈ $0.02, of a chunk container (2 s) ≈ $0.0001. 0 = single-use.
 TRANSCRIBE_REUSE_S = int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120))
 RENDER_REUSE_S = int(_num("ERA_BOX_RENDER_REUSE_S", 120))
-CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 15))  # a chunk container starts in ~3 s anyway
+CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 2))  # a chunk container starts in ~3 s anyway; idle time is cost
 WARM_CHUNKS = int(_num("ERA_BOX_WARM_CHUNKS", 0))  # chunk containers a render prewarm also starts (0: they start cold)
 
 
