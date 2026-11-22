@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./app.css";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 import { ConvexClientProvider } from "@/components/auth/ConvexClientProvider";
 import { convexUrl, onConvex } from "@/lib/backend";

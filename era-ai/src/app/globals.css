@@ -1,5 +1,84 @@
 @import "tailwindcss";
 
+/*
+ * This sheet loads on every page, so it doesn't scan the app-only screens: those load their full utilities from
+ * components/auth/app.css (through the AuthBoundary layouts of the app routes), after this sheet. Leaving a folder
+ * out here only matters for pages without AuthBoundary (marketing pages); a component from a folder below that starts
+ * being used on one of them needs its line removed. Old homepage sections that are no longer rendered are out too.
+ */
+@source not "../components/account";
+@source not "../components/auth";
+@source not "../components/chat";
+@source not "../components/clips";
+@source not "../components/editor";
+@source not "../components/projects";
+@source not "../components/studio";
+@source not "../components/tools";
+@source not "../components/samples";
+@source not "../components/creators/CreatorsWorkspace.tsx";
+@source not "../app/admin";
+@source not "../app/chat";
+@source not "../app/checkout";
+@source not "../app/clips";
+@source not "../app/create";
+@source not "../app/creators";
+@source not "../app/edit";
+@source not "../app/editor";
+@source not "../app/projects";
+@source not "../app/upload";
+@source not "../app/video";
+@source not "../app/voice";
+@source not "../app/settings";
+@source not "../app/developers";
+@source not "../app/api";
+@source not "../app/oauth";
+@source not "../lib/render";
+@source not "../lib/claude";
+@source not "../lib/epoch";
+@source not "../lib/billing";
+@source not "../lib/premium";
+@source not "../lib/mcp";
+@source not "../lib/box";
+@source not "../lib/storage";
+@source not "../lib/convex";
+@source not "../lib/supabase";
+@source not "../lib/training";
+@source not "../lib/ops";
+@source not "../lib/studio";
+@source not "../components/home/BeforeAfterSection.tsx";
+@source not "../components/home/Blueprint.tsx";
+@source not "../components/home/BrandKitSection.tsx";
+@source not "../components/home/CaptionShowcase.tsx";
+@source not "../components/home/EditPlan.tsx";
+@source not "../components/home/EngineHero.tsx";
+@source not "../components/home/HomeHero.tsx";
+@source not "../components/home/IntroOpening.tsx";
+@source not "../components/home/LooksGallery.tsx";
+@source not "../components/home/MotionLibrary.tsx";
+@source not "../components/home/MotionTypes.tsx";
+@source not "../components/home/PaletteBand.tsx";
+@source not "../components/home/Process.tsx";
+@source not "../components/home/RealWork.tsx";
+@source not "../components/home/SmartFeatures.tsx";
+@source not "../components/home/cinema/AiCinema.tsx";
+@source not "../components/home/cinema/DraftsScene.tsx";
+@source not "../components/home/cinema/EditStack.tsx";
+@source not "../components/home/cinema/FieldReel.tsx";
+@source not "../components/home/cinema/FormatMorph.tsx";
+@source not "../components/home/cinema/MadeWithWall.tsx";
+@source not "../components/home/cinema/ReelClip.tsx";
+@source not "../components/home/cinema/StyleReel.tsx";
+@source not "../components/home/cinema/TunnelHero.tsx";
+@source not "../components/home/cinema/films.ts";
+@source not "../components/home/cinema/tunnel.ts";
+@source not "../../sandbox";
+@source not "../../box";
+@source not "../../convex";
+@source not "../../tests";
+@source not "../../scripts";
+@source not "../../docs";
+@source not "../../public";
+
 /* ──────────────────────────────────────────────────────────────────────────
    Era AI design tokens — the single source of truth (see DESIGN_SYSTEM.md).
    Direction: "Dark Mode (OLED)" from the UI UX Pro Max design system, evolved
@@ -10,9 +89,7 @@
    `bg-stage`, `ring-focus` …); never hard-code UI colours in components.
    ────────────────────────────────────────────────────────────────────────── */
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* A phone on its side: too short to stack preview, timeline and tools (the editor goes side by side). */
-@custom-variant short (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px));
+@import "./tokens.css";
 
 :root {
   color-scheme: light;
@@ -86,56 +163,6 @@
   --danger: #ff8a7a;
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-raised: var(--raised);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
-  --color-signal: var(--signal);
-  --color-signal-ink: var(--signal-ink);
-  --color-focus: var(--focus);
-  --color-screen: var(--screen);
-  --color-screen-ink: var(--screen-ink);
-  --color-track-footage: var(--track-footage);
-  --color-track-caption: var(--track-caption);
-  --color-track-motion: var(--track-motion);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-danger: var(--danger);
-  --color-stage: var(--stage);
-  --color-stage-raised: var(--stage-raised);
-  --color-stage-overlay: var(--stage-overlay);
-  --color-stage-ink: var(--stage-ink);
-  --color-stage-muted: var(--stage-muted);
-  --color-stage-line: var(--stage-line);
-  --color-stage-line-strong: var(--stage-line-strong);
-  --color-stage-accent: var(--stage-accent);
-  --color-stage-danger: var(--stage-danger);
-  --color-stage-success: var(--stage-success);
-
-  --font-display: var(--font-bricolage), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
-
-  --radius-xs: 3px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-}
 
 @layer base {
   html {
