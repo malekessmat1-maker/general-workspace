@@ -47,7 +47,10 @@ function Phone({ id, label, className }: { id: ReelId; label: string; className?
     return () => io.disconnect();
   }, [ready]);
   return (
-    <figure className={cn("overflow-hidden rounded-[22px] bg-screen shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10", className)}>
+    <figure className={cn("relative overflow-hidden rounded-[22px] bg-screen shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10", className)}>
+      {/* The still paints with the first screen (high priority); the video plays over it once the page is idle. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={reelPoster(id)} alt="" aria-hidden fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" />
       <video
         ref={ref}
         src={ready ? reelSrc(id) : undefined}
@@ -57,7 +60,7 @@ function Phone({ id, label, className }: { id: ReelId; label: string; className?
         playsInline
         preload="none"
         aria-label={`${label}, made with Era`}
-        className="block aspect-[9/16] w-full object-cover"
+        className="relative block aspect-[9/16] w-full object-cover"
       />
     </figure>
   );
