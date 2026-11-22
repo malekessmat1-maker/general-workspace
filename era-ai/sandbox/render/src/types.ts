@@ -172,8 +172,16 @@ export type LaunchSpec = {
   brand: {
     name: string;
     tagline?: string;
-    /** The logo (https or file://). Without one, a mark is drawn from the name. */
+    /** The logo (https or file://). Without one, a mark is drawn from the name. Only Era sets it (the brand kit's). */
     logo?: string;
+    /** The logo downloaded into the bundle's public folder by the renderer (drawn instead of `logo`). */
+    logoFile?: string;
+    /** The logo's width over its height: a wide one is a wordmark and stands in for the name. */
+    logoAspect?: number;
+    /** The brand kit's headline font, for the name (the style's own font stays on everything else). */
+    wordmarkFont?: "inter" | "anton" | "montserrat" | "archivo" | "serif";
+    /** A small logo in the corner of the scenes between the opening and the end card. */
+    watermark?: boolean;
     /** A domain shown in browser mockups ("era.ai"); made from the name when absent. */
     domain?: string;
     colors: { bg: string; fg: string; accent: string; accent2: string; muted: string };

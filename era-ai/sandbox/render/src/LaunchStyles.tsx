@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Img, OffthreadVideo, spring } from "remotion";
 import { fonts } from "./fonts";
-import { Center, Check, type Ctx, fitSize, Glass, hexA, inOut, lin, Mark, outCubic, outExpo, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
+import { Center, Check, type Ctx, fitSize, Glass, hexA, inOut, lin, logoBox, logoIsWordmark, logoSrc, Mark, nameFamily, outCubic, outExpo, Sub, titleBlock, Words, wrapLines } from "./LaunchKit";
 import { Dashboard } from "./LaunchScenes";
 
 /**
@@ -217,7 +217,7 @@ export function KeynoteStage(x: Ctx) {
           boxShadow: `0 0 ${x.u * 12}px ${hexA(x.c.accent, 0.15 * on)}`, opacity: 0.3 + 0.7 * on }}>
           <div style={{ display: "flex", alignItems: "center", gap: x.u * 2 }}>
             <Mark x={x} size={SH * 0.32} build={lin(x.frame, 10, 26, 0, 1, outCubic)} />
-            <div style={{ fontFamily: fonts.inter, fontWeight: 700, fontSize: SH * 0.14, color: "#F5F5F7", opacity: lin(x.frame, 16, 26, 0, 1), letterSpacing: "-0.02em" }}>{x.spec.brand.name}</div>
+            {logoIsWordmark(x) ? null : <div style={{ fontFamily: fonts.inter, fontWeight: 700, fontSize: SH * 0.14, color: "#F5F5F7", opacity: lin(x.frame, 16, 26, 0, 1), letterSpacing: "-0.02em" }}>{x.spec.brand.name}</div>}
           </div>
         </div>
         {x.scene.title ? <div style={{ fontFamily: fonts.inter, fontWeight: 600, fontSize: x.u * (x.vertical ? 4.4 : 3.4), color: "#F5F5F7", opacity: lin(x.frame, 20, 30, 0, 1) }}>{x.scene.title}</div> : null}
@@ -731,8 +731,23 @@ export function LogoLockup(x: Ctx) {
   const bloom = springy(x, 6, { damping: 11, stiffness: 190, mass: 0.6 });
   const reveal = lin(x.frame, 16, 28, 0, 1, outExpo);
   const nameW = name.length * nameSize * 0.62;
+  // How wide the mark is drawn (a logo keeps its own shape), so the name sits just right of it.
+  const markW = logoSrc(x) ? logoBox(x.spec.brand.logoAspect ?? 1, markSize, x.w * 0.72).w : markSize;
   const slide = -(nameW / 2 + x.u) * reveal;
   const under = lin(x.frame, 26, 38, 0, 1, inOut);
+  if (logoIsWordmark(x)) {
+    // A wordmark logo blooms in the glow, an underline sweeps under it, then the line below.
+    return (
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+        <div style={{ position: "absolute", width: x.u * 70, height: x.u * 70, borderRadius: "50%", background: `radial-gradient(circle, ${hexA(x.c.accent, 0.45 * glow)}, transparent 60%)` }} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: x.u * 1.4 }}>
+          <Mark x={x} size={markSize * 1.7} build={bloom} maxW={x.w * 0.7} />
+          <div style={{ height: x.u * 0.45, width: x.w * 0.3 * under, background: `linear-gradient(90deg, ${x.c.accent}, ${x.c.accent2})`, borderRadius: x.u }} />
+          <Sub x={x} text={x.scene.subtitle ?? x.spec.brand.tagline} delay={32} />
+        </div>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
       <div style={{ position: "absolute", width: x.u * 70, height: x.u * 70, borderRadius: "50%", background: `radial-gradient(circle, ${hexA(x.c.accent, 0.45 * glow)}, transparent 60%)` }} />
@@ -740,8 +755,8 @@ export function LogoLockup(x: Ctx) {
         <div style={{ transform: `translateX(${slide}px) rotate(${(1 - bloom) * -30}deg)` }}>
           <Mark x={x} size={markSize} build={bloom} />
         </div>
-        <div style={{ position: "absolute", left: markSize + x.u * 2 + slide, top: "50%", transform: "translateY(-50%)", clipPath: `inset(0 ${(1 - reveal) * 100}% 0 0)` }}>
-          <div style={{ fontFamily: fonts.montserrat, fontWeight: 800, fontSize: nameSize, color: x.c.fg, letterSpacing: "-0.02em", whiteSpace: "nowrap", lineHeight: 1 }}>{name}</div>
+        <div style={{ position: "absolute", left: markW + x.u * 2 + slide, top: "50%", transform: "translateY(-50%)", clipPath: `inset(0 ${(1 - reveal) * 100}% 0 0)` }}>
+          <div style={{ fontFamily: nameFamily(x), fontWeight: 800, fontSize: nameSize, color: x.c.fg, letterSpacing: "-0.02em", whiteSpace: "nowrap", lineHeight: 1 }}>{name}</div>
           <div style={{ height: x.u * 0.45, marginTop: x.u * 0.8, width: `${under * 100}%`, background: `linear-gradient(90deg, ${x.c.accent}, ${x.c.accent2})`, borderRadius: x.u }} />
         </div>
       </div>
@@ -762,8 +777,8 @@ export function UrlEndcard(x: Ctx) {
     <Center gap={x.u * 2.6}>
       <div style={{ opacity: out, display: "flex", flexDirection: "column", alignItems: "center", gap: x.u * 2.6 }}>
         <div style={{ display: "flex", alignItems: "center", gap: x.u * 1.6, opacity: Math.min(1, s * 1.5) }}>
-          <Mark x={x} size={x.u * (x.vertical ? 8 : 6.4)} build={s} />
-          <div style={{ fontFamily: fonts.montserrat, fontWeight: 800, fontSize: x.u * (x.vertical ? 5.4 : 4.2), color: x.c.fg }}>{x.spec.brand.name}</div>
+          <Mark x={x} size={x.u * (x.vertical ? 8 : 6.4) * (logoIsWordmark(x) ? 1.4 : 1)} build={s} maxW={x.w * 0.5} />
+          {logoIsWordmark(x) ? null : <div style={{ fontFamily: nameFamily(x), fontWeight: 800, fontSize: x.u * (x.vertical ? 5.4 : 4.2), color: x.c.fg }}>{x.spec.brand.name}</div>}
         </div>
         {x.scene.title ? <div style={{ fontFamily: x.spec.brand.font === "serif" ? fonts.serif : fonts.inter, fontWeight: 600, fontSize: x.u * (x.vertical ? 4.6 : 3.6), color: x.c.fg, opacity: lin(x.frame, 6, 14, 0, 1), textAlign: "center" }}>{x.scene.title}</div> : null}
         <div style={{ padding: `${size * 0.18}px ${size * 0.5}px`, borderRadius: size, border: `2px solid ${hexA(x.c.accent, 0.9)}`, background: hexA(x.c.accent, 0.1), transform: `scale(${0.9 + 0.1 * s + x.pulse * 0.01})`,

@@ -30,8 +30,8 @@ export function epochConfig(): { url: string; token: string; mode: EpochMode } |
   return { url, token, mode: parseMode(process.env.EPOCH_MODE) };
 }
 
-/** The creator's brand kit, or null (also while the migration isn't applied). */
-async function brandKit(userId: string): Promise<BrandKit | null> {
+/** The creator's brand kit, or null (also while the migration isn't applied). Also used for launch films (render/server.ts). */
+export async function brandKit(userId: string): Promise<BrandKit | null> {
   return parseBrandKit(await serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }).catch(() => null));
 }
 

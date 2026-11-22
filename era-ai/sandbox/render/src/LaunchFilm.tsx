@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Easing, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { beatPulse, type Ctx, familyOf, hexA, inOut, lin, outCubic, outExpo, RATIO, sceneColors } from "./LaunchKit";
+import { beatPulse, type Ctx, familyOf, hexA, inOut, lin, outCubic, outExpo, RATIO, sceneColors, Watermark } from "./LaunchKit";
 import * as S from "./LaunchScenes";
 import * as X from "./LaunchStyles";
 import type { LaunchCamera, LaunchScene, LaunchSceneKind, LaunchSpec, LaunchTransition } from "./types";
@@ -132,6 +132,9 @@ export const LAUNCH_SCENES: Record<LaunchSceneKind, (x: Ctx) => ReactNode> = {
   logo_lockup: X.LogoLockup, url_endcard: X.UrlEndcard,
 };
 
+/** Scenes that show the logo themselves (or hold a full-frame moment) carry no corner logo. */
+const NO_WATERMARK = new Set<LaunchSceneKind>(["logo_build", "logo_end", "logo_lockup", "url_endcard", "keynote_stage", "blackout", "one_more_thing", "cta"]);
+
 function SceneView({ spec, scene, startF }: { spec: LaunchSpec; scene: LaunchScene; startF: number }) {
   const frame = useCurrentFrame();
   const { fps, width: w, height: h } = useVideoConfig();
@@ -153,6 +156,7 @@ function SceneView({ spec, scene, startF }: { spec: LaunchSpec; scene: LaunchSce
       {scene.bg ? <AbsoluteFill style={{ backgroundColor: x.c.bg }} /> : null}
       {vignette > 0 ? <AbsoluteFill style={{ background: `radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,${0.55 * vignette}) 100%)` }} /> : null}
       <AbsoluteFill style={{ ...cameraStyle(scene.camera, frame, len, w), ...(boxed < 1 ? { scale: String(boxed) } : {}) }}>{draw(x)}</AbsoluteFill>
+      {scene.start >= 0.5 && !NO_WATERMARK.has(scene.kind) ? <Watermark x={x} /> : null}
       {enter.flash > 0 ? <AbsoluteFill style={{ backgroundColor: "#FFFFFF", opacity: enter.flash }} /> : null}
     </AbsoluteFill>
   );

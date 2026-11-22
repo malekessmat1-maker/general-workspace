@@ -40,6 +40,7 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
+import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -228,6 +229,37 @@ async function bundleDir() {
   await mkdir(path.join(APP, "public"), { recursive: true });
   await bundle({ entryPoint: path.join(APP, "src", "index.ts"), outDir: dir, publicDir: path.join(APP, "public") });
   return dir;
+}
+
+/**
+ * A launch film's brand logo, downloaded into the bundle's public folder and checked: only a real PNG, JPEG or WebP of
+ * at most 2 MB is drawn (never SVG or anything else). Anything wrong, and the film falls back to the name's own mark.
+ */
+async function fetchLaunchLogo(spec, publicDir) {
+  const brand = spec.launch?.brand;
+  if (!brand?.logo) return;
+  try {
+    let bytes;
+    // A local render (--local) may name a file on disk; a job's logo is always https (Era signs it).
+    if (brand.logo.startsWith("file://") && process.argv.includes("--local")) bytes = new Uint8Array(await readFile(fileURLToPath(brand.logo)));
+    else {
+      if (!/^https:\/\//.test(brand.logo)) throw new Error("not https");
+      const res = await fetch(brand.logo, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "EraRender/1.0" } });
+      if (!res.ok) throw new Error(`http ${res.status}`);
+      bytes = new Uint8Array(await res.arrayBuffer());
+    }
+    const info = bytes.byteLength <= MAX_LOGO_BYTES ? logoInfo(bytes) : null;
+    if (!info) throw new Error("not a PNG, JPEG or WebP of at most 2 MB");
+    const file = `brand-logo-${process.pid}.${info.type === "jpeg" ? "jpg" : info.type}`;
+    await writeFile(path.join(publicDir, file), bytes);
+    brand.logoFile = file;
+    brand.logoAspect = Math.max(0.25, Math.min(8, info.width / info.height));
+  } catch (e) {
+    console.error(`era-render: brand logo skipped (${(e?.message ?? String(e)).slice(0, 80)})`);
+    delete brand.logo;
+    delete brand.logoFile;
+    brand.watermark = false;
+  }
 }
 
 /** Downloads each scene's media into the bundle's public folder; a scene whose download fails loses its media. */
@@ -579,7 +611,7 @@ async function prepare(spec, cutFile) {
     await rename(cutFile, path.join(PREP, "public", videoFile));
   }
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
-  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchLaunchLogo(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
   // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
   // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).
