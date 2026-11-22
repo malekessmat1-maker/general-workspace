@@ -100,7 +100,7 @@ once per 30 s per Worker), so the render the customer asks for next lands on a s
 
 A render is drawn in **parallel chunks**: the render's container runs `render.mjs --prepare` (download, cut, the
 scenes' media, music, voiceover), then splits the video into parts of about `ERA_BOX_RENDER_CHUNK_S` seconds (default
-1: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
+2: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
 `ERA_BOX_RENDER_MAX_CHUNKS` = 24; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
 draws the first part itself while `render_chunk` containers
 (`ERA_BOX_CHUNK_CPUS` 8 cores / `ERA_BOX_CHUNK_MEMORY_MB` 12288, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 32 at once,
@@ -110,6 +110,18 @@ the cut footage's sound under them once (the composition's only sound, so there 
 uploads and reports. A chunk that fails is redrawn by the render's container; if a redraw or the join fails, the
 video is drawn whole (`--single`), as before. `ERA_BOX_RENDER_CHUNK_S=0` always draws whole.
 `ERA_BOX_WARM_CHUNKS` (default 0) makes a render prewarm start that many chunk containers too.
+
+**Over footage, Chrome draws only the overlay.** Passing the footage through Chrome (decode every frame, hand it to
+the page, capture it back) was most of a render's time. With footage, `render.mjs` draws only what goes over it
+(captions, pop-ups, cards, scenes) on a transparent page (the `EraOverlay` composition) and ffmpeg lays that over the
+cut, picking each footage frame by time as Chrome did (black past the cut's end). Frames whose overlay looks the same
+(a caption held between two words, nothing on screen) are drawn once: a frame inside a scene is always its own, a
+captions-only frame is keyed by its captions' exact styles (`src/frameKeys.ts`, using `src/captionStyle.ts`, the code
+the composition draws captions with; tested bit-identical to drawing every frame). On the probe edit (18.6 s, five
+clips, captions) Chrome draws ~240 of 557 frames. Any failure in this path falls back to the old way for that part;
+`ERA_OVERLAY=0` turns it off and `ERA_FRAME_KEYS=0` draws every frame. The footage now keeps the cut's own colours
+(the old path's round trip through Chrome shifted them slightly). `ERA_GL` picks Chrome's graphics backend (for the
+GPU test, box/bench/gpudraw.py).
 
 **Transcription model server.** A transcription container's prewarm (sent when footage starts uploading) also starts
 `transcribe --serve /asr/asr.sock`: one long-lived process that loads the speech model (and CUDA) once and keeps it.

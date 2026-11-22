@@ -141,11 +141,20 @@ async function cut(srcs, spec) {
   const files = Array.isArray(srcs) ? srcs : [srcs];
   const ffmpeg = await ffmpegPath();
   const audio = [];
+  const durations = [];
   for (const [k, src] of files.entries()) {
     const probe = await run(ffmpeg, ["-hide_banner", "-i", src]);
     if (!/Video:/.test(probe.stderr)) throw new JobError(files.length > 1 ? `Clip ${k + 1} has no video track the renderer can read.` : "The footage has no video track the renderer can read.");
     audio.push(/Audio:/.test(probe.stderr));
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(probe.stderr);
+    durations.push(d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null);
   }
+  // A piece can't start past the clip's last frame: seeking there gives no frames at all, the piece's file comes out
+  // empty and the join stopped at it (the rest of the video lost its footage). Such a piece starts at the last frames.
+  const startOf = (seg, k) => {
+    const d = durations[k];
+    return d && seg.srcIn > d - 3 / spec.fps ? { ...seg, srcIn: Math.max(0, d - 3 / spec.fps) } : seg;
+  };
   const parallel = Math.max(1, Math.floor(VCPUS / 2));
   let next = 0;
   let done = 0;
@@ -153,7 +162,11 @@ async function cut(srcs, spec) {
     while (next < spec.segments.length) {
       const i = next++;
       const k = Math.min(files.length - 1, Math.max(0, spec.segments[i].src ?? 0));
-      const r = await run(ffmpeg, segmentArgs(files[k], spec.segments[i], i, spec, audio[k], 2));
+      let r = await run(ffmpeg, segmentArgs(files[k], startOf(spec.segments[i], k), i, spec, audio[k], 2));
+      // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
+      if (r.code === 0 && (await frameCount(path.join(WORK, `seg_${String(i).padStart(4, "0")}.mkv`))) < 1) {
+        r = await run(ffmpeg, segmentArgs(files[k], { ...spec.segments[i], srcIn: 0 }, i, spec, audio[k], 2));
+      }
       if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
       done++;
       await progress("cut", done / (spec.segments.length + 1));
@@ -510,6 +523,16 @@ async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) 
 // once: a frame inside any scene is always its own, a captions-only frame is known by its captions' exact styles
 // (src/captionStyle.ts, the code the composition itself draws them with).
 
+const durations = new Map();
+/** A media file's duration in seconds (ffmpeg's reading of its header), or null; remembered per file. */
+async function duration(ffmpeg, file) {
+  if (!durations.has(file)) {
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec((await run(ffmpeg, ["-hide_banner", "-i", file])).stderr);
+    durations.set(file, d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null);
+  }
+  return durations.get(file);
+}
+
 /** frameKeys (src/frameKeys.ts) for frames a..b, or null (draw every frame: ERA_FRAME_KEYS=0, or Node can't load it). */
 async function frameKeys(spec, a, b) {
   if (env.ERA_FRAME_KEYS === "0") return null;
@@ -531,21 +554,33 @@ async function frameKeys(spec, a, b) {
  */
 async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
   const from = (a + lo) / spec.fps;
+  const to = (a + hi + 1) / spec.fps;
   const pre = Math.max(0, from - 1);
-  // Past the end of a cut shorter than the video, black (Chrome showed the page's black background there).
-  const pickBase = `fps=${spec.fps},tpad=stop_mode=add:color=black:stop_duration=${((a + hi + 2) / spec.fps).toFixed(3)},trim=start=${from.toFixed(6)}:end=${((a + hi + 1) / spec.fps).toFixed(6)},setpts=PTS-STARTPTS`;
+  const n = hi - lo + 1;
+  const cutEnd = await duration(ffmpeg, cut);
+  // Where the cut ends before the range does, black underneath (Chrome showed the page's black background there).
+  const short = cutEnd !== null && to > cutEnd - 0.5 / spec.fps;
+  const footage = cutEnd !== null && from >= cutEnd - 0.5 / spec.fps ? null
+    : `[0:v]fps=${spec.fps},trim=start=${from.toFixed(6)}:end=${to.toFixed(6)},setpts=PTS-STARTPTS,format=yuv420p`;
+  const black = `color=c=black:s=${spec.width}x${spec.height}:r=${spec.fps}:d=${(n / spec.fps + 1).toFixed(3)},format=yuv420p`;
+  const graph = !footage ? `${black}[base];[1:v]null[ov]`
+    : short ? `${black}[bg];${footage}[fg];[bg][fg]overlay=0:0:eof_action=pass[base];[1:v]null[ov]`
+      : `${footage}[base];[1:v]null[ov]`;
   const r = await run(ffmpeg, [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
     ...(pre > 0 ? ["-ss", pre.toFixed(6)] : []), "-copyts", "-i", cut,
     "-framerate", String(spec.fps), "-start_number", String(lo), "-i", path.join(dir, "seq", "%06d.png"),
     "-filter_threads", String(threads),
-    "-filter_complex", `[0:v]${pickBase},format=yuv420p[base];[base][1:v]overlay=0:0:format=yuv420:eof_action=pass[v]`,
-    "-map", "[v]", "-an", "-frames:v", String(hi - lo + 1), "-r", String(spec.fps),
+    "-filter_complex", `${graph};[base][ov]overlay=0:0:format=yuv420:eof_action=pass[v]`,
+    "-map", "[v]", "-an", "-frames:v", String(n), "-r", String(spec.fps),
     "-c:v", "libx264", "-preset", ENCODE.x264Preset, "-crf", String(ENCODE.crf), "-pix_fmt", ENCODE.pixelFormat, "-threads", String(threads),
     "-movflags", "+faststart", file,
   ]);
   if (r.code !== 0) throw new Error(`overlay: ${r.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
 }
+
+/** Chrome tabs for `frames` overlay frames: each tab costs a page load (and its fonts), so each gets a few frames. */
+const tabs = (frames) => Math.max(1, Math.min(VCPUS, Math.ceil(frames / 4)));
 
 async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   const n = b - a + 1;
@@ -572,7 +607,7 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
   const drawn = [];
   await renderFrames({
-    composition, serveUrl, inputProps, outputDir: path.join(dir, "u"), imageFormat: "png", frameRange: [0, reps.length - 1], concurrency: Math.min(VCPUS, Math.max(1, reps.length)),
+    composition, serveUrl, inputProps, outputDir: path.join(dir, "u"), imageFormat: "png", frameRange: [0, reps.length - 1], concurrency: tabs(reps.length),
     timeoutInMilliseconds: 120_000, logLevel: "error", chromiumOptions, onStart: () => undefined,
     onFrameUpdate: (count) => void (whole ? progress("render", 0.85 * (count / reps.length)) : undefined),
   });
