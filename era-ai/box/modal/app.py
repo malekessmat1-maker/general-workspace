@@ -120,10 +120,10 @@ RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
 # first part and the sound; the parts are joined by stream copy. One container's Chromes top out at ~25 overlay frames
 # a second whatever its cores (benchmark diag), and its encode is CPU-bound, so containers are what scale. Only over
 # footage, at least HELPERS_MIN_FRAMES long, and when every scene's media can be fetched by a helper. 0 = off.
-OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 6))
+OVERLAY_HELPERS = int(_num("ERA_BOX_OVERLAY_HELPERS", 4))
 # A helper container stays started this long after drawing or a prewarm (a render's prewarm starts its helpers too:
 # a cold helper took 6-15 s to start, longer than its part takes). Idle cost ≈ $0.008 per helper-minute (8 cores, 12 GiB);
-# a prewarmed render with 6 helpers costs ≈ $0.03-0.05 in helpers (their work plus HELPER_REUSE_S idle).
+# a prewarmed render with 4 helpers costs ≈ $0.02-0.03 in helpers (their work plus HELPER_REUSE_S idle).
 HELPER_REUSE_S = int(_num("ERA_BOX_HELPER_REUSE_S", 30))
 HELPERS_MIN_FRAMES = int(_num("ERA_BOX_HELPERS_MIN_FRAMES", 150))
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard

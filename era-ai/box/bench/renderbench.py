@@ -282,41 +282,55 @@ live_state = modal.Dict.from_name("era-box-liveprobe", create_if_missing=True)
 web_image = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]==0.115.12")
 
 
-@app.function(image=web_image, cpu=1.0, memory=1024, timeout=1800)
+@app.function(image=web_image, cpu=4.0, memory=4096, timeout=1800)
+@modal.concurrent(max_inputs=64)
 @modal.asgi_app()
 def fake_era():
+    import asyncio
+
     from fastapi import BackgroundTasks, FastAPI, Request, Response
 
     web = FastAPI()
 
+    clips: dict = {}
+
+    # Sync handlers run in a thread pool (a Dict read would block the event loop); clips are read from the Dict once.
     @web.get("/media/{name}")
     def media(name: str, clip: int = 0):
-        return Response(live_state[f"clip-{clip}"], media_type="video/mp4")
+        if clip not in clips:
+            clips[clip] = live_state[f"clip-{clip}"]
+        return Response(clips[clip], media_type="video/mp4")
 
     @web.put("/upload/{name}")
     async def upload(name: str, request: Request, background: BackgroundTasks):
         # Answered as soon as the body has arrived (as a storage PUT would); kept for the sample after answering.
         data = await request.body()
-        live_state[f"up-{name}"] = {"at": time.time(), "bytes": len(data)}
+        at = time.time()
+        await asyncio.to_thread(live_state.put, f"up-{name}", {"at": at, "bytes": len(data)})
         background.add_task(live_state.put, f"video-{name}", data)
         return {}
 
     @web.post("/progress/{name}")
     async def prog(name: str, request: Request):
-        key = f"pr-{name}"
-        if key not in live_state:
-            live_state[key] = time.time()
+        at = time.time()
         try:
             value = (await request.json()).get("progress")
         except Exception:
             value = None
-        log = live_state.get(f"prl-{name}", [])
-        live_state[f"prl-{name}"] = [*log, [round(time.time(), 2), value]]
+
+        def note() -> None:
+            if f"pr-{name}" not in live_state:
+                live_state[f"pr-{name}"] = at
+            live_state[f"prl-{name}"] = [*live_state.get(f"prl-{name}", []), [round(at, 2), value]]
+
+        await asyncio.to_thread(note)
         return {}
 
     @web.post("/callback/{name}")
     async def callback(name: str, request: Request):
-        live_state[f"cb-{name}"] = {"at": time.time(), "body": await request.json()}
+        at = time.time()
+        body = await request.json()
+        await asyncio.to_thread(live_state.put, f"cb-{name}", {"at": at, "body": body})
         return {}
 
     return web
