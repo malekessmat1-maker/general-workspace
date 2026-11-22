@@ -533,7 +533,7 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
       "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
       "-i", file, "-i", voiceoverFile,
       "-filter_complex", `[1:a]aformat=channel_layouts=stereo:sample_rates=48000,apad=whole_dur=${spec.duration}[vo]`,
-      "-map", "0:v", "-map", "[vo]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), muxed,
+      "-map", "0:v?", "-map", "[vo]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), muxed,
     ]);
     if (rVo.code === 0) {
       await rename(muxed, file);
@@ -553,7 +553,7 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
         "[0:a]aformat=channel_layouts=stereo:sample_rates=48000,volume=0.6[bed];" +
         "[bed][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=500[ducked];" +
         "[ducked][vo]amix=inputs=2:duration=first:normalize=0[a]",
-      "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), mixed,
+      "-map", "0:v?", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(spec.duration), mixed,
     ]);
     if (rMix.code === 0) await rename(mixed, file);
     else await rm(mixed, { force: true });
@@ -579,7 +579,7 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     });
     const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
     const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,
-      "-filter_complex", graph, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", ...meta, "-movflags", "+faststart", tmp]);
+      "-filter_complex", graph, "-map", "0:v?", "-map", "[out]", "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", ...meta, "-movflags", "+faststart", tmp]);
     if (r.code === 0) {
       await rename(tmp, file);
       return;
@@ -647,7 +647,7 @@ async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === 
   const out = path.join(WORK, "out.mp4");
   const last = spec.durationInFrames - 1;
   // The scenes' photos and b-roll first (the overlay draws them), then Chrome; the sound downloads alongside.
-  const scenes = fetchMedia(spec, pub);
+  const scenes = Promise.all([fetchMedia(spec, pub), fetchLaunchLogo(spec, pub)]);
   const sound = Promise.all([fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
   for (const p of [scenes, sound]) p.catch(() => undefined);  // awaited below, after the cut
   const frames = scenes.then(() => overlayFrames(out, spec, [0, last], { local, whole: true })).catch((e) => {
@@ -671,7 +671,31 @@ async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === 
   let dir = await frames;
   if (dir) {
     try {
-      await layOverlay(out, spec, videoFile, [0, last], dir, { whole: true });
+      // The picture (the overlay laid over the cut) and the finished sound (the cut's sound mixed and levelled) at
+      // once, then put together: the sound needs nothing from the picture.
+      const sound = path.join(WORK, "sound.mp4");
+      const ffmpeg = await ffmpegPath();
+      const picture = layOverlay(out, spec, videoFile, [0, last], dir, { whole: true, sound: false });
+      const mixed = run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", path.join(pub, videoFile), "-map", "0:a:0",
+        // The sound ends with the picture, as it did when it was joined to it first ("-shortest").
+        "-t", ((last + 1) / spec.fps).toFixed(6), "-c", "copy", sound])
+        .then(async (r) => {
+          if (r.code !== 0) throw new Error(`sound: ${r.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+          const has = (f) => (existsSync(f) ? f : null);
+          await finishAudio(sound, spec, has(path.join(WORK, "music")), has(path.join(WORK, "voiceover.mp3")));
+        });
+      mixed.catch(() => undefined);
+      await picture;
+      await mixed;
+      const muxed = `${out}.mux.mp4`;
+      const m = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", out, "-i", sound,
+        "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", muxed]);
+      if (m.code !== 0) throw new Error(`mux: ${m.stderr.trim().split("\n").pop()?.slice(0, 160)}`);
+      await rename(muxed, out);
+      await rm(sound, { force: true });
+      mark("audio (alongside the composite)");
+      await writeFile(path.join(PREP, "whole.json"), JSON.stringify({ out }));
+      return out;
     } catch (e) {
       console.error(`era-render: overlay lay failed (${(e?.message ?? String(e)).slice(0, 200)}); drawing again`);
       dir = null;
@@ -905,7 +929,7 @@ async function overlayFrames(out, spec, [a, b], { local, whole }) {
 }
 
 /** ffmpeg's part of the overlay path: the cut with overlayFrames' PNGs over it, frames a..b, into `out`. */
-async function layOverlay(out, spec, videoFile, [a, b], dir, { whole }) {
+async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = whole }) {
   const n = b - a + 1;
   const ffmpeg = await ffmpegPath();
   const cut = path.join(PREP, "public", videoFile);
@@ -920,7 +944,7 @@ async function layOverlay(out, spec, videoFile, [a, b], dir, { whole }) {
   }
   await Promise.all(pieces.map((piece) => composite(ffmpeg, cut, spec, dir, a, piece, Math.max(1, Math.floor(VCPUS / parts)))));
   if (pieces.length > 1 || whole) {
-    const hasSound = whole && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
+    const hasSound = sound && /Audio:/.test((await run(ffmpeg, ["-hide_banner", "-i", cut])).stderr);
     await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
     const j = await run(ffmpeg, [
       "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "parts.txt"),
