@@ -69,7 +69,9 @@ export type SceneMediaRequest = { kind: "video" | "photo" | "logo"; query: strin
 export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; key?: string; color?: string; credit: string; file?: string };
 
 export type TransitionKind = "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve";
-export type MotionPrimitive = "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" | "standard";
+export type MotionPrimitive = "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" | "standard"
+  // Pro short-form moves (ProShort.tsx): word cards on paper, an idea map, a counting figure, the speaker cut out.
+  | "word_cards" | "node_map" | "big_number" | "cutout";
 export type CameraMove = "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp";
 export type VfxLook = "halation" | "chromatic" | "anamorphic" | "crt_vhs";
 

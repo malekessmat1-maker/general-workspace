@@ -54,6 +54,8 @@ export function platformFor(prompt: string): EpochPlatform {
   return "tiktok";
 }
 
+/** Epoch graphics Era draws with its pro short-form templates (sandbox/render/src/ProShort.tsx). */
+const PRO_MOVES = new Set(["word_cards", "node_map", "big_number", "cutout"]);
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
@@ -213,6 +215,18 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
   // Number call-outs and counters from Epoch's graphics track are drawn as text pops too (its other graphics, the
   // shapes and lines they sit on, are Epoch's own).
   for (const item of tracks.filter((t) => t.kind === "motion_graphics").flatMap((t) => t.items ?? [])) {
+    // The pro short-form moves (Epoch's pro_shortform pack): drawn full frame by Era's ProShort templates.
+    const pro = typeof item.params?.pro === "string" ? item.params.pro : "";
+    if (PRO_MOVES.has(pro)) {
+      const words = (Array.isArray(item.params?.words) ? item.params.words : [])
+        .filter((w: unknown): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 6);
+      const start = toSource(pieces, sec(item.timeline_start));
+      const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
+      if (start === null || end === null || end <= start || !words.length) continue;
+      const quoted = words.map((w: string) => `'${w.slice(0, 60).replace(/'/g, "’")}'`).join(" ");
+      overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `[primitive:${pro}] ${quoted}` });
+      continue;
+    }
     const text = item.kind === "callout" ? (typeof item.params?.text === "string" ? item.params.text.trim() : "") : item.kind === "counter" ? counterText(item.params) : "";
     if (!text) continue;
     const start = toSource(pieces, sec(item.timeline_start));

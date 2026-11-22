@@ -68,7 +68,7 @@ export const planSchema = z.object({
     type: z.string().max(40).default("graphic"),
     detail: z.string().max(4_000).default(""),
     transition: z.enum(["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"]).optional().catch(undefined),
-    primitive: z.enum(["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard"]).optional().catch(undefined),
+    primitive: z.enum(["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard", "word_cards", "node_map", "big_number", "cutout"]).optional().catch(undefined),
     cameraMove: z.enum(["crash_zoom", "dolly_in", "dutch_tilt", "handheld", "parallax_3d", "speed_ramp"]).optional().catch(undefined),
     vfx: z.enum(["halation", "chromatic", "anamorphic", "crt_vhs"]).optional().catch(undefined),
     sfx: z.string().trim().max(80).optional().catch(undefined),
@@ -305,7 +305,7 @@ const CUE = /\b(?:on|as|through|after|before|during|when|until|at|over|under)\s*
  * Text the plan quotes ('Apple', “70%”) — what appears on screen. Descriptions themselves are never
  * drawn, and quotes used as timing cues ("on 'cinematic' at 15.34") are skipped.
  */
-export function quotedKeywords(detail: string, maxWords: number): string[] {
+export function quotedKeywords(detail: string, maxWords: number, maxCount = 3): string[] {
   const out: string[] = [];
   const re = /(?:^|[\s(])['‘"“]([^\n]{1,60}?)['’"”](?=[\s,.;:)!?]|$)/g;
   for (const m of detail.matchAll(re)) {
@@ -314,7 +314,7 @@ export function quotedKeywords(detail: string, maxWords: number): string[] {
     const k = m[1].trim();
     if (!k || splitWords(k).length > maxWords || out.some((x) => x.toLowerCase() === k.toLowerCase())) continue;
     out.push(k);
-    if (out.length === 3) break;
+    if (out.length === maxCount) break;
   }
   return out;
 }
@@ -473,7 +473,7 @@ export function parseTransitionKind(detail: string, explicit?: TransitionKind): 
 
 export function parseMotionPrimitive(detail: string, explicit?: MotionPrimitive): MotionPrimitive | undefined {
   if (explicit) return explicit;
-  const tag = /\[primitive:(chart|timeline|ui_card|terminal|kinetic_slam|standard)\]/i.exec(detail);
+  const tag = /\[primitive:(chart|timeline|ui_card|terminal|kinetic_slam|standard|word_cards|node_map|big_number|cutout)\]/i.exec(detail);
   if (tag) return tag[1].toLowerCase() as MotionPrimitive;
   return undefined;
 }
@@ -571,16 +571,19 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     const chosen = rawType === "broll" && rawMedia?.kind === "video" && (CHOSEN_BROLL.test(rawMedia.query) || rawMedia.query.startsWith(EPOCH_MEDIA_PREFIX));
     // Caption-only edits keep their text pops and the cutaways chosen for them; other graphics are left out.
     if (kind === "caption_only" && rawType !== "text" && !chosen) continue;
-    const keywords = quotedKeywords(o.detail, rawType === "text" ? 6 : 3);
+    const proMove = /\[primitive:(word_cards|node_map|big_number|cutout)\]/i.test(o.detail) || ["word_cards", "node_map", "big_number", "cutout"].includes(o.primitive ?? "");
+    const keywords = quotedKeywords(o.detail, rawType === "text" || proMove ? 6 : 3, proMove ? 5 : 3);
     if (rawType === "text" && !keywords.length) continue; // a description, not on-screen text
     // Strip stock video/photo media when B-roll is not allowed (e.g. pure motion graphics requests). Brand logos are still allowed.
     const want: SceneMediaRequest | undefined =
       forbidStockBroll && rawMedia && rawMedia.kind !== "logo" && !chosen ? undefined : rawMedia;
     const type: RenderScene["type"] = forbidStockBroll && rawType === "broll" && !want ? "graphic" : rawType;
     // A scene whose media is found is drawn full frame by the renderer whatever this says (a cutaway); without it, this decides.
-    const fullFrame = type !== "text" && (kind === "full_motion" || !input.hasFootage);
     const transitionType = parseTransitionKind(o.detail, o.transition);
     const primitive = parseMotionPrimitive(o.detail, o.primitive);
+    // The pro short-form moves (word cards, idea map, counting figure, cut-out) always cover the frame.
+    const pro = primitive === "word_cards" || primitive === "node_map" || primitive === "big_number" || primitive === "cutout";
+    const fullFrame = pro || (type !== "text" && (kind === "full_motion" || !input.hasFootage));
     const cameraMove = parseCameraMove(o.detail, o.cameraMove);
     const vfx = parseVfxLook(o.detail, o.vfx);
     const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);

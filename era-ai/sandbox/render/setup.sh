@@ -29,6 +29,23 @@ cp -r "$SRC/." "$APP/"
 cd "$APP"
 npm install --no-audit --no-fund --omit=dev --loglevel=error
 
+# The speaker cut-out (src/cutout.mjs): ONNX Runtime's CPU library for this machine only (its GPU providers and other
+# platforms' builds are ~500 MB we never load) and the small U²-Net person model (Apache-2.0). Optional: without
+# either, cut-out scenes are drawn as word cards.
+ORT="node_modules/onnxruntime-node/bin/napi-v6"
+if [ -d "$ORT" ]; then
+  find "$ORT" -mindepth 2 -maxdepth 2 -type d ! -path "*/linux/x64" -exec rm -rf {} + 2>/dev/null || true
+  rm -f "$ORT"/linux/x64/libonnxruntime_providers_cuda.so "$ORT"/linux/x64/libonnxruntime_providers_tensorrt.so
+fi
+mkdir -p models
+U2="models/u2netp.onnx"
+if [ ! -f "$U2" ] && curl -fsSL --retry 3 -o "$U2.part" https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx \
+   && echo "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8  $U2.part" | sha256sum -c --status; then
+  mv "$U2.part" "$U2"
+else
+  rm -f "$U2.part"
+fi
+
 # Remotion's compositor needs glibc 2.35+. Amazon Linux 2023 has 2.34: give the binary its own glibc
 # (the same fix @remotion/vercel applies). Ubuntu images are new enough and skip this.
 GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)"

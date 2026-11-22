@@ -2,6 +2,7 @@ import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile
 import { CaptionView } from "./Captions";
 import { LaunchFilm } from "./LaunchFilm";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
+import { isPro, ProScene } from "./ProShort";
 import { CutTransitions } from "./Transitions";
 import type { RenderSpec } from "./types";
 
@@ -50,14 +51,14 @@ export function Main({ spec, videoFile, overlay = false }: RenderProps) {
       </AbsoluteFill>
     );
   }
-  const full = spec.scenes.filter((s) => s.fullFrame || s.media);
-  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
+  const full = spec.scenes.filter((s) => s.fullFrame || s.media || isPro(s.primitive));
+  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media && !isPro(s.primitive));
   return (
     <AbsoluteFill style={{ backgroundColor: overlay ? "transparent" : "#000000" }}>
       {overlay ? null : spec.hasFootage && videoFile ? <OffthreadVideo src={staticFile(videoFile)} style={{ width: "100%", height: "100%" }} /> : <IdleBackdrop />}
       {full.map((s, i) => (
         <Sequence key={`f${i}`} {...span(s.start, s.end)} name={`scene ${i}`}>
-          {s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
+          {isPro(s.primitive) ? <ProScene scene={s} spec={spec} /> : s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
         </Sequence>
       ))}
       {over.map((s, i) => (

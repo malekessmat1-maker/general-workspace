@@ -45,6 +45,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
+import { cutoutSticker } from "./src/cutout.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -527,7 +528,43 @@ async function fetchMedia(spec, publicDir) {
     if (file) scene.media.file = file;
     else delete scene.media;
   }
-  return [...files.values()].filter(Boolean);
+  return [...files.values()].filter(Boolean).concat(await fetchCutouts(spec, publicDir));
+}
+
+/**
+ * The pro short-form "cutout" scenes: the speaker cut out of the footage at the scene's middle, as a white-edged
+ * sticker (src/cutout.mjs). Only the one frame is read (ffmpeg seeks the clip by range requests). A scene whose
+ * cut-out can't be made is drawn as word cards instead; a render never fails over one.
+ */
+async function fetchCutouts(spec, publicDir) {
+  const wanted = (spec.scenes ?? []).filter((s) => s.primitive === "cutout" && !s.media);
+  if (!wanted.length) return [];
+  const ffmpeg = await ffmpegPath();
+  const fps = spec.fps;
+  const local = (env.ERA_CUTOUT_SRC ?? "").split(",").filter(Boolean);
+  const made = [];
+  let n = 0;
+  for (const scene of wanted) {
+    const t = (scene.start + scene.end) / 2;
+    const frame = Math.round(t * fps);
+    const seg = (spec.segments ?? []).find((g) => frame >= g.startFrame && frame < g.startFrame + g.frames);
+    const file = `cutout-${process.pid}-${n++}.png`;
+    let ok = false;
+    if (seg && spec.hasFootage) {
+      const k = seg.src ?? 0;
+      const at = seg.srcIn + ((frame - seg.startFrame) / fps) * (seg.speed ?? 1);
+      const source = local[k] ?? (env.MEDIA_URL ? (k ? `${env.MEDIA_URL}${env.MEDIA_URL.includes("?") ? "&" : "?"}clip=${k}` : env.MEDIA_URL) : null);
+      const headers = local[k] ? null : env.JOB_TOKEN ? `Authorization: Bearer ${env.JOB_TOKEN}\r\n` : null;
+      if (source) ok = await cutoutSticker(ffmpeg, source, at, path.join(publicDir, file), { headers, maxH: Math.min(1280, spec.height) }).catch(() => false);
+    }
+    if (ok) {
+      scene.media = { kind: "photo", url: `era-cutout:${file}`, file, credit: "" };
+      made.push(file);
+    } else {
+      scene.primitive = "word_cards";
+    }
+  }
+  return made;
 }
 
 /**
@@ -1554,6 +1591,7 @@ async function main() {
   if (mode === "--local" || mode === "--local-prepare") {
     const [specFile, input, output] = args.slice(1);
     const spec = JSON.parse(await readFile(specFile, "utf8"));
+    if (input) env.ERA_CUTOUT_SRC = input;  // the pro "cutout" scenes read their frame from the local clips
     // Several main clips: IN is their paths, comma-separated, in order.
     const drawn = mode === "--local" ? await wholeHere(spec) : null;
     if (drawn !== null) {
