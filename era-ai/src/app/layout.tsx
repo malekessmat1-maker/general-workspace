@@ -9,7 +9,9 @@ import { site } from "@/content/site";
 import { PreviewBar } from "@/components/ui/PreviewBar";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"], display: "swap" });
+// Not preloaded: at 131 KB (opsz + wdth axes) the preload competed with the stylesheet for bandwidth before the first
+// paint on phones. "swap" draws headlines in the size-matched fallback first, then swaps.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"], display: "swap", preload: false });
 // "optional" avoids a late re-paint of body text on slow connections (protects LCP); the
 // size-adjusted fallback is visually near-identical on a first, uncached visit.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "optional" });
