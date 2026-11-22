@@ -466,6 +466,10 @@ async function prepare(spec, cutFile) {
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
   await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec)]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
+  // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
+  // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).
+  const keys = videoFile && env.ERA_OVERLAY !== "0" ? await frameKeys(spec, 0, spec.durationInFrames - 1) : null;
+  await writeFile(path.join(PREP, "draw.json"), JSON.stringify({ frames: spec.durationInFrames, drawn: keys ? new Set(keys).size : spec.durationInFrames }));
   mark("media");
 }
 

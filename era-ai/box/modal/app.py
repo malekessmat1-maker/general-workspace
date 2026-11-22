@@ -108,6 +108,11 @@ CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 8.0), "memory": int(_num("ERA_
 RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 2.0)
 RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 24))
 RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
+# Renders where Chrome draws at most this many frames (render.mjs's prep/draw.json: over footage only the overlay's
+# distinct looks are drawn) are drawn whole on the render's own (usually prewarmed) container: a few seconds of
+# drawing, where starting chunk containers cost more than it saved (live probe: 33.8 s split in 9, ~6 s of it
+# waiting for chunk containers to start). 0 = always split by length as before.
+RENDER_WHOLE_DRAWN = int(_num("ERA_BOX_RENDER_WHOLE_DRAWN", 420))
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 150.0)
@@ -148,6 +153,7 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_CHUNK_CPUS": CHUNK_LIMITS["cpu"], "ERA_BOX_CHUNK_MEMORY_MB": CHUNK_LIMITS["memory"],
     "ERA_BOX_MAX_CHUNK_CONTAINERS": CHUNK_LIMITS["max"], "ERA_BOX_RENDER_CHUNK_S": RENDER_CHUNK_S,
     "ERA_BOX_RENDER_MAX_CHUNKS": RENDER_MAX_CHUNKS, "ERA_BOX_RENDER_WHOLE_UNDER_S": RENDER_WHOLE_UNDER_S,
+    "ERA_BOX_RENDER_WHOLE_DRAWN": RENDER_WHOLE_DRAWN,
     "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 2)),
     "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)), "ERA_BOX_WARM_EVERY_S": int(_num("ERA_BOX_WARM_EVERY_S", 20)),
     "ERA_BOX_ASR_SERVER": env.get("ERA_BOX_ASR_SERVER", "1"),
@@ -385,7 +391,13 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     run = work / "run"
     spec = json.loads((run / "prep" / "spec.json").read_text())["spec"]
     plan = chunk_plan(int(spec.get("durationInFrames") or 0), float(spec.get("fps") or 30))
-    print(f"era-box: prepared in {time.time() - started:.1f}s; {spec.get('durationInFrames')} frames in {len(plan)} part(s)")
+    try:
+        drawn = int(json.loads((run / "prep" / "draw.json").read_text()).get("drawn"))
+    except Exception:
+        drawn = None
+    if drawn is not None and RENDER_WHOLE_DRAWN > 0 and drawn <= RENDER_WHOLE_DRAWN:
+        plan = [(0, max(0, int(spec.get("durationInFrames") or 1) - 1))]
+    print(f"era-box: prepared in {time.time() - started:.1f}s; {spec.get('durationInFrames')} frames ({drawn} to draw) in {len(plan)} part(s)")
 
     def single(why: str) -> tuple[str, float]:
         code, timed_out = _run_child([entry, "--single"], child_env, work, deadline)

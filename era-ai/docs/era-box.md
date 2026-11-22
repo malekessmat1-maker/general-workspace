@@ -119,7 +119,10 @@ cut, picking each footage frame by time as Chrome did (black past the cut's end)
 captions-only frame is keyed by its captions' exact styles (`src/frameKeys.ts`, using `src/captionStyle.ts`, the code
 the composition draws captions with; tested bit-identical to drawing every frame). On the probe edit (18.6 s, five
 clips, captions) Chrome draws ~240 of 557 frames. Any failure in this path falls back to the old way for that part;
-`ERA_OVERLAY=0` turns it off and `ERA_FRAME_KEYS=0` draws every frame. The footage now keeps the cut's own colours
+`ERA_OVERLAY=0` turns it off and `ERA_FRAME_KEYS=0` draws every frame. `--prepare` writes how many frames Chrome
+will draw (`prep/draw.json`); a render with at most `ERA_BOX_RENDER_WHOLE_DRAWN` (default 420) is drawn whole on
+its own, usually prewarmed, container, since starting chunk containers took longer than the drawing (0 = split by
+length as before). The footage now keeps the cut's own colours
 (the old path's round trip through Chrome shifted them slightly). `ERA_GL` picks Chrome's graphics backend (for the
 GPU test, box/bench/gpudraw.py).
 
