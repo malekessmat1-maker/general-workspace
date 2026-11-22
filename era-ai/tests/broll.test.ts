@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_BROLL, brollIndex, brollInstruction, brollKeyFor, brollUrl, cleanBroll, isOwnBrollKey } from "../src/lib/claude/broll.ts";
 import { applyStudioMedia } from "../src/lib/studio/media.ts";
-import { planFromTimeline, type EtsTimeline } from "../src/lib/epoch/convert.ts";
-import { parsePlan } from "../src/lib/render/spec.ts";
+import { epochMediaRef, parseEpochMediaRef, planFromTimeline, type EtsTimeline } from "../src/lib/epoch/convert.ts";
+import { buildRenderSpec, parsePlan } from "../src/lib/render/spec.ts";
+import { attachEpochMedia } from "../src/lib/render/epoch-media.ts";
 import { buildRequest, type JobInput } from "../src/lib/claude/prompt.ts";
 import { SONNET } from "../src/lib/claude/models.ts";
 import type { RenderScene, RenderSpec } from "../sandbox/render/src/types.ts";
@@ -88,8 +89,44 @@ test("an Epoch timeline's b-roll clips become cutaways, not cuts", () => {
   assert.equal(plan.overlays.length, 1);
   assert.deepEqual({ ...plan.overlays[0], end: Math.round(plan.overlays[0].end) }, { start: 13, end: 15, type: "broll", detail: "Cutaway to B-roll 2", media: { kind: "video", query: "B-roll 2" } });
   assert.ok(parsePlan(JSON.stringify(plan)).ok);
-  // a revision (no asset ids passed): the b-roll track still counts as b-roll
+  // a revision (no asset ids passed): the b-roll track still counts as b-roll, fetched from Epoch by its timeline
   const rev = planFromTimeline(tl);
   assert.deepEqual(rev.clips, [{ in: 10, out: 20 }]);
-  assert.equal(rev.overlays[0].media?.query, "B-roll 1");
+  assert.equal(rev.overlays[0].media?.query, "epoch:tl_b/a_b2");
+});
+
+test("a stock cutaway Epoch chose is named on its timeline, kept in a caption-only render and linked by Epoch", async () => {
+  const tl: EtsTimeline = {
+    id: "prj_7",
+    tracks: [
+      { kind: "video", items: [{ type: "clip", asset_ref: "a_main", timeline_start: r(0), source_in: r(0), source_out: r(10) }] },
+      { id: "broll", kind: "video", items: [{ type: "clip", asset_ref: "lib_0123456789abcdef0123", timeline_start: r(4), source_in: r(0), source_out: r(2) }] },
+      { kind: "motion_graphics", items: [{ type: "graphic", kind: "callout", params: { text: "70%" }, timeline_start: r(7), duration: r(1.5) },
+                                          { type: "graphic", kind: "shape", params: {}, timeline_start: r(1), duration: r(1) }] },
+    ],
+  };
+  const plan = planFromTimeline(tl, ["a_own"]);
+  assert.deepEqual(plan.overlays.map((o) => [o.type, o.media?.query ?? o.detail]), [["broll", "epoch:prj_7/lib_0123456789abcdef0123"], ["text", "'70%'"]]);
+  assert.deepEqual(parseEpochMediaRef(plan.overlays[0].media!.query), { timelineId: "prj_7", assetId: "lib_0123456789abcdef0123" });
+  assert.equal(parseEpochMediaRef("epoch:a/b/c"), null);
+  assert.equal(epochMediaRef("x".repeat(80), "y".repeat(60)), null, "too long for a plan's media query");
+
+  // A caption-only edit keeps the cutaway (and a motion-graphics prompt doesn't strip it: it isn't a stock search).
+  const parsed = parsePlan(JSON.stringify(plan));
+  assert.ok(parsed.ok);
+  const spec = buildRenderSpec({ plan: parsed.plan, kind: "caption_only", aspect: "9:16", hasFootage: true,
+                                 sourceDuration: 10, prompt: "captions and motion graphics" }); // prettier-ignore
+  const cut = spec.scenes.find((s) => s.type === "broll");
+  assert.equal(cut?.want?.query, "epoch:prj_7/lib_0123456789abcdef0123");
+  assert.ok(spec.scenes.some((s) => s.type === "text" && s.keywords.includes("70%")));
+
+  const asked: string[] = [];
+  const linked = await attachEpochMedia(spec, "u1", async (u, t, a) => (asked.push(`${u}:${t}/${a}`), { url: "https://r2.example/clip.mp4?sig=1", kind: "video" }));
+  assert.deepEqual(asked, ["u1:prj_7/lib_0123456789abcdef0123"]);
+  assert.equal(linked.scenes.find((s) => s.type === "broll")?.media?.url, "https://r2.example/clip.mp4?sig=1");
+  // No link: that cutaway is left out (never searched for under its odd name); the rest of the edit is untouched.
+  const none = await attachEpochMedia(spec, "u1", async () => null);
+  assert.equal(none.scenes.some((s) => s.type === "broll"), false);
+  assert.equal(none.scenes.length, spec.scenes.length - 1);
+  assert.equal(await attachEpochMedia({ ...spec, scenes: [] }, "u1", null).then((s) => s.scenes.length), 0);
 });

@@ -2,6 +2,9 @@ import type { JobKind } from "../claude/models.ts";
 import type { RenderPlan } from "../render/spec.ts";
 import { cinematicFromPrompt, isEpochStyleId, socialFromPrompt } from "./editing.ts";
 import { brollLabel } from "../claude/broll.ts";
+import { epochMediaRef } from "./media-ref.ts";
+
+export { EPOCH_MEDIA_PREFIX, epochMediaRef, parseEpochMediaRef } from "./media-ref.ts";
 
 /**
  * Translations between Era and Epoch. Pure, so they're tested without either service.
@@ -105,6 +108,8 @@ type EtsItem = {
   text?: string;
   words?: { text: string; start: RTime; end: RTime }[];
   preset?: string;
+  kind?: string;
+  params?: Record<string, unknown> & { text?: unknown };
 };
 export type EtsTimeline = {
   id: string;
@@ -194,7 +199,16 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     const start = toSource(pieces, sec(item.timeline_start));
     const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
     if (start === null || end === null || end <= start) continue;
-    overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
+    overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
+  }
+  // A number call-out from Epoch's graphics track is drawn as a text pop too (the other graphics are Epoch's own).
+  for (const item of tracks.filter((t) => t.kind === "motion_graphics").flatMap((t) => t.items ?? [])) {
+    const text = item.kind === "callout" && typeof item.params?.text === "string" ? item.params.text.trim() : "";
+    if (!text) continue;
+    const start = toSource(pieces, sec(item.timeline_start));
+    const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
+    if (start === null || end === null || end <= start) continue;
+    overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${text.slice(0, 200).replace(/'/g, "’")}'` });
   }
 
   // The customer's b-roll: a full-frame cutaway over the cut for as long as the b-roll clip plays (one per moment).
@@ -206,6 +220,14 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     const at = `${round(t0)}`;
     if (start === null || end === null || end <= start || cutaways.has(at)) continue;
     cutaways.add(at);
+    // The customer's own b-roll is fetched from Era by its number; a stock or library cutaway Epoch chose lives in
+    // Epoch's storage, so the plan names it on the timeline and the render asks Epoch for a link (epochMediaRef).
+    const own = Boolean(item.asset_ref) && brollAssets.includes(item.asset_ref!);
+    const ref = !own && item.asset_ref ? epochMediaRef(tl.id, item.asset_ref) : null;
+    if (ref) {
+      overlays.push({ start: round(start), end: round(end), type: "broll", detail: "Stock cutaway", media: { kind: "video", query: ref } });
+      continue;
+    }
     const n = Math.max(0, brollOrder.indexOf(item.asset_ref ?? ""));
     overlays.push({ start: round(start), end: round(end), type: "broll", detail: `Cutaway to ${brollLabel(n)}`, media: { kind: "video", query: brollLabel(n) } });
   }

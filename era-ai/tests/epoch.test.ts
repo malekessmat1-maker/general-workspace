@@ -55,7 +55,7 @@ test("an Epoch timeline becomes an Era plan in source seconds", () => {
     { start: 0, end: 0.799, text: "So here's", template: "Karaoke" },
     { start: 5, end: 6.999, text: "money matters", template: "Karaoke" },
   ]);
-  assert.deepEqual(plan.overlays, [{ start: 5.2, end: 6.199, type: "graphic", detail: "'Don’t do this'" }]);
+  assert.deepEqual(plan.overlays, [{ start: 5.2, end: 6.199, type: "text", detail: "'Don’t do this'" }]);
   assert.match(plan.notes!, /Epoch's editor/);
   assert.ok(parsePlan(JSON.stringify(plan)).ok, "Era's renderer reads it");
 });

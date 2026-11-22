@@ -362,7 +362,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         input.clipOrder = req.clipOrder === "mine" ? "mine" : "story";
         // Era's engine joins the same clips. Always in this order, so its timeline is the joined timeline Era renders;
         // its editor still puts the cuts in story order when the customer lets it.
-        if (input.epoch) input.epoch = { ...input.epoch, takes: input.clips.slice(1), ordered: true };
+        // Every clip goes to it, whether or not the request carried Epoch options (an API or app client often doesn't).
+        input.epoch = { ...(input.epoch ?? {}), takes: input.clips.slice(1), ordered: true };
       }
       // B-roll goes with an export of uploaded footage (never one of its main clips).
       if (req.type === "export" && input.media && req.broll?.length) {
