@@ -103,8 +103,9 @@ LIMITS = {
 # core-seconds (≈ +$0.01 a render); ERA_BOX_CHUNK_CPUS=4 trades those seconds back for the cost.
 CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 8.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 12288)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
 # Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
-# per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 19 parts of 1 s.
-RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.0)
+# per container (2 fps on the heaviest stretches); over footage it now draws only the overlay, each look once
+# (render.mjs), so a part's time is mostly Chrome starting up: parts of 2 s (an 18 s edit is 9 parts).
+RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 2.0)
 RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 24))
 RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
