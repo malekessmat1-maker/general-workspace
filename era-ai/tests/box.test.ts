@@ -84,7 +84,7 @@ const PY_PLAN = `
 import ast, json, sys
 src = open(${JSON.stringify(new URL("../box/modal/app.py", import.meta.url).pathname)}).read()
 fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "chunk_plan")
-ns = {"RENDER_CHUNK_S": 1.5, "RENDER_MAX_CHUNKS": 24, "RENDER_WHOLE_UNDER_S": 5.0}
+ns = {"RENDER_CHUNK_S": 1.0, "RENDER_MAX_CHUNKS": 24, "RENDER_WHOLE_UNDER_S": 5.0}
 exec(compile(ast.Module([fn], []), "app.py", "exec"), ns)
 print(json.dumps([ns["chunk_plan"](*a) for a in json.loads(sys.argv[1])]))
 `;
@@ -102,10 +102,10 @@ test("render chunks: every frame once, in order, in even parts; short videos who
     assert.equal(plan.at(-1)![1], frames - 1);
     plan.slice(1).forEach(([a], i) => assert.equal(a, plan[i][1] + 1));
   });
-  assert.equal(plans[0].length, 13); // 18.6 s: ceil(557 / 45)
-  plans[0].forEach(([a, b]) => assert.ok(Math.abs(b - a + 1 - 557 / 13) <= 1));
+  assert.equal(plans[0].length, 19); // 18.6 s: ceil(557 / 30)
+  plans[0].forEach(([a, b]) => assert.ok(Math.abs(b - a + 1 - 557 / 19) <= 1));
   assert.deepEqual(plans[2], [[0, 148]]); // under 5 s: whole
-  assert.equal(plans[3].length, 4);
+  assert.equal(plans[3].length, 6);
   assert.equal(plans[4].length, 24); // at most 24 parts
   assert.deepEqual(plans[6], [[0, 1649]]); // chunk_s 0: always whole
 });

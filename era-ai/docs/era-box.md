@@ -100,7 +100,7 @@ once per 30 s per Worker), so the render the customer asks for next lands on a s
 
 A render is drawn in **parallel chunks**: the render's container runs `render.mjs --prepare` (download, cut, the
 scenes' media, music, voiceover), then splits the video into parts of about `ERA_BOX_RENDER_CHUNK_S` seconds (default
-1.5: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
+1: Chrome draws Era's motion scenes at only ~2-12 frames a second per container; at most
 `ERA_BOX_RENDER_MAX_CHUNKS` = 24; videos under `ERA_BOX_RENDER_WHOLE_UNDER_S` = 5 s are drawn whole). It
 draws the first part itself while `render_chunk` containers
 (`ERA_BOX_CHUNK_CPUS` 4 cores / `ERA_BOX_CHUNK_MEMORY_MB` 8192, at most `ERA_BOX_MAX_CHUNK_CONTAINERS` = 48 at once,

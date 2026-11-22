@@ -101,8 +101,8 @@ LIMITS = {
 # A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
 CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 48))}
 # Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
-# per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 13 parts of 1.5 s.
-RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.5)
+# per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 19 parts of 1 s.
+RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.0)
 RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 24))
 RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
@@ -414,7 +414,8 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
         with lock:
             done[0] += 1
             value = 0.25 + 0.7 * done[0] / len(plan)
-        _post_progress(job, value)
+        # Off this thread: 13 progress posts in a row added ~5 s before the join.
+        threading.Thread(target=_post_progress, args=(job, value), daemon=True).start()
 
     name = lambda i: f"chunk-{i:03d}.mp4"  # noqa: E731
     # The first part here, while the chunk containers draw theirs.
