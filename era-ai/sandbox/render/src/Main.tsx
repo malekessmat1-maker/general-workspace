@@ -1,6 +1,7 @@
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CaptionView } from "./Captions";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
+import { CutTransitions } from "./Transitions";
 import type { RenderSpec } from "./types";
 
 export type RenderProps = {
@@ -55,6 +56,7 @@ export function Main({ spec, videoFile, overlay = false }: RenderProps) {
           <CaptionView caption={c} spec={spec} />
         </Sequence>
       ))}
+      {spec.transitions?.length ? <CutTransitions spec={spec} /> : null}
     </AbsoluteFill>
   );
 }

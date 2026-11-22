@@ -113,16 +113,42 @@ const even = (n) => Math.ceil(n / 2) * 2;
 /** A light grade for the creator's footage: a touch more contrast and colour and a little crispness, the look of a finished edit. */
 const GRADE = "eq=contrast=1.05:saturation=1.1:gamma=0.98,unsharp=5:5:0.35:5:5:0";
 
+/** Colour looks from the manual editor (a piece's `look`); the default is GRADE. */
+const LOOKS = {
+  natural: "eq=contrast=1.0:saturation=1.0",
+  vivid: "eq=contrast=1.1:saturation=1.35:gamma=0.97,unsharp=5:5:0.4:5:5:0",
+  warm: "eq=contrast=1.05:saturation=1.1,colorbalance=rs=0.08:gs=0.02:bs=-0.08:rm=0.06:bm=-0.05",
+  cool: "eq=contrast=1.05:saturation=1.05,colorbalance=rs=-0.06:bs=0.09:rm=-0.04:bm=0.07",
+  mono: "hue=s=0,eq=contrast=1.12",
+  film: "eq=contrast=1.08:saturation=0.85:gamma=1.02,colorbalance=rs=0.04:bs=-0.03,noise=alls=6:allf=t",
+  fade: "eq=contrast=0.88:saturation=0.8:brightness=0.03",
+};
+/** A piece's playback speed, kept to what ffmpeg handles well. */
+const speedOf = (seg) => (Number.isFinite(seg.speed) && seg.speed > 0 ? Math.min(4, Math.max(0.25, seg.speed)) : 1);
+/** atempo takes 0.5–2 per stage: a chain of stages for any speed in range. */
+function atempo(speed) {
+  const parts = [];
+  let s = speed;
+  while (s > 2) { parts.push("atempo=2"); s /= 2; }
+  while (s < 0.5) { parts.push("atempo=0.5"); s /= 0.5; }
+  parts.push(`atempo=${s.toFixed(6)}`);
+  return parts.join(",");
+}
+
 /** One piece of the cut: exact frame count, output size, punch-in by scaling past the frame and cropping the centre. */
 function segmentArgs(src, seg, i, spec, hasAudio, threads) {
   const len = seg.frames / spec.fps;
+  const speed = speedOf(seg);
   const w = even(spec.width * seg.zoom);
   const h = even(spec.height * seg.zoom);
   const audioIn = hasAudio ? "[0:a:0]" : "[1:a]";
   const fade = Math.min(0.012, len / 4);
+  const grade = (seg.look && LOOKS[seg.look]) || GRADE;
+  const vol = Number.isFinite(seg.volume) ? Math.min(2, Math.max(0, seg.volume)) : 1;
+  const retime = speed !== 1 ? `setpts=PTS/${speed.toFixed(6)},` : "";
   const filter = [
-    `[0:v]fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${GRADE},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
-    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
+    `[0:v]${retime}fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`,
+    `${audioIn}aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`,
   ].join(";");
   return [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
@@ -283,7 +309,10 @@ const VOICE = "highpass=f=75,afftdn=nf=-25:tn=1,equalizer=f=250:t=q:w=1:g=-2,equ
  * voice, faded in and out, and ducked further while anyone speaks), the cues' sounds (extra inputs
  * numbered from `first`), all levelled to -14 LUFS (true peak -1.5 dB).
  */
-function audioGraph({ cues, base, first, voice, music, duration, speech }) {
+/** A cue's own level from the manual editor (`gain`, dB, −24…+12), as a filter step, or nothing. */
+const gainOf = (c) => (Number.isFinite(c.gain) && c.gain !== 0 ? `,volume=${Math.min(12, Math.max(-24, c.gain)).toFixed(1)}dB` : "");
+
+function audioGraph({ cues, base, first, voice, music, duration, speech, musicVolume = 1 }) {
   const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11";
   // Library recordings (a cue with a fetched `file`) are one input each file; the rest share the synthesized sounds.
   const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
@@ -298,7 +327,7 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
   const labels = [];
   if (music !== null) {
     const fadeOut = Math.max(0, duration - 2).toFixed(3);
-    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
+    parts.push(`[${music}:a]aformat=channel_layouts=stereo:sample_rates=48000,loudnorm=I=-30:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=1,afade=t=out:st=${fadeOut}:d=2[music]`);
     if (speech) {
       parts.push(`[${main}]asplit=2[main][key]`, "[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=400[bed]");
       main = "main";
@@ -313,7 +342,7 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
     // Library sounds come levelled per family; they sit under the voice like the synthesized ones (-6 dB).
     parts.push(`[${first + kinds.length + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,volume=-6dB,asplit=${mine.length}${mine.map((_, j) => `[${tag}${j}r]`).join("")}`);
     mine.forEach((c, j) => {
-      parts.push(`[${tag}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${tag}${j}]`);
+      parts.push(`[${tag}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1${gainOf(c)}[${tag}${j}]`);
       labels.push(`[${tag}${j}]`);
     });
   });
@@ -321,7 +350,7 @@ function audioGraph({ cues, base, first, voice, music, duration, speech }) {
     const mine = synth.filter((c) => c.sound === k);
     parts.push(`[${first + i}:a]aformat=channel_layouts=stereo:sample_rates=48000,asplit=${mine.length}${mine.map((_, j) => `[${k}${j}r]`).join("")}`);
     mine.forEach((c, j) => {
-      parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1[${k}${j}]`);
+      parts.push(`[${k}${j}r]adelay=delays=${Math.round(c.at * 1000)}:all=1${gainOf(c)}[${k}${j}]`);
       labels.push(`[${k}${j}]`);
     });
   });
@@ -462,6 +491,7 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     const first = 1 + (hasAudio ? 0 : 1) + (withMusic ? 1 : 0);
     const { inputs, graph } = audioGraph({
       cues: withCues ? cues : [], base: hasAudio ? "0:a" : "1:a", first, voice: withVoice, music: musicIndex, duration: spec.duration, speech: hasAudio,
+      musicVolume: Number.isFinite(spec.music?.volume) ? Math.min(2, Math.max(0, spec.music.volume)) : 1,
     });
     const meta = withMusic && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
     const r = await run(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", file, ...silence, ...musicIn, ...inputs,
