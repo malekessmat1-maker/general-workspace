@@ -562,14 +562,13 @@ async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
   const pre = Math.max(0, from - 1);
   const n = hi - lo + 1;
   const cutEnd = await duration(ffmpeg, cut);
-  // Where the cut ends before the range does, black underneath (Chrome showed the page's black background there).
-  const short = cutEnd !== null && to > cutEnd - 0.5 / spec.fps;
+  // Black underneath, wherever the cut's picture ends before the range does (Chrome showed the page's black there).
+  // Always: a file's duration can be its sound's, longer than its picture.
   const footage = cutEnd !== null && from >= cutEnd - 0.5 / spec.fps ? null
     : `[0:v]fps=${spec.fps},trim=start=${from.toFixed(6)}:end=${to.toFixed(6)},setpts=PTS-STARTPTS,format=yuv420p`;
   const black = `color=c=black:s=${spec.width}x${spec.height}:r=${spec.fps}:d=${(n / spec.fps + 1).toFixed(3)},format=yuv420p`;
   const graph = !footage ? `${black}[base];[1:v]null[ov]`
-    : short ? `${black}[bg];${footage}[fg];[bg][fg]overlay=0:0:eof_action=pass[base];[1:v]null[ov]`
-      : `${footage}[base];[1:v]null[ov]`;
+    : `${black}[bg];${footage}[fg];[bg][fg]overlay=0:0:eof_action=pass:repeatlast=0[base];[1:v]null[ov]`;
   const r = await run(ffmpeg, [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
     ...(pre > 0 ? ["-ss", pre.toFixed(6)] : []), "-copyts", "-i", cut,
