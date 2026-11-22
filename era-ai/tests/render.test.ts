@@ -143,7 +143,7 @@ test("real full-motion plan (16:9, 55 s talking head): the spec matches the plan
 test("the same plan as hybrid: graphics become cards over the footage; as caption-only: only text pops stay", () => {
   const hybrid = buildRenderSpec({ plan: realPlan, kind: "hybrid", aspect: "9:16", hasFootage: true, transcript: realTranscript });
   assert.ok(hybrid.scenes.every((s) => !s.fullFrame));
-  assert.deepEqual(hybrid.safe, { top: 0.12, bottom: 0.18, left: 0.06, right: 0.06 });
+  assert.deepEqual(hybrid.safe, { top: 0.12, bottom: 0.2, left: 0.06, right: 0.14 }); // vertical: TikTok's buttons and description
   const captions = buildRenderSpec({ plan: realPlan, kind: "caption_only", aspect: "9:16", hasFootage: true, transcript: realTranscript });
   assert.deepEqual(captions.scenes.map((s) => s.type), ["text"]);
 });

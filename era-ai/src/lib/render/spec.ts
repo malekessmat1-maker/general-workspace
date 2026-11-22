@@ -52,6 +52,23 @@ export const SAFE_AREAS: Record<RenderAspect, RenderSpec["safe"]> = {
   "4:5": { top: 0.08, bottom: 0.13, left: 0.07, right: 0.07 },
 };
 
+/** Vertical output for a named platform keeps clear of that app's own buttons and text (the same insets as Epoch's
+ * PLATFORM_SAFE_AREAS): TikTok's action column on the right and description at the bottom, Reels' and Shorts' too. */
+export const PLATFORM_SAFE_AREAS: Record<"tiktok" | "reels" | "shorts", RenderSpec["safe"]> = {
+  tiktok: { top: 0.12, bottom: 0.2, left: 0.06, right: 0.14 },
+  reels: { top: 0.12, bottom: 0.18, left: 0.06, right: 0.1 },
+  shorts: { top: 0.12, bottom: 0.18, left: 0.06, right: 0.1 },
+};
+
+/** The safe area for an output: per platform for vertical video (TikTok unless the request names Reels or Shorts). */
+export function safeAreaFor(aspect: RenderAspect, prompt?: string | null): RenderSpec["safe"] {
+  if (aspect !== "9:16") return SAFE_AREAS[aspect];
+  const p = prompt ?? "";
+  if (/\b(reels?|instagram)\b/i.test(p)) return PLATFORM_SAFE_AREAS.reels;
+  if (/\b(youtube\s+shorts?|shorts)\b/i.test(p)) return PLATFORM_SAFE_AREAS.shorts;
+  return PLATFORM_SAFE_AREAS.tiktok;
+}
+
 export class RenderSpecError extends Error {}
 
 // ── The plan ────────────────────────────────────────────────────────────────
@@ -696,7 +713,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
     ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
-    safe: SAFE_AREAS[aspect],
+    safe: safeAreaFor(aspect, input.prompt),
     language: input.transcript?.language ?? null,
     ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
