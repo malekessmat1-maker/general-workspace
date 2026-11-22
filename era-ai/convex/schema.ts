@@ -70,6 +70,8 @@ export default defineSchema({
     // public.brand_kits (20261120120000): the creator's brand kit, shape checked by Era (src/lib/epoch/editing.ts)
     brand_kit: v.optional(n(v.any())),
     created_at: v.optional(S),
+    /** the customer deleted their account (rpc/removal.ts) */
+    deleted_at: v.optional(S),
     legacy_id: v.optional(n(S)),
   })
     .index("email", ["email"])
@@ -622,6 +624,8 @@ export default defineSchema({
     created_at: S,
     started_at: n(S),
     finished_at: n(S),
+    /** the customer deleted this chat (rpc/removal.ts): its content is gone, the row stays for credit records */
+    deleted_at: v.optional(S),
     ...legacy,
   })
     .index("by_user_created", ["user_id", "created_at"])

@@ -390,6 +390,8 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     /** The customer deleted this export: what was kept of it goes too. */
     forgetExport: (userId: string, exportId: string) =>
       call<{ deleted: number }>(userId, `/v1/me/training/exports/${encodeURIComponent(exportId)}`, { method: "DELETE" }),
+    /** The customer deleted their account: every signal, example and the choice itself go. */
+    forgetAccount: (userId: string) => call<{ deleted: number }>(userId, "/v1/me/training", { method: "DELETE" }),
     setTraining: (userId: string, allowed: boolean, termsVersion: string) =>
       call<{ allowed: boolean; deleted: number }>(userId, "/v1/me/training", { method: "PUT", body: { allowed, terms_version: termsVersion } }),
   };

@@ -28,6 +28,7 @@ import type * as rpc_kashier from "../rpc/kashier.js";
 import type * as rpc_legacy from "../rpc/legacy.js";
 import type * as rpc_mail from "../rpc/mail.js";
 import type * as rpc_premium from "../rpc/premium.js";
+import type * as rpc_removal from "../rpc/removal.js";
 import type * as webhooks_node from "../webhooks/node.js";
 
 import type {
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "rpc/legacy": typeof rpc_legacy;
   "rpc/mail": typeof rpc_mail;
   "rpc/premium": typeof rpc_premium;
+  "rpc/removal": typeof rpc_removal;
   "webhooks/node": typeof webhooks_node;
 }>;
 

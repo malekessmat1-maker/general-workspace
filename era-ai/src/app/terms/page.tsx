@@ -84,7 +84,7 @@ export default function TermsPage() {
         <p>
           Improving Era’s editor: while “Help improve Era’s editor” is on in Settings, your edits and the changes you make (prompts, plans, transcripts and hand edits, never
           your video) may be used to improve Era’s own editing models. It is on by default, except in the EU/EEA, the UK and Switzerland, where it stays off until you turn it on.
-          You can opt out at any time by turning it off in Settings, which also deletes what was kept; deleting a project deletes what was kept of it. See the Privacy Policy.
+          You can opt out at any time by turning it off in Settings, which also deletes what was kept; deleting a chat, a project or your account deletes what was kept of it. See the Privacy Policy.
         </p>
       </section>
 

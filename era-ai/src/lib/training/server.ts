@@ -12,8 +12,9 @@ import { DEFAULT_ON_TERMS, defaultOnFor, planSignal, plannerOf, trimmed, type Tr
  * response where Next allows it, has a short timeout, and any failure is only logged. Epoch keeps a signal only for a
  * customer who allows it; ERA_TRAINING_SIGNALS=off stops sending altogether.
  */
-function client(): EpochClient | null {
-  if (process.env.ERA_TRAINING_SIGNALS === "off") return null;
+function client(deleting = false): EpochClient | null {
+  // A delete is always passed on, even with sending switched off: what was kept before must still go.
+  if (process.env.ERA_TRAINING_SIGNALS === "off" && !deleting) return null;
   const cfg = epochConfig();
   return cfg ? createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 }) : null;
 }
@@ -54,11 +55,29 @@ export function exportUsed(userId: string, exportId: string, planJobId: string, 
 
 /** The customer deleted something: Epoch deletes what it kept of it (whatever the setting says). */
 export function exportDeleted(userId: string, exportId: string): void {
-  const c = client();
+  const c = client(true);
   if (!c) return;
   later(async () => {
     await c.forgetExport(userId, exportId);
   });
+}
+
+/**
+ * The customer deleted their account: Epoch deletes everything it kept for them. Awaited (not after the response) and
+ * tried twice, because nothing later would remind us; false when it couldn't be done (logged).
+ */
+export async function accountDeleted(userId: string): Promise<boolean> {
+  const c = client(true);
+  if (!c) return true;
+  for (let i = 0; i < 2; i++) {
+    try {
+      await c.forgetAccount(userId);
+      return true;
+    } catch (err) {
+      console.error("[training] account data not deleted yet:", (err as Error)?.message ?? String(err));
+    }
+  }
+  return false;
 }
 
 /** Process-wide memory of who has a choice on record, so the check costs one Epoch call per customer per isolate. */

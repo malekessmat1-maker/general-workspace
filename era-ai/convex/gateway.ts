@@ -10,7 +10,7 @@ import { assertServerToken, fail } from "./lib/util";
  * Every server_* function is an internal Convex function (rpc/*.ts): clients can't call it. The Next.js server reaches
  * them through `gateway:call` with ERA_SERVER_TOKEN, exactly as it called `supabase.rpc(fn, { p_token, ...args })`
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
- * complete list (146): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites, and
+ * complete list (148): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites,
  * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts).
  */
 
@@ -98,6 +98,9 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_claude_job: ["query", internal.rpc.claude.server_claude_job],
   server_claude_thread: ["query", internal.rpc.claude.server_claude_thread],
   server_claude_chats: ["query", internal.rpc.claude.server_claude_chats],
+  // rpc/removal.ts
+  server_claude_chat_remove: ["mutation", internal.rpc.removal.server_claude_chat_remove],
+  server_account_remove: ["mutation", internal.rpc.removal.server_account_remove],
   server_claude_history: ["query", internal.rpc.claude.server_claude_history],
   server_claude_transcript_media: ["query", internal.rpc.claude.server_claude_transcript_media],
   server_claude_job_transcript: ["query", internal.rpc.claude.server_claude_job_transcript],
