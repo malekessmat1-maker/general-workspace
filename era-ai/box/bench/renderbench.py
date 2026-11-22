@@ -24,14 +24,14 @@ HERE = Path(__file__).resolve().parent
 ERA_AI = HERE.parents[1]
 CPU_USD, MEM_USD = 0.0000131, 0.00000222
 OWN, CHUNK = {"cpu": 8.0, "memory": 16384}, {"cpu": 4.0, "memory": 8192}
-CHUNK_S, MAX_CHUNKS = float(os.environ.get("BENCH_CHUNK_S") or 7), 10
+CHUNK_S, MAX_CHUNKS = float(os.environ.get("BENCH_CHUNK_S") or 2.5), 16
 
 
 def rate(lim):
     return lim["cpu"] * CPU_USD + lim["memory"] / 1024 * MEM_USD
 
 
-def chunk_plan(frames, fps, chunk_s=CHUNK_S, max_chunks=MAX_CHUNKS, own_weight=2.0):
+def chunk_plan(frames, fps, chunk_s=CHUNK_S, max_chunks=MAX_CHUNKS, own_weight=1.0):
     n = max(1, min(max_chunks, -(-frames // int(round(chunk_s * fps)))))
     weights = [own_weight] + [1.0] * (n - 1)
     total, out, start, acc = sum(weights), [], 0, 0.0

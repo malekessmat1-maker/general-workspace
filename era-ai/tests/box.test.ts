@@ -84,13 +84,13 @@ const PY_PLAN = `
 import ast, json, sys
 src = open(${JSON.stringify(new URL("../box/modal/app.py", import.meta.url).pathname)}).read()
 fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "chunk_plan")
-ns = {"RENDER_CHUNK_S": 7.0, "RENDER_MAX_CHUNKS": 10, "RENDER_WHOLE_UNDER_S": 10.0}
+ns = {"RENDER_CHUNK_S": 2.5, "RENDER_MAX_CHUNKS": 16, "RENDER_WHOLE_UNDER_S": 5.0}
 exec(compile(ast.Module([fn], []), "app.py", "exec"), ns)
 print(json.dumps([ns["chunk_plan"](*a) for a in json.loads(sys.argv[1])]))
 `;
 
-test("render chunks: every frame once, in order; the render's own container takes a double share; short videos whole", () => {
-  const cases = [[1650, 30], [1261, 30], [299, 30], [301, 30], [9000, 30], [0, 30], [1650, 30, 0]];
+test("render chunks: every frame once, in order, in even parts; short videos whole", () => {
+  const cases = [[557, 30], [1261, 30], [149, 30], [151, 30], [9000, 30], [0, 30], [1650, 30, 0]];
   const py = spawnSync("python3", ["-I", "-c", PY_PLAN, JSON.stringify(cases)], { encoding: "utf8" });
   if (py.error) return; // no python3 here
   assert.equal(py.status, 0, py.stderr);
@@ -102,10 +102,11 @@ test("render chunks: every frame once, in order; the render's own container take
     assert.equal(plan.at(-1)![1], frames - 1);
     plan.slice(1).forEach(([a], i) => assert.equal(a, plan[i][1] + 1));
   });
-  assert.equal(plans[0].length, 8); // 55 s: ceil(1650 / 210)
-  assert.ok(Math.abs((plans[0][0][1] + 1) - 2 * (plans[0][1][1] - plans[0][1][0] + 1)) <= 2);
-  assert.deepEqual(plans[2], [[0, 298]]); // under 10 s: whole
-  assert.equal(plans[4].length, 10); // at most 10 parts
+  assert.equal(plans[0].length, 8); // 18.6 s: ceil(557 / 75)
+  plans[0].forEach(([a, b]) => assert.ok(Math.abs(b - a + 1 - 557 / 8) <= 1));
+  assert.deepEqual(plans[2], [[0, 148]]); // under 5 s: whole
+  assert.equal(plans[3].length, 3);
+  assert.equal(plans[4].length, 16); // at most 16 parts
   assert.deepEqual(plans[6], [[0, 1649]]); // chunk_s 0: always whole
 });
 

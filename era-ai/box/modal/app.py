@@ -13,9 +13,10 @@ Isolation: every job runs in its own container (render: box/image/render.Dockerf
 box/image/transcribe.Dockerfile) with no Modal secrets. Its process runs as uid 10001 with a clean environment: only
 the job's callback URLs, its one-time token and, for renders, one presigned upload URL. The work dir and inputs are
 wiped when it ends. Containers are kept for a couple of minutes for the next job (``scaledown_window``; each job
-still gets fresh, wiped dirs), or are single-use when ERA_BOX_*_REUSE_S is 0. Transcription and render-chunk
-containers have no access to Modal's API (``restrict_modal_access``); a render's own container keeps it, because it
-hands frame ranges to ``render_chunk`` containers (the uid-10001 process never sees the container's credentials).
+still gets fresh, wiped dirs), or are single-use when ERA_BOX_*_REUSE_S is 0. Transcription containers have no
+access to Modal's API (``restrict_modal_access``); render and render_chunk containers keep it (a render hands out
+frame ranges, a chunk hands back a file larger than a restricted container may return), but their uid-10001
+process never sees the container's credentials.
 Only the endpoint holds ERA_BOX_SECRET (the Modal Secret ``era-box``).
 
 Fast renders: the render container prepares the job (downloads, cuts the footage, fetches the media), then splits the
@@ -98,10 +99,12 @@ LIMITS = {
                    "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
 # A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
-CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 24))}
-RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 7.0)  # seconds of video per chunk; 0 = always draw whole
-RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 10))
-RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 10.0)  # shorter videos are drawn whole
+CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 4.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
+# Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
+# per container, so chunks are short: an 18 s edit is 8 parts, each drawn in ~10-25 s.
+RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 2.5)
+RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 16))
+RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 150.0)
@@ -326,9 +329,10 @@ def _run_child(cmd: list[str], child_env: dict, work: Path, deadline: float) -> 
 
 
 def chunk_plan(frames: int, fps: float, chunk_s: float = RENDER_CHUNK_S, max_chunks: int = RENDER_MAX_CHUNKS,
-               whole_under_s: float = RENDER_WHOLE_UNDER_S, own_weight: float = 2.0) -> list[tuple[int, int]]:
-    """Frame ranges (inclusive) for a render: [(0, frames-1)] to draw it whole, else one per container. The first is
-    drawn by the render's own container, which has about twice a chunk container's cores, so it gets a double share."""
+               whole_under_s: float = RENDER_WHOLE_UNDER_S, own_weight: float = 1.0) -> list[tuple[int, int]]:
+    """Frame ranges (inclusive) for a render: [(0, frames-1)] to draw it whole, else one per container (the first is
+    drawn by the render's own container; frames differ so much in cost that a bigger share for its extra cores
+    only made it the last to finish)."""
     if frames <= 0 or chunk_s <= 0 or fps <= 0 or frames < whole_under_s * fps:
         return [(0, max(0, frames - 1))]
     n = max(1, min(max_chunks, -(-frames // int(round(chunk_s * fps)))))
@@ -597,8 +601,10 @@ def transcribe(job: dict) -> dict:
     return _warm(job) or run_job(job)
 
 
+# Not restrict_modal_access: a restricted container can't hand back an output over Modal's small-object limit (its
+# blob upload is refused with 401), and a chunk is a few MB. Its uid-10001 process still gets no job environment.
 @app.function(name="render_chunk", image=render_image, cpu=CHUNK_LIMITS["cpu"], memory=CHUNK_LIMITS["memory"], timeout=20 * 60,
-              max_containers=CHUNK_LIMITS["max"], restrict_modal_access=True, env=RUNTIME_ENV,
+              max_containers=CHUNK_LIMITS["max"], restrict_modal_access=False, env=RUNTIME_ENV,
               **({"single_use_containers": False, "scaledown_window": CHUNK_REUSE_S} if CHUNK_REUSE_S > 0 else {"single_use_containers": True}))
 def render_chunk(task: dict) -> dict:
     return _warm(task) or draw_chunk(task)
