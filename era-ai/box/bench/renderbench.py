@@ -231,7 +231,7 @@ console.log(JSON.stringify({ chromes, frames_each: n, tabs, wall: (Date.now() - 
 def diag() -> dict:
     """Where Chrome's overlay time goes on an Era Box render container: the container's CPU limits and shared memory,
     then frames drawn by 1 Chrome alone vs several at once (scaling)."""
-    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()  # noqa: E731
+    sh = lambda c: subprocess.run(["bash", "-c", c], capture_output=True, text=True, timeout=60, check=False).stdout.strip()
     out = {"nproc": sh("nproc"), "cpu_max": sh("cat /sys/fs/cgroup/cpu.max 2>/dev/null"), "shm": sh("df -h /dev/shm | tail -1"),
            "cpu_model": sh("grep -m1 'model name' /proc/cpuinfo"), "runs": []}
     Path("/opt/era-render/diag.mjs").write_text(DIAG_JS)
@@ -273,7 +273,9 @@ def main(mode: str = "probe"):
     import traceback
 
     if mode == "diag":
-        print("RESULT", json.dumps(diag.remote()), flush=True)
+        cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
+        fn = diag if cpus == OWN["cpu"] else diag.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))
+        print("RESULT", json.dumps({"cpus": cpus, **fn.remote()}), flush=True)
         return
     if mode == "configs":
         # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
