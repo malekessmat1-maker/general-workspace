@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Download, Loader2, Mic } from "lucide-react";
 
 import { VOICE_LIBRARY, VOICE_STYLES, voiceLabel } from "@/lib/voice/library";
+import { VOICEOVER_LANGUAGES, detectLanguage, warmVoiceWorker } from "@/lib/voice/language";
 
 /** Era's designed voices (ids match /api/generate-voiceover). */
 const VOICES = VOICE_LIBRARY.map((v) => ({ id: v.id, label: voiceLabel(v) }));
@@ -12,14 +13,17 @@ const MAX = 5_000;
 
 /** A voiceover on its own: type the words, pick a voice, listen and download. */
 export function VoiceTool() {
-  const ids = { text: useId(), voice: useId(), style: useId() };
+  const ids = { text: useId(), voice: useId(), style: useId(), language: useId() };
   const [text, setText] = useState("");
   const [voice, setVoice] = useState<string>("nova");
   const [style, setStyle] = useState<string>("");
-  // Start a speech worker as soon as the tool opens: by the time the script is typed, it's ready.
+  const [language, setLanguage] = useState<string>(""); // "": detected from the script
+  const spoken = language || (text.trim() ? detectLanguage(text) : (VOICE_LIBRARY.find((v) => v.id === voice)?.language ?? "en"));
+  // Start the speech worker for the script's language as soon as the tool opens and whenever that language
+  // changes: by the time the script is typed, it's ready.
   useEffect(() => {
-    void fetch("/api/voice/warm", { method: "POST" }).catch(() => {});
-  }, []);
+    warmVoiceWorker(spoken);
+  }, [spoken]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audio, setAudio] = useState<{ url: string; label: string } | null>(null);
@@ -30,7 +34,7 @@ export function VoiceTool() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/generate-voiceover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: script, voice, ...(style ? { style } : {}) }) });
+      const res = await fetch("/api/generate-voiceover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: script, voice, language: spoken, ...(style ? { style } : {}) }) });
       const data = (await res.json().catch(() => ({}))) as { audioUrl?: string; voiceLabel?: string; error?: string };
       if (!res.ok || !data.audioUrl) {
         setError(data.error ?? "The voiceover couldn’t be made. Please try again.");
@@ -76,6 +80,17 @@ export function VoiceTool() {
           {VOICE_STYLES.map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
+            </option>
+          ))}
+        </select>
+        <label htmlFor={ids.language} className="sr-only">
+          Language
+        </label>
+        <select id={ids.language} value={language} onChange={(e) => setLanguage(e.target.value)} className="h-11 min-w-0 rounded-full border border-line-strong bg-bg px-3 text-sm">
+          <option value="">Auto ({VOICEOVER_LANGUAGES.find((l) => l.id === spoken)?.label ?? "English"})</option>
+          {VOICEOVER_LANGUAGES.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
             </option>
           ))}
         </select>

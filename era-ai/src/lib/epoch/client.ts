@@ -345,7 +345,8 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
 
     voiceLibrary: (userId: string) => call<EpochVoiceLibrary>(userId, "/v1/voices/library"),
     /** Starts a speech worker ahead of a voiceover (a cold one takes a minute or more to load its model). */
-    voiceWarm: (userId: string) => call<{ warming: boolean }>(userId, "/v1/voices/warm", { body: {} }),
+    voiceWarm: (userId: string, language?: string) =>
+      call<{ warming: boolean }>(userId, `/v1/voices/warm${language ? `?language=${encodeURIComponent(language)}` : ""}`, { body: {} }),
     /** A voiceover of any length in a library voice (or the user's own verified voice), in a delivery style. */
     voiceover: (userId: string, p: EpochVoiceoverRequest) =>
       call<EpochGenJob>(userId, "/v1/voiceover", {

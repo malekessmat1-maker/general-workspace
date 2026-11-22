@@ -55,9 +55,9 @@ export async function epochVoiceover(
 }
 
 /** Fire-and-forget: warm a speech worker for this customer's coming voiceover. */
-export async function warmVoice(userId: string): Promise<boolean> {
+export async function warmVoice(userId: string, language?: string): Promise<boolean> {
   const cfg = epochConfig();
   if (!cfg) return false;
   const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 });
-  return client.voiceWarm(userId).then((r) => r.warming).catch(() => false);
+  return client.voiceWarm(userId, language).then((r) => r.warming).catch(() => false);
 }

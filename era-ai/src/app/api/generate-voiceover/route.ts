@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { detectLanguage } from "@/lib/voice/language";
 import { getAccount } from "@/lib/account";
 import { requirePlanFeature } from "@/lib/plan-access";
 import { getStorage } from "@/lib/storage";
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
       const made = await epochVoiceover(account.id, {
         text,
         voice,
-        language: body.language ?? (/[\u0600-\u06FF]/.test(text) ? "ar" : "en"),
+        language: body.language ?? detectLanguage(text),
         ...(body.style ? { style: body.style.slice(0, 20) } : {}),
         ...(typeof body.speed === "number" ? { speed: Math.min(1.4, Math.max(0.7, body.speed)) } : {}),
       }).catch((e: unknown) => {
