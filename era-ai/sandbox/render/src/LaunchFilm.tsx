@@ -3,6 +3,7 @@ import { AbsoluteFill, Easing, interpolate, Sequence, spring, useCurrentFrame, u
 import { beatPulse, type Ctx, familyOf, hexA, inOut, lin, outCubic, outExpo, RATIO, sceneColors, Watermark } from "./LaunchKit";
 import * as S from "./LaunchScenes";
 import * as X from "./LaunchStyles";
+import { useScriptFonts } from "./fonts";
 import type { LaunchCamera, LaunchScene, LaunchSceneKind, LaunchSpec, LaunchTransition } from "./types";
 
 /**
@@ -30,7 +31,7 @@ function Stage({ spec, frame, fps, children }: { spec: LaunchSpec; frame: number
   const glow = spec.look.glow;
   const gridShift = (t * 24) % 80;
   return (
-    <AbsoluteFill style={{ backgroundColor: c.bg, overflow: "hidden" }}>
+    <AbsoluteFill lang={spec.lang} style={{ backgroundColor: c.bg, overflow: "hidden", direction: spec.dir === "rtl" ? "rtl" : "ltr" }}>
       <AbsoluteFill
         style={{
           background: `radial-gradient(circle at ${ax}% ${ay}%, ${hexA(c.accent, 0.34 * glow)} 0%, transparent 46%), radial-gradient(circle at ${bx}% ${by}%, ${hexA(c.accent2, 0.28 * glow)} 0%, transparent 50%)`,
@@ -141,7 +142,7 @@ function SceneView({ spec, scene, startF }: { spec: LaunchSpec; scene: LaunchSce
   const len = Math.max(1, Math.round((scene.end - scene.start) * fps));
   const x: Ctx = {
     spec, scene, frame, len, fps, w, h, u: (Math.min(w, h) / 100) * (w > h * 1.2 ? 1.3 : 1), vertical: h > w, pulse: beatPulse(spec, startF + frame, fps),
-    family: familyOf(spec.brand.font), ratio: RATIO[spec.brand.font] ?? 0.6, c: sceneColors(spec.brand.colors, scene.bg, spec.look.theme),
+    family: familyOf(spec.brand.font, spec.lang), ratio: RATIO[spec.brand.font] ?? 0.6, c: sceneColors(spec.brand.colors, scene.bg, spec.look.theme),
   };
   const draw = LAUNCH_SCENES[scene.kind] ?? S.KineticTitle;
   const enter = enterStyle(scene.enter, frame, fps, w);
@@ -179,6 +180,7 @@ function Letterbox() {
 export function LaunchFilm({ launch }: { launch: LaunchSpec }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  useScriptFonts(launch.lang); // before any scene reads a font family
   return (
     <Stage spec={launch} frame={frame} fps={fps}>
       {launch.scenes.map((s, i) => {
