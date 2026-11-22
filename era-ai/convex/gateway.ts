@@ -208,6 +208,7 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_review_decide: ["mutation", internal.rpc.review.server_review_decide],
   // rpc/status.ts (public status page)
   server_status_record: ["mutation", internal.rpc.status.server_status_record],
+  server_status_nightly: ["mutation", internal.rpc.status.server_status_nightly],
   server_status_get: ["query", internal.rpc.status.server_status_get],
 };
 

@@ -5,6 +5,7 @@ import { Clapperboard, ImagePlus, Loader2, Lock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { uploadReferenceImage } from "@/lib/upload-footage";
 import type { ExtraFootageItem, PhotoItem } from "@/lib/video-analysis";
+import { humanError } from "@/lib/ui/human-error";
 
 /** What GET /api/premium/shots?availability=1 answers (lib/premium/routes.ts). */
 export type PremiumAvailability = {
@@ -198,7 +199,7 @@ export function PremiumShotPanel({ availability, dark, photos = [], onAdd, onClo
         try {
           key = await imageKey(image);
         } catch (e) {
-          setError((e as Error).message || "The photo couldn't be uploaded. Please try again.");
+          setError(humanError(e, "The photo couldn't be uploaded. Please try again."));
           return;
         }
       }

@@ -32,6 +32,7 @@ import { DnaDrop } from "./DnaDrop";
 import { DnaHelix } from "./DnaHelix";
 import { downloadDnaPdf } from "./downloadDna";
 import { useDnaLibrary } from "./useDnaLibrary";
+import { humanError } from "@/lib/ui/human-error";
 
 const STEPS = [
   { id: "refs", label: "References" },
@@ -140,7 +141,7 @@ export function DnaStudio() {
       const entry = await library.save(final);
       setSave({ status: "saved", where: entry.where });
     } catch (err) {
-      setSave({ status: "error", message: (err as Error).message || "We couldn’t save your DNA. Try again." });
+      setSave({ status: "error", message: humanError(err, "We couldn’t save your DNA. Try again.") });
     }
   }
 

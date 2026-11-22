@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Film, Loader2, Sparkles, Trash2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { uploadFootage } from "@/lib/upload-footage";
+import { humanError } from "@/lib/ui/human-error";
 
 type Tweaks = { pace?: number; caption_size?: number; zooms?: number; music_db?: number; sfx?: "learned" | "off" | "cuts" | "pops" | "both" };
 type MyStyle = {
@@ -86,7 +87,7 @@ export function MyStylePanel({ compact = false, onReady, onStarted }: { compact?
         try {
           keys.push(await uploadFootage(vids[i], (p) => setUploads((u) => u.map((x, j) => (j === i ? { ...x, progress: p } : x)))));
         } catch (e) {
-          setUploads((u) => u.map((x, j) => (j === i ? { ...x, error: (e as Error).message } : x)));
+          setUploads((u) => u.map((x, j) => (j === i ? { ...x, error: humanError(e) } : x)));
         }
       }
       if (!keys.length) throw new Error("None of the videos uploaded. Check your connection and try again.");
@@ -98,7 +99,7 @@ export function MyStylePanel({ compact = false, onReady, onStarted }: { compact?
       onStarted?.();
       setUploads([]);
     } catch (e) {
-      setMessage({ text: (e as Error).message, error: true });
+      setMessage({ text: humanError(e), error: true });
     } finally {
       setBusy(null);
     }
@@ -115,7 +116,7 @@ export function MyStylePanel({ compact = false, onReady, onStarted }: { compact?
         if (!res.ok || !d.style) throw new Error(d.error ?? "That change couldn’t be saved.");
         setStyle(d.style);
       } catch (e) {
-        setMessage({ text: (e as Error).message, error: true });
+        setMessage({ text: humanError(e), error: true });
       } finally {
         setBusy(null);
       }

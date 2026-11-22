@@ -12,6 +12,7 @@ import { MULTIPART_ABOVE_BYTES } from "@/lib/storage/config";
 import type { ClipProjectView } from "@/lib/clips/service";
 import { cn } from "@/lib/cn";
 import { uploadFootage, uploadLargeFootage } from "@/lib/upload-footage";
+import { humanError } from "@/lib/ui/human-error";
 
 const COUNTS = [3, 5, 8, 10, 15, 20] as const;
 const LENGTHS = [15, 30, 45, 60, 90] as const;
@@ -155,7 +156,7 @@ export function ClipsStudio() {
       const counts = countChat(await f.text());
       setChat({ name: f.name, counts });
     } catch (e) {
-      setError((e as Error).message);
+      setError(humanError(e));
     }
   }
 
@@ -189,7 +190,7 @@ export function ClipsStudio() {
       setFile(null);
       setLink("");
     } catch (e) {
-      setError((e as Error).message);
+      setError(humanError(e));
     } finally {
       setUpload(null);
       abort.current = null;

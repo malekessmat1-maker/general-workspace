@@ -8,6 +8,7 @@ import type { ChatSummary } from "@/components/chat/ChatApp";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { ACCEPT_ATTRIBUTE, resolveVideoType } from "@/lib/storage/config";
 import { uploadFootage } from "@/lib/upload-footage";
+import { humanError } from "@/lib/ui/human-error";
 
 /** What the editor asks the AI for when footage starts a project from scratch: the footage, cut clean, nothing added. */
 export const FROM_SCRATCH_PROMPT =
@@ -58,7 +59,7 @@ export function EditorHome({ projects }: { projects: ChatSummary[] }) {
       throw new Error("This is taking longer than usual. Open it from your projects in a minute.");
     } catch (err) {
       setStep(null);
-      setError((err as Error).message);
+      setError(humanError(err));
     }
   }
 

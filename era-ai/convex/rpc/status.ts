@@ -57,6 +57,31 @@ export const server_status_record = internalMutation({
   },
 });
 
+/**
+ * The nightly golden-edit run (epoch .github/workflows/golden-nightly.yml, through POST /api/status/nightly): a
+ * service whose golden edits regressed opens an incident at once (one nightly run is already many real edits, so it
+ * doesn't wait for a second failure). Passing services change nothing: the live checks close incidents. Returns the
+ * incidents it opened, for the server to email.
+ */
+export const server_status_nightly = internalMutation({
+  args: { p_results: v.array(v.object({ service: v.string(), ok: v.boolean(), detail: v.union(v.string(), v.null()) })) },
+  handler: async (ctx, a) => {
+    if (a.p_results.length > SERVICES.length) fail("too many results", "22023");
+    const now = nowIso();
+    const opened: { service: string; state: string; summary: string }[] = [];
+    for (const r of a.p_results) {
+      if (!(SERVICES as readonly string[]).includes(r.service)) fail("invalid result", "22023");
+      if (r.ok) continue;
+      const open = await ctx.db.query("status_incidents").withIndex("by_service_started", (q) => q.eq("service", r.service)).order("desc").first();
+      if (open && open.resolved_at === null) continue;
+      const summary = `Nightly check: ${(r.detail ?? "a quality check failed").slice(0, 180)}`;
+      await ctx.db.insert("status_incidents", { service: r.service, state: "degraded", summary, started_at: now, resolved_at: null, alerted: true });
+      opened.push({ service: r.service, state: "degraded", summary });
+    }
+    return { opened };
+  },
+});
+
 /** The latest state of each service and the incident history (last 90 days). */
 export const server_status_get = internalQuery({
   args: {},

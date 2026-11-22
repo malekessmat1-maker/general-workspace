@@ -160,7 +160,7 @@ export async function POST(req: Request) {
       ...(key ? { key } : {}),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to synthesize voiceover";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[generate-voiceover]", error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: "The voiceover couldn't be made right now. Please try again in a moment." }, { status: 500 });
   }
 }

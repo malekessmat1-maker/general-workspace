@@ -5,6 +5,7 @@ import { ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ColorField } from "@/components/ui/ColorField";
 import { ARABIC_FONTS, BRAND_FONTS, DEFAULT_BRAND_KIT, LOGO_TYPES, MAX_LOGO_BYTES, type BrandKit } from "@/lib/epoch/editing";
+import { humanError } from "@/lib/ui/human-error";
 
 const COLOURS: [keyof BrandKit, string][] = [
   ["primary", "Primary"],
@@ -59,7 +60,7 @@ export function BrandKitPanel() {
       }
       setMessage({ text: next ? "Saved. Your next edits use this brand kit." : "Brand kit removed." });
     } catch (e) {
-      setMessage({ text: (e as Error).message, error: true });
+      setMessage({ text: humanError(e), error: true });
     } finally {
       setBusy(null);
     }
@@ -79,7 +80,7 @@ export function BrandKitPanel() {
       const what = [d.found?.logo ? "logo" : null, d.found?.colors.length ? "colours" : null, d.found?.fonts.length ? "fonts" : null].filter(Boolean);
       setMessage({ text: what.length ? `Found your ${what.join(", ")}${d.name ? ` for ${d.name}` : ""}. Check it below and save.` : "Nothing brand-specific was found on that page. Set it by hand below." });
     } catch (e) {
-      setMessage({ text: (e as Error).message, error: true });
+      setMessage({ text: humanError(e), error: true });
     } finally {
       setBusy(null);
     }
@@ -103,7 +104,7 @@ export function BrandKitPanel() {
       setBusy(null);
       await save(next); // the logo is part of the kit: keep it saved together
     } catch (e) {
-      setMessage({ text: (e as Error).message, error: true });
+      setMessage({ text: humanError(e), error: true });
       setBusy(null);
     }
   }

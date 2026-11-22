@@ -5,6 +5,7 @@ import { AlertCircle, Clapperboard, Download, Layers, Loader2, RotateCcw } from 
 import Link from "next/link";
 import type { PublicRender } from "@/lib/render/status";
 import { ShareForReview } from "@/components/review/ShareForReview";
+import { humanError } from "@/lib/ui/human-error";
 
 // A render takes ~15 s: a 4 s poll added up to 4 s (2 s on average) before the finished video showed.
 const POLL_MS = 1500;
@@ -171,7 +172,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
       <div className="min-w-0 flex-1">
         <p className="font-medium">{failed ? "The render failed" : expired ? "This video has expired" : "Turn this plan into a video"}</p>
         <p className="mt-0.5 text-sm text-muted">
-          {failed ? `${render?.error ?? "Something went wrong."} ${(render?.attempt ?? 1) > 1 ? "Era already retried it once by itself. " : ""}${canStart ? "Trying again is free." : ""}`
+          {failed ? `${humanError(render?.error ?? "", "The render didn't finish.")} ${(render?.attempt ?? 1) > 1 ? "Era already retried it once by itself. " : ""}${canStart ? "Trying again is free." : ""}`
             : expired ? "Rendered videos are kept for 24 hours. Rendering it again is free."
               : "Cuts, captions and motion from this plan, rendered at full quality. Included in this edit’s credits."}
         </p>

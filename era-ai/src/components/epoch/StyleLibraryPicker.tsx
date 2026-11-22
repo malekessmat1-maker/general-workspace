@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { CINEMATIC_STYLES, MY_STYLE_ID, MY_STYLE_NAME, SOCIAL_STYLES, STYLE_FAMILIES, styleLabel, type StyleFamily } from "@/lib/epoch/editing";
 import { LAUNCH_STYLES } from "@/lib/render/launch";
+import { humanError } from "@/lib/ui/human-error";
 
 /** Launch styles as picker rows: no footage needed, Era makes the whole film from the message. */
 const LAUNCH_ROWS = LAUNCH_STYLES.map((s) => ({ id: `launch:${s.id}`, name: s.label, line: s.about, adds: [] as readonly string[] }));
@@ -63,7 +64,7 @@ export function StyleLibraryPicker({
       setTotal(data.total ?? null);
       setCursor(data.nextCursor ?? null);
     } catch (e) {
-      if (n === request.current) setError((e as Error).message || "The styles couldn't be loaded.");
+      if (n === request.current) setError(humanError(e, "The styles couldn't be loaded."));
     } finally {
       if (n === request.current) setLoading(false);
     }

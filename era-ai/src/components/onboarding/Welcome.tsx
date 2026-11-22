@@ -6,6 +6,7 @@ import { MyStylePanel } from "@/components/account/MyStylePanel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { MY_STYLE_ID, type BrandKit } from "@/lib/epoch/editing";
+import { humanError } from "@/lib/ui/human-error";
 
 type Found = { kit: BrandKit; logoUrl: string | null; name: string | null; found: { colors: string[]; fonts: string[]; logo: boolean } };
 const STEPS = ["Your brand", "Your style", "First edit"] as const;
@@ -33,7 +34,7 @@ export function Welcome({ name }: { name: string | null }) {
       if (!res.ok || !d.kit) throw new Error(d.error ?? "That link couldn’t be read.");
       setFound(d as Found);
     } catch (e) {
-      setError((e as Error).message);
+      setError(humanError(e));
     } finally {
       setBusy(null);
     }
@@ -48,7 +49,7 @@ export function Welcome({ name }: { name: string | null }) {
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Your brand couldn’t be saved.");
       setStep(1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(humanError(e));
     } finally {
       setBusy(null);
     }

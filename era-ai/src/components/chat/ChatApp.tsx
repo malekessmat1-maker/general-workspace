@@ -64,6 +64,7 @@ import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
 import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } from "@/lib/broll-upload";
 import { MAX_BROLL } from "@/lib/claude/broll";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
+import { humanError } from "@/lib/ui/human-error";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -492,7 +493,7 @@ export function ChatApp({
           setOutOfCredits({ need: m ? num(m[1]) : exportCost, have: m ? num(m[2]) : 0, prompt: displayPrompt });
           if (echo) setTurns((list) => list.slice(0, -1));
         } else {
-          setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
+          setTurns((list) => [...list, { id: uid(), kind: "error", text: humanError(data.error ?? "", "Something went wrong."), code: data.code }]);
         }
         return { ok: false, message: data.error ?? "Something went wrong." };
       }
@@ -1605,7 +1606,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
             <AlertCircle className="size-4 text-danger" aria-hidden /> {job.status === "cancelled" ? "Cancelled" : "VIVI couldn’t plan this edit"}
           </p>
           <p className="mt-1 text-sm text-muted">
-            {job.error ?? "Please try again."}
+            {humanError(job.error ?? "", "Something went wrong. Please try again.")}
             {job.refunded ? " Your credits were returned." : ""}
           </p>
         </div>

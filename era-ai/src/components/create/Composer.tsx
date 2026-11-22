@@ -25,6 +25,7 @@ import { PromptComposer } from "@/components/ui/PromptComposer";
 import { formatEraBotDirectives, type BrollChoice } from "./EraBot";
 import { EffortSelect, PromptAssetsBar } from "./PromptAssetsBar";
 import { StyleLibraryPicker } from "@/components/epoch/StyleLibraryPicker";
+import { humanError } from "@/lib/ui/human-error";
 
 export type Mode = "generate" | "edit";
 type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
@@ -258,7 +259,7 @@ export function Composer({
           patch(a.id, { status: "done", progress: 1, key: data.key, duration: seconds, abort: undefined });
         } else throw new Error("Upload target missing.");
       } catch (err) {
-        patch(a.id, { status: "error", error: (err as Error).message, abort: undefined });
+        patch(a.id, { status: "error", error: humanError(err), abort: undefined });
       }
     },
     [patchFile],

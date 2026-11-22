@@ -56,6 +56,7 @@ import { EditorTimeline, type Selection } from "./EditorTimeline";
 import { Inspector } from "./Inspector";
 import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
 import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
+import { humanError } from "@/lib/ui/human-error";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -115,7 +116,7 @@ export function ManualEditor({ jobId, projectId }: { jobId: string | null; proje
         if (d && d.baseJobId === id && d.spec && Array.isArray(d.spec.segments)) setRestored({ spec: d.spec, savedAt: d.savedAt });
         setLoaded({ spec: plan.spec, footage: plan.footage, jobId: id, projectId: root, title });
       } catch (err) {
-        if (alive) setError((err as Error).message);
+        if (alive) setError(humanError(err));
       }
     })();
     return () => {
@@ -381,7 +382,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
         localStorage.removeItem(`era-editor-draft-${loaded.projectId}`);
       } catch {}
     } catch (err) {
-      setExportError((err as Error).message);
+      setExportError(humanError(err));
     } finally {
       setExporting(false);
     }
@@ -428,7 +429,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
         }
       }
     } catch (err) {
-      setNotice((err as Error).message);
+      setNotice(humanError(err));
     } finally {
       setAsking(null);
     }
