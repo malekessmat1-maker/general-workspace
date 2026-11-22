@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Film, Loader2, Sparkles, Trash2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { uploadFootage } from "@/lib/upload-footage";
+import { ChannelVideoPicker } from "@/components/social/ChannelVideoPicker";
 
 type Tweaks = { pace?: number; caption_size?: number; zooms?: number; music_db?: number; sfx?: "learned" | "off" | "cuts" | "pops" | "both" };
 type MyStyle = {
@@ -104,6 +105,25 @@ export function MyStylePanel({ compact = false, onReady, onStarted }: { compact?
     }
   }
 
+  /** Learning from videos already in Era's storage (imported from a connected account). */
+  async function learnKeys(keys: string[]) {
+    if (!keys.length) return;
+    setBusy("learn");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/epoch/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys }) });
+      const d = (await res.json().catch(() => ({}))) as { style?: MyStyle; error?: string };
+      if (!res.ok || !d.style) throw new Error(d.error ?? "Era couldn’t start learning your style.");
+      readyOnce.current = false;
+      setStyle(d.style);
+      onStarted?.();
+    } catch (e) {
+      setMessage({ text: (e as Error).message, error: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function tweak(next: Tweaks) {
     setTweaks(next);
     if (tweakTimer.current) clearTimeout(tweakTimer.current);
@@ -171,6 +191,7 @@ export function MyStylePanel({ compact = false, onReady, onStarted }: { compact?
         <span className="text-sm font-medium text-ink">{style ? "Teach it again with other videos" : "Drop 3–20 of your finished videos"}</span>
         <span className="text-xs text-muted">Edits you’re proud of. Era reads how they’re cut, never their content, and deletes the files after.</span>
       </button>
+      <ChannelVideoPicker onKeys={(keys) => void learnKeys(keys)} max={MAX_VIDEOS} returnTo="/settings?tab=style" label="Or pick from your channel" />
     </>
   );
 

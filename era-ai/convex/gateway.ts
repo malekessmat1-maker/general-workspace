@@ -12,7 +12,7 @@ import { assertServerToken, fail } from "./lib/util";
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
  * complete list (148): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites,
  * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts); plus, Convex only,
- * teams (rpc/teams.ts), review links (rpc/review.ts) and the public status page (rpc/status.ts).
+ * teams (rpc/teams.ts), review links (rpc/review.ts), the public status page (rpc/status.ts) and connected social accounts (rpc/social.ts).
  */
 
 type Kind = "mutation" | "query";
@@ -209,6 +209,14 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   // rpc/status.ts (public status page)
   server_status_record: ["mutation", internal.rpc.status.server_status_record],
   server_status_get: ["query", internal.rpc.status.server_status_get],
+  // rpc/social.ts (connected YouTube / TikTok / Twitch / Instagram accounts and posts)
+  server_social_list: ["query", internal.rpc.social.server_social_list],
+  server_social_tokens: ["query", internal.rpc.social.server_social_tokens],
+  server_social_save: ["mutation", internal.rpc.social.server_social_save],
+  server_social_delete: ["mutation", internal.rpc.social.server_social_delete],
+  server_social_post_create: ["mutation", internal.rpc.social.server_social_post_create],
+  server_social_post_update: ["mutation", internal.rpc.social.server_social_post_update],
+  server_social_due: ["mutation", internal.rpc.social.server_social_due],
 };
 
 export async function runRpc(ctx: MutationCtx, fn: string, args: Record<string, unknown>): Promise<unknown> {
