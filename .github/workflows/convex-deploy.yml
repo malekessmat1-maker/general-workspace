@@ -1,0 +1,40 @@
+name: convex deploy
+
+# Deploys era-ai/convex to the production Convex deployment.
+# Needs the repository secret CONVEX_DEPLOY_KEY (Convex dashboard → project → Settings → Deploy keys → Production).
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/vibrant-pascal-ikc1qk]
+    paths: ["era-ai/convex/**"]
+
+concurrency:
+  group: convex-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: era-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: era-ai/package-lock.json
+      - name: Check key
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::Add the CONVEX_DEPLOY_KEY repository secret (Convex dashboard → Settings → Deploy keys → Production)."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Deploy
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx convex deploy --yes
