@@ -274,12 +274,102 @@ def probe(runs: int = 3) -> dict:
     return out
 
 
+# ── Live probe: the deployed Era Box `render` function, end to end ─────────────────────────────────────────────
+# Era's side is played by `fake_era` (an ephemeral web endpoint of this run): it serves five synthetic phone-like clips
+# (1080x1920, ~8 Mb/s) as the job's MEDIA_URL and takes the upload, progress and callback, timing them. Each render is
+# started the way Era Box's /v1/start starts one (render.spawn), after a prewarm like Era's (/v1/warm).
+live_state = modal.Dict.from_name("era-box-liveprobe", create_if_missing=True)
+web_image = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]==0.115.12")
+
+
+@app.function(image=web_image, cpu=1.0, memory=1024, timeout=1800)
+@modal.asgi_app()
+def fake_era():
+    from fastapi import FastAPI, Request, Response
+
+    web = FastAPI()
+
+    @web.get("/media/{name}")
+    def media(name: str, clip: int = 0):
+        return Response(live_state[f"clip-{clip}"], media_type="video/mp4")
+
+    @web.put("/upload/{name}")
+    async def upload(name: str, request: Request):
+        data = await request.body()
+        live_state[f"up-{name}"] = {"at": time.time(), "bytes": len(data)}
+        live_state[f"video-{name}"] = data
+        return {}
+
+    @web.post("/progress/{name}")
+    async def prog(name: str, request: Request):
+        key = f"pr-{name}"
+        if key not in live_state:
+            live_state[key] = time.time()
+        return {}
+
+    @web.post("/callback/{name}")
+    async def callback(name: str, request: Request):
+        live_state[f"cb-{name}"] = {"at": time.time(), "body": await request.json()}
+        return {}
+
+    return web
+
+
+def liveprobe(runs: int = 3) -> dict:
+    import base64
+
+    for k in range(5):
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1080x1920:rate=30:duration=4.5",
+                        "-f", "lavfi", "-i", f"sine=frequency={300 + 80 * k}:duration=4.5", "-shortest", "-c:v", "libx264", "-preset", "veryfast",
+                        "-b:v", "8M", "-c:a", "aac", f"/tmp/live-{k}.mp4"], check=True, timeout=300)
+        live_state[f"clip-{k}"] = Path(f"/tmp/live-{k}.mp4").read_bytes()
+    base = fake_era.get_web_url().rstrip("/")
+    import urllib.request
+
+    with urllib.request.urlopen(f"{base}/media/warm?clip=0", timeout=120) as res:  # its container started before timing
+        res.read()
+    render_fn = modal.Function.from_name("era-box", "render")
+    spec = base64.b64encode(PROBE_FILE.read_bytes()).decode()
+    render_fn.spawn({"warm": True, "kind": "render", "hold": 0})  # Era prewarms while the plan is written
+    time.sleep(10)
+    out = []
+    for r in range(runs):
+        name = f"render-liveprobe-{int(time.time())}-{r}"
+        env = {"MEDIA_URL": f"{base}/media/{name}", "CALLBACK_URL": f"{base}/callback/{name}", "PROGRESS_URL": f"{base}/progress/{name}",
+               "JOB_TOKEN": "liveprobe", "UPLOAD_URL": f"{base}/upload/{name}", "UPLOAD_KEY": f"liveprobe/{name}.mp4"}
+        job = {"name": name, "kind": "render", "env": env, "files": [{"path": "spec.json", "data": spec}], "timeoutSeconds": 900,
+               "deadline": time.time() + 900}
+        t0 = time.time()
+        call = render_fn.spawn(job)
+        while f"cb-{name}" not in live_state and time.time() - t0 < 300:
+            time.sleep(0.2)
+        cb = live_state.get(f"cb-{name}")
+        up = live_state.get(f"up-{name}")
+        first = live_state.get(f"pr-{name}")
+        try:
+            detail = call.get(timeout=60)
+        except Exception as e:
+            detail = f"{type(e).__name__}: {str(e)[:200]}"
+        row = {"run": r, "to_callback_s": round(cb["at"] - t0, 1) if cb else None, "to_upload_s": round(up["at"] - t0, 1) if up else None,
+               "to_first_progress_s": round(first - t0, 1) if first else None, "bytes": up and up["bytes"], "ok": cb and cb["body"].get("ok"),
+               "box": detail}
+        print("RUN", json.dumps(row), flush=True)
+        out.append(row)
+        if up:
+            Path("live-sample.mp4").write_bytes(live_state[f"video-{name}"])
+        time.sleep(3)
+    return {"runs": out}
+
+
 @app.local_entrypoint()
 def main(mode: str = "probe"):
     # Fail fast: the first error ends the run (printed whole) instead of anything waiting out the workflow's timeout.
     import sys
     import traceback
 
+    if mode == "live":
+        print("RESULT", json.dumps(liveprobe(int(os.environ.get("BENCH_RUNS") or 3))), flush=True)
+        return
     if mode == "diag":
         cpus = float(os.environ.get("BENCH_CPUS") or OWN["cpu"])
         fn = diag if cpus == OWN["cpu"] else diag.with_options(cpu=cpus, memory=int(OWN["memory"] * cpus / OWN["cpu"]))

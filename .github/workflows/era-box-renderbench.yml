@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       mode:
-        description: "probe (old vs new), configs (needs configs) or chunks (the older whole-vs-chunked comparison)"
+        description: "probe (old vs new), configs (needs configs), diag, live (the deployed Era Box, end to end) or chunks"
         required: false
         default: ""
 
@@ -36,6 +36,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q modal
+      - name: ffmpeg (live mode makes its clips here)
+        if: inputs.mode == 'live'
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
       - name: Before (full image, one container) vs chunked (slim image, several containers), cold and warm
         working-directory: era-ai
         run: |
@@ -54,3 +57,10 @@ jobs:
             exit 1
           fi
           grep -E "RESULT" bench.log
+      - name: Live mode's last video
+        if: inputs.mode == 'live' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-sample
+          path: era-ai/live-sample.mp4
+          if-no-files-found: ignore
