@@ -11,6 +11,7 @@ const body = z.object({
   style: z.string().max(60).optional(),
   focus: z.string().max(500).optional(),
   music: z.boolean().optional(),
+  stockBroll: z.boolean().optional(),
 });
 
 /** Your clip projects, newest first. */

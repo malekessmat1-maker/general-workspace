@@ -20,7 +20,7 @@ export function getBoxLauncher(): BoxLauncher {
     status: async (job) => (await load(name)).status(job),
     prepare: async (kind) => (await load(name)).prepare(kind),
     usage: async () => (await load(name)).usage?.() ?? null,
-    warm: async () => (await load(name)).warm?.(),
+    warm: async (kind) => (await load(name)).warm?.(kind),
     uploadUnavailable: () => boxUploadUnavailable(name),
   };
 }

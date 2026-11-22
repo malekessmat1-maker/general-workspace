@@ -192,6 +192,8 @@ export type EpochEditOptions = {
   /** true: the takes play in the order given; false/absent: Epoch's editor puts them in story order. */
   ordered?: boolean;
   title?: string;
+  /** Short cutaways from Era's stock library where the words name something; false: no stock footage. */
+  stockBroll?: boolean;
 };
 
 /** The request body's `epoch` field (/api/claude/jobs). Keys are checked against the customer's own uploads there. */
@@ -206,6 +208,7 @@ export const epochOptionsSchema = z
       .optional(),
     ordered: z.boolean().optional(),
     title: z.string().trim().min(1).max(300).optional(),
+    stockBroll: z.boolean().optional(),
   })
   .strict();
 
@@ -241,6 +244,17 @@ export function musicFor(input: Pick<JobInput, "prompt" | "epoch" | "attachments
   if (NO_MUSIC.test(input.prompt)) return "none";
   if (input.voiceover || input.attachments?.some((a) => a.kind === "sfx") || input.sfxPack === "custom") return "none";
   return "auto";
+}
+
+const NO_STOCK = /\b(no|without|skip)\s+(the\s+)?(stock|library)\s+(footage|b-?roll|clips?|videos?)\b|\bno\s+b-?roll\b/i;
+
+/**
+ * Stock b-roll for Epoch: the customer's switch, else off when the prompt asks for none ("no stock footage", "no
+ * b-roll"); left out otherwise, so Epoch's default applies (on, unless the customer brought b-roll of their own).
+ */
+export function stockBrollFor(input: Pick<JobInput, "prompt" | "epoch">): boolean | undefined {
+  if (typeof input.epoch?.stockBroll === "boolean") return input.epoch.stockBroll;
+  return NO_STOCK.test(input.prompt) ? false : undefined;
 }
 
 // ── the brand kit ─────────────────────────────────────────────────────────
@@ -325,8 +339,10 @@ export type EpochEditState = {
   takes: TakeUpload[];
   /** The creator's order counts (otherwise Epoch picks the story order). */
   ordered: boolean;
+  /** Stock b-roll cutaways (on by default for social edits). */
+  stockBroll: boolean;
 };
-export const INITIAL_EPOCH_EDIT: EpochEditState = { style: null, music: "auto", placement: "auto", takes: [], ordered: false };
+export const INITIAL_EPOCH_EDIT: EpochEditState = { style: null, music: "auto", placement: "auto", takes: [], ordered: false, stockBroll: true };
 
 /** Takes still uploading (the edit waits for them) or failed (the creator removes or re-adds them first). */
 export function takesPending(s: EpochEditState): boolean {
@@ -343,6 +359,7 @@ export function epochOptionsFromState(s: EpochEditState, hasFootage: boolean): E
     ...(s.style && isEpochStyleId(s.style.id) ? { style: s.style.id } : {}),
     music: s.music,
     placement: s.placement,
+    stockBroll: s.stockBroll,
     ...(takes.length ? { takes, ordered: s.ordered } : {}),
   };
 }

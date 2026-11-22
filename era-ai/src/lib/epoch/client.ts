@@ -36,6 +36,8 @@ export type EpochEditRequest = {
   keepOrder?: boolean;
   /** The customer's own b-roll: asset ids of their uploaded videos, ready on Epoch (cutaways). */
   broll?: string[];
+  /** Stock b-roll cutaways from Epoch's library; left out, Epoch's default (on unless `broll` is given). */
+  stockBroll?: boolean;
 };
 export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
@@ -66,6 +68,8 @@ export type EpochClipPick = {
 export type EpochClipsRequest = {
   assetId: string; count: number; targetSeconds: number; aspect: "9:16" | "4:5" | "1:1" | "16:9"; style: string;
   focus?: string; music?: "none" | "auto"; brand?: unknown; idempotencyKey: string;
+  /** Stock b-roll cutaways in each clip (Epoch's default: on). */
+  stockBroll?: boolean;
 };
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
@@ -216,6 +220,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style,
           focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
           ...(r.brand ? { brand: r.brand } : {}),
+          ...(typeof r.stockBroll === "boolean" ? { stock_broll: r.stockBroll } : {}),
         },
       }),
 
@@ -259,6 +264,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
           ...(typeof req.editorial === "boolean" ? { editorial: req.editorial } : {}),
           ...(typeof req.keepOrder === "boolean" ? { keep_order: req.keepOrder } : {}),
           ...(req.broll?.length ? { broll: req.broll.slice(0, 20) } : {}),
+          ...(typeof req.stockBroll === "boolean" ? { stock_broll: req.stockBroll } : {}),
         },
       });
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");

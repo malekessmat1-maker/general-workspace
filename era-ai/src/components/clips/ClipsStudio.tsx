@@ -34,8 +34,8 @@ const STAGES: { id: ClipProjectView["stage"] | "uploading"; label: string }[] = 
   { id: "done", label: "Done" },
 ];
 
-type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean };
-const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true };
+type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean; stockBroll: boolean };
+const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true, stockBroll: true };
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -281,10 +281,16 @@ export function ClipsStudio() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <label className="flex items-center gap-2 text-sm text-ink-2">
-            <input type="checkbox" checked={opts.music} onChange={(e) => set("music", e.target.checked)} className="size-4 accent-[var(--accent)]" />
-            Background music
-          </label>
+          <div className="flex flex-wrap items-center gap-5">
+            <label className="flex items-center gap-2 text-sm text-ink-2">
+              <input type="checkbox" checked={opts.music} onChange={(e) => set("music", e.target.checked)} className="size-4 accent-[var(--accent)]" />
+              Background music
+            </label>
+            <label className="flex items-center gap-2 text-sm text-ink-2">
+              <input type="checkbox" checked={opts.stockBroll} onChange={(e) => set("stockBroll", e.target.checked)} className="size-4 accent-[var(--accent)]" />
+              Stock b-roll
+            </label>
+          </div>
           <div className="flex items-center gap-4">
             <p className="text-xs text-muted">
               {perClip} credits a clip, charged as each one is made · up to {perClip * opts.count} for {opts.count}

@@ -288,6 +288,11 @@ export const TOOLS: ToolDef[] = [
           enum: [...PLACEMENTS],
           description: "auto = around the speaker, never over the face.",
         },
+        stock_broll: {
+          type: "boolean",
+          description:
+            "Short stock cutaways where the words name something you can show (default on unless you pass broll; your own b-roll always wins). false = no stock footage.",
+        },
         title: {
           type: "string",
           maxLength: 300,
@@ -470,6 +475,7 @@ export const TOOLS: ToolDef[] = [
         style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
         focus: { type: "string", maxLength: 500, description: "Optional: what the clips should be about (\"clips about pricing\")." },
         music: { type: "boolean", default: false, description: "Add a music bed." },
+        stock_broll: { type: "boolean", default: true, description: "Short stock cutaways in each clip where the words name something; false = none." },
       },
       required: ["media_key"],
       additionalProperties: false,
@@ -665,6 +671,7 @@ export async function runTool(
           style: typeof args.style === "string" ? args.style : undefined,
           focus: typeof args.focus === "string" ? args.focus : undefined,
           music: typeof args.music === "boolean" ? args.music : undefined,
+          stockBroll: typeof args.stock_broll === "boolean" ? args.stock_broll : undefined,
         });
         return R({ project, next: "Poll get_clips every ~15 s." });
       } catch (err) {
@@ -1088,6 +1095,7 @@ async function createEdit(
       aspect_ratio: z.enum(ASPECTS).default("9:16"),
       music: z.enum(MUSIC_CHOICES).optional(),
       caption_placement: z.enum(PLACEMENTS).optional(),
+      stock_broll: z.boolean().optional(),
       title: z.string().trim().max(300).optional(),
       request_id: z
         .string()
@@ -1134,9 +1142,10 @@ async function createEdit(
   );
   const engine = features.includes("editing");
   const epoch =
-    engine && (d.style || d.music || d.caption_placement || d.title)
+    engine && (d.style || d.music || d.caption_placement || d.title || d.stock_broll !== undefined)
       ? {
           ...(d.style ? { style: d.style } : {}),
+          ...(d.stock_broll !== undefined ? { stockBroll: d.stock_broll } : {}),
           ...(d.music ? { music: d.music } : {}),
           ...(d.caption_placement ? { placement: d.caption_placement } : {}),
           ...(d.title ? { title: d.title } : {}),

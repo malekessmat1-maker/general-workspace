@@ -9,11 +9,21 @@ box/runner) and starts each job as its own Modal function call:
     GET    /v1/image         is the job image deployed?        200 {ok, image, id}
     GET    /healthz          liveness (unsigned)               200 {ok: true}
 
-Isolation: every job runs in a fresh, single-use container (``single_use_containers``) built from
-box/image/Dockerfile, with no Modal secrets and no access to Modal's API (``restrict_modal_access``). Its
-process runs as uid 10001 with a clean environment: only the job's callback URLs, its one-time token and, for
-renders, one presigned upload URL. The work dir and inputs are wiped when it ends, and the container is
-thrown away. Only the endpoint holds ERA_BOX_SECRET (the Modal Secret ``era-box``).
+Isolation: every job runs in its own container (render: box/image/render.Dockerfile, transcription:
+box/image/transcribe.Dockerfile) with no Modal secrets. Its process runs as uid 10001 with a clean environment: only
+the job's callback URLs, its one-time token and, for renders, one presigned upload URL. The work dir and inputs are
+wiped when it ends. Containers are kept for a couple of minutes for the next job (``scaledown_window``; each job
+still gets fresh, wiped dirs), or are single-use when ERA_BOX_*_REUSE_S is 0. Transcription containers have no
+access to Modal's API (``restrict_modal_access``); render and render_chunk containers keep it (a render hands out
+frame ranges, a chunk hands back a file larger than a restricted container may return), but their uid-10001
+process never sees the container's credentials.
+Only the endpoint holds ERA_BOX_SECRET (the Modal Secret ``era-box``).
+
+Fast renders: the render container prepares the job (downloads, cuts the footage, fetches the media), then splits the
+video into chunks of about ERA_BOX_RENDER_CHUNK_S seconds; it draws the first itself and ``render_chunk``
+containers draw the rest at the same time (picture only, from a copy of the prepared files: no tokens, no URLs).
+The pictures are joined as they are (no re-encode) and the cut footage's sound laid under them once. Any chunk that
+fails is redrawn by the render container; if joining fails, the video is drawn whole, as before.
 
 Cost guard: CPU/memory per job type, a hard timeout per job, a cap on concurrent containers per job type
 (extra jobs wait in Modal's queue, and give up if they'd start too late), and a monthly budget in estimated
@@ -88,6 +98,15 @@ LIMITS = {
     "transcribe": {"cpu": _num("ERA_BOX_TRANSCRIBE_CPUS", 4.0), "memory": int(_num("ERA_BOX_TRANSCRIBE_MEMORY_MB", 8192)), "max": int(_num("ERA_BOX_MAX_TRANSCRIBES", 4)),
                    "gpu": env.get("ERA_BOX_TRANSCRIBE_GPU", "L4") or None},
 }
+# A render's chunks: drawn by render_chunk containers alongside the render's own (picture only, no tokens).
+# 8 cores: the heaviest stretches (big CSS blurs at 1080x1920) take ~6 s a frame per Chrome tab, so a part's time is
+# set by how many frames each of its tabs draws; 16 tabs halve it for about the same core-seconds.
+CHUNK_LIMITS = {"cpu": _num("ERA_BOX_CHUNK_CPUS", 8.0), "memory": int(_num("ERA_BOX_CHUNK_MEMORY_MB", 12288)), "max": int(_num("ERA_BOX_MAX_CHUNK_CONTAINERS", 32))}
+# Seconds of video per chunk (0 = always draw whole). Chrome draws Era's motion scenes at only ~3-12 frames a second
+# per container (2 fps on the heaviest stretches), so chunks are short: an 18 s edit is 19 parts of 1 s.
+RENDER_CHUNK_S = _num("ERA_BOX_RENDER_CHUNK_S", 1.0)
+RENDER_MAX_CHUNKS = int(_num("ERA_BOX_RENDER_MAX_CHUNKS", 24))
+RENDER_WHOLE_UNDER_S = _num("ERA_BOX_RENDER_WHOLE_UNDER_S", 5.0)  # shorter videos are drawn whole
 GPU_USD_PER_S = {"L4": 0.000222, "T4": 0.000164, "A10G": 0.000306}  # Modal's list prices, for the monthly cost guard
 MAX_TIMEOUT = int(_num("ERA_BOX_MAX_TIMEOUT", 45 * 60))
 MONTHLY_BUDGET_USD = _num("ERA_BOX_MONTHLY_BUDGET_USD", 150.0)
@@ -125,20 +144,12 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_RENDER_CPUS": LIMITS["render"]["cpu"], "ERA_BOX_RENDER_MEMORY_MB": LIMITS["render"]["memory"],
     "ERA_BOX_TRANSCRIBE_CPUS": LIMITS["transcribe"]["cpu"], "ERA_BOX_TRANSCRIBE_MEMORY_MB": LIMITS["transcribe"]["memory"],
     "ERA_BOX_CPU_USD_PER_CORE_S": CPU_USD_PER_CORE_S, "ERA_BOX_MEM_USD_PER_GIB_S": MEM_USD_PER_GIB_S,
+    "ERA_BOX_CHUNK_CPUS": CHUNK_LIMITS["cpu"], "ERA_BOX_CHUNK_MEMORY_MB": CHUNK_LIMITS["memory"],
+    "ERA_BOX_MAX_CHUNK_CONTAINERS": CHUNK_LIMITS["max"], "ERA_BOX_RENDER_CHUNK_S": RENDER_CHUNK_S,
+    "ERA_BOX_RENDER_MAX_CHUNKS": RENDER_MAX_CHUNKS, "ERA_BOX_RENDER_WHOLE_UNDER_S": RENDER_WHOLE_UNDER_S,
+    "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 15)),
+    "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)),
 }.items()}
-
-# Only what the image needs goes up as build context (the same list as box/image/Dockerfile.dockerignore).
-_CONTEXT = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/src/",
-            "sandbox/transcribe/requirements.txt", "sandbox/transcribe/setup.sh", "sandbox/transcribe/transcribe.py",
-            "box/image/")
-
-
-def _ignore(p: Path) -> bool:
-    rel = (p.relative_to(ERA_AI) if p.is_absolute() else p).as_posix()
-    if "node_modules" in rel or "__pycache__" in rel or "/bundles/" in rel:
-        return True
-    return not any(rel == c.rstrip("/") or rel.startswith(c) or c.startswith(rel + "/") for c in _CONTEXT)
-
 
 # Transcription gets its own slim image (no Node/Chrome/Remotion): a fraction of the size, so a GPU container starts
 # far sooner, and render changes never rebuild it (box/image/transcribe.Dockerfile).
@@ -157,8 +168,21 @@ transcribe_image = modal.Image.from_dockerfile(
     ERA_AI / "box" / "image" / "transcribe.Dockerfile", context_dir=ERA_AI, ignore=_t_ignore, build_args={"RUN_AS": "root"},
 )
 
-job_image = modal.Image.from_dockerfile(
-    ERA_AI / "box" / "image" / "Dockerfile", context_dir=ERA_AI, ignore=_ignore, build_args={"RUN_AS": "root"}, add_python="3.11",
+# Renders get their own slim image too (no Whisper models, CUDA wheels or Python venv): box/image/render.Dockerfile.
+# The full image (box/image/Dockerfile, both stacks) stays for the Docker runner.
+_R_CONTEXT = ("sandbox/render/package.json", "sandbox/render/setup.sh", "sandbox/render/render.mjs", "sandbox/render/src/",
+              "box/image/render.sh", "box/image/render.Dockerfile")
+
+
+def _r_ignore(p: Path) -> bool:
+    rel = (p.relative_to(ERA_AI) if p.is_absolute() else p).as_posix()
+    if "node_modules" in rel or "__pycache__" in rel or "/bundles/" in rel:
+        return True
+    return not any(rel == c.rstrip("/") or rel.startswith(c) or c.startswith(rel + "/") for c in _R_CONTEXT)
+
+
+render_image = modal.Image.from_dockerfile(
+    ERA_AI / "box" / "image" / "render.Dockerfile", context_dir=ERA_AI, ignore=_r_ignore, build_args={"RUN_AS": "root"}, add_python="3.11",
 )
 web_image = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]==0.115.12")
 
@@ -276,6 +300,175 @@ def report_failure(job: dict, error: str) -> None:
         time.sleep(2 * 2**i)
 
 
+def _child_env(work: Path, cpu: float, extra: dict) -> dict:
+    """A clean environment: nothing of this container's (Modal task ids, tokens) reaches the job's process."""
+    threads = str(max(1, int(cpu * 2)))  # Modal cores are 2 vCPUs each
+    return {
+        "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "NODE_ENV": "production",
+        "HOME": str(work), "TMPDIR": str(work / "tmp"), "WORK_DIR": str(work / "run"), "VCPUS": threads, **extra,
+    }
+
+
+def _work_dirs(work: Path) -> None:
+    for d in (work, work / "tmp", work / "run"):
+        d.mkdir(exist_ok=True)
+        os.chown(d, JOB_UID, JOB_UID)
+    work.chmod(0o700)
+
+
+def _run_child(cmd: list[str], child_env: dict, work: Path, deadline: float) -> tuple[int, bool]:
+    """Runs one of the image's entry points as uid 10001 until it ends or the deadline; (exit code, timed out)."""
+    try:
+        proc = subprocess.Popen(cmd, env=child_env, cwd=work, user=JOB_UID, group=JOB_UID, extra_groups=[])
+    except PermissionError:
+        print("era-box: couldn't drop to uid 10001; running the job as the container user")
+        proc = subprocess.Popen(cmd, env=child_env, cwd=work)
+    try:
+        return proc.wait(timeout=max(1.0, deadline - time.time())), False
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return proc.wait(), True
+
+
+def chunk_plan(frames: int, fps: float, chunk_s: float = RENDER_CHUNK_S, max_chunks: int = RENDER_MAX_CHUNKS,
+               whole_under_s: float = RENDER_WHOLE_UNDER_S, own_weight: float = 1.0) -> list[tuple[int, int]]:
+    """Frame ranges (inclusive) for a render: [(0, frames-1)] to draw it whole, else one per container (the first is
+    drawn by the render's own container; frames differ so much in cost that a bigger share for its extra cores
+    only made it the last to finish)."""
+    if frames <= 0 or chunk_s <= 0 or fps <= 0 or frames < whole_under_s * fps:
+        return [(0, max(0, frames - 1))]
+    n = max(1, min(max_chunks, -(-frames // int(round(chunk_s * fps)))))
+    if n <= 1:
+        return [(0, frames - 1)]
+    weights = [own_weight] + [1.0] * (n - 1)
+    total, out, start, acc = sum(weights), [], 0, 0.0
+    for i, w in enumerate(weights):
+        acc += w
+        end = frames - 1 if i == n - 1 else max(start, round(frames * acc / total) - 1)
+        out.append((start, end))
+        start = end + 1
+    return [r for r in out if r[1] >= r[0]]
+
+
+def _post_progress(job: dict, value: float) -> None:
+    import urllib.request
+
+    url = job["env"].get("PROGRESS_URL")
+    if not url:
+        return
+    req = urllib.request.Request(url, data=json.dumps({"progress": round(value, 3)}).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {job['env']['JOB_TOKEN']}",
+                                          "User-Agent": "EraBox/1.0 (+https://era.eraai.workers.dev)"})
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+    except Exception:
+        pass
+
+
+def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tuple[str, float]:
+    """A render in steps (render.mjs --prepare, then --chunk/--assemble or --single); (detail, extra USD for chunks)."""
+    import io
+    import tarfile
+    import threading
+
+    started = time.time()
+    entry = str(JOB_BIN / "render")
+    code, timed_out = _run_child([entry, "--prepare"], child_env, work, deadline)
+    if timed_out or code != 0:
+        reason = abnormal_end(timed_out, code)
+        if reason:
+            report_failure(job, reason)
+        return ("timed out" if timed_out else f"prepare exit {code}"), 0.0
+    run = work / "run"
+    spec = json.loads((run / "prep" / "spec.json").read_text())["spec"]
+    plan = chunk_plan(int(spec.get("durationInFrames") or 0), float(spec.get("fps") or 30))
+    print(f"era-box: prepared in {time.time() - started:.1f}s; {spec.get('durationInFrames')} frames in {len(plan)} part(s)")
+
+    def single(why: str) -> tuple[str, float]:
+        code, timed_out = _run_child([entry, "--single"], child_env, work, deadline)
+        reason = abnormal_end(timed_out, code)
+        if reason:
+            report_failure(job, reason)
+        return f"{why}{'timed out' if timed_out else f'exit {code}'}", 0.0
+
+    if len(plan) <= 1:
+        return single("")
+    chunks = run / "chunks"
+    chunks.mkdir(exist_ok=True)
+    os.chown(chunks, JOB_UID, JOB_UID)
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:  # the cut and media are already compressed
+        tar.add(run / "prep", arcname="prep")
+    prep = buf.getvalue()
+    del buf
+    tasks = [{"prep": prep, "from": a, "to": b, "deadline": deadline} for a, b in plan[1:]]
+    try:
+        calls = [render_chunk.spawn(t) for t in tasks]
+    except Exception as e:
+        print(f"era-box: couldn't start chunk containers ({type(e).__name__}); drawing whole")
+        return single("whole after spawn failure: ")
+    del tasks, prep
+    done = [0]
+    lock = threading.Lock()
+
+    def tick() -> None:
+        with lock:
+            done[0] += 1
+            value = 0.25 + 0.7 * done[0] / len(plan)
+        # Off this thread: 13 progress posts in a row added ~5 s before the join.
+        threading.Thread(target=_post_progress, args=(job, value), daemon=True).start()
+
+    name = lambda i: f"chunk-{i:03d}.mp4"  # noqa: E731
+    # The first part here, while the chunk containers draw theirs.
+    own = {}
+
+    def draw_own() -> None:
+        own["result"] = _run_child([entry, "--chunk", str(plan[0][0]), str(plan[0][1]), f"chunks/{name(0)}"], child_env, work, deadline)
+        if own["result"] == (0, False):
+            tick()
+
+    t = threading.Thread(target=draw_own)
+    t.start()
+    failed, chunk_seconds = [], 0.0
+    for i, call in enumerate(calls, start=1):
+        try:
+            out = call.get(timeout=max(1.0, deadline - time.time()))
+            (chunks / name(i)).write_bytes(out["data"])
+            os.chown(chunks / name(i), JOB_UID, JOB_UID)
+            chunk_seconds += float(out.get("seconds") or 0)
+            tick()
+        except Exception as e:
+            print(f"era-box: chunk {i} failed ({type(e).__name__}: {str(e)[:200]})")
+            failed.append(i)
+            try:
+                call.cancel()
+            except Exception:
+                pass
+    t.join()
+    extra = (chunk_seconds + CHUNK_REUSE_S * len(calls)) * estimate_rate(CHUNK_LIMITS)
+    print(f"era-box: chunks drawn at {time.time() - started:.1f}s ({len(calls)} containers, {chunk_seconds:.0f}s, failed {failed or 'none'})")
+    if own.get("result") != (0, False):
+        failed.insert(0, 0)
+    # A chunk that failed is drawn here instead (one at a time); if one fails here too, the video is drawn whole.
+    for i in failed:
+        if time.time() > deadline:
+            break
+        code, timed_out = _run_child([entry, "--chunk", str(plan[i][0]), str(plan[i][1]), f"chunks/{name(i)}"], child_env, work, deadline)
+        if timed_out or code != 0:
+            detail, _ = single(f"whole after chunk {i} failed: ")
+            return detail, extra
+    code, timed_out = _run_child([entry, "--assemble", str(len(plan))], child_env, work, deadline)
+    if code == 3 and not timed_out:  # the join didn't come out right (render.mjs checked it): draw it whole
+        detail, _ = single("whole after join failed: ")
+        return detail, extra
+    reason = abnormal_end(timed_out, code)
+    if reason:
+        report_failure(job, reason)
+    print(f"era-box: render finished in {time.time() - started:.1f}s")
+    return f"{len(plan)} parts, {'timed out' if timed_out else f'exit {code}'}", extra
+
+
 def run_job(job: dict) -> dict:
     import base64
 
@@ -284,9 +477,10 @@ def run_job(job: dict) -> dict:
     deadline = float(job["deadline"])
     work = Path(tempfile.mkdtemp(prefix="era-box-"))
     limits = LIMITS[kind]
+    extra_usd = 0.0
 
     def done(detail: str) -> dict:
-        return {"name": job["name"], "detail": detail, "seconds": round(time.time() - started)}
+        return {"name": job["name"], "detail": detail, "seconds": round(time.time() - started), "extra_usd": round(extra_usd, 5)}
 
     try:
         if deadline - time.time() < min(300, job["timeoutSeconds"] / 2):
@@ -301,41 +495,27 @@ def run_job(job: dict) -> dict:
             dest.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
             dest.write_bytes(base64.b64decode(f["data"]))
             dest.chmod(0o444)
-        for d in (work, work / "tmp", work / "run"):
-            d.mkdir(exist_ok=True)
-            os.chown(d, JOB_UID, JOB_UID)
-        work.chmod(0o700)
-        threads = str(max(1, int(limits["cpu"] * 2)))  # Modal cores are 2 vCPUs each
-        # A clean environment: nothing of this container's (Modal task ids, tokens) reaches the job.
-        child_env = {
-            "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "NODE_ENV": "production",
-            "HOME": str(work), "TMPDIR": str(work / "tmp"), "WORK_DIR": str(work / "run"), "VCPUS": threads,
+        _work_dirs(work)
+        threads = str(max(1, int(limits["cpu"] * 2)))
+        child_env = _child_env(work, limits["cpu"], {
             "MODEL_DIR": "/opt/era-models", "VENV": "/opt/era-transcribe", "HF_HUB_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1",
-            **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1"} if kind == "render" else {"WHISPER_THREADS": threads}),
+            **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1", "ERA_STARTED_MS": str(int(started * 1000))}
+               if kind == "render" else {"WHISPER_THREADS": threads}),
             # the GPU's driver libraries and device selection (set by Modal in a GPU container)
             **{k: os.environ[k] for k in ("LD_LIBRARY_PATH", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
                                           "CUDA_VISIBLE_DEVICES") if os.environ.get(k)},
             **job["env"],
-        }
-        cmd = [str(JOB_BIN / kind)]
-        try:
-            proc = subprocess.Popen(cmd, env=child_env, cwd=work, user=JOB_UID, group=JOB_UID, extra_groups=[])
-        except PermissionError:
-            print("era-box: couldn't drop to uid 10001; running the job as the container user")
-            proc = subprocess.Popen(cmd, env=child_env, cwd=work)
-        timed_out = False
-        try:
-            code = proc.wait(timeout=max(1.0, deadline - time.time()))
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            proc.kill()
-            code = proc.wait()
+        })
+        if kind == "render":
+            detail, extra_usd = _render_steps(job, work, child_env, deadline)
+            return done(detail)
+        code, timed_out = _run_child([str(JOB_BIN / kind)], child_env, work, deadline)
         reason = abnormal_end(timed_out, code)
         if reason:
             report_failure(job, reason)
         return done("timed out" if timed_out else f"exit {code}")
     except Exception as e:  # set-up failed: tell Era rather than leave the job hanging
-        print(f"era-box: job set-up failed: {type(e).__name__}")
+        print(f"era-box: job set-up failed: {type(e).__name__}: {str(e)[:200]}")
         report_failure(job, "The job couldn't be started. Try again.")
         return done("failed to start")
     finally:
@@ -343,40 +523,94 @@ def run_job(job: dict) -> dict:
         shutil.rmtree(JOB_DIR, ignore_errors=True)
 
 
+def draw_chunk(task: dict) -> dict:
+    """One chunk of a render (frames task["from"]..task["to"], picture only) from the prepared files in task["prep"].
+    The process gets no job environment at all: no tokens, no URLs (it only reads Google Fonts)."""
+    import io
+    import tarfile
+
+    started = time.time()
+    work = Path(tempfile.mkdtemp(prefix="era-chunk-"))
+    try:
+        _work_dirs(work)
+        run = work / "run"
+        with tarfile.open(fileobj=io.BytesIO(task["prep"]), mode="r") as tar:
+            members = [m for m in tar.getmembers() if (m.isfile() or m.isdir()) and m.name.split("/")[0] == "prep"
+                       and ".." not in m.name.split("/") and not m.name.startswith("/")]
+            tar.extractall(run, members=members)
+        for root, dirs, files in os.walk(run):
+            for x in dirs + files:
+                os.chown(os.path.join(root, x), JOB_UID, JOB_UID)
+        child_env = _child_env(work, CHUNK_LIMITS["cpu"], {"BUNDLE_COPY": "1"})
+        a, b = int(task["from"]), int(task["to"])
+        deadline = min(float(task.get("deadline") or time.time() + 600), time.time() + 900)
+        code, timed_out = _run_child([str(JOB_BIN / "render"), "--chunk", str(a), str(b), "chunk.mp4"], child_env, work, deadline)
+        if timed_out or code != 0:
+            raise RuntimeError(f"chunk {a}-{b} {'timed out' if timed_out else f'exit {code}'}")
+        data = (run / "chunk.mp4").read_bytes()
+        print(f"era-box: chunk {a}-{b} drawn in {time.time() - started:.1f}s ({len(data) // 1024} KiB)")
+        return {"data": data, "seconds": round(time.time() - started, 1)}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 # Transcription: any of these GPUs (the first free one), so a job never queues for one model of card.
 TRANSCRIBE_GPUS = [g for g in (env.get("ERA_BOX_TRANSCRIBE_GPUS") or "L4,A10G,T4").split(",") if g.strip()]
-# Transcription containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs
-# as uid 10001), so back-to-back edits and a prewarm (POST /v1/warm, sent when footage starts uploading) skip the
-# cold start. An idle GPU container is billed until it scales down: 120 s ≈ $0.03 per burst. 0 = single-use.
+# Containers are reused for a few minutes (each job still gets fresh, wiped /job and work dirs and runs as uid 10001),
+# so back-to-back edits and a prewarm (POST /v1/warm: transcription when footage starts uploading, a render when the
+# plan is being written) skip the cold start. An idle container is billed until it scales down: 120 s of an idle GPU
+# ≈ $0.03, of an idle render container ≈ $0.02, of a chunk container (15 s) ≈ $0.001. 0 = single-use.
 TRANSCRIBE_REUSE_S = int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120))
+RENDER_REUSE_S = int(_num("ERA_BOX_RENDER_REUSE_S", 120))
+CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 15))  # a chunk container starts in ~3 s anyway
+WARM_CHUNKS = int(_num("ERA_BOX_WARM_CHUNKS", 0))  # chunk containers a render prewarm also starts (0: they start cold)
 
 
 def _job_function(kind: str):
     lim = LIMITS[kind]
-    opts: dict = {"image": job_image, "gpu": lim.get("gpu"), "single_use_containers": True}
+    opts: dict = {"gpu": lim.get("gpu"), "single_use_containers": True}
+    reuse = TRANSCRIBE_REUSE_S if kind == "transcribe" else RENDER_REUSE_S
     if kind == "transcribe":
         opts["image"] = transcribe_image
         if lim.get("gpu"):
             opts["gpu"] = [lim["gpu"], *[g for g in TRANSCRIBE_GPUS if g != lim["gpu"]]]
-        if TRANSCRIBE_REUSE_S > 0:
-            opts["single_use_containers"] = False
-            opts["scaledown_window"] = TRANSCRIBE_REUSE_S
+    else:
+        opts["image"] = render_image
+    if reuse > 0:
+        opts["single_use_containers"] = False
+        opts["scaledown_window"] = reuse
     return app.function(
         name=kind, cpu=lim["cpu"], memory=lim["memory"], timeout=MAX_TIMEOUT + 120, max_containers=lim["max"],
-        restrict_modal_access=True, env=RUNTIME_ENV, **opts,
+        # A render hands its chunks to render_chunk containers, so it may call Modal (its uid-10001 process can't).
+        restrict_modal_access=kind != "render", env=RUNTIME_ENV, **opts,
     )
+
+
+def _warm(job: dict) -> dict | None:
+    """A prewarm: the container is now started and waits (a moment, so several prewarms start several containers)."""
+    if not job.get("warm"):
+        return None
+    time.sleep(min(5.0, float(job.get("hold") or 0)))
+    return {"name": "warm", "detail": "warm", "seconds": 0}
 
 
 @_job_function("render")
 def render(job: dict) -> dict:
-    return run_job(job)
+    return _warm(job) or run_job(job)
 
 
 @_job_function("transcribe")
 def transcribe(job: dict) -> dict:
-    if job.get("warm"):  # a prewarm: the container is now started and waits for the real job
-        return {"name": "warm", "detail": "warm", "seconds": 0}
-    return run_job(job)
+    return _warm(job) or run_job(job)
+
+
+# Not restrict_modal_access: a restricted container can't hand back an output over Modal's small-object limit (its
+# blob upload is refused with 401), and a chunk is a few MB. Its uid-10001 process still gets no job environment.
+@app.function(name="render_chunk", image=render_image, cpu=CHUNK_LIMITS["cpu"], memory=CHUNK_LIMITS["memory"], timeout=20 * 60,
+              max_containers=CHUNK_LIMITS["max"], restrict_modal_access=False, env=RUNTIME_ENV,
+              **({"single_use_containers": False, "scaledown_window": CHUNK_REUSE_S} if CHUNK_REUSE_S > 0 else {"single_use_containers": True}))
+def render_chunk(task: dict) -> dict:
+    return _warm(task) or draw_chunk(task)
 
 
 FUNCTIONS = {"render": render, "transcribe": transcribe}
@@ -398,10 +632,14 @@ if any(WARM.values()):
 
 # ── The endpoint ─────────────────────────────────────────────────────────────
 
-def estimate_usd(kind: str, seconds: float) -> float:
-    lim = LIMITS[kind]
+def estimate_rate(lim: dict) -> float:
+    """USD per second for a container of these limits."""
     gpu = GPU_USD_PER_S.get(lim.get("gpu") or "", 0.000306 if lim.get("gpu") else 0.0)
-    return seconds * (lim["cpu"] * CPU_USD_PER_CORE_S + lim["memory"] / 1024 * MEM_USD_PER_GIB_S + gpu)
+    return lim["cpu"] * CPU_USD_PER_CORE_S + lim["memory"] / 1024 * MEM_USD_PER_GIB_S + gpu
+
+
+def estimate_usd(kind: str, seconds: float) -> float:
+    return seconds * estimate_rate(LIMITS[kind])
 
 
 @app.function(image=web_image, secrets=[modal.Secret.from_name("era-box")], cpu=0.25, memory=256, env=RUNTIME_ENV, scaledown_window=60, timeout=120)
@@ -437,7 +675,7 @@ def api():
         seconds = float(out.get("seconds") or time.time() - entry["at"])
         jobs[name] = {**entry, "done": True, "detail": out.get("detail")}
         key = month()
-        usage[key] = float(usage.get(key, 0.0)) + estimate_usd(entry["kind"], seconds)
+        usage[key] = float(usage.get(key, 0.0)) + estimate_usd(entry["kind"], seconds) + float(out.get("extra_usd") or 0.0)
         return {"name": name, "state": "finished", "detail": out.get("detail")}
 
     def check(method: str, path: str, headers: dict, body: bytes) -> JSONResponse | None:
@@ -496,13 +734,27 @@ def api():
     def image(_body: bytes):
         return {"ok": True, "image": f"modal:{APP_NAME}", "id": os.environ.get("MODAL_IMAGE_ID", "")}
 
-    def warm(_body: bytes):
-        """Starts a transcription container ahead of the job (sent when footage starts uploading), so the real job
-        lands on a started container. A no-op when containers are single-use or the budget is used up."""
-        if TRANSCRIBE_REUSE_S <= 0 or float(usage.get(month(), 0.0)) >= MONTHLY_BUDGET_USD:
+    def warm(body: bytes):
+        """Starts a container ahead of the job, so the real job lands on a started one: {"kind": "transcribe"} (the
+        default; sent when footage starts uploading) or {"kind": "render"} (sent while the plan is being written; with
+        ERA_BOX_WARM_CHUNKS it starts that many chunk containers too). A no-op when containers are single-use or the
+        budget is used up."""
+        try:
+            kind = (json.loads(body or b"{}") or {}).get("kind") or "transcribe"
+        except (ValueError, AttributeError):
+            kind = "transcribe"
+        if kind not in FUNCTIONS:
+            return answer(400, {"error": "kind must be render or transcribe"})
+        reuse = TRANSCRIBE_REUSE_S if kind == "transcribe" else RENDER_REUSE_S
+        if reuse <= 0 or float(usage.get(month(), 0.0)) >= MONTHLY_BUDGET_USD:
             return {"ok": True, "warm": False}
-        FUNCTIONS["transcribe"].spawn({"warm": True})
-        return {"ok": True, "warm": True}
+        FUNCTIONS[kind].spawn({"warm": True})
+        chunks = WARM_CHUNKS if kind == "render" and CHUNK_REUSE_S > 0 else 0
+        for _ in range(chunks):
+            render_chunk.spawn({"warm": True, "hold": 3})
+        key = month()  # the idle time a prewarm may cost, counted against the budget up front
+        usage[key] = float(usage.get(key, 0.0)) + reuse * estimate_rate(LIMITS[kind]) + chunks * (CHUNK_REUSE_S + 3) * estimate_rate(CHUNK_LIMITS)
+        return {"ok": True, "warm": True, "kind": kind, "chunks": chunks}
 
     @web.get("/healthz")
     def healthz():
