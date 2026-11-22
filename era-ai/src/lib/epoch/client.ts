@@ -66,14 +66,23 @@ export type EpochClipPick = {
   score?: number;
   reasons?: string[];
   relevance?: number;
+  /** 1–99: how the clip's sentences rank against every sentence of the video. */
+  virality?: number;
   source?: { start: number; end: number };
   critique?: { score: number; summary?: string };
 };
+/** Clip layouts: follow the speaker, two speakers stacked, or a stream's facecam over its gameplay. */
+export type ClipLayout = "auto" | "speaker" | "split" | "stream";
 export type EpochClipsRequest = {
   assetId: string; count: number; targetSeconds: number; aspect: "9:16" | "4:5" | "1:1" | "16:9"; style: string;
   focus?: string; music?: "none" | "auto"; brand?: unknown; idempotencyKey: string;
   /** Stock b-roll cutaways in each clip (Epoch's default: on). */
   stockBroll?: boolean;
+  layout?: ClipLayout;
+  /** A stream's chat replay, counted per second of the video: its spikes lift those moments. */
+  chat?: { perSecond: number[]; hypePerSecond: number[] };
+  /** Re-cut one clip to exactly this source range (seconds). */
+  trim?: { start: number; end: number };
 };
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
@@ -109,6 +118,10 @@ export function friendlyEpochError(err: unknown): string {
     job_not_found: "That job doesn't exist.",
     export_not_found: "That export doesn't exist.",
     timeline_not_found: "That edit isn't available on Era's engine.",
+    platform_page: "That's a page, not a video file. Upload the file, or paste a direct link to it.",
+    bad_import_url: "Video links must be https links to the file itself.",
+    import_host_not_allowed: "That link can't be reached. Upload the file instead.",
+    bad_trim: "A trim needs a start before its end, at most 5 minutes, inside the video.",
   };
   if (byCode[err.code]) return byCode[err.code];
   if (err.status === 401 || err.status === 403) return "Era's engine isn't available right now.";
@@ -216,25 +229,29 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
      */
     importUrl: (
       userId: string,
-      p: { url: string; filename: string; contentType: string; size?: number },
+      p: { url: string; filename: string; contentType: string; size?: number; publicLink?: boolean },
       /** `transcribe: false`: Epoch makes no transcript (Era sends its own with the edit); `analyze: false`: probe only. */
       opts: { analyze?: boolean; transcribe?: boolean } = {},
     ) =>
       call<Asset>(userId, "/v1/assets/import", {
         body: {
           url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}),
+          ...(p.publicLink ? { public_link: true } : {}),
           ...(opts.analyze === false ? { analyze: false } : {}), ...(opts.transcribe === false ? { transcribe: false } : {}),
         },
       }),
 
     /** The video's best clips (POST /v1/clips): each a timeline to export, strongest first. Same key, same clips. */
     clips: (userId: string, r: EpochClipsRequest) =>
-      call<{ clips: EpochClipPick[]; found?: number; replayed?: boolean }>(userId, "/v1/clips", {
+      call<{ clips: EpochClipPick[]; found?: number; replayed?: boolean; layout?: ClipLayout }>(userId, "/v1/clips", {
         body: {
           asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style,
           focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
           ...(r.brand ? { brand: r.brand } : {}),
           ...(typeof r.stockBroll === "boolean" ? { stock_broll: r.stockBroll } : {}),
+          ...(r.layout && r.layout !== "auto" ? { layout: r.layout } : {}),
+          ...(r.chat && r.chat.perSecond.length ? { chat: { per_second: r.chat.perSecond, hype_per_second: r.chat.hypePerSecond } } : {}),
+          ...(r.trim ? { trim: { start: r.trim.start, end: r.trim.end } } : {}),
         },
       }),
 
