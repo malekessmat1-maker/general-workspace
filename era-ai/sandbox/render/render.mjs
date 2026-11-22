@@ -699,6 +699,10 @@ async function composite(ffmpeg, cut, spec, dir, a, { lo, hi, file }, threads) {
   const r = await run(ffmpeg, [
     "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
     ...(pre > 0 ? ["-ss", pre.toFixed(6)] : []), "-copyts", "-i", cut,
+    // A fully opaque frame (a flash, a full-frame scene) comes out of Chrome as an RGB PNG among RGBA ones: by default
+    // ffmpeg then rebuilds the whole filter graph mid-stream, which restarts the footage's trim and shifted the picture
+    // under it. Keep the graph; the overlay filter converts each frame to its input format.
+    "-reinit_filter", "0",
     "-framerate", String(spec.fps), "-start_number", String(lo), "-i", path.join(dir, "seq", "%06d.png"),
     "-filter_threads", String(threads),
     "-filter_complex", `${graph};[base][ov]overlay=0:0:format=yuv420:eof_action=pass[v]`,

@@ -198,7 +198,8 @@ export function trimSegment(spec: RenderSpec, i: number, edge: "in" | "out", del
     const shifted = relay(spec, next, [clipLinked(mine, s.startFrame / spec.fps, (s.startFrame + s.frames - d) / spec.fps)]);
     return shifted;
   }
-  if (maxSrc !== undefined) d = Math.min(d, Math.floor(((maxSrc - s.srcOut) * spec.fps) / sp));
+  // Only a real source length caps the out point (a clip whose length isn't known yet, or can't be read, doesn't).
+  if (maxSrc !== undefined && Number.isFinite(maxSrc) && maxSrc > 0) d = Math.min(d, Math.floor(((maxSrc - s.srcOut) * spec.fps) / sp));
   d = Math.max(d, MIN_SEG_FRAMES - s.frames);
   if (!d) return spec;
   const seg: RenderSegment = { ...s, frames: s.frames + d };

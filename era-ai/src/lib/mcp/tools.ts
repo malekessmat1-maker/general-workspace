@@ -140,7 +140,7 @@ export const TOOLS: ToolDef[] = [
     name: "list_styles",
     title: "Styles",
     description:
-      "Editing styles for create_edit's `style`: `social` (six short-form edit styles: viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: social + cinematic + base + the first library page.",
+      "Editing styles for create_edit's `style`: `social` (short-form edit styles: viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad, plus trending presets trend_retention, trend_studio_podcast, trend_studio_doc, trend_premium, trend_lifestyle_short), `cinematic` (three film-grade interview levels: cinematic_light, cinematic_medium, cinematic_complex), `library` (Era's style library of caption, pop-up, motion-graphics, full-motion and hybrid styles, ids like cap-0042; filter with family/query), `base` (dynamic_captions, popup, hybrid, full_motion), `looks` and `motion` (colour looks and motion styles for create_video). Default: social + cinematic + base + the first library page.",
     inputSchema: {
       type: "object",
       properties: {
@@ -491,7 +491,7 @@ export const TOOLS: ToolDef[] = [
         count: { type: "integer", minimum: CLIPS_MIN, maximum: CLIPS_MAX, default: 5, description: "How many clips." },
         seconds: { type: "integer", minimum: CLIPS_MIN_SECONDS, maximum: CLIPS_MAX_SECONDS, default: 45, description: "About how long each clip is." },
         aspect: { type: "string", enum: [...CLIP_ASPECTS], default: "9:16" },
-        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
+        style: { type: "string", description: "dynamic_captions, popup, hybrid, full_motion, a social style (viral_talking_head, podcast_clip, story_doc, clean_aesthetic, explainer, ugc_ad, or a trending preset trend_retention, trend_studio_podcast, trend_studio_doc, trend_premium, trend_lifestyle_short), cinematic_light / cinematic_medium / cinematic_complex, or a library id from list_styles." },
         focus: { type: "string", maxLength: 500, description: "Optional: what the clips should be about (\"clips about pricing\")." },
         music: { type: "boolean", default: false, description: "Add a music bed." },
         stock_broll: { type: "boolean", default: true, description: "Short stock cutaways in each clip where the words name something; false = none." },

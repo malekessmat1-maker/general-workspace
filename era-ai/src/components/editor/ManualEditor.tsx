@@ -169,7 +169,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       const v = document.createElement("video");
       v.preload = "metadata";
       v.muted = true;
-      v.onloadedmetadata = () => setSources((d) => { const x = [...d]; x[i] = v.duration; return x; });
+      v.onloadedmetadata = () => {
+        if (Number.isFinite(v.duration) && v.duration > 0) setSources((d) => { const x = [...d]; x[i] = v.duration; return x; });
+      };
       v.src = clipSource(footage, i);
       vids.push(v);
     }

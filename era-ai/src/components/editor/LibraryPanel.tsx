@@ -81,7 +81,7 @@ export function LibraryPanel({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div role="tablist" aria-label="Add" className="flex flex-wrap gap-1 border-b border-stage-line p-2">
+      <div role="tablist" aria-label="Add" className="sticky top-0 z-10 flex flex-wrap gap-1 border-b border-stage-line bg-stage p-2">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={cn("h-8 rounded-lg px-2.5 text-xs", tab === t.id ? "bg-white/10 text-white" : "text-stage-muted hover:text-white")}>

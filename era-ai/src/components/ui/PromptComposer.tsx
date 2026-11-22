@@ -15,6 +15,7 @@ import {
 import { ArrowUp, Loader2, Plus, SlidersHorizontal, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { usePersistentToggle } from "@/lib/ui/use-persistent-toggle";
+import { detectLanguage, mentionsVoiceover, warmVoiceWorker } from "@/lib/voice/language";
 
 /**
  * The one prompt box used across Era (chat, create, creators): a rounded card with an auto-growing
@@ -202,7 +203,11 @@ export const PromptComposer = forwardRef<HTMLTextAreaElement | null, PromptCompo
           maxLength={maxLength}
           disabled={disabled}
           autoFocus={autoFocus}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            // A voiceover is coming: start the speech worker for its language while the prompt is still being typed.
+            if (mentionsVoiceover(e.target.value)) warmVoiceWorker(detectLanguage(e.target.value));
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={placeholder}

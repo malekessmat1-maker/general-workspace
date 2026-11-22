@@ -143,3 +143,10 @@ test("aspect, add, move, snap", () => {
   assert.equal(snap(2.03, [2, 4], 0.1), 2);
   assert.equal(snap(2.5, [2, 4], 0.1), 2.5);
 });
+
+test("trim: an unknown or unreadable source length never blocks a trim", () => {
+  for (const len of [Number.NaN, Number.POSITIVE_INFINITY, 0]) {
+    const s = trimSegment(base(), 1, "out", -0.5, len);
+    assert.equal(s.segments[1].frames, 45);
+  }
+});
