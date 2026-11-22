@@ -111,6 +111,17 @@ uploads and reports. A chunk that fails is redrawn by the render's container; if
 video is drawn whole (`--single`), as before. `ERA_BOX_RENDER_CHUNK_S=0` always draws whole.
 `ERA_BOX_WARM_CHUNKS` (default 0) makes a render prewarm start that many chunk containers too.
 
+**Transcription model server.** A transcription container's prewarm (sent when footage starts uploading) also starts
+`transcribe --serve /asr/asr.sock`: one long-lived process that loads the speech model (and CUDA) once and keeps it.
+Jobs send it their 16 kHz WAV bytes over the socket and get the words back, so no job pays the ~1.5-2 s of loading
+the model; if the server isn't up (or fails) the job loads the model itself, as before (`ERA_BOX_ASR_SERVER=0`
+turns it off). It runs as its own uid (10002): a job's process (uid 10001) can reach the socket but not the
+server's memory, and the server never sees a job's files; it parses only WAV bytes and keeps nothing between jobs.
+After each transcription job every process left running as uid 10001 is killed, so nothing a job started outlives
+it in a reused container. Prewarms are at most one per job type every `ERA_BOX_WARM_EVERY_S` seconds (default 20):
+five clips uploading at once used to start several GPU containers that then sat idle. The `api` endpoint serves up
+to 32 requests at once (`@modal.concurrent`), so a burst of prewarms no longer holds back the job's own start.
+
 Chunk processes get no job environment at all (no token, no URL: they only read Google Fonts). Render and chunk
 containers keep access to Modal's API (a render hands out the chunks; a restricted container can't return a
 multi-MB chunk: Modal refuses its blob upload with 401); their uid-10001 process never sees the container's

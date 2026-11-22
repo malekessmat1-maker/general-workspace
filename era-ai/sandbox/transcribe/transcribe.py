@@ -15,6 +15,12 @@ clips are joined end to end in order into one timeline, transcribed once. The re
 sits on it ("clips": [{"start", "end", "name"}]); stills and scene cuts are on the same timeline. The limit
 (MAX_SECONDS) is for all the clips together.
 
+Model server (Era Box): ``--serve SOCKET`` keeps the models loaded in one long-lived process per container (started
+when the container is warmed, so a job never pays for loading the model and starting CUDA). A job sends it the path of
+its 16 kHz WAV over the Unix socket ERA_ASR_SOCKET and gets the transcript back; if the server isn't there or fails,
+the job loads the model itself as before. The server runs as its own user (it can't see a job's files, and a job can't
+reach into it), parses only the WAV bytes it is sent (no media decoding) and keeps nothing from one job to the next.
+
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
 MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network
 (--local IN1 IN2 … OUT joins several clips).
@@ -138,13 +144,14 @@ def log(msg: str) -> None:
     print(f"era-transcribe: {msg}", file=sys.stderr, flush=True)
 
 
-def read_wav(wav: str):
-    """The ffmpeg output as float32 samples, so faster-whisper never decodes media itself."""
+def read_wav(wav):
+    """The ffmpeg output (a path, or the WAV's bytes) as float32 samples, so faster-whisper never decodes media itself."""
+    import io
     import wave
 
     import numpy as np
 
-    with wave.open(wav, "rb") as w:
+    with wave.open(io.BytesIO(wav) if isinstance(wav, (bytes, bytearray)) else wav, "rb") as w:
         if w.getframerate() != 16000 or w.getnchannels() != 1 or w.getsampwidth() != 2:
             raise JobError("The extracted audio wasn't 16 kHz mono.")
         pcm = w.readframes(w.getnframes())
@@ -166,31 +173,138 @@ def detect_scenes(video_path: str) -> list[dict]:
         return []
 
 
-def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> dict:
-    t0 = time.time()
-    audio = read_wav(wav)
+_MODELS: dict = {}
+
+
+def model_for(name: str):
+    """One loaded model per name for this process (the model server keeps them between jobs)."""
+    if name not in _MODELS:
+        _MODELS[name] = load(name)
+    return _MODELS[name]
+
+
+def decode(audio, model_for=model_for) -> dict:
+    """Speech in 16 kHz float samples → {model, language, language_probability, segments}."""
     model_name = DEFAULT_MODEL
-    model = load(model_name)
+    model = model_for(model_name)
     opts = dict(word_timestamps=True, vad_filter=True, beam_size=5)
     segments, info = model.transcribe(audio, **opts)
     # The language is known before any segment is decoded, so Arabic switches model without wasted work.
     if info.language == "ar":
         model_name = ARABIC_MODEL
-        model = load(model_name)
+        model = model_for(model_name)
         segments, info = model.transcribe(audio, language="ar", **opts)
     out = []
     for i, s in enumerate(segments):
         words = [{"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip(), "probability": round(w.probability, 3)}
                  for w in (s.words or []) if w.word.strip()]
         out.append({"id": i, "start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip(), "words": words})
+    return {"model": model_name, "language": info.language, "language_probability": round(info.language_probability, 3), "segments": out}
+
+
+MAX_WAV_BYTES = (MAX_SECONDS + 5) * 32000 + 1024  # 16 kHz × 2 bytes for the longest job allowed
+SERVER_WAIT_S = float(os.environ.get("ERA_ASR_WAIT_S", "25"))  # how long a job waits for a server that is still loading
+
+
+def ask_server(wav: str) -> dict | None:
+    """The model server's transcript of `wav`, or None when there is no server (or it failed): the job then loads the
+    model itself."""
+    import socket
+
+    path = os.environ.get("ERA_ASR_SOCKET")
+    if not path:
+        return None
+    until = time.time() + SERVER_WAIT_S
+    while not os.path.exists(path):  # the server creates its socket once the model is loaded
+        if time.time() > until:
+            log("model server not ready; loading the model here")
+            return None
+        time.sleep(0.05)
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(max(60.0, MAX_SECONDS / 2))
+            c.connect(path)
+            with open(wav, "rb") as f:
+                data = f.read()
+            c.sendall(json.dumps({"size": len(data)}).encode() + b"\n" + data)
+            c.shutdown(socket.SHUT_WR)
+            buf = b""
+            while chunk := c.recv(1 << 20):
+                buf += chunk
+        reply = json.loads(buf or b"{}")
+        if not reply.get("ok"):
+            log(f"model server failed ({str(reply.get('error'))[:200]}); loading the model here")
+            return None
+        return reply["result"]
+    except Exception as e:  # a dead or busy server never fails the job
+        log(f"model server unavailable ({type(e).__name__}); loading the model here")
+        return None
+
+
+def serve(path: str) -> int:
+    """The model server: loads the default model (and CUDA) up front, then answers one job at a time on `path`."""
+    import socket
+
+    t0 = time.time()
+    model_for(DEFAULT_MODEL)
+    log(f"model server: {DEFAULT_MODEL} loaded in {time.time() - t0:.1f} s")
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    tmp = path + ".tmp"
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+        srv.bind(tmp)
+        os.chmod(tmp, 0o666)  # the jobs run as another user; the socket's directory decides who may reach it
+        srv.listen(4)
+        os.rename(tmp, path)  # the socket appears only once the model is ready
+        while True:
+            conn, _ = srv.accept()
+            with conn:
+                try:
+                    conn.settimeout(30)
+                    buf = b""
+                    while b"\n" not in buf and len(buf) < 4096:
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        buf += chunk
+                    head, _, data = buf.partition(b"\n")
+                    size = int(json.loads(head or b"{}").get("size") or 0)
+                    if not 44 < size <= MAX_WAV_BYTES:
+                        raise JobError("bad WAV size")
+                    while len(data) < size:
+                        chunk = conn.recv(min(1 << 20, size - len(data)))
+                        if not chunk:
+                            raise JobError("short WAV")
+                        data += chunk
+                    t1 = time.time()
+                    result = decode(read_wav(bytes(data[:size])))
+                    del data
+                    log(f"model server: {result['model']} decoded in {time.time() - t1:.1f} s")
+                    body = {"ok": True, "result": result}
+                except Exception as e:
+                    body = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:200]}"}
+                try:
+                    conn.settimeout(120)
+                    conn.sendall(json.dumps(body).encode())
+                except Exception:
+                    pass
+
+
+def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> dict:
+    t0 = time.time()
+    decoded = ask_server(wav)
+    if decoded is None:
+        decoded = decode(read_wav(wav))
     payload = {
         "version": 1,
         "engine": "faster-whisper",
-        "model": model_name,
-        "language": info.language,
-        "language_probability": round(info.language_probability, 3),
+        "model": decoded["model"],
+        "language": decoded["language"],
+        "language_probability": decoded["language_probability"],
         "duration": round(seconds, 2),
-        "segments": out,
+        "segments": decoded["segments"],
         "elapsed_seconds": round(time.time() - t0, 1),
     }
     if scenes:
@@ -307,6 +421,8 @@ def post(url: str, token: str, body: dict) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--serve":
+        return serve(sys.argv[2])
     if len(sys.argv) >= 5 and sys.argv[1] == "--local":  # --local IN1 IN2 … OUT: several clips, joined
         with tempfile.TemporaryDirectory() as tmp:
             files = [(p, os.path.basename(p)) for p in sys.argv[2:-1]]

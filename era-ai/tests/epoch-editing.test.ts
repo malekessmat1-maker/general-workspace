@@ -144,7 +144,9 @@ function mockFetch(reply: (c: Call) => unknown) {
   const f = (async (input: string | URL | Request, init: RequestInit = {}) => {
     const c = { url: String(input), method: init.method ?? "GET", body: typeof init.body === "string" ? JSON.parse(init.body) : init.body };
     calls.push(c);
-    return new Response(JSON.stringify(reply(c)), { status: 200, headers: { "Content-Type": "application/json" } });
+    const out = reply(c) as { __status?: number } | null;
+    const status = out && typeof out === "object" && out.__status ? out.__status : 200;
+    return new Response(JSON.stringify(out), { status, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
   return { f, calls };
 }
@@ -275,6 +277,71 @@ test("planner: the creator's brand kit goes with every edit, its logo uploaded a
   const none = fakeEpoch();
   await planner(none.client, { brandKit: async () => { throw new Error("migration not applied"); } }).p.plan(job());
   assert.equal("brand" in (none.calls.find((c) => c.name === "edit")!.args[1] as object), false);
+});
+
+test("planner: an export's footage is imported while Era transcribes it, and the plan then only waits for it and edits", async () => {
+  const { client, calls } = fakeEpoch();
+  const imports: unknown[][] = [];
+  (client as unknown as Record<string, unknown>).importUrl = async (...args: unknown[]) => (imports.push(args), { id: `as_imp${imports.length}`, status: "processing" });
+  const kept = new Map<string, unknown>();
+  const prepared = { get: async (id: string) => (kept.get(id) as never) ?? null, set: async (id: string, v: unknown) => void kept.set(id, v), drop: async (id: string) => void kept.delete(id) };
+  const { p } = planner(client, { readUrl: async (key) => `https://r2.test/${key}?sig=1`, prepared });
+
+  assert.equal(await p.prepare(job({ transcript: undefined })), true);
+  assert.deepEqual(imports[0][1], { url: "https://r2.test/uploads/u1/main.mp4?sig=1", filename: "main.mp4", contentType: "video/mp4", size: 3 });
+  assert.deepEqual(imports[0][2], { transcribe: false, analyze: true }, "analysed now, never transcribed by Epoch");
+  assert.deepEqual(kept.get(job().id), { main: "as_imp1" });
+
+  assert.ok(await p.plan(job()));
+  assert.deepEqual(calls.map((c) => c.name), ["ready", "edit"], "no upload at plan time");
+  assert.equal((calls[1].args[1] as { assetId: string }).assetId, "as_imp1");
+  assert.ok((calls[1].args[1] as { transcript?: unknown }).transcript, "Era's transcript goes with the edit");
+  assert.equal(kept.size, 0, "the record is dropped once used");
+
+  // takes: each imported (probe only), joined at the plan with Era's transcript
+  const t = fakeEpoch();
+  const timports: unknown[][] = [];
+  (t.client as unknown as Record<string, unknown>).importUrl = async (...args: unknown[]) => (timports.push(args), { id: `as_t${timports.length}`, status: "processing" });
+  const tp = planner(t.client, { readUrl: async (key) => `https://r2.test/${key}`, prepared }).p;
+  const withTakes = { epoch: { takes: [{ key: "uploads/u1/b.mp4" }], ordered: true } };
+  await tp.prepare(job({ ...withTakes, transcript: undefined }));
+  assert.deepEqual(timports.map((a) => a[2]), [{ transcribe: false, analyze: false }, { transcribe: false, analyze: false }]);
+  await tp.plan(job(withTakes));
+  assert.deepEqual(t.calls.map((c) => c.name), ["ready", "ready", "join", "ready", "edit"]);
+  assert.deepEqual(t.calls.find((c) => c.name === "join")!.args[1], ["as_t1", "as_t2"]);
+
+  // the early import failed on Epoch: the plan uploads the footage as before
+  const f = fakeEpoch();
+  let first = true;
+  (f.client as unknown as Record<string, unknown>).waitReady = async (...args: unknown[]) => {
+    f.calls.push({ name: "ready", args });
+    if (first) {
+      first = false;
+      throw new Error("asset_failed");
+    }
+    return { id: args[1], status: "ready" };
+  };
+  kept.set(job().id, { main: "as_broken" });
+  assert.ok(await planner(f.client, { prepared }).p.plan(job()));
+  assert.deepEqual(f.calls.map((c) => c.name), ["ready", "upload", "ready", "edit"]);
+
+  // Epoch not "on" for this customer, or no presigned links: nothing is imported early
+  const off = planner(fakeEpoch().client, { defaultMode: "shadow", readUrl: async () => "x", prepared }).p;
+  assert.equal(await off.prepare(job()), false);
+  assert.equal(await planner(fakeEpoch().client).p.prepare(job()), false);
+});
+
+test("client: waitReady rides out the rate limit; importUrl sends analyze/transcribe only when off", async () => {
+  let n = 0;
+  const { f, calls } = mockFetch(() => {
+    n += 1;
+    return n === 1 ? { __status: 429, code: "rate_limited" } : { id: "as_1", status: "ready" };
+  });
+  const c = createEpochClient({ url: "https://epoch.test/", token: "svc" }, f);
+  assert.equal((await c.waitReady("u1", "as_1", { everyMs: 1 })).status, "ready");
+  assert.equal(calls.length, 2);
+  await c.importUrl("u1", { url: "https://r2/x", filename: "x.mp4", contentType: "video/mp4" }, { transcribe: false });
+  assert.deepEqual(calls[2].body, { url: "https://r2/x", filename: "x.mp4", content_type: "video/mp4", transcribe: false });
 });
 
 // ── routes ──────────────────────────────────────────────────────────────────

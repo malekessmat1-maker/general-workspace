@@ -148,7 +148,8 @@ RUNTIME_ENV = {k: str(v) for k, v in {
     "ERA_BOX_MAX_CHUNK_CONTAINERS": CHUNK_LIMITS["max"], "ERA_BOX_RENDER_CHUNK_S": RENDER_CHUNK_S,
     "ERA_BOX_RENDER_MAX_CHUNKS": RENDER_MAX_CHUNKS, "ERA_BOX_RENDER_WHOLE_UNDER_S": RENDER_WHOLE_UNDER_S,
     "ERA_BOX_RENDER_REUSE_S": int(_num("ERA_BOX_RENDER_REUSE_S", 120)), "ERA_BOX_CHUNK_REUSE_S": int(_num("ERA_BOX_CHUNK_REUSE_S", 2)),
-    "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)),
+    "ERA_BOX_WARM_CHUNKS": int(_num("ERA_BOX_WARM_CHUNKS", 0)), "ERA_BOX_WARM_EVERY_S": int(_num("ERA_BOX_WARM_EVERY_S", 20)),
+    "ERA_BOX_ASR_SERVER": env.get("ERA_BOX_ASR_SERVER", "1"),
 }.items()}
 
 # Transcription gets its own slim image (no Node/Chrome/Remotion): a fraction of the size, so a GPU container starts
@@ -469,6 +470,65 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
     return f"{len(plan)} parts, {'timed out' if timed_out else f'exit {code}'}", extra
 
 
+# The transcription model server (sandbox/transcribe/transcribe.py --serve): one per transcription container, started
+# by the prewarm (or the first job), so a job never waits for the model to load or CUDA to start. It runs as its own
+# uid (ASR_UID): a job's process (JOB_UID) can reach its socket but not its memory, and it never sees a job's files;
+# it is sent the job's WAV bytes. ERA_BOX_ASR_SERVER=0 turns it off (each job loads the model itself, as before).
+ASR_UID = 10002
+ASR_DIR = Path("/asr")
+ASR_SOCKET = ASR_DIR / "asr.sock"
+ASR_ON = env.get("ERA_BOX_ASR_SERVER", "1") != "0"
+_asr: dict = {"proc": None}
+
+
+def _gpu_env() -> dict:
+    return {k: os.environ[k] for k in ("LD_LIBRARY_PATH", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
+                                       "CUDA_VISIBLE_DEVICES") if os.environ.get(k)}
+
+
+def ensure_asr_server() -> str | None:
+    """The model server's socket path (starting the server if it isn't running), or None when it is off or can't run."""
+    if not ASR_ON:
+        return None
+    proc = _asr.get("proc")
+    if proc is not None and proc.poll() is None:
+        return str(ASR_SOCKET)
+    try:
+        ASR_DIR.mkdir(mode=0o755, exist_ok=True)
+        ASR_DIR.chmod(0o755)
+        os.chown(ASR_DIR, ASR_UID, ASR_UID)
+        ASR_SOCKET.unlink(missing_ok=True)
+        senv = {"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": str(ASR_DIR), "TMPDIR": str(ASR_DIR),
+                "MODEL_DIR": "/opt/era-models", "VENV": "/opt/era-transcribe", "HF_HUB_OFFLINE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1", "WHISPER_THREADS": str(max(1, int(LIMITS["transcribe"]["cpu"] * 2))),
+                "MAX_SECONDS": "1800", **_gpu_env()}
+        _asr["proc"] = subprocess.Popen([str(JOB_BIN / "transcribe"), "--serve", str(ASR_SOCKET)], env=senv, cwd=ASR_DIR,
+                                        user=ASR_UID, group=ASR_UID, extra_groups=[], start_new_session=True)
+        print("era-box: transcription model server starting")
+        return str(ASR_SOCKET)
+    except Exception as e:  # never in the way of a job: it loads the model itself
+        print(f"era-box: model server not started: {type(e).__name__}: {str(e)[:200]}")
+        _asr["proc"] = None
+        return None
+
+
+def kill_uid(uid: int) -> int:
+    """Ends every process left running as `uid` (a job's leftovers must not outlive it in a reused container)."""
+    import signal
+
+    killed = 0
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{pid}").st_uid == uid:
+                os.kill(int(pid), signal.SIGKILL)
+                killed += 1
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            pass
+    return killed
+
+
 def run_job(job: dict) -> dict:
     import base64
 
@@ -502,14 +562,15 @@ def run_job(job: dict) -> dict:
             **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1", "ERA_STARTED_MS": str(int(started * 1000))}
                if kind == "render" else {"WHISPER_THREADS": threads}),
             # the GPU's driver libraries and device selection (set by Modal in a GPU container)
-            **{k: os.environ[k] for k in ("LD_LIBRARY_PATH", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
-                                          "CUDA_VISIBLE_DEVICES") if os.environ.get(k)},
+            **_gpu_env(),
+            **({"ERA_ASR_SOCKET": sock} if kind == "transcribe" and (sock := ensure_asr_server()) else {}),
             **job["env"],
         })
         if kind == "render":
             detail, extra_usd = _render_steps(job, work, child_env, deadline)
             return done(detail)
         code, timed_out = _run_child([str(JOB_BIN / kind)], child_env, work, deadline)
+        kill_uid(JOB_UID)
         reason = abnormal_end(timed_out, code)
         if reason:
             report_failure(job, reason)
@@ -564,6 +625,7 @@ TRANSCRIBE_REUSE_S = int(_num("ERA_BOX_TRANSCRIBE_REUSE_S", 120))
 RENDER_REUSE_S = int(_num("ERA_BOX_RENDER_REUSE_S", 120))
 CHUNK_REUSE_S = int(_num("ERA_BOX_CHUNK_REUSE_S", 2))  # a chunk container starts in ~3 s anyway; idle time is cost
 WARM_CHUNKS = int(_num("ERA_BOX_WARM_CHUNKS", 0))  # chunk containers a render prewarm also starts (0: they start cold)
+WARM_EVERY_S = max(1, int(_num("ERA_BOX_WARM_EVERY_S", 20)))  # at most one prewarm per job type in this many seconds
 
 
 def _job_function(kind: str):
@@ -590,6 +652,8 @@ def _warm(job: dict) -> dict | None:
     """A prewarm: the container is now started and waits (a moment, so several prewarms start several containers)."""
     if not job.get("warm"):
         return None
+    if job.get("kind") == "transcribe":
+        ensure_asr_server()  # the model loads now, while the footage is still uploading
     time.sleep(min(5.0, float(job.get("hold") or 0)))
     return {"name": "warm", "detail": "warm", "seconds": 0}
 
@@ -643,6 +707,9 @@ def estimate_usd(kind: str, seconds: float) -> float:
 
 
 @app.function(image=web_image, secrets=[modal.Secret.from_name("era-box")], cpu=0.25, memory=256, env=RUNTIME_ENV, scaledown_window=60, timeout=120)
+# Several requests at once on one container: a burst of prewarms (one per uploaded clip) no longer queues the job
+# start behind them (it waited ~1.6 s). The handlers block in threads (run_in_threadpool), off the event loop.
+@modal.concurrent(max_inputs=32)
 @modal.asgi_app()
 def api():
     from fastapi import FastAPI, Request
@@ -748,7 +815,10 @@ def api():
         reuse = TRANSCRIBE_REUSE_S if kind == "transcribe" else RENDER_REUSE_S
         if reuse <= 0 or float(usage.get(month(), 0.0)) >= MONTHLY_BUDGET_USD:
             return {"ok": True, "warm": False}
-        FUNCTIONS[kind].spawn({"warm": True})
+        # One prewarm per job type every WARM_EVERY_S (several uploads at once each ask; one started container is enough).
+        if not nonces.put(f"warm:{kind}:{int(time.time() // WARM_EVERY_S)}", time.time(), skip_if_exists=True):
+            return {"ok": True, "warm": False, "recent": True}
+        FUNCTIONS[kind].spawn({"warm": True, "kind": kind})
         chunks = WARM_CHUNKS if kind == "render" and CHUNK_REUSE_S > 0 else 0
         for _ in range(chunks):
             render_chunk.spawn({"warm": True, "hold": 3})

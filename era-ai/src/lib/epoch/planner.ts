@@ -40,6 +40,9 @@ export type EpochRun = {
 
 export type FootageFile = { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> };
 
+/** The footage Epoch started importing when the edit began (see `prepare`): the main clip, or every take. */
+export type PreparedFootage = { main?: string; takes?: string[] };
+
 export type EpochPlannerDeps = {
   client: EpochClient;
   defaultMode: EpochMode;
@@ -53,6 +56,12 @@ export type EpochPlannerDeps = {
   logo?: (key: string) => Promise<FootageFile | null>;
   /** How long to wait for joined takes to be ingested (default 15 minutes). */
   joinTimeoutMs?: number;
+  /**
+   * Early import (optional): a short-lived link Epoch can download a stored file from, and where the job's prepared
+   * asset ids are kept until the plan (Era's storage). Without them the footage is uploaded when the plan starts.
+   */
+  readUrl?: (key: string, seconds: number) => Promise<string | null>;
+  prepared?: { get: (jobId: string) => Promise<PreparedFootage | null>; set: (jobId: string, p: PreparedFootage) => Promise<void>; drop?: (jobId: string) => Promise<void> };
   now?: () => number;
 };
 
@@ -74,9 +83,20 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
    * into one video on Epoch (Epoch transcribes the joined video itself, so its words cover every take).
    */
   async function footageOnEpoch(job: JobRow, transcript: EpochTranscript): Promise<{ asset: { id: string }; transcript?: EpochTranscript }> {
+    const takes = job.input.epoch?.takes ?? [];
+    const early = await preparedAssets(job, takes.length);
+    if (early) {
+      try {
+        // Imported while Era was transcribing: usually ready already, so this is one quick look.
+        if (!takes.length) return { asset: await deps.client.waitReady(job.user_id, early[0], { everyMs: 500 }), transcript };
+        await Promise.all(early.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500 })));
+        return await joinOnEpoch(job, early, transcript);
+      } catch {
+        // the early import failed (or the link expired): upload the footage now, as before
+      }
+    }
     const file = job.input.media?.key ? await deps.footage(job.input.media.key) : null;
     if (!file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
-    const takes = job.input.epoch?.takes ?? [];
     if (!takes.length) {
       // Era's transcript goes with it (Epoch doesn't transcribe again); no preview proxy: an edit doesn't need one.
       const asset = await deps.client.upload(job.user_id, file, transcript, { preview: false });
@@ -93,6 +113,10 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     // the joined timeline (the clips end to end, in this order), so nothing is transcribed twice.
     const ids = await Promise.all(files.map(async (f) => (await deps.client.upload(job.user_id, f, undefined, { analyze: false, preview: false })).id));
     await Promise.all(ids.map((id) => deps.client.waitReady(job.user_id, id)));
+    return joinOnEpoch(job, ids, transcript);
+  }
+
+  async function joinOnEpoch(job: JobRow, ids: string[], transcript: EpochTranscript) {
     const joined = await deps.client.join(job.user_id, ids, {
       filename: `${(job.input.media?.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
       ordered: job.input.epoch?.ordered === true,
@@ -101,6 +125,40 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     });
     const asset = await deps.client.waitReady(job.user_id, joined.id, { timeoutMs: deps.joinTimeoutMs ?? 900_000 });
     return { asset, transcript };
+  }
+
+  /** The asset ids `prepare` started for this job (the main clip, or one per take in order), or null. */
+  async function preparedAssets(job: JobRow, takes: number): Promise<string[] | null> {
+    const p = deps.prepared ? await deps.prepared.get(job.id).catch(() => null) : null;
+    if (!p) return null;
+    void deps.prepared?.drop?.(job.id).catch(() => undefined);
+    if (!takes) return p.main ? [p.main] : null;
+    return p.takes && p.takes.length === takes + 1 ? p.takes : null;
+  }
+
+  /**
+   * As soon as an export starts (Era is about to transcribe it): Epoch downloads the footage itself and analyses it
+   * (scenes, faces, beats; no transcript: Era's goes with the edit), so when the transcript is in, only the plan is
+   * left. Best effort: on any trouble nothing is recorded and the plan uploads the footage as before.
+   */
+  async function prepare(job: JobRow): Promise<boolean> {
+    if (job.job_type !== "export" || !job.input.media?.key || job.byok || !deps.readUrl || !deps.prepared) return false;
+    if ((await modeFor(job.user_id)) !== "on") return false;
+    const takes = job.input.epoch?.takes ?? [];
+    const keys = [job.input.media.key, ...takes.map((t) => t.key)];
+    const names = [job.input.media.name, ...takes.map((t) => t.name)];
+    const ids = await Promise.all(
+      keys.map(async (key, i) => {
+        const [url, file] = await Promise.all([deps.readUrl!(key, 6 * 3600), deps.footage(key)]);
+        if (!url || !file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
+        const name = (names[i] || file.name).slice(0, 200);
+        // one clip: analysed now; takes: probed now, the joined video is analysed once (at the plan)
+        return (await deps.client.importUrl(job.user_id, { url, filename: name, contentType: file.contentType, size: file.size },
+                                            { transcribe: false, analyze: takes.length === 0 })).id; // prettier-ignore
+      }),
+    );
+    await deps.prepared.set(job.id, takes.length ? { takes: ids } : { main: ids[0] });
+    return true;
   }
 
   /** The creator's brand kit for Epoch, its logo uploaded as an image asset. Any trouble: no logo, or no brand. */
@@ -162,6 +220,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
 
   return {
     modeFor,
+    prepare,
 
     /** "applies": the job is one Epoch can plan (an export or revision of uploaded footage). */
     applies(job: JobRow): boolean {
