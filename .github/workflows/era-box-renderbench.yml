@@ -6,6 +6,11 @@ name: era-box render benchmark
 # Run by hand only (it spends Modal credit); the live probe (scripts/probe) gives the real timings.
 on:
   workflow_dispatch:
+    inputs:
+      configs:
+        description: 'Renderer variants to time (JSON list of {"label", "env"}); empty = the old-vs-new probe'
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -28,5 +33,7 @@ jobs:
         run: |
           set -o pipefail
           # Fails fast: renderbench.py exits on the first error; the whole log's tail is printed on failure.
-          timeout 1500 modal run box/bench/renderbench.py > bench.log 2>&1 || { tail -80 bench.log; exit 1; }
+          export BENCH_CONFIGS='${{ inputs.configs }}'
+          MODE=probe; [ -n "$BENCH_CONFIGS" ] && MODE=configs
+          timeout 1500 modal run box/bench/renderbench.py --mode "$MODE" > bench.log 2>&1 || { tail -80 bench.log; exit 1; }
           grep -E "RESULT" bench.log

@@ -389,6 +389,11 @@ def _render_steps(job: dict, work: Path, child_env: dict, deadline: float) -> tu
             report_failure(job, reason)
         return ("timed out" if timed_out else f"prepare exit {code}"), 0.0
     run = work / "run"
+    if (run / "prep" / "whole.json").exists():
+        # A render it would draw whole anyway: --prepare drew it too, with the overlay drawn while the footage
+        # downloaded (render.mjs prepareWhole), and has uploaded it and reported to Era.
+        print(f"era-box: rendered whole in prepare in {time.time() - started:.1f}s")
+        return "whole in prepare, exit 0", 0.0
     spec = json.loads((run / "prep" / "spec.json").read_text())["spec"]
     plan = chunk_plan(int(spec.get("durationInFrames") or 0), float(spec.get("fps") or 30))
     try:
@@ -572,7 +577,8 @@ def run_job(job: dict) -> dict:
         threads = str(max(1, int(limits["cpu"] * 2)))
         child_env = _child_env(work, limits["cpu"], {
             "MODEL_DIR": "/opt/era-models", "VENV": "/opt/era-transcribe", "HF_HUB_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1",
-            **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1", "ERA_STARTED_MS": str(int(started * 1000))}
+            **({"SPEC_PATH": str(JOB_DIR / "spec.json"), "BUNDLE_COPY": "1", "ERA_STARTED_MS": str(int(started * 1000)),
+                "ERA_WHOLE_DRAWN": str(RENDER_WHOLE_DRAWN)}
                if kind == "render" else {"WHISPER_THREADS": threads}),
             # the GPU's driver libraries and device selection (set by Modal in a GPU container)
             **_gpu_env(),

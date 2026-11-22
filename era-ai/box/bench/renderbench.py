@@ -163,6 +163,30 @@ probe_image = slim.add_local_file(PROBE_FILE, "/bench/probe-spec.json") if PROBE
 
 
 @app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
+def configs(variants: list, runs: int = 2) -> dict:
+    """The live probe's edit (as `probe`) drawn the new way under each variant: a label and the renderer's environment
+    (e.g. ERA_WHOLE_DRAWN, ERA_CHROMES, ERA_GL, ERA_CUT_PRESET), `runs` times each, round-robin, on one container."""
+    for k in range(5):
+        subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4.5",
+                        "-f", "lavfi", "-i", f"sine=frequency={300 + 80 * k}:duration=4.5", "-shortest", "-c:v", "libx264",
+                        "-preset", "ultrafast", "-c:a", "aac", f"/tmp/clip-{k}.mp4"], check=True, timeout=120)
+    clips = ",".join(f"/tmp/clip-{k}.mp4" for k in range(5))
+    out = {v["label"]: [] for v in variants}
+    for r in range(runs):
+        for v in variants:
+            env = {**os.environ, "VCPUS": str(int(OWN["cpu"] * 2)), "WORK_DIR": f"/tmp/w-{r}", "BUNDLE_COPY": "1", "ERA_LOCAL": "1",
+                   **{k: str(x) for k, x in v.get("env", {}).items()}}
+            t = time.time()
+            p = subprocess.run(["node", "/opt/era-render/render.mjs", "--local", "/bench/probe-spec.json", clips, f"/tmp/out-{r}.mp4"],
+                               env=env, capture_output=True, text=True, cwd="/opt/era-render", timeout=600, check=False)
+            if p.returncode != 0:
+                raise RuntimeError(f"{v['label']} exit {p.returncode}: {(p.stdout + p.stderr)[-600:]}")
+            marks = [l.replace("era-render: ", "") for l in (p.stdout + p.stderr).splitlines() if l.startswith("era-render:")]
+            out[v["label"]].append({"s": round(time.time() - t, 1), "marks": marks})
+    return out
+
+
+@app.function(image=probe_image, cpu=OWN["cpu"], memory=OWN["memory"], timeout=1200, retries=0)
 def probe(runs: int = 3) -> dict:
     """The live probe's edit (its render spec, box/bench/probe-spec.json: 5 clips, captions, 2 text pops, 9:16, 17.4 s)
     over five synthetic clips, drawn on one Era Box render container: the old way (Chrome passes the footage
@@ -193,6 +217,14 @@ def main(mode: str = "probe"):
     import sys
     import traceback
 
+    if mode == "configs":
+        # BENCH_CONFIGS: a JSON list of {"label": ..., "env": {...}} (the workflow's `configs` input).
+        try:
+            print("RESULT", json.dumps(configs.remote(json.loads(os.environ["BENCH_CONFIGS"]))), flush=True)
+        except Exception:
+            traceback.print_exc()
+            sys.exit(1)
+        return
     if mode == "probe":
         try:
             print("RESULT", json.dumps(probe.remote()), flush=True)
