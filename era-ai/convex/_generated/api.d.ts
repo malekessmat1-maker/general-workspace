@@ -30,8 +30,10 @@ import type * as rpc_mail from "../rpc/mail.js";
 import type * as rpc_premium from "../rpc/premium.js";
 import type * as rpc_removal from "../rpc/removal.js";
 import type * as rpc_review from "../rpc/review.js";
+import type * as rpc_social from "../rpc/social.js";
 import type * as rpc_status from "../rpc/status.js";
 import type * as rpc_teams from "../rpc/teams.js";
+import type * as socialDue from "../socialDue.js";
 import type * as statusProbe from "../statusProbe.js";
 import type * as webhooks_node from "../webhooks/node.js";
 
@@ -64,8 +66,10 @@ declare const fullApi: ApiFromModules<{
   "rpc/premium": typeof rpc_premium;
   "rpc/removal": typeof rpc_removal;
   "rpc/review": typeof rpc_review;
+  "rpc/social": typeof rpc_social;
   "rpc/status": typeof rpc_status;
   "rpc/teams": typeof rpc_teams;
+  socialDue: typeof socialDue;
   statusProbe: typeof statusProbe;
   "webhooks/node": typeof webhooks_node;
 }>;

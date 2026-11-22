@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { PublicRender } from "@/lib/render/status";
 import { ShareForReview } from "@/components/review/ShareForReview";
 import { humanError } from "@/lib/ui/human-error";
+import { PostToButton } from "@/components/social/PostToButton";
 
 // A render takes ~15 s: a 4 s poll added up to 4 s (2 s on average) before the finished video showed.
 const POLL_MS = 1500;
@@ -135,6 +136,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
           )}
           <ProjectExport jobId={jobId} />
           {render.videoUrl && <ShareForReview renderId={render.id} />}
+          {render.videoUrl && <PostToButton renderId={render.id} />}
           <span className="text-xs text-muted">
             {[render.duration ? `${Math.round(render.duration)} s` : null, render.bytes ? `${(render.bytes / 1024 / 1024).toFixed(1)} MB` : null,
               render.expiresAt ? `kept until ${new Date(render.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : null].filter(Boolean).join(" · ")}

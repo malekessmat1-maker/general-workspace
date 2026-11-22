@@ -91,6 +91,9 @@ export const server_account_remove = internalMutation({
     }
     const byok = await ctx.db.query("claude_byok_keys").withIndex("by_user", (q) => q.eq("user_id", u._id)).unique();
     if (byok) await ctx.db.delete("claude_byok_keys", byok._id);
+    // Connected social accounts (sealed tokens) and the post history go with the account.
+    for (const a of await ctx.db.query("social_accounts").withIndex("by_user", (q) => q.eq("user_id", u._id)).take(20)) await ctx.db.delete("social_accounts", a._id);
+    for (const p of await ctx.db.query("social_posts").withIndex("by_user", (q) => q.eq("user_id", u._id)).take(500)) await ctx.db.delete("social_posts", p._id);
     for (const s of await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", u._id)).take(1000)) {
       for (const t of await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).take(1000)) {
         await ctx.db.delete("authRefreshTokens", t._id);

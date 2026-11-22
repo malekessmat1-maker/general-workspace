@@ -7,6 +7,8 @@ import { ConnectAiApps } from "@/components/account/ConnectAiApps";
 import { EpochLearning } from "@/components/account/EpochLearning";
 import { BrandKitPanel } from "@/components/account/BrandKitPanel";
 import { MyStylePanel } from "@/components/account/MyStylePanel";
+import { ConnectedAccounts } from "@/components/social/ConnectedAccounts";
+import { offered as socialOffered } from "@/lib/social/server";
 import { VoiceStudio } from "@/components/account/VoiceStudio";
 import { OwnKeyPanel } from "@/components/account/OwnKeyPanel";
 import {
@@ -122,6 +124,7 @@ export default async function SettingsPage({
     ...(epochFeatures.includes("editing")
       ? [{ id: "brand", label: "Brand kit" }, { id: "style", label: "My style" }]
       : []),
+    ...(socialOffered().length ? [{ id: "accounts", label: "Connected accounts" }] : []),
   ];
   const tab = tabs.find((t) => t.id === rawTab)?.id ?? "profile";
 
@@ -193,6 +196,15 @@ export default async function SettingsPage({
               lead="Show Era a few of your finished videos and it learns how you edit: pacing, captions, zooms, sound and colour. Then pick “My style” for any new edit."
             >
               <MyStylePanel />
+            </Panel>
+          )}
+
+          {tab === "accounts" && (
+            <Panel
+              title="Connected accounts"
+              lead="Connect your channels to pick your own videos for My style and Clips, and to post finished edits straight from Era."
+            >
+              <ConnectedAccounts />
             </Panel>
           )}
 

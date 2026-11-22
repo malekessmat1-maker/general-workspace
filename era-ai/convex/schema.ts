@@ -896,4 +896,42 @@ export default defineSchema({
   status_incidents: defineTable({ service: S, state: lit("degraded", "down"), summary: S, started_at: S, resolved_at: n(S), alerted: B })
     .index("by_started", ["started_at"])
     .index("by_service_started", ["service", "started_at"]),
+  /**
+   * Connected social accounts (src/lib/social): one row per user and platform. Tokens are sealed by the Next.js
+   * server (AES-256-GCM, key SOCIAL_TOKEN_KEY) before they reach here, so this table only ever holds ciphertext.
+   */
+  social_accounts: defineTable({
+    user_id: v.id("users"),
+    platform: lit("youtube", "tiktok", "twitch", "instagram"),
+    account_id: S,
+    account_name: S,
+    avatar_url: n(S),
+    scopes: v.array(S),
+    access_sealed: S,
+    refresh_sealed: n(S),
+    expires_at: n(S),
+    connected_at: S,
+    updated_at: S,
+  })
+    .index("by_user", ["user_id"])
+    .index("by_user_platform", ["user_id", "platform"]),
+  /** Finished edits posted (or scheduled) to a connected account. */
+  social_posts: defineTable({
+    user_id: v.id("users"),
+    platform: lit("youtube", "tiktok", "twitch", "instagram"),
+    render_id: S,
+    title: S,
+    caption: S,
+    privacy: S,
+    status: lit("scheduled", "processing", "sent", "published", "failed"),
+    publish_at: n(S),
+    remote_id: n(S),
+    url: n(S),
+    error: n(S),
+    attempts: v.number(),
+    created_at: S,
+    updated_at: S,
+  })
+    .index("by_user", ["user_id"])
+    .index("by_status", ["status"]),
 });

@@ -13,6 +13,7 @@ import type { ClipProjectView } from "@/lib/clips/service";
 import { cn } from "@/lib/cn";
 import { uploadFootage, uploadLargeFootage } from "@/lib/upload-footage";
 import { humanError } from "@/lib/ui/human-error";
+import { ChannelVideoPicker } from "@/components/social/ChannelVideoPicker";
 
 const COUNTS = [3, 5, 8, 10, 15, 20] as const;
 const LENGTHS = [15, 30, 45, 60, 90] as const;
@@ -305,6 +306,7 @@ export function ClipsStudio() {
             </>
           )}
           <input ref={input} type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          {!file && upload === null && <ChannelVideoPicker kinds={["vod", "video"]} returnTo="/clips" label="Your streams and videos" />}
           {!file && upload === null && (
             <div className="mt-5 flex w-full max-w-md items-center gap-2">
               <Link2 className="size-4 shrink-0 text-muted" aria-hidden />
