@@ -460,6 +460,9 @@ async function prepared() {
   return JSON.parse(await readFile(path.join(PREP, "spec.json"), "utf8"));
 }
 
+/** Chrome's options: ERA_GL picks its graphics backend (e.g. "angle-egl" on a GPU container; default: Remotion's). */
+const chrome = (local) => ({ ...(local ? { ignoreCertificateErrors: true } : {}), ...(env.ERA_GL ? { gl: env.ERA_GL } : {}) });
+
 /** Draws the prepared render, or frames [from, to] of it with no sound (a chunk), into `out`. */
 async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) {
   const { spec, videoFile } = await prepared();
@@ -485,7 +488,7 @@ async function draw(out, { local = env.ERA_LOCAL === "1", frames = null } = {}) 
   const { renderMedia, selectComposition } = await import("@remotion/renderer");
   const inputProps = { spec, videoFile };
   // Local runs behind a TLS-intercepting proxy can't verify fonts.gstatic.com; sandboxes always verify.
-  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
+  const chromiumOptions = chrome(local);
   try {
     const composition = await selectComposition({ serveUrl, id: "EraRender", inputProps, logLevel: "error", chromiumOptions });
     await renderMedia({
@@ -565,7 +568,7 @@ async function drawOverlay(out, spec, videoFile, [a, b], { local, whole }) {
   const serveUrl = await bundleDir();
   const { renderFrames, selectComposition } = await import("@remotion/renderer");
   const inputProps = { spec, videoFile: null, frames: reps };
-  const chromiumOptions = local ? { ignoreCertificateErrors: true } : {};
+  const chromiumOptions = chrome(local);
   const composition = await selectComposition({ serveUrl, id: "EraOverlay", inputProps, logLevel: "error", chromiumOptions });
   const drawn = [];
   await renderFrames({
