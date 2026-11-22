@@ -27,7 +27,7 @@ test("overlay keys: nothing on screen is one look; a held caption is drawn once"
 });
 
 test("overlay keys: every frame inside a scene is its own", () => {
-  const k = frameKeys(spec({ scenes: [{ start: 2, end: 2.5, type: "text", keywords: ["x"], icons: [], palette: null, transition: false, fullFrame: false, detail: "" }] as RenderSpec["scenes"] }), 0, 119);
+  const k = frameKeys(spec({ scenes: [{ start: 2, end: 2.5, type: "text", keywords: ["x"], icons: [], palette: null, transition: false, fullFrame: false, detail: "" }] as unknown as RenderSpec["scenes"] }), 0, 119);
   assert.equal(new Set(k.slice(60, 75)).size, 15);
   assert.ok(k.slice(60, 75).every((x, i) => x === `f${60 + i}`));
 });

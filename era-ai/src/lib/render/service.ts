@@ -116,7 +116,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     }
   }
 
-  return {
+  const api = {
     prepare,
 
     /**
@@ -163,6 +163,29 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       return { ok: true, render: { ...begun.render, status: "rendering" }, started: true };
     },
 
+    /**
+     * Renders ahead: called when a plan (an export or a revision) has just finished, so the video is usually ready
+     * (or nearly) by the time the customer asks for it, and asking is instant. The render is keyed on the plan job:
+     * a plan never changes after it finishes (every change is a new revision job, with a render of its own), so the
+     * render made ahead is reused exactly when the timeline is unchanged (start() returns it). Costs no credits
+     * (rendering is part of the export credit) and goes through the same limits and Era Box cost guard as any render.
+     * One render ahead per project at a time: skipped while the revision's parent plan is still rendering, so a burst
+     * of revisions doesn't fill the customer's two render slots. Never throws.
+     */
+    async prerender(userId: string, job: Pick<JobRow, "id" | "status" | "job_type" | "parent_job_id">): Promise<{ started: boolean; reason: string }> {
+      try {
+        if (job.status !== "succeeded" || job.job_type === "analysis") return { started: false, reason: "not a finished plan" };
+        if (job.parent_job_id) {
+          const parent = await store.forJob(job.parent_job_id, userId).catch(() => null);
+          if (parent && (parent.status === "queued" || parent.status === "rendering")) return { started: false, reason: "the project is already rendering" };
+        }
+        const r = await api.start(userId, job.id);
+        return r.ok ? { started: r.started, reason: r.started ? "started" : "already rendered" } : { started: false, reason: r.code };
+      } catch (err) {
+        return { started: false, reason: `error: ${(err as Error).message}` };
+      }
+    },
+
     /** The sandbox's progress report (0–1). */
     progress(id: string, token: string, progress: number) {
       return store.progress(id, hashRenderToken(token), Math.max(0, Math.min(1, progress)));
@@ -173,6 +196,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       return store.finish(id, hashRenderToken(token), result);
     },
   };
+  return api;
 }
 
 export type RenderService = ReturnType<typeof createRenderService>;
