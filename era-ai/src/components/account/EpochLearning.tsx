@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
-type State = { available: boolean; allowed: boolean };
+type State = { available: boolean; allowed: boolean; teamLocked?: boolean };
 
 /**
  * "Help improve Era's editor": on by default outside the EU/EEA, the UK and Switzerland, off there until turned on.
@@ -44,6 +44,7 @@ export function EpochLearning() {
           your hand edits, never your video. On by default (off in the EU, UK and Switzerland until you turn it on).
           Turning it off deletes what was kept.
         </p>
+        {state.teamLocked && <p className="mt-2 text-sm text-ink-2">Your team has turned on “Your footage is never used to train models”, so this stays off.</p>}
         {message && <p className="mt-2 text-sm text-ink-2" role="status">{message}</p>}
       </div>
       <button
@@ -51,7 +52,7 @@ export function EpochLearning() {
         role="switch"
         aria-checked={state.allowed}
         aria-label="Let Era’s engine learn from my edits"
-        disabled={busy}
+        disabled={busy || state.teamLocked}
         onClick={toggle}
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-line transition ${state.allowed ? "bg-ink" : "bg-raised"} disabled:opacity-60`}
       >

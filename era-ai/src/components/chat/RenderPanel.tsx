@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Clapperboard, Download, Layers, Loader2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { PublicRender } from "@/lib/render/status";
+import { ShareForReview } from "@/components/review/ShareForReview";
 
 // A render takes ~15 s: a 4 s poll added up to 4 s (2 s on average) before the finished video showed.
 const POLL_MS = 1500;
@@ -52,12 +53,19 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
     };
   }, [live]);
 
-  const start = useCallback(async () => {
+  const [brand, setBrand] = useState<{ team: string; enforce: "warn" | "block"; violations: { rule: string; message: string }[] } | null>(null);
+
+  const start = useCallback(async (acknowledgeBrand = false) => {
     setStarting(true);
     setError(null);
     try {
-      const res = await fetch("/api/claude/renders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId }) });
-      const d = (await res.json()) as { render?: PublicRender; error?: string };
+      const res = await fetch("/api/claude/renders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, acknowledgeBrand }) });
+      const d = (await res.json()) as { render?: PublicRender; error?: string; code?: string; team?: string; enforce?: "warn" | "block"; violations?: { rule: string; message: string }[] };
+      if (d.code === "brand_rules" && d.violations) {
+        setBrand({ team: d.team ?? "your team", enforce: d.enforce ?? "warn", violations: d.violations });
+        return;
+      }
+      setBrand(null);
       if (!res.ok || !d.render) setError(d.error ?? "The render couldn't be started.");
       else setRender(d.render);
     } catch {
@@ -85,6 +93,28 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
   }, [shouldAuto, jobId, start]);
 
   if (render === undefined) return null;
+  if (brand) {
+    return (
+      <div role="alert" className="mt-3 rounded-2xl border border-line-strong bg-surface px-4 py-3.5">
+        <p className="flex items-center gap-2 font-medium"><AlertCircle className="size-4 text-accent-ink" aria-hidden /> This edit breaks {brand.team}’s brand rules</p>
+        <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-ink-2">
+          {brand.violations.map((v, i) => <li key={i}>{v.message}</li>)}
+        </ul>
+        <p className="mt-2 text-sm text-muted">
+          {brand.enforce === "block" ? "Your team requires these to be fixed before the video renders. Ask Era to change the edit, then render again." : "Ask Era to fix them, or render it as it is."}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {brand.enforce === "warn" && (
+            <button type="button" onClick={() => void start(true)} disabled={starting} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-50">
+              {starting && <Loader2 className="size-4 animate-spin" aria-hidden />} Render anyway
+            </button>
+          )}
+          <button type="button" onClick={() => setBrand(null)} className="inline-flex h-9 items-center rounded-full border border-line-strong px-4 text-sm">Close</button>
+          <Link href="/team" className="inline-flex h-9 items-center px-2 text-sm underline underline-offset-2">See the rules</Link>
+        </div>
+      </div>
+    );
+  }
   const status = render?.status ?? null;
   const ratio = (render?.aspect ?? "9:16").replace(":", " / ");
 
@@ -103,6 +133,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
             </a>
           )}
           <ProjectExport jobId={jobId} />
+          {render.videoUrl && <ShareForReview renderId={render.id} />}
           <span className="text-xs text-muted">
             {[render.duration ? `${Math.round(render.duration)} s` : null, render.bytes ? `${(render.bytes / 1024 / 1024).toFixed(1)} MB` : null,
               render.expiresAt ? `kept until ${new Date(render.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : null].filter(Boolean).join(" · ")}
@@ -122,7 +153,11 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
           <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.max(3, pct)}%` }} />
         </div>
-        <p className="mt-2 text-sm text-muted">The preview above already plays your edit. The full-quality video is ready in about a minute (longer for long videos); you can leave this page.</p>
+        <p className="mt-2 text-sm text-muted">
+          {render?.retrying
+            ? "The last try hit a problem on our side, so Era is rendering it again. Nothing extra is charged."
+            : "The preview above already plays your edit. The full-quality video is ready in about a minute (longer for long videos); you can leave this page."}
+        </p>
       </div>
     );
   }
@@ -136,7 +171,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
       <div className="min-w-0 flex-1">
         <p className="font-medium">{failed ? "The render failed" : expired ? "This video has expired" : "Turn this plan into a video"}</p>
         <p className="mt-0.5 text-sm text-muted">
-          {failed ? `${render?.error ?? "Something went wrong."} ${canStart ? "Trying again is free." : ""}`
+          {failed ? `${render?.error ?? "Something went wrong."} ${(render?.attempt ?? 1) > 1 ? "Era already retried it once by itself. " : ""}${canStart ? "Trying again is free." : ""}`
             : expired ? "Rendered videos are kept for 24 hours. Rendering it again is free."
               : "Cuts, captions and motion from this plan, rendered at full quality. Included in this edit’s credits."}
         </p>
