@@ -135,3 +135,26 @@ test("a stock cutaway Epoch chose is named on its timeline, kept in a caption-on
   assert.equal(none.scenes.length, spec.scenes.length - 1);
   assert.equal(await attachEpochMedia({ ...spec, scenes: [] }, "u1", null).then((s) => s.scenes.length), 0);
 });
+
+test("a cutaway that runs into a piece from elsewhere in the source stops at the end of its run", () => {
+  // Story order: source 20–22 plays at 0–2, then source 60–63 (a later take) at 2–5. A 4 s cutaway from 0.5 must not
+  // become source 20.5 → 61.5 (which would cover everything from 20.5 to 61.5 wherever it plays).
+  const tl: EtsTimeline = {
+    id: "tl_s",
+    tracks: [
+      { kind: "video", items: [{ type: "clip", asset_ref: "a_main", timeline_start: r(0), source_in: r(20), source_out: r(22) },
+                               { type: "clip", asset_ref: "a_main", timeline_start: r(2), source_in: r(60), source_out: r(63) }] },
+      { id: "broll", kind: "video", items: [{ type: "clip", asset_ref: "lib_0123456789abcdef0123", timeline_start: r(0.5), source_in: r(0), source_out: r(4) }] },
+      { kind: "text", items: [{ type: "text", text: "Cake", timeline_start: r(0.2), duration: r(1.5) },
+                              { type: "text", text: "✓", timeline_start: r(0.25), duration: r(1.45) },
+                              { type: "text", text: "Pies", timeline_start: r(0.9), duration: r(0.8) }] },
+    ],
+  };
+  const plan = planFromTimeline(tl);
+  const broll = plan.overlays.find((o) => o.type === "broll")!;
+  assert.equal(broll.start, 20.5);
+  assert.ok(broll.end <= 22 && broll.end > 21.9, `cutaway end ${broll.end}`);
+  const texts = plan.overlays.filter((o) => o.type === "text");
+  assert.deepEqual(texts.map((o) => o.detail), ["'Cake'", "'Pies'"], "the bare tick is dropped");
+  assert.ok(texts[0].end <= texts[1].start + 1e-9, "overlapping pops take turns");
+});

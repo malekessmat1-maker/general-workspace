@@ -155,6 +155,40 @@ function toSource(pieces: Piece[], t: number): number | null {
   return p ? p.srcIn + (t - p.tlStart) : null;
 }
 
+/**
+ * A timeline span [t0, t1) in source seconds, kept inside one run of pieces that play the source continuously.
+ * Overlays live in source time, so a span that crosses into a piece taken from elsewhere in the source (story order,
+ * a cold open, a J/L cut) would otherwise stretch from its start to wherever that later piece came from and cover
+ * everything in between. Returns null when t0 is in a gap.
+ */
+function toSourceSpan(pieces: Piece[], t0: number, t1: number): [number, number] | null {
+  const i = pieces.findIndex((x) => t0 >= x.tlStart - 1e-6 && t0 < x.tlEnd - 1e-9);
+  if (i < 0) return null;
+  let j = i;
+  while (
+    j + 1 < pieces.length &&
+    t1 > pieces[j].tlEnd + 1e-6 &&
+    Math.abs(pieces[j + 1].tlStart - pieces[j].tlEnd) < 0.05 &&
+    Math.abs(pieces[j + 1].srcIn - (pieces[j].srcIn + (pieces[j].tlEnd - pieces[j].tlStart))) < 0.05
+  ) j++;
+  const tEnd = Math.min(t1, pieces[j].tlEnd) - 1e-3;
+  const start = pieces[i].srcIn + (t0 - pieces[i].tlStart);
+  const end = pieces[j].srcIn + (tEnd - pieces[j].tlStart);
+  return end > start ? [start, end] : null;
+}
+
+/** Text pops that overlap one another take turns (each ends where the next begins) instead of drawing on top of each
+ * other; a bare tick or punctuation mark (a checklist's ticks) isn't drawn on its own. */
+function untangleText(overlays: RenderPlan["overlays"]): RenderPlan["overlays"] {
+  const kept = overlays.filter((o) => o.type !== "text" || /[\p{L}\p{N}]/u.test(o.detail ?? ""));
+  const texts = kept.filter((o) => o.type === "text").sort((a, b) => a.start - b.start);
+  for (let k = 0; k + 1 < texts.length; k++) {
+    const a = texts[k], b = texts[k + 1];
+    if (b.start < a.end) a.end = round(Math.max(a.start + 0.25, b.start));
+  }
+  return kept.filter((o) => o.end > o.start);
+}
+
 type PicRun = NonNullable<RenderPlan["clips"][number]["pic"]>[number];
 
 /** The picture runs over cut clip `c` (timeline order): every footage clip that overlaps it, from where it starts,
@@ -242,9 +276,9 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
   const overlays: RenderPlan["overlays"] = [];
   for (const item of tracks.filter((t) => t.kind === "text").flatMap((t) => t.items ?? [])) {
     if (item.type !== "text" || !item.text) continue;
-    const start = toSource(pieces, sec(item.timeline_start));
-    const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
-    if (start === null || end === null || end <= start) continue;
+    const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
+    if (!span) continue;
+    const [start, end] = span;
     overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
   }
   // Number call-outs and counters from Epoch's graphics track are drawn as text pops too (its other graphics, the
@@ -255,18 +289,18 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     if (PRO_MOVES.has(pro)) {
       const words = (Array.isArray(item.params?.words) ? item.params.words : [])
         .filter((w: unknown): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 6);
-      const start = toSource(pieces, sec(item.timeline_start));
-      const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
-      if (start === null || end === null || end <= start || !words.length) continue;
+      const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
+      if (!span || !words.length) continue;
+      const [start, end] = span;
       const quoted = words.map((w: string) => `'${w.slice(0, 60).replace(/'/g, "’")}'`).join(" ");
       overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `[primitive:${pro}] ${quoted}` });
       continue;
     }
     const text = item.kind === "callout" ? (typeof item.params?.text === "string" ? item.params.text.trim() : "") : item.kind === "counter" ? counterText(item.params) : "";
     if (!text) continue;
-    const start = toSource(pieces, sec(item.timeline_start));
-    const end = toSource(pieces, sec(item.timeline_start) + sec(item.duration) - 1e-3);
-    if (start === null || end === null || end <= start) continue;
+    const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
+    if (!span) continue;
+    const [start, end] = span;
     overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${text.slice(0, 200).replace(/'/g, "’")}'` });
   }
 
@@ -274,10 +308,10 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
   const cutaways = new Set<string>();
   for (const item of videoItems.filter(isBroll).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start))) {
     const t0 = sec(item.timeline_start);
-    const start = toSource(pieces, t0);
-    const end = toSource(pieces, t0 + Math.max(0, sec(item.source_out) - sec(item.source_in)) - 1e-3);
+    const span = toSourceSpan(pieces, t0, t0 + Math.max(0, sec(item.source_out) - sec(item.source_in)));
     const at = `${round(t0)}`;
-    if (start === null || end === null || end <= start || cutaways.has(at)) continue;
+    if (!span || cutaways.has(at)) continue;
+    const [start, end] = span;
     cutaways.add(at);
     // The customer's own b-roll is fetched from Era by its number; a stock or library cutaway Epoch chose lives in
     // Epoch's storage, so the plan names it on the timeline and the render asks Epoch for a link (epochMediaRef).
@@ -291,13 +325,14 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     overlays.push({ start: round(start), end: round(end), type: "broll", detail: `Cutaway to ${brollLabel(n)}`, media: { kind: "video", query: brollLabel(n) } });
   }
   overlays.sort((a, b) => a.start - b.start);
+  const untangled = untangleText(overlays);
 
   const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
   return {
     title: tl.title?.slice(0, 300),
     clips: planClips,
     captions: captions.sort((a, b) => a.start - b.start),
-    overlays,
+    overlays: untangled,
     notes: `Planned by ${by}.${tl.metadata?.notes ? ` ${tl.metadata.notes}` : ""}`,
   };
 }
