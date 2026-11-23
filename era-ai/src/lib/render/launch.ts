@@ -107,6 +107,11 @@ export function launchDuration(raw: unknown): number | null {
 }
 
 /** Whether a chat prompt asks for a launch / promo film made from motion (not an edit of uploaded footage). */
+/** The same ask in Era's other languages (no word boundaries: Japanese, Korean and Chinese don't space words). */
+const LAUNCH_ELSEWHERE =
+  /ローンチ(?:動画|映像|ビデオ)|(?:プロモーション|プロモ|紹介|発表|告知|PR)(?:動画|映像|ビデオ)|(?:런칭|론칭|출시|홍보|프로모션?|소개)\s*(?:영상|비디오)|(?:发布|發布|宣传|宣傳|推广|推廣|产品|產品)(?:视频|視頻|片)|宣传片|宣傳片|(?:فيديو|مقطع)\s+(?:إطلاق|ترويجي|تشويقي|دعائي|إعلاني)|إعلان\s+(?:ترويجي|إطلاق)|v[ií]deo\s+(?:de\s+)?(?:lanzamiento|lançamento|promocional|di\s+lancio|promozionale)|vid[ée]o\s+(?:de\s+lancement|promotionnelle|promo)|(?:launch|produkt|werbe|promo)-?video|видео[-\s]+(?:запуска|презентаци[яи])|промо[-\s]*(?:ролик|видео)|рекламн\S*\s+ролик/i;
+
 export function isLaunchRequest(prompt: string): boolean {
+  if (LAUNCH_ELSEWHERE.test(prompt)) return true;
   return /\b(launch|promo|promotional|product)\s+(video|film|trailer|reel|teaser|ad)\b|\b(logo sting|brand film|keynote(?:[- ]style)?\s+(?:video|launch)|making[- ]of (?:video|film)|kinetic (?:type|typography)?\s*reel|hype reel|announcement video)\b/i.test(prompt);
 }

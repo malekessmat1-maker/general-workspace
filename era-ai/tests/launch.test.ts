@@ -41,6 +41,8 @@ test("launch: requests and styles are recognised", () => {
   for (const p of ["Make a launch video for Orbit", "a promo video for my bakery", "logo sting for my channel", "keynote style launch for Northwind", "Launch video style: Brand film (brand_film)."]) {
     assert.ok(isLaunchRequest(p), p);
   }
+  for (const p of ["「ソラノート」の15秒の縦型ローンチ動画を作って", "솔라노트 출시 영상 만들어줘", "给我做一个产品发布视频", "اعمل فيديو إطلاق لتطبيقي",
+    "Haz un video de lanzamiento para mi app", "Fais une vidéo de lancement pour Orbit", "Erstelle ein Launch-Video für Orbit", "Сделай промо-ролик для приложения"]) assert.ok(isLaunchRequest(p), p);
   for (const p of ["edit my podcast", "add captions to this video", "make my launch day vlog punchy"]) assert.ok(!isLaunchRequest(p), p);
   assert.deepEqual(LAUNCH_STYLES.map((s) => s.id), ["product_launch", "kinetic_reel", "keynote", "hook_3s", "logo_sting", "brand_film", "making_of"]);
 });

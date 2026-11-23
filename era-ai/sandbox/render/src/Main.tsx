@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CaptionView } from "./Captions";
 import { LaunchFilm } from "./LaunchFilm";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
+import { scriptLang, useScriptFonts } from "./fonts";
 import { isPro, ProScene } from "./ProShort";
 import { CutTransitions } from "./Transitions";
 import type { RenderSpec } from "./types";
@@ -36,6 +38,9 @@ export function Main({ spec, videoFile, overlay = false }: RenderProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const camera = cameraAt(spec, frame, fps);
+  // Words in Japanese, Korean, Chinese, Arabic or Russian: fall back to a Noto face that has them (else empty boxes).
+  const script = useMemo(() => (spec.launch ? undefined : scriptLang(JSON.stringify([spec.scenes, spec.captions]), spec.language)), [spec]);
+  useScriptFonts(spec.launch ? spec.launch.lang : script);
   const span = (start: number, end: number) => ({ from: f(start, fps), durationInFrames: Math.max(1, f(end, fps) - f(start, fps)) });
   // A scene with real media is a full-frame cutaway in every style.
   // A launch film is drawn entirely by its own templates (captions, if any, still go on top).

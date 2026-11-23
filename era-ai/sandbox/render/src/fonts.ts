@@ -31,6 +31,20 @@ const BASE: Record<Family, string> = { ...fonts };
 let applied = "";
 
 /**
+ * The script a render's words are in, read from its text: Japanese (kana), Korean (Hangul), Chinese (Han without
+ * kana), Arabic or Cyrillic. Every template draws with Latin display faces, so a render in one of these scripts needs
+ * the matching Noto fallback (useScriptFonts) or its letters come out as empty boxes.
+ */
+export function scriptLang(text: string, declared?: string | null): string | undefined {
+  if (/[\u3040-\u30ff]/.test(text)) return "ja";
+  if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) return "ko";
+  if (/[\u4e00-\u9fff]/.test(text)) return declared === "ja" ? "ja" : "zh";
+  if (/[\u0600-\u06ff]/.test(text)) return "ar";
+  if (/[\u0400-\u04ff]/.test(text)) return "ru";
+  return declared && ["ja", "ko", "zh", "ar", "ru"].includes(declared) ? declared : undefined;
+}
+
+/**
  * A launch film in another script: every family falls back, glyph by glyph, to a Noto face that has it (the display
  * faces are Latin only, and the render image has no system fonts for Arabic or CJK). Japanese, Korean and Chinese
  * faces are large, so they load only for a film in that language. Cyrillic is in Inter and Montserrat already.
