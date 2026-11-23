@@ -43,7 +43,8 @@ export type EpochRun = {
 export type FootageFile = { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> };
 
 /** The footage Epoch started importing when the edit began (see `prepare`): the main clip, or every take. */
-export type PreparedFootage = { main?: string; takes?: string[]; joined?: string };
+/** `joining`: the takes are in and `prepare` is joining them (`joined` follows); `joinFailed`: it gave up. */
+export type PreparedFootage = { main?: string; takes?: string[]; joined?: string; joining?: boolean; joinFailed?: boolean };
 
 export type EpochPlannerDeps = {
   client: EpochClient;
@@ -58,6 +59,8 @@ export type EpochPlannerDeps = {
   logo?: (key: string) => Promise<FootageFile | null>;
   /** How long to wait for joined takes to be ingested (default 15 minutes). */
   joinTimeoutMs?: number;
+  /** How long the plan waits for an early join `prepare` already started, before joining the takes itself (30 s). */
+  earlyJoinWaitMs?: number;
   /**
    * Early import (optional): a short-lived link Epoch can download a stored file from, and where the job's prepared
    * asset ids are kept until the plan (Era's storage). Without them the footage is uploaded when the plan starts.
@@ -132,8 +135,15 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
 
   /** What `prepare` started for this job (the main clip, or one per take in order, and their join), or null. */
   async function preparedAssets(job: JobRow, takes: number): Promise<{ ids: string[]; joined?: string } | null> {
-    const p = deps.prepared ? await deps.prepared.get(job.id).catch(() => null) : null;
+    let p = deps.prepared ? await deps.prepared.get(job.id).catch(() => null) : null;
     if (!p) return null;
+    // `prepare` is still joining the takes (the transcript came back first): wait for its join instead of starting a
+    // second one. Two joins of the same takes ran side by side live, each analysed in full, and slowed both.
+    const waitUntil = Date.now() + (deps.earlyJoinWaitMs ?? 30_000);
+    while (takes && p?.joining && !p.joined && !p.joinFailed && Date.now() < waitUntil) {
+      await new Promise((r) => setTimeout(r, 300));
+      p = (await deps.prepared!.get(job.id).catch(() => null)) ?? p;
+    }
     void deps.prepared?.drop?.(job.id).catch(() => undefined);
     if (!takes) return p.main ? { ids: [p.main] } : null;
     return p.takes && p.takes.length === takes + 1 ? { ids: p.takes, ...(p.joined ? { joined: p.joined } : {}) } : null;
@@ -164,16 +174,22 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
       await deps.prepared.set(job.id, { main: ids[0] });
       return true;
     }
-    await deps.prepared.set(job.id, { takes: ids });
+    await deps.prepared.set(job.id, { takes: ids, joining: true });
     // The takes are probed in seconds; joining (and analysing the joined video) also starts now, without a
     // transcript (Era's goes with the edit), so it runs while Era is still transcribing.
-    await Promise.all(ids.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500, timeoutMs: 120_000 })));
-    const joined = await deps.client.join(job.user_id, ids, {
-      filename: `${(job.input.media.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
-      ordered: job.input.epoch?.ordered === true,
-      preview: false,
-      transcribe: false,
-    });
+    let joined: { id: string };
+    try {
+      await Promise.all(ids.map((id) => deps.client.waitReady(job.user_id, id, { everyMs: 500, timeoutMs: 120_000 })));
+      joined = await deps.client.join(job.user_id, ids, {
+        filename: `${(job.input.media.name ?? "takes").replace(/\.[^.]+$/, "").slice(0, 80)} (takes).mp4`,
+        ordered: job.input.epoch?.ordered === true,
+        preview: false,
+        transcribe: false,
+      });
+    } catch (err) {
+      await deps.prepared.set(job.id, { takes: ids, joinFailed: true }).catch(() => undefined); // the plan joins them
+      throw err;
+    }
     await deps.prepared.set(job.id, { takes: ids, joined: joined.id });
     return true;
   }

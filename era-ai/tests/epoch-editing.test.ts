@@ -315,6 +315,25 @@ test("planner: an export's footage is imported while Era transcribes it, and the
   assert.deepEqual(t.calls.map((c) => c.name), ["ready", "edit"], "the plan only waits for the joined video");
   assert.equal((t.calls[1].args[1] as { assetId: string }).assetId, "as_joined");
 
+  // the transcript came back while prepare was still joining: the plan waits for that join, never starts a second
+  const slow = fakeEpoch();
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  (slow.client as unknown as Record<string, unknown>).importUrl = async () => ({ id: `as_s${Math.random()}`, status: "processing" });
+  const baseJoin = (slow.client as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>).join;
+  (slow.client as unknown as Record<string, unknown>).join = async (...args: unknown[]) => (await gate, baseJoin(...args));
+  const sp = planner(slow.client, { readUrl: async (key) => `https://r2.test/${key}`, prepared }).p;
+  const preparing = sp.prepare(job({ ...withTakes, transcript: undefined }));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal((kept.get(job().id) as { joining?: boolean }).joining, true);
+  const planning = sp.plan(job(withTakes));
+  await new Promise((r) => setTimeout(r, 400));
+  release();
+  await preparing;
+  assert.ok(await planning);
+  assert.equal(slow.calls.filter((c) => c.name === "join").length, 1, "one join of the takes");
+  assert.equal((slow.calls.find((c) => c.name === "edit")!.args[1] as { assetId: string }).assetId, "as_joined");
+
   // the early import failed on Epoch: the plan uploads the footage as before
   const f = fakeEpoch();
   let first = true;
