@@ -29,17 +29,17 @@ test("nav links scroll to sections and pricing carries into the order", async ({
   await page.getByRole("link", { name: /Choose Long-form Full Power/ }).first().click();
   // POWER's checkout page first, then payment (demo sandbox locally, Kashier when configured).
   await expect(page).toHaveURL(/\/checkout\/long-full$/);
-  await expect(page.getByText($(999.99)).first()).toBeVisible();
+  await expect(page.getByText($(399.99)).first()).toBeVisible();
   await fillCheckout(page);
-  await page.getByRole("button", { name: payBtn($(999.99)) }).first().click();
+  await page.getByRole("button", { name: payBtn($(399.99)) }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\/|checkout\.kashier\.io/, { timeout: 30_000 });
-  await expect(page.getByText($(999.99)).first()).toBeVisible();
+  await expect(page.getByText($(399.99)).first()).toBeVisible();
 });
 
 test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
-    "long-starter": $(499.99), "long-growth": $(749.99), "long-full": $(999.99),
-    "short-starter": $(99.99), "short-growth": $(249.99), "short-full": $(499.99),
+    "long-starter": $(149.99), "long-growth": $(279.99), "long-full": $(399.99),
+    "short-starter": $(29.99), "short-growth": $(92.99), "short-full": $(199.99),
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
@@ -213,12 +213,12 @@ test("Black Friday: half price on cards, checkout shows the discount and charges
   test.skip(salePrice(100) === 100, "no sale running");
   await page.goto("/checkout/long-growth");
   await expect(page.getByText(/Black Friday discount/)).toBeVisible();
-  await expect(page.getByText("$749.99").first()).toBeVisible(); // struck-through full price
-  await expect(page.getByText($(749.99)).first()).toBeVisible();
+  await expect(page.getByText("$279.99").first()).toBeVisible(); // struck-through full price
+  await expect(page.getByText($(279.99)).first()).toBeVisible();
   await fillCheckout(page);
-  await page.getByRole("button", { name: payBtn($(749.99)) }).first().click();
+  await page.getByRole("button", { name: payBtn($(279.99)) }).first().click();
   await expect(page).toHaveURL(/\/pay\/demo\//, { timeout: 30_000 });
-  await expect(page.getByText($(749.99)).first()).toBeVisible();
+  await expect(page.getByText($(279.99)).first()).toBeVisible();
 });
 
 test("apply for a free video: button on the home page, form sends the application", async ({ page, browser }) => {
