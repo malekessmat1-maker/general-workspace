@@ -72,8 +72,8 @@ export type EpochLibraryVoice = { id: string; name: string; gender: string; age:
 export type EpochVoiceLibrary = { voices: EpochLibraryVoice[]; styles: { id: string; label: string }[] };
 export type EpochVoiceoverRequest = { text: string; voice?: string; voiceId?: number; language?: string; style?: string; speed?: number; idempotencyKey?: string };
 export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
-export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
-export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
+export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; resumed?: boolean; result: Record<string, unknown> | null };
+export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; resumed?: boolean; download_url?: string; download_expires_in?: number };
 /** `download_url`: generated speech and dubs only, once ready (presigned, 15 minutes; never stored by Era). */
 /** One clip POST /v1/clips cut from a long video: a timeline to export, with why it was picked. */
 export type EpochClipPick = {
