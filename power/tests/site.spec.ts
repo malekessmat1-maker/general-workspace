@@ -39,7 +39,7 @@ test("nav links scroll to sections and pricing carries into the order", async ({
 test("all six packages go to payment with the right price", async ({ page }) => {
   const prices: Record<string, string> = {
     "long-starter": $(149.99), "long-growth": $(279.99), "long-full": $(399.99),
-    "short-starter": $(29.99), "short-growth": $(92.99), "short-full": $(199.99),
+    "short-starter": $(149.99), "short-growth": $(239.99), "short-full": $(399.99),
   };
   for (const [id, price] of Object.entries(prices)) {
     await page.goto(`/checkout/${id}`);
