@@ -143,7 +143,7 @@ export function contentTypeFor(name: string): string {
 
 export function normalizeOptions(i: Partial<CreateInput>): ClipOptions {
   const aspect = (ASPECTS as readonly string[]).includes(i.aspect ?? "") ? (i.aspect as ClipAspect) : "9:16";
-  const style = typeof i.style === "string" && /^[\w-]{1,60}$/.test(i.style) ? i.style : "dynamic_captions";
+  const style = typeof i.style === "string" && /^[\w-]{1,60}$/.test(i.style) ? i.style : "viral_talking_head";
   const layout = (LAYOUTS as readonly string[]).includes(i.layout ?? "") ? (i.layout as ClipLayout) : "auto";
   return {
     count: clamp(Number(i.count ?? 5) || 5, MIN_CLIPS, MAX_CLIPS),

@@ -23,6 +23,7 @@ const ASPECTS = [
   { id: "16:9", label: "Wide", hint: "YouTube, X" },
 ] as const;
 const STYLES = [
+  { id: "viral_talking_head", label: "Viral", hint: "Hook title, punch-ins, pop-ups, sound and music" },
   { id: "dynamic_captions", label: "Captions", hint: "Word-by-word captions" },
   { id: "popup", label: "Pop-ups", hint: "Captions with stickers and stamps" },
   { id: "hybrid", label: "Hybrid", hint: "Captions and motion graphics" },
@@ -46,7 +47,7 @@ const STAGES: { id: ClipProjectView["stage"] | "uploading"; label: string }[] = 
 ];
 
 type Opts = { count: number; seconds: number; aspect: string; style: string; focus: string; music: boolean; stockBroll: boolean; layout: string };
-const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "dynamic_captions", focus: "", music: true, stockBroll: true, layout: "auto" };
+const DEFAULTS: Opts = { count: 5, seconds: 45, aspect: "9:16", style: "viral_talking_head", focus: "", music: true, stockBroll: true, layout: "auto" };
 
 const fmt = (s: number) => {
   const t = Math.max(0, Math.round(s));
