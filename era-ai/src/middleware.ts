@@ -2,6 +2,7 @@ import { convexAuthNextjsMiddleware } from "@convex-dev/auth/nextjs/server";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { convexUrl, onConvex } from "@/lib/backend";
+import { PWNED_PASSWORD, isPwnedPassword, newPasswordIn } from "@/lib/auth/pwned";
 import { EARLY_ACCESS_COOKIE, accessToken, earlyAccessCode, earlyAccessGateOn, gateExempt } from "@/lib/early-access";
 
 const isProtected = (path: string) => /^\/(settings|projects|admin|chat)(\/|$)/.test(path);
@@ -37,7 +38,15 @@ const convexAuth = convexAuthNextjsMiddleware(
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // /api/auth is matched only for Convex Auth's proxy; every other API route authenticates itself.
   const convex = onConvex() && Boolean(convexUrl());
-  if (isAuthApi(request.nextUrl.pathname)) return convex ? convexAuth(request, event) : NextResponse.next();
+  if (isAuthApi(request.nextUrl.pathname)) {
+    if (!convex) return NextResponse.next();
+    // A new password (sign-up, reset with a code) that's in a known breach is refused before it reaches Convex.
+    if (request.method === "POST") {
+      const password = newPasswordIn(await request.clone().json().catch(() => null));
+      if (password && (await isPwnedPassword(password))) return NextResponse.json({ error: PWNED_PASSWORD }, { status: 400 });
+    }
+    return convexAuth(request, event);
+  }
 
   // Send visitors on Vercel's auto-generated team URLs to the brand address.
   const canonical = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
