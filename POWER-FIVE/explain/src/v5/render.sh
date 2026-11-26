@@ -9,7 +9,9 @@
 # Not in git: assets/v5 (HDRI + textures + fonts, see production/ASSET-SOURCES.csv), production/vo/*.wav, the portfolio, the sfx libraries, the music file.
 set -e
 cd "$(dirname "$0")/../.."; ROOT=$PWD; SHM=/dev/shm/five-explain5; RAW=$SHM/raw; BK=/home/user/tools/five-explain5-raw
-BL=/home/user/tools/blender/blender-4.5.17-linux-x64/blender; mkdir -p $SHM $RAW $BK exports ../exports production/audio production/progress
+# /dev/shm is wiped on a container restart: keep the whole work dir on disk and link it into /dev/shm
+WK=/home/user/tools/five-explain5-work; mkdir -p $WK; [ -L $SHM ] || { [ -d $SHM ] && rsync -a $SHM/ $WK/ && rm -rf $SHM; ln -s $WK $SHM; }
+BL=/home/user/tools/blender/blender-4.5.17-linux-x64/blender; mkdir -p $SHM/ $RAW $BK exports ../exports production/audio production/progress
 stage=${1:-all}
 if [[ $stage == all || $stage == prep ]]; then
   [ -s production/vo/voice_v3.wav ] || python3 src/v3/voice.py
