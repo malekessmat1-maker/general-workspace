@@ -38,7 +38,7 @@ if [[ $stage == all || $stage == finish ]]; then
   python3 src/v5/captions.py
   python3 src/v5/post.py --workers 3
   python3 src/v5/mix.py
-  ffmpeg -v error -y -framerate 30 -i $SHM/post/%05d.jpg -i production/audio/mix_v5.wav -c:v libx264 -preset slow -crf 20 -maxrate 4000k -bufsize 8000k \
+  ffmpeg -v error -y -framerate 30 -i $SHM/post/%05d.jpg -i production/audio/mix_v5.wav -c:v libx264 -preset slow -crf 20 -maxrate 3600k -bufsize 7200k \
     -pix_fmt yuv420p -profile:v high -r 30 -c:a aac -b:a 224k -movflags +faststart -shortest exports/POWER-EXPLAIN-16x9-v5.mp4
   cp exports/POWER-EXPLAIN-16x9-v5.mp4 ../exports/
   bash src/v5/qc.sh

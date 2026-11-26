@@ -153,7 +153,7 @@ env = n.new('ShaderNodeTexEnvironment'); env.image = img(A + 'hdri/studio_small_
 mpw = n.new('ShaderNodeMapping'); tcw = n.new('ShaderNodeTexCoord'); mpw.inputs['Rotation'].default_value[2] = math.radians(200)
 l.new(tcw.outputs['Generated'], mpw.inputs['Vector']); l.new(mpw.outputs['Vector'], env.inputs['Vector'])
 # darken the lower hemisphere (the HDRI's white studio floor would wash the lacquer)
-sep = n.new('ShaderNodeSeparateXYZ'); l.new(tcw.outputs['Generated'], sep.inputs[0]); mrw = n.new('ShaderNodeMapRange'); mrw.inputs['From Min'].default_value = -0.15; mrw.inputs['From Max'].default_value = 0.1
+sep = n.new('ShaderNodeSeparateXYZ'); l.new(tcw.outputs['Generated'], sep.inputs[0]); mrw = n.new('ShaderNodeMapRange'); mrw.inputs['From Min'].default_value = 0.06; mrw.inputs['From Max'].default_value = 0.4   # the horizon band (bright studio walls) would glare on the wet floor
 l.new(sep.outputs['Z'], mrw.inputs['Value']); mw = n.new('ShaderNodeMixRGB'); mw.blend_type = 'MULTIPLY'; mw.inputs[0].default_value = 1.0
 l.new(env.outputs['Color'], mw.inputs[1]); l.new(mrw.outputs['Result'], mw.inputs[2]); l.new(mw.outputs[0], bg.inputs['Color']); bg.inputs['Strength'].default_value = 0.3
 lp = n.new('ShaderNodeLightPath'); mix = n.new('ShaderNodeMixShader'); blk = n.new('ShaderNodeBackground'); blk.inputs['Color'].default_value = (0, 0, 0, 1)
