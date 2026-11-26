@@ -1,5 +1,21 @@
 # POWER-EXPLAIN "This video is unedited.": music licence
 
+## v5 (POWER-EXPLAIN-16x9-v5.mp4, "THE P", made in Blender)
+
+| Use in film | Track | Source URL | Licence |
+|---|---|---|---|
+| Whole film. 85.0 BPM (fitted on spectral-flux onsets, beat 0 of the file at 0.026 s); the film's beat grid is 0.267 + 0.70584 j s. Four segments joined bar line to bar line with 15 ms crossfades, no time-stretch or pitch change: film 0.000-22.854 s = track 0.464 s on (its opening hit, 0.731 s, lands with the mark at 0.267 s); film 22.854-31.324 s = track 48.733 s on (its bigger section); film 31.324-36.970 s = track 93.91 s on (its own fade to silence, so its drop at 96.737 s lands on "edit" at 34.147 s, just after DIE shatters); film 36.970 s-end = track 105.21 s on, so its last hit (108.03 s) lands at 39.79 s under the end card and rings out, faded over the last 1.2 s. Low-pass sweep and dip under "because our mission is simple."; ducked under the voice. | "Epic Trailer Cinematic" by AudioDollar, from the album "Cinematic Music" | https://freemusicarchive.org/music/audiodollar/cinematic-music-1/epic-trailer-cinematic/ (file: https://freemusicarchive.org/track/epic-trailer-cinematic/stream/) | Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/, as linked on the track page ("licensed under a Attribution 4.0 International License"), checked 2026-11-26 |
+
+Attribution line:
+
+"Epic Trailer Cinematic" by AudioDollar (freemusicarchive.org/music/audiodollar), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels).
+
+Not used anywhere else in this series (checked against every MUSIC-LICENCE.md in the repo and the lists in COMMON.md), a new artist for the series, not Kevin MacLeod. Chosen for a hybrid-trailer shape: a hit on its first beat, a bigger second section, and a real fade to silence before a drop (93.9-96.7 s).
+Other candidates downloaded and rejected (not committed): "Epic Vista" by John Bartmann (CC0; clean drop, but the artist was already used for "pick"), "Post-Apocalyptic Hybrid Trailer" by Tommaso Motteran (CC BY 4.0; horror, too quiet), "Cinematic Trailer" by Music for Creators (CC BY 4.0; no dynamics), Komiku "Action Epic" (CC0), Soularflair "BOUNDLESS" (CC BY 4.0), three Alex Morgan trailer tracks (CC BY 4.0; same artist as v2-v4). ArcSound's many "hybrid trailer" tracks show no Creative Commons licence on FMA, so they were skipped; Lite Saturation (CC BY-ND), Yeah Music, Scott Holmes, Orchestraman (CC BY-NC) and BoDleasons (CC BY-NC-ND) are excluded by licence.
+Vocals: none expected for a trailer cue; not separately checked by speech recognition this time.
+
+Voice: the client's own recording, cleaned and edited exactly as for v3/v4 (src/v3/voice.py, production/v3_voice_edit.json); no voice was generated.
+
 ## v4 (POWER-EXPLAIN-16x9-v4.mp4, "more fire")
 
 Same track, licence and attribution line: "Trap Beat Banger With Rolling Hi-Hats" by Alex Morgan (freemusicarchive.org/music/alex-morgan), licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Edited (cut, filtered, levels).

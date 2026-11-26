@@ -544,7 +544,7 @@ def cine_fn(f):
 anim(CINE, 413, 566, cine_fn)
 for o_ in (cq, cb): visible(o_, [SH['FG']])
 DOMS = []
-for k, (clip, off, wi) in enumerate([('le', 40, 51), ('iv', 0, 54), ('rv', 0, 56)]):
+for k, (clip, off, wi) in enumerate([('le', 40, 53), ('iv', 0, 54), ('rv', 0, 56)]):   # reels, TikToks, shorts
     rig = empty(f'dom{k}'); m = screen_mat(f'domm{k}', clip, fr(ws(wi)) - 3, off, strength=2.0); q = quad(f'domq{k}', 2.2, 3.91, m); q.parent = rig; q.location = (0, -0.07, 1.955)
     b = box(f'domb{k}', 2.3, 0.12, 4.01, BEZEL, (0, 0, 2.005)); b.parent = rig; hit = fr(ws(wi)) + 2; x = (k - 1) * 3.0
     def fn(f, hit=hit, x=x):
@@ -724,7 +724,7 @@ for o in SHARDS:
 energy(SETK, [(964, 0), (965, 1300), (1043, 1300), (1044, 0)])
 camera('camM', *SH['M'], lambda f: (vlerp((0, -20.0, 2.2), (0, -18.0, 2.0), ease((f - 965) / 79)) + shake(f, FD + 1, 0.09, 6) + shake(f, SHAT + 3, 0.05, 4), (0, -4, 3.2), 30), fstop=4.0)
 # ---------------- N: hero pull-back to the iconic wide; light sweep over the lacquer on the track's last hit
-DROP_HIT = 1187
+DROP_HIT = 1194   # the music track's last hit (39.79 s)
 def camN(f):
     u = eout((f - 1044) / 70, 3); pos = vlerp((2.55, -3.0, 1.15), (0.0, -23.0, 1.25), u); tgt = vlerp((1.92, -0.4, 1.08), (0, 0, 3.15), eout((f - 1044) / 60, 2))
     dr = max(0, (f - 1114) / FPS); pos = pos + Vector((-0.06 * dr, 0.16 * dr, 0.015 * dr))
@@ -735,12 +735,15 @@ energy(SWEEP, [(DROP_HIT - 7, 0), (DROP_HIT - 3, 9000), (DROP_HIT + 20, 9000), (
 # main lights per shot (cuts are hard: constant keys at the cut frames)
 LIT = {  # shot: (key, rims, top, world)
     'A': (2200, 3400, 300, 0.3), 'B': (1500, 3000, 200, 0.25), 'C': (500, 900, 0, 0.15), 'D': (60, 500, 0, 0.06), 'E': (300, 1200, 0, 0.15), 'FG': (900, 2600, 150, 0.2),
-    'H': (1800, 3400, 300, 0.35), 'IJ': (900, 2200, 150, 0.2), 'K1': (1500, 3000, 200, 0.25), 'K2': (400, 2400, 0, 0.12), 'K3': (300, 900, 0, 0.5), 'L': (0, 600, 0, 0.04), 'M': (500, 3000, 0, 0.12), 'N': (2200, 3400, 300, 0.3)}
+    'H': (1800, 3400, 300, 0.35), 'IJ': (900, 2200, 150, 0.2), 'K1': (1500, 3000, 200, 0.25), 'K2': (400, 2400, 0, 0.12), 'K3': (300, 900, 0, 0.5), 'L': (0, 600, 0, 0.04), 'M': (500, 3000, 0, 0.12), 'N': (2200, 2500, 300, 0.3)}
 for nm_, (f0, f1) in SH.items():
     k_, r_, t_, w_ = LIT[nm_]
     for ob, e in ((KEY, k_), (RIML, r_), (RIMR, r_), (TOP, t_)):
         for f in (f0, f1 - 1): ob.data.energy = e; ob.data.keyframe_insert('energy', frame=f)
     for f in (f0, f1 - 1): WORLD_BG.inputs['Strength'].default_value = w_; WORLD_BG.inputs['Strength'].keyframe_insert('default_value', frame=f)
+# the music drops on "edit" (34.15 s, film frame 1024): the rims pump once
+for ob in (RIML, RIMR):
+    for f, e in ((1023, 3000), (1025, 7500), (1036, 3000)): ob.data.energy = e; ob.data.keyframe_insert('energy', frame=f)
 # the final hold: lights come up slowly after the pull back
 for ob, pts in ((KEY, [(1044, 1500), (1110, 2200)]),):
     for f, e in pts: ob.data.energy = e; ob.data.keyframe_insert('energy', frame=f)

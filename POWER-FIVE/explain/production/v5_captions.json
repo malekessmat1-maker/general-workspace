@@ -1,0 +1,1174 @@
+[
+{
+"style": "hook",
+"t0": 0.0333,
+"t1": 1.1333,
+"words": [
+{
+"i": 0,
+"w": "WE'RE",
+"show": 0.0333,
+"yel": false,
+"line": 0
+},
+{
+"i": 1,
+"w": "POWER.",
+"show": 0.3,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 1.1333,
+"t1": 1.7,
+"words": [
+{
+"i": 2,
+"w": "AND",
+"show": 1.1333,
+"yel": false,
+"line": 0
+},
+{
+"i": 3,
+"w": "LET",
+"show": 1.2333,
+"yel": false,
+"line": 0
+},
+{
+"i": 4,
+"w": "ME",
+"show": 1.3333,
+"yel": false,
+"line": 0
+},
+{
+"i": 5,
+"w": "TELL",
+"show": 1.4333,
+"yel": false,
+"line": 0
+},
+{
+"i": 6,
+"w": "YOU",
+"show": 1.6,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 1.7,
+"t1": 3.05,
+"words": [
+{
+"i": 7,
+"w": "EXACTLY",
+"show": 1.7,
+"yel": false,
+"line": 0
+},
+{
+"i": 8,
+"w": "WHAT",
+"show": 2.0,
+"yel": false,
+"line": 0
+},
+{
+"i": 9,
+"w": "WE",
+"show": 2.2667,
+"yel": false,
+"line": 0
+},
+{
+"i": 10,
+"w": "DO.",
+"show": 2.4,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 3.1667,
+"t1": 3.6667,
+"words": [
+{
+"i": 11,
+"w": "WE'RE",
+"show": 3.1667,
+"yel": false,
+"line": 0
+},
+{
+"i": 12,
+"w": "A",
+"show": 3.2667,
+"yel": false,
+"line": 0
+},
+{
+"i": 13,
+"w": "CONTENT",
+"show": 3.4667,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 3.6667,
+"t1": 4.8,
+"words": [
+{
+"i": 14,
+"w": "PRODUCTION",
+"show": 3.6667,
+"yel": false,
+"line": 0
+},
+{
+"i": 15,
+"w": "STUDIO.",
+"show": 4.0333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 4.8,
+"t1": 6.0333,
+"words": [
+{
+"i": 16,
+"w": "YOU",
+"show": 4.8,
+"yel": false,
+"line": 0
+},
+{
+"i": 17,
+"w": "MAKE",
+"show": 4.9,
+"yel": false,
+"line": 0
+},
+{
+"i": 18,
+"w": "THE",
+"show": 5.0667,
+"yel": false,
+"line": 0
+},
+{
+"i": 19,
+"w": "CONTENT,",
+"show": 5.2333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 6.0333,
+"t1": 6.4333,
+"words": [
+{
+"i": 20,
+"w": "WE",
+"show": 6.0333,
+"yel": false,
+"line": 0
+},
+{
+"i": 21,
+"w": "MAKE",
+"show": 6.1,
+"yel": false,
+"line": 0
+},
+{
+"i": 22,
+"w": "IT",
+"show": 6.3,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 6.4333,
+"t1": 6.8667,
+"words": [
+{
+"i": 23,
+"w": "IMPOSSIBLE",
+"show": 6.4333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 6.8667,
+"t1": 8.0667,
+"words": [
+{
+"i": 24,
+"w": "TO",
+"show": 6.8667,
+"yel": false,
+"line": 0
+},
+{
+"i": 25,
+"w": "SCROLL",
+"show": 7.2,
+"yel": true,
+"line": 0
+},
+{
+"i": 26,
+"w": "PAST.",
+"show": 7.4333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 8.0667,
+"t1": 9.1667,
+"words": [
+{
+"i": 27,
+"w": "NO",
+"show": 8.0667,
+"yel": false,
+"line": 0
+},
+{
+"i": 28,
+"w": "FOOTAGE",
+"show": 8.2,
+"yel": true,
+"line": 0
+},
+{
+"i": 29,
+"w": "YET?",
+"show": 8.4667,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 9.1667,
+"t1": 10.4,
+"words": [
+{
+"i": 30,
+"w": "WE",
+"show": 9.1667,
+"yel": false,
+"line": 0
+},
+{
+"i": 31,
+"w": "WRITE",
+"show": 9.2667,
+"yel": false,
+"line": 0
+},
+{
+"i": 32,
+"w": "THE",
+"show": 9.4667,
+"yel": false,
+"line": 0
+},
+{
+"i": 33,
+"w": "IDEA,",
+"show": 9.6333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 10.4,
+"t1": 11.1,
+"words": [
+{
+"i": 34,
+"w": "THE",
+"show": 10.4,
+"yel": false,
+"line": 0
+},
+{
+"i": 35,
+"w": "HOOK,",
+"show": 10.5,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 11.1,
+"t1": 12.0667,
+"words": [
+{
+"i": 36,
+"w": "AND",
+"show": 11.1,
+"yel": false,
+"line": 0
+},
+{
+"i": 37,
+"w": "THE",
+"show": 11.2667,
+"yel": false,
+"line": 0
+},
+{
+"i": 38,
+"w": "SCRIPT.",
+"show": 11.4,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 12.0667,
+"t1": 12.97,
+"words": [
+{
+"i": 39,
+"w": "GOT",
+"show": 12.0667,
+"yel": false,
+"line": 0
+},
+{
+"i": 40,
+"w": "FOOTAGE?",
+"show": 12.2333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 13.0333,
+"t1": 13.8333,
+"words": [
+{
+"i": 41,
+"w": "WE",
+"show": 13.0333,
+"yel": false,
+"line": 0
+},
+{
+"i": 42,
+"w": "EDIT",
+"show": 13.1,
+"yel": true,
+"line": 0
+},
+{
+"i": 43,
+"w": "IT.",
+"show": 13.3,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 13.8333,
+"t1": 14.2333,
+"words": [
+{
+"i": 44,
+"w": "LONG",
+"show": 13.8333,
+"yel": true,
+"line": 0
+},
+{
+"i": 45,
+"w": "FORM",
+"show": 14.0,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 14.2333,
+"t1": 14.6333,
+"words": [
+{
+"i": 46,
+"w": "FOR",
+"show": 14.2333,
+"yel": false,
+"line": 0
+},
+{
+"i": 47,
+"w": "YOUTUBE",
+"show": 14.4333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 14.6333,
+"t1": 15.87,
+"words": [
+{
+"i": 48,
+"w": "AND",
+"show": 14.6333,
+"yel": false,
+"line": 0
+},
+{
+"i": 49,
+"w": "PODCASTS.",
+"show": 15.0,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 16.0667,
+"t1": 16.3333,
+"words": [
+{
+"i": 50,
+"w": "SHORT",
+"show": 16.0667,
+"yel": true,
+"line": 0
+},
+{
+"i": 51,
+"w": "FORM",
+"show": 16.1333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 16.3333,
+"t1": 17.2,
+"words": [
+{
+"i": 52,
+"w": "FOR",
+"show": 16.3333,
+"yel": false,
+"line": 0
+},
+{
+"i": 53,
+"w": "REELS,",
+"show": 16.6,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 17.2,
+"t1": 17.8333,
+"words": [
+{
+"i": 54,
+"w": "TIKTOKS,",
+"show": 17.2,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 17.8333,
+"t1": 18.81,
+"words": [
+{
+"i": 55,
+"w": "AND",
+"show": 17.8333,
+"yel": false,
+"line": 0
+},
+{
+"i": 56,
+"w": "SHORTS.",
+"show": 18.0,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 18.9333,
+"t1": 19.2333,
+"words": [
+{
+"i": 57,
+"w": "WE",
+"show": 18.9333,
+"yel": false,
+"line": 0
+},
+{
+"i": 58,
+"w": "ADD",
+"show": 18.9667,
+"yel": false,
+"line": 0
+},
+{
+"i": 59,
+"w": "THE",
+"show": 19.1,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 19.2333,
+"t1": 20.2333,
+"words": [
+{
+"i": 60,
+"w": "MOTION",
+"show": 19.2333,
+"yel": true,
+"line": 0
+},
+{
+"i": 61,
+"w": "GRAPHICS,",
+"show": 19.4667,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 20.2333,
+"t1": 21.1333,
+"words": [
+{
+"i": 62,
+"w": "THE",
+"show": 20.2333,
+"yel": false,
+"line": 0
+},
+{
+"i": 63,
+"w": "CAPTIONS,",
+"show": 20.3333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 21.1333,
+"t1": 22.23,
+"words": [
+{
+"i": 64,
+"w": "AND",
+"show": 21.1333,
+"yel": false,
+"line": 0
+},
+{
+"i": 65,
+"w": "THE",
+"show": 21.2667,
+"yel": false,
+"line": 0
+},
+{
+"i": 66,
+"w": "3D.",
+"show": 21.4,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 22.2333,
+"t1": 22.6333,
+"words": [
+{
+"i": 67,
+"w": "WE",
+"show": 22.2333,
+"yel": false,
+"line": 0
+},
+{
+"i": 68,
+"w": "PLAN",
+"show": 22.3667,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 22.6333,
+"t1": 23.8,
+"words": [
+{
+"i": 69,
+"w": "WHAT",
+"show": 22.6333,
+"yel": false,
+"line": 0
+},
+{
+"i": 70,
+"w": "TO",
+"show": 22.9,
+"yel": false,
+"line": 0
+},
+{
+"i": 71,
+"w": "POST,",
+"show": 23.1,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 23.8,
+"t1": 24.7333,
+"words": [
+{
+"i": 72,
+"w": "WHEN",
+"show": 23.8,
+"yel": false,
+"line": 0
+},
+{
+"i": 73,
+"w": "TO",
+"show": 23.9333,
+"yel": false,
+"line": 0
+},
+{
+"i": 74,
+"w": "POST,",
+"show": 24.1,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 24.7333,
+"t1": 25.3333,
+"words": [
+{
+"i": 75,
+"w": "AND",
+"show": 24.7333,
+"yel": false,
+"line": 0
+},
+{
+"i": 76,
+"w": "WE",
+"show": 24.9,
+"yel": false,
+"line": 0
+},
+{
+"i": 77,
+"w": "CAN",
+"show": 25.0,
+"yel": false,
+"line": 0
+},
+{
+"i": 78,
+"w": "EVEN",
+"show": 25.1333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 25.3333,
+"t1": 26.5,
+"words": [
+{
+"i": 79,
+"w": "POST",
+"show": 25.3333,
+"yel": false,
+"line": 0
+},
+{
+"i": 80,
+"w": "IT",
+"show": 25.6,
+"yel": false,
+"line": 0
+},
+{
+"i": 81,
+"w": "FOR",
+"show": 25.8333,
+"yel": false,
+"line": 0
+},
+{
+"i": 82,
+"w": "YOU.",
+"show": 25.9,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 26.5,
+"t1": 26.7333,
+"words": [
+{
+"i": 83,
+"w": "JUST",
+"show": 26.5,
+"yel": false,
+"line": 0
+},
+{
+"i": 84,
+"w": "SEND",
+"show": 26.5333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 26.7333,
+"t1": 27.4333,
+"words": [
+{
+"i": 85,
+"w": "IT",
+"show": 26.7333,
+"yel": false,
+"line": 0
+},
+{
+"i": 86,
+"w": "RAW.",
+"show": 26.8667,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 27.4333,
+"t1": 27.9,
+"words": [
+{
+"i": 87,
+"w": "FIRST",
+"show": 27.4333,
+"yel": false,
+"line": 0
+},
+{
+"i": 88,
+"w": "EDIT",
+"show": 27.6333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 27.9,
+"t1": 29.1333,
+"words": [
+{
+"i": 89,
+"w": "IN",
+"show": 27.9,
+"yel": false,
+"line": 0
+},
+{
+"i": 90,
+"w": "24",
+"show": 28.1,
+"yel": true,
+"line": 0
+},
+{
+"i": 91,
+"w": "HOURS",
+"show": 28.5,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 29.1333,
+"t1": 29.6,
+"words": [
+{
+"i": 92,
+"w": "WITH",
+"show": 29.1333,
+"yel": false,
+"line": 0
+},
+{
+"i": 93,
+"w": "UNLIMITED",
+"show": 29.2333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 29.6,
+"t1": 30.4333,
+"words": [
+{
+"i": 94,
+"w": "REVISIONS,",
+"show": 29.6,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 30.4333,
+"t1": 30.8333,
+"words": [
+{
+"i": 95,
+"w": "BECAUSE",
+"show": 30.4333,
+"yel": false,
+"line": 0
+},
+{
+"i": 96,
+"w": "OUR",
+"show": 30.6333,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 30.8333,
+"t1": 31.0333,
+"words": [
+{
+"i": 97,
+"w": "MISSION",
+"show": 30.8333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "norm",
+"t0": 31.0333,
+"t1": 32.09,
+"words": [
+{
+"i": 98,
+"w": "IS",
+"show": 31.0333,
+"yel": false,
+"line": 0
+},
+{
+"i": 99,
+"w": "SIMPLE.",
+"show": 31.3,
+"yel": false,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "big",
+"t0": 32.2333,
+"t1": 33.5333,
+"words": [
+{
+"i": 100,
+"w": "NO",
+"show": 32.2333,
+"yel": true,
+"line": 0
+},
+{
+"i": 101,
+"w": "GOOD",
+"show": 32.3,
+"yel": true,
+"line": 0
+},
+{
+"i": 102,
+"w": "IDEA",
+"show": 32.5,
+"yel": true,
+"line": 0
+},
+{
+"i": 103,
+"w": "SHOULD",
+"show": 33.1,
+"yel": false,
+"line": 1
+},
+{
+"i": 104,
+"w": "EVER",
+"show": 33.2667,
+"yel": false,
+"line": 1
+}
+],
+"where": "bar"
+},
+{
+"style": "big",
+"t0": 33.5333,
+"t1": 34.8333,
+"words": [
+{
+"i": 105,
+"w": "DIE",
+"show": 33.5333,
+"yel": true,
+"line": 0
+},
+{
+"i": 106,
+"w": "IN",
+"show": 33.8,
+"yel": false,
+"line": 0
+},
+{
+"i": 107,
+"w": "THE",
+"show": 34.0333,
+"yel": false,
+"line": 1
+},
+{
+"i": 108,
+"w": "EDIT.",
+"show": 34.1667,
+"yel": true,
+"line": 1
+}
+],
+"where": "bar"
+},
+{
+"style": "hook",
+"t0": 34.8333,
+"t1": 35.73,
+"words": [
+{
+"i": 109,
+"w": "WE'RE",
+"show": 34.8333,
+"yel": false,
+"line": 0
+},
+{
+"i": 110,
+"w": "POWER.",
+"show": 35.2333,
+"yel": true,
+"line": 0
+}
+],
+"where": "bar"
+},
+{
+"style": "end",
+"t0": 35.8,
+"t1": 99,
+"words": [
+{
+"i": 111,
+"w": "powerstudios.online.",
+"show": 35.8,
+"yel": true,
+"line": 0
+}
+],
+"where": "card"
+},
+{
+"style": "end",
+"t0": 37.5,
+"t1": 99,
+"words": [
+{
+"i": 112,
+"w": "Send",
+"show": 37.5,
+"yel": false,
+"line": 0
+},
+{
+"i": 113,
+"w": "us",
+"show": 37.6,
+"yel": false,
+"line": 0
+},
+{
+"i": 114,
+"w": "your",
+"show": 38.0333,
+"yel": false,
+"line": 0
+},
+{
+"i": 115,
+"w": "footage.",
+"show": 38.1333,
+"yel": false,
+"line": 0
+}
+],
+"where": "card"
+}
+]
