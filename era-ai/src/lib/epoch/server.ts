@@ -8,7 +8,8 @@ import { getAccount } from "@/lib/account";
 import { currentPlan } from "@/lib/plan-access";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { createEpochClient } from "./client";
-import { featuresForAccount, parseFeatures, type EpochFeature } from "./features";
+import { COMING_SOON_FEATURES, MOTION_FEATURES, featureAccessForAccount, featuresForAccount, parseFeatures, type EpochFeature } from "./features";
+import { createMotionRoutes, type MotionRoutes } from "./motion-routes";
 import { createEpochGen } from "./jobs";
 import { EPOCH_PRICES_CONFIRMED } from "./pricing";
 import { createEpochRoutes, type EpochRoutes } from "./routes";
@@ -270,4 +271,67 @@ export function withEpoch<A extends unknown[]>(pick: (r: EpochRoutes) => (...arg
 export async function chatEpochFeatures(account: { id: string; isAdmin: boolean }): Promise<EpochFeature[] | undefined> {
   const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export" || x === "editing");
   return f.includes("dub") || f.includes("export") || f.includes("editing") ? f : undefined;
+}
+
+// ── Motion: explainers, scenes, camera moves, stills, sketches, effects (motion-routes.ts) ─────────────
+
+/**
+ * The features switched on for this customer and whether Era's engine answers, so a Motion page can say "unavailable
+ * right now" instead of disappearing while the engine is down. Without Epoch configured: nothing, no calls.
+ */
+export async function epochFeatureAccess(account: { id: string; isAdmin: boolean } | null): Promise<{ enabled: EpochFeature[]; healthy: boolean }> {
+  const cfg = epochConfig();
+  return featureAccessForAccount(account, {
+    config: cfg,
+    defaults: epochDefaultFeatures(),
+    pricesConfirmed: EPOCH_PRICES_CONFIRMED,
+    user: (userId) => serverRpc<{ mode: string | null; features: string[] | null } | null>("server_epoch_user", { p_user_id: userId }),
+    healthy: () => (cfg ? epochHealthy(cfg) : Promise.resolve(false)),
+  });
+}
+
+/** Whether any Motion tool is switched on for this customer (no health check: for links, e.g. on /editor). */
+export async function motionSwitchedOn(account: { id: string; isAdmin: boolean } | null): Promise<boolean> {
+  const cfg = epochConfig();
+  const { enabled } = await featureAccessForAccount(account, {
+    config: cfg,
+    defaults: epochDefaultFeatures(),
+    pricesConfirmed: EPOCH_PRICES_CONFIRMED,
+    user: (userId) => serverRpc<{ mode: string | null; features: string[] | null } | null>("server_epoch_user", { p_user_id: userId }),
+    healthy: async () => true,
+  });
+  return enabled.some((f) => (MOTION_FEATURES as readonly string[]).includes(f) || (COMING_SOON_FEATURES as readonly string[]).includes(f));
+}
+
+let motion: { key: string; routes: MotionRoutes } | null = null;
+
+/** The /api/epoch/motion/* handlers, or null when Epoch isn't configured (the routes then answer 404). */
+export function motionRoutes(): MotionRoutes | null {
+  const cfg = epochConfig();
+  if (!cfg) return null;
+  if (motion?.key === cfg.url) return motion.routes;
+  // stills and sketches are made in the request (a few seconds on the engine's CPU), so allow for that
+  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 60_000 });
+  const store = createSupabaseGenStore(serverRpc);
+  const r = createMotionRoutes({
+    account: async () => {
+      const a = await getAccount();
+      return a ? { id: a.id, isAdmin: a.isAdmin, unlimited: a.unlimited } : null;
+    },
+    access: epochFeatureAccess,
+    client,
+    store,
+    gen: createEpochGen({ client, store, footage }),
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+  });
+  motion = { key: cfg.url, routes: r };
+  return r;
+}
+
+/** For the Motion route.ts files: the handler when Epoch is configured, else a 404 (nothing is called). */
+export function withMotion<A extends unknown[]>(pick: (r: MotionRoutes) => (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    const r = motionRoutes();
+    return r ? pick(r)(...args) : NOT_FOUND();
+  };
 }

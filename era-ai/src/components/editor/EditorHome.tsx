@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Film, Loader2, Scissors, Upload } from "lucide-react";
+import { Clapperboard, Film, Loader2, Scissors, Upload } from "lucide-react";
 import type { ChatSummary } from "@/components/chat/ChatApp";
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { ACCEPT_ATTRIBUTE, resolveVideoType } from "@/lib/storage/config";
@@ -20,7 +20,7 @@ type Step = { label: string; progress?: number } | null;
  * The editor's start screen: open one of your projects on the timeline, or start from your own footage (it is
  * uploaded and prepared as an edit first, which costs what an export costs, then opens here).
  */
-export function EditorHome({ projects }: { projects: ChatSummary[] }) {
+export function EditorHome({ projects, motion = false }: { projects: ChatSummary[]; motion?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>(null);
@@ -120,6 +120,21 @@ export function EditorHome({ projects }: { projects: ChatSummary[] }) {
             </span>
           </Link>
         </div>
+        {/* Only when a Motion tool is switched on for this customer (features.ts); otherwise nothing changes here. */}
+        {motion && (
+          <Link
+            href="/motion"
+            className="mt-4 flex items-center gap-4 rounded-[var(--radius-lg)] border border-stage-line bg-stage-raised p-4 transition-colors duration-[var(--dur-fast)] hover:border-stage-line-strong"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-stage-line bg-stage-overlay">
+              <Clapperboard className="size-5 text-stage-accent" aria-hidden />
+            </span>
+            <span>
+              <span className="block font-medium">Motion</span>
+              <span className="mt-0.5 block text-sm text-stage-muted">Explainers from a prompt, animated photos and sketches, with camera moves and effects.</span>
+            </span>
+          </Link>
+        )}
         {error && (
           <p role="alert" className="mt-4 text-sm text-stage-danger">
             {error}

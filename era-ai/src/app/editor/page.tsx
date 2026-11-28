@@ -5,6 +5,7 @@ import { EditorHome } from "@/components/editor/EditorHome";
 import { getAccount } from "@/lib/account";
 import { chatHistory } from "@/lib/chat-data";
 import { isRowId } from "@/lib/ids";
+import { motionSwitchedOn } from "@/lib/epoch/server";
 
 export const metadata: Metadata = { title: "Editor", robots: { index: false } };
 
@@ -20,6 +21,6 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
   const job = isRowId(sp.job) ? sp.job! : null;
   const project = isRowId(sp.project) ? sp.project! : null;
   if (job || project) return <ManualEditor jobId={job} projectId={project} />;
-  const history = await chatHistory(account.id);
-  return <EditorHome projects={history} />;
+  const [history, motion] = await Promise.all([chatHistory(account.id), motionSwitchedOn(account).catch(() => false)]);
+  return <EditorHome projects={history} motion={motion} />;
 }

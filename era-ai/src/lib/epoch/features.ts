@@ -14,7 +14,14 @@ import type { EpochMode } from "./planner.ts";
  * When a feature isn't available its UI doesn't render and its routes answer 404 without calling Epoch.
  */
 
-export const EPOCH_FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing"] as const;
+export const EPOCH_FEATURES = [
+  "voice", "dub", "lipsync", "languages", "export", "editing",
+  // Motion (motion.ts, /motion): explainers from a prompt with their scene strip and chat edits; camera moves on
+  // stills ("Animate a photo") and on clips; sketches drawn on; one-click effects. All off unless switched on.
+  "explainer", "camera", "sketch", "vfx",
+  // Coming soon: an entry point that says "coming soon" and does nothing else (Era's engine has no API for them yet).
+  "sketch_footage", "ai_effects", "ai_characters",
+] as const; // prettier-ignore
 export type EpochFeature = (typeof EPOCH_FEATURES)[number];
 
 /** What each feature needs besides itself. */
@@ -26,7 +33,21 @@ export const FEATURE_NEEDS: Readonly<Record<EpochFeature, readonly EpochFeature[
   export: [],
   /** The style library, brand kit, music bed, caption placement and joined takes (editing.ts). */
   editing: [],
+  explainer: [],
+  camera: [],
+  sketch: [],
+  vfx: [],
+  sketch_footage: [],
+  ai_effects: [],
+  ai_characters: [],
 };
+
+/** The Motion tools that work today (each has its own routes under /api/epoch/motion). */
+export const MOTION_FEATURES = ["explainer", "camera", "sketch", "vfx"] as const satisfies readonly EpochFeature[];
+export type MotionFeature = (typeof MOTION_FEATURES)[number];
+/** Shown on /motion as "coming soon" when switched on; no route, no call to Era's engine. */
+export const COMING_SOON_FEATURES = ["sketch_footage", "ai_effects", "ai_characters"] as const satisfies readonly EpochFeature[];
+export type ComingSoonFeature = (typeof COMING_SOON_FEATURES)[number];
 
 /** Features Era charges its customers credits for (pricing.ts). */
 export const BILLED_FEATURES: readonly EpochFeature[] = ["voice", "dub", "lipsync"];
@@ -95,5 +116,30 @@ export async function featuresForAccount(account: { id: string; isAdmin: boolean
     return resolveFeatures({ configured: true, healthy: await l.healthy(), mode, defaults: l.defaults, override, isAdmin: account.isAdmin, pricesConfirmed: l.pricesConfirmed });
   } catch {
     return [];
+  }
+}
+
+/**
+ * The features switched on for one customer (steps 1-5 above, without asking Epoch's health), and whether Epoch
+ * answers. Motion pages use it to tell "not switched on" (nothing renders) from "switched on, but Era's engine is
+ * down right now" (a clear message instead of a blank page). Any error means nothing is switched on.
+ */
+export async function featureAccessForAccount(
+  account: { id: string; isAdmin: boolean } | null,
+  l: FeatureLookup,
+): Promise<{ enabled: EpochFeature[]; healthy: boolean }> {
+  if (!l.config || !account) return { enabled: [], healthy: false };
+  try {
+    const user = await l.user(account.id);
+    const override = user?.features ? parseFeatures(user.features.join(",")) : null;
+    if (!(override ?? l.defaults).length) return { enabled: [], healthy: false };
+    const m = user?.mode;
+    const mode: EpochMode = m === "off" || m === "shadow" || m === "on" ? m : l.config.mode;
+    if (mode === "off") return { enabled: [], healthy: false };
+    const enabled = resolveFeatures({ configured: true, healthy: true, mode, defaults: l.defaults, override, isAdmin: account.isAdmin, pricesConfirmed: l.pricesConfirmed });
+    if (!enabled.length) return { enabled, healthy: false };
+    return { enabled, healthy: await l.healthy().catch(() => false) };
+  } catch {
+    return { enabled: [], healthy: false };
   }
 }

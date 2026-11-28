@@ -648,7 +648,12 @@ export function Terminal(x: Ctx) {
   const items = (x.scene.items ?? []).slice(0, 7);
   const W = x.vertical ? x.w * 0.9 : x.w * 0.66;
   const perChar = 0.7;
-  let budget = Math.max(0, x.frame - 6) / perChar;
+  // how much of each line is typed by this frame (computed before render: the same budget, line by line)
+  const typed: (string | null)[] = [];
+  for (let i = 0, budget = Math.max(0, x.frame - 6) / perChar; i < items.length; i++) {
+    typed.push(budget <= 0 ? null : items[i].slice(0, Math.floor(budget)));
+    budget -= items[i].length + 6;
+  }
   const k = W / 100;
   const s = spring({ frame: x.frame, fps: x.fps, config: { damping: 18, stiffness: 150 } });
   return (
@@ -660,9 +665,8 @@ export function Terminal(x: Ctx) {
         </div>
         <div style={{ padding: k * 2.6, fontFamily: fonts.mono, fontWeight: 500, fontSize: k * (x.vertical ? 5 : 2.8), lineHeight: 1.6, minHeight: k * 22 }}>
           {items.map((it, i) => {
-            if (budget <= 0) return null;
-            const shown = it.slice(0, Math.floor(budget));
-            budget -= it.length + 6;
+            const shown = typed[i];
+            if (shown === null) return null;
             const cmd = i === 0 || it.startsWith("$");
             const text = shown.replace(/^\$\s?/, "");
             return (

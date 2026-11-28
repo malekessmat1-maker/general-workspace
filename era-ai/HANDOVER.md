@@ -303,3 +303,26 @@ Full details: [docs/claude/README.md](docs/claude/README.md).
   endpoint yet — add `POST /api/claude/jobs/{id}/cancel` to make Stop work for them), prompt chips, brand kit nudge.
 - **Privacy line** on the homepage repeats the Privacy Policy only. Era's policy doesn't mention Era's engine (Epoch) or
   its 7-day source-media retention yet; update the policy before the `editing` switch goes on for customers.
+
+## 14. Motion: explainers, scenes, animated photos, sketches, effects — added 2026-11-28 (all off)
+
+Era's engine (Epoch, ADR-0028) can now make explainers from a prompt, edit them scene by scene, move a camera over
+stills and clips, draw sketches on, and add one-click effects. Era wires them in behind **off-by-default switches**
+(`src/lib/epoch/features.ts`). Nothing is visible to anyone until a switch is on.
+
+- **Switches** (in `EPOCH_FEATURES`, comma separated, next to `editing,export`): `explainer` (Make an explainer, the
+  scene strip, chat edits), `camera` (Animate a photo, camera moves on clips), `sketch` (Sketch to video), `vfx`
+  (effects). Coming-soon entry points only (no request is sent anywhere): `sketch_footage`, `ai_effects`,
+  `ai_characters`. Exports of these videos also need `export`.
+  Per-customer switches on /admin/epoch need the database's feature list (convex `rpc/epoch.ts` `FEATURES` and
+  `schema.ts` `epoch_features`) to include the new names first; until then use `EPOCH_FEATURES`.
+- **Pages:** `/motion` (hub), `/motion/explainer`, `/motion/photo`, `/motion/sketch`, `/motion/edit/<timeline>` (the
+  motion editor: zoomable scene strip, retitle / move / add / remove / length / narration, Ask Era through the engine's
+  revise path, undo, camera and effects panels, export). `/editor` shows a "Motion" card only when a switch is on.
+  Switched off, every one of them is a 404. Switched on while the engine is down, they say "unavailable right now".
+- **Routes:** `/api/epoch/motion/*` (`src/lib/epoch/motion-routes.ts`); every call goes from Era's server with the
+  service token as the customer, never from the browser. Tests: `tests/epoch-motion.test.ts`.
+- **Reordering** swaps a scene with its neighbour of the same kind (the engine has no "move scene" yet).
+- **Credits (owner to decide):** none are charged. The engine makes all of this on its own rules (no model), like the
+  style library and engine exports, which are free today. If any should cost credits, the place is `pricing.ts` and
+  `BILLED_FEATURES`.
