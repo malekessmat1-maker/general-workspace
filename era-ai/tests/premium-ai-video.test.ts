@@ -280,3 +280,20 @@ test("character store: Convex RPCs scoped to the customer; the consent goes with
   assert.equal(await store.revoke("x1", UID, "2026-11-29T00:00:00.000Z"), true);
   assert.deepEqual(calls.slice(1).map(([fn, a]) => [fn, a.p_user_id]), [["server_character_get", UID], ["server_character_list", UID], ["server_character_revoke", UID]]);
 });
+
+test("AI video page wording: plain words in English and Arabic, no jargon, the friendly refusal and the plain price line", () => {
+  const ui = readFileSync(new URL("../src/components/motion/AiVideoStudio.tsx", import.meta.url), "utf8");
+  const words = ui.slice(ui.indexOf("const T = {"), ui.indexOf("} as const;"));
+  const shown = [...words.matchAll(/"([^"]{3,})"|`([^`]{3,})`/g)].map((m) => m[1] ?? m[2]);
+  assert.ok(shown.length > 60);
+  for (const s of shown) assert.doesNotMatch(s, /attestation|reference|provenance|\bsha\b|sha-?256|statement version|consent statement|tier|prompt|aspect/i, s);
+  assert.match(words, /We can't make videos of famous people or anyone under 18\./);
+  assert.match(words, /Is this your face\? Tick to confirm you're 18 or older and agree we can use it\./);
+  assert.match(words, /Using someone else's face\? Upload a photo of their signed permission\./);
+  assert.match(words, /This video uses \$\{n\.toLocaleString\("en-US"\)\} credits\./);
+  // the Arabic set has every key the English one has
+  const keys = (part: string) => new Set([...part.matchAll(/(?:^|[\s{,])([a-zA-Z]+): /g)].map((m) => m[1]).filter((k) => k !== "en" && k !== "ar"));
+  const at = words.indexOf("\n  ar: {");
+  assert.deepEqual(keys(words.slice(at)), keys(words.slice(0, at)));
+  assert.match(ui, /dir=\{lang === "ar" \? "rtl" : "ltr"\}/);
+});
