@@ -66,8 +66,7 @@ export default defineSchema({
     stripe_customer_id: v.optional(n(S)),
     stripe_subscription_id: v.optional(n(S)),
     epoch_mode: v.optional(n(lit("off", "shadow", "on"))),
-    // widened 2026-11-28 (additive): the Motion and AI video switches (src/lib/epoch/features.ts), all off unless set
-    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export", "editing", "explainer", "camera", "sketch", "vfx", "sketch_footage", "ai_effects", "ai_characters")))),
+    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export", "editing")))),
     // public.brand_kits (20261120120000): the creator's brand kit, shape checked by Era (src/lib/epoch/editing.ts)
     brand_kit: v.optional(n(v.any())),
     created_at: v.optional(S),
@@ -760,36 +759,6 @@ export default defineSchema({
     .index("by_legacy_id", ["legacy_id"]),
   // Premium AI video shots (rpc/premium.ts): charged when created, refunded once if they fail. `model` and the provider
   // fields are server-side only; customers see the tier.
-  /**
-   * AI characters (src/lib/premium/characters.ts, rpc/characters.ts): a name, a look and up to four reference pictures,
-   * and for a real face the owner's consent with its provenance (SHA-256s of the statement, the release and each
-   * picture). Deleting sets deleted_at and the consent's revoked_at; the row stays as the audit trail.
-   */
-  ai_characters: defineTable({
-    user_id: v.id("users"),
-    name: S,
-    description: S,
-    kind: lit("fictional", "real_person"),
-    references: v.array(v.object({ key: S, sha256: S })),
-    consent: n(
-      v.object({
-        id: S,
-        subject: lit("me", "someone_else"),
-        subject_name: S,
-        adult: v.literal(true),
-        statement_version: S,
-        statement_sha256: S,
-        attestation_key: n(S),
-        attestation_sha256: n(S),
-        reference_sha256: v.array(S),
-        created_at: S,
-        revoked_at: n(S),
-      }),
-    ),
-    created_at: S,
-    deleted_at: n(S),
-  }).index("by_user_created", ["user_id", "created_at"]),
-
   premium_shots: defineTable({
     user_id: v.id("users"),
     tier: lit("premium", "ultra"),

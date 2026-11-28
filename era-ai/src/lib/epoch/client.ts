@@ -105,30 +105,6 @@ export type EpochClipsRequest = {
 };
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
-// ── Motion: explainers, scenes, camera moves, stills, sketches, VFX (Epoch explainer_routes.py, ADR-0028) ──
-export type EpochExplainerCatalogue = {
-  templates: { id: string; label: string; about: string }[];
-  styles: { id: string; label: string; about: string; light: boolean; brand?: Record<string, unknown> }[];
-};
-export type EpochExplainerRequest = {
-  prompt: string; template?: string; style?: string; aspect?: "9:16" | "16:9" | "1:1" | "4:5"; seconds?: number;
-  language?: string; brand?: EpochBrand; captions?: boolean;
-}; // prettier-ignore
-export type EpochExplainer = { id: string | null; script: string; seconds: number; notes: string[]; voiceover_slots: { scene: number; start: number; seconds: number; text: string }[]; plan: Record<string, unknown> };
-/** One scene as `GET /v1/timelines/{id}/scenes` lists it (explainer/scenes.py Scene.view). */
-export type EpochScene = {
-  index: number; id: string; kind: string; label: string; template: string; params: Record<string, unknown>;
-  start: number; seconds: number; narration: string;
-  voiceover?: { text: string; estimated_seconds: number; asset_id: string | null };
-}; // prettier-ignore
-export type EpochSceneList = { id: string; seconds: number; scenes: EpochScene[] };
-export type EpochScenePatch = { seconds?: number; params?: Record<string, unknown>; narration?: string; label?: string; title_scale?: number };
-export type EpochCameraPreset = { id: string; label: string; description: string; layered: boolean; fallback: string | null; default_seconds: number; tags: string[]; works_on: string[] };
-export type EpochVfxPreset = { id: string; label: string; description: string; effects: string[] };
-export type EpochTimelineDoc = { id: string; timeline: Record<string, unknown>; critique?: unknown; revisions?: number };
-export type EpochAnimateImageRequest = { assetId: string; preset: string; seconds?: number; aspect?: "9:16" | "16:9" | "1:1" | "4:5"; focusX?: number; focusY?: number; intensity?: number };
-export type EpochAnimateSketchRequest = { assetId: string; seconds?: number; aspect?: "9:16" | "16:9" | "1:1" | "4:5"; ink?: string; paper?: string };
-
 /**
  * Epoch's problem+json errors in words for Era's customers. Epoch's own wording is written for developers and can
  * mention credits Era's customers don't have (Era bills them itself), so only known codes get through.
@@ -399,56 +375,6 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     reviewPair: (userId: string, p: { timelineId: string; claudePlan: unknown; model: string; prompt: string; platform: EpochPlatform; style: EpochStyle | string }) =>
       call<{ id: string }>(userId, "/v1/review/pairs", {
         body: { candidates: [{ system: "claude", model_version: p.model, plan: p.claudePlan }], epoch_timeline_id: p.timelineId, prompt: p.prompt.slice(0, 20_000), platform: p.platform, style: p.style },
-      }),
-
-    // ── Motion (explainer_routes.py): all on Epoch's CPU, nothing charged by Epoch ──
-
-    explainerStyles: (userId: string) => call<EpochExplainerCatalogue>(userId, "/v1/explainers/styles"),
-    createExplainer: (userId: string, r: EpochExplainerRequest) =>
-      call<EpochExplainer>(userId, "/v1/explainers", {
-        body: {
-          prompt: r.prompt.slice(0, 4000), aspect: r.aspect ?? "9:16", captions: r.captions ?? true,
-          ...(r.template ? { template: r.template } : {}), ...(r.style ? { style: r.style } : {}),
-          ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.language ? { language: r.language.slice(0, 16) } : {}),
-          ...(r.brand ? { brand: r.brand } : {}),
-        },
-      }), // prettier-ignore
-    timeline: (userId: string, timelineId: string) => call<EpochTimelineDoc>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}`),
-    scenes: (userId: string, timelineId: string) => call<EpochSceneList>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/scenes`),
-    addScene: (userId: string, timelineId: string, s: { after: number; headline: string; body?: string; narration?: string; seconds?: number }) =>
-      call<EpochSceneList>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/scenes`, {
-        body: { after: s.after, headline: s.headline, body: s.body ?? "", ...(s.narration !== undefined ? { narration: s.narration } : {}), ...(s.seconds ? { seconds: s.seconds } : {}) },
-      }),
-    patchScene: (userId: string, timelineId: string, n: number, patch: EpochScenePatch) =>
-      call<EpochSceneList>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/scenes/${n}`, { method: "PATCH", body: patch }),
-    deleteScene: (userId: string, timelineId: string, n: number) =>
-      call<EpochSceneList>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/scenes/${n}`, { method: "DELETE" }),
-    sceneVoiceover: (userId: string, timelineId: string, n: number, assetId: string) =>
-      call<EpochSceneList>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/scenes/${n}/voiceover`, { body: { asset_id: assetId } }),
-    /** A chat edit through Epoch's revise path (scene commands run first there). Answers the explanation only. */
-    reviseText: (userId: string, timelineId: string, request: string) =>
-      call<{ id: string; explanation: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/revise`, { body: { request: request.slice(0, 20_000) } }),
-    undo: (userId: string, timelineId: string) => call<{ id: string; revisions: number }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/undo`, { body: {} }),
-    cameraPresets: (userId: string) => call<{ presets: EpochCameraPreset[] }>(userId, "/v1/camera/presets").then((r) => r.presets ?? []),
-    applyCamera: (userId: string, timelineId: string, c: { itemId: string; preset: string; focusX?: number; focusY?: number; intensity?: number }) =>
-      call<{ id: string; preset: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/camera`, {
-        body: { item_id: c.itemId, preset: c.preset, focus_x: c.focusX ?? 0.5, focus_y: c.focusY ?? 0.45, intensity: c.intensity ?? 1 },
-      }),
-    vfxPresets: (userId: string) => call<{ presets: EpochVfxPreset[] }>(userId, "/v1/vfx/presets").then((r) => r.presets ?? []),
-    applyVfx: (userId: string, timelineId: string, v: { preset: string; itemId?: string; start?: number; duration?: number }) =>
-      call<{ id: string; preset: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/vfx`, {
-        body: { preset: v.preset, ...(v.itemId ? { item_id: v.itemId } : {}), ...(v.start ? { start: v.start } : {}), ...(v.duration ? { duration: v.duration } : {}) },
-      }),
-    animateImage: (userId: string, r: EpochAnimateImageRequest) =>
-      call<{ id: string; preset: string; method: string; notes: string[]; assets: string[]; seconds: number }>(userId, "/v1/animate/image", {
-        body: {
-          asset_id: r.assetId, preset: r.preset, seconds: r.seconds ?? 5, ...(r.aspect ? { aspect: r.aspect } : {}),
-          focus_x: r.focusX ?? 0.5, focus_y: r.focusY ?? 0.45, intensity: r.intensity ?? 1,
-        },
-      }), // prettier-ignore
-    animateSketch: (userId: string, r: EpochAnimateSketchRequest) =>
-      call<{ id: string; asset_id: string; strokes: number; seconds: number; notes: string[] }>(userId, "/v1/animate/sketch", {
-        body: { asset_id: r.assetId, seconds: r.seconds ?? 6, ...(r.aspect ? { aspect: r.aspect } : {}), ...(r.ink ? { ink: r.ink } : {}), ...(r.paper ? { paper: r.paper } : {}) },
       }),
 
     // ── voices, speech, dubs, languages, exports, jobs (Epoch gen_routes / app.py) ──

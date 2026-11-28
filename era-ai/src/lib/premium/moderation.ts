@@ -70,12 +70,3 @@ export function moderatePrompt(raw: string): ModerationResult {
   if (IMPERSONATION.test(t) || PUBLIC_FIGURES.test(t) || TITLED_NAME.test(prompt)) return { ok: false, code: "content_refused", rule: "real_person" };
   return { ok: true };
 }
-
-/**
- * Whether a text names a real, public person (or asks for a lookalike / deepfake): the real-person rule above on its
- * own, for AI characters (characters.ts), which add Arabic names and titles on top.
- */
-export function namesRealPerson(raw: string): boolean {
-  const t = normalizePrompt(raw);
-  return IMPERSONATION.test(t) || PUBLIC_FIGURES.test(t) || TITLED_NAME.test(raw);
-}

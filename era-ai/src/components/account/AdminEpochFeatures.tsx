@@ -11,14 +11,6 @@ const LABELS: Record<EpochFeature, string> = {
   languages: "Languages — Epoch’s language list",
   export: "Export — render through Epoch (beside Era’s render)",
   editing: "Editing — style library, brand kit, music, caption placement, takes",
-  // Motion (/motion) and AI video (/motion/ai)
-  explainer: "Motion: Explainer — prompt to scenes, scene strip, chat edits",
-  camera: "Motion: Animate a photo — camera moves on stills and clips",
-  sketch: "Motion: Sketch to video — drawn on, stroke by stroke",
-  vfx: "Motion: Effects — one-click looks and hits",
-  sketch_footage: "AI video: Sketch to realistic footage (needs premium video on)",
-  ai_effects: "AI video: AI effects (needs premium video on)",
-  ai_characters: "AI video: AI characters with consent (needs premium video on)",
 };
 
 /** One customer's Epoch features: the default (EPOCH_FEATURES) or their own list. */

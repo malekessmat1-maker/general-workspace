@@ -242,11 +242,10 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       const range = req.headers.get("range");
       const file = await d.storage.open(row.result_key, range && /^bytes=\d*-\d*$/.test(range) ? range : null).catch(() => null);
       if (!file) return err(404, "The video file is no longer stored.");
-      // every premium shot is AI-generated: said in the file name and a header (ai-video.ts AI_GENERATED_LABEL)
-      const headers = new Headers({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "X-Era-AI-Generated": "true", ...NO_STORE });
+      const headers = new Headers({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", ...NO_STORE });
       if (file.size) headers.set("Content-Length", String(file.size));
       if (file.contentRange) headers.set("Content-Range", file.contentRange);
-      if (new URL(req.url).searchParams.get("download") === "1") headers.set("Content-Disposition", `attachment; filename="era-ai-generated-${id.slice(0, 8)}.mp4"`);
+      if (new URL(req.url).searchParams.get("download") === "1") headers.set("Content-Disposition", `attachment; filename="era-shot-${id.slice(0, 8)}.mp4"`);
       return new Response(file.stream, { status: file.contentRange ? 206 : 200, headers });
     },
 
