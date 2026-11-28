@@ -12,13 +12,16 @@ const TOOLS: Tool[] = [
 ];
 
 const SOON: Tool[] = [
-  { feature: "sketch_footage", title: "Sketch to realistic footage", text: "Turn a drawing into AI video that looks filmed.", icon: <Wand2 className="size-5 text-muted" aria-hidden /> },
-  { feature: "ai_effects", title: "AI effects", text: "Generated effects like fire, smoke and transformations on your clips.", icon: <Sparkles className="size-5 text-muted" aria-hidden /> },
-  { feature: "ai_characters", title: "AI characters", text: "Original characters for your videos. Real people only with their own recorded consent.", icon: <UserRound className="size-5 text-muted" aria-hidden /> },
+  { feature: "sketch_footage", href: "/motion/ai?tool=sketch_footage", title: "Sketch to realistic footage", text: "Turn a drawing into AI video that looks filmed.", icon: <Wand2 className="size-5 text-muted" aria-hidden /> },
+  { feature: "ai_effects", href: "/motion/ai?tool=ai_effects", title: "AI effects", text: "Generated effects like fire, smoke and transformations on your clips.", icon: <Sparkles className="size-5 text-muted" aria-hidden /> },
+  { feature: "ai_characters", href: "/motion/ai?tool=ai_characters", title: "AI characters", text: "Original characters for your videos. Real people only with their own recorded consent.", icon: <UserRound className="size-5 text-muted" aria-hidden /> },
 ];
 
-/** /motion: the Motion tools switched on for this customer, and the ones coming soon. */
-export function MotionHome({ enabled, healthy }: { enabled: readonly EpochFeature[]; healthy: boolean }) {
+/**
+ * /motion: the Motion tools switched on for this customer, and the AI video ones: links when premium AI video is on for
+ * them (`aiReady`), else "coming soon".
+ */
+export function MotionHome({ enabled, healthy, aiReady = false }: { enabled: readonly EpochFeature[]; healthy: boolean; aiReady?: boolean }) {
   const tools = TOOLS.filter((t) => enabled.includes(t.feature));
   const soon = SOON.filter((t) => enabled.includes(t.feature));
   return (
@@ -51,9 +54,20 @@ export function MotionHome({ enabled, healthy }: { enabled: readonly EpochFeatur
         )}
         {soon.length > 0 && (
           <>
-            <h2 className="mt-12 text-sm font-medium text-muted">Coming soon</h2>
+            <h2 className="mt-12 text-sm font-medium text-muted">{aiReady ? "AI video" : "Coming soon"}</h2>
             <ul className="mt-3 grid gap-4 sm:grid-cols-3">
-              {soon.map((t) => (
+              {aiReady && soon.map((t) => (
+                <li key={t.feature}>
+                  <Link href={t.href!} className="flex h-full min-h-40 flex-col justify-between gap-6 rounded-[var(--radius-lg)] border border-line bg-raised p-5 transition-colors duration-[var(--dur-fast)] hover:border-line-strong">
+                    <span className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface">{t.icon}</span>
+                    <span>
+                      <span className="block font-medium">{t.title}</span>
+                      <span className="mt-1 block text-sm text-muted">{t.text}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {!aiReady && soon.map((t) => (
                 <li key={t.feature} className="flex h-full min-h-40 flex-col justify-between gap-6 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface p-5">
                   <span className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-xl border border-line">{t.icon}</span>

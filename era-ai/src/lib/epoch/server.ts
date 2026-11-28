@@ -290,8 +290,8 @@ export async function epochFeatureAccess(account: { id: string; isAdmin: boolean
   });
 }
 
-/** Whether any Motion tool is switched on for this customer (no health check: for links, e.g. on /editor). */
-export async function motionSwitchedOn(account: { id: string; isAdmin: boolean } | null): Promise<boolean> {
+/** The Epoch switches on for this customer, without asking Epoch's health (links, and tools that don't run on Epoch). */
+export async function epochSwitches(account: { id: string; isAdmin: boolean } | null): Promise<EpochFeature[]> {
   const cfg = epochConfig();
   const { enabled } = await featureAccessForAccount(account, {
     config: cfg,
@@ -300,6 +300,12 @@ export async function motionSwitchedOn(account: { id: string; isAdmin: boolean }
     user: (userId) => serverRpc<{ mode: string | null; features: string[] | null } | null>("server_epoch_user", { p_user_id: userId }),
     healthy: async () => true,
   });
+  return enabled;
+}
+
+/** Whether any Motion tool is switched on for this customer (no health check: for links, e.g. on /editor). */
+export async function motionSwitchedOn(account: { id: string; isAdmin: boolean } | null): Promise<boolean> {
+  const enabled = await epochSwitches(account);
   return enabled.some((f) => (MOTION_FEATURES as readonly string[]).includes(f) || (COMING_SOON_FEATURES as readonly string[]).includes(f));
 }
 

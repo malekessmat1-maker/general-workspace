@@ -12,6 +12,8 @@ import { startImageUrl } from "./image";
 import { IMAGE_URL_SECONDS, createShotJobs } from "./jobs";
 import { createPremiumRoutes, type PremiumRoutes } from "./routes";
 import { createShotStore } from "./store";
+import { createAiVideoRoutes, type AiVideoRoutes } from "./ai-video-routes";
+import { epochSwitches } from "@/lib/epoch/server";
 
 /**
  * Premium AI video shots. Off unless PREMIUM_VIDEO_ENABLED=true and FAL_KEY are set (Next.js server env); admins only
@@ -132,4 +134,51 @@ export function premiumRoutes(): PremiumRoutes {
   });
   cached = { key, routes };
   return routes;
+}
+
+let aiCached: { routes: AiVideoRoutes; premium: PremiumRoutes } | null = null;
+
+/**
+ * /api/premium/ai-video/*: sketch → footage, AI effects, AI characters (ai-video-routes.ts), on the same provider,
+ * store, caps and jobs as premium shots. Characters have no durable store yet (they need a new table: HANDOVER §15),
+ * so their routes answer "coming soon" (503 storage_pending) even with the switch on.
+ */
+export function aiVideoRoutes(): AiVideoRoutes {
+  const premium = premiumRoutes();
+  if (aiCached?.premium === premium) return aiCached.routes;
+  const e = parsePremiumEnv(process.env);
+  const store = createShotStore(serverRpc);
+  const storage = getStorage();
+  const routes = createAiVideoRoutes({
+    env: () => parsePremiumEnv(process.env),
+    convex: onConvex,
+    account: async () => {
+      const a = await getAccount();
+      return a ? { id: a.id, isAdmin: a.isAdmin, unlimited: a.unlimited } : null;
+    },
+    plan: (a) => currentPlan(a.id),
+    features: (a) => epochSwitches(a),
+    store,
+    jobs: premiumJobs(e, store),
+    later,
+    storage: storage
+      ? {
+          size: async (k) => (await getStorage()?.objectSize(k).catch(() => null)) ?? null,
+          open: async (k) => {
+            const f = await getStorage()?.open(k).catch(() => null);
+            return f ? { ...f, size: null, contentRange: null } : null;
+          },
+        }
+      : null,
+    characters: null,
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+  });
+  aiCached = { routes, premium };
+  return routes;
+}
+
+/** Whether premium AI video is on for this customer (the switch, the provider key, admins only while pre-launch). */
+export function premiumReadyFor(account: { isAdmin: boolean } | null): boolean {
+  const e = parsePremiumEnv(process.env);
+  return Boolean(account) && e.enabled && onConvex() && (!e.adminOnly || account!.isAdmin);
 }

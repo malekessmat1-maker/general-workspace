@@ -84,7 +84,7 @@ function padToBlob(strokes: Stroke[], ink: string, paper: string): Promise<Blob>
 }
 
 /** /motion/sketch: upload or draw a sketch, then the engine draws it on, line by line. */
-export function SketchToVideo({ healthy, footageSoon }: { healthy: boolean; footageSoon: boolean }) {
+export function SketchToVideo({ healthy, footageSoon, footageReady = false }: { healthy: boolean; footageSoon: boolean; footageReady?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<Source>("draw");
@@ -179,7 +179,13 @@ export function SketchToVideo({ healthy, footageSoon }: { healthy: boolean; foot
                     <p className="text-sm font-medium">Drawn on</p>
                     <p className="mt-1 text-xs text-muted">Your lines, cleaned up and drawn on with a pen.</p>
                   </div>
-                  {footageSoon && (
+                  {footageSoon && footageReady && (
+                    <Link href="/motion/ai?tool=sketch_footage" className="rounded-[var(--radius-md)] border border-line bg-surface p-3 hover:border-line-strong">
+                      <p className="text-sm font-medium">Realistic footage</p>
+                      <p className="mt-1 text-xs text-muted">Your sketch as AI video that looks filmed. Opens AI video.</p>
+                    </Link>
+                  )}
+                  {footageSoon && !footageReady && (
                     <div aria-disabled className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface p-3 opacity-80">
                       <p className="flex items-center justify-between gap-2 text-sm font-medium text-ink-2">Realistic footage <SoonBadge /></p>
                       <p className="mt-1 text-xs text-muted">Your sketch as AI video that looks filmed.</p>

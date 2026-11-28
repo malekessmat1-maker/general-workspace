@@ -326,3 +326,36 @@ stills and clips, draw sketches on, and add one-click effects. Era wires them in
 - **Credits (owner to decide):** none are charged. The engine makes all of this on its own rules (no model), like the
   style library and engine exports, which are free today. If any should cost credits, the place is `pricing.ts` and
   `BILLED_FEATURES`.
+
+## 15. AI video: sketch → footage, AI effects, AI characters — added 2026-11-28 (all off)
+
+Built on Era's premium AI video (`src/lib/premium/`, the same provider, spend caps, moderation, credits and shot
+records as premium shots), not on Epoch. Page `/motion/ai`; routes `/api/premium/ai-video/*`
+(`src/lib/premium/ai-video-routes.ts`); tests `tests/premium-ai-video.test.ts`.
+
+- **Switches:** premium AI video must be on for the customer (`PREMIUM_VIDEO_ENABLED=true` + `FAL_KEY`; admins only
+  while `PREMIUM_VIDEO_ADMIN_ONLY` isn't "false") **and** each tool's own switch in `EPOCH_FEATURES`:
+  `sketch_footage`, `ai_effects`, `ai_characters`. All off today. A switch on with premium video off shows "coming soon".
+- **Sketch → footage:** the sketch is cleaned in the browser (paper whitened, lines kept black) and sent as the start
+  image of an image-to-video premium shot, with an Era-written prompt plus the customer's words. Epoch's
+  `/v1/animate/sketch` returns a drawn-on *video*, not a cleaned still, so it isn't used here.
+- **AI effects:** ten Era effects written as prompts (`src/lib/premium/ai-video.ts`), none changing a person's face,
+  body, clothes or age. The provider's own effect endpoints exist (e.g. https://fal.ai/models/fal-ai/pixverse/v5/effects,
+  read 2026-11-28: 154 named effects, priced per clip, $0.15–$0.40 for 5 s) but are not wired: they're priced per clip,
+  not per second, and many transform people (no consent design). Owner's call.
+- **Model:** the existing premium image-to-video model, `kling/v4/image-to-video` (https://fal.ai/models/kling/v4/image-to-video,
+  read 2026-11-28: start_image_url, prompt, duration 3–30 s, 720p $0.157/s, 1080p $0.235/s) — what `config.ts` already uses.
+- **Credits:** each video is an ordinary premium shot, charged by the existing per-second tier price (tiers.ts) and
+  refunded on failure. Characters cost nothing to create. No new price.
+- **AI characters** (`src/lib/premium/characters.ts`, ported from Epoch ADR-0029): public figures and minors refused
+  (English and Arabic); any picture counts as a real face (no face check on Era's server: fail closed) and needs the
+  owner's attestation ("this is me" + adult, or someone else + their signed release); the consent is kept with the
+  statement, release and picture SHA-256s; deleting revokes it; every result is labelled AI-generated (UI, file name,
+  `X-Era-AI-Generated` header on premium video files).
+  **Blocked on storage:** characters need a durable table, which means a Convex change (`era-ai/convex/`, deployed to
+  production on push), so it wasn't made. Until then the characters routes answer 503 `storage_pending` and the page
+  says "coming soon". Proposed table `ai_characters`: user_id, name, description, kind, references [{key, sha256}],
+  consent {id, subject, subject_name, adult, statement_version, statement_sha256, attestation_key, attestation_sha256,
+  reference_sha256[], created_at, revoked_at}, created_at, deleted_at; indexes by_user, by_user_deleted; RPCs
+  server_character_create / _get / _list / _revoke (owner-checked), then wire `characters:` in
+  `src/lib/premium/server.ts` `aiVideoRoutes()` to a store over them.
