@@ -22,7 +22,7 @@ describe("premium shots: charge, dedupe, limits, refund", () => {
     expect(r.shot).toMatchObject({ status: "preparing", tier: "premium", credits_tenths: 30, cost_micro: 420000, audio: false, user_id: user, refunded: false });
     expect(r.balance_tenths).toBe(170);
     const u = await call("server_premium_start", shot(user, { p_tier: "ultra", p_duration_s: 8, p_cost_usd: 1.2 }));
-    expect(u.shot).toMatchObject({ credits_tenths: 80, audio: true });
+    expect(u.shot).toMatchObject({ credits_tenths: 80, audio: false }); // Ultra makes no sound since the Kling 4.0 switch (tiers.ts)
     expect((await wallet(t, user)).balance_tenths).toBe(90);
     const h = await history(t, user);
     expect(h.map((x) => [x.entry, x.delta_tenths])).toEqual([["shot", -80], ["shot", -30], ["adjust", 200]]);

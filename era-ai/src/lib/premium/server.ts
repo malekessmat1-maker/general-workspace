@@ -13,6 +13,7 @@ import { IMAGE_URL_SECONDS, createShotJobs } from "./jobs";
 import { createPremiumRoutes, type PremiumRoutes } from "./routes";
 import { createShotStore } from "./store";
 import { createAiVideoRoutes, type AiVideoRoutes } from "./ai-video-routes";
+import { createCharacterStore } from "./character-store";
 import { epochSwitches } from "@/lib/epoch/server";
 
 /**
@@ -140,8 +141,7 @@ let aiCached: { routes: AiVideoRoutes; premium: PremiumRoutes } | null = null;
 
 /**
  * /api/premium/ai-video/*: sketch → footage, AI effects, AI characters (ai-video-routes.ts), on the same provider,
- * store, caps and jobs as premium shots. Characters have no durable store yet (they need a new table: HANDOVER §15),
- * so their routes answer "coming soon" (503 storage_pending) even with the switch on.
+ * store, caps and jobs as premium shots; characters and their consents live in the ai_characters table on Convex.
  */
 export function aiVideoRoutes(): AiVideoRoutes {
   const premium = premiumRoutes();
@@ -170,7 +170,7 @@ export function aiVideoRoutes(): AiVideoRoutes {
           },
         }
       : null,
-    characters: null,
+    characters: createCharacterStore(serverRpc),
     siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   });
   aiCached = { routes, premium };

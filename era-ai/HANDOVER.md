@@ -314,8 +314,7 @@ stills and clips, draw sketches on, and add one-click effects. Era wires them in
   scene strip, chat edits), `camera` (Animate a photo, camera moves on clips), `sketch` (Sketch to video), `vfx`
   (effects). Coming-soon entry points only (no request is sent anywhere): `sketch_footage`, `ai_effects`,
   `ai_characters`. Exports of these videos also need `export`.
-  Per-customer switches on /admin/epoch need the database's feature list (convex `rpc/epoch.ts` `FEATURES` and
-  `schema.ts` `epoch_features`) to include the new names first; until then use `EPOCH_FEATURES`.
+  Per-customer switches on /admin/epoch work too (the database's feature list was widened in §15).
 - **Pages:** `/motion` (hub), `/motion/explainer`, `/motion/photo`, `/motion/sketch`, `/motion/edit/<timeline>` (the
   motion editor: zoomable scene strip, retitle / move / add / remove / length / narration, Ask Era through the engine's
   revise path, undo, camera and effects panels, export). `/editor` shows a "Motion" card only when a switch is on.
@@ -352,10 +351,10 @@ records as premium shots), not on Epoch. Page `/motion/ai`; routes `/api/premium
   owner's attestation ("this is me" + adult, or someone else + their signed release); the consent is kept with the
   statement, release and picture SHA-256s; deleting revokes it; every result is labelled AI-generated (UI, file name,
   `X-Era-AI-Generated` header on premium video files).
-  **Blocked on storage:** characters need a durable table, which means a Convex change (`era-ai/convex/`, deployed to
-  production on push), so it wasn't made. Until then the characters routes answer 503 `storage_pending` and the page
-  says "coming soon". Proposed table `ai_characters`: user_id, name, description, kind, references [{key, sha256}],
-  consent {id, subject, subject_name, adult, statement_version, statement_sha256, attestation_key, attestation_sha256,
-  reference_sha256[], created_at, revoked_at}, created_at, deleted_at; indexes by_user, by_user_deleted; RPCs
-  server_character_create / _get / _list / _revoke (owner-checked), then wire `characters:` in
-  `src/lib/premium/server.ts` `aiVideoRoutes()` to a store over them.
+  **Storage (added 2026-11-28, owner-approved):** table `ai_characters` (`convex/schema.ts`) and the token-gated RPCs
+  `server_character_create / _get / _list / _revoke` (`convex/rpc/characters.ts`, registered in `convex/gateway.ts`),
+  each scoped to the customer it names; the rules are re-checked there (own pictures only, a real face needs an adult's
+  consent with matching hashes, a release for someone else). `src/lib/premium/character-store.ts` is the app's store.
+  Tests: `convex/characters.test.ts`.
+- **Per-customer switches:** `convex/rpc/epoch.ts` FEATURES and `schema.ts` `epoch_features` now also allow the Motion
+  and AI video names (widened, nothing narrowed), so /admin/epoch saves them. All still off by default.

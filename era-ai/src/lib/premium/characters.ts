@@ -115,7 +115,8 @@ export type Character = {
 
 /** Where characters live. Deleting revokes: the record and its consent stay (with revokedAt) as the audit trail. */
 export type CharacterStore = {
-  create(c: Character): Promise<void>;
+  /** Stores it; answers the stored character (the store may give it its own id). */
+  create(c: Character): Promise<Character>;
   /** Only the owner's, and not deleted. */
   get(id: string, userId: string): Promise<Character | null>;
   list(userId: string): Promise<Character[]>;
@@ -123,13 +124,14 @@ export type CharacterStore = {
   revoke(id: string, userId: string, at: string): Promise<boolean>;
 };
 
-/** In memory: for tests. Production needs a durable table (consents must outlive any one server): see HANDOVER §15. */
+/** In memory: for tests. Production uses the ai_characters table (character-store.ts, convex/rpc/characters.ts). */
 export function createMemoryCharacterStore(): CharacterStore & { all: Map<string, Character> } {
   const all = new Map<string, Character>();
   return {
     all,
     async create(c) {
       all.set(c.id, structuredClone(c));
+      return structuredClone(c);
     },
     async get(id, userId) {
       const c = all.get(id);

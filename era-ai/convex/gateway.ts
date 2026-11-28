@@ -12,7 +12,8 @@ import { assertServerToken, fail } from "./lib/util";
  * before; webhooks (http.ts) reach them through `internal.gateway.dispatch` without a token. The registry below is the
  * complete list (148): 135 from supabase/migrations, the three base-schema functions rebuilt from their call sites,
  * the seven premium-shot functions (rpc/premium.ts, Convex only), and server_mail_send (rpc/mail.ts); plus, Convex only,
- * teams (rpc/teams.ts), review links (rpc/review.ts), the public status page (rpc/status.ts) and connected social accounts (rpc/social.ts).
+ * teams (rpc/teams.ts), review links (rpc/review.ts), the public status page (rpc/status.ts), connected social accounts (rpc/social.ts) and AI
+ * characters (rpc/characters.ts).
  */
 
 type Kind = "mutation" | "query";
@@ -210,6 +211,11 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_status_record: ["mutation", internal.rpc.status.server_status_record],
   server_status_nightly: ["mutation", internal.rpc.status.server_status_nightly],
   server_status_get: ["query", internal.rpc.status.server_status_get],
+  // rpc/characters.ts (AI characters and their consent, Convex only)
+  server_character_create: ["mutation", internal.rpc.characters.server_character_create],
+  server_character_get: ["query", internal.rpc.characters.server_character_get],
+  server_character_list: ["query", internal.rpc.characters.server_character_list],
+  server_character_revoke: ["mutation", internal.rpc.characters.server_character_revoke],
   // rpc/social.ts (connected YouTube / TikTok / Twitch / Instagram accounts and posts)
   server_social_list: ["query", internal.rpc.social.server_social_list],
   server_social_tokens: ["query", internal.rpc.social.server_social_tokens],

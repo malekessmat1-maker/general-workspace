@@ -6,7 +6,8 @@ import { A, addDays, byRef, fail, left, nowIso, oA, oN, oS, rowJson, S, userByRe
 
 /** The Epoch switch and Epoch features (20261027120000, 20261027180000). */
 
-const FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing"] as const;
+// the switches a customer can be given (src/lib/epoch/features.ts EPOCH_FEATURES); Motion and AI video added 2026-11-28
+const FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing", "explainer", "camera", "sketch", "vfx", "sketch_footage", "ai_effects", "ai_characters"] as const;
 const runJson = (r: Doc<"epoch_runs">) => {
   const { id, ...rest } = rowJson(r);
   void id;

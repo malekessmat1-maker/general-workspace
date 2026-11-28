@@ -263,3 +263,20 @@ test("characters without a durable store: 'coming soon' (503), nothing stored", 
   assert.equal(((await r.json()) as { code: string }).code, "storage_pending");
   assert.equal(((await (await s.r.availability(get(""))).json()) as { characters: string }).characters, "storage_pending");
 });
+
+test("character store: Convex RPCs scoped to the customer; the consent goes without revokedAt, the id is the store's", async () => {
+  const { createCharacterStore } = await import("../src/lib/premium/character-store.ts");
+  const calls: [string, Record<string, unknown>][] = [];
+  const store = createCharacterStore(async <T,>(fn: string, args: Record<string, unknown>) => (calls.push([fn, args]), (fn === "server_character_revoke" ? true : fn === "server_character_list" ? [] : { id: "convex-id" }) as T));
+  const c = await draft({ references: [{ key: KEY2, bytes: PNG }], consent: { subject: "me", subjectName: "Sam Lee", adult: true, agree: true } });
+  assert.equal((await store.create(c)).id, "convex-id");
+  const sent = calls[0][1] as { p_user_id: string; p_character: Record<string, unknown> & { consent: Record<string, unknown> } };
+  assert.equal(calls[0][0], "server_character_create");
+  assert.equal(sent.p_user_id, UID);
+  assert.deepEqual(Object.keys(sent.p_character).sort(), ["consent", "description", "kind", "name", "references"]);
+  assert.equal("revokedAt" in sent.p_character.consent, false);
+  await store.get("x1", UID);
+  await store.list(UID);
+  assert.equal(await store.revoke("x1", UID, "2026-11-29T00:00:00.000Z"), true);
+  assert.deepEqual(calls.slice(1).map(([fn, a]) => [fn, a.p_user_id]), [["server_character_get", UID], ["server_character_list", UID], ["server_character_revoke", UID]]);
+});

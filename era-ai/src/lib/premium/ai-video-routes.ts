@@ -35,7 +35,7 @@ export type AiVideoDeps = {
   jobs: ShotJobs;
   later: (fn: () => Promise<void>) => void;
   storage: { size: (key: string) => Promise<number | null>; open: (key: string, range: string | null) => Promise<StoredFile | null> } | null;
-  /** Where characters and their consents are kept; null until a durable table exists (characters then answer 503). */
+  /** Where characters and their consents are kept (the ai_characters table); null answers 503 "coming soon". */
   characters: CharacterStore | null;
   newId?: () => string;
   now?: () => string;
@@ -270,8 +270,7 @@ export function createAiVideoRoutes(d: AiVideoDeps) {
           if (r instanceof Response) return r;
           attestation = { key: b.consent.attestationKey, bytes: r as Uint8Array };
         }
-        const c = await buildCharacter({ userId: g.account.id, name: b.name, description: b.description, references, consent: b.consent ?? null, attestation, newId, now });
-        await d.characters.create(c);
+        const c = await d.characters.create(await buildCharacter({ userId: g.account.id, name: b.name, description: b.description, references, consent: b.consent ?? null, attestation, newId, now }));
         console.info(JSON.stringify({ evt: "ai_character_created", user: g.account.id, character: c.id, kind: c.kind, consent: c.consent?.id ?? null }));
         return json({ character: publicCharacter(c) }, 201);
       } catch (e) {
