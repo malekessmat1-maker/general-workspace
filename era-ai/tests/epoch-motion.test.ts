@@ -18,11 +18,10 @@ test("Motion features exist as switches, and none is on without a flag", () => {
   assert.deepEqual(parseFeatures(""), []);
   const base = { configured: true, healthy: true, mode: "on" as const, override: null, isAdmin: true, pricesConfirmed: true };
   assert.deepEqual(resolveFeatures({ ...base, defaults: [] }), []);
-  // what production sets today (wrangler.jsonc): editing and export only, no Motion feature
+  // what production sets today (wrangler.jsonc): every feature switched on (owner's call, 2026-11-29)
   const live = /"EPOCH_FEATURES":\s*"([^"]*)"/.exec(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"))?.[1];
   assert.equal(typeof live, "string");
-  const resolved = resolveFeatures({ ...base, defaults: parseFeatures(live) });
-  for (const f of NEW) assert.ok(!resolved.includes(f), `${f} must be off in production`);
+  assert.deepEqual([...parseFeatures(live)].sort(), [...EPOCH_FEATURES].sort());
   // switching one on is explicit
   assert.deepEqual(resolveFeatures({ ...base, defaults: parseFeatures("explainer, VFX") }), ["explainer", "vfx"]);
 });
