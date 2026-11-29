@@ -6,7 +6,10 @@ import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
 import { OUTPUT_IDS, type Output } from "@/lib/credits";
 import { claudeHealth } from "@/lib/claude/server";
+import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 
+const LITE = displayCredits(CREDIT_TENTHS.export);
+const HIGH = displayCredits(CREDIT_TENTHS.opusExport);
 
 export const metadata: Metadata = {
   title: "Create — generate or edit a video",
@@ -34,15 +37,21 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         </div>
       </section>
 
+      <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
+        <h2 id="pricing-note" className="sr-only">How credits work</h2>
+        <Note title="An edit" body={`${LITE} credits (Lite or Medium), or ${HIGH} on High for complex, many-layered work. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change.`} />
+        <Note title="AI clips and voiceovers" body="When your prompt asks for AI clips, Era shows what they cost before anything starts. Credits for a clip that fails are returned." />
+        <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
+      </section>
 
       <section aria-labelledby="looks-strip" className="bg-stage-raised py-14 text-white">
         <div className="container-era">
           <div className="flex items-end justify-between gap-4">
             <h2 id="looks-strip" className="t-h3">Need inspiration? Start from a look.</h2>
-            <Link href="/style-lab" className="text-sm text-stage-muted underline underline-offset-4 hover:text-white">Take the style test</Link>
+            <Link href="/#looks" className="text-sm text-stage-muted underline underline-offset-4 hover:text-white">All looks</Link>
           </div>
           <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {looks.slice(0, 4).map((l) => (
+            {looks.slice(0, 8).map((l) => (
               <li key={l.id}>
                 <LookScene id={l.id} className="rounded-[var(--radius-md)] ring-1 ring-white/10" />
                 <LookPill look={l} className="mt-3" />
@@ -52,5 +61,15 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
         </div>
       </section>
     </>
+  );
+}
+
+function Note({ title, body, link }: { title: string; body: string; link?: { href: string; label: string } }) {
+  return (
+    <div className="border-t border-line-strong pt-5">
+      <h3 className="font-medium">{title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
+      {link && <Link href={link.href} className="mt-2 inline-block text-sm font-medium underline underline-offset-4">{link.label}</Link>}
+    </div>
   );
 }

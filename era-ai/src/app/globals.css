@@ -4,7 +4,7 @@
  * This sheet loads on every page, so it doesn't scan the app-only screens: those load their full utilities from
  * components/auth/app.css (through the AuthBoundary layouts of the app routes), after this sheet. Leaving a folder
  * out here only matters for pages without AuthBoundary (marketing pages); a component from a folder below that starts
- * being used on one of them needs its line removed. Old homepage sections that are no longer rendered are out too.
+ * being used on one of them needs its line removed. Homepage sections that are no longer rendered are out too.
  */
 @source not "../components/account";
 @source not "../components/auth";
@@ -45,29 +45,18 @@
 @source not "../lib/training";
 @source not "../lib/ops";
 @source not "../lib/studio";
-@source not "../components/home/BeforeAfterSection.tsx";
 @source not "../components/home/Blueprint.tsx";
-@source not "../components/home/BrandKitSection.tsx";
-@source not "../components/home/CaptionShowcase.tsx";
-@source not "../components/home/EditPlan.tsx";
 @source not "../components/home/EngineHero.tsx";
-@source not "../components/home/HomeHero.tsx";
 @source not "../components/home/IntroOpening.tsx";
-@source not "../components/home/LooksGallery.tsx";
 @source not "../components/home/MotionLibrary.tsx";
 @source not "../components/home/MotionTypes.tsx";
 @source not "../components/home/PaletteBand.tsx";
 @source not "../components/home/Process.tsx";
-@source not "../components/home/RealWork.tsx";
-@source not "../components/home/SmartFeatures.tsx";
 @source not "../components/home/cinema/AiCinema.tsx";
 @source not "../components/home/cinema/DraftsScene.tsx";
 @source not "../components/home/cinema/EditStack.tsx";
 @source not "../components/home/cinema/FieldReel.tsx";
 @source not "../components/home/cinema/FormatMorph.tsx";
-@source not "../components/home/cinema/MadeWithWall.tsx";
-@source not "../components/home/cinema/ReelClip.tsx";
-@source not "../components/home/cinema/StyleReel.tsx";
 @source not "../components/home/cinema/TunnelHero.tsx";
 @source not "../components/home/cinema/films.ts";
 @source not "../components/home/cinema/tunnel.ts";
@@ -101,10 +90,9 @@
   --muted: #5e5a52; /* 6.0:1 on --bg */
   --line: rgb(18 17 15 / 0.12);
   --line-strong: rgb(18 17 15 / 0.24);
-  /* One accent in both themes (2026-11 calm revision): Ember, deepened on paper so white text passes AA. */
-  --accent: #c2410c; /* fills: white text 5.2:1 */
-  --accent-ink: #9a3412; /* accent used as text on paper: 7.0:1 */
-  --accent-soft: #d9551f;
+  --accent: #2f5bea; /* Era blue, fills: white text 5.5:1 */
+  --accent-ink: #1f45c7; /* accent used as text on paper: 6.7:1 */
+  --accent-soft: #3563f0;
   --on-accent: #ffffff;
   --signal: #ff5a1f; /* Ember: logo playhead, live/recording cues only */
   --signal-ink: #b8340a;
@@ -113,7 +101,7 @@
   --track-motion: #6a5cf5;
   --screen: #0d0d0b; /* monitors are always dark, like a real viewer */
   --screen-ink: #f3f0e8;
-  --focus: #12110f;
+  --focus: #2f5bea;
   --success: #1f7a4d;
   --warning: #8a5a00;
   --danger: #b42318;
@@ -155,7 +143,6 @@
   --accent: #ff5a1f;
   --accent-ink: #ff7a4a;
   --on-accent: #12110f;
-  --signal-ink: #ff7a4a;
   --screen: #050504;
   --focus: #a59cff;
   --success: #4ccb8a;
@@ -842,7 +829,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(60% 42% at 72% -6%, rgb(255 90 31 / 0.06), transparent 70%);
+  background: radial-gradient(60% 42% at 72% -6%, rgb(255 90 31 / 0.14), transparent 70%), radial-gradient(40% 30% at 8% 0%, rgb(106 92 245 / 0.08), transparent 70%);
 }
 :root[data-theme="light"] body::before { background: none; }
 .cut-wipe {

@@ -87,12 +87,16 @@ const uid = () => Math.random().toString(36).slice(2);
 /** A $0 plan's local id (no job exists on the server). */
 const freeJobId = () => `free-${Date.now()}`;
 
-/** First-run prompt chips (four, so the box stays near the middle): a short label, and the fuller prompt it puts in the box (to edit before sending). */
+/** First-run prompt chips: a short label, and the fuller prompt it puts in the box (to edit before sending). */
 const PROMPT_CHIPS: readonly { label: string; prompt: string }[] = [
   { label: "Make a hype trailer", prompt: "Make a 30-second hype trailer from my clips: fast cuts on the beat, bold captions on the key lines and a big title at the start." },
   { label: "Podcast clip with captions", prompt: "Turn my podcast clip into a vertical Short with word-by-word captions, the key words highlighted, and a punch-in on the best line." },
   { label: "Turn my takes into a story", prompt: "I've uploaded several takes of the same shoot. Put them in the order that tells the story, cut the mistakes and dead air, and add captions." },
   { label: "Explain an idea with motion graphics", prompt: "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll." },
+  { label: "Captions in Arabic", prompt: "Add Arabic captions to my video, right to left, kept clear of my face, with the key words highlighted." },
+  { label: "Cut the dead air", prompt: "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines." },
+  { label: "30s TikTok with AI shots", prompt: "Edit my clip into a 30s TikTok, add two AI shots of a sunset and a voiceover saying “Golden hour hits different”" },
+  { label: "Yellow word-by-word captions", prompt: "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions" },
 ];
 const BRAND_NUDGE_KEY = "era.chat.brand-nudge.v1";
 

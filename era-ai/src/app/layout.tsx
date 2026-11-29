@@ -4,6 +4,7 @@ import { Providers } from "@/components/layout/Providers";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ChapterRail } from "@/components/layout/ChapterRail";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { site } from "@/content/site";
 import { PreviewBar } from "@/components/ui/PreviewBar";
@@ -31,11 +32,11 @@ const IMPACT_SITE_VERIFICATION = "21fc2802-4584-488d-9ddd-0c2fb5c9a637";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name} — AI video editor`, template: `%s · ${site.name}` },
+  title: { default: `${site.name} — Motion graphics & video editing`, template: `%s · ${site.name}` },
   description: site.description,
   applicationName: site.name,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: site.name, url: "/", title: `${site.name} — AI video editor`, description: site.description },
+  openGraph: { type: "website", siteName: site.name, url: "/", title: `${site.name} — Motion graphics & video editing`, description: site.description },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };
@@ -83,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main id="main" className="flex-1">
               {children}
             </main>
+            <ChapterRail />
             <FooterGate>
               <SiteFooter />
             </FooterGate>

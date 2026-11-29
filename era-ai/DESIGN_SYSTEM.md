@@ -1,26 +1,5 @@
 # Era AI — design system
 
-## 0. Calm revision (2026-11-22) — read this first
-
-The goal: the first visit should feel as calm and confident as the best AI products, with cinematic work on show. These
-rules override anything older below.
-
-- **One accent, both themes: Ember.** Dark `--accent #FF5A1F` (dark text on it); paper `--accent #C2410C` (white text
-  5.2:1), `--accent-ink #9A3412` (7.0:1 on paper). Era blue is retired as the accent. Focus ring: `#A59CFF` dark,
-  `#12110F` paper. Dark `--signal-ink` is `#FF7A4A` (the logo's "AI" passes AA).
-- **One primary action per screen.** Primary = Ember pill, no glow shadow. The second action is `ghost` (text only),
-  not another outlined pill.
-- **Quiet chrome.** Nav labels without numbers; the header bar is transparent until you scroll. App screens get a
-  one-line footer (`AppFooter`); only marketing pages get the full footer. No page-change wipe (`template.tsx`), no
-  scroll timeline rail on the homepage, the page-wide projector glow is at 6% and Ember only.
-- **Show real work, not decoration.** Video comes from Era's own sample library (`public/reel`), shown as phones or a
-  calm grid, posters first, video fetched after load. No hand-made spec edits on the homepage.
-- **Type:** unchanged faces (Bricolage Grotesque display, Instrument Serif italic for one accent word, Inter body,
-  JetBrains Mono labels); at most one serif word per headline; eyebrows are plain words (no timecodes like `00:07`).
-- **Copy:** short and literal. Say what happens and what it costs; no hype, no vendor or model names.
-- **Homepage order:** opener (phones) → prompt box → how it works → examples → pricing → privacy → questions → one last
-  action. Anything else needs a reason to exist.
-
 ## 1. Brand idea
 
 **"Footage in. Motion out."** Era AI turns raw clips into finished, moving edits. The identity borrows

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { CutWipe } from "@/components/layout/CutWipe";
 
-/**
- * Remounts on every navigation. The film-cut wipe (components/layout/CutWipe.tsx) used to play here; page changes are
- * now instant and calm.
- */
+/** Remounts on every navigation, so each page change plays as a film cut. */
 export default function Template({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <CutWipe />
+      {children}
+    </>
+  );
 }

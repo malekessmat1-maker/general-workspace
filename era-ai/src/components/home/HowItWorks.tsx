@@ -1,5 +1,7 @@
 import { FileVideo, MessageSquareText, Sparkles } from "lucide-react";
+import { RevealGroup, RevealItem, Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { ButtonLink } from "@/components/ui/Button";
 
 const STEPS = [
   {
@@ -27,17 +29,17 @@ export function HowItWorks() {
   return (
     <section id="process" aria-labelledby="process-title" className="defer-render section-y scroll-mt-16 border-t border-line">
       <div className="container-era">
-        <div>
+        <Reveal>
           <SectionHeader id="process-title" eyebrow="How it works" title="Three steps. No timeline." lead="You describe the video; Era’s editor makes the hundreds of small decisions an edit needs." />
-        </div>
-        <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3">
+        </Reveal>
+        <RevealGroup as="ol" className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3" stagger={0.08}>
           {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+            <RevealItem as="li" key={s.title} className="flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-6">
               <div className="flex items-center justify-between">
                 <span className="flex size-11 items-center justify-center rounded-full bg-raised text-accent-ink ring-1 ring-line">
                   <s.icon className="size-5" aria-hidden />
                 </span>
-                <span className="t-label text-muted">Step {i + 1}</span>
+                <span className="t-label text-muted">0{i + 1}</span>
               </div>
               <h3 className="t-h3 mt-6 font-display font-semibold tracking-[-0.02em]">{s.title}</h3>
               <p className="mt-2 text-ink-2">{s.text}</p>
@@ -46,9 +48,17 @@ export function HowItWorks() {
                   <i key={j} className={`h-2 rounded-full ${t}`} />
                 ))}
               </div>
-            </li>
+            </RevealItem>
           ))}
-        </ol>
+        </RevealGroup>
+        <div className="mt-10 flex flex-wrap gap-3">
+          <ButtonLink href="#create" arrow>
+            Try it now
+          </ButtonLink>
+          <ButtonLink href="/style-lab" variant="outline">
+            Not sure what style? Take the style test
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );
