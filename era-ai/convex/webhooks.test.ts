@@ -67,6 +67,28 @@ describe("Stripe /stripe/webhook", () => {
     expect((await t.run((ctx) => ctx.db.get(id)))?.priority).toBe(true);
   });
 
+  test("security (part-B finding 3): a one-time product paid under its price (e.g. a 100%-off promo code) grants nothing", async () => {
+    const t = setup();
+    process.env.STRIPE_WEBHOOK_SECRET = SECRET;
+    const user = await userWithUuid(t);
+    const body = (amountTotal: number, status: string) => JSON.stringify({
+      id: "evt_promo", type: "checkout.session.completed",
+      data: { object: { id: "cs_promo_1", mode: "payment", amount_total: amountTotal, currency: "usd", payment_status: status, client_reference_id: UUID, metadata: { product_id: "priority", credits: "0" }, customer_details: { email: "sub@example.test" } } },
+    });
+    // A 100%-off promo code: Stripe reports "no_payment_required" and amount_total 0.
+    const free = body(0, "no_payment_required");
+    const r1 = await post(t, "/stripe/webhook", free, { "stripe-signature": sign(free) });
+    expect(r1.status).toBe(200);
+    expect(await r1.json()).toMatchObject({ ignored: "amount below price" });
+    // A promo code that still leaves the total under the product's price (priority is 499 cents).
+    const partial = body(100, "paid");
+    const r2 = await post(t, "/stripe/webhook", partial, { "stripe-signature": sign(partial) });
+    expect(await r2.json()).toMatchObject({ ignored: "amount below price" });
+    expect(await t.run((ctx) => ctx.db.query("orders").collect())).toHaveLength(0);
+    const id = await idOf(t, user);
+    expect((await t.run((ctx) => ctx.db.get(id)))?.priority).toBeFalsy();
+  });
+
   test("a Stripe Billing subscription event is stored once and applied to the ledger (customer found by its uuid)", async () => {
     const t = setup();
     Object.assign(process.env, { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_SECRET_KEY: "sk_test_0123456789abcdef", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_0123456789abcdef", STRIPE_PRICE_TAKE: "price_1TakeTest" });
@@ -118,8 +140,10 @@ describe("simulated provider /billing/webhook/<name> (the generic signed-webhook
 
 describe("Kashier /kashier/webhook", () => {
   const API_KEY = "kashier-api-key-test-only";
+  // Mirrors the server's fixed signing key set (KASHIER_WEBHOOK_SIGNATURE_KEYS) — the data's own
+  // `signatureKeys` field is attacker-controlled and is never used to pick what gets signed.
   const signData = (data: Record<string, unknown>) => {
-    const keys = (data.signatureKeys as string[]).slice().sort();
+    const keys = ["merchantOrderId", "status", "amount", "currency", "transactionId"].sort();
     const payload = keys.map((k) => `${k}=${encodeURIComponent(String(data[k] ?? ""))}`).join("&");
     return createHmac("sha256", API_KEY).update(payload).digest("hex");
   };

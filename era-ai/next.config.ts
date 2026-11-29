@@ -1,6 +1,44 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+/**
+ * Content-Security-Policy (previously missing entirely — part-A finding 10).
+ *
+ * Checkout (Stripe, PayPal, Kashier) is full-page redirects, not an embedded SDK (no `js.stripe.com`
+ * or `paypal.com` script was found anywhere in src/), so script-src doesn't need to allow a payment
+ * provider's origin. `connect-src`/`img-src`/`media-src` allow any https/wss host rather than a fixed
+ * list: the browser uploads footage directly to a presigned S3/R2 PUT URL (lib/upload-footage.ts),
+ * whose host is whatever `R2_ENDPOINT`/bucket this deployment is configured with (not knowable
+ * statically here), stored media is served from whichever CDN is configured
+ * (`NEXT_PUBLIC_MEDIA_BASE`, R2, or Vercel Blob), and the Convex deployment's own host
+ * (`*.convex.cloud` / `*.convex.site`) varies per deployment too. Tightening these to an exact
+ * allow-list (and dropping `object-src`'s fallback to it) is the natural next step once that's
+ * confirmed for a specific deployment; left broad here so this doesn't silently break uploads.
+ *
+ * `script-src` keeps `'unsafe-inline'`: Next.js's App Router hydration needs an inline script unless a
+ * per-request nonce is wired through middleware (https://nextjs.org/docs/app/guides/content-security-policy),
+ * which wasn't done here — this CSP was written and reasoned through but NOT exercised against a running
+ * build in a browser (no live app available in this environment), so verify it doesn't break anything
+ * (WebGL/Three.js scenes, uploads, checkout redirects) before relying on it, and consider the nonce-based
+ * approach for stronger script-injection protection once that's done. Even with `'unsafe-inline'` on
+ * scripts, this still blocks loading attacker-hosted external scripts/frames and clickjacking.
+ */
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  "worker-src 'self' blob:",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -10,6 +48,7 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   // "allow-popups" so Google Pay and PayPal pop-ups can report back to the page.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "Content-Security-Policy", value: csp },
 ];
 
 /**

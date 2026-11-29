@@ -83,22 +83,43 @@ export function kashierOrderHash(apiKey: string, o: { merchantId: string; orderI
 /** RFC 3986 encoding, as Kashier's samples use (query-string / PHP_QUERY_RFC3986). */
 const encode = (v: string) => encodeURIComponent(v).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
-/** The string a webhook is signed over: the `signatureKeys` of `data`, sorted, as key=value pairs with encoded values. */
-export function kashierSignaturePayload(data: Record<string, unknown>): string | null {
-  const keys = data.signatureKeys;
-  if (!Array.isArray(keys) || keys.length === 0 || !keys.every((k) => typeof k === "string")) return null;
-  return [...(keys as string[])]
+/**
+ * The fields a webhook signature MUST bind, server-side and fixed — never read from the request body.
+ *
+ * SECURITY: the old code took the key set to sign over from the payload's own `data.signatureKeys`
+ * field, which is attacker-controlled on an unauthenticated HTTP endpoint. That let an attacker pick
+ * arbitrary (even non-existent) key names so the signed string matched *any* string they already held
+ * a valid signature for (for example their own hosted-checkout redirect, which Kashier signs with the
+ * same Payment API key over a different, attacker-visible query string) while `merchantOrderId`,
+ * `status`, `amount` and `currency` — the fields that decide whether credits are granted — were never
+ * actually part of what was signed. Fixing this means the signed string is always built from this
+ * constant list of real field names, and all of them must be present in the payload.
+ */
+export const KASHIER_WEBHOOK_SIGNATURE_KEYS = ["merchantOrderId", "status", "amount", "currency", "transactionId"] as const;
+
+const SIGNATURE_KEY_NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+/** The string a webhook is signed over: a fixed, server-chosen set of real fields, sorted, as key=value pairs with encoded values. */
+export function kashierSignaturePayload(data: Record<string, unknown>, requiredKeys: readonly string[] = KASHIER_WEBHOOK_SIGNATURE_KEYS): string | null {
+  if (requiredKeys.length === 0 || !requiredKeys.every((k) => SIGNATURE_KEY_NAME.test(k))) return null;
+  // Every required field must actually be present in the payload — an attacker can't omit one of the
+  // fields that decides the outcome and still pass verification.
+  if (!requiredKeys.every((k) => Object.prototype.hasOwnProperty.call(data, k) && data[k] !== undefined)) return null;
+  return [...requiredKeys]
     .sort()
     .map((k) => {
       const v = data[k];
-      return `${k}=${encode(v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v))}`;
+      return `${k}=${encode(v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v))}`;
     })
     .join("&");
 }
 
-/** Checks the x-kashier-signature header: HMAC-SHA256 of the signature payload, keyed with the Payment API key. */
-export function verifyKashierSignature(data: Record<string, unknown>, header: string | null, apiKey: string): boolean {
-  const payload = kashierSignaturePayload(data);
+/**
+ * Checks the x-kashier-signature header: HMAC-SHA256 of the fixed-field signature payload, keyed with
+ * the Payment API key. `requiredKeys` is never taken from the request — see `kashierSignaturePayload`.
+ */
+export function verifyKashierSignature(data: Record<string, unknown>, header: string | null, apiKey: string, requiredKeys: readonly string[] = KASHIER_WEBHOOK_SIGNATURE_KEYS): boolean {
+  const payload = kashierSignaturePayload(data, requiredKeys);
   if (!payload || !header || !/^[0-9a-f]{64}$/i.test(header.trim())) return false;
   const expected = Buffer.from(hmac(apiKey, payload));
   const given = Buffer.from(header.trim().toLowerCase());
@@ -129,6 +150,12 @@ export type KashierApi = {
   listTokens(page?: number): Promise<Obj[]>;
   /** DELETE /v3/payment/tokenization/tokens/:token. */
   deleteToken(token: string): Promise<void>;
+  /**
+   * Order-status lookup, for server-to-server reconfirmation of a webhook delivery (defense in depth
+   * on top of signature verification). NOT independently verified against Kashier's live API from this
+   * environment (no network access here) — see `KASHIER_REVERIFY_PATH` below before relying on this.
+   */
+  getOrderStatus(orderId: string): Promise<Obj | null>;
 };
 
 export function createKashierApi(cfg: Extract<KashierConfig, { ok: true }>, fetchImpl: typeof fetch = fetch): KashierApi {
@@ -153,6 +180,21 @@ export function createKashierApi(cfg: Extract<KashierConfig, { ok: true }>, fetc
     },
     async deleteToken(token) {
       await call(`${cfg.apiHost}/v3/payment/tokenization/tokens/${encodeURIComponent(token)}`, { method: "DELETE", headers: dashboard });
+    },
+    async getOrderStatus(orderId) {
+      // Opt-in and best-effort: the exact Kashier "order status" path was not confirmed against
+      // Kashier's live docs/API from this (offline) environment, so it is not called unless an
+      // operator sets KASHIER_REVERIFY_PATH to the path Kashier's current docs specify (with
+      // "{orderId}" as a placeholder, e.g. "/payment/status/{orderId}"). Until set, the webhook
+      // signature check (now bound to the fixed field set above) remains the sole defence, which is
+      // sufficient to close the forgery this guards against — this is defence in depth on top of it.
+      const path = (process.env.KASHIER_REVERIFY_PATH ?? "").trim();
+      if (!path) return null;
+      try {
+        return await call(`${cfg.apiHost}${path.replace("{orderId}", encodeURIComponent(orderId))}`, { method: "GET", headers: { ...dashboard, "api-key": cfg.apiKey } });
+      } catch {
+        return null;
+      }
     },
   };
 }

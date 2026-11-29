@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { convexAuthorized } from "@/lib/cron-auth";
 import { finishInstagramReel } from "@/lib/social/api";
 import { isPlatform } from "@/lib/social/platforms";
 import { publishNow } from "@/lib/social/publish";
@@ -10,11 +11,17 @@ export const maxDuration = 300;
 type Due = { id: string; user_ref: string; platform: string; render_id: string; title: string; caption: string; privacy: string; status: string; remote_id: string | null };
 
 /**
- * Called every 5 minutes by Convex (convex/socialDue.ts). Publishes scheduled posts whose time has come and finishes
- * Instagram Reels the platform was processing. Needs no secret: it only acts on posts customers already queued, each
- * claimed in Convex first so overlapping runs don't post twice, and does nothing when nothing is due.
+ * Called every 5 minutes by Convex (convex/socialDue.ts), which now sends `Authorization: Bearer
+ * $ERA_SERVER_TOKEN`. Publishes scheduled posts whose time has come and finishes Instagram Reels the
+ * platform was processing.
+ *
+ * SECURITY (part-C finding C-5): this used to need no secret at all. Each delivery it processes is
+ * still claimed in Convex first (so overlapping calls can't double-post), but an unauthenticated caller
+ * could drive a processing post to "failed" far earlier than its real `attempts` ceiling, and burn
+ * platform API quota / function time on demand.
  */
-export async function POST() {
+export async function POST(req: Request) {
+  if (!convexAuthorized(req)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!offered().length) return NextResponse.json({ done: 0 });
   let due: Due[] = [];
   try {

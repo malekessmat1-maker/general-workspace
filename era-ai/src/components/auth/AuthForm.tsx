@@ -8,6 +8,7 @@ import { EmailUpdates } from "@/components/forms/EmailUpdates";
 import { Button } from "@/components/ui/Button";
 import { friendlyAuthError as friendly, useAuthClient, type AuthClient } from "@/lib/auth/client";
 import { cn } from "@/lib/cn";
+import { safeNext } from "@/lib/safe-redirect";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 
@@ -17,10 +18,6 @@ const copy: Record<Mode, { title: string; lead: string; cta: string }> = {
   forgot: { title: "Reset your password.", lead: "We’ll email you a code to choose a new one.", cta: "Send code" },
   reset: { title: "Choose a new password.", lead: "Use at least 8 characters.", cta: "Save password" },
 };
-
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/create";
-}
 
 /**
  * Where a brand-new account goes first. Signing up happens once per person, so this is the one-time first run: the

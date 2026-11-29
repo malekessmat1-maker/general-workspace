@@ -3,7 +3,7 @@ import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFe
 import { rateLimit } from "../rate-limit.ts";
 import type { EpochFeature } from "../epoch/features.ts";
 import { AI_EFFECTS, composeEffectPrompt, composeSketchPrompt, isAiEffect, maxEffectChars, maxSketchChars } from "./ai-video.ts";
-import { CONSENT_TEXT, CharacterRefused, checkConsent, checkPeople, MAX_REFERENCES, buildCharacter, characterShotPrompt, publicCharacter, type CharacterStore } from "./characters.ts";
+import { CONSENT_TEXT, CharacterRefused, checkConsent, checkPeople, imageHasConsent, MAX_REFERENCES, buildCharacter, characterShotPrompt, publicCharacter, type CharacterStore } from "./characters.ts";
 import { estimateUsd, modelFor, type PremiumEnv } from "./config.ts";
 import { readCapped } from "./image.ts";
 import { publicShot, type ShotJobs, type ShotStore } from "./jobs.ts";
@@ -132,7 +132,8 @@ export function createAiVideoRoutes(d: AiVideoDeps) {
     return err(422, m.code === "content_refused" ? CONTENT_REFUSED_MESSAGE : "Keep the description shorter.", { code: m.code });
   }
 
-  /** A stored still of the customer's, checked; its bytes when `read`. */
+  /** A stored still of the customer's, checked; its bytes when `read`. Ownership only — see `consentedStillOk`
+   *  for anything used as a START IMAGE (sketch, effects, character shots), which also needs consent. */
   async function stillOk(g: Gate, key: string, read = false): Promise<Response | Uint8Array | true> {
     if (!d.storage) return err(400, "Pictures can't be used here yet.", { code: "start_image_unsupported" });
     if (!ownImageKey(key, g.account.id)) return err(400, "Pick one of your own uploaded pictures (JPG, PNG or WebP).", { code: "invalid_image" });
@@ -143,6 +144,23 @@ export function createAiVideoRoutes(d: AiVideoDeps) {
     const file = await d.storage.open(key, null).catch(() => null);
     const bytes = file ? await readCapped(file.stream as ReadableStream<Uint8Array>, MAX_START_IMAGE_BYTES).catch(() => null) : null;
     return bytes ?? err(400, "That picture couldn't be read. Upload it again.", { code: "invalid_image" });
+  }
+
+  // A fresh Response every call: Response bodies are single-use, and this is returned to many callers.
+  const consentErr = () => err(422, "This picture needs a saved AI character with recorded consent before it can be animated. Create a character with it first.", { code: "consent_required" });
+
+  /**
+   * SECURITY (part-C finding C-1a): ownership of a file is not consent to animate the face in it. Every
+   * route that uses a customer-picked `imageKey` as a START IMAGE — sketch, AI effects — must also prove
+   * a non-revoked character/consent record was recorded for that exact key (see `imageHasConsent`), not
+   * just that the caller owns the upload. `characterShot` is exempt: it only ever uses a key already
+   * bound to the character it's called on (checked there via `characterShotPrompt`'s revocation check).
+   */
+  async function consentedStillOk(g: Gate, key: string, read = false): Promise<Response | Uint8Array | true> {
+    const ok = await stillOk(g, key, read);
+    if (ok instanceof Response) return ok;
+    if (!(await imageHasConsent(d.characters, g.account.id, key))) return consentErr();
+    return ok;
   }
 
   /** Checks tier, length, shape and plan, then charges and starts an ordinary premium shot (submitted after the response). */
@@ -206,7 +224,7 @@ export function createAiVideoRoutes(d: AiVideoDeps) {
       if (!p.success) return err(400, p.error.issues[0]?.message ?? "Invalid request.");
       const bad = moderated(g.account.id, p.data.prompt);
       if (bad) return bad;
-      const ok = await stillOk(g, p.data.imageKey);
+      const ok = await consentedStillOk(g, p.data.imageKey);
       if (ok instanceof Response) return ok;
       return startShot(g, p.data, composeSketchPrompt(p.data.prompt), p.data.imageKey);
     },
@@ -224,7 +242,7 @@ export function createAiVideoRoutes(d: AiVideoDeps) {
       if (!isAiEffect(p.data.effect)) return err(400, "Pick one of the effects.", { code: "invalid_effect" });
       const bad = moderated(g.account.id, p.data.prompt);
       if (bad) return bad;
-      const ok = await stillOk(g, p.data.imageKey);
+      const ok = await consentedStillOk(g, p.data.imageKey);
       if (ok instanceof Response) return ok;
       return startShot(g, p.data, composeEffectPrompt(p.data.effect, p.data.prompt), p.data.imageKey);
     },

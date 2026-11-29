@@ -6,7 +6,7 @@ import type { EpochFeature } from "../src/lib/epoch/features.ts";
 import { AI_EFFECTS, AI_EFFECT_IDS, composeEffectPrompt, composeSketchPrompt, maxEffectChars, maxSketchChars } from "../src/lib/premium/ai-video.ts";
 import { createAiVideoRoutes, type AiVideoDeps } from "../src/lib/premium/ai-video-routes.ts";
 import {
-  CONSENT_TEXT, CONSENT_VERSION, CharacterRefused, buildCharacter, characterShotPrompt, checkPeople, createMemoryCharacterStore, minorIn, publicCharacter, publicFigureIn, sha256Hex,
+  CONSENT_TEXT, CONSENT_VERSION, CharacterRefused, buildCharacter, characterShotPrompt, checkPeople, createMemoryCharacterStore, imageHasConsent, minorIn, publicCharacter, publicFigureIn, sha256Hex,
 } from "../src/lib/premium/characters.ts"; // prettier-ignore
 import { estimateUsd, modelFor, parsePremiumEnv, type PremiumEnv } from "../src/lib/premium/config.ts";
 import { createShotJobs, type PremiumShot, type ShotStore } from "../src/lib/premium/jobs.ts";
@@ -17,6 +17,8 @@ const UID = "k17aaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ON: PremiumEnv = { ...parsePremiumEnv({ PREMIUM_VIDEO_ENABLED: "true", FAL_KEY: "test-key" }), adminOnly: false };
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG2 = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 9, 9, 9]);
+// A real signed release has to be a distinct, non-trivial file (MIN_ATTESTATION_BYTES) — see characters.ts.
+const RELEASE_BYTES = new Uint8Array(9000).fill(7);
 const KEY = `uploads/${UID}/2026-11-28/a/sketch.png`;
 const KEY2 = `uploads/${UID}/2026-11-28/b/me.png`;
 const RELEASE = `uploads/${UID}/2026-11-28/c/release.jpg`;
@@ -85,16 +87,20 @@ test("characters: no pictures is a made-up character (no consent); any picture i
   await assert.rejects(draft({ references: refs, consent: { subject: "me", subjectName: "Sam Lee", adult: true, agree: false } }), refusedWith("consent_required"));
   await assert.rejects(draft({ references: refs, consent: { subject: "me", subjectName: "Sam Lee", adult: false, agree: true } }), refusedWith("minor_refused"));
   await assert.rejects(draft({ references: refs, consent: { subject: "someone_else", subjectName: "Ana Ruiz", adult: true, agree: true } }), refusedWith("attestation_required"));
-  await assert.rejects(draft({ references: refs, consent: { subject: "someone_else", subjectName: "Barack Obama", adult: true, agree: true }, attestation: { key: RELEASE, bytes: PNG2 } }), refusedWith("public_figure_refused"));
+  await assert.rejects(draft({ references: refs, consent: { subject: "someone_else", subjectName: "Barack Obama", adult: true, agree: true }, attestation: { key: RELEASE, bytes: RELEASE_BYTES } }), refusedWith("public_figure_refused"));
   await assert.rejects(draft({ name: "Kid Nova" }), refusedWith("minor_refused"));
+  // The "release" must be a real, distinct file: the same bytes as a reference picture, or a trivial/blank
+  // file, is refused — the hash is now actually checked, not just stored for show (part-C finding C-1b).
+  await assert.rejects(draft({ references: refs, consent: { subject: "someone_else", subjectName: "Ana Ruiz", adult: true, agree: true }, attestation: { key: RELEASE, bytes: PNG } }), refusedWith("attestation_required"), "same bytes as the reference picture");
+  await assert.rejects(draft({ references: refs, consent: { subject: "someone_else", subjectName: "Ana Ruiz", adult: true, agree: true }, attestation: { key: RELEASE, bytes: PNG2 } }), refusedWith("attestation_required"), "too small to be a real document");
 });
 
 test("characters: the consent is stored with the statement, release and picture hashes; deleting revokes it", async () => {
-  const c = await draft({ references: [{ key: KEY2, bytes: PNG }], consent: { subject: "someone_else", subjectName: "Ana Ruiz", adult: true, agree: true }, attestation: { key: RELEASE, bytes: PNG2 } });
+  const c = await draft({ references: [{ key: KEY2, bytes: PNG }], consent: { subject: "someone_else", subjectName: "Ana Ruiz", adult: true, agree: true }, attestation: { key: RELEASE, bytes: RELEASE_BYTES } });
   assert.equal(c.kind, "real_person");
   assert.equal(c.consent!.statementVersion, CONSENT_VERSION);
   assert.equal(c.consent!.statementSha256, await sha256Hex(CONSENT_TEXT.someone_else.en));
-  assert.equal(c.consent!.attestationSha256, await sha256Hex(PNG2));
+  assert.equal(c.consent!.attestationSha256, await sha256Hex(RELEASE_BYTES));
   assert.deepEqual(c.consent!.referenceSha256, [await sha256Hex(PNG)]);
   assert.match(c.consent!.statementSha256, /^[0-9a-f]{64}$/);
   assert.equal(c.references[0].sha256, await sha256Hex(PNG));
@@ -121,7 +127,7 @@ function shotRow(a: Parameters<ShotStore["start"]>[0], id: string): PremiumShot 
            error: null, client_request_id: a.requestId, created_at: at, updated_at: at, finished_at: null }; // prettier-ignore
 }
 
-function setup(o: { env?: Partial<PremiumEnv>; features?: EpochFeature[]; admin?: boolean; characters?: boolean; plan?: string | null; files?: Record<string, Uint8Array> } = {}) {
+function setup(o: { env?: Partial<PremiumEnv>; features?: EpochFeature[]; admin?: boolean; characters?: boolean; seedConsent?: boolean; plan?: string | null; files?: Record<string, Uint8Array> } = {}) {
   const starts: Parameters<ShotStore["start"]>[0][] = [];
   const reads: string[] = [];
   const submits: string[] = [];
@@ -139,8 +145,24 @@ function setup(o: { env?: Partial<PremiumEnv>; features?: EpochFeature[]; admin?
     },
   } as unknown as FalClient;
   const jobs = createShotJobs({ fal, store: { ...store, submitted: async () => undefined } as unknown as ShotStore, put: async () => undefined, imageUrl: async (k) => `https://bucket.example/${k}`, log: () => undefined });
-  const files = o.files ?? { [KEY]: PNG, [KEY2]: PNG, [RELEASE]: PNG2 };
+  const files = o.files ?? { [KEY]: PNG, [KEY2]: PNG, [RELEASE]: RELEASE_BYTES };
   const characters = createMemoryCharacterStore();
+  // Most tests below use KEY/KEY2 as a start image for sketch/effects, which now needs a recorded,
+  // non-revoked consent for that exact key (see imageHasConsent / part-C finding C-1a) — seed one here
+  // so those tests keep exercising the "consent recorded" path. The dedicated regression test below
+  // uses a key that is deliberately NOT seeded, to prove the gate itself.
+  if (o.seedConsent !== false) {
+    void characters.create({
+      id: "seed-consent", userId: UID, name: "Seed", description: "", kind: "real_person",
+      references: [{ key: KEY, sha256: "seed-key" }, { key: KEY2, sha256: "seed-key2" }],
+      consent: {
+        id: "seed-consent-record", subject: "me", subjectName: "Seed", adult: true, statementVersion: CONSENT_VERSION,
+        statementSha256: "seed", attestationKey: null, attestationSha256: null, referenceSha256: ["seed-key", "seed-key2"],
+        createdAt: "2026-11-28T12:00:00.000Z", revokedAt: null,
+      },
+      createdAt: "2026-11-28T12:00:00.000Z", deletedAt: null,
+    }); // prettier-ignore
+  }
   let n = 0;
   const deps: AiVideoDeps = {
     env: () => ({ ...ON, ...o.env }),
@@ -254,6 +276,33 @@ test("characters: consent checked and stored with hashes; refused people read no
   const after = s.starts.length;
   assert.equal((await s.r.characterShot(post(`/characters/${c.id}/shots`, { ...shot, prompt: "again" }), c.id)).status, 404);
   assert.equal(s.starts.length, after);
+});
+
+test("security (part-C C-1a): sketch/effects refuse a start image with no recorded, non-revoked consent", async () => {
+  // No consent seeded at all: any of the caller's own uploaded photos used to be accepted outright.
+  const s = setup({ seedConsent: false, files: { [KEY]: PNG, [KEY2]: PNG } });
+  const sketch = await s.r.sketch(post("/sketch", { ...shot, imageKey: KEY, prompt: "a cabin by a lake" }));
+  assert.equal(sketch.status, 422);
+  assert.equal(((await sketch.json()) as { code: string }).code, "consent_required");
+  const effect = await s.r.effect(post("/effects", { ...shot, imageKey: KEY2, effect: "snowfall" }));
+  assert.equal(effect.status, 422);
+  assert.equal(((await effect.json()) as { code: string }).code, "consent_required");
+  assert.equal(s.starts.length, 0, "nothing was charged or submitted");
+
+  // Creating a character with KEY as its reference records consent for that exact key; sketch then works.
+  const made = await s.r.createCharacter(post("/characters", { name: "Me", referenceKeys: [KEY], consent: { subject: "me", subjectName: "Me", adult: true, agree: true } }));
+  assert.equal(made.status, 201);
+  assert.equal((await s.r.sketch(post("/sketch", { ...shot, imageKey: KEY, prompt: "a cabin by a lake" }))).status, 202);
+  // KEY2 still has no consent recorded for it, and is still refused.
+  assert.equal((await s.r.effect(post("/effects", { ...shot, imageKey: KEY2, effect: "snowfall" }))).status, 422);
+
+  // Revoking the character (deleting it) withdraws consent: sketch with KEY is refused again.
+  const char = ((await made.json()) as { character: { id: string } }).character;
+  await s.r.deleteCharacter(new Request(`https://era.example/api/premium/ai-video/characters/${char.id}`, { method: "DELETE" }), char.id);
+  assert.equal((await s.r.sketch(post("/sketch", { ...shot, imageKey: KEY, prompt: "a cabin by a lake" }))).status, 422);
+
+  // With no character store at all (production today), nothing has been consented to: fail closed.
+  assert.equal(await imageHasConsent(null, UID, KEY), false);
 });
 
 test("characters without a durable store: 'coming soon' (503), nothing stored", async () => {

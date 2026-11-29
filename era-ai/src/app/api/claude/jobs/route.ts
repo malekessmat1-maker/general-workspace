@@ -7,7 +7,7 @@ import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
-import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
+import { hasTraversalSegment, ownUploadKey, referencePrefix, resolveVideoType } from "@/lib/storage/config";
 import { rowId } from "@/lib/ids";
 import { MAX_CLIPS, epochOptionsSchema } from "@/lib/epoch/editing";
 import { epochFeaturesFor } from "@/lib/epoch/server";
@@ -32,7 +32,13 @@ const attachmentSchema = z.object({
 });
 
 /** An uploaded video (from /api/uploads). */
-const uploadSchema = z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() });
+// SECURITY (part-C finding C-2): the regex alone allows a "." or ".." path segment
+// (`uploads/me/../victim/x.mp4`), which still matches `/^uploads\/[\w\-/.]+$/`. `ownUploadKey` (used
+// below wherever ownership is checked) also rejects it, but refuse it here too, before anything else runs.
+const uploadSchema = z.object({
+  key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300).refine((k) => !hasTraversalSegment(k), "Invalid upload key."),
+  name: z.string().max(255).optional(),
+});
 
 const bodySchema = z
   .object({
@@ -114,7 +120,7 @@ export async function POST(req: Request) {
   if (b.clips) b.media ??= b.clips[0];
   // Every main clip must be one of the customer's own uploaded videos (the first is checked as `media` below).
   for (const c of b.clips?.slice(1) ?? []) {
-    if (!c.key.startsWith(`uploads/${account.id}/`) || c.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the clips doesn't belong to your account.");
+    if (!ownUploadKey(c.key, account.id) || c.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the clips doesn't belong to your account.");
     if (!resolveVideoType(c.key, "")) return jsonError(415, "Clips must be videos: MP4, MOV, WebM or MKV.");
     const storage = getStorage();
     if (!storage || (await storage.objectSize(c.key)) === null) return jsonError(409, "We couldn't find one of the clips. Please upload it again.");
@@ -127,7 +133,7 @@ export async function POST(req: Request) {
     if (!storage || (await storage.objectSize(r.key)) === null) return jsonError(409, "We couldn't find one of the b-roll videos. Please upload it again.");
   }
   if (b.media) {
-    if (!b.media.key.startsWith(`uploads/${account.id}/`) || b.media.key.startsWith(referencePrefix(account.id))) {
+    if (!ownUploadKey(b.media.key, account.id) || b.media.key.startsWith(referencePrefix(account.id))) {
       return jsonError(403, "That footage doesn't belong to your account.");
     }
     if (!resolveVideoType(b.media.key, "")) return jsonError(415, "Attach a video: MP4, MOV, WebM or MKV.");
@@ -142,7 +148,7 @@ export async function POST(req: Request) {
     } else if (b.epoch.takes?.length) {
       const storage = getStorage();
       for (const t of b.epoch.takes) {
-        if (!t.key.startsWith(`uploads/${account.id}/`) || t.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the takes doesn't belong to your account.");
+        if (!ownUploadKey(t.key, account.id) || t.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the takes doesn't belong to your account.");
         if (!resolveVideoType(t.key, "")) return jsonError(415, "Takes must be videos: MP4, MOV, WebM or MKV.");
         if (!storage || (await storage.objectSize(t.key)) === null) return jsonError(409, "We couldn't find one of the takes. Please upload it again.");
       }

@@ -131,6 +131,10 @@ export function premiumRoutes(): PremiumRoutes {
         }
       : null,
     siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+    // No durable character/consent table yet (HANDOVER §15): a start image is refused everywhere until one
+    // exists (fail closed — see characters.ts `imageHasConsent` and part-C finding C-1a). Share the same
+    // instance as aiVideoRoutes() once a real store lands, so consent recorded on either surface counts.
+    characters: null,
   });
   cached = { key, routes };
   return routes;

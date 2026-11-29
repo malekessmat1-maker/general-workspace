@@ -95,6 +95,16 @@ async function oneTimePurchase(session: CheckoutSession) {
   };
 
   const userId = session.client_reference_id ?? session.metadata?.user_id ?? null;
+  // SECURITY (part-B finding 3): a checkout for one of these products allows promo codes
+  // (lib/stripe.ts's `allow_promotion_codes: true`), and this handler never checked the amount paid
+  // against the product's price — so an operator-created 100%-off promo code (or any code bigger than
+  // intended) granted the product for less than its price, "no_payment_required" included. Require the
+  // amount actually paid to be at least the product's price before granting anything.
+  if (product && (session.amount_total ?? 0) < product.priceCents) {
+    console.error(`[webhook] checkout ${session.id} for ${productId} paid ${session.amount_total ?? 0} cents, priced at ${product.priceCents}; not granted`);
+    await notifyOps("Stripe: one-time order paid under its price", JSON.stringify({ session: session.id, productId, amountTotal: session.amount_total, priceCents: product.priceCents, status: session.payment_status }, null, 2), session.id).catch(() => undefined);
+    return NextResponse.json({ received: true, ignored: "amount below price" });
+  }
   if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
     try {
       // Idempotent: Stripe retries deliveries; the database ignores a session it has already seen.

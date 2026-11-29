@@ -106,3 +106,24 @@ export function resolveSfxType(fileName: string, contentType: string): SfxAudioT
 
 /** Storage keys for reference images: uploads/{userId}/refs/… */
 export const referencePrefix = (userId: string) => `uploads/${userId}/refs/`;
+
+/**
+ * SECURITY (part-C finding C-2): a storage key with a "." or ".." path segment
+ * (`uploads/<attacker>/../<victim>/2026-11-01/clip.mp4`) passes a bare
+ * `key.startsWith('uploads/<attacker>/')` ownership check, and `encodeURIComponent("..")` is still
+ * `..`, so the HTTP request built from it (object-store.ts) is normalized by the client/server and
+ * actually resolves to the victim's object. `object-store.ts`'s `encodeKey`/`presign` now refuse this
+ * too, as the last line of defence — but every route that checks ownership with its own `startsWith`
+ * must reject it first. Use `ownKey`/`ownUploadKey` instead of a bare `startsWith` check.
+ */
+export function hasTraversalSegment(key: string): boolean {
+  return key.split("/").some((s) => s === "." || s === "..");
+}
+
+/** `key` is under `${prefix}/${userId}/`, with no ".." escape. One shared check instead of ad hoc
+ *  `key.startsWith(...)` tests scattered across jobs, projects, clips and multipart uploads. */
+export function ownKey(key: string, prefix: string, userId: string): boolean {
+  return !hasTraversalSegment(key) && key.startsWith(`${prefix}/${userId}/`);
+}
+
+export const ownUploadKey = (key: string, userId: string) => ownKey(key, "uploads", userId);

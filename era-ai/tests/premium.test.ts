@@ -6,6 +6,7 @@ import { buildInput, estimateUsd, modelFor, parsePremiumEnv, type PremiumEnv } f
 import { FalError, createFalClient, friendlyShotError, isFalUrl, type FalClient } from "../src/lib/premium/fal.ts";
 import { MAX_VIDEO_BYTES, SHOT_TIMEOUT_MS, STALE_MS, createShotJobs, publicShot, type PremiumShot, type ShotStartResult, type ShotStore } from "../src/lib/premium/jobs.ts";
 import { CONTENT_REFUSED_MESSAGE, moderatePrompt } from "../src/lib/premium/moderation.ts";
+import { createMemoryCharacterStore } from "../src/lib/premium/characters.ts";
 import { BUSY_MESSAGE, createPremiumRoutes, refusal, type PremiumAccount, type PremiumRouteDeps } from "../src/lib/premium/routes.ts";
 import {
   MAX_SHOT_PROMPT_CHARS, MAX_START_IMAGE_BYTES, SHOT_PRESETS, SHOT_PRESET_IDS, SHOT_TEMPLATES, SHOT_TEMPLATE_IDS, SHOT_TIERS, composeShotPrompt, isShotPreset, isShotTemplate,
@@ -384,11 +385,27 @@ const ADMIN: PremiumAccount = { id: UID, isAdmin: true };
 const CUSTOMER: PremiumAccount = { id: UID, isAdmin: false };
 const ON: PremiumEnv = { enabled: true, falKey: "k", provider: "fal", epoch: null, adminOnly: false, dailyUsd: 10, monthlyUsd: 30 };
 
-function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null; plan?: string | null; convex?: boolean; noStorage?: boolean; rows?: PremiumShot[]; files?: Record<string, Uint8Array>; limit?: Record<string, number> } = {}) {
+function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null; plan?: string | null; convex?: boolean; noStorage?: boolean; rows?: PremiumShot[]; files?: Record<string, Uint8Array>; limit?: Record<string, number>; seedConsent?: boolean } = {}) {
   const m = memStore(o.rows ?? []);
   const { jobs, calls } = jobsWith(m.store);
   const later: (() => Promise<void>)[] = [];
   const opened: { key: string; range: string | null }[] = [];
+  const characters = createMemoryCharacterStore();
+  // Every start-image test here uses `o.files` keys as the customer's own uploaded photo — now a start
+  // image also needs a recorded, non-revoked consent (see characters.ts imageHasConsent, part-C C-1a).
+  // Seed one for each by default so those tests keep exercising "consent recorded"; the dedicated
+  // regression test below passes seedConsent: false to exercise the gate itself.
+  if (o.seedConsent !== false && o.files) {
+    const uid = (o.account === undefined ? CUSTOMER : o.account)?.id;
+    for (const key of Object.keys(o.files)) {
+      if (!uid || !key.startsWith(`uploads/${uid}/`)) continue;
+      void characters.create({
+        id: `seed-${key}`, userId: uid, name: "Seed", description: "", kind: "real_person", references: [{ key, sha256: "seed" }],
+        consent: { id: `seed-c-${key}`, subject: "me", subjectName: "Seed", adult: true, statementVersion: "v", statementSha256: "seed", attestationKey: null, attestationSha256: null, referenceSha256: ["seed"], createdAt: "2026-11-28T12:00:00.000Z", revokedAt: null },
+        createdAt: "2026-11-28T12:00:00.000Z", deletedAt: null,
+      }); // prettier-ignore
+    }
+  }
   const deps: PremiumRouteDeps = {
     env: () => ({ ...ON, ...o.env }),
     convex: () => o.convex ?? true,
@@ -408,8 +425,9 @@ function routes(o: { env?: Partial<PremiumEnv>; account?: PremiumAccount | null;
         return { stream: new Blob([part as Uint8Array<ArrayBuffer>]).stream(), contentType: "video/mp4", size: part.byteLength, contentRange: range ? `bytes 0-1/${f.byteLength}` : null };
       },
     },
+    characters,
   };
-  return { r: createPremiumRoutes(deps), m, later, calls, opened };
+  return { r: createPremiumRoutes(deps), m, later, calls, opened, characters };
 }
 
 const post = (body: unknown, headers: Record<string, string> = {}) => new Request("https://era.example/api/premium/shots", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", ...headers } });
@@ -496,6 +514,26 @@ test("routes: bad input, moderation, start images and cross-site posts are refus
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/missing.jpg` }))).status, 400);
   assert.equal((await signed.r.create(post({ ...ok, imageKey: `uploads/${UID}/a.jpg` }))).status, 202);
   assert.equal(signed.m.starts[0].model, "kling/v4/image-to-video");
+});
+
+test("security (part-C C-1a): a start image needs a recorded, non-revoked consent, not just ownership", async () => {
+  const key = `uploads/${UID}/a.jpg`;
+  const unconsented = routes({ files: { [key]: new Uint8Array([1]) }, seedConsent: false });
+  const res = await unconsented.r.create(post({ ...ok, imageKey: key }));
+  assert.equal(res.status, 422);
+  assert.equal((await res.json()).code, "consent_required");
+  assert.equal(unconsented.m.starts.length, 0, "nothing was charged or submitted");
+
+  // With no character store configured at all (deps.characters undefined/null), it still fails closed.
+  const deps: PremiumRouteDeps = { env: () => ON, convex: () => true, account: async () => CUSTOMER, plan: async () => "studio", store: memStore([]).store, jobs: jobsWith(memStore([]).store).jobs, later: () => {}, storage: { size: async () => 1, open: async () => null }, characters: null };
+  const r2 = createPremiumRoutes(deps);
+  assert.equal((await r2.create(post({ ...ok, imageKey: key }))).status, 422);
+
+  // Revoking the character that recorded consent for `key` withdraws it: the gate re-closes.
+  const seeded = routes({ files: { [key]: new Uint8Array([1]) } });
+  assert.equal((await seeded.r.create(post({ ...ok, imageKey: key }))).status, 202, "consent was seeded for this key");
+  await seeded.characters.revoke(`seed-${key}`, UID, "2026-11-29T00:00:00.000Z");
+  assert.equal((await seeded.r.create(post({ ...ok, imageKey: key }))).status, 422, "revoked: refused again");
 });
 
 test("routes: creating is rate limited per customer", async () => {

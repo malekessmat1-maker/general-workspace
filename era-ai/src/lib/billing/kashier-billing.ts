@@ -128,10 +128,35 @@ export function createKashierPaymentProvider(cfg: KashierOk, runtime: () => Kash
     return t ? { token: str(t.token), agreementId: str(t.agreementId), masked: str(t.cardNumber) } : null;
   }
 
+  /**
+   * Defence in depth on top of signature verification: when an operator has set
+   * `KASHIER_REVERIFY_PATH` (see kashier.ts `getOrderStatus`), re-fetch the order from Kashier itself
+   * and refuse to grant anything if its status/amount/currency disagree with what the webhook claimed.
+   * When the lookup isn't configured or fails, this is a no-op (returns true) — the fixed-field
+   * signature check is what actually closes the forgery, this only adds a second, optional check.
+   */
+  async function reconfirmWithKashier(orderId: string, claimed: { status: string; cents: number; currency: string }): Promise<boolean> {
+    const order = await rt().api.getOrderStatus(orderId).catch(() => null);
+    if (!order) return true;
+    const status = str(order.status) ?? str(obj(order.response).status);
+    const cents = toCents(order.amount) ?? toCents(obj(order.response).amount);
+    const currency = String(order.currency ?? obj(order.response).currency ?? "").toUpperCase();
+    if (status == null && cents == null) return true; // unrecognized response shape: treat as unavailable, not a mismatch
+    const statusOk = status == null || status.toUpperCase() === claimed.status.toUpperCase();
+    const amountOk = cents == null || cents === claimed.cents;
+    const currencyOk = !currency || currency === claimed.currency.toUpperCase();
+    if (statusOk && amountOk && currencyOk) return true;
+    await runtime().deps.notify?.("Kashier: webhook disagrees with the order status API", `Order ${orderId}: webhook says ${claimed.status}/${claimed.cents}/${claimed.currency}, Kashier's API says ${status}/${cents}/${currency}. Nothing was granted.`).catch(() => undefined);
+    return false;
+  }
+
   async function checkoutPaid(checkout: Obj, data: Obj, at: string): Promise<BillingEvent[]> {
     const userId = String(checkout.user_id), planId = String(checkout.plan_id), ref = String(checkout.subscription_ref);
     const order = String(checkout.order_id);
     const paidAt = at;
+    const claimedCents = toCents(data.amount) ?? -1;
+    const claimedCurrency = String(data.currency ?? "").toUpperCase();
+    if (!(await reconfirmWithKashier(order, { status: String(data.status ?? ""), cents: claimedCents, currency: claimedCurrency }))) return [];
     let card = cardFromWebhook(data);
     if (!card.token) card = (await lookupCard(userId)) ?? card;
     await rpc("server_billing_kashier_card_save", {
@@ -270,6 +295,7 @@ export function createKashierPaymentProvider(cfg: KashierOk, runtime: () => Kash
         if (refund) return apply([{ id: `${order}:${event}:${str(data.transactionId) ?? at}`, occurredAt: at, kind: "payment_refunded", refund: { paymentRef: order, refundedCents: toCents(data.amount) ?? 0, full: event === "refund" } }]);
         if (event !== "pay" || (status !== "SUCCESS" && status !== "FAILURE")) return [];
         const paid = status === "SUCCESS";
+        if (paid && !(await reconfirmWithKashier(order, { status, cents: toCents(data.amount) ?? Number(renewal.amount_cents), currency: String(data.currency ?? CURRENCY).toUpperCase() }))) return [];
         const f = await finishRenewal(order, paid ? "paid" : "failed", `webhook ${status}`);
         // The charge's own answer already settled it the same way: re-applying is harmless (events are stored once).
         if (f.state && f.state !== (paid ? "paid" : "failed")) {

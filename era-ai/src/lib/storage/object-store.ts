@@ -21,8 +21,18 @@ export interface ObjectStore {
   size(key: string): Promise<number | null>;
   list(prefix: string): Promise<ListedObject[]>;
   remove(keys: readonly string[]): Promise<void>;
-  /** A presigned URL, or null when this store can't make one (an R2 binding without S3 keys). */
-  presign(method: "GET" | "PUT", key: string, expiresInSeconds: number, contentType?: string): Promise<string | null>;
+  /**
+   * A presigned URL, or null when this store can't make one (an R2 binding without S3 keys).
+   *
+   * SECURITY (part-C finding C-3): `size` is only ever the client's *claim* — nothing validated it
+   * against what's actually uploaded, so the declared upload limits (25 MB references, 5 GiB footage)
+   * were advisory only. For a PUT, when `size` is given, it's folded into the SigV4 signed headers
+   * (`content-length`) so the exact byte count is bound into the signature: a browser PUT always sends
+   * a truthful `Content-Length` computed from the real request body (it's a forbidden header — no
+   * client code can override it), so uploading anything other than the declared size makes the actual
+   * request's canonical form not match what was signed, and the store rejects it before storing a byte.
+   */
+  presign(method: "GET" | "PUT", key: string, expiresInSeconds: number, contentType?: string, size?: number): Promise<string | null>;
   /** S3 multipart uploads (resumable browser uploads of very large files), when the store speaks the S3 API. */
   multipart?: Multipart;
 }
@@ -58,7 +68,24 @@ export function parseListParts(xml: string): { parts: UploadedPart[]; next: numb
 
 type Fetch = (input: Request | string, init?: RequestInit) => Promise<Response>;
 
-const encodeKey = (key: string) => key.split("/").map(encodeURIComponent).join("/");
+/**
+ * SECURITY (part-C finding C-2): `encodeURIComponent("..")` is still `..`, so a key like
+ * `uploads/<me>/../<victim>/2026-11-01/clip.mp4` passed every `key.startsWith('uploads/<me>/')`
+ * ownership check used around the codebase, and once turned into a URL (`${base}/${encodeKey(key)}`)
+ * the HTTP client/server normalizes the `..` segment away, so the signed request actually resolved to
+ * the victim's object. Every key reaching the object store now goes through here first (every
+ * `ObjectStore` method below calls `url()`, which calls this), so a traversal segment is refused before
+ * any URL or presigned link is ever built from it — this is `encodeKey`'s and `presign`'s own fix for
+ * that finding. See also `src/lib/storage/keys.ts` for the shared ownership-check helper used at the
+ * route layer (jobs, projects, clips, multipart uploads).
+ */
+function encodeKey(key: string): string {
+  const segments = key.split("/");
+  if (segments.length === 0 || segments.some((s) => s === "" || s === "." || s === "..")) {
+    throw new Error(`storage key has an empty, "." or ".." path segment: ${key}`);
+  }
+  return segments.map(encodeURIComponent).join("/");
+}
 const xmlText = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
 /** Parses a ListObjectsV2 response (only the fields the store needs). */
@@ -144,13 +171,17 @@ export function s3ObjectStore(c: S3Settings, fetchImpl: Fetch = (i, init) => fet
         if (!res.ok && res.status !== 404) throw new Error(`storage DELETE answered ${res.status}`);
       });
     },
-    async presign(method, key, expiresInSeconds, contentType) {
+    async presign(method, key, expiresInSeconds, contentType, size) {
       const u = new URL(url(key));
       u.searchParams.set("X-Amz-Expires", String(Math.min(Math.max(Math.floor(expiresInSeconds), 60), 7 * 24 * 3600)));
+      const headers: Record<string, string> = {};
+      if (method === "PUT" && contentType) headers["content-type"] = contentType;
+      // Binds the exact byte count into the signature (see the SECURITY note on the interface above).
+      if (method === "PUT" && size !== undefined && Number.isFinite(size) && size >= 0) headers["content-length"] = String(Math.floor(size));
       const signed = await aws.sign(u.toString(), {
         method,
-        headers: method === "PUT" && contentType ? { "content-type": contentType } : {},
-        // allHeaders: sign content-type too, so the browser must upload with the type the server accepted.
+        headers,
+        // allHeaders: sign content-type (and content-length, when given) too, so the upload must match.
         aws: { signQuery: true, allHeaders: true },
       });
       return signed.url;
@@ -252,8 +283,8 @@ export function r2BindingStore(bucket: R2BucketLike, presigner: ObjectStore | nu
     async remove(keys) {
       for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
     },
-    async presign(method, key, expiresInSeconds, contentType) {
-      return presigner ? presigner.presign(method, key, expiresInSeconds, contentType) : null;
+    async presign(method, key, expiresInSeconds, contentType, size) {
+      return presigner ? presigner.presign(method, key, expiresInSeconds, contentType, size) : null;
     },
     // Browser multipart uploads go through the bucket's S3 API (same bucket as the binding).
     ...(presigner?.multipart ? { multipart: presigner.multipart } : {}),

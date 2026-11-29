@@ -39,6 +39,28 @@ test("S3 API: requests are SigV4-signed, bucket in the host name on R2", async (
   assert.equal(req.headers.get("content-type"), "application/json");
 });
 
+test("security (part-C C-2): a '.' or '..' path segment is refused before any URL or presigned link is built", async () => {
+  // Regression: encodeURIComponent("..") is still "..", so a key like
+  // "uploads/attacker/../victim/2026-11-01/clip.mp4" used to pass a `startsWith("uploads/attacker/")`
+  // ownership check and then resolve, once requested, to the victim's object.
+  const { seen, fetchImpl } = fakeS3();
+  const store = s3ObjectStore(settings, fetchImpl);
+  const traversal = "uploads/attacker/../victim/2026-11-01/clip.mp4";
+  for (const call of [
+    () => store.get(traversal),
+    () => store.size(traversal),
+    () => store.remove([traversal]),
+    () => store.put(traversal, "x", "video/mp4"),
+    () => store.presign("GET", traversal, 60),
+  ]) {
+    await assert.rejects(call(), /unsafe|"\." or "\.\."/, call.toString());
+  }
+  assert.equal(seen.length, 0, "no request ever reached the store for a traversal key");
+  // A "." or ".." elsewhere than a full path segment (e.g. inside a filename) is unaffected.
+  await store.get("uploads/u/a..b.mp4").catch(() => undefined);
+  assert.ok(seen.some((r) => r.url.endsWith("/uploads/u/a..b.mp4")));
+});
+
 test("S3 API: get, ranged get, size, missing object", async () => {
   const { fetchImpl } = fakeS3();
   const store = s3ObjectStore(settings, fetchImpl);
@@ -74,6 +96,16 @@ test("presigned PUT carries the signature, expiry and signed content type", asyn
   assert.match(url.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-type/);
   const get = new URL((await s3ObjectStore(settings).presign("GET", "k", 10))!);
   assert.equal(get.searchParams.get("X-Amz-Expires"), "60", "expiry is clamped to at least a minute");
+});
+
+test("security (part-C C-3): presigned PUT signs content-length when a size is given, so the declared upload size is enforced, not just advisory", async () => {
+  const withSize = new URL((await s3ObjectStore(settings).presign("PUT", "uploads/u/clip.mp4", 3600, "video/mp4", 5_000_000))!);
+  assert.match(withSize.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-length/, "content-length is part of what's signed");
+  const differentSize = new URL((await s3ObjectStore(settings).presign("PUT", "uploads/u/clip.mp4", 3600, "video/mp4", 9_000_000))!);
+  assert.notEqual(withSize.searchParams.get("X-Amz-Signature"), differentSize.searchParams.get("X-Amz-Signature"), "a different declared size changes the signature, so a request with a different real Content-Length won't verify");
+  // Without a size, behaviour is unchanged (content-length isn't signed) — same as before this fix.
+  const noSize = new URL((await s3ObjectStore(settings).presign("PUT", "uploads/u/clip.mp4", 3600, "video/mp4"))!);
+  assert.doesNotMatch(noSize.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-length/);
 });
 
 test("forcePathStyle keeps the bucket in the path (MinIO)", async () => {

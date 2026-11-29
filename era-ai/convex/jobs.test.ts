@@ -51,6 +51,9 @@ describe("Claude job lifecycle", () => {
     expect(await begin()).toMatchObject({ ok: false, code: "not_ready" });
     await call("server_claude_finish_job", { p_job_id: ex.id, p_ok: true, p_output: "{}", p_cost_usd: 0.01 });
     await expect(begin({ p_media_key: "uploads/someone-else/x.mp4" })).rejects.toThrow(/invalid media key/);
+    // Regression for part-C finding C-2: a ".." segment used to pass the bare `startsWith` ownership
+    // check while still resolving (once requested) to someone else's object.
+    await expect(begin({ p_media_key: `uploads/${user}/../someone-else/x.mp4` })).rejects.toThrow(/invalid media key/);
     const first = await begin();
     expect(first).toMatchObject({ ok: true, started: true, render: { status: "queued", attempt: 1 } });
     expect(await begin()).toMatchObject({ ok: true, started: false });

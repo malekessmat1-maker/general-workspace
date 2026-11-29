@@ -1,6 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import { ACCEPTED_VIDEO_TYPES, MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, REFERENCE_IMAGE_TYPES, referencePrefix } from "@/lib/storage/config";
+import { ACCEPTED_VIDEO_TYPES, MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, REFERENCE_IMAGE_TYPES, ownUploadKey, referencePrefix } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
 
 /** Issues short-lived client tokens so browsers upload straight to the private Blob store. */
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       onBeforeGenerateToken: async (pathname) => {
         const user = await currentUser();
         if (!user) throw new Error("Log in to upload footage.");
-        if (!pathname.startsWith(`uploads/${user.id}/`)) throw new Error("Invalid upload path.");
+        if (!ownUploadKey(pathname, user.id)) throw new Error("Invalid upload path.");
         const reference = pathname.startsWith(referencePrefix(user.id));
         return {
           allowedContentTypes: Object.keys(reference ? REFERENCE_IMAGE_TYPES : ACCEPTED_VIDEO_TYPES),

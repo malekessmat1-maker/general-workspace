@@ -4,6 +4,7 @@ import { billingSweep } from "@/lib/billing/server";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { cronAuthorized } from "@/lib/cron-auth";
+import { sameOrigin } from "@/lib/http";
 import { getBoxLauncher } from "@/lib/box";
 import { storageFor } from "@/lib/storage";
 import { renderRpc } from "@/lib/render/server";
@@ -12,12 +13,26 @@ import { renderNotInstalled, sweepRenders } from "@/lib/render/supabase-store";
 export const maxDuration = 300;
 
 /**
- * Background check (Vercel Cron, or an admin): retries stored payment events, sends due renewal
- * reminders, then starts queued Claude jobs if the month is out of low-balance mode, then deletes rendered
- * videos past their 24 hours and fails renders whose sandbox never reported back.
+ * Background check (Vercel Cron). GET is bearer-only (Cron's own secret).
+ *
+ * SECURITY (part-A finding 5): GET used to also accept a signed-in admin's session cookie, which Lax
+ * cookies still send on a plain top-level cross-site navigation (`<a href>`, an auto-submitting form,
+ * an attacker page an admin is lured to open) — a CSRF trigger needing no token. POST requires
+ * `sameOrigin`, which a cross-site navigation can't satisfy (no custom method, and any cross-site
+ * fetch/form POST carries a mismatching Origin header), so admins now trigger this from the app itself
+ * with POST, never GET.
  */
 export async function GET(req: Request) {
-  if (!cronAuthorized(req) && !(await getAccount())?.isAdmin) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!cronAuthorized(req)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return runSweep();
+}
+
+export async function POST(req: Request) {
+  if (!sameOrigin(req) || !(await getAccount())?.isAdmin) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return runSweep();
+}
+
+async function runSweep() {
   const out: Record<string, unknown> = {};
   let failed = false;
   try {

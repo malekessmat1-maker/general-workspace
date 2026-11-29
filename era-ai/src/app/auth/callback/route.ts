@@ -1,12 +1,8 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { onConvex } from "@/lib/backend";
+import { safeNext } from "@/lib/safe-redirect";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
-
-/** Only allow same-site relative redirects. */
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/create";
-}
 
 /** Completes email confirmation, magic links and password-recovery links. */
 export async function GET(req: Request) {

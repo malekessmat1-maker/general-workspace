@@ -4,12 +4,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { ArrowRight, Check, KeyRound, Loader2 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { safeNext as safeNextBase } from "@/lib/safe-redirect";
 import { isEmail, submitForm } from "@/lib/web3forms";
 import { ParticleGlobe } from "./ParticleGlobe";
 import { Starfield } from "./Starfield";
 
+/** Same-site only, and never back to this page itself (it already got in). */
 function safeNext(v: string | null) {
-  return v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/early-access") ? v : "/";
+  const dest = safeNextBase(v, "/");
+  return dest.startsWith("/early-access") ? "/" : dest;
 }
 
 /** The early-access page: join the waitlist by email, or enter an access code to get in. */

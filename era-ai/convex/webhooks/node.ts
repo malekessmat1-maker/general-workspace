@@ -122,6 +122,15 @@ export const stripe = internalAction({
         email: session.customer_details?.email ?? null, createdAt: new Date().toISOString(),
       };
       const userId = session.client_reference_id ?? session.metadata?.user_id ?? null;
+      // SECURITY (part-B finding 3): checkout for these products allows promo codes
+      // (lib/stripe.ts's allow_promotion_codes: true), and this never checked the amount paid against
+      // the product's price — an operator-created 100%-off promo code (or any larger-than-intended
+      // code) granted the product for less than its price, "no_payment_required" included.
+      if (product && (session.amount_total ?? 0) < product.priceCents) {
+        console.error(`[webhook] checkout ${session.id} for ${productId} paid ${session.amount_total ?? 0} cents, priced at ${product.priceCents}; not granted`);
+        await notifyOps("Stripe: one-time order paid under its price", JSON.stringify({ session: session.id, productId, amountTotal: session.amount_total, priceCents: product.priceCents, status: session.payment_status }, null, 2), session.id).catch(() => undefined);
+        return reply(200, { received: true, ignored: "amount below price" });
+      }
       if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
         try {
           await rpc("server_record_purchase", { p_session_id: session.id, p_user_id: userId, p_product_id: productId, p_credits: order.credits, p_amount_total: session.amount_total, p_currency: session.currency, p_email: order.email });

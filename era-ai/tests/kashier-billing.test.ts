@@ -71,19 +71,57 @@ test("order hash and webhook signature match Kashier's published test vectors", 
   const expectWithRef = createHmac("sha256", "k").update("/?payment=MID-1-2.o.20.00.USD.cust").digest("hex");
   assert.equal(kashierOrderHash("k", { merchantId: "MID-1-2", orderId: "o", amount: "20.00", currency: "USD", customerReference: "cust" }), expectWithRef, "the customer reference is appended for token payments");
 
+  // Kashier's published "pay" test vector signs over its full field set. The second argument is the
+  // fixed set *this test* asks for — production code never takes this list from the request; it always
+  // uses the narrower KASHIER_WEBHOOK_SIGNATURE_KEYS default (see the dedicated test below). This test
+  // exists to pin the HMAC primitive itself against Kashier's documented vector.
+  const fullTestVectorKeys = ["transactionResponseCode", "amount", "channel", "currency", "kashierOrderId", "merchantOrderId", "method", "orderReference", "status", "transactionId"];
   const data = {
     amount: 1, channel: "online | e-commerce", currency: "EGP", kashierOrderId: "9ad06b17-755b-4e21-9774-aff3e2726ac9", merchantOrderId: "1653481557813",
     method: "card", orderReference: "TEST-ORD-38855", status: "SUCCESS", transactionId: "TX-249893963", transactionResponseCode: "00",
-    signatureKeys: ["transactionResponseCode", "amount", "channel", "currency", "kashierOrderId", "merchantOrderId", "method", "orderReference", "status", "transactionId"],
+    signatureKeys: ["bogus", "ignored-by-design"], // attacker-shaped field: must have no effect at all
   };
-  assert.equal(kashierSignaturePayload(data), "amount=1&channel=online%20%7C%20e-commerce&currency=EGP&kashierOrderId=9ad06b17-755b-4e21-9774-aff3e2726ac9&merchantOrderId=1653481557813&method=card&orderReference=TEST-ORD-38855&status=SUCCESS&transactionId=TX-249893963&transactionResponseCode=00");
+  assert.equal(kashierSignaturePayload(data, fullTestVectorKeys), "amount=1&channel=online%20%7C%20e-commerce&currency=EGP&kashierOrderId=9ad06b17-755b-4e21-9774-aff3e2726ac9&merchantOrderId=1653481557813&method=card&orderReference=TEST-ORD-38855&status=SUCCESS&transactionId=TX-249893963&transactionResponseCode=00");
   const sig = "9610477b2255b2a8ef84fd89adfaa5f1305ff9c20324205851890f1ea03109f4";
-  assert.ok(verifyKashierSignature(data, sig, "11111"));
-  assert.ok(verifyKashierSignature(data, sig.toUpperCase(), "11111"), "hex compare is case-insensitive");
-  assert.equal(verifyKashierSignature({ ...data, amount: 100 }, sig, "11111"), false, "a changed amount fails");
-  assert.equal(verifyKashierSignature(data, sig, "22222"), false);
-  assert.equal(verifyKashierSignature(data, null, "11111"), false);
-  assert.equal(verifyKashierSignature({ ...data, signatureKeys: [] }, sig, "11111"), false);
+  assert.ok(verifyKashierSignature(data, sig, "11111", fullTestVectorKeys));
+  assert.ok(verifyKashierSignature(data, sig.toUpperCase(), "11111", fullTestVectorKeys), "hex compare is case-insensitive");
+  assert.equal(verifyKashierSignature({ ...data, amount: 100 }, sig, "11111", fullTestVectorKeys), false, "a changed amount fails");
+  assert.equal(verifyKashierSignature(data, sig, "22222", fullTestVectorKeys), false);
+  assert.equal(verifyKashierSignature(data, null, "11111", fullTestVectorKeys), false);
+  assert.equal(kashierSignaturePayload(data, []), null, "an empty required-key list is refused");
+});
+
+test("the attacker-supplied signatureKeys list is never trusted (webhook signature forgery)", () => {
+  // Regression for part-B finding 1: an attacker who holds a signature over an arbitrary string (e.g.
+  // their own hosted-checkout redirect query, signed with the same Payment API key) used to be able to
+  // pick `signatureKeys` so the "signed" string matched that string exactly, while the fields that
+  // actually drive credits (merchantOrderId/status/amount/currency) were never bound by the signature.
+  // The fix: the key set is a server-side constant (KASHIER_WEBHOOK_SIGNATURE_KEYS) — `data.signatureKeys`
+  // is read nowhere any more, so an attacker has no way to choose what gets signed.
+  const key = "attacker-cannot-choose-this-key";
+  const legitimateRedirectString = "paymentStatus=SUCCESS&orderId=some-other-order&amount=1.00&currency=EGP";
+  const legitimateSig = createHmac("sha256", key).update(legitimateRedirectString).digest("hex");
+  // The attacker tries to reuse that signature by naming the whole query string as a single bogus key,
+  // and claims a huge amount for someone else's order via the real fields.
+  const forgedData: Record<string, unknown> = {
+    [legitimateRedirectString]: "",
+    merchantOrderId: "era-s-victim-order",
+    status: "SUCCESS",
+    amount: "800.00",
+    currency: "USD",
+    transactionId: "tx-forged",
+    signatureKeys: [legitimateRedirectString],
+  };
+  // The payload actually signed uses the real fixed fields, not the attacker's bogus key name.
+  assert.equal(kashierSignaturePayload(forgedData), "amount=800.00&currency=USD&merchantOrderId=era-s-victim-order&status=SUCCESS&transactionId=tx-forged");
+  assert.equal(verifyKashierSignature(forgedData, legitimateSig, key), false, "the forged signature does not verify");
+  // A `requiredKeys` list with a non-identifier entry (defence in depth, in case it's ever composed
+  // from anything other than the hardcoded constant) is refused outright rather than silently used.
+  assert.equal(kashierSignaturePayload(forgedData, [legitimateRedirectString]), null, "a non-identifier required key is rejected");
+  // Also: a payload that omits one of the fields the signature must bind fails closed, even with an
+  // otherwise-valid-looking signature over the fields that are present.
+  const partial = { merchantOrderId: "era-s-x", status: "SUCCESS", amount: "20.00", currency: "USD" }; // no transactionId
+  assert.equal(kashierSignaturePayload(partial), null);
 });
 
 test("amounts, months and order ids", () => {
@@ -120,6 +158,10 @@ function fakeApi(o: { pay?: (body: Record<string, unknown>) => Record<string, un
     },
     async deleteToken(token) {
       calls.push({ op: "delete", body: { token } });
+    },
+    async getOrderStatus() {
+      calls.push({ op: "order-status" });
+      return null; // not configured in tests: the reconfirmation step is a no-op (see KASHIER_REVERIFY_PATH)
     },
   };
   return { api, calls };

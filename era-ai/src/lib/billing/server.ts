@@ -10,6 +10,7 @@ import { ProviderRequestError } from "./payments/types";
 import { planById, resolvePlans, upgradesFrom, type ResolvedPlan } from "./plans";
 import type { Rpc } from "./rpc";
 import { parseNoticeDays, retryPendingEvents, sendRenewalReminders, type EventDeps } from "./subscription-events";
+import { tooCloseToRenewalForUpgrade } from "./upgrade-window";
 
 /**
  * Server wiring for billing: plans from trusted configuration, the ledger's
@@ -218,6 +219,9 @@ export async function requestUpgrade(user: { id: string }, planId: string): Prom
   const target = planById(plans, planId);
   if (!target?.ready || !target.priceRef || !upgradesFrom(plans, sub.plan_id).some((p) => p.id === target.id)) {
     return { ok: false, status: 409, code: "not_an_upgrade", message: "That plan isn't an available upgrade." };
+  }
+  if (tooCloseToRenewalForUpgrade(sub.current_period_end)) {
+    return { ok: false, status: 409, code: "upgrade_too_close_to_renewal", message: "Your plan renews within a day, so upgrading now would cost almost nothing for a full month of the new plan's credits. It'll upgrade automatically at renewal — or wait until then to upgrade sooner for the new price." };
   }
   const change = await rpc<{ ok: boolean; change_id?: string }>("server_billing_request_plan_change", {
     p_user_id: user.id, p_provider: sub.provider, p_subscription_ref: sub.ref, p_to_plan_id: target.id, p_actor: `user:${user.id}`,

@@ -1,6 +1,7 @@
 import type { ClipLayout, EpochClient, EpochClipPick } from "../epoch/client.ts";
 import { friendlyEpochError } from "../epoch/client.ts";
 import type { GenStore } from "../epoch/jobs.ts";
+import { ownUploadKey } from "../storage/config.ts";
 
 /**
  * Clips: a long video cut into its best short clips, each edited and rendered by Era's engine.
@@ -236,7 +237,7 @@ export function createClipsService(d: ClipsDeps) {
       }
       if (u.protocol !== "https:" || u.username || u.password) throw new ClipsError(400, "Video links must be https links to the file itself.", "bad_link");
     } else {
-      if (!input.key.startsWith(`uploads/${userId}/`)) throw new ClipsError(403, "That video isn't yours.", "forbidden");
+      if (!ownUploadKey(input.key, userId)) throw new ClipsError(403, "That video isn't yours.", "forbidden");
       size = (await d.objectSize(input.key)) ?? 0;
       if (!size) throw new ClipsError(409, "The upload hasn't finished yet. Try again in a moment.", "not_uploaded");
     }

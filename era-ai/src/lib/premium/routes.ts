@@ -3,6 +3,7 @@ import { creditsLabel, displayCredits } from "../claude/credits.ts";
 import { isRowId } from "../ids.ts";
 import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFeature } from "../plan-features.ts";
 import { rateLimit } from "../rate-limit.ts";
+import { imageHasConsent, type CharacterStore } from "./characters.ts";
 import { estimateUsd, modelFor, type PremiumEnv } from "./config.ts";
 import { publicShot, isTerminal, type PremiumShot, type ShotJobs, type ShotRefusal, type ShotStore } from "./jobs.ts";
 import { CONTENT_REFUSED_MESSAGE, moderatePrompt } from "./moderation.ts";
@@ -47,6 +48,13 @@ export type PremiumRouteDeps = {
   siteUrl?: string;
   /** Per-customer rate limiter (lib/rate-limit.ts unless given). */
   rateLimit?: (key: string, max: number, windowMs: number) => { ok: boolean; retryAfter: number };
+  /**
+   * Where characters and their consents are kept; null until a durable table exists (ai-video-routes.ts).
+   * A start image is refused unless it's bound to a non-revoked consent record here — see `ownImageKey`'s
+   * caller in `create()`. Shared with `AiVideoDeps.characters` so consent recorded through either surface
+   * covers the same picture.
+   */
+  characters?: CharacterStore | null;
 };
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -203,6 +211,11 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
         const size = await d.storage.size(imageKey).catch(() => null);
         if (!size || size <= 0) return err(400, "That photo isn't stored any more. Upload it again.", { code: "invalid_image" });
         if (size > MAX_START_IMAGE_BYTES) return err(400, `Start images can be up to ${MAX_START_IMAGE_BYTES / 1024 / 1024} MB.`, { code: "image_too_large" });
+        // SECURITY (part-C finding C-1a): owning the file isn't consent to animate the face in it — a
+        // non-revoked character/consent record must exist for this exact key. See characters.ts.
+        if (!(await imageHasConsent(d.characters ?? null, g.account.id, imageKey))) {
+          return err(422, "This photo needs a saved AI character with recorded consent before it can be used to start a video. Create a character with it first.", { code: "consent_required" });
+        }
       }
       const started = await d.store.start({
         userId: g.account.id, tier: tier.id, model: modelFor(tier.id, Boolean(imageKey), g.env.provider), prompt: b.prompt, imageKey, aspect: b.aspect as ShotAspect,

@@ -651,8 +651,15 @@ export const server_claude_cost_per_export = internalMutation({
 
 // ── renders (20261022120000) ───────────────────────────────────────────────
 
+// SECURITY (part-C finding C-2): a "." or ".." path segment (`uploads/me/../victim/x.mp4`) passes a
+// bare `startsWith` check while still resolving to the victim's object once the key reaches the object
+// store's URL building. Refuse it here too (the Next.js side's equivalent check is
+// src/lib/storage/config.ts's `ownKey` — duplicated rather than cross-imported, since this project
+// doesn't otherwise pull non-generated Next.js app code into Convex functions).
+const hasTraversalSegment = (key: string) => key.split("/").some((s) => s === "." || s === "..");
 const ownedKey = (u: Doc<"users">, prefix: "uploads" | "results", key: string) =>
-  key.startsWith(`${prefix}/${u._id}/`) || (u.legacy_id !== null && u.legacy_id !== undefined && key.startsWith(`${prefix}/${u.legacy_id}/`));
+  !hasTraversalSegment(key) &&
+  (key.startsWith(`${prefix}/${u._id}/`) || (u.legacy_id !== null && u.legacy_id !== undefined && key.startsWith(`${prefix}/${u.legacy_id}/`)));
 
 /** Starts (or returns) the render of a plan. Reading the plan's render row serialises two clicks. */
 export const server_claude_render_begin = internalMutation({

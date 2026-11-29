@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
-import { LARGE_UPLOAD_BYTES, multipartPlan, resolveVideoType, safeFileName } from "@/lib/storage/config";
+import { LARGE_UPLOAD_BYTES, multipartPlan, ownUploadKey, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
 
 /**
@@ -42,19 +42,19 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, "Invalid upload request.");
   const a = parsed.data;
-  const mine = `uploads/${user.id}/`;
   try {
     if (a.action === "start") {
       const type = resolveVideoType(a.fileName, a.contentType);
       if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");
       if (a.size > LARGE_UPLOAD_BYTES) return jsonError(413, `Videos can be up to ${Math.round(LARGE_UPLOAD_BYTES / 1024 ** 3)} GB.`);
       const day = new Date().toISOString().slice(0, 10);
-      const key = `${mine}${day}/${randomUUID().slice(0, 8)}-${safeFileName(a.fileName)}`;
+      const key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(a.fileName)}`;
       const uploadId = await mp.create(key, type);
       const { partSize, partCount } = multipartPlan(a.size);
       return Response.json({ key, uploadId, partSize, partCount, contentType: type });
     }
-    if (!a.key.startsWith(mine)) return jsonError(403, "That upload isn't yours.");
+    // SECURITY (part-C finding C-2): a bare `startsWith` check is bypassed by a ".." segment; ownUploadKey rejects it.
+    if (!ownUploadKey(a.key, user.id)) return jsonError(403, "That upload isn't yours.");
     if (a.action === "urls") {
       const urls: Record<number, string> = {};
       for (const n of a.numbers) urls[n] = await mp.partUrl(a.key, a.uploadId, n, 6 * 3600);
@@ -69,7 +69,18 @@ export async function POST(req: Request) {
       const have = new Set(parts.map((p) => p.number));
       const missing = Array.from({ length: a.partCount }, (_, i) => i + 1).filter((n) => !have.has(n));
       if (missing.length) return jsonError(409, "Some parts haven't arrived yet.", { code: "parts_missing", missing: missing.slice(0, 50) });
-      await mp.complete(a.key, a.uploadId, parts.filter((p) => p.number <= a.partCount));
+      const used = parts.filter((p) => p.number <= a.partCount);
+      // SECURITY (part-C finding C-3): `start`'s declared `size` was never checked against what the
+      // browser actually PUT to each part URL (a presigned part URL carries no size limit, and S3
+      // reports each part's real size at this point), so a multipart upload could exceed the declared
+      // size — up to 10,000 parts of up to 5 GiB each. Cap the total actually uploaded at the
+      // resumable-upload ceiling before completing it.
+      const totalBytes = used.reduce((sum, p) => sum + p.size, 0);
+      if (totalBytes > LARGE_UPLOAD_BYTES) {
+        await mp.abort(a.key, a.uploadId).catch(() => undefined);
+        return jsonError(413, `Videos can be up to ${Math.round(LARGE_UPLOAD_BYTES / 1024 ** 3)} GB.`, { code: "upload_too_large" });
+      }
+      await mp.complete(a.key, a.uploadId, used);
       return Response.json({ key: a.key });
     }
     await mp.abort(a.key, a.uploadId);

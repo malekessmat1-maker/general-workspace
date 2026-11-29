@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
+import { clientIp } from "./client-ip";
 import { rateLimit } from "./rate-limit";
 import { siteUrl } from "./site";
 
-export function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-}
+export { clientIp };
 
 export function jsonError(status: number, message: string, extra?: Record<string, unknown>) {
   return NextResponse.json({ error: message, ...extra }, { status });

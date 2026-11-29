@@ -48,10 +48,13 @@ function createS3Driver(name: "r2" | "s3", store: () => ObjectStore | null): Sto
   };
   return {
     name,
-    async createUploadTarget({ key, contentType }) {
-      const url = await s().presign("PUT", key, 60 * 60 * 6, contentType);
+    async createUploadTarget({ key, contentType, size }) {
+      // SECURITY (part-C finding C-3): sign the declared size into the presigned PUT (see presign's
+      // SECURITY note in object-store.ts) so the "25 MB" / "5 GiB" limits checked in the route are
+      // actually enforced by the store, not just advisory.
+      const url = await s().presign("PUT", key, 60 * 60 * 6, contentType, size);
       if (!url) throw new Error("Uploads need the bucket's S3 API keys (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY)");
-      return { method: "PUT", url, headers: { "Content-Type": contentType } };
+      return { method: "PUT", url, headers: { "Content-Type": contentType, "Content-Length": String(size) } };
     },
     async objectSize(key) {
       return s().size(key).catch(() => null);

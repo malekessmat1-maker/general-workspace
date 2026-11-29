@@ -24,6 +24,8 @@ export const CONSENT_VERSION = "era-character-consent-1";
 export type ConsentSubject = "me" | "someone_else";
 export type CharacterKind = "fictional" | "real_person";
 export const MAX_REFERENCES = 4;
+/** Below this, a "signed release" is almost certainly a blank/trivial image, not a real document or photo. */
+export const MIN_ATTESTATION_BYTES = 8 * 1024;
 
 /** The statement the owner agrees to, shown in English and Arabic; its English text is what is hashed. */
 export const CONSENT_TEXT: Readonly<Record<ConsentSubject, { en: string; ar: string }>> = {
@@ -192,15 +194,48 @@ export async function buildCharacter(d: CharacterDraft): Promise<Character> {
     checkConsent(d.consent, Boolean(d.attestation));
     const c = d.consent!;
     const subjectName = c.subjectName.trim();
+    let attestationSha256: string | null = null;
+    if (c.subject === "someone_else") {
+      attestationSha256 = await sha256Hex(d.attestation!.bytes);
+      // SECURITY (part-C finding C-1b): the attestation hash used to be computed and stored but never
+      // checked against anything — a pure, inert record. The one thing we CAN check without a human in
+      // the loop is that the "signed release" is an actual, distinct file: reject it if it's the same
+      // bytes as one of the reference pictures (the trivial bypass of re-uploading the same photo as
+      // both the face reference and its own "release") or is implausibly small to be a real document/photo.
+      if (references.some((r) => r.sha256 === attestationSha256)) {
+        throw new CharacterRefused(422, "attestation_required", "The signed release must be a different file from the reference pictures.", "يجب أن تكون الموافقة الموقّعة ملفًا مختلفًا عن صور المرجع.");
+      }
+      if (d.attestation!.bytes.byteLength < MIN_ATTESTATION_BYTES) {
+        throw new CharacterRefused(422, "attestation_required", "The signed release doesn't look like a real document or photo. Upload the person's actual signed release.", "الموافقة الموقّعة المرفوعة لا تبدو مستندًا أو صورة حقيقية. ارفع الموافقة الموقّعة الفعلية من الشخص.");
+      }
+    }
     consent = {
       id: d.newId(), subject: c.subject, subjectName, adult: true, statementVersion: CONSENT_VERSION,
       statementSha256: await sha256Hex(CONSENT_TEXT[c.subject].en),
       attestationKey: c.subject === "someone_else" ? d.attestation!.key : null,
-      attestationSha256: c.subject === "someone_else" ? await sha256Hex(d.attestation!.bytes) : null,
+      attestationSha256,
       referenceSha256: references.map((r) => r.sha256), createdAt: d.now(), revokedAt: null,
     }; // prettier-ignore
   }
   return { id: d.newId(), userId: d.userId, name, description, kind, references, consent, createdAt: d.now(), deletedAt: null };
+}
+
+/**
+ * True only if some non-deleted character of this user's was built with this exact stored key as one of
+ * its reference pictures — i.e. a consent record (see `buildCharacter`) was recorded for this picture and
+ * hasn't been revoked.
+ *
+ * SECURITY: this is the gate that must run before ANY start image reaches a provider outside the
+ * character-creation flow itself (shots, sketch, AI effects). Those routes used to accept any of the
+ * caller's own uploaded photos with no consent check at all (part-C finding C-1a) — `ownImageKey`/`stillOk`
+ * only prove the caller owns the file, never that anyone consented to it being animated. With no character
+ * store configured (`characters === null`), nothing has ever been consented to, so this fails closed (false)
+ * rather than silently allowing unconsented use.
+ */
+export async function imageHasConsent(characters: CharacterStore | null, userId: string, key: string): Promise<boolean> {
+  if (!characters) return false;
+  const all = await characters.list(userId);
+  return all.some((c) => c.consent && !c.consent.revokedAt && c.references.some((r) => r.key === key));
 }
 
 /** A shot of a character: refused once revoked; the prompt is checked like the character's own words. */

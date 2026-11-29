@@ -8,14 +8,15 @@ import { OUTPUT_IDS, durationsFor, getOutput, outputCreditsTenths, type Output }
 import { defaultRetention, retentionSchema, retentionSummary } from "@/lib/retention";
 import { notifyOps } from "@/lib/notify";
 import { getStorage } from "@/lib/storage";
-import { MAX_FILES_PER_PROJECT, referencePrefix } from "@/lib/storage/config";
+import { MAX_FILES_PER_PROJECT, hasTraversalSegment, ownUploadKey, referencePrefix } from "@/lib/storage/config";
 import { serverRpc } from "@/lib/supabase/server";
 import { PAYMENT_PAST_DUE_MESSAGE } from "@/lib/claude/public";
 
 const lookIds = looks.map((l) => l.id) as [string, ...string[]];
 
+// SECURITY (part-C finding C-2): the regex alone allows a "." or ".." path segment; refuse it here too.
 const fileSchema = z.object({
-  key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300),
+  key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300).refine((k) => !hasTraversalSegment(k), "Invalid upload key."),
   name: z.string().max(255),
   size: z.number().int().positive(),
   /** Seconds, read from the video's metadata in the browser. */
@@ -65,7 +66,7 @@ export async function createProject(user: { id: string; email?: string | null },
     const storage = getStorage();
     if (!storage) return { ok: false, status: 503, error: "Uploads aren't connected in this environment yet." };
     for (const f of data.files) {
-      if (!f.key.startsWith(`uploads/${user.id}/`)) return { ok: false, status: 403, error: "One of the files doesn't belong to your account." };
+      if (!ownUploadKey(f.key, user.id)) return { ok: false, status: 403, error: "One of the files doesn't belong to your account." };
       if (f.key.startsWith(referencePrefix(user.id))) return { ok: false, status: 400, error: `“${f.name}” is an image, not footage.` };
       const size = await storage.objectSize(f.key);
       if (size === null || size !== f.size) return { ok: false, status: 409, error: `We couldn't find the upload for “${f.name}”. Please upload it again.` };
