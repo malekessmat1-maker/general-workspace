@@ -7,6 +7,7 @@ import { LooksGallery } from "@/components/home/LooksGallery";
 import { PricingTeaser } from "@/components/home/PricingTeaser";
 import { BeforeAfterSection } from "@/components/home/BeforeAfterSection";
 import { EditPlan } from "@/components/home/EditPlan";
+import { CaptionShowcase } from "@/components/home/CaptionShowcase";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { SmartFeatures } from "@/components/home/SmartFeatures";
 import { BrandKitSection } from "@/components/home/BrandKitSection";
@@ -40,6 +41,7 @@ export default function HomePage() {
       </div>
       <div data-chapter="Before / after"><BeforeAfterSection /></div>
       <div data-chapter="The edit"><EditPlan /></div>
+      <div data-chapter="Captions"><CaptionShowcase /></div>
       <div data-chapter="How it works"><HowItWorks /></div>
       <div data-chapter="Styles">
         <StyleReel />
