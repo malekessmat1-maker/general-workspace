@@ -13,9 +13,5 @@ python3 prep.py; python3 cues.py $F; python3 mix.py $F
 # 6. frames
 [ -n "$FRESH" ] && rm -rf $WORK/$F/out
 python3 render.py $F --workers ${WK:-3} --resume
-# 7. encode
-OUT=../exports/${NAME[$F]}.mp4
-ffmpeg -v error -y -framerate 30 -i $WORK/$F/out/%05d.jpg -i $WORK/$F/mix.wav -c:v libx264 -preset slow -crf 20 -maxrate 3200k -bufsize 6400k -pix_fmt yuv420p \
-  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest $OUT
-# 8. QC
-python3 qc.py $OUT ${QS:-10}; $PY caption_check.py $F $OUT
+# 7-8. encode + QC
+./finish.sh $F

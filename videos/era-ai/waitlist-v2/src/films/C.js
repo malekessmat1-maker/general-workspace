@@ -14,7 +14,7 @@ const rnd = t => { let r = -1; for (let i = 0; i < ROUNDS.length; i++) if (t >= 
 const score = t => S.score.filter(s => t >= s).length;
 function laneFrame(x, label, col, t) { g.save(); g.fillStyle = col; g.fillRect(x, TOP - 54, LW, 54); text(label, x + 28, TOP - 16, 28, { w: 800, fam: 'Brico', col: '#fff', tr: .02 }); g.restore(); }
 async function oldLane(t, r) {
-  const key = ROUNDS[Math.max(0, r)][0], [clip, what, kind, prog] = OLD[key], u = t - S[key], im = await loopseq(clip, 12 + u * 30 * .9);
+  const key = ROUNDS[Math.max(0, r)][0], [clip, what, kind, prog] = OLD[key], u = Math.max(0, t - S[key]), im = await loopseq(clip, 12 + u * 30 * .9);
   cover(im, LX, TOP, LW, LH, { zoom: 1.08 + .02 * u + .05 * pulse(t, S[key] - .15, .35) });
   g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,.75)'; g.fillRect(LX, TOP, LW, LH); g.restore();   // drained of colour
   g.fillStyle = 'rgba(20,28,40,.35)'; g.fillRect(LX, TOP, LW, LH);
@@ -75,10 +75,10 @@ async function render(t) {
     if (t > S.c0) clocks(t);
     g.fillStyle = OR; g.fillRect(W / 2 - 4, TOP - 54, 8, LH + 54); g.save(); g.translate(W / 2, TOP + LH / 2); g.rotate(Math.PI / 4); g.fillStyle = OR; g.fillRect(-34, -34, 68, 68); g.restore(); text('VS', W / 2, TOP + LH / 2 + 12, 32, { w: 800, fam: 'Brico', al: 'center', col: '#fff' });
     scoreboard(t);
-    if (t < S.c0 + .1) { g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, W, H); const k = Math.max(0, 3 - Math.floor(t / (S.c0 / 3))); slam(k ? String(k) : 'GO!', W / 2, H / 2 - 40, 260, (t % (S.c0 / 3)), { col: k ? CR : OR }); }
+    if (t < S.c0 + .35) { const c0 = S.c0 - 1.2, k = t < c0 ? 3 : Math.max(0, 3 - Math.floor((t - c0) / .4)), st = t < c0 ? 0 : c0 + (3 - k) * .4; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H); slam(k ? String(k) : 'GO!', W / 2, H / 2 - 40, 260, Math.max(.001, t - st), { col: k ? CR : OR }); }
     const r0 = rnd(t); if (r0 >= 0) { const u = t - (S[ROUNDS[r0][0]] - .15); if (u < .75) { g.save(); g.globalAlpha = 1 - cl((u - .55) / .2); g.fillStyle = 'rgba(6,5,5,.7)'; g.fillRect(0, 380, W, 300); g.restore();
       slam(`ROUND ${r0 + 1}`, W / 2, 470, 90, u, { col: OR, a: 1 - cl((u - .55) / .2) }); slam(ROUNDS[r0][1], W / 2, 590, 110, u - .06, { a: 1 - cl((u - .55) / .2) }); } }
-    const fin = S.score[6]; if (t > fin) { const u = t - fin; g.fillStyle = `rgba(255,90,31,${.9 * eo(u / .15)})`; g.fillRect(0, 0, W, H); slam('7 – 0', W / 2, H / 2 - 60, 300, u, { col: '#fff', fam: 'Mono' }); slam('FINAL SCORE · ERA WINS', W / 2, H / 2 + 150, 60, u - .15, { col: NB, fam: 'Mono' }); }
+    const fin = S.score[6]; if (t > fin) { const u = t - fin; g.fillStyle = `rgba(255,90,31,${eo(u / .15)})`; g.fillRect(0, 0, W, H); slam('7 – 0', W / 2, H / 2 - 60, 300, u, { col: '#fff', fam: 'Mono' }); slam('FINAL SCORE · ERA WINS', W / 2, H / 2 + 150, 60, u - .15, { col: NB, fam: 'Mono' }); }
   } else {
     stage(t, 1); const u = t - S.c8; slam('7 – 0', W / 2, 110, 90, u + 1, { col: OR, fam: 'Mono' });
     ctaCard(t, S.c8 + .35, { cy: 590, join: Lend('c8') + .25 }); footer(t, S.c8 + .4); toolTicker(t, S.c8 + .8, 950);

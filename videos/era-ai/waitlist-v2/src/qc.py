@@ -32,6 +32,8 @@ pr(f'near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): {runs if r
 # hard pattern interrupts: frames whose difference is a spike (cut / punch / pop); longest gap between two
 sp = [i for i in range(1, len(dif) - 1) if dif[i] > 2.5 and dif[i] > 3 * np.median(dif[max(0, i - 15):i + 16]) and dif[i] >= dif[i - 1]]
 gaps = np.diff([0] + sp + [len(dif)]) / 30
+long = [(round(([0] + sp)[k] / 30, 2), round(gp, 2)) for k, gp in enumerate(gaps) if gp > 2.0]
+pr(f'gaps > 2.0 s between hard interrupts (start, length): {long or "none"}')
 pr(f'hard interrupts (frame-diff spikes > 2.5/255 and > 3x the local median: cuts, punches, pops, slams): {len(sp)}; longest gap between two: {gaps.max():.2f} s at {round(([0] + sp)[int(np.argmax(gaps))] / 30, 2)} s')
 Pq = WORK + '/qc'; os.makedirs(Pq, exist_ok=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', Fl, '-vf', 'fps=1,scale=320:-1,tile=8x7', '-frames:v', '1', '-q:v', '3', f'{Pq}/{name}-sheet-1fps.jpg'], check=True)

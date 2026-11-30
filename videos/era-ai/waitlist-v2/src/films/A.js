@@ -78,7 +78,7 @@ function app(t, active) {
 const MAIN = () => [SCR[0] + 190, SCR[1] + 80, SCR[2] - 230, SCR[3] - 120];
 // ---------- scenes ----------
 async function coldOpen(t) {                                                // 0 -> a1: the phone lights up, the hands, the clock
-  const im = await seq('desk', t * 30 + 20); cover(im, 0, 0, W, H, { zoom: 1.12 + .08 * t + .06 * ARRIVE.reduce((a, x) => a + pulse(t, x, .3), 0), fx: .5 + .04 * Math.sin(t * 1.3) });
+  const im = await seq('desk', t * 30 + 20); cover(im, 0, 0, W, H, { zoom: 1.12 + .08 * t + .13 * ARRIVE.concat([3.75, 4.35]).reduce((a, x) => a + pulse(t, x, .28), 0), fx: .5 + .04 * Math.sin(t * 1.3) });
   g.fillStyle = 'rgba(10,10,30,.3)'; g.fillRect(0, 0, W, H);
   phone(t, 1730, 1010, -.25, 1.0, sm(t / .3));                                 // our phone on the desk, lighting up with every message
   vignette(.7);
@@ -124,11 +124,11 @@ async function cta(t) {                                                     // a
 const IMG = {}; let EVENTS = [];
 function buildEvents() {                                                    // camera punches: every line, every word of the dub/clone/rapid-fire beats, every win
   const ev = Object.values(C.L).map(l => l.on); for (const c of C.CAPS) if (['a3es', 'a3fr', 'a4', 'a6', 'a2b'].includes(c.id)) c.words.forEach(w => ev.push(w.show));
-  S.clock.slice(1).forEach(c => ev.push(c[0])); ev.push(S.a1 + .15 + 1.75, S.a5 + 1.35, S.a2 + 1.0); EVENTS = ev.filter(x => x > S.a1 + .3 && x < S.a7); }
+  S.clock.slice(1).forEach(c => ev.push(c[0])); ev.push(S.a1 + .15 + 1.75, S.a5 + 1.35, S.a2 + 1.0, S.a2b + 1.1, S.a2b + 2.2, S.a4 + 1.0, S.a4 + 1.6, S.a3 + 1.1); EVENTS = ev.filter(x => x > S.a1 + .3 && x < S.a7); }
 async function render(t) {
   if (!IMG.h0) { for (const n of ['h0', 'h1', 'h2', 'h3']) IMG[n] = await still(n); buildEvents(); }
   if (t < S.a1) await coldOpen(t);
-  else if (t < S.a7) { const [dx, dy] = drift(t), push = 1.1 + .02 * Math.sin((t - S.a1) * .9) + .05 * pulse(t, S.a1, .5) + .045 * EVENTS.reduce((a, x) => a + pulse(t, x, .3), 0), cx = 1010, cy = 470; g.save(); g.translate(cx + dx, cy + dy); g.scale(push, push); g.translate(-cx, -cy);
+  else if (t < S.a7) { const [dx, dy] = drift(t), push = 1.1 + .02 * Math.sin((t - S.a1) * .9) + .05 * pulse(t, S.a1, .5) + .06 * EVENTS.reduce((a, x) => a + pulse(t, x, .3), 0), cx = 1010, cy = 470; g.save(); g.translate(cx + dx, cy + dy); g.scale(push, push); g.translate(-cx, -cy);
     room(t); await monitor(t, () => work(t)); g.restore();
   }
   else if (t < S.a8) await finale(t); else await cta(t);

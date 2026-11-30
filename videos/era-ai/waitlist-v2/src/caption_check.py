@@ -18,7 +18,7 @@ for c in C['CAPS']:
         total += 1; d = c['show'] - ws[0][1] if ws else 0; e = d < 0; early += e; log.append(f"{c['id']:5s} line drawn {c['show']:.3f}  first word {ws[0][1] if ws else -1:.3f}  {d * 1000:+.0f} ms {'EARLY' if e else ''}"); continue
     j = 0
     for cw in c['words']:
-        total += 1; k = next((i for i in range(j, len(ws)) if norm(ws[i][0]) == norm(cw['w'])), None)
+        total += 1; k = next((i for i in range(j, len(ws)) if norm(ws[i][0]) == norm(cw['w']) or (i + 1 < len(ws) and norm(ws[i][0] + ws[i + 1][0]) == norm(cw['w'])) or norm(cw['w']) in norm(ws[i][0])), None)
         if k is None: log.append(f"{c['id']:5s} {cw['w']:12s} not matched in final transcript (shown {cw['show']:.3f}, energy onset {cw['on']:.3f})"); continue
         j = k + 1; d = cw['show'] - ws[k][1]; e = d < 0; early += e; log.append(f"{c['id']:5s} {cw['w']:12s} drawn {cw['show']:.3f}  spoken {ws[k][1]:.3f}  {d * 1000:+.0f} ms {'EARLY' if e else ''}")
 log.append(f'caption-early check: {early} early of {total} caption units'); print('\n'.join(log[-3:])); open(f'{NOTES}/caption-check-{F}.txt', 'w').write('\n'.join(log) + '\n')

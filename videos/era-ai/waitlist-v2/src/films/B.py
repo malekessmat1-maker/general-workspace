@@ -4,7 +4,7 @@ MUSIC = '/home/user/tools/era-v2-work/music/Getting it Done.mp3'
 BPM = 136.0; PHASE = 0.012
 START = 1.776                 # bar line of the track's opening phrase; the film's first beat is at 0
 SNAP = .5
-EN = {'b4fr': 'Hello. It\'s me, Era.', 'b4es': 'And in Spanish, too.'}
+EN = {'b4fr': 'Hello. I speak French, too.', 'b4es': 'And in Spanish, too.'}
 PLAN = [('b0', 'at', 0.55), ('b1', 'after', .45), ('b2', 'after', .55), ('b2b', 'after', 1.6), ('b3', 'after', 1.6), ('b4', 'after', .9),
         ('b4fr', 'after', .25), ('b4es', 'after', .2), ('b5', 'after', .5), ('b6', 'after', 1.6), ('b7', 'after', 1.4), ('b8', 'after', .6)]
 TAIL = 3.6

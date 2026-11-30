@@ -1,11 +1,11 @@
-c0_0.wav   bm_george   wer=0.00 speech=[np.float64(0.25), np.float64(1.054)] | script: And they're off! | whisper: And they're off.
-c1_0.wav   bm_george   wer=0.00 speech=[np.float64(0.256), np.float64(2.486)] | script: Round one, the image! Era takes it! | whisper: Round one, the image. Era takes it.
-c2_0.wav   bm_george   wer=0.00 speech=[np.float64(0.263), np.float64(3.031)] | script: Round two, video! The old way is still rendering! | whisper: Round two, video. The old way is still rendering.
-c3_0.wav   bm_george   wer=0.11 speech=[np.float64(0.26), np.float64(3.329)] | script: Round three, the edit! Six apps against one prompt! | whisper: Round 3 The Edit. Six apps against one prompt.
-c4_0.wav   bm_george   wer=0.00 speech=[np.float64(0.261), np.float64(3.056)] | script: The voiceover! No booth, no actor. Era again! | whisper: The voiceover, no booth, no actor, era again.
-c5_0.wav   bm_george   wer=0.00 speech=[np.float64(0.263), np.float64(1.84)] | script: Dubbing! Spanish and French! | whisper: Dubbing Spanish and French.
-c5es_0.wav bm_george   wer=0.00 speech=[np.float64(0.274), np.float64(1.912)] | script: ¡Y ahora, en español! | whisper: Y ahora en Español.
-c5fr_0.wav bm_george   wer=0.00 speech=[np.float64(0.267), np.float64(1.996)] | script: Et maintenant, en français! | whisper: Et maintenant en français.
-c6_0.wav   bm_george   wer=0.00 speech=[np.float64(0.249), np.float64(2.269)] | script: Ten clips before the coffee's cold! | whisper: 10 Clips Before the Coffee's Cold
-c7_0.wav   bm_george   wer=0.00 speech=[np.float64(0.25), np.float64(3.227)] | script: Captions, brand, every format. It's seven, nil! | whisper: Captions brand every format. It's 7-0.
-c8_0.wav   bm_george   wer=0.00 speech=[np.float64(0.274), np.float64(3.829)] | script: Era AI. Founding spots are open. Join the waitlist. | whisper: Era AI. Founding spots are open. Join the wait list.
+c0_0.wav   bm_george   wer=0.00 speech=[0.25, 1.054] | script: And they're off! | whisper: And they're off.
+c1_0.wav   bm_george   wer=0.00 speech=[0.256, 2.486] | script: Round one, the image! Era takes it! | whisper: Round one, the image. Era takes it.
+c2_0.wav   bm_george   wer=0.00 speech=[0.263, 3.031] | script: Round two, video! The old way is still rendering! | whisper: Round two, video. The old way is still rendering.
+c3_0.wav   bm_george   wer=0.00 speech=[0.26, 3.329] | script: Round three, the edit! Six apps against one prompt! | whisper: Round 3 The Edit. Six apps against one prompt.
+c4_0.wav   bm_george   wer=0.00 speech=[0.261, 3.056] | script: The voiceover! No booth, no actor. Era again! | whisper: The voiceover, no booth, no actor, era again.
+c5_0.wav   bm_george   wer=0.00 speech=[0.263, 1.84] | script: Dubbing! Spanish and French! | whisper: Dubbing Spanish and French.
+c5es_0.wav bm_george   wer=0.00 speech=[0.274, 1.912] | script: ¡Y ahora, en español! | whisper: Y ahora en Español.
+c5fr_0.wav bm_george   wer=0.00 speech=[0.267, 1.996] | script: Et maintenant, en français! | whisper: Et maintenant en français.
+c6_0.wav   bm_george   wer=0.00 speech=[0.249, 2.269] | script: Ten clips before the coffee's cold! | whisper: 10 Clips Before the Coffee's Cold
+c7_0.wav   bm_george   wer=0.00 speech=[0.25, 3.227] | script: Captions, brand, every format. It's seven, nil! | whisper: Captions brand every format. It's 7-0.
+c8_0.wav   bm_george   wer=0.00 speech=[0.274, 3.829] | script: Era AI. Founding spots are open. Join the waitlist. | whisper: Era AI. Founding spots are open. Join the wait list.

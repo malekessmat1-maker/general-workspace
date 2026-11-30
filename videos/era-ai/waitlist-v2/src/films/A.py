@@ -18,7 +18,7 @@ def sfx(P, S, Bx, C, filt, pitch):
     L = C['L']; on = lambda k: L[k]['on']
     Bx.put(filt(S('night_room', lead=False, dur=on('a1')), 'low', 2500), 0, -14)
     Bx.put(S('computer_fan_night', lead=False, dur=C['D']), 0, -30)
-    for i, tt in enumerate([0.35, 1.55, 2.25, 2.8, 3.3, 3.75]): P('phone_vibrate_wood', tt, -10 - i, .4, dur=.35)   # the messages keep coming
+    for i, tt in enumerate([0.35, 1.55, 2.25, 2.8, 3.3, 3.75, 4.35]): P('phone_vibrate_wood', tt, -10 - i, .4, dur=.35)   # the messages keep coming
     P('notification_chime', 0.35, -16, .3, dur=.6)
     P('impact_deep', on('a1') - .05, -9, dur=.9); P('whoosh_heavy', on('a1') - .35, -14, dur=.5)
     for k, d in [('a1', 1.9), ('a2', 0), ('a2b', 0), ('a3', 0), ('a4', 0), ('a5', 0), ('a6', 0)]: P('mouse_click', on(k) + d - .05, -9, dur=.15)
