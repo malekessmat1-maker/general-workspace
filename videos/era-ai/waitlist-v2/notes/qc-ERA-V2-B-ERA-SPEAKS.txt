@@ -1,0 +1,8 @@
+ERA-V2-B-ERA-SPEAKS: 41.97 s, 17.66 MB, h264 1920x1080 30/1, aac x 0/0
+loudness: integrated -14.1 LUFS, true peak -1.9 dBTP, LRA 5.4 LU
+freezedetect(1.0 s)/blackdetect: none
+flashes (luma jump >20% and back): 1 total at [4.87]; max in any 1 s window: 1
+near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): [(4.13, 0.7), (6.13, 1.13), (20.5, 0.6)]; longest 1.13 s
+gaps > 2.0 s between hard interrupts (start, length): [(0.0, np.float64(2.67)), (22.97, np.float64(2.37)), (34.57, np.float64(7.37))]
+hard interrupts (frame-diff spikes > 2.5/255 and > 3x the local median: cuts, punches, pops, slams): 76; longest gap between two: 7.37 s at 34.57 s
+sheets: /home/user/tools/era-v2-work/qc/ERA-V2-B-ERA-SPEAKS-sheet-1fps.jpg, /home/user/tools/era-v2-work/qc/ERA-V2-B-ERA-SPEAKS-sheet-5fps.jpg

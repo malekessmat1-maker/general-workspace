@@ -1,0 +1,65 @@
+c0    And          drawn 1.333  spoken 0.898  +436 ms 
+c0    they're      drawn 1.467  spoken 1.358  +109 ms 
+c0    off!         drawn 1.667  spoken 1.578  +89 ms 
+c1    Round        drawn 2.767  spoken 2.331  +436 ms 
+c1    one,         drawn 2.867  spoken 2.791  +76 ms 
+c1    the          drawn 3.433  spoken 3.331  +103 ms 
+c1    image!       drawn 3.500  spoken 3.411  +89 ms 
+c1    Era          drawn 4.200  spoken 4.091  +109 ms 
+c1    takes        drawn 4.333  spoken 4.251  +83 ms 
+c1    it!          drawn 4.667  spoken 4.611  +56 ms 
+c2    Round        drawn 6.200  spoken 5.742  +458 ms 
+c2    two,         drawn 6.333  spoken 6.222  +111 ms 
+c2    video!       drawn 6.833  spoken 6.542  +291 ms 
+c2    The          drawn 7.500  spoken 7.322  +178 ms 
+c2    old          drawn 7.533  spoken 7.462  +71 ms 
+c2    way          drawn 7.733  spoken 7.662  +71 ms 
+c2    is           drawn 7.967  spoken 7.862  +105 ms 
+c2    still        drawn 8.133  spoken 8.042  +91 ms 
+c2    rendering!   drawn 8.333  spoken 8.242  +91 ms 
+c3    Round        drawn 10.100  spoken 9.646  +454 ms 
+c3    three,       not matched in final transcript (shown 10.200, energy onset 10.116)
+c3    the          drawn 10.567  spoken 10.426  +141 ms 
+c3    edit!        drawn 10.867  spoken 10.746  +121 ms 
+c3    Six          drawn 11.533  spoken 11.346  +187 ms 
+c3    apps         drawn 11.733  spoken 11.626  +107 ms 
+c3    against      drawn 12.067  spoken 11.966  +101 ms 
+c3    one          drawn 12.367  spoken 12.246  +121 ms 
+c3    prompt!      drawn 12.667  spoken 12.566  +101 ms 
+c4    The          drawn 14.467  spoken 14.033  +433 ms 
+c4    voiceover!   drawn 14.533  spoken 14.433  +100 ms 
+c4    No           drawn 15.300  spoken 15.213  +87 ms 
+c4    booth,       drawn 15.400  spoken 15.293  +107 ms 
+c4    no           drawn 15.833  spoken 15.733  +100 ms 
+c4    actor.       drawn 15.900  spoken 15.813  +87 ms 
+c4    Era          not matched in final transcript (shown 16.600, energy onset 16.488)
+c4    again!       drawn 16.733  spoken 16.713  +20 ms 
+c5    Dubbing!     not matched in final transcript (shown 17.900, energy onset 17.800)
+c5    Spanish      drawn 18.200  spoken 18.070  +130 ms 
+c5    and          drawn 18.633  spoken 18.590  +44 ms 
+c5    French!      drawn 18.967  spoken 18.870  +97 ms 
+c5es  line drawn 19.833  first word 19.397  +437 ms 
+c5fr  line drawn 21.533  first word 21.081  +452 ms 
+c6    Ten          drawn 24.733  spoken 24.275  +458 ms 
+c6    clips        drawn 24.867  spoken 24.755  +112 ms 
+c6    before       drawn 25.267  spoken 25.195  +72 ms 
+c6    the          drawn 25.600  spoken 25.475  +125 ms 
+c6    coffee's     drawn 25.800  spoken 25.695  +105 ms 
+c6    cold!        drawn 26.267  spoken 26.155  +112 ms 
+c7    Captions,    drawn 27.900  spoken 27.451  +449 ms 
+c7    brand,       drawn 28.333  spoken 28.231  +102 ms 
+c7    every        drawn 28.667  spoken 28.591  +76 ms 
+c7    format.      drawn 29.167  spoken 29.091  +76 ms 
+c7    It's         drawn 30.000  spoken 29.891  +109 ms 
+c7    seven,       drawn 30.233  spoken 30.111  +122 ms 
+c7    nil!         not matched in final transcript (shown 30.400, energy onset 30.304)
+c8    Era          drawn 32.533  spoken 32.072  +462 ms 
+c8    AI.          drawn 32.700  spoken 32.572  +128 ms 
+c8    Founding     drawn 33.633  spoken 33.412  +221 ms 
+c8    spots        drawn 33.933  spoken 33.852  +82 ms 
+c8    are          drawn 34.167  spoken 34.152  +15 ms 
+c8    open.        drawn 34.433  spoken 34.372  +62 ms 
+c8    Join         drawn 35.133  spoken 35.052  +82 ms 
+c8    the          drawn 35.267  spoken 35.152  +115 ms 
+c8    waitlist.    drawn 35.433  spoken 35.352  +82 ms 
+caption-early check: 0 early of 64 caption units

@@ -1,0 +1,8 @@
+ERA-V2-C-OLD-VS-ERA: 40.50 s, 14.66 MB, h264 1920x1080 30/1, aac x 0/0
+loudness: integrated -14.1 LUFS, true peak -2.5 dBTP, LRA 5.5 LU
+freezedetect(1.0 s)/blackdetect: none
+flashes (luma jump >20% and back): 1 total at [30.23]; max in any 1 s window: 1
+near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): [(1.7, 0.53), (20.0, 0.53)]; longest 0.53 s
+gaps > 2.0 s between hard interrupts (start, length): [(30.37, np.float64(2.03)), (33.0, np.float64(7.47))]
+hard interrupts (frame-diff spikes > 2.5/255 and > 3x the local median: cuts, punches, pops, slams): 63; longest gap between two: 7.47 s at 33.0 s
+sheets: /home/user/tools/era-v2-work/qc/ERA-V2-C-OLD-VS-ERA-sheet-1fps.jpg, /home/user/tools/era-v2-work/qc/ERA-V2-C-OLD-VS-ERA-sheet-5fps.jpg

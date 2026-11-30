@@ -5,9 +5,9 @@ BPM = 123.05; PHASE = 0.36
 START = 0.36
 SNAP = .5
 EN = {'d5es': 'In any language.', 'd5fr': 'And in French, too.'}
-PLAN = [('d0', 'at', 0.5), ('d1', 'after', .6), ('d2', 'after', .5), ('d2b', 'after', .5), ('d3', 'after', 1.4), ('d4', 'after', 1.0),
-        ('d5', 'after', .9), ('d5es', 'after', .2), ('d5fr', 'after', .2), ('d6', 'after', .6), ('d7', 'after', .9), ('d8', 'after', .9), ('d9', 'after', .5)]
-TAIL = 3.6
+PLAN = [('d0', 'at', 0.5), ('d1', 'after', .7), ('d2', 'after', .8), ('d2b', 'after', 1.4), ('d3', 'after', 2.4), ('d4', 'after', 1.5),
+        ('d5', 'after', 1.6), ('d5es', 'after', .2), ('d5fr', 'after', .2), ('d6', 'after', 1.0), ('d7', 'after', 1.6), ('d8', 'after', 1.6), ('d9', 'after', .8)]
+TAIL = 4.5
 def music(gdb, lp, C, T):
     L = C['L']; gdb[:T(L['d2']['on'])] = -8; lp[:T(L['d2']['on'] - .05)] = 1     # the hush before the reveal
     gdb[T(L['d8']['on'] - .3):T(L['d8']['end'] + .2)] = -14

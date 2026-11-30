@@ -33,7 +33,7 @@ for lid, *_ in M.PLAN:
     ws = []
     for w, a, e in T['words']:
         on = max(at + a, onset(vo, int((at + a - .06) * SR)))
-        show = float(np.ceil((on + .04) * FPS - 1e-6) / FPS); ws.append(dict(w=w, show=round(show, 4), on=round(on, 4), end=round(at + e, 4)))
+        show = float(np.ceil((on + .08) * FPS - 1e-6) / FPS); ws.append(dict(w=w, show=round(show, 4), on=round(on, 4), end=round(at + e, 4)))
         log.append(f'{lid:5s} {w:14s} whisper {at + a:7.3f}  energy-onset {on:7.3f}  shown {show:7.3f}  ({(show - (at + a)) * 1000:+.0f} ms)')
     disp = re.findall(r"\S+", text)                                    # display the script's own words, timed by whisper's
     if len(disp) != len(ws):                                            # counts differ ("Two-oh-seven" vs "207"): map by character position;
@@ -43,6 +43,7 @@ for lid, *_ in M.PLAN:
         ws[-1]['end'] = max(ws[-1]['end'], T['words'][-1][2] + at)
     else:
         for d_, w in zip(disp, ws): w['w'] = d_
+    for k, dl in getattr(M, 'CAPDELAY', {}).get(lid, {}).items(): ws[k]['show'] = round(float(np.ceil((ws[k]['show'] + dl) * FPS - 1e-6) / FPS), 4)   # where whisper hears a word late
     for k in range(len(ws)): ws[k]['next'] = ws[k + 1]['show'] if k + 1 < len(ws) else ws[k]['end'] + .3
     L[lid] = dict(on=round(place[lid], 4), end=round(ws[-1]['end'], 4), show=ws[0]['show'], text=text, lang=lang)
     caps.append(dict(id=lid, lang=lang, text=text, en=getattr(M, 'EN', {}).get(lid, ''), show=ws[0]['show'], end=round(ws[-1]['end'] + .5, 3), words=ws))

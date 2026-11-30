@@ -193,15 +193,24 @@ function demoClone(t, t0, R, { ref = 'your_voice.wav · 0:10', who = 'YOU' } = {
   if (pr >= 1) pill('✓  SOUNDS LIKE ' + who, X + Wd / 2, Y + Ht - 4 * s, 26 * s, { k: back((u - 1.3) / .25), fam: 'Inter', w: 800, tr: .03 });
 }
 // DUBBING: language chips; the active one lights up on each spoken dub line; the live waveform under it
-function demoDub(t, R, langs, { title = 'SAME VOICE · EVERY LANGUAGE' } = {}) {      // langs: [[label, start time], ...]
+async function demoDub(t, R, langs, { title = 'SAME VOICE · EVERY LANGUAGE', video = 'askedit', f0 = 40 } = {}) {   // langs: [[label, start, subtitle], ...]
   const [X, Y, Wd, Ht] = R, s = Wd / 1600; let cur = 0; for (let i = 0; i < langs.length; i++) if (t >= langs[i][1] - .12) cur = i;
-  text(title, X + Wd / 2, Y + 30 * s, 24 * s, { w: 700, fam: 'Mono', al: 'center', col: 'rgba(243,240,232,.7)', tr: .16 });
-  const big = langs[cur][0], sw = eio((t - (langs[cur][1] - .12)) / .22), sz = 150 * s;
-  g.save(); clipR(X, Y + 60 * s, Wd, sz * 1.5); text(big, X + Wd / 2, Y + 60 * s + sz * 1.08 + (1 - sw) * sz * 1.2, fit(big, sz, Wd * .9), { w: 800, fam: 'Brico', al: 'center', col: CR });
-  if (cur > 0 && sw < 1) text(langs[cur - 1][0], X + Wd / 2, Y + 60 * s + sz * 1.08 - sw * sz * 1.2, fit(langs[cur - 1][0], sz, Wd * .9), { w: 800, fam: 'Brico', al: 'center', col: CR, a: 1 - sw }); g.restore();
-  const chips = ['EN', 'ES', 'FR', 'JA', 'HI', 'PT', 'IT', 'ZH'], code = { ENGLISH: 'EN', 'ESPAÑOL': 'ES', 'FRANÇAIS': 'FR', '日本語': 'JA' }[big] || 'EN', cw = 120 * s, cx0 = X + Wd / 2 - (chips.length - 1) * cw / 2, cy = Y + 60 * s + sz * 1.75;
-  chips.forEach((c, i) => { const on = c === code; pill(c, cx0 + i * cw, cy, 24 * s, { bg: on ? OR : 'rgba(243,240,232,.08)', fg: on ? '#fff' : 'rgba(243,240,232,.55)', k: 1 + .25 * (on ? pulse(t, langs[cur][1] - .12, .4) : 0) }); });
-  bars(X + Wd * .1, cy + 140 * s, Wd * .8, 170 * s, t, { n: 70 });
+  const sw = pulse(t, langs[cur][1] - .12, .35);
+  text(title, X, Y + 24 * s, 24 * s, { w: 700, fam: 'Mono', col: 'rgba(243,240,232,.7)', tr: .16 });
+  // the video being dubbed, its subtitle switching language
+  const vw = Wd * .6, vh = vw * 9 / 16, vx = X, vy = Y + 56 * s, im = await loopseq(video, f0 + (t - langs[0][1]) * 30);
+  g.save(); g.translate(vx + vw / 2, vy + vh / 2); g.scale(1 + .03 * sw, 1 + .03 * sw); g.translate(-(vx + vw / 2), -(vy + vh / 2));
+  panel(vx, vy, vw, vh, 18 * s); cover(im, vx, vy, vw, vh, { r: 18 * s, zoom: 1.04 });
+  const sub = langs[cur][2] || '', ss = fit(sub, 40 * s, vw * .86, 800, 'Inter'); g.save(); g.globalAlpha = sm((t - langs[cur][1] + .12) / .15); const sbw = tw(sub, ss, 800, 'Inter') + 40 * s;
+  rr(vx + vw / 2 - sbw / 2, vy + vh - 96 * s, sbw, ss * 1.7, 10 * s); g.fillStyle = 'rgba(0,0,0,.72)'; g.fill(); text(sub, vx + vw / 2, vy + vh - 96 * s + ss * 1.18, ss, { w: 800, al: 'center', col: '#fff' }); g.restore();
+  pill(['EN', 'ES', 'FR', 'JA'][['ENGLISH', 'ESPAÑOL', 'FRANÇAIS', '日本語'].indexOf(langs[cur][0])] || 'EN', vx + 60 * s, vy + 44 * s, 22 * s, { k: 1 + .3 * sw }); g.restore();
+  bars(vx, vy + vh + 90 * s, vw, 120 * s, t, { n: 64 });
+  // the language list: the active one lights up as each line is spoken
+  const L4 = [...langs.map(l => l[0]), '日本語', 'ITALIANO', 'हिन्दी'].slice(0, 6), lx = X + Wd * .66, ly = vy + 20 * s, rh = (Ht - 80 * s) / L4.length;
+  L4.forEach((nm, i) => { const on = i === cur, done = i < cur && i < langs.length, y = ly + i * rh, k = on ? 1 + .15 * sw : 1;
+    g.save(); g.translate(lx, y + rh / 2); g.scale(k, k); if (on) { rr(-20 * s, -rh * .42, Wd * .34, rh * .84, 16 * s); g.fillStyle = 'rgba(255,90,31,.16)'; g.fill(); g.fillStyle = OR; g.fillRect(-20 * s, -rh * .42, 5 * s, rh * .84); }
+    text(nm, 10 * s, 18 * s, fit(nm, 54 * s, Wd * .26, 800, 'Brico'), { w: 800, fam: 'Brico', col: on ? CR : done ? 'rgba(243,240,232,.6)' : 'rgba(243,240,232,.22)' });
+    if (done) check(Wd * .3, 0, 20 * s, 1, OR, 5 * s); if (on) text('● LIVE', Wd * .3, 10 * s, 18 * s, { w: 700, fam: 'Mono', al: 'right', col: OR }); g.restore(); });
 }
 // CLIPPING: a 1 h podcast timeline is scanned, moments light up with scores, vertical clips fly out
 const HI = [[.12, 98], [.31, 94], [.47, 91], [.66, 89], [.84, 87]];

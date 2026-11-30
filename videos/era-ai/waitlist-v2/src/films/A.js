@@ -3,7 +3,7 @@
 'use strict';
 const MSGS = [['Client · Rafa', 'need this cut by 9 🙏'], ['Client · Rafa', 'where\'s the thumbnail??'], ['Dani (brand)', 'make it in Spanish too'],
   ['Dani (brand)', 'no budget for a voice actor btw'], ['Mo · social', '10 clips for TikTok by tmrw']];
-const ARRIVE = [0.35, 1.55, 2.25, 2.8, 3.3];                                // cold open: the phone keeps buzzing
+const ARRIVE = [0.35, 1.55, 2.25, 2.8, 3.3]; const EXTRA = [[3.85, 'Client · Rafa', '??? you up'], [4.4, 'Mo · social', 'also need a thumbnail 😬']];                                // cold open: the phone keeps buzzing
 let S;                                                                       // scene times, from the spoken lines
 window.filmBoot = async () => {
   S = { a0: Lon('a0'), a1: Lon('a1'), a2: Lon('a2'), a2b: Lon('a2b'), a3: Lon('a3'), es: Lon('a3es'), fr: Lon('a3fr'), a4: Lon('a4'), a5: Lon('a5'), a6: Lon('a6'), a7: Lon('a7'), a8: Lon('a8'), end: C.D };
@@ -79,14 +79,17 @@ const MAIN = () => [SCR[0] + 190, SCR[1] + 80, SCR[2] - 230, SCR[3] - 120];
 // ---------- scenes ----------
 async function coldOpen(t) {                                                // 0 -> a1: the phone lights up, the hands, the clock
   const im = await seq('desk', t * 30 + 20); cover(im, 0, 0, W, H, { zoom: 1.12 + .08 * t + .13 * ARRIVE.concat([3.75, 4.35]).reduce((a, x) => a + pulse(t, x, .28), 0), fx: .5 + .04 * Math.sin(t * 1.3) });
-  g.fillStyle = 'rgba(10,10,30,.3)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(10,10,30,.12)'; g.fillRect(0, 0, W, H);
   phone(t, 1730, 1010, -.25, 1.0, sm(t / .3));                                 // our phone on the desk, lighting up with every message
-  vignette(.7);
+  vignette(.5);
   // notifications stacking, top right (the phone's lock screen, magnified)
   let y = 70; for (let i = 0; i < MSGS.length; i++) { const u = t - ARRIVE[i]; if (u < 0) continue; const x = W - 640 + (1 - eo(u / .25)) * 300, k = u < .12 ? lerp(1.08, 1, u / .12) : 1;
     g.save(); g.globalAlpha = sm(u / .12); g.translate(x + 280, y + 48); g.scale(k, k); g.translate(-(x + 280), -(y + 48)); panel(x, y, 580, 96, 22, { fill: 'rgba(40,38,44,.9)', stroke: 'rgba(255,255,255,.12)' });
     g.fillStyle = '#3ddc84'; rr(x + 20, y + 22, 52, 52, 14); g.fill(); text('✉', x + 46, y + 60, 30, { al: 'center', col: '#fff' });
     text(MSGS[i][0] + '  ·  now', x + 90, y + 40, 20, { w: 700, col: 'rgba(243,240,232,.6)' }); text(MSGS[i][1], x + 90, y + 72, 28, { w: 600, col: CR }); g.restore(); y += 108; }
+  for (const [ta, who, msg] of EXTRA) { const u = t - ta; if (u < 0) continue; const k = back(u / .25, 2), x = 800, yy = 640 + (ta > 4 ? 120 : 0);   // the messages keep coming, bigger, in your face
+    g.save(); g.translate(x + 230, yy + 50); g.scale(k, k); g.translate(-(x + 230), -(yy + 50)); panel(x, yy, 460, 100, 22, { fill: 'rgba(48,46,52,.95)', stroke: 'rgba(255,255,255,.2)' }); g.fillStyle = '#3ddc84'; rr(x + 20, yy + 24, 52, 52, 14); g.fill();
+    text(who + '  ·  now', x + 90, yy + 42, 20, { w: 700, col: 'rgba(243,240,232,.6)' }); text(msg, x + 90, yy + 76, 30, { w: 700, col: CR }); g.restore(); }
   // the time, slammed on "Two-oh-seven"
   const ts = C.CAPS.find(c => c.id === 'a0').words[0].show; if (t > ts) { const u = t - ts; slam('2:07', 470, 470, 260, u, { fam: 'Mono', w: 800, col: CR }); slam('AM', 470, 640, 90, u - .1, { fam: 'Mono', w: 700, col: OR }); }
 }
@@ -96,7 +99,7 @@ async function work(t) {                                                    // a
   if (t < S.a2) { const r = [mx + 60, my + 40, mw - 120, (mw - 120) * 9 / 16]; text('rafa_interview_RAW.mp4', r[0], r[1] - 12, 20, { w: 600, fam: 'Mono', col: 'rgba(243,240,232,.6)' }); await demoEdit(t, S.a1 + .15, r, { wipeAt: 1.75 }); }
   else if (t < S.a2b) demoImage(t, S.a2, [mx + 60, my + 10, mw - 120, mh - 30], ['h2', 'h0', 'h1', 'h3'].map(n => IMG[n]), 'thumbnail: giant glowing jellyfish over a rainy city', { pick: Lend('a2') - S.a2 + .05, typeDur: .75 });
   else if (t < S.a3) { await demoVideo(t, S.a2b, [mx, my - 40, mw + 40, mh + 80], 'hero16', IMG.h2, { dur: S.a3 - S.a2b }); pill('THUMBNAIL ✓  ·  NOW A 4 s SHOT', mx + mw / 2, my + 30, 22, { bg: 'rgba(14,12,10,.85)', fg: CR, k: back((t - S.a2b - .3) / .25) }); }
-  else if (t < S.a4) demoDub(t, [mx + 60, my + 30, mw - 120, mh - 60], [['ENGLISH', S.a3], ['ESPAÑOL', S.es], ['FRANÇAIS', S.fr]], { title: 'DUBBING · MY VOICE · EVERY LANGUAGE' });
+  else if (t < S.a4) await demoDub(t, [mx + 50, my + 10, mw - 100, mh - 30], [['ENGLISH', S.a3, 'Okay, this is the hardest part.'], ['ESPAÑOL', S.es, C.L.a3es.text], ['FRANÇAIS', S.fr, C.L.a3fr.text]], { title: 'DUBBING · MY VOICE · EVERY LANGUAGE', video: 'graded', f0: 0 });
   else if (t < S.a5) { const split = Lon('a4') + (C.CAPS.find(c => c.id === 'a4').words.find(w => /voice\./i.test(w.w))?.show ?? S.a4 + 2.2) - S.a4 - .15;
     if (t < split) demoVoiceover(t, S.a4 + .3, [mx + 60, my + 60, mw - 120, mh - 120], 'Hey, it\'s me. New video\'s up. Link below.', { voice: 'ME (CLONED)' });
     else demoClone(t, split, [mx + 120, my + 30, mw - 240, mh - 70], { ref: 'my_voice.wav · 0:10', who: 'ME' }); }
@@ -123,18 +126,18 @@ async function cta(t) {                                                     // a
 }
 const IMG = {}; let EVENTS = [];
 function buildEvents() {                                                    // camera punches: every line, every word of the dub/clone/rapid-fire beats, every win
-  const ev = Object.values(C.L).map(l => l.on); for (const c of C.CAPS) if (['a3es', 'a3fr', 'a4', 'a6', 'a2b'].includes(c.id)) c.words.forEach(w => ev.push(w.show));
+  const ev = Object.values(C.L).map(l => l.on); for (const c of C.CAPS) if (['a3es', 'a3fr', 'a4', 'a6', 'a2b', 'a5'].includes(c.id)) c.words.forEach(w => ev.push(w.show));
   S.clock.slice(1).forEach(c => ev.push(c[0])); ev.push(S.a1 + .15 + 1.75, S.a5 + 1.35, S.a2 + 1.0, S.a2b + 1.1, S.a2b + 2.2, S.a4 + 1.0, S.a4 + 1.6, S.a3 + 1.1); EVENTS = ev.filter(x => x > S.a1 + .3 && x < S.a7); }
 async function render(t) {
   if (!IMG.h0) { for (const n of ['h0', 'h1', 'h2', 'h3']) IMG[n] = await still(n); buildEvents(); }
   if (t < S.a1) await coldOpen(t);
-  else if (t < S.a7) { const [dx, dy] = drift(t), push = 1.1 + .02 * Math.sin((t - S.a1) * .9) + .05 * pulse(t, S.a1, .5) + .06 * EVENTS.reduce((a, x) => a + pulse(t, x, .3), 0), cx = 1010, cy = 470; g.save(); g.translate(cx + dx, cy + dy); g.scale(push, push); g.translate(-cx, -cy);
+  else if (t < S.a7) { const [dx, dy] = drift(t), push = 1.1 + .02 * Math.sin((t - S.a1) * .9) + .05 * pulse(t, S.a1, .5) + .075 * EVENTS.reduce((a, x) => a + pulse(t, x, .3), 0), cx = 1010, cy = 470; g.save(); g.translate(cx + dx, cy + dy); g.scale(push, push); g.translate(-cx, -cy);
     room(t); await monitor(t, () => work(t)); g.restore();
   }
   else if (t < S.a8) await finale(t); else await cta(t);
   if (t >= S.a1 && t < S.a7) { banners(t); phone(t, 1745, 1015, -.2, .62, sm((t - S.a1) / .3) * .9); doneBy(t, 300, 975, .78); }
   // tired -> alive grade: cold blue and heavy vignette at 2 AM, warmer as the jobs fall
-  const alive = cl((t - S.a1) / (S.a6 - S.a1)); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(${170 + 85 * alive},${180 + 60 * alive},${235 - 20 * alive},${1})`; g.fillRect(0, 0, W, H); g.restore(); vignette(.55 - .3 * alive);
+  const alive = cl((t - S.a1) / (S.a6 - S.a1)); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = t < S.a1 ? 'rgb(205,210,245)' : `rgba(${170 + 85 * alive},${180 + 60 * alive},${235 - 20 * alive},${1})`; g.fillRect(0, 0, W, H); g.restore(); vignette(.55 - .3 * alive);
   captions(t, { y: t < S.a1 ? 980 : 1030, size: t < S.a1 ? 62 : 46, maxw: W * .62, box: t >= S.a1 && t < S.a8 ? 'rgba(9,8,7,.0)' : false});
 }
 window.render = render;

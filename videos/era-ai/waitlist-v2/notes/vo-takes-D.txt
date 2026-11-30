@@ -1,13 +1,13 @@
-d0_0.wav   af_bella    wer=0.00 speech=[np.float64(0.428), np.float64(2.22)] | script: Pick anything. Say it out loud. | whisper: Pick anything. Say it out loud.
-d1_0.wav   af_bella    wer=0.00 speech=[np.float64(0.424), np.float64(2.066)] | script: Don't tell me. I already know. | whisper: Don't tell me, I already know.
-d2_0.wav   af_bella    wer=0.00 speech=[np.float64(0.434), np.float64(2.539)] | script: A jellyfish. Over a city. In the rain. | whisper: A jellyfish over a city in the rain.
-d2b_0.wav  af_bella    wer=0.00 speech=[np.float64(0.422), np.float64(1.373)] | script: Now watch it move. | whisper: Now watch it move.
-d3_0.wav   af_bella    wer=0.00 speech=[np.float64(0.425), np.float64(2.264)] | script: Raw footage? Snap. Edited. | whisper: Raw footage. Snap. Edited.
-d4_0.wav   af_bella    wer=0.00 speech=[np.float64(0.417), np.float64(2.424)] | script: It needs a voice. Yours, if you like. | whisper: It needs a voice, yours if you like.
-d5_0.wav   af_bella    wer=0.00 speech=[np.float64(0.431), np.float64(1.296)] | script: In any language. | whisper: In any language.
-d5es_0.wav af_bella    wer=0.00 speech=[np.float64(0.429), np.float64(1.464)] | script: En cualquier idioma. | whisper: en cualquier idioma.
-d5fr_0.wav af_bella    wer=1.00 speech=[np.float64(0.426), np.float64(1.289)] | script: Dans toutes les langues. | whisper: D'attout le log.
-d6_0.wav   af_bella    wer=0.00 speech=[np.float64(0.423), np.float64(3.846)] | script: One long podcast. Ten clips. Nothing up my sleeve. | whisper: One Long Podcast. 10 Clips. Nothing Up My Sleeve.
-d7_0.wav   af_bella    wer=0.00 speech=[np.float64(0.386), np.float64(1.377)] | script: Still think it's a trick? | whisper: Still think it's a trick.
-d8_0.wav   af_bella    wer=0.00 speech=[np.float64(0.437), np.float64(1.913)] | script: It's not magic. It's Era. | whisper: It's not magic. It's Era.
-d9_0.wav   af_bella    wer=0.00 speech=[np.float64(0.458), np.float64(2.839)] | script: Founding spots are open. Join the waitlist. | whisper: Founding spots are open. Join the waitlist.
+d0_0.wav   af_bella    wer=0.00 speech=[0.428, 2.22] | script: Pick anything. Say it out loud. | whisper: Pick anything. Say it out loud.
+d1_0.wav   af_bella    wer=0.00 speech=[0.424, 2.066] | script: Don't tell me. I already know. | whisper: Don't tell me, I already know.
+d2_0.wav   af_bella    wer=0.00 speech=[0.434, 2.539] | script: A jellyfish. Over a city. In the rain. | whisper: A jellyfish over a city in the rain.
+d2b_0.wav  af_bella    wer=0.00 speech=[0.422, 1.373] | script: Now watch it move. | whisper: Now watch it move.
+d3_0.wav   af_bella    wer=0.00 speech=[0.425, 2.264] | script: Raw footage? Snap. Edited. | whisper: Raw footage. Snap. Edited.
+d4_0.wav   af_bella    wer=0.00 speech=[0.417, 2.424] | script: It needs a voice. Yours, if you like. | whisper: It needs a voice, yours if you like.
+d5_0.wav   af_bella    wer=0.00 speech=[0.431, 1.296] | script: In any language. | whisper: In any language.
+d5es_0.wav af_bella    wer=0.00 speech=[0.429, 1.464] | script: En cualquier idioma. | whisper: en cualquier idioma.
+d5fr_0.wav af_bella    wer=0.00 speech=[np.float64(0.434), np.float64(1.487)] | script: Et en français, aussi. | whisper: et en français aussi.
+d6_0.wav   af_bella    wer=0.00 speech=[0.423, 3.846] | script: One long podcast. Ten clips. Nothing up my sleeve. | whisper: One Long Podcast. 10 Clips. Nothing Up My Sleeve.
+d7_0.wav   af_bella    wer=0.00 speech=[0.386, 1.377] | script: Still think it's a trick? | whisper: Still think it's a trick.
+d8_0.wav   af_bella    wer=0.00 speech=[0.437, 1.913] | script: It's not magic. It's Era. | whisper: It's not magic. It's Era.
+d9_0.wav   af_bella    wer=0.00 speech=[0.458, 2.839] | script: Founding spots are open. Join the waitlist. | whisper: Founding spots are open. Join the waitlist.

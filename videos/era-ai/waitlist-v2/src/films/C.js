@@ -3,6 +3,7 @@
 'use strict';
 let S; const IMG = {};
 const ROUNDS = [['c1', 'THE IMAGE'], ['c2', 'THE VIDEO'], ['c3', 'THE EDIT'], ['c4', 'THE VOICEOVER'], ['c5', 'DUBBING'], ['c6', 'CLIPPING'], ['c7', 'EVERYTHING ELSE']];
+const SETBACK = { c1: 'Photographer: "can we push to next week?"', c2: 'RENDER FAILED · out of memory · restarting', c3: 'APP 4 crashed · unsaved changes lost', c4: 'Voice actor: "booked until the 14th"', c5: 'Agency: "quote attached" · €€€', c6: '…still at 00:07:12', c7: 'Meeting moved to Monday' };
 const OLD = {   // the old way, per round: footage + what it is stuck on
   c1: ['sticky', 'MOODBOARD · BOOKING A PHOTOGRAPHER', 'quote pending', .04], c2: ['overtime', 'RENDERING 4K · DO NOT CLOSE', 'render', .07],
   c3: ['team', '6 APPS · 2 EDITORS · 1 TIMELINE', 'apps', .12], c4: ['rubeyes', 'BOOKING A VOICE ACTOR · STUDIO TUE 10:00', 'waiting', .02],
@@ -30,6 +31,8 @@ async function oldLane(t, r) {
   if (kind === 'waiting') { pill('⌛  WAITING FOR A REPLY', LX + LW / 2, TOP + 140, 26, { bg: 'rgba(16,16,18,.85)', fg: CR, k: 1 + .04 * Math.sin(t * 6) }); }
   if (kind === 'scrub') { const ph = (u * .03) % 1; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(LX + 60, TOP + 80, LW - 120, 60); g.fillStyle = '#fff'; g.fillRect(LX + 60 + (LW - 120) * ph, TOP + 70, 4, 80); text('00:0' + Math.floor(u) + ':1' + Math.floor(u * 7) % 10 + ' / 1:04:12', LX + LW / 2, TOP + 180, 26, { w: 700, fam: 'Mono', al: 'center', col: CR, shadow: 16 }); }
   if (kind === 'calendar' || kind === 'quote pending') { const day = Math.floor(u * 3); text(['MON', 'TUE', 'WED', 'THU', 'FRI', 'MON', 'TUE'][day % 7], LX + LW / 2, TOP + 300, 160, { w: 800, fam: 'Brico', al: 'center', col: CR, shadow: 30 }); text('meeting about the meeting', LX + LW / 2, TOP + 360, 26, { w: 600, al: 'center', col: 'rgba(243,240,232,.7)', shadow: 12, a: kind === 'calendar' ? 1 : 0 }); }
+  { const su = u - 1.5; if (su > 0 && su < 2.2) { const k = back(su / .22, 2.2); g.save(); g.translate(LX + LW / 2, TOP + 330); g.rotate(-.03); g.scale(k, k); panel(-400, -70, 800, 140, 18, { fill: 'rgba(120,24,24,.95)', stroke: 'rgba(255,160,160,.6)' });
+    text('⚠', -350, 22, 54, { al: 'center', col: '#fff' }); text(SETBACK[key], -300, 16, fit(SETBACK[key], 34, 660, 700, 'Inter'), { w: 700, col: '#fff' }); g.restore(); } }
   // coffee counter
   const cups = 1 + Math.floor((t - S.c0) / 2.2); text('☕ × ' + cups, LX + LW - 40, TOP + 50, 30, { w: 700, al: 'right', col: CR, shadow: 16 });
 }
@@ -41,7 +44,7 @@ async function eraLane(t, r) {
   else if (r === 1) await demoVideo(t, t0 - .2, R169, 'hero16', IMG.h2, { dur: 2.4, r: 16 });
   else if (r === 2) await demoEdit(t, t0, R169, { wipeAt: .6 });
   else if (r === 3) { const sp = t0 + 1.5; if (t < sp) demoVoiceover(t, t0, [RX + 40, TOP + 150, LW - 80, 400], 'Welcome back to the channel.', { voice: 'ERA · NARRATOR', live: false }); else demoClone(t, sp, [RX + 40, TOP + 100, LW - 80, 560], { ref: 'host_voice.wav · 0:10', who: 'THE HOST' }); }
-  else if (r === 4) demoDub(t, [RX + 20, TOP + 60, LW - 40, 600], [['ENGLISH', S.c5], ['ESPAÑOL', S.c5es], ['FRANÇAIS', S.c5fr]], { title: 'ONE VOICE · EVERY LANGUAGE' });
+  else if (r === 4) await demoDub(t, [RX + 30, TOP + 70, LW - 60, 560], [['ENGLISH', S.c5, 'And they\'re off!'], ['ESPAÑOL', S.c5es, C.L.c5es.text], ['FRANÇAIS', S.c5fr, C.L.c5fr.text]], { title: 'ONE VOICE · EVERY LANGUAGE', video: 'podcast' });
   else if (r === 5) await demoClips(t, t0, [RX + 30, TOP + 30, LW - 60, LH - 80], { scan: .8, fly: 1.1, n: 3 });
   else { const ws = C.CAPS.find(c => c.id === 'c7').words, st = [S.c7, ws[1].show, ws[2].show]; let k = 0; for (let i = 0; i < 3; i++) if (t >= st[i] - .05) k = i;
     await demoRest(t, ['captions', 'brand', 'format'][k], st[k] - .05, [RX + 80, TOP + 120, LW - 160, (LW - 160) * 9 / 16], { step: C.BEAT * .5 }); }
@@ -66,23 +69,33 @@ function scoreboard(t) {
   if (r >= 0) text(`ROUND ${r + 1} OF 7 · ${ROUNDS[r][1]}`, 40, 60, 26, { w: 700, fam: 'Mono', col: 'rgba(243,240,232,.75)', tr: .1 });
   wordmark(W - 150, 62, 38, .8);
 }
+let EV = null;
 async function render(t) {
   g.fillStyle = '#060505'; g.fillRect(0, 0, W, H);
+  if (!EV) { EV = [S.c0, S.c5es, S.c5fr, ...S.score, ...ROUNDS.map(r => S[r[0]] - .15), ...ROUNDS.map(r => S[r[0]] + 1.5)]; }
+  const pk = 1 + .05 * EV.reduce((a, x) => a + pulse(t, x, .3), 0); g.save(); g.translate(W / 2, H / 2); g.scale(pk, pk); g.translate(-W / 2, -H / 2);
   if (t < S.c8) {
-    const r = rnd(t), open = eio((t - S.c0) / .4);                          // lanes slide in on the gun
+    const r = rnd(t), open = 1, gun = pulse(t, S.c0, .4);                        // lanes ready; the gun punches in
     g.save(); g.translate(-(1 - open) * LW, 0); await oldLane(t, r); laneFrame(LX, 'THE OLD WAY', '#3a3f47', t); g.restore();
     g.save(); g.translate((1 - open) * LW, 0); await eraLane(t, r); laneFrame(RX, 'ERA', OR, t); g.restore();
     if (t > S.c0) clocks(t);
     g.fillStyle = OR; g.fillRect(W / 2 - 4, TOP - 54, 8, LH + 54); g.save(); g.translate(W / 2, TOP + LH / 2); g.rotate(Math.PI / 4); g.fillStyle = OR; g.fillRect(-34, -34, 68, 68); g.restore(); text('VS', W / 2, TOP + LH / 2 + 12, 32, { w: 800, fam: 'Brico', al: 'center', col: '#fff' });
     scoreboard(t);
-    if (t < S.c0 + .35) { const c0 = S.c0 - 1.2, k = t < c0 ? 3 : Math.max(0, 3 - Math.floor((t - c0) / .4)), st = t < c0 ? 0 : c0 + (3 - k) * .4; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H); slam(k ? String(k) : 'GO!', W / 2, H / 2 - 40, 260, Math.max(.001, t - st), { col: k ? CR : OR }); }
+    if (t < S.c0 + .35) { const c0 = S.c0 - 1.2, k = t < c0 ? 3 : Math.max(0, 3 - Math.floor((t - c0) / .4)), st = t < c0 ? 0 : c0 + (3 - k) * .4; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, H); slam(k ? String(k) : 'GO!', W / 2, H / 2 - 40, 260, Math.max(.001, t - st), { col: k ? CR : OR }); }
     const r0 = rnd(t); if (r0 >= 0) { const u = t - (S[ROUNDS[r0][0]] - .15); if (u < .75) { g.save(); g.globalAlpha = 1 - cl((u - .55) / .2); g.fillStyle = 'rgba(6,5,5,.7)'; g.fillRect(0, 380, W, 300); g.restore();
       slam(`ROUND ${r0 + 1}`, W / 2, 470, 90, u, { col: OR, a: 1 - cl((u - .55) / .2) }); slam(ROUNDS[r0][1], W / 2, 590, 110, u - .06, { a: 1 - cl((u - .55) / .2) }); } }
-    const fin = S.score[6]; if (t > fin) { const u = t - fin; g.fillStyle = `rgba(255,90,31,${eo(u / .15)})`; g.fillRect(0, 0, W, H); slam('7 – 0', W / 2, H / 2 - 60, 300, u, { col: '#fff', fam: 'Mono' }); slam('FINAL SCORE · ERA WINS', W / 2, H / 2 + 150, 60, u - .15, { col: NB, fam: 'Mono' }); }
+    const fin = S.score[6]; if (t > fin) { const u = t - fin;                       // FINAL: the 3D trophy (Blender loop, src/blender/trophy.py)
+      g.fillStyle = '#0b0706'; g.fillRect(0, 0, W, H); const gl = g.createRadialGradient(W / 2, 420, 50, W / 2, 420, 900); gl.addColorStop(0, 'rgba(255,90,31,.55)'); gl.addColorStop(1, 'rgba(255,90,31,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+      let tro = null; try { tro = await load(`frames/trophyC/${String(Math.floor(u * 30) % 60).padStart(4, '0')}.png`); } catch (e) {}
+      if (tro) { const k = back(u / .35, 1.6) * (1 + .03 * u), sz = 640 * k; g.drawImage(tro, W / 2 - sz / 2, 450 - sz * .61, sz, sz); }
+      g.save(); const z = 1 + .05 * u; g.translate(W / 2, 800); g.scale(z, z); g.translate(-W / 2, -800); slam('7 – 0', W / 2, 760, 190, u - .1, { col: OR, fam: 'Mono' }); slam('FINAL SCORE · ERA WINS', W / 2, 880, 46, u - .25, { col: CR, fam: 'Mono' }); g.restore();
+      for (let i = 0; i < 70; i++) { const a = hash(i) * 6.28, v = 300 + 900 * hash(i + 7), x = W / 2 + Math.cos(a) * v * u, y = 420 + Math.sin(a) * v * u + 500 * u * u; g.fillStyle = i % 3 ? OR : CR; g.save(); g.translate(x, y); g.rotate(u * 8 + i); g.fillRect(-9, -4, 18, 8); g.restore(); }
+      g.fillStyle = `rgba(255,90,31,${1 - sm(u / .3)})`; g.fillRect(0, 0, W, H); }
   } else {
     stage(t, 1); const u = t - S.c8; slam('7 – 0', W / 2, 110, 90, u + 1, { col: OR, fam: 'Mono' });
     ctaCard(t, S.c8 + .35, { cy: 590, join: Lend('c8') + .25 }); footer(t, S.c8 + .4); toolTicker(t, S.c8 + .8, 950);
   }
+  g.restore();
   captions(t, { y: 1010, size: 50, maxw: W * .74, fam: 'Inter', w: 900, upper: true, box: t < S.c8 ? 'rgba(6,5,5,.85)' : false });
 }
 window.render = render; window.GRAIN = .035;

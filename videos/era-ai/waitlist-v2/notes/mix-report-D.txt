@@ -1,0 +1,16 @@
+D mix: -14.07 LUFS, true peak -3.03 dBTP (pre-encode)
+phrase                                       voice  music  margin (dB RMS over the phrase)
+Pick anything. Say it out loud.              -26.4  -38.1   11.8
+Don't tell me. I already know.               -26.3  -38.1   11.7
+A jellyfish. Over a city. In the rain.       -26.2  -37.7   11.5
+Now watch it move.                           -26.2  -37.7   11.5
+Raw footage? Snap. Edited.                   -26.3  -37.8   11.5
+It needs a voice. Yours, if you like.        -26.0  -37.5   11.5
+In any language.                             -25.5  -37.4   11.9
+En cualquier idioma.                         -27.0  -38.5   11.5
+Et en français, aussi.                       -27.2  -38.7   11.5
+One long podcast. Ten clips. Nothing up my   -26.1  -37.6   11.5
+Still think it's a trick?                    -25.4  -36.9   11.5
+It's not magic. It's Era.                    -25.9  -37.4   11.5
+Founding spots are open. Join the waitlist   -25.8  -37.3   11.5
+smallest voice-over-music margin 11.5 dB

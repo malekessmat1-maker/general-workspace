@@ -5,9 +5,9 @@ BPM = 136.0; PHASE = 0.012
 START = 1.776                 # bar line of the track's opening phrase; the film's first beat is at 0
 SNAP = .5
 EN = {'b4fr': 'Hello. I speak French, too.', 'b4es': 'And in Spanish, too.'}
-PLAN = [('b0', 'at', 0.55), ('b1', 'after', .45), ('b2', 'after', .55), ('b2b', 'after', 1.6), ('b3', 'after', 1.6), ('b4', 'after', .9),
-        ('b4fr', 'after', .25), ('b4es', 'after', .2), ('b5', 'after', .5), ('b6', 'after', 1.6), ('b7', 'after', 1.4), ('b8', 'after', .6)]
-TAIL = 3.6
+PLAN = [('b0', 'at', 0.55), ('b1', 'after', .6), ('b2', 'after', .7), ('b2b', 'after', 1.8), ('b3', 'after', 2.0), ('b4', 'after', 1.1),
+        ('b4fr', 'after', .25), ('b4es', 'after', .2), ('b5', 'after', .7), ('b6', 'after', 2.0), ('b7', 'after', 1.8), ('b8', 'after', 1.0)]
+TAIL = 4.5
 def music(gdb, lp, C, T):
     L = C['L']; gdb[:T(L['b1']['on'])] = -10; lp[:T(L['b1']['on'] - .05)] = 1     # "Hi": the room is quiet, the orb wakes
     gdb[T(L['b5']['on'] - .2):T(L['b5']['end'] + .3)] = -9                       # the clone moment: hushed
