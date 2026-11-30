@@ -1,0 +1,13 @@
+[
+ ["c0", "en", "bm_george", 1.1, "And they're off!"],
+ ["c1", "en", "bm_george", 1.12, "Round one, the image! Era takes it!"],
+ ["c2", "en", "bm_george", 1.12, "Round two, video! The old way is still rendering!"],
+ ["c3", "en", "bm_george", 1.12, "Round three, the edit! Six apps against one prompt!"],
+ ["c4", "en", "bm_george", 1.12, "The voiceover! No booth, no actor. Era again!"],
+ ["c5", "en", "bm_george", 1.12, "Dubbing! Spanish and French!"],
+ ["c5es", "es", "bm_george", 1.0, "¡Y ahora, en español!"],
+ ["c5fr", "fr", "bm_george", 1.0, "Et maintenant, en français!"],
+ ["c6", "en", "bm_george", 1.14, "Ten clips before the coffee's cold!"],
+ ["c7", "en", "bm_george", 1.14, "Captions, brand, every format. It's seven, nil!"],
+ ["c8", "en", "bm_george", 1.05, "Era AI. Founding spots are open. Join the waitlist."]
+]

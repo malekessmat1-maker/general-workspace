@@ -1,0 +1,13 @@
+a0_0.wav   am_michael  wer=0.00 speech=[0.425, 2.828] | script: Two-oh-seven a.m. And they're still coming. | whisper: 207 a.m. and they're still coming.
+a0_1.wav   am_michael  wer=0.00 speech=[0.449, 2.883] | script: Two-oh-seven a.m. And they're still coming. | whisper: 207 a.m. and they're still coming.
+a1_0.wav   am_michael  wer=0.00 speech=[np.float64(0.416), np.float64(4.124)] | script: Cut by nine? Okay. Raw footage goes in. The edit comes out. | whisper: Cut by 9. Okay. Raw footage goes in. The edit comes out.
+a2_0.wav   am_michael  wer=0.00 speech=[0.448, 1.796] | script: Thumbnail? One sentence. | whisper: Thumbnail One Sentence.
+a2b_0.wav  am_michael  wer=0.00 speech=[0.393, 1.308] | script: Now it moves. | whisper: Now it moves.
+a3_0.wav   am_michael  wer=0.00 speech=[0.352, 1.611] | script: Spanish too? Done. | whisper: Spanish 2. Done.
+a3es_0.wav am_michael  wer=0.00 speech=[0.41, 2.183] | script: Listo. Ya está en español. | whisper: ¡Listo! Ya está en español.
+a3fr_0.wav am_michael  wer=0.00 speech=[0.414, 1.544] | script: Et en français, aussi. | whisper: Et en français aussi.
+a4_0.wav   am_michael  wer=0.00 speech=[0.408, 3.295] | script: No voice actor? I type it. It talks. In my voice. | whisper: No voice actor, I type it, it talks in my voice.
+a5_0.wav   am_michael  wer=0.00 speech=[0.369, 2.481] | script: Ten clips for TikTok? Ten clips. | whisper: 10 Clips for TikTok. 10 Clips.
+a6_0.wav   am_michael  wer=0.00 speech=[0.366, 2.218] | script: Captions. Brand. Every format. | whisper: Captions brand every format.
+a7_0.wav   am_michael  wer=0.00 speech=[0.382, 1.698] | script: Two-oh-nine. Two minutes. | whisper: 209, 2 minutes.
+a8_0.wav   am_michael  wer=0.00 speech=[0.432, 3.822] | script: Era AI. Founding spots are open. Join the waitlist. | whisper: Era AI. Founding spots are open. Join the wait list.

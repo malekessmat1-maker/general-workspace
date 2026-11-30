@@ -1,0 +1,12 @@
+b0_0.wav   bf_emma     wer=0.33 speech=[np.float64(0.252), np.float64(1.228)] | script: Hi. I'm Era. | whisper: Hi, I'm Aerith.
+b1_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.259), np.float64(1.608)] | script: Give me one sentence. | whisper: Give me one sentence.
+b2_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.217), np.float64(0.676)] | script: Watch. | whisper: Watch.
+b2b_0.wav  bf_emma     wer=0.00 speech=[np.float64(0.254), np.float64(1.149)] | script: And, action. | whisper: And action.
+b3_0.wav   bf_emma     wer=0.10 speech=[np.float64(0.283), np.float64(3.656)] | script: Your raw footage? Hand it over. Cuts, captions, colour. There. | whisper: Your raw footage hand it over, cuts captions cullo there.
+b4_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.264), np.float64(1.723)] | script: Want it in French? Done. | whisper: Want it in French? Done.
+b4es_0.wav bf_emma     wer=0.00 speech=[np.float64(0.262), np.float64(1.653)] | script: Y en español, también. | whisper: y en español también.
+b4fr_0.wav bf_emma     wer=0.25 speech=[np.float64(0.304), np.float64(1.705)] | script: Bonjour. C'est moi, Era. | whisper: Bonjour, c'est moi, Érin.
+b5_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.275), np.float64(2.422)] | script: Need a voice? Give me ten seconds of yours. | whisper: Need a voice? Give me 10 seconds of yours.
+b6_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.28), np.float64(2.854)] | script: One long video? I found your ten best moments. | whisper: One long video, I found your 10 best moments.
+b7_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.266), np.float64(3.265)] | script: Captions. Motion. Your brand. Every format. You're welcome. | whisper: Captions motion your brand, every format you're welcome.
+b8_0.wav   bf_emma     wer=0.00 speech=[np.float64(0.287), np.float64(3.753)] | script: I'm not public yet. Founding spots are open. Join the waitlist. | whisper: I'm not public yet. Founding spots are open. Join the waitlist.

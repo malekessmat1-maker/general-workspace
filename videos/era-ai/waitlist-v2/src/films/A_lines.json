@@ -1,0 +1,14 @@
+[
+ ["a0", "en", "am_michael", 0.9, "Two-oh-seven a.m. And they're still coming."],
+ ["a1", "en", "am_michael", 0.95, "Cut by nine? Okay. Raw footage goes in. The edit comes out."],
+ ["a2", "en", "am_michael", 1.0, "Thumbnail? One sentence."],
+ ["a2b", "en", "am_michael", 1.0, "Now it moves."],
+ ["a3", "en", "am_michael", 1.02, "Spanish too? Done."],
+ ["a3es", "es", "am_michael", 1.0, "Listo. Ya está en español."],
+ ["a3fr", "fr", "am_michael", 1.0, "Et en français, aussi."],
+ ["a4", "en", "am_michael", 1.05, "No voice actor? I type it. It talks. In my voice."],
+ ["a5", "en", "am_michael", 1.08, "Ten clips for TikTok? Ten clips."],
+ ["a6", "en", "am_michael", 1.1, "Captions. Brand. Every format."],
+ ["a7", "en", "am_michael", 1.0, "Two-oh-nine. Two minutes."],
+ ["a8", "en", "am_michael", 1.0, "Era AI. Founding spots are open. Join the waitlist."]
+]

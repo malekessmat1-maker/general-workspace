@@ -1,0 +1,15 @@
+A mix: -14.05 LUFS, true peak -2.97 dBTP (pre-encode)
+phrase                                       voice  music  margin (dB RMS over the phrase)
+Two-oh-seven a.m. And they're still coming   -24.9  -40.2   15.3
+Cut by nine? Okay. Raw footage goes in. Th   -25.3  -36.8   11.5
+Thumbnail? One sentence.                     -23.7  -35.2   11.5
+Now it moves.                                -22.1  -33.6   11.5
+Spanish too? Done.                           -23.5  -35.0   11.5
+Listo. Ya está en español.                   -24.7  -36.2   11.5
+Et en français, aussi.                       -23.9  -35.4   11.5
+No voice actor? I type it. It talks. In my   -25.1  -36.6   11.5
+Ten clips for TikTok? Ten clips.             -24.9  -36.4   11.5
+Captions. Brand. Every format.               -25.1  -36.6   11.5
+Two-oh-nine. Two minutes.                    -24.0  -35.5   11.5
+Era AI. Founding spots are open. Join the    -25.6  -37.1   11.5
+smallest voice-over-music margin 11.5 dB
