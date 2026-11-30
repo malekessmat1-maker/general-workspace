@@ -354,11 +354,11 @@ async function sRest(t) {
   g.fillStyle = NB; g.fillRect(0, 0, W, H); bg(t, .4);
   const M = C.MARK, cat = t < M.motion ? 0 : t < M.brand ? 1 : t < M.format ? 2 : 3, starts = [T.rest, M.motion, M.brand, M.format], k = Math.floor((t - starts[cat]) / (BEAT * .5)), cu = t - (starts[cat] + k * BEAT * .5);
   const label = ['CAPTIONS', 'MOTION', 'BRAND', 'EVERY FORMAT'][cat], lp = pulse(t, starts[cat], .4);
-  const fw = V ? 960 : 1320, fh = V ? 960 * 9 / 16 * 1.0 : 1320 * 9 / 16, fx = (W - fw) / 2, fy = V ? 640 : 200;
+  const fw = V ? 960 : 1180, fh = fw * 9 / 16, fx = (W - fw) / 2, fy = V ? 640 : 172;
   const kick = 1 + .06 * (1 - eo(cu / .2));
   if (cat === 0) { const s = ['looks', 'mono', 'neon', 'askedit', 'looks'][k % 5], f0 = [70, 30, 40, 140, 130][k % 5], im = await seq(s, f0 + cu * 30);
     g.save(); g.translate(W / 2, fy + fh / 2); g.scale(kick, kick); panel(-fw / 2, -fh / 2, fw, fh, 26); cover(im, -fw / 2, -fh / 2, fw, fh, { r: 26 }); g.restore();
-    pill(['BOLD POP', 'CLEAN MONO', 'NEON', 'KINETIC', 'HIGHLIGHT'][k % 5], W / 2, fy + fh + 60, V ? 28 : 26, { bg: 'rgba(14,12,10,.85)', fg: CR, k: back(cu / .2) }); }
+    pill(['BOLD POP', 'CLEAN MONO', 'NEON', 'KINETIC', 'HIGHLIGHT'][k % 5], W / 2, fy + fh + (V ? 60 : 46), V ? 28 : 26, { bg: 'rgba(14,12,10,.85)', fg: CR, k: back(cu / .2) }); }
   if (cat === 1) { const im = await seq('graded', (t * 30) % NFR.graded);
     g.save(); g.translate(W / 2, fy + fh / 2); g.scale(kick, kick); panel(-fw / 2, -fh / 2, fw, fh, 26); cover(im, -fw / 2, -fh / 2, fw, fh, { r: 26 });
     g.beginPath(); g.roundRect(-fw / 2, -fh / 2, fw, fh, 26); g.clip(); const mu = cl((t - M.motion) / (M.brand - M.motion));
@@ -370,13 +370,13 @@ async function sRest(t) {
     g.save(); g.translate(W / 2, fy + fh / 2); g.scale(kick, kick); panel(-fw / 2, -fh / 2, fw, fh, 26); cover(im, -fw / 2, -fh / 2, fw, fh, { r: 26 });
     g.beginPath(); g.roundRect(-fw / 2, -fh / 2, fw, fh, 26); g.clip(); g.globalCompositeOperation = 'color'; g.fillStyle = cols[0]; g.globalAlpha = .45; g.fillRect(-fw / 2, -fh / 2, fw, fh); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     g.fillStyle = cols[0]; rr(-fw / 2 + 40, fh / 2 - 150, fw * .5, 90, 14); g.fill(); text('YOUR BRAND', -fw / 2 + 70, fh / 2 - 90, V ? 44 : 48, { w: 800, fam: 'Brico', col: cols[2] }); g.restore();
-    for (let i = 0; i < 3; i++) { const sx = W / 2 - 150 + i * 150; g.fillStyle = cols[i]; g.beginPath(); g.arc(sx, fy + fh + 70, 40 * back(cl(cu / .2 - i * .1)), 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 3; g.stroke(); }
-    text(nm, W / 2, fy + fh + 160, V ? 30 : 28, { w: 700, fam: 'Mono', al: 'center', col: CR, tr: .14 }); }
+    const swy = fy + fh + (V ? 70 : 50), swr = V ? 40 : 28, swx = V ? W / 2 - 150 : W / 2 - 260; for (let i = 0; i < 3; i++) { const sx = swx + i * (V ? 150 : 90); g.fillStyle = cols[i]; g.beginPath(); g.arc(sx, swy, swr * back(cl(cu / .2 - i * .1)), 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 3; g.stroke(); }
+    text(nm, V ? W / 2 : W / 2 + 20, V ? fy + fh + 160 : swy + 10, V ? 30 : 28, { w: 700, fam: 'Mono', al: V ? 'center' : 'left', col: CR, tr: .14 }); }
   if (cat === 3) { const asp = [[9, 16], [16, 9], [1, 1], [4, 5]][k % 4], pa = [[9, 16], [16, 9], [1, 1], [4, 5]][(k + 3) % 4], mu = eio(cu / .25), ar = lerp(pa[0] / pa[1], asp[0] / asp[1], mu);
-    const maxh = V ? 1000 : 720, maxw = V ? 960 : 1300; let fh2 = maxh, fw2 = fh2 * ar; if (fw2 > maxw) { fw2 = maxw; fh2 = fw2 / ar; }
-    const cy = V ? 1080 : 560, im = await seq('surf', (t - M.format) * 30 % NFR.surf), im2 = await seq('hero16', 30 + (t - M.format) * 30);
+    const maxh = V ? 820 : 640, maxw = V ? 960 : 1180; let fh2 = maxh, fw2 = fh2 * ar; if (fw2 > maxw) { fw2 = maxw; fh2 = fw2 / ar; }
+    const cy = V ? 1000 : 505, im = await seq('surf', (t - M.format) * 30 % NFR.surf), im2 = await seq('hero16', 30 + (t - M.format) * 30);
     panel(W / 2 - fw2 / 2, cy - fh2 / 2, fw2, fh2, 26, { glow: .5 }); cover(ar < 1 ? im : im2, W / 2 - fw2 / 2, cy - fh2 / 2, fw2, fh2, { r: 26 });
-    pill(`${asp[0]}:${asp[1]}`, W / 2, cy + fh2 / 2 + 60, V ? 34 : 32, { k: back(cu / .2) });
+    pill(`${asp[0]}:${asp[1]}`, W / 2, cy - fh2 / 2 + 60, V ? 34 : 32, { k: back(cu / .2) });
   }
   slam(label, W / 2, V ? 470 : 110, V ? 96 : 84, t - starts[cat], { col: CR });
   // 7/7: everything unlocked
