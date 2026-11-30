@@ -29,6 +29,11 @@ export async function POST(req: Request) {
   if (creditPacks.some((p) => p.id === parsed.data.product)) {
     return jsonError(410, "Credit packs are no longer sold. Choose a plan instead.", { code: "packs_retired" });
   }
+  // The one-time API access unlock is not for sale: API pricing is decided before the full launch. Past buyers keep
+  // their access; findProduct still knows the product so their receipts and in-flight payments settle.
+  if (parsed.data.product === "api_access") {
+    return jsonError(410, "API access isn't for sale yet. Its price will be announced before the full launch.", { code: "api_access_unpriced" });
+  }
   const item = checkoutItem(parsed.data.product);
   if (!item) return jsonError(400, "Unknown product.");
   const { product, pack, description } = item;

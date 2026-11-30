@@ -168,13 +168,47 @@ export async function epochAdminStatus() {
 // ── Features: voice, dub, lipsync, languages, export (features.ts) ─────────────
 
 let health: { key: string; at: number; ok: boolean } | null = null;
+let healthCheck: { key: string; promise: Promise<boolean> } | null = null;
 
-/** Epoch's health, asked at most every 30 s per server instance. */
+/** How long a known answer is trusted: a healthy box for 2 min, a failed check for 15 s (so a recovery shows soon). */
+const HEALTH_OK_MS = 120_000;
+const HEALTH_FAIL_MS = 15_000;
+/** The longest a page waits for a fresh answer before drawing with the last known one. */
+const HEALTH_WAIT_MS = 1_500;
+
+/**
+ * Epoch's health for the Voice, Clips and Studio pages. Pages render on it, so it must never hold a page change: one
+ * check at a time per server instance (concurrent requests share it), a page waits at most HEALTH_WAIT_MS, and a slow
+ * check keeps running and updates the cache for the next request. Until a first answer arrives, a slow box counts as
+ * not healthy, as before.
+ */
 async function epochHealthy(cfg: { url: string; token: string }): Promise<boolean> {
-  if (health && health.key === cfg.url && Date.now() - health.at < 30_000) return health.ok;
-  const ok = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
-  health = { key: cfg.url, at: Date.now(), ok };
-  return ok;
+  const known = health?.key === cfg.url ? health : null;
+  if (known && Date.now() - known.at < (known.ok ? HEALTH_OK_MS : HEALTH_FAIL_MS)) return known.ok;
+
+  if (healthCheck?.key !== cfg.url) {
+    const promise = createEpochClient({ url: cfg.url, token: cfg.token })
+      .health()
+      .catch(() => false)
+      .then((ok) => {
+        health = { key: cfg.url, at: Date.now(), ok };
+        return ok;
+      })
+      .finally(() => {
+        if (healthCheck?.promise === promise) healthCheck = null;
+      });
+    healthCheck = { key: cfg.url, promise };
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fallback = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(known?.ok ?? false), HEALTH_WAIT_MS);
+  });
+  try {
+    return await Promise.race([healthCheck.promise, fallback]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** EPOCH_FEATURES: everyone's default features (empty = none). */
