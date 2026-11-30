@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Soundtrack -> WORK/mix.wav: the cloned founder voice forward; CC BY music on a fader (voice >= 10 dB over music while speaking);
+effects are recorded sounds from the repo libraries only (POWER-MEANING/production/sfx-gen, POWER-FIVE/sfx2), trimmed/pitched/filtered."""
+import json, sys, os, numpy as np, soundfile as sf
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from config import *; from audiolib import *
+from scipy.ndimage import uniform_filter1d
+C = json.load(open(CUES)); MK = C['MARK']; N = int(D * SR)
+rms = lambda x, a, b: 20 * np.log10(np.sqrt((x[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-9)
+def S(name, lead=True, thr=-36, dur=None):        # a library sound, trimmed to its true onset
+    f = f'{SFX1}/{name}.mp3' if os.path.exists(f'{SFX1}/{name}.mp3') else f'{SFX2}/{name}.mp3'; a = load(f)
+    if lead:
+        m = np.abs(a).max(1); i = np.argmax(m > db(thr) * m.max()); a = a[max(0, i - int(.003 * SR)):]
+    if dur: a = fade(a[:int(dur * SR)], .002, min(.08, dur / 3))
+    return a
+vo = st(load(WORK + '/vo/vo_track.wav', mono=True))[:N]; vo = filt(vo, 'high', 80, 2)
+mu = load(MUSIC); mus = np.zeros((N, 2)); seg = cut(mu, FILM0_IN_TRACK, FILM0_IN_TRACK + D); mus[:len(seg)] = seg
+# music fader (dB): build under the hook, drop on the smash, carved out for the voice-clone reveal, under every phrase
+gdb = np.zeros(N); T = lambda t: int(t * SR)
+gdb[:T(2.0)] = np.linspace(-20, -9, T(2.0))
+OPEN = -4.0; gdb[T(2.0):] = OPEN
+for (a, b) in [(B(38), B(48))]: gdb[T(a):T(b)] = -40                    # "this voice? I never recorded it": music gone, then back on the unlock
+segs = []
+for c in C['CAPS']:
+    a, b = c['words'][0]['on'] - .08, c['words'][-1]['end'] + .15; segs.append((a, b, c['text']))
+    v = rms(vo, a, b); m = rms(mus, a, b) + np.median(gdb[T(a):T(b)]); want = v - 11.5 - (m - np.median(gdb[T(a):T(b)]))
+    i, j = T(a - .15), T(b + .25); gdb[i:j] = np.minimum(gdb[i:j], want)
+gdb[T(D - 1.6):] += np.linspace(0, -30, N - T(D - 1.6))
+gdb = uniform_filter1d(uniform_filter1d(gdb, int(.12 * SR)), int(.06 * SR)); mus = mus * db(gdb)[:, None]
+# low-pass the hook's build and the clone reveal tail
+lp = filt(mus, 'low', 900, 2); w = np.zeros(N); w[:T(1.95)] = 1; w[T(B(38)):T(B(48))] = 1; w = uniform_filter1d(w, int(.05 * SR)); mus = mus * (1 - w)[:, None] + lp * w[:, None]
+Bx = Bus(D); Bx.x += vo + mus
+P = lambda name, t, g=0, pan=0, **k: Bx.put(S(name, **k), t, g, pan)
+b = lambda n: B(n)
+# --- hook
+kt = S('keyboard_typing_long', dur=1.3); Bx.put(filt(kt, 'high', 300), .28, -10, .1)
+P('mouse_click', 1.62, -8, dur=.15); P('riser_short', 2.0 - 1.0, -14, lead=False)
+P('impact_deep', 2.0, -4); P('braam', 2.0, -12, dur=1.6); P('whoosh_heavy', 1.82, -14, dur=.5)
+for t in [b(1), b(2)]: P('impact_punch', t, -12, dur=.4)
+# --- image
+P('tape_rewind', B(3), -10, dur=.5)
+Bx.put(filt(S('keyboard_typing_long', dur=1.0), 'high', 300), B(4) + .1, -12, -.1)
+P('mouse_click', B(7) - .22, -9, dur=.15)
+for i in range(4): P('camera_shutter', B(7) + i * .11, -12 - i, (i - 1.5) * .3, dur=.25)
+P('mouse_click', B(10), -8, dur=.15); P('whoosh_fast', B(10) + .02, -9, dur=.5)
+# unlocks: a short sting + a low punch
+for n in [11, 16, 30, 48, 59, 70]: P('success_sting', b(n), -11, dur=.9); P('impact_punch', b(n), -13, dur=.35)
+# --- video
+P('mouse_click', B(13), -8, dur=.15); P('whoosh_heavy', B(13), -10, dur=.9); P('glass_ring', B(13) + .05, -20, dur=1.2)
+for n in [17, 18.42, 19.5]: P('card_flip', b(n), -16, dur=.3)
+P('impact_punch', b(19), -15, dur=.3)
+# --- edit
+P('impact_deep', B(22), -12, dur=.6); P('upload_whoosh', B(23) - .45, -10, dur=.6); P('box_lid_set_down', B(23), -6, dur=.5)
+for i in range(5): Bx.put(pitch(S('mouse_clicks', dur=.12), 1 + .06 * i), B(23) + .45 + i * BEAT * .9, -12, .2)
+P('whoosh_fast', B(28), -8, dur=.6); P('impact_punch', B(30), -10, dur=.4)
+for n in [32, 33.5, 35, 36.5]: P('impact_punch', b(n), -13, dur=.35); P('whoosh_fast', b(n) - .05, -18, dur=.3)
+P('message_send', b(33), -16, dur=.6)
+# --- voice clone
+P('power_down', B(38) - .05, -12, dur=.6); P('impact_deep', MK['never'], -8, dur=1.0); P('heartbeat', B(38) + .2, -20, dur=1.8)
+P('card_flip', B(45), -12, dur=.3); P('riser_short', b(48) - 1.0, -14, lead=False)
+# --- dubbing
+for t in [MK['ar'] - .18, MK['es'] - .18]: P('whoosh_fast', t, -10, dur=.5); P('card_flip', t + .1, -16, dur=.3)
+# --- clipping
+P('whoosh_heavy', B(60), -14, dur=.6); Bx.put(filt(S('tape_rewind', dur=1.6), 'high', 600), B(60) + .2, -20)
+for i in range(5): P('gameshow_tick', B(63.5) + i * BEAT * .5, -14, (i - 2) * .25, dur=.25)
+for i in range(5): P('whoosh_fast', B(67) + i * .09, -15, (i - 2) * .3, dur=.4)
+P('impact_punch', B(67) + .5, -12, dur=.4)
+# --- rapid fire
+starts = [B(72), MK['motion'], MK['brand'], MK['format']]
+t = B(72); k = 0
+while t < B(82) - .05:
+    P('camera_shutter' if k % 2 else 'whoosh_fast', t, -16, .3 if k % 2 else -.3, dur=.25); t += BEAT * .5; k += 1
+for s in starts: P('impact_punch', s, -12, dur=.35)
+P('riser_short', B(82) - 1.0, -12, lead=False); P('impact_deep', B(82), -6, dur=1.2); P('braam', B(82), -12, dur=1.2); P('crowd_cheer_street', B(82) + .05, -20, dur=1.1)
+# --- end card
+P('whoosh_heavy', B(84), -12, dur=.8); P('notification_chime', MK['spots'] - .1, -16, dur=.8)
+Bx.put(filt(S('keyboard_typing_long', dur=.9), 'high', 300), MK['spots'] + .5, -16)
+P('mouse_click', MK['join'], -9, dur=.15); P('message_send', MK['join'] + .05, -14, dur=.6); P('mouse_click', MK['join'] + 1.6, -11, dur=.15)
+x = Bx.x; n = int(.5 * SR); x[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
+x, Lu, TP = master(x); sf.write(WORK + '/mix.wav', x, SR, subtype='PCM_24'); k = Lu - pyln.Meter(SR).integrated_loudness(Bx.x)
+out = [f'mix: {Lu:.2f} LUFS, true peak {TP:.2f} dBTP (pre-encode)', f'{"phrase":44s} voice  music  margin (dB RMS over the phrase)']; mn = 99
+for a, b_, txt in segs: v, m = rms(vo, a, b_), rms(mus, a, b_); mn = min(mn, v - m); out.append(f'{txt[:42]:44s} {v + k:5.1f}  {m + k:5.1f}  {v - m:5.1f}')
+out.append(f'smallest voice-over-music margin {mn:.1f} dB'); open(FILM + '/notes/mix-report.txt', 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))

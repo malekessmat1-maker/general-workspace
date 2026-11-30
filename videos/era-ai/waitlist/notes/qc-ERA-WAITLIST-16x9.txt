@@ -1,0 +1,6 @@
+ERA-WAITLIST-16x9: 51.00 s, 19.00 MB, h264 1920x1080 30/1, aac x 0/0
+loudness: integrated -14.0 LUFS, true peak -2.8 dBTP, LRA 3.8 LU
+freezedetect(1.0 s)/blackdetect: black_start:20.1 black_end:20.4 black_duration:0.3; lavfi.freezedetect.freeze_start: 47; lavfi.freezedetect.freeze_duration: 2.86667
+flashes (luma jump >20% and back): 3 total at [2.0, 16.97, 19.37]; max in any 1 s window: 1
+near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): [(4.33, 0.77), (23.7, 1.03), (31.63, 0.57), (42.37, 1.0), (44.2, 0.87), (45.33, 0.7), (46.13, 0.53), (46.7, 4.27)]; longest 4.27 s
+sheets: /home/user/tools/era-waitlist-work/qc/ERA-WAITLIST-16x9-sheet-1fps.jpg, /home/user/tools/era-waitlist-work/qc/ERA-WAITLIST-16x9-sheet-5fps.jpg

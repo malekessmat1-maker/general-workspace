@@ -1,0 +1,30 @@
+l0_0.wav   wer=0.00 speech=[0.2, 0.8] rms=-18.4 | Watch this.
+l0_1.wav   wer=0.00 speech=[0.11, 0.87] rms=-15.9 | Watch this.
+l0_2.wav   wer=0.00 speech=[0.2, 0.84] rms=-18.3 | Watch this.
+l1_0.wav   wer=0.00 speech=[0.22, 1.68] rms=-14.8 | One sentence. An image.
+l1_1.wav   wer=0.00 speech=[0.04, 1.58] rms=-16.7 | One sentence. An image.
+l1_2.wav   wer=0.00 speech=[0.06, 1.79] rms=-15.5 | One sentence. An image.
+l2_0.wav   wer=0.00 speech=[0.16, 1.2] rms=-14.5 | Now it moves.
+l2_1.wav   wer=0.00 speech=[0.11, 1.31] rms=-17.8 | Now, it moves.
+l2_2.wav   wer=0.00 speech=[0.14, 1.28] rms=-13.2 | Now it moves.
+l3_0.wav   wer=0.00 speech=[0.19, 2.45] rms=-14.2 | Drop your raw footage, get the edit back.
+l3_1.wav   wer=0.00 speech=[0.17, 2.16] rms=-15.4 | Drop your raw footage. Get the edit back.
+l3_2.wav   wer=0.00 speech=[0.22, 2.58] rms=-14.0 | Drop your raw footage. Get the edit back.
+l4_0.wav   wer=0.00 speech=[0.2, 3.22] rms=-12.1 | Oh, and this voice? I never recorded it.
+l4_1.wav   wer=0.00 speech=[0.07, 2.92] rms=-13.8 | Oh, and this voice? I never recorded it.
+l4_2.wav   wer=0.12 speech=[0.13, 2.89] rms=-15.3 | Oh, and his voice? I never recorded it.
+l5a_0.wav  wer=0.25 speech=[0.11, 4.36] rms=-17.8 | نبس الصوت بأي لغة
+l5a_1.wav  wer=0.00 speech=[0.11, 1.73] rms=-17.2 | نفس الصوت بأي لغة
+l5a_2.wav  wer=0.00 speech=[0.12, 2.05] rms=-17.1 | نفس الصوت بأي لغة
+l5b_0.wav  wer=0.00 speech=[0.12, 4.48] rms=-17.6 | la misma voz en cualquier idioma.
+l5b_1.wav  wer=0.00 speech=[0.1, 6.0] rms=-16.0 | la misma voz en cualquier idioma.
+l5b_2.wav  wer=0.00 speech=[0.1, 1.76] rms=-16.9 | la misma voz en cualquier idioma.
+l6_0.wav   wer=0.00 speech=[0.16, 2.89] rms=-16.2 | One Long Video. 10 Clips.
+l6_1.wav   wer=0.00 speech=[0.2, 2.94] rms=-15.4 | 1 Long Video. 10 Clips.
+l6_2.wav   wer=0.00 speech=[0.21, 2.71] rms=-15.8 | One Long Video. 10 Clips.
+l7_0.wav   wer=0.00 speech=[0.22, 3.04] rms=-15.3 | Captions, Motion, Brand, Every Format.
+l7_1.wav   wer=0.00 speech=[0.17, 3.45] rms=-16.3 | Captions. Motion. Brand. Every format.
+l7_2.wav   wer=0.00 speech=[0.18, 3.9] rms=-15.4 | Captions, Motion, Brand, Every Format.
+l8_0.wav   wer=0.22 speech=[0.21, 3.54] rms=-13.9 | Founding spots are open, join the waitlist.
+l8_1.wav   wer=0.00 speech=[0.03, 3.66] rms=-12.9 | Era AI. Founding spots are open. Join the waitlist.
+l8_2.wav   wer=0.22 speech=[0.21, 4.71] rms=-14.8 | Founding spots are open. Join the waitlist.
