@@ -39,6 +39,9 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: site.name, url: "/", title: `${site.name} — Motion graphics & video editing`, description: site.description },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
+  // Installs as an app (Add to Home Screen / Install app): full-screen on iPhone with its own icon.
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: site.shortName, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
