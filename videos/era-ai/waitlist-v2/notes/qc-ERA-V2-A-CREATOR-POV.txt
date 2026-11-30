@@ -1,8 +1,8 @@
-ERA-V2-A-CREATOR-POV: 43.27 s, 14.51 MB, h264 1920x1080 30/1, aac x 0/0
-loudness: integrated -14.0 LUFS, true peak -2.8 dBTP, LRA 6.4 LU
+ERA-V2-A-CREATOR-POV: 43.27 s, 14.58 MB, h264 1920x1080 30/1, aac x 0/0
+loudness: integrated -14.0 LUFS, true peak -2.7 dBTP, LRA 6.2 LU
 freezedetect(1.0 s)/blackdetect: none
 flashes (luma jump >20% and back): 0 total at []; max in any 1 s window: 0
-near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): [(3.67, 1.13), (5.4, 0.57), (11.37, 0.73), (20.77, 0.53), (27.1, 0.63), (34.87, 0.97)]; longest 1.13 s
+near-static stretches >= 0.5 s (mean abs frame diff < 0.35/255): [(3.83, 0.5), (5.4, 0.57), (11.37, 0.73), (20.77, 0.53), (27.1, 0.63), (34.87, 0.97)]; longest 0.97 s
 gaps > 2.0 s between hard interrupts (start, length): [(2.77, np.float64(2.17)), (21.8, np.float64(2.3)), (36.63, np.float64(6.6))]
-hard interrupts (frame-diff spikes > 2.5/255 and > 3x the local median: cuts, punches, pops, slams): 61; longest gap between two: 6.60 s at 36.63 s
+hard interrupts (frame-diff spikes > 2.5/255 and > 3x the local median: cuts, punches, pops, slams): 64; longest gap between two: 6.60 s at 36.63 s
 sheets: /home/user/tools/era-v2-work/qc/ERA-V2-A-CREATOR-POV-sheet-1fps.jpg, /home/user/tools/era-v2-work/qc/ERA-V2-A-CREATOR-POV-sheet-5fps.jpg

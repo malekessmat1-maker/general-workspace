@@ -4,7 +4,7 @@ MUSIC = '/home/user/tools/era-v2-work/music/Mesmerizing Galaxy Loop.mp3'
 BPM = 123.05; PHASE = 0.36
 START = 0.36
 SNAP = .5
-EN = {'d5es': 'In any language.', 'd5fr': 'In every language.'}
+EN = {'d5es': 'In any language.', 'd5fr': 'And in French, too.'}
 PLAN = [('d0', 'at', 0.5), ('d1', 'after', .6), ('d2', 'after', .5), ('d2b', 'after', .5), ('d3', 'after', 1.4), ('d4', 'after', 1.0),
         ('d5', 'after', .9), ('d5es', 'after', .2), ('d5fr', 'after', .2), ('d6', 'after', .6), ('d7', 'after', .9), ('d8', 'after', .9), ('d9', 'after', .5)]
 TAIL = 3.6
