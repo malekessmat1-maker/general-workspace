@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Clapperboard, Download, Layers, Loader2, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import type { PublicRender } from "@/lib/render/status";
 import { ShareForReview } from "@/components/review/ShareForReview";
 import { humanError } from "@/lib/ui/human-error";
@@ -18,7 +19,7 @@ const POLL_MS = 1500;
  * With `autoStart` (a plan that just finished on this page) the render starts by itself, once, while the
  * live preview above already plays the edit.
  */
-export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoStart?: boolean }) {
+export function RenderPanel({ jobId, autoStart = false, compact = false }: { jobId: string; autoStart?: boolean; compact?: boolean }) {
   const [render, setRender] = useState<PublicRender | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -124,7 +125,7 @@ export function RenderPanel({ jobId, autoStart = false }: { jobId: string; autoS
     return (
       <div className="mt-3 rounded-2xl border border-line bg-surface p-3">
         {render.videoUrl ? (
-          <video controls playsInline preload="metadata" src={render.videoUrl} className="mx-auto max-h-[70vh] w-auto max-w-full rounded-xl bg-black" style={{ aspectRatio: ratio }} />
+          <video controls playsInline preload="metadata" src={render.videoUrl} className={cn("mx-auto w-auto max-w-full rounded-xl bg-black", compact ? "max-h-[40vh]" : "max-h-[70vh]")} style={{ aspectRatio: ratio }} />
         ) : (
           <p className="px-1 py-2 text-sm text-muted">Simulated render (mock mode): no sandbox ran and no video file was made.</p>
         )}

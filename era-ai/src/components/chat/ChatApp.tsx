@@ -1436,7 +1436,7 @@ export function ChatApp({
             onOpenFootage={() => footageRef.current?.click()}
             onAsk={fromEditor}
             onHandEdit={manyClips ? undefined : source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
-            renderSlot={(id) => <RenderPanel jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
+            renderSlot={(id) => <RenderPanel compact jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
           />
         )}
       </section>

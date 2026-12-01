@@ -112,8 +112,8 @@ export function StudioEditor({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-2">
+    <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto">
+      <div className="flex shrink-0 items-center gap-2">
         <select
           value={version.id}
           onChange={(e) => onSelect(e.target.value)}
@@ -279,7 +279,7 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
   const ticks = Array.from({ length: Math.floor(spec.duration / step) + 1 }, (_, i) => i * step);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Video preview and timeline">
+    <div className="flex flex-1 flex-col gap-2 outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Video preview and timeline">
       {/* Stage */}
       <div className="relative flex min-h-[260px] flex-1 items-center justify-center rounded-xl bg-stage p-2 [container-type:size]">
         <div
