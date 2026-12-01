@@ -170,7 +170,8 @@ export async function epochAdminStatus() {
 let health: { key: string; at: number; ok: boolean } | null = null;
 let healthCheck: { key: string; promise: Promise<boolean> } | null = null;
 
-/** How long a known answer is trusted: a healthy box for 2 min, a failed check for 15 s (so a recovery shows soon). */
+/** How long a known answer is trusted: a healthy box for 2 min, a failed check for 15 s (so a recovery shows soon).
+ * The check itself allows 60 s: the engine sleeps when idle and a cold start takes up to about a minute. */
 const HEALTH_OK_MS = 120_000;
 const HEALTH_FAIL_MS = 15_000;
 /** The longest a page waits for a fresh answer before drawing with the last known one. */

@@ -180,7 +180,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
   }
 
   return {
-    health: () => doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(5_000) }).then((r) => r.ok).catch(() => false),
+    health: () => doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(60_000) }).then((r) => r.ok).catch(() => false),
 
     /**
      * Uploads footage in parts straight from Era's storage to Epoch's presigned URLs (nothing is held in memory

@@ -25,12 +25,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function epochVoiceover(
   userId: string,
   req: EpochVoiceoverRequest,
-  { timeoutMs = 240_000, everyMs = 1_500 }: { timeoutMs?: number; everyMs?: number } = {},
+  { timeoutMs = 240_000, everyMs = 3_000 }: { timeoutMs?: number; everyMs?: number } = {},
 ): Promise<VoiceoverResult | null> {
   const cfg = epochConfig();
   if (!cfg) return null;
-  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 30_000 });
-  const started = await client.voiceover(userId, req);
+  // Era's engine sleeps when idle; waking it takes up to about a minute, so the first call gets 90 s and one retry.
+  const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 90_000 });
+  const started = await client.voiceover(userId, req).catch(async () => {
+    await sleep(5_000);
+    return client.voiceover(userId, req);
+  });
   const until = Date.now() + timeoutMs;
   let job = await client.job(userId, started.job_id);
   while (job.state === "queued" || job.state === "running") {
