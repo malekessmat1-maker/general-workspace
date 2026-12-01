@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
+import { ttTrack } from "@/lib/tiktok";
 
 type Mode = "login" | "signup" | "code";
 
@@ -27,6 +28,7 @@ export function LoginForm({ next, google, initialMode = "login", initialError }:
       const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.issues?.[0]?.message || data.error || fallback);
+      if (url === "/api/auth/signup") ttTrack("CompleteRegistration", { content_name: "POWER account" });
       // Only the client-code login may continue to a portal page; accounts go where the server says (home page).
       router.replace(url === "/api/auth/code" && next && data.redirect !== "/admin" ? next : data.redirect);
       router.refresh();

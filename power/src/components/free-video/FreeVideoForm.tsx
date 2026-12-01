@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { ttTrack } from "@/lib/tiktok";
 
 const PLATFORMS = ["YouTube", "TikTok", "Instagram", "Facebook", "LinkedIn", "Other"];
 
@@ -37,6 +38,7 @@ export function FreeVideoForm() {
         const data = await r?.json().catch(() => null);
         setBusy(false);
         if (!r?.ok) return setError(data?.issues?.[0]?.message || data?.error || "We couldn't send your application. Please try again.");
+        ttTrack("SubmitForm", { content_name: "Free video application" });
         setDone(true);
       }}
       className="rounded-[32px] bg-white p-6 hairline sm:p-10"

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, Lock, ShieldCheck, S
 import { LogoMark } from "@/components/ui/Logo";
 import { formatPrice } from "@/lib/catalog";
 import { SALE } from "@/lib/sale";
+import { ttTrack } from "@/lib/tiktok";
 
 export interface ReviewLine {
   name: string;
@@ -91,6 +92,11 @@ export function CheckoutReview({
     setApple(/iPhone|iPad|Macintosh|Mac OS X/.test(navigator.userAgent));
   }, []);
 
+  useEffect(() => {
+    ttTrack("InitiateCheckout", { value: total, currency: "USD", content_type: "product", contents: lines.map((l) => ({ content_name: l.name, quantity: l.qty ?? 1, price: l.amount })) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const pay = async (via: "card" | "apple" = "card") => {
     setError(null);
     const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -103,6 +109,7 @@ export function CheckoutReview({
       return;
     }
     setDetailsError(null);
+    ttTrack("AddPaymentInfo", { value: total, currency: "USD", content_type: "product" });
     setBusy(true);
     const r = await fetch(endpoint, {
       method: "POST",

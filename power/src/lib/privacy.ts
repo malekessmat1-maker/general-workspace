@@ -3,7 +3,7 @@
 
 export const PRIVACY = {
   title: "POWER — Privacy Policy",
-  effective: "Effective Date: November 18, 2026",
+  effective: "Effective Date: December 1, 2026",
   intro: [
     "This Privacy Policy explains what personal information POWER Studios (“POWER”, “we”, “us”) collects when you use powerstudios.online, create an account, buy our services or use your BOOSTER client portal — and how we use, share and protect it.",
     "We collect only what we need to run our services. We do not sell your personal information.",
@@ -21,7 +21,8 @@ export const PRIVACY = {
       ],
       p2: ["Information collected automatically:"],
       list2: [
-        "Basic, privacy-friendly site statistics: the pages you view, the buttons you click, the website that referred you (domain only), and whether you use a phone or a computer. A random identifier stored in your browser lets us count unique visitors. We do not store your IP address in these statistics, and we do not use advertising or cross-site tracking cookies.",
+        "Basic, privacy-friendly site statistics: the pages you view, the buttons you click, the website that referred you (domain only), and whether you use a phone or a computer. A random identifier stored in your browser lets us count unique visitors. We do not store your IP address in these statistics.",
+        "Advertising measurement: we use the TikTok Pixel, which sets cookies and sends TikTok information about visits and actions on our site (for example viewing a page, starting checkout, completing a purchase or submitting a form) so we can measure and improve our TikTok ads. When you buy, we may also send TikTok a confirmation of the purchase with a one-way scrambled (hashed) version of your email address. TikTok handles this data under its own privacy policy. You can limit ad tracking in your browser and in your TikTok settings.",
         "A secure sign-in cookie that keeps you logged in, and a short-lived cookie used only during “Continue with Google”.",
       ],
     },
@@ -51,6 +52,7 @@ export const PRIVACY = {
         "Google (Google Workspace) — sending and receiving our emails, and “Continue with Google” sign-in if you use it.",
         "Our database hosting provider — storing account, order and project records.",
         "Telegram — private notifications to the POWER team about new orders, uploads and messages.",
+        "TikTok — advertising measurement through the TikTok Pixel and Events API (see Section 1).",
       ],
       p2: [
         "We may also disclose information if required by law, or to protect our rights, our clients or the public. If POWER is ever involved in a merger or sale, your information may transfer as part of it, under this policy.",

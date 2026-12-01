@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Loader2, Lock, Mail, Plus } from "lucide-react";
+import { ttTrack } from "@/lib/tiktok";
 import { BUSINESS_EMAIL, BUSINESS_SERVICES, businessItemsParam, formatRange as range, priceBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/catalog";
 import { SALE, saleActive, salePrice as sp } from "@/lib/sale";
@@ -57,6 +58,7 @@ export function BusinessApply() {
     const data = await r?.json().catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(data?.error ?? "We couldn't send your request. Please email us directly.");
+    ttTrack("Contact", { content_name: "Business quote request" });
     const link = mailto();
     setSent(link);
     // Hand them straight to their email app with everything filled in.
