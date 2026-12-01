@@ -79,3 +79,13 @@ The v1 Higgsfield media still used in v3: the 4-up jellyfish grids (AI image bea
 - Metal lock snap (each unlock): `sfx-gen/stamp.mp3` pitched up + `sfx-gen/mouse_click.mp3` pitched down + a high `glass_ring` spark tick (+ v1's softer `success_sting`).
 - Heavy slam (7/7): `sfx-gen/impact_deep` + `braam` + `sfx2/fail_thud` (pitched down) + `sfx2/box_lid_set_down` (pitched down), seven `whoosh_fast` for the tiles.
 - Mix: voice held >= 12 dB (RMS per phrase) over music + effects together (`notes/mix-report-v3.txt`); -14 LUFS, true peak <= -1 dBTP.
+
+---
+
+# v4 (2026-12-01): refinement of v3
+
+Exports (git-ignored): `exports/ERA-WAITLIST-v4-9x16.mp4`, `exports/ERA-WAITLIST-v4-16x9.mp4`. Rebuild: `src-v4/render.sh`. Notes: `notes/README.md` (v4).
+No new media and no paid generation: the same cloned-voice takes, music (CC BY 4.0, credit line above), Higgsfield/Kling clips, user footage, fonts
+and HDRI as v3. The Blender shots were re-rendered from the same scene code with v4's material/framing fixes. Sound effects are still only from
+`POWER-MEANING/production/sfx-gen` and `POWER-FIVE/sfx2` (re-spotted for the edit steps, the clone card and the end card). The end card carries no
+URL (the waitlist link goes in the account bio); the honesty footer stays.
