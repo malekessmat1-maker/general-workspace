@@ -5,6 +5,7 @@ import { findOrderWithToken, isPaid } from "@/lib/server/orders";
 import { provisionPaidOrder } from "@/lib/server/booster";
 import { categoryLabel, formatPrice, getPackage } from "@/lib/catalog";
 import { Logo } from "@/components/ui/Logo";
+import { TikTokEvent } from "@/components/TikTokEvent";
 import { ClaimPortal, PaymentPoller, RetryPayment } from "@/components/checkout/WelcomeClient";
 
 export const metadata: Metadata = { title: "Welcome to POWER", robots: { index: false } };
@@ -35,6 +36,14 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
           </p>
         )}
         <ClaimPortal orderId={order.id} token={t!} code={p.portalCode} />
+        {order.payment_status === "paid" && (
+          // Same event_id as the server-side Events API purchase, so TikTok counts it once.
+          <TikTokEvent
+            event="CompletePayment"
+            eventId={`purchase_${order.id}`}
+            props={{ value: Number(order.amount_egp), currency: "USD", content_type: "product", contents: [{ content_id: order.package_id, content_name: label, quantity: 1, price: Number(order.amount_egp) }] }}
+          />
+        )}
       </>
     );
   } else if (order.payment_status === "failed") {

@@ -1,5 +1,6 @@
 import "server-only";
 import { sendPurchaseEmail } from "./accountEmails";
+import { sendTikTokPurchase } from "./tiktokEvents";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { q, one, id } from "./db";
@@ -186,6 +187,8 @@ export async function provisionPaidOrder(orderId: string, opts: { portalCode?: s
     );
     // Welcome to BOOSTER: the client code + the invoice, to the email given at checkout.
     await sendPurchaseEmail(order.id, { code: project.portal_code, projectId: project.id });
+    // Tell TikTok about the sale from the server (ads optimisation + rebate). No-op until the token is set.
+    await sendTikTokPurchase(order.id);
   }
   return { projectId: project.id, userId: project.client_id, portalCode: project.portal_code };
 }
