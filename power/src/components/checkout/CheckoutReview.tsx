@@ -93,6 +93,7 @@ export function CheckoutReview({
   }, []);
 
   useEffect(() => {
+    ttTrack("ViewContent", { value: total, currency: "USD", content_type: "product", contents: lines.map((l) => ({ content_name: l.name, quantity: l.qty ?? 1, price: l.amount })) });
     ttTrack("InitiateCheckout", { value: total, currency: "USD", content_type: "product", contents: lines.map((l) => ({ content_name: l.name, quantity: l.qty ?? 1, price: l.amount })) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

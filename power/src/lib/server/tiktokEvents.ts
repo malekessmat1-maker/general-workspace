@@ -31,7 +31,7 @@ export async function sendTikTokPurchase(orderId: string) {
       event_source_id: TIKTOK_PIXEL_ID,
       data: [
         {
-          event: "CompletePayment",
+          event: "Purchase",
           event_time: Math.floor(Date.now() / 1000),
           event_id: `purchase_${o.id}`,
           user: o.email ? { email: sha256(o.email) } : {},

@@ -6,6 +6,7 @@ import { gsap } from "@/lib/gsap";
 import { PACKAGES, formatPrice, formatPriceNumber, type PackageCategory, type PowerPackage } from "@/lib/catalog";
 import { SALE, saleActive, salePrice } from "@/lib/sale";
 import { SaleBanner } from "@/components/SaleBanner";
+import { ttTrack } from "@/lib/tiktok";
 import { SplitReveal } from "@/components/ui/Reveal";
 
 export function Pricing() {
@@ -274,6 +275,7 @@ function PriceCard({ p }: { p: PowerPackage }) {
         <Link
           href={`/checkout/${p.id}`}
           prefetch={false}
+          onClick={() => ttTrack("AddToCart", { value: salePrice(p.price), currency: "USD", content_type: "product", contents: [{ content_id: p.id, content_name: `${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}`, quantity: 1, price: salePrice(p.price) }] })}
           className={`flex h-14 w-full items-center justify-between rounded-full pl-6 pr-2 text-[15px] font-medium transition-colors ${dark ? "bg-crimson text-white hover:bg-[#c8102e]" : "bg-ink text-white hover:bg-char"}`}
           aria-label={`Choose ${p.category === "long" ? "Long-form" : "Short-form"} ${p.name}, ${formatPrice(salePrice(p.price))}`}
         >
