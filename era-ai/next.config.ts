@@ -6,7 +6,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // No "payment" entry: Stripe Checkout and the Customer Portal are full-page redirects, not embedded.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   // "allow-popups" so Google Pay and PayPal pop-ups can report back to the page.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },

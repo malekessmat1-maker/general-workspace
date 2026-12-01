@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Check, Gift } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { SaleBanner } from "@/components/SaleBanner";
+import { TikTokEvent } from "@/components/TikTokEvent";
 import { SERVICE_PAGES, getServicePage } from "@/lib/servicePages";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -55,6 +56,7 @@ export default async function ServicePageView({ params }: { params: Promise<{ sl
   const others = SERVICE_PAGES.filter((o) => o.slug !== s.slug);
   return (
     <main className="min-h-dvh bg-white px-4 pb-24 pt-8 text-ink sm:px-6 lg:px-10">
+      <TikTokEvent event="ViewContent" props={{ content_type: "product", contents: [{ content_id: s.slug, content_name: s.name }] }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-[1100px]">
         <div className="flex items-center justify-between">

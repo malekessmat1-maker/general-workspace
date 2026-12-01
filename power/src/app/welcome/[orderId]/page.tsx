@@ -39,7 +39,7 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
         {order.payment_status === "paid" && (
           // Same event_id as the server-side Events API purchase, so TikTok counts it once.
           <TikTokEvent
-            event="CompletePayment"
+            event="Purchase"
             eventId={`purchase_${order.id}`}
             props={{ value: Number(order.amount_egp), currency: "USD", content_type: "product", contents: [{ content_id: order.package_id, content_name: label, quantity: 1, price: Number(order.amount_egp) }] }}
           />
