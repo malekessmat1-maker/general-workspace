@@ -5,6 +5,7 @@ import { ArrowRight, Check, Loader2, Minus, Plus } from "lucide-react";
 import { TRIAL_ITEMS, MAX_TRIAL_QTY, priceTrial } from "@/lib/trial";
 import { formatPrice, formatPriceNumber } from "@/lib/catalog";
 import { SALE, saleActive, salePrice } from "@/lib/sale";
+import { ttTrack } from "@/lib/tiktok";
 
 export function TryPicker() {
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -88,7 +89,10 @@ export function TryPicker() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => set(it.id, 1)}
+                    onClick={() => {
+                      set(it.id, 1);
+                      ttTrack("AddToCart", { value: salePrice(it.price), currency: "USD", content_type: "product", contents: [{ content_id: it.id, content_name: it.name, quantity: 1, price: salePrice(it.price) }] });
+                    }}
                     data-track={`try:add:${it.id}`}
                     className="flex h-14 w-full items-center justify-between rounded-full bg-ink pl-6 pr-2 text-[15px] font-medium text-white transition-colors hover:bg-char"
                   >

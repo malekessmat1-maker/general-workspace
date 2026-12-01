@@ -93,7 +93,13 @@ export function BusinessApply() {
           const chosen = s.options.find((o) => o.id === picked[s.id]) ?? s.options[0];
           return (
             <div key={s.id} className={`flex flex-col rounded-[28px] p-6 transition-all duration-300 sm:p-7 ${on ? "bg-white ring-2 ring-crimson shadow-[0_30px_60px_-30px_rgba(227,23,55,0.45)]" : "bg-paper hairline"}`}>
-              <button type="button" onClick={() => toggle(s.id)} aria-pressed={on} className="flex items-start justify-between gap-3 text-left">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!on) ttTrack("AddToCart", { value: sp(s.options[0].min), currency: "USD", content_type: "product", contents: [{ content_id: s.id, content_name: s.name, quantity: 1, price: sp(s.options[0].min) }] });
+                  toggle(s.id);
+                }}
+                aria-pressed={on} className="flex items-start justify-between gap-3 text-left">
                 <span>
                   <span className="block text-[1.5rem] font-medium tracking-[-0.03em]">{s.name}</span>
                   <span className="mt-1 block text-[13.5px] leading-snug text-stone">{s.tagline}</span>
