@@ -537,7 +537,7 @@ async function sEnd(t) {
   text('One prompt. Every tool.', tcx, V ? 902 : 885, V ? 44 : 38, { w: 600, al: 'center', col: 'rgba(243,240,232,.82)', a: sm((u - .5) / .3) });
   const cardIn = eio((t - M.spots + .15) / .5);
   if (cardIn > 0) {
-    const cw = V ? 960 : 860, ch = V ? 480 : 480, cx = V ? 60 : 980, cyT = V ? 985 : 150, cy = lerp(H + 40, cyT, cardIn), pk = 1 + .02 * hit;
+    const cw = V ? 960 : 860, ch = V ? 480 : 480, cx = V ? 60 : 980, cyT = V ? 985 : 150, cy = lerp(H + 40, cyT, cardIn), pk = 1 + (V ? .02 : .04) * hit;
     g.save(); g.translate(cx + cw / 2, cy + ch / 2); g.scale(pk, pk); g.translate(-(cx + cw / 2), -(cy + ch / 2));
     panel(cx, cy, cw, ch, 34, { fill: 'rgba(22,20,18,.96)', glow: .3 + .15 * Math.sin(t * 2.5) + .4 * hit });
     g.fillStyle = OR; rr(cx + 56, cy - 3, 140, 6, 3); g.fill();
