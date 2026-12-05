@@ -15,16 +15,8 @@
 name: era-box → Modal
 
 on:
+  # Manual only: the owner's compute policy ($0) forbids Modal starting by itself (push, schedule, workflow_run).
   workflow_dispatch:
-  push:
-    branches: [claude/vibrant-pascal-ikc1qk]
-    paths:
-      - "era-ai/box/**"
-      - "era-ai/sandbox/render/**"
-      - "era-ai/sandbox/transcribe/**"
-      - "!**/*.md"
-      - "!era-ai/box/bench/**"
-
 permissions:
   contents: read
 
@@ -51,6 +43,9 @@ jobs:
       ERA_BOX_WARM_RENDERS: ${{ vars.ERA_BOX_WARM_RENDERS }}
       ERA_BOX_WARM_TRANSCRIBES: ${{ vars.ERA_BOX_WARM_TRANSCRIBES }}
     steps:
+      - uses: actions/checkout@v4
+      - name: "Compute policy: the owner's $0 budget refuses Modal"
+        run: python3 -c "import json,sys; p=json.load(open('compute_policy.json'))['compute_policy']; sys.exit(0 if p.get('allow_modal') is True and p.get('maximum_external_spend_usd',0)>0 else 1)" || { echo "Refused by compute_policy.json (compute_policy check modal)"; exit 1; }
       - name: Modal token present?
         id: token
         run: |
