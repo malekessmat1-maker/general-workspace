@@ -3,6 +3,7 @@
 // https://waitlist.eraai.live/api/paypal/ipn. Each message is verified with PayPal before anything happens,
 // stored once per transaction, and the payer gets the founding welcome email once.
 import { foundingWelcome, sendEmail } from './email.js';
+import { PAYPAL_BUSINESS } from './pages.js';
 
 const VERIFY_URL = 'https://ipnpb.paypal.com/cgi-bin/webscr';
 const PRICE = 5;
@@ -27,8 +28,10 @@ async function handle(raw, env, fetcher) {
   const currency = f.get('mc_currency') || '';
   const payer = (f.get('payer_email') || '').trim().toLowerCase();
   if (!txn || status !== 'Completed') return console.log(`[paypal ipn] ignored: status ${status}`);
+  const receiver = [f.get('receiver_email'), f.get('business')].map((v) => (v || '').toLowerCase());
+  if (!receiver.includes(PAYPAL_BUSINESS)) return console.log('[paypal ipn] ignored: payment to another account');
   if (gross !== PRICE || currency !== 'USD') return console.log(`[paypal ipn] ignored: ${gross} ${currency} isn't the founding reservation`);
-  const memo = (f.get('memo') || f.get('custom') || '').slice(0, 500);
+  const memo = [f.get('custom'), f.get('memo')].filter(Boolean).join(' ').slice(0, 500);
   const noted = (memo.match(EMAIL_RE) || [''])[0].toLowerCase();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS paypal_payments (txn_id TEXT PRIMARY KEY, payer_email TEXT, waitlist_email TEXT, name TEXT, amount TEXT, currency TEXT, memo TEXT, welcome_sent INTEGER NOT NULL DEFAULT 0, received_at TEXT NOT NULL)').run();
   const name = [f.get('first_name'), f.get('last_name')].filter(Boolean).join(' ');

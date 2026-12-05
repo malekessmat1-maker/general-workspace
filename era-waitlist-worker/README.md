@@ -13,16 +13,20 @@ This folder has the Worker code **as deployed on 2026-12-05**, with the welcome 
   - PayPal link: `POST /api/paypal/ipn` (`src/paypal.js`). The message is checked with PayPal first, must be a
     Completed $5.00 USD payment, and is stored once per transaction in `paypal_payments`. The email goes to the
     waitlist email written in the PayPal note if it's on the list, otherwise to the PayPal email.
-    **Needs once:** PayPal → Account Settings → Notifications → Instant payment notifications → Update → Notification
-    URL `https://waitlist.eraai.live/api/paypal/ipn`, receive IPN messages: Enabled.
+    The Buy Now link sets `notify_url` itself, so nothing needs to be set up in PayPal.
   - Kashier (when enabled): first SUCCESS webhook for an order (`src/checkout.js`).
 - Secret `RESEND_API_KEY` is set on the Worker. Without it, nothing is sent and the Worker only logs it.
 
 ## Confirmation pages
 - `/joined`: shown right after someone joins (replaces the pop-up), and `/joined?already=1` for an email that is already on the list.
   The home page gets a one-line script (added by the Worker as the page is served) that redirects there.
-- `/reserved`: shown after the $5 payment. Kashier's return (`/?checkout=returned`) redirects here. For the PayPal link,
-  set its return URL in PayPal to `https://waitlist.eraai.live/reserved`.
+- `/reserved`: shown after the $5 payment. Kashier's return (`/?checkout=returned`) redirects here.
+
+## PayPal button
+The Worker swaps the old PayPal payment link (`ncp/payment/XR2R54UD42PBE`) for a PayPal "Buy Now" link
+(`PAYPAL` in `src/pages.js`): $5.00 USD to malek.essmat1@gmail.com. PayPal sends the buyer back to `/reserved` and
+notifies `/api/paypal/ipn`, which sends the founding-member email. The visitor's waitlist email is attached
+automatically (`custom`). No PayPal settings are needed. To go back to the old link, remove `paypalLinkRewriter`.
 - The Worker runs before static assets (`run_worker_first`) so it can add that script to the home page.
 
 ![Joined](confirmation-joined.png)

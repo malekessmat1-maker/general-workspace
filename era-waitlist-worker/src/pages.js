@@ -1,5 +1,14 @@
 // Small confirmation pages: /joined (after joining the waitlist) and /reserved (after paying the $5 reservation).
-const PAYPAL = 'https://www.paypal.com/ncp/payment/XR2R54UD42PBE';
+// PayPal "Buy Now" for the $5 founding reservation. PayPal sends the buyer back to /reserved and tells
+// /api/paypal/ipn about the payment (which sends the founding welcome email). No PayPal settings needed.
+export const PAYPAL_BUSINESS = 'malek.essmat1@gmail.com';
+export const PAYPAL = 'https://www.paypal.com/cgi-bin/webscr?' + new URLSearchParams({
+  cmd: '_xclick', business: PAYPAL_BUSINESS, item_name: 'Era AI founding reservation', item_number: 'founding-5',
+  amount: '5.00', currency_code: 'USD', no_shipping: '1', no_note: '0', cn: 'Your waitlist email (so we can match your reservation)',
+  return: 'https://waitlist.eraai.live/reserved', cancel_return: 'https://waitlist.eraai.live/',
+  notify_url: 'https://waitlist.eraai.live/api/paypal/ipn', rm: '1', charset: 'utf-8',
+}).toString();
+const OLD_LINK = 'https://www.paypal.com/ncp/payment/XR2R54UD42PBE';
 const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090807'/%3E%3Crect x='7' y='9' width='12' height='3' rx='1.5' fill='%23f6f1ec'/%3E%3Crect x='7' y='15' width='9' height='3' rx='1.5' fill='%23f6f1ec'/%3E%3Crect x='7' y='21' width='12' height='3' rx='1.5' fill='%23f6f1ec'/%3E%3Crect x='21' y='7' width='2.5' height='19' rx='1.2' fill='%23ff5c20'/%3E%3C/svg%3E";
 
 function page({ title, heading, lines, actions }) {
@@ -42,4 +51,10 @@ export function reservedPage() {
 export const html = (body) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
 // Sends visitors to /joined after they join (instead of the pop-up). Added to the home page as it's served.
-export const REDIRECT_SCRIPT = "<script>openM=function(dup){location.href='/joined'+(dup?'?already=1':'')}</script>";
+// Also attaches the visitor's waitlist email (saved when they joined) to the PayPal payment, so it's matched automatically.
+export const REDIRECT_SCRIPT = "<script>openM=function(dup){location.href='/joined'+(dup?'?already=1':'')};" +
+  "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*=\"paypal.com/cgi-bin/webscr\"]');if(!a)return;" +
+  "try{var m=sessionStorage.getItem('era_waitlist_email');if(m){var u=new URL(a.href);u.searchParams.set('custom',m.slice(0,200));a.href=u.href}}catch(_){}},true)</script>";
+
+/** Points every old PayPal link on the home page at the new one. */
+export const paypalLinkRewriter = { element(el) { if ((el.getAttribute('href') || '').startsWith(OLD_LINK)) el.setAttribute('href', PAYPAL); } };
