@@ -1,15 +1,29 @@
 import type { PaymentReason } from "./payments/types.ts";
+import { paidWelcome } from "../email/welcome.ts";
 
 /**
- * Customer emails about their plan: renewal reminders, failed payments, a
- * missing payment method and cancellation. Plain text with facts only, and no
+ * Customer emails about their plan: a welcome after the first payment, renewal
+ * reminders, failed payments, a missing payment method and cancellation. Plain text with facts only, and no
  * promises about credits or refunds (those policies are the owner's to set).
  * Each notice has a dedupe key, and the ledger sends a key at most once, so
  * repeated webhooks or sweeps never send it twice.
  */
 
-export type NoticeKind = "renewal_reminder" | "payment_failed" | "payment_method_needed" | "plan_cancelled";
-export type Notice = { kind: NoticeKind; key: string; subject: string; text: string; details: Record<string, unknown> };
+export type NoticeKind = "welcome" | "renewal_reminder" | "payment_failed" | "payment_method_needed" | "plan_cancelled";
+export type Notice = {
+  kind: NoticeKind;
+  key: string;
+  subject: string;
+  text: string;
+  details: Record<string, unknown>;
+  /** Optional HTML body and sender (the welcome email); the others are plain text from EMAIL_FROM. */
+  html?: string;
+  from?: string;
+  replyTo?: string;
+};
+
+/** Options passed to the email sender alongside the plain-text body. */
+export type EmailOptions = { html?: string; from?: string; replyTo?: string };
 
 /** The UTC calendar day of a timestamp (dedupe keys and emails use UTC). */
 const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
@@ -26,6 +40,24 @@ export function formatMoney(cents: number, currency = "USD"): string {
 
 const plan = (name: string | null) => (name ? `Era ${name} plan` : "Era plan");
 const body = (...paragraphs: (string | null | false)[]) => `${paragraphs.filter(Boolean).join("\n\n")}\n\nEra AI`;
+
+/**
+ * After the first payment for a subscription goes through: one welcome per
+ * subscription, however many times the payment is delivered.
+ */
+export function planWelcome(o: { provider: string; subscriptionRef: string; planName: string | null; appUrl: string; from: string; replyTo: string }): Notice {
+  const w = paidWelcome({ planName: o.planName, appUrl: o.appUrl });
+  return {
+    kind: "welcome",
+    key: `welcome:${o.provider}:${o.subscriptionRef}`,
+    subject: w.subject,
+    text: w.text,
+    html: w.html,
+    from: o.from,
+    replyTo: o.replyTo,
+    details: { provider: o.provider, subscription: o.subscriptionRef },
+  };
+}
 
 /**
  * Before an automatic renewal. `charge` is the provider's amount due when it sent
