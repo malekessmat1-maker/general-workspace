@@ -1,6 +1,7 @@
 import {checkout,checkoutReady,webhook} from './checkout.js';
 import { sendEmail, waitlistWelcome } from './email.js';
 import { ipn } from './paypal.js';
+import { REDIRECT_SCRIPT, html, joinedPage, reservedPage } from './pages.js';
 // Era AI waitlist: serves the static page and stores signups in D1.
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLES = new Set(["Creator", "Brand / business", "Agency", "Video editor", "Other"]);
@@ -105,6 +106,15 @@ export default {
       const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM signups").first();
       return json({ count: row.n });
     }
-    return env.ASSETS.fetch(request);
+    if (request.method === "GET" && url.pathname === "/joined") return html(joinedPage(url.searchParams.has("already")));
+    if (request.method === "GET" && url.pathname === "/reserved") return html(reservedPage());
+    // Kashier sends paying visitors back here.
+    if (request.method === "GET" && url.pathname === "/" && url.searchParams.get("checkout") === "returned") return Response.redirect(new URL("/reserved", url).href, 302);
+    const res = await env.ASSETS.fetch(request);
+    // Home page: after joining, go to /joined instead of the pop-up.
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html") && typeof HTMLRewriter !== "undefined" && (res.headers.get("content-type") || "").includes("text/html")) {
+      return new HTMLRewriter().on("body", { element(el) { el.append(REDIRECT_SCRIPT, { html: true }); } }).transform(res);
+    }
+    return res;
   },
 };

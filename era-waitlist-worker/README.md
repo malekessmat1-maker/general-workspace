@@ -18,6 +18,15 @@ This folder has the Worker code **as deployed on 2026-12-05**, with the welcome 
   - Kashier (when enabled): first SUCCESS webhook for an order (`src/checkout.js`).
 - Secret `RESEND_API_KEY` is set on the Worker. Without it, nothing is sent and the Worker only logs it.
 
+## Confirmation pages
+- `/joined`: shown right after someone joins (replaces the pop-up), and `/joined?already=1` for an email that is already on the list.
+  The home page gets a one-line script (added by the Worker as the page is served) that redirects there.
+- `/reserved`: shown after the $5 payment. Kashier's return (`/?checkout=returned`) redirects here. For the PayPal link,
+  set its return URL in PayPal to `https://waitlist.eraai.live/reserved`.
+- The Worker runs before static assets (`run_worker_first`) so it can add that script to the home page.
+
+![Joined](confirmation-joined.png)
+
 ## Test and build
 ```bash
 npx esbuild src/worker.js --bundle --format=esm --platform=neutral --outfile=dist/worker.js && node test.mjs
