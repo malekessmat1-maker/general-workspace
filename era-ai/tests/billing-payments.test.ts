@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { PlanConfig } from "../src/content/plans.ts";
 import { plans as catalogue } from "../src/content/plans.ts";
-import { paymentFailedNotice, planCancelled, renewalReminder } from "../src/lib/billing/notices.ts";
+import { paymentFailedNotice, planCancelled, planWelcome, renewalReminder } from "../src/lib/billing/notices.ts";
 import { createMockPaymentProvider, MOCK_CAPABILITIES, MOCK_SIGNATURE_HEADER, normalizeMockEvent, type MockEvent } from "../src/lib/billing/payments/mock.ts";
 import { selectPaymentProvider } from "../src/lib/billing/payments/registry.ts";
 import { checkCapabilities, type BillingEvent } from "../src/lib/billing/payments/types.ts";
@@ -286,6 +286,19 @@ test("customer notices: one dedupe key per renewal day, per failure stage and pe
   assert.match(c(false).text, /stays active until November 15, 2026/);
 });
 
+test("welcome notice: one key per subscription, from contact@eraai.live, with the plan named and a link to start", () => {
+  const w = planWelcome({ provider: "mock", subscriptionRef: "sub_1", planName: "Take", appUrl: "https://era.test/", from: "Era AI <contact@eraai.live>", replyTo: "contact@eraai.live" });
+  assert.equal(w.kind, "welcome");
+  assert.equal(w.key, "welcome:mock:sub_1");
+  assert.equal(w.from, "Era AI <contact@eraai.live>");
+  assert.match(w.subject, /Welcome to Era AI — your Take plan is active/);
+  assert.match(w.text, /Era Take plan is now active/);
+  assert.ok(w.text.includes("https://era.test/"));
+  assert.ok(w.html?.includes('href="https://era.test/"'));
+  const unnamed = planWelcome({ provider: "mock", subscriptionRef: "sub_2", planName: null, appUrl: "https://era.test/", from: "x <a@b.c>", replyTo: "a@b.c" });
+  assert.equal(unnamed.subject, "Welcome to Era AI — your plan is active");
+});
+
 // ── End to end against the ledger (needs the test database) ───────────────
 
 const URL = process.env.BILLING_TEST_DATABASE_URL;
@@ -304,7 +317,7 @@ after(async () => {
   await pool?.end();
 });
 
-type Mail = { to: string; subject: string; text: string };
+type Mail = { to: string; subject: string; text: string; html?: string; from?: string };
 const mockpay = createMockPaymentProvider({ secret: SECRET });
 function deps(o: { notes?: string[]; mail?: Mail[]; renewalNoticeDays?: number | null } = {}): EventDeps {
   return {
@@ -314,8 +327,8 @@ function deps(o: { notes?: string[]; mail?: Mail[]; renewalNoticeDays?: number |
     renewalNoticeDays: o.renewalNoticeDays ?? null,
     billingUrl: BILLING_URL,
     notify: async (s) => void o.notes?.push(s),
-    email: async (to, subject, text) => {
-      o.mail?.push({ to, subject, text });
+    email: async (to, subject, text, opts) => {
+      o.mail?.push({ to, subject, text, html: opts?.html, from: opts?.from });
       return true;
     },
   };
@@ -347,7 +360,10 @@ const credits = async (user: string) => {
   const w = await rpc<{ balance_tenths: number; plan_tenths: number }>("server_claude_wallet", { p_user_id: user });
   return [w.balance_tenths, w.plan_tenths];
 };
-const mailTo = (mail: Mail[], user: string) => mail.filter((m) => m.to === `${user}@test.local`);
+const isWelcome = (m: Mail) => m.subject.startsWith("Welcome to Era AI");
+/** The billing notices one customer got (the welcome after the first payment has its own test). */
+const mailTo = (mail: Mail[], user: string) => mail.filter((m) => m.to === `${user}@test.local` && !isWelcome(m));
+const welcomesTo = (mail: Mail[], user: string) => mail.filter((m) => m.to === `${user}@test.local` && isWelcome(m));
 /** A subscriber on Take with its first payment granted (100 ledger credits; 12 VIVI credits). */
 async function subscriber(d: EventDeps, o: { periodEnd?: number } = {}) {
   const user = await newUser();
@@ -387,6 +403,23 @@ test("signed webhooks end to end: subscription, first payment, duplicate and re-
   const expired = await pool.query("select delta_tenths::int d from public.claude_credit_ledger where user_id = $1 and entry = 'expire'", [user]);
   assert.deepEqual(expired.rows, [{ d: -90 }]);
   assert.deepEqual(await rpc("server_billing_check_invariants", {}), []);
+});
+
+test("first payment: the customer gets one welcome email from contact@eraai.live, however often it is delivered; renewals don't send another", { skip }, async () => {
+  const mail: Mail[] = [];
+  const d = deps({ mail });
+  const user = await newUser();
+  const sub = subRef();
+  await send(d, subEvent({ id: sub, user }));
+  const first = paidEvent({ id: `in_${sub}_1`, sub, user, paidAt: now() - 3600 });
+  assert.equal((await send(d, first, { id: `evt_${sub}_w1` })).detail, "initial applied");
+  assert.equal((await send(d, first, { id: `evt_${sub}_w1b` })).detail, "already applied");
+  await send(d, paidEvent({ id: `in_${sub}_2`, sub, user, reason: "subscription_cycle", paidAt: now() + 30 * DAY }));
+  const welcomes = welcomesTo(mail, user);
+  assert.equal(welcomes.length, 1);
+  assert.equal(welcomes[0].from, "Era AI <contact@eraai.live>");
+  assert.match(welcomes[0].subject, /Take plan is active/);
+  assert.ok(welcomes[0].html?.includes("<html"));
 });
 
 test("a renewal date passing grants nothing; only the confirmed renewal payment does, exactly once", { skip }, async () => {

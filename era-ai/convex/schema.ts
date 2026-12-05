@@ -512,7 +512,7 @@ export default defineSchema({
     .index("by_legacy_id", ["legacy_id"]),
   billing_notifications: defineTable({
     user_id: v.id("users"),
-    kind: lit("renewal_reminder", "payment_failed", "payment_method_needed", "plan_cancelled"),
+    kind: lit("welcome", "renewal_reminder", "payment_failed", "payment_method_needed", "plan_cancelled"),
     dedupe_key: S,
     status: lit("sending", "sent", "failed"),
     details: A,

@@ -26,7 +26,12 @@ export function EarlyAccess() {
     const email = String(f.get("email") ?? "").trim();
     if (!isEmail(email)) return setJoin({ status: "error", message: "Enter a valid email address." });
     setJoin({ status: "sending" });
-    const r = await submitForm("early-access", { email, source: "Early access page", botcheck: String(f.get("botcheck") ?? "") });
+    const botcheck = String(f.get("botcheck") ?? "");
+    const r = await submitForm("early-access", { email, source: "Early access page", botcheck });
+    if (r.ok) {
+      // Welcome email from contact@eraai.live. Best effort: the sign-up already went through.
+      void fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, botcheck }) }).catch(() => undefined);
+    }
     setJoin(r.ok ? { status: "done" } : { status: "error", message: r.message });
   }
 
