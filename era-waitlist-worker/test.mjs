@@ -27,7 +27,7 @@ assert.deepEqual(sent[0].to, ['sara@example.com']);
 assert.match(sent[0].html, /Hi Sara,/);
 // PayPal: $5 completed, note carries the waitlist email; repeated IPN sends once; other amounts ignored.
 const ipn = (body) => worker.fetch(new Request('https://waitlist.eraai.live/api/paypal/ipn', { method: 'POST', body }), env, ctx);
-const pay = 'txn_id=T1&payment_status=Completed&mc_gross=5.00&mc_currency=USD&payer_email=pp%40mail.com&first_name=S&memo=my+email+sara%40example.com';
+const pay = 'txn_id=T1&receiver_email=malek.essmat1%40gmail.com&payment_status=Completed&mc_gross=5.00&mc_currency=USD&payer_email=pp%40mail.com&first_name=S&custom=sara%40example.com';
 assert.equal((await ipn(pay)).status, 200);
 await ipn(pay);
 await ipn('txn_id=T2&payment_status=Completed&mc_gross=50.00&mc_currency=USD&payer_email=z%40mail.com');
@@ -45,3 +45,15 @@ assert.match(await (await worker.fetch(new Request('https://waitlist.eraai.live/
 const back = await worker.fetch(new Request('https://waitlist.eraai.live/?checkout=returned'), env, ctx);
 assert.equal(back.status, 302); assert.equal(back.headers.get('location'), 'https://waitlist.eraai.live/reserved');
 console.log('confirmation page tests passed');
+
+await ipn('txn_id=T9&receiver_email=other%40x.com&payment_status=Completed&mc_gross=5.00&mc_currency=USD&payer_email=q%40mail.com');
+await Promise.all(waits);
+assert.equal(sent.length, 2, 'payments to another PayPal account are ignored');
+const { PAYPAL } = await import('./src/pages.js');
+const u = new URL(PAYPAL);
+assert.equal(u.searchParams.get('business'), 'malek.essmat1@gmail.com');
+assert.equal(u.searchParams.get('amount'), '5.00');
+assert.equal(u.searchParams.get('return'), 'https://waitlist.eraai.live/reserved');
+assert.equal(u.searchParams.get('notify_url'), 'https://waitlist.eraai.live/api/paypal/ipn');
+assert.match(await (await worker.fetch(new Request('https://waitlist.eraai.live/joined'), env, ctx)).text(), /cgi-bin\/webscr/);
+console.log('paypal link tests passed');
