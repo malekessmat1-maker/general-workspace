@@ -1,0 +1,13 @@
+mix: -14.03 LUFS, true peak -2.98 dBTP (pre-encode)
+phrase                                       voice  music+sfx  margin (dB RMS over the phrase)
+Watch this.                                  -18.3    -30.9   12.6
+One sentence. An image.                      -17.8    -30.4   12.6
+Now it moves.                                -16.0    -28.6   12.6
+Drop your raw footage. Get the edit back.    -17.5    -30.1   12.6
+Oh, and this voice? I never recorded it.     -17.7    -35.9   18.2
+نفس الصوت، بأي لغة.                          -18.7    -31.3   12.6
+La misma voz, en cualquier idioma.           -20.2    -32.8   12.6
+One long video. Ten clips.                   -19.2    -31.8   12.6
+Captions. Motion. Brand. Every format.       -19.7    -32.3   12.6
+Era AI. Founding spots are open. Join the    -16.6    -29.2   12.6
+smallest voice-over-(music+effects) margin 12.6 dB
