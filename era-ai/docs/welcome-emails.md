@@ -36,3 +36,5 @@ The templates (plain text + HTML) are in `src/lib/email/welcome.ts`.
 
 Replies go to contact@eraai.live, so that mailbox has to receive mail (Google Workspace, Zoho, or Resend inbound /
 Cloudflare Email Routing forwarding to Gmail).
+
+![Both welcome emails](welcome-emails-preview.png)
