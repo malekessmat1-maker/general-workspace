@@ -1,4 +1,5 @@
-import { paymentFailedNotice, paymentMethodNeeded, planCancelled, renewalReminder, type Notice } from "./notices.ts";
+import { paymentFailedNotice, paymentMethodNeeded, planCancelled, planWelcome, renewalReminder, type EmailOptions, type Notice } from "./notices.ts";
+import { welcomeSender } from "../email/welcome.ts";
 import { SUBSCRIPTION_STATUSES, type BillingEvent } from "./payments/types.ts";
 import { planById, planForPrice, type PlanTerms, type ResolvedPlan } from "./plans.ts";
 import type { Rpc } from "./rpc.ts";
@@ -37,7 +38,9 @@ export type EventDeps = {
   /** Internal alert to the operator. */
   notify?: (subject: string, body: string) => Promise<void>;
   /** Sends one customer email; true when the email service accepted it. */
-  email?: (to: string, subject: string, text: string) => Promise<boolean>;
+  email?: (to: string, subject: string, text: string, opts?: EmailOptions) => Promise<boolean>;
+  /** Sender for the welcome email after a first payment (defaults: WELCOME_EMAIL_FROM, else contact@eraai.live). */
+  welcomeFrom?: { from: string; replyTo: string };
   now?: () => number;
 };
 
@@ -254,7 +257,7 @@ async function sendNotice(deps: EventDeps, userId: string, n: Notice): Promise<"
   if (!c.claimed) return "already_sent";
   let sent = false;
   try {
-    sent = Boolean(c.email && deps.email && (await deps.email(c.email, n.subject, n.text)));
+    sent = Boolean(c.email && deps.email && (await deps.email(c.email, n.subject, n.text, n.html || n.from || n.replyTo ? { html: n.html, from: n.from, replyTo: n.replyTo } : undefined)));
   } catch {
     sent = false;
   }
@@ -366,10 +369,22 @@ async function execute(deps: EventDeps, provider: string, d: Decision): Promise<
         } catch (err) {
           return { status: "pending_retry", detail: `credits not granted yet: ${(err as Error).message.slice(0, 120)}` };
         }
+        const detail = r.duplicate && wallet.duplicate ? "already applied" : `${d.kind} applied`;
+        // Welcome the customer after their first plan payment. Deduped per subscription, and it never
+        // holds up the payment: a failed send is recorded and nothing else depends on it.
+        if (d.kind === "initial") {
+          try {
+            const sender = deps.welcomeFrom ?? welcomeSender();
+            const appUrl = new URL("/", deps.billingUrl).toString();
+            await sendNotice(deps, d.userId, planWelcome({ provider, subscriptionRef: d.subscriptionRef, planName: planById(deps.plans, d.terms.id)?.name ?? null, appUrl, ...sender }));
+          } catch (err) {
+            console.error("[billing] welcome email not sent:", (err as Error).message);
+          }
+        }
         if (!r.duplicate || !wallet.duplicate) {
           await deps.notify?.(`Plan payment (${d.kind}): ${d.terms.id}`, `User ${d.userId} paid ${d.paymentRef} at ${provider}. Granted ${displayCredits(Number(wallet.granted_tenths ?? 0)).toLocaleString("en-US")} credits${Number(wallet.expired_tenths ?? 0) ? `; ${displayCredits(Number(wallet.expired_tenths)).toLocaleString("en-US")} unused plan credits expired` : ""} (display credits, as the customer sees them).`).catch(() => undefined);
         }
-        return { status: "processed", detail: r.duplicate && wallet.duplicate ? "already applied" : `${d.kind} applied` };
+        return { status: "processed", detail };
       }
       if (r.retry) return { status: "pending_retry", detail: String(r.code) };
       await reportIncident(deps, provider, {

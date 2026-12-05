@@ -12,6 +12,7 @@ import { configuredProvider, selectPaymentProvider, type ProviderRuntime } from 
 import { verifyStripeSignature, type StripeProvider } from "../../src/lib/billing/payments/stripe.ts";
 import { resolvePlans } from "../../src/lib/billing/plans.ts";
 import { parseNoticeDays, receiveEvents, type EventDeps } from "../../src/lib/billing/subscription-events.ts";
+import type { EmailOptions } from "../../src/lib/billing/notices.ts";
 import { eventUpdate, eventUserId, verifySignature, webhookSecrets, type EpochEvent } from "../../src/lib/epoch/webhook.ts";
 import { parseCompletedOrder, PAYPAL_HOSTS, type Capture } from "../../src/lib/paypal-core.ts";
 import { savedCardFromSession } from "../../src/lib/stripe-params.ts";
@@ -47,9 +48,9 @@ async function notifyOps(subject: string, text: string, ref: string): Promise<vo
   }
 }
 
-async function sendCustomerEmail(to: string, subject: string, text: string): Promise<boolean> {
+async function sendCustomerEmail(to: string, subject: string, text: string, opts: EmailOptions = {}): Promise<boolean> {
   try {
-    return await sendMail({ to, subject, text });
+    return await sendMail({ to, subject, text, ...opts });
   } catch {
     return false;
   }

@@ -8,15 +8,18 @@ import { gatewayRpc } from "@/lib/convex/server";
  * account from a Node action, so the Cloudflare Worker never opens an SMTP connection. Returns whether a provider
  * accepted the message; never throws.
  */
-export async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
+export type SendEmailOptions = { html?: string; from?: string; replyTo?: string };
+
+/** `opts`: an HTML body, a different sender and a reply-to address (Resend only; the Convex mailer sends the text). */
+export async function sendEmail(to: string, subject: string, text: string, opts: SendEmailOptions = {}): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (key) {
-    const from = process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
+    const from = opts.from ?? process.env.EMAIL_FROM ?? "Era AI <notifications@era-ai.com>";
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [to], subject, text }),
+        body: JSON.stringify({ from, to: [to], subject, text, ...(opts.html ? { html: opts.html } : {}), ...(opts.replyTo ? { reply_to: opts.replyTo } : {}) }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) console.error(`[email] Resend responded ${res.status}`);
