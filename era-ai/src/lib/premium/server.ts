@@ -5,8 +5,10 @@ import { onConvex } from "@/lib/backend";
 import { currentPlan } from "@/lib/plan-access";
 import { getStorage, storageFor } from "@/lib/storage";
 import { serverRpc } from "@/lib/supabase/server";
-import { parsePremiumEnv } from "./config";
+import { parsePremiumEnv, type PremiumEnv } from "./config";
+import { createEpochShotClient } from "./epoch-video";
 import { createFalClient } from "./fal";
+import { startImageUrl } from "./image";
 import { IMAGE_URL_SECONDS, createShotJobs } from "./jobs";
 import { createPremiumRoutes, type PremiumRoutes } from "./routes";
 import { createShotStore } from "./store";
@@ -18,6 +20,9 @@ import { createShotStore } from "./store";
  */
 
 let cached: { key: string; routes: PremiumRoutes } | null = null;
+
+/** Epoch's GPUs start cold when idle (a first shot can take ~15-20 minutes): give its shots longer than fal's. */
+const EPOCH_SHOT_TIMEOUT_MS = 35 * 60_000; // the large video model takes ~20 min from a cold start
 
 function later(fn: () => Promise<void>) {
   const run = () => fn().catch((err) => console.error("[premium] background step failed:", (err as Error).message));
@@ -34,11 +39,11 @@ function later(fn: () => Promise<void>) {
  */
 export async function sweepPremiumShots(token: string, limit = 20) {
   const env = parsePremiumEnv(process.env);
-  if (!env.enabled || !env.falKey) return { status: 200, body: { skipped: "premium video is off" } };
+  if (!env.enabled) return { status: 200, body: { skipped: "premium video is off" } };
   if (!onConvex()) return { status: 200, body: { skipped: "not on Convex" } };
   const store = createShotStore(serverRpc);
   if (!/^[a-f0-9]{48}$/.test(token) || !(await store.claimSweep(token).catch(() => false))) return { status: 404, body: { error: "Not found" } };
-  const jobs = premiumJobs(env.falKey, store);
+  const jobs = premiumJobs(env, store);
   const shots = await store.open(limit);
   const counts: Record<string, number> = { checked: shots.length, succeeded: 0, failed: 0, open: 0 };
   for (const shot of shots) {
@@ -48,27 +53,41 @@ export async function sweepPremiumShots(token: string, limit = 20) {
   return { status: 200, body: counts };
 }
 
-function premiumJobs(falKey: string, store: ReturnType<typeof createShotStore>) {
+/** A start image for the provider: a signed link (S3 / R2), else a checked data URI read from storage (Vercel Blob, local). */
+async function imageUrl(key: string): Promise<string | null> {
+  const s = getStorage();
+  if (!s) return null;
+  return startImageUrl({ readUrl: s.readUrl?.bind(s), objectSize: (k) => s.objectSize(k), open: (k) => s.open(k) }, key, IMAGE_URL_SECONDS).catch(() => null);
+}
+
+/** The shot provider's client: Epoch (Era's own engine) or fal, with the same interface. */
+function providerClient(env: PremiumEnv) {
+  return env.provider === "epoch" && env.epoch
+    ? createEpochShotClient({ url: env.epoch.url, token: env.epoch.token, timeoutMs: 30_000 })
+    : createFalClient({ key: env.falKey ?? "", timeoutMs: 30_000 });
+}
+
+function premiumJobs(env: PremiumEnv, store: ReturnType<typeof createShotStore>) {
   return createShotJobs({
-    fal: createFalClient({ key: falKey, timeoutMs: 30_000 }),
+    fal: providerClient(env),
+    provider: env.provider,
+    timeoutMs: env.provider === "epoch" ? EPOCH_SHOT_TIMEOUT_MS : undefined,
     store,
     put: async (k, body, contentType) => {
       const s = getStorage();
       if (!s) throw new Error("no storage configured");
       await s.put(k, body, contentType);
     },
-    imageUrl: async (k) => {
-      const s = getStorage();
-      return s?.readUrl ? s.readUrl(k, IMAGE_URL_SECONDS).catch(() => null) : null;
-    },
+    imageUrl,
   });
 }
 
 export function premiumRoutes(): PremiumRoutes {
   const env = () => parsePremiumEnv(process.env);
-  const key = env().falKey ?? "";
+  const e = env();
+  const key = `${e.provider}:${e.provider === "epoch" ? (e.epoch?.url ?? "") : (e.falKey ?? "")}`;
   if (cached?.key === key) return cached.routes;
-  const fal = createFalClient({ key, timeoutMs: 30_000 });
+  const fal = providerClient(e);
   const store = createShotStore(serverRpc);
   const storage = getStorage();
   const routes = createPremiumRoutes({
@@ -82,22 +101,20 @@ export function premiumRoutes(): PremiumRoutes {
     store,
     jobs: createShotJobs({
       fal,
+      provider: e.provider,
+      timeoutMs: e.provider === "epoch" ? EPOCH_SHOT_TIMEOUT_MS : undefined,
       store,
       put: async (k, body, contentType) => {
         const s = getStorage();
         if (!s) throw new Error("no storage configured");
         await s.put(k, body, contentType);
       },
-      imageUrl: async (k) => {
-        const s = getStorage();
-        return s?.readUrl ? s.readUrl(k, IMAGE_URL_SECONDS).catch(() => null) : null;
-      },
+      imageUrl,
     }),
     later,
     storage: storage
       ? {
-          canSign: () => typeof getStorage()?.readUrl === "function",
-          exists: async (k) => ((await getStorage()?.objectSize(k).catch(() => null)) ?? 0) > 0,
+          size: async (k) => (await getStorage()?.objectSize(k).catch(() => null)) ?? null,
           open: async (k, range) => {
             for (const driver of storageFor()) {
               if (range && driver.openRange) {
@@ -111,7 +128,7 @@ export function premiumRoutes(): PremiumRoutes {
           },
         }
       : null,
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   });
   cached = { key, routes };
   return routes;

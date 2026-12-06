@@ -1,0 +1,70 @@
+# Diagnostics: times Era Box's renderer on a synthetic 42 s, 20-cut 9:16 edit (tests' plan fixture over a generated
+# test-pattern video with a tone): the whole video on one container (before) vs split across several (chunked), cold
+# and warm. era-ai/box/bench/renderbench.py. Read-only: deploys nothing, uses no customer media.
+name: era-box render benchmark
+
+# Run by hand only (it spends Modal credit); the live probe (scripts/probe) gives the real timings.
+on:
+  # Manual only: the owner's compute policy ($0) forbids Modal starting by itself (push, schedule, workflow_run).
+  workflow_dispatch:
+    inputs:
+      configs:
+        description: 'Renderer variants to time (JSON list of {"label", "env"}); empty = the old-vs-new probe'
+        required: false
+        default: ""
+      cpus:
+        description: "configs mode: the render container's cores (default 8, as Era Box)"
+        required: false
+        default: ""
+      mode:
+        description: "probe (old vs new), configs (needs configs), diag, live (the deployed Era Box, end to end) or chunks"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Compute policy: the owner's $0 budget refuses Modal"
+        run: python3 -c "import json,sys; p=json.load(open('compute_policy.json'))['compute_policy']; sys.exit(0 if p.get('allow_modal') is True and p.get('maximum_external_spend_usd',0)>0 else 1)" || { echo "Refused by compute_policy.json (compute_policy check modal)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: ffmpeg (live mode makes its clips here)
+        if: inputs.mode == 'live'
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: Before (full image, one container) vs chunked (slim image, several containers), cold and warm
+        working-directory: era-ai
+        run: |
+          set -o pipefail
+          # Fails fast: renderbench.py exits on the first error; the whole log's tail is printed on failure.
+          export BENCH_CONFIGS='${{ inputs.configs }}'
+          export BENCH_CPUS='${{ inputs.cpus }}'
+          MODE='${{ inputs.mode }}'; [ -n "$MODE" ] || { MODE=probe; [ -n "$BENCH_CONFIGS" ] && MODE=configs; }
+          export BENCH_MODE="$MODE"
+          if ! timeout 1500 modal run box/bench/renderbench.py --mode "$MODE" > bench.log 2>&1; then
+            tail -80 bench.log
+            # A failed image build: print its build log (the run's own log shows only the last line).
+            for im in $(grep -oE 'modal image logs im-[A-Za-z0-9]+' bench.log | awk '{print $4}' | sort -u); do
+              echo "::group::image $im build log"; timeout 120 modal image logs "$im" 2>&1 | tail -150 || true; echo "::endgroup::"
+            done
+            exit 1
+          fi
+          grep -E "RESULT" bench.log
+      - name: Live mode's last video
+        if: inputs.mode == 'live' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-sample
+          path: era-ai/live-sample.mp4
+          if-no-files-found: ignore

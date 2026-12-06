@@ -215,7 +215,8 @@ export async function attachMedia(spec: RenderSpec, deps: MediaDeps): Promise<Re
     shortSide: Math.min(spec.width, spec.height),
   };
   const wanted = new Map<string, SceneMediaRequest>();
-  for (const s of spec.scenes) if (s.want && wanted.size < MAX_REQUESTS) wanted.set(requestKey(s.want), s.want);
+  // Scenes that already carry media (the customer's own AI clips) are left as they are.
+  for (const s of spec.scenes) if (s.want && !s.media && wanted.size < MAX_REQUESTS) wanted.set(requestKey(s.want), s.want);
   // The music search runs alongside the scenes' searches, in the same time budget.
   const music = spec.music && !spec.music.url ? findMusic(ctx, spec.music.query, spec.duration).catch(() => undefined) : Promise.resolve(undefined);
   const withMusic = async (out: RenderSpec): Promise<RenderSpec> => {
@@ -242,5 +243,5 @@ export async function attachMedia(spec: RenderSpec, deps: MediaDeps): Promise<Re
       if (media) found.set(k, media);
     }));
   }
-  return withMusic({ ...spec, scenes: spec.scenes.map((s) => (s.want && found.has(requestKey(s.want)) ? { ...s, media: found.get(requestKey(s.want)) } : s)) });
+  return withMusic({ ...spec, scenes: spec.scenes.map((s) => (s.want && !s.media && found.has(requestKey(s.want)) ? { ...s, media: found.get(requestKey(s.want)) } : s)) });
 }

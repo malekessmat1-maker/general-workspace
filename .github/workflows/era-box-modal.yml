@@ -1,0 +1,99 @@
+# Deploys Era Box (era-ai/box/modal/app.py) to Modal: the job image (era-ai/box/image/Dockerfile) and the signed
+# HTTPS endpoint Era calls to start renders and transcriptions. Setup: era-ai/docs/era-box.md.
+#
+# Repository secrets (Settings → Secrets and variables → Actions → Secrets):
+#   MODAL_TOKEN_ID, MODAL_TOKEN_SECRET   required (Modal → Settings → API Tokens). Without them the run posts a
+#                                        notice and deploys nothing (it does not fail).
+#   ERA_BOX_SECRET                       optional: when set, the Modal Secret `era-box` is created/updated from it
+#                                        (the same value goes in Era's ERA_BOX_SECRET). Otherwise create it once by
+#                                        hand: modal secret create era-box ERA_BOX_SECRET=<at least 32 random chars>
+# Repository variables (… → Variables), all optional, read at deploy time (the cost guard; see docs/era-box.md):
+#   ERA_BOX_MAX_RENDERS, ERA_BOX_MAX_TRANSCRIBES, ERA_BOX_MAX_TIMEOUT, ERA_BOX_MONTHLY_BUDGET_USD,
+#   ERA_BOX_RENDER_CPUS, ERA_BOX_RENDER_MEMORY_MB, ERA_BOX_TRANSCRIBE_CPUS, ERA_BOX_TRANSCRIBE_MEMORY_MB,
+#   ERA_BOX_WARM_HOURS (UTC "16-24"), ERA_BOX_WARM_RENDERS, ERA_BOX_WARM_TRANSCRIBES (busy-hour warm pools; 0 = off)
+
+name: era-box → Modal
+
+on:
+  # Manual only: the owner's compute policy ($0) forbids Modal starting by itself (push, schedule, workflow_run).
+  workflow_dispatch:
+permissions:
+  contents: read
+
+concurrency:
+  group: era-box-modal
+  cancel-in-progress: true  # a newer push supersedes a queued/running deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      ERA_BOX_MAX_RENDERS: ${{ vars.ERA_BOX_MAX_RENDERS }}
+      ERA_BOX_MAX_TRANSCRIBES: ${{ vars.ERA_BOX_MAX_TRANSCRIBES }}
+      ERA_BOX_MAX_TIMEOUT: ${{ vars.ERA_BOX_MAX_TIMEOUT }}
+      ERA_BOX_MONTHLY_BUDGET_USD: ${{ vars.ERA_BOX_MONTHLY_BUDGET_USD }}
+      ERA_BOX_RENDER_CPUS: ${{ vars.ERA_BOX_RENDER_CPUS }}
+      ERA_BOX_RENDER_MEMORY_MB: ${{ vars.ERA_BOX_RENDER_MEMORY_MB }}
+      ERA_BOX_TRANSCRIBE_CPUS: ${{ vars.ERA_BOX_TRANSCRIBE_CPUS }}
+      ERA_BOX_TRANSCRIBE_MEMORY_MB: ${{ vars.ERA_BOX_TRANSCRIBE_MEMORY_MB }}
+      ERA_BOX_WARM_HOURS: ${{ vars.ERA_BOX_WARM_HOURS }}
+      ERA_BOX_WARM_RENDERS: ${{ vars.ERA_BOX_WARM_RENDERS }}
+      ERA_BOX_WARM_TRANSCRIBES: ${{ vars.ERA_BOX_WARM_TRANSCRIBES }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Compute policy: the owner's $0 budget refuses Modal"
+        run: python3 -c "import json,sys; p=json.load(open('compute_policy.json'))['compute_policy']; sys.exit(0 if p.get('allow_modal') is True and p.get('maximum_external_spend_usd',0)>0 else 1)" || { echo "Refused by compute_policy.json (compute_policy check modal)"; exit 1; }
+      - name: Modal token present?
+        id: token
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::notice::MODAL_TOKEN_ID / MODAL_TOKEN_SECRET are not set in this repository's Actions secrets; Era Box was not deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.token.outputs.ok == 'true'
+        with: { python-version: "3.12" }
+      - name: Install the Modal CLI
+        if: steps.token.outputs.ok == 'true'
+        run: pip install --quiet "modal>=1.6,<2"
+      - name: Modal Secret era-box
+        if: steps.token.outputs.ok == 'true'
+        env:
+          ERA_BOX_SECRET: ${{ secrets.ERA_BOX_SECRET }}
+        run: |
+          if [ -n "$ERA_BOX_SECRET" ]; then
+            if [ "${#ERA_BOX_SECRET}" -lt 32 ]; then echo "::error::ERA_BOX_SECRET must be at least 32 characters"; exit 1; fi
+            modal secret create era-box "ERA_BOX_SECRET=$ERA_BOX_SECRET" --force >/dev/null
+            echo "Modal Secret era-box updated from the ERA_BOX_SECRET repository secret."
+          elif modal secret list 2>/dev/null | grep -qw era-box; then
+            echo "Using the existing Modal Secret era-box."
+          else
+            echo "::error::No Modal Secret era-box: add the ERA_BOX_SECRET repository secret, or run: modal secret create era-box ERA_BOX_SECRET=<32+ random characters>"
+            exit 1
+          fi
+      - name: Deploy
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          set -o pipefail
+          modal deploy era-ai/box/modal/app.py 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+--era-box-api[A-Za-z0-9.-]*\.modal\.run' deploy.log | head -1 || true)
+          echo "API_URL=$url" >> "$GITHUB_ENV"
+          { echo "### Era Box deployed"; echo "Endpoint (Era's ERA_BOX_MODAL_URL): ${url:-not printed by modal deploy}"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Health check
+        if: steps.token.outputs.ok == 'true' && env.API_URL != ''
+        run: |
+          code=000
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o body.json -w '%{http_code}' -m 60 "$API_URL/healthz" || echo 000)
+            [ "$code" = "200" ] && break
+            sleep 15
+          done
+          echo "/healthz → HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = "200" ] || { echo "::error::the Era Box endpoint did not answer /healthz"; exit 1; }

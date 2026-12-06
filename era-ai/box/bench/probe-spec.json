@@ -1,0 +1,506 @@
+{
+"version": 1,
+"title": "Growing a channel: the first three seconds",
+"kind": "caption_only",
+"aspect": "9:16",
+"width": 1080,
+"height": 1920,
+"fps": 30,
+"durationInFrames": 522,
+"duration": 17.4,
+"hasFootage": true,
+"sources": 5,
+"segments": [
+{
+"srcIn": 0,
+"srcOut": 3.2333333333333334,
+"frames": 97,
+"startFrame": 0,
+"zoom": 1,
+"src": 0
+},
+{
+"srcIn": 0.016666666666666607,
+"srcOut": 3.283333333333333,
+"frames": 98,
+"startFrame": 97,
+"zoom": 1,
+"src": 1
+},
+{
+"srcIn": 3.7833333333333337,
+"srcOut": 3.816666666666667,
+"frames": 1,
+"startFrame": 195,
+"zoom": 1,
+"src": 1
+},
+{
+"srcIn": 0.016666666666666607,
+"srcOut": 3.716666666666667,
+"frames": 111,
+"startFrame": 196,
+"zoom": 1,
+"src": 2
+},
+{
+"srcIn": 4.283333333333332,
+"srcOut": 4.3166666666666655,
+"frames": 1,
+"startFrame": 307,
+"zoom": 1,
+"src": 2
+},
+{
+"srcIn": 0.016666666666667496,
+"srcOut": 3.283333333333334,
+"frames": 98,
+"startFrame": 308,
+"zoom": 1,
+"src": 3
+},
+{
+"srcIn": 0.016666666666667496,
+"srcOut": 3.883333333333334,
+"frames": 116,
+"startFrame": 406,
+"zoom": 1,
+"src": 4
+}
+],
+"captions": [
+{
+"start": 0,
+"end": 1.0333333333333334,
+"text": "Here is the one thing",
+"style": "vu_yellow",
+"words": [
+{
+"text": "Here",
+"start": 0,
+"end": 0.2
+},
+{
+"text": "is",
+"start": 0.2,
+"end": 0.4
+},
+{
+"text": "the",
+"start": 0.4,
+"end": 0.5333333333333333
+},
+{
+"text": "one",
+"start": 0.5333333333333333,
+"end": 0.7666666666666667
+},
+{
+"text": "thing",
+"start": 0.7666666666666667,
+"end": 1.0333333333333334
+}
+]
+},
+{
+"start": 1.0333333333333334,
+"end": 2.2666666666666666,
+"text": "nobody tells you about",
+"style": "vu_yellow",
+"words": [
+{
+"text": "nobody",
+"start": 1.0333333333333334,
+"end": 1.3
+},
+{
+"text": "tells",
+"start": 1.3,
+"end": 1.8
+},
+{
+"text": "you",
+"start": 1.8,
+"end": 2.033333333333333
+},
+{
+"text": "about",
+"start": 2.033333333333333,
+"end": 2.2666666666666666
+}
+]
+},
+{
+"start": 2.2666666666666666,
+"end": 3.2333333333333334,
+"text": "growing a channel.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "growing",
+"start": 2.2666666666666666,
+"end": 2.6666666666666665
+},
+{
+"text": "a",
+"start": 2.6666666666666665,
+"end": 2.8666666666666667
+},
+{
+"text": "channel.",
+"start": 2.8666666666666667,
+"end": 3.2333333333333334
+}
+]
+},
+{
+"start": 3.2333333333333334,
+"end": 4.4,
+"text": "Most people post every day",
+"style": "vu_yellow",
+"words": [
+{
+"text": "Most",
+"start": 3.2333333333333334,
+"end": 3.433333333333333
+},
+{
+"text": "people",
+"start": 3.433333333333333,
+"end": 3.7333333333333334
+},
+{
+"text": "post",
+"start": 3.7333333333333334,
+"end": 3.933333333333333
+},
+{
+"text": "every",
+"start": 3.933333333333333,
+"end": 4.2
+},
+{
+"text": "day",
+"start": 4.2,
+"end": 4.4
+}
+]
+},
+{
+"start": 4.433333333333334,
+"end": 6.033333333333333,
+"text": "still get nearer views.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "still",
+"start": 4.433333333333334,
+"end": 4.833333333333333
+},
+{
+"text": "get",
+"start": 4.833333333333333,
+"end": 5.1
+},
+{
+"text": "nearer",
+"start": 5.1,
+"end": 5.566666666666666
+},
+{
+"text": "views.",
+"start": 5.566666666666666,
+"end": 6.033333333333333
+}
+]
+},
+{
+"start": 6.033333333333333,
+"end": 6.5,
+"text": "The reason is simple.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "The",
+"start": 6.033333333333333,
+"end": 6.1
+},
+{
+"text": "reason",
+"start": 6.1,
+"end": 6.266666666666667
+},
+{
+"text": "is",
+"start": 6.266666666666667,
+"end": 6.333333333333333
+},
+{
+"text": "simple.",
+"start": 6.333333333333333,
+"end": 6.5
+}
+]
+},
+{
+"start": 7.033333333333333,
+"end": 8.233333333333333,
+"text": "The first three seconds",
+"style": "vu_yellow",
+"words": [
+{
+"text": "The",
+"start": 7.033333333333333,
+"end": 7.233333333333333
+},
+{
+"text": "first",
+"start": 7.233333333333333,
+"end": 7.533333333333333
+},
+{
+"text": "three",
+"start": 7.533333333333333,
+"end": 7.833333333333333
+},
+{
+"text": "seconds",
+"start": 7.833333333333333,
+"end": 8.233333333333333
+}
+]
+},
+{
+"start": 8.233333333333333,
+"end": 9.3,
+"text": "decide everything.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "decide",
+"start": 8.233333333333333,
+"end": 8.633333333333333
+},
+{
+"text": "everything.",
+"start": 8.633333333333333,
+"end": 9.3
+}
+]
+},
+{
+"start": 9.3,
+"end": 10.233333333333333,
+"text": "So open with the payoff,",
+"style": "vu_yellow",
+"words": [
+{
+"text": "So",
+"start": 9.3,
+"end": 9.4
+},
+{
+"text": "open",
+"start": 9.4,
+"end": 9.6
+},
+{
+"text": "with",
+"start": 9.6,
+"end": 9.766666666666667
+},
+{
+"text": "the",
+"start": 9.766666666666667,
+"end": 9.933333333333334
+},
+{
+"text": "payoff,",
+"start": 9.933333333333334,
+"end": 10.233333333333333
+}
+]
+},
+{
+"start": 10.366666666666667,
+"end": 12.033333333333333,
+"text": "then explain how you got there.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "then",
+"start": 10.366666666666667,
+"end": 10.6
+},
+{
+"text": "explain",
+"start": 10.6,
+"end": 11
+},
+{
+"text": "how",
+"start": 11,
+"end": 11.233333333333333
+},
+{
+"text": "you",
+"start": 11.233333333333333,
+"end": 11.433333333333334
+},
+{
+"text": "got",
+"start": 11.433333333333334,
+"end": 11.666666666666666
+},
+{
+"text": "there.",
+"start": 11.666666666666666,
+"end": 12.033333333333333
+}
+]
+},
+{
+"start": 12.033333333333333,
+"end": 13.466666666666667,
+"text": "Try it on your next five",
+"style": "vu_yellow",
+"words": [
+{
+"text": "Try",
+"start": 12.033333333333333,
+"end": 12.233333333333333
+},
+{
+"text": "it",
+"start": 12.233333333333333,
+"end": 12.433333333333334
+},
+{
+"text": "on",
+"start": 12.433333333333334,
+"end": 12.633333333333333
+},
+{
+"text": "your",
+"start": 12.633333333333333,
+"end": 12.9
+},
+{
+"text": "next",
+"start": 12.9,
+"end": 13.166666666666666
+},
+{
+"text": "five",
+"start": 13.166666666666666,
+"end": 13.466666666666667
+}
+]
+},
+{
+"start": 13.466666666666667,
+"end": 13.966666666666667,
+"text": "videos and watch",
+"style": "vu_yellow",
+"words": [
+{
+"text": "videos",
+"start": 13.466666666666667,
+"end": 13.666666666666666
+},
+{
+"text": "and",
+"start": 13.666666666666666,
+"end": 13.766666666666667
+},
+{
+"text": "watch",
+"start": 13.766666666666667,
+"end": 13.966666666666667
+}
+]
+},
+{
+"start": 13.966666666666667,
+"end": 14.9,
+"text": "your retention climb.",
+"style": "vu_yellow",
+"words": [
+{
+"text": "your",
+"start": 13.966666666666667,
+"end": 14.166666666666666
+},
+{
+"text": "retention",
+"start": 14.166666666666666,
+"end": 14.6
+},
+{
+"text": "climb.",
+"start": 14.6,
+"end": 14.9
+}
+]
+}
+],
+"scenes": [
+{
+"start": 8.233333333333333,
+"end": 9.3,
+"type": "text",
+"keywords": [
+"EVERYTHING"
+],
+"icons": [],
+"palette": {
+"bg": "#0A0A0F",
+"fg": "#FFFFFF",
+"accent": "#5B7CFF"
+},
+"transition": true,
+"fullFrame": false,
+"detail": "[text pop] 'EVERYTHING' on the key word, punch-in zoom",
+"transitionType": "zoom_punch"
+},
+{
+"start": 14.266666666666667,
+"end": 14.9,
+"type": "text",
+"keywords": [
+"RETENTION"
+],
+"icons": [],
+"palette": {
+"bg": "#0A0A0F",
+"fg": "#FFFFFF",
+"accent": "#5B7CFF"
+},
+"transition": true,
+"fullFrame": false,
+"detail": "[text pop] 'RETENTION' pops on the closing line",
+"transitionType": "zoom_punch"
+}
+],
+"zooms": [],
+"sfx": [
+{
+"at": 8.233,
+"sound": "hit"
+},
+{
+"at": 14.267,
+"sound": "hit"
+}
+],
+"music": {
+"query": "upbeat electronic"
+},
+"safe": {
+"top": 0.12,
+"bottom": 0.18,
+"left": 0.06,
+"right": 0.06
+},
+"language": "en"
+}

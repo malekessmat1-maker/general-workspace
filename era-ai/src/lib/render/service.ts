@@ -3,6 +3,9 @@ import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
 import { startDecision, type RenderRow } from "./status.ts";
+import { applyStudioMedia } from "../studio/media.ts";
+import { MAX_MAIN_CLIPS, type ClipSpan } from "../claude/clips.ts";
+import { ManualSpecError, buildManualSpec } from "../editor/manual-spec.ts";
 
 /**
  * Renders a VIVI plan into a video:
@@ -59,19 +62,53 @@ export const hashRenderToken = (token: string) => createHash("sha256").update(to
 
 const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
 
-type Transcriptish = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[] };
+type Transcriptish = { language?: string; duration?: number; segments?: { words?: { word: string; start: number; end: number }[] }[]; clips?: ClipSpan[] };
 function asTranscript(raw: unknown): Transcriptish | null {
   if (!raw || typeof raw !== "object") return null;
   const t = raw as Transcriptish;
-  return Array.isArray(t.segments) ? t : null;
+  if (!Array.isArray(t.segments)) return null;
+  // Several main clips: only well-formed spans, back to back in order, else the footage is read as one video.
+  const { clips, ...rest } = t;
+  const ok =
+    Array.isArray(clips) && clips.length >= 2 && clips.length <= MAX_MAIN_CLIPS &&
+    clips.every((c, i) => Number.isFinite(c?.start) && Number.isFinite(c?.end) && c.end > c.start && (i === 0 || c.start >= clips[i - 1].end - 0.05));
+  return ok ? { ...rest, clips: clips.map((c) => ({ start: c.start, end: c.end })) } : rest;
 }
 
-export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder }) {
+/**
+ * Gives a render its voiceover in Era's own voices where the renderer would otherwise use its built-in one. `ahead`:
+ * a render made ahead in the background, which mustn't wait for speech; null then means "not yet, render on request".
+ */
+export type VoiceFinder = (spec: RenderSpec, userId: string, ahead: boolean) => Promise<RenderSpec | null>;
+
+/** Retry once by itself: only a first attempt that failed. */
+export function shouldAutoRetry(render: Pick<RenderRow, "status" | "attempt">): boolean {
+  return render.status === "failed" && render.attempt === 1;
+}
+
+export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder; voice?: VoiceFinder }) {
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
-  async function prepare(userId: string, jobId: string): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null } | RenderRefusal> {
+  async function prepare(userId: string, jobId: string, depth = 0): Promise<{ ok: true; job: JobRow; exportJob: JobRow; spec: RenderSpec; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
     const job = await store.getJob(jobId, userId);
+    // A hand edit (the manual editor): its timeline, made safe against the server's spec of the plan it was edited from.
+    const manual = job?.input.manual;
+    if (job && manual && job.job_type === "revision") {
+      if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This edit isn't saved yet." };
+      if (depth > 8 || typeof manual.from !== "string" || manual.from === job.id) return { ok: false, code: "invalid_plan", reason: "This edit can't be rendered." };
+      const base = await prepare(userId, manual.from, depth + 1);
+      if (!base.ok) return base;
+      if (base.exportJob.id !== (job.parent_job_id ?? job.id)) return { ok: false, code: "not_found", reason: "That plan was not found." };
+      try {
+        const sfxBase = process.env.ERA_SFX_LIBRARY === "off" ? undefined : process.env.EPOCH_API_URL?.trim() || undefined;
+        const spec = buildManualSpec(manual.spec, base.spec, { userId, sfxBase }, base.brollJobId);
+        return { ok: true, job, exportJob: base.exportJob, spec, mediaKey: base.mediaKey, brollJobId: job.input.broll?.length ? job.id : base.brollJobId };
+      } catch (err) {
+        if (err instanceof ManualSpecError) return { ok: false, code: "invalid_plan", reason: err.message };
+        throw err;
+      }
+    }
     if (!job || job.job_type === "analysis") return { ok: false, code: "not_found", reason: "That plan was not found." };
     if (job.status !== "succeeded") return { ok: false, code: "not_ready", reason: "This plan isn't finished yet." };
     const exportJob = job.parent_job_id ? await store.getJob(job.parent_job_id, userId) : job;
@@ -96,30 +133,36 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         brollAllowed,
         prompt: combinedPrompt,
         sfxPack,
+        // Real recordings from Era's SFX library (stored and served by Epoch); ERA_SFX_LIBRARY=off keeps the synthesized ones.
+        sfxBase: process.env.ERA_SFX_LIBRARY === "off" ? undefined : process.env.EPOCH_API_URL?.trim() || undefined,
       });
-      return { ok: true, job, exportJob, spec, mediaKey };
+      // AI clips and a voiceover made for this edit from the same prompt (lib/studio): only the customer's own keys.
+      // The customer's own b-roll goes in only with their footage (the sandbox fetches it with the render's token).
+      const broll = mediaKey ? job.input.broll ?? exportJob.input.broll : undefined;
+      const withStudio = applyStudioMedia(spec, { userId, attachments: job.input.attachments ?? exportJob.input.attachments, voiceover: exportJob.input.voiceover, broll });
+      return { ok: true, job, exportJob, spec: withStudio, mediaKey, brollJobId: job.input.broll?.length ? job.id : exportJob.id };
     } catch (err) {
       if (err instanceof RenderSpecError) return { ok: false, code: kind === "full_motion" || mediaKey ? "invalid_plan" : "no_footage", reason: err.message };
       throw err;
     }
   }
 
-  return {
+  const api = {
     prepare,
 
     /**
      * What the render will draw, for the chat's player: the same spec (and media) a render would use, without
      * recording or starting anything. Searching for media is free (stock APIs and the zero-cost image generator).
      */
-    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null } | RenderRefusal> {
+    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
-      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey };
+      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, brollJobId: prep.brollJobId };
     },
 
     /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */
-    async start(userId: string, jobId: string): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
+    async start(userId: string, jobId: string, opts: { ahead?: boolean } = {}): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
       // Cheap check first, so a repeat click doesn't rebuild the spec.
       const existing = await store.forJob(jobId, userId);
       const decision = startDecision(existing);
@@ -129,7 +172,11 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       // Searching for media happens once, before the render is recorded, so a retry renders the same video.
-      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      const found = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
+      const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
+      if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };
+      const spec = voiced;
       const token = randomBytes(32).toString("base64url");
       const begun = await store.begin({
         userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),
@@ -141,6 +188,8 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         run = await deps.runner(begun.render, token, spec, prep.mediaKey);
       } catch {
         const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "The render sandbox couldn't start. Try again in a minute." });
+        // A first try that couldn't start is retried once, at once (free, like every retry).
+        if (shouldAutoRetry(failed?.render ?? begun.render)) return api.start(userId, jobId, opts);
         return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true };
       }
       if (run.result) {
@@ -149,6 +198,29 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       }
       await store.setSandbox(begun.render.id, run.sandbox).catch(() => undefined);
       return { ok: true, render: { ...begun.render, status: "rendering" }, started: true };
+    },
+
+    /**
+     * Renders ahead: called when a plan (an export or a revision) has just finished, so the video is usually ready
+     * (or nearly) by the time the customer asks for it, and asking is instant. The render is keyed on the plan job:
+     * a plan never changes after it finishes (every change is a new revision job, with a render of its own), so the
+     * render made ahead is reused exactly when the timeline is unchanged (start() returns it). Costs no credits
+     * (rendering is part of the export credit) and goes through the same limits and Era Box cost guard as any render.
+     * One render ahead per project at a time: skipped while the revision's parent plan is still rendering, so a burst
+     * of revisions doesn't fill the customer's two render slots. Never throws.
+     */
+    async prerender(userId: string, job: Pick<JobRow, "id" | "status" | "job_type" | "parent_job_id">): Promise<{ started: boolean; reason: string }> {
+      try {
+        if (job.status !== "succeeded" || job.job_type === "analysis") return { started: false, reason: "not a finished plan" };
+        if (job.parent_job_id) {
+          const parent = await store.forJob(job.parent_job_id, userId).catch(() => null);
+          if (parent && (parent.status === "queued" || parent.status === "rendering")) return { started: false, reason: "the project is already rendering" };
+        }
+        const r = await api.start(userId, job.id, { ahead: true });
+        return r.ok ? { started: r.started, reason: r.started ? "started" : "already rendered" } : { started: false, reason: r.code };
+      } catch (err) {
+        return { started: false, reason: `error: ${(err as Error).message}` };
+      }
     },
 
     /** The sandbox's progress report (0–1). */
@@ -160,7 +232,23 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     complete(id: string, token: string, result: FinishResult) {
       return store.finish(id, hashRenderToken(token), result);
     },
+
+    /**
+     * A first try that failed starts again once by itself, free: most failures are a container or network hiccup.
+     * Never throws; false when nothing was started.
+     */
+    async autoRetry(render: Pick<RenderRow, "status" | "attempt" | "user_id" | "plan_job_id">): Promise<boolean> {
+      if (!shouldAutoRetry(render)) return false;
+      try {
+        const again = await api.start(render.user_id, render.plan_job_id);
+        return again.ok && again.started;
+      } catch (err) {
+        console.error("[render] automatic retry couldn't start:", (err as Error).message);
+        return false;
+      }
+    },
   };
+  return api;
 }
 
 export type RenderService = ReturnType<typeof createRenderService>;

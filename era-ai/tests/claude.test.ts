@@ -366,3 +366,38 @@ test("revisions: a clarification reply is not a plan, so it never replaces the c
   assert.equal(isPlan("not json"), false);
   assert.equal(isPlan(null), false);
 });
+
+test("service: Epoch's plan that can't be stored falls back to Claude instead of leaving the job running", async () => {
+  const store = fakeStore();
+  const realFinish = store.finishJob.bind(store);
+  let calls = 0;
+  store.finishJob = async (a) => {
+    calls++;
+    if (calls === 1) throw new Error("server_claude_finish_job: Value is too large");
+    return realFinish(a);
+  };
+  const epoch = {
+    applies: () => true,
+    modeFor: async () => "on" as const,
+    plan: async () => JSON.stringify({ title: "e", clips: [{ in: 0, out: 1 }], captions: [] }),
+    shadow: () => undefined,
+  };
+  const client = createMockClaude();
+  const service = createClaudeService({ store, client, epoch });
+  const r = await service.submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "Captions", transcript: "0.0 hi" });
+  assert.ok(r.ok);
+  assert.equal(r.job.status, "succeeded");
+  assert.equal(client.calls, 1, "Claude planned after Epoch's plan couldn't be stored");
+});
+
+test("service: an Epoch plan longer than the store keeps goes to Claude, never cut mid-JSON", async () => {
+  const { MAX_STORED_OUTPUT } = await import("../src/lib/claude/service.ts");
+  const store = fakeStore();
+  const big = JSON.stringify({ title: "e", clips: [{ in: 0, out: 1 }], captions: [], pad: "x".repeat(MAX_STORED_OUTPUT) });
+  const epoch = { applies: () => true, modeFor: async () => "on" as const, plan: async () => big, shadow: () => undefined };
+  const client = createMockClaude();
+  const r = await createClaudeService({ store, client, epoch }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "Captions", transcript: "0.0 hi" });
+  assert.ok(r.ok && r.job.status === "succeeded");
+  assert.equal(client.calls, 1);
+  assert.ok(store.finishes.every((f) => (f.output ?? "").length <= MAX_STORED_OUTPUT));
+});

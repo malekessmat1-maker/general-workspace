@@ -1,0 +1,680 @@
+"use client";
+
+import Link from "next/link";
+import { Player, type PlayerRef } from "@remotion/player";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  Download,
+  Loader2,
+  Copy,
+  ClipboardPaste,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Redo2,
+  Scissors,
+  Sparkles,
+  Trash2,
+  Undo2,
+  X,
+  Volume2,
+  VolumeX,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { PublicClaudeJob } from "@/lib/claude/public";
+import {
+  addCaption,
+  addScene,
+  addSfx,
+  deleteSegment,
+  insertSegmentCopy,
+  linkedItems,
+  pasteItem,
+  removeItem,
+  rippleDeleteRange,
+  segSpan,
+  segmentAt,
+  setTransition,
+  splitAt,
+  type ItemKind,
+} from "@/lib/editor/ops";
+import { timelineSummary } from "@/lib/editor/templates";
+import { PromptComposer } from "@/components/ui/PromptComposer";
+import { RenderPanel } from "@/components/chat/RenderPanel";
+import { PreviewComposition, clipSource, type PreviewProps } from "@/components/studio/PreviewComposition";
+import type { RenderSegment, RenderSpec } from "../../../sandbox/render/src/types";
+import { useEditorHistory } from "./useEditorHistory";
+import { EditorTimeline, type Selection } from "./EditorTimeline";
+import { Inspector } from "./Inspector";
+import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
+import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
+import { humanError } from "@/lib/ui/human-error";
+
+type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
+type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
+
+function tc(seconds: number, fps = 30): string {
+  const s = Math.max(0, seconds);
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  const fr = Math.floor((s - Math.floor(s)) * fps);
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}:${String(fr).padStart(2, "0")}`;
+}
+
+/** The latest finished plan of a project (its export or newest successful revision). */
+async function latestPlan(projectId: string): Promise<string | null> {
+  const r = await fetch(`/api/claude/jobs/${projectId}?thread=1`, { cache: "no-store" });
+  if (!r.ok) return null;
+  const { thread } = (await r.json()) as { thread?: PublicClaudeJob[] };
+  const done = (thread ?? []).filter((j) => j.status === "succeeded" && j.plan && typeof j.plan === "object" && !("error" in (j.plan as object)));
+  return done.at(-1)?.id ?? null;
+}
+
+async function loadPlan(jobId: string): Promise<{ spec: RenderSpec; footage: string | null } | { error: string }> {
+  const r = await fetch(`/api/claude/preview?jobId=${jobId}`, { cache: "no-store" });
+  const body = (await r.json().catch(() => ({}))) as { spec?: RenderSpec; footage?: string | null; error?: string };
+  if (!r.ok || !body.spec) return { error: body.error ?? "This edit couldn't be opened." };
+  return { spec: body.spec, footage: body.footage ?? null };
+}
+
+/** Opens an edit (a plan, or a project's latest plan) in the manual editor. */
+export function ManualEditor({ jobId, projectId }: { jobId: string | null; projectId: string | null }) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState<{ spec: RenderSpec; savedAt: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const id = jobId ?? (projectId ? await latestPlan(projectId) : null);
+        if (!id) throw new Error("This project has no finished edit to open yet.");
+        const job = await fetch(`/api/claude/jobs/${id}`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ job: PublicClaudeJob }>) : null));
+        if (!job) throw new Error("That edit was not found.");
+        const plan = await loadPlan(id);
+        if ("error" in plan) throw new Error(plan.error);
+        const root = job.job.rootId;
+        const title = (job.job.prompt || "Untitled edit").replace(/\s+/g, " ").slice(0, 80);
+        // An unsaved edit of this same version is restored (from the project's autosave, else this browser's copy).
+        const draft = await fetch(`/api/editor/draft?project=${root}`, { cache: "no-store" })
+          .then((r) => (r.ok ? (r.json() as Promise<{ draft: { baseJobId: string; spec: RenderSpec; savedAt: string } | null }>) : { draft: null }))
+          .catch(() => ({ draft: null }));
+        let d = draft.draft;
+        try {
+          const local = JSON.parse(localStorage.getItem(`era-editor-draft-${root}`) ?? "null") as typeof d;
+          if (local && (!d || local.savedAt > d.savedAt)) d = local;
+        } catch {}
+        if (!alive) return;
+        if (d && d.baseJobId === id && d.spec && Array.isArray(d.spec.segments)) setRestored({ spec: d.spec, savedAt: d.savedAt });
+        setLoaded({ spec: plan.spec, footage: plan.footage, jobId: id, projectId: root, title });
+      } catch (err) {
+        if (alive) setError(humanError(err));
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [jobId, projectId]);
+
+  if (error) {
+    return (
+      <div className="stage-dark flex min-h-[calc(100dvh-69px)] flex-col items-center justify-center gap-4 bg-stage p-8 text-center text-stage-ink">
+        <p className="max-w-md text-stage-muted">{error}</p>
+        <Link href="/editor" className="inline-flex h-10 items-center rounded-full border border-stage-line-strong px-4 text-sm hover:bg-white/10">
+          Back to the editor
+        </Link>
+      </div>
+    );
+  }
+  if (!loaded) {
+    return (
+      <div role="status" aria-busy="true" className="stage-dark flex min-h-[calc(100dvh-69px)] items-center justify-center gap-3 bg-stage text-stage-muted">
+        <Loader2 className="size-5 animate-spin" aria-hidden /> Opening the editor…
+      </div>
+    );
+  }
+  return <Workspace key={loaded.jobId} loaded={loaded} restored={restored} />;
+}
+
+function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: RenderSpec; savedAt: string } | null }) {
+  const h = useEditorHistory(restored?.spec ?? loaded.spec);
+  const { spec } = h;
+  const [baseJobId, setBaseJobId] = useState(loaded.jobId);
+  const [footage] = useState(loaded.footage);
+  const [original] = useState(loaded.spec);
+  const [notice, setNotice] = useState<string | null>(restored ? "Your unsaved changes were restored." : null);
+  const [selection, setSelection] = useState<Selection>(null);
+  const [clipboard, setClipboard] = useState<Clip | null>(null);
+  const [rawFrame, setFrame] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [pxPerSec, setPxPerSec] = useState(60);
+  // Phones and tablets: the library, inspector, Ask and an item's actions open as bottom sheets.
+  const [sheet, setSheet] = useState<null | "library" | "inspector" | "ask" | "actions">(null);
+  useKeyboardInset();
+  const [sources, setSources] = useState<number[]>([]);
+  const [sounds, setSounds] = useState<LibrarySound[]>([]);
+  const player = useRef<PlayerRef>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const fps = spec.fps;
+  const total = spec.durationInFrames;
+  // The playhead stays inside the video when edits make it shorter.
+  const frame = Math.min(rawFrame, Math.max(0, total - 1));
+  const t = frame / fps;
+
+  // How long each source clip is (caps trims), read from the files' metadata.
+  useEffect(() => {
+    if (!footage || !spec.hasFootage) return;
+    const n = Math.max(1, spec.sources ?? 1);
+    const vids: HTMLVideoElement[] = [];
+    for (let i = 0; i < n; i++) {
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.muted = true;
+      v.onloadedmetadata = () => {
+        if (Number.isFinite(v.duration) && v.duration > 0) setSources((d) => { const x = [...d]; x[i] = v.duration; return x; });
+      };
+      v.src = clipSource(footage, i);
+      vids.push(v);
+    }
+    return () => vids.forEach((v) => v.removeAttribute("src"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [footage]);
+
+  useEffect(() => {
+    fetch("/api/editor/library", { cache: "force-cache" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ sfx: LibrarySound[] }>) : { sfx: [] }))
+      .then((d) => setSounds(d.sfx))
+      .catch(() => undefined);
+  }, []);
+
+  // ── autosave (the project's draft; this browser keeps a copy too) ───────
+  const [saved, setSaved] = useState<{ version: number; at: string | null; state: "idle" | "saving" | "error" }>({ version: restored ? -1 : 0, at: null, state: "idle" });
+  const dirty = h.version !== saved.version;
+  useEffect(() => {
+    if (!dirty) return;
+    const savedAt = new Date().toISOString();
+    const draft = { project: loaded.projectId, baseJobId, spec: h.present, savedAt };
+    try {
+      localStorage.setItem(`era-editor-draft-${loaded.projectId}`, JSON.stringify(draft));
+    } catch {}
+    const v = h.version;
+    const timer = setTimeout(() => {
+      setSaved((s) => ({ ...s, state: "saving" }));
+      fetch("/api/editor/draft", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) })
+        .then((r) => setSaved({ version: r.ok ? v : -2, at: r.ok ? savedAt : null, state: r.ok ? "idle" : "error" }))
+        .catch(() => setSaved((s) => ({ ...s, state: "error" })));
+    }, 1_500);
+    return () => clearTimeout(timer);
+  }, [dirty, h.version, h.present, baseJobId, loaded.projectId]);
+
+  // ── player ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const p = player.current;
+    if (!p) return;
+    const onFrame = (e: { detail: { frame: number } }) => setFrame(e.detail.frame);
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    p.addEventListener("frameupdate", onFrame);
+    p.addEventListener("seeked", onFrame);
+    p.addEventListener("play", onPlay);
+    p.addEventListener("pause", onPause);
+    p.addEventListener("ended", onPause);
+    return () => {
+      p.removeEventListener("frameupdate", onFrame);
+      p.removeEventListener("seeked", onFrame);
+      p.removeEventListener("play", onPlay);
+      p.removeEventListener("pause", onPause);
+      p.removeEventListener("ended", onPause);
+    };
+  }, []);
+  const seek = useCallback((f: number) => {
+    const clamped = Math.max(0, Math.min(total - 1, Math.round(f)));
+    player.current?.seekTo(clamped);
+    setFrame(clamped);
+  }, [total]);
+
+
+  const inputProps = useMemo<PreviewProps>(() => ({ spec, footage }), [spec, footage]);
+
+  // ── editing actions ─────────────────────────────────────────────────────
+  const select = useCallback((s: Selection) => {
+    setSelection(s);
+  }, []);
+
+  const split = useCallback(() => {
+    const next = splitAt(h.present, t);
+    if (next !== h.present) h.commit(next);
+  }, [h, t]);
+
+  const remove = useCallback((ripple: boolean) => {
+    const s = selection;
+    if (!s) return;
+    const cur = h.present;
+    if (s.kind === "segments") {
+      if (cur.segments.length <= 1) return setNotice("A video needs at least one clip.");
+      h.commit(deleteSegment(cur, s.i, ripple));
+    } else if (s.kind === "transitions") {
+      h.commit(setTransition(cur, s.i, null));
+    } else if (s.kind === "voiceover") {
+      h.commit({ ...cur, voiceover: undefined });
+    } else if (s.kind === "music") {
+      h.commit({ ...cur, music: undefined });
+    } else if (ripple && (s.kind === "captions" || s.kind === "scenes")) {
+      const it = cur[s.kind][s.i];
+      if (!it) return;
+      h.commit(rippleDeleteRange(removeItem(cur, s.kind, s.i), it.start, it.end));
+    } else {
+      h.commit(removeItem(cur, s.kind, s.i));
+    }
+    setSelection(null);
+  }, [selection, h]);
+
+  const copy = useCallback(() => {
+    const s = selection;
+    if (!s) return;
+    const cur = h.present;
+    if (s.kind === "segments" && cur.segments[s.i]) setClipboard({ kind: "segments", seg: cur.segments[s.i], items: linkedItems(cur, s.i) });
+    else if (s.kind === "captions" || s.kind === "scenes" || s.kind === "sfx") {
+      const item = (cur[s.kind] ?? [])[s.i];
+      if (item) setClipboard({ kind: s.kind, item: structuredClone(item) });
+    }
+  }, [selection, h]);
+
+  const paste = useCallback(() => {
+    if (!clipboard) return;
+    const cur = h.present;
+    if (clipboard.kind === "segments") {
+      if (!cur.hasFootage) return;
+      h.commit(insertSegmentCopy(cur, clipboard.seg, segmentAt(cur, t), clipboard.items));
+    } else {
+      h.commit(pasteItem(cur, clipboard.kind, clipboard.item, t));
+    }
+  }, [clipboard, h, t]);
+
+  const togglePlay = useCallback(() => {
+    const p = player.current;
+    if (!p) return;
+    if (p.isPlaying()) p.pause();
+    else {
+      setRate(1);
+      p.play();
+    }
+  }, []);
+
+  // Keyboard: the editor's shortcuts (not while typing in a field; Escape still closes a sheet).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key === "Escape" && sheet) { setSheet(null); return; }
+      if (el?.closest("input,textarea,select,[contenteditable=true]")) return;
+      if (!root.current?.contains(el) && el !== document.body) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) h.redo(); else h.undo(); return; }
+      if (mod && k === "y") { e.preventDefault(); h.redo(); return; }
+      if (mod && k === "c") { e.preventDefault(); copy(); return; }
+      if (mod && k === "v") { e.preventDefault(); paste(); return; }
+      if (mod && k === "d") { e.preventDefault(); copy(); paste(); return; }
+      if (mod) return;
+      if (e.key === " ") { e.preventDefault(); togglePlay(); }
+      else if (k === "k") { e.preventDefault(); player.current?.pause(); setRate(1); }
+      else if (k === "l") { e.preventDefault(); const r = rate > 0 ? Math.min(4, player.current?.isPlaying() ? rate * 2 : 1) : 1; setRate(r); player.current?.play(); }
+      else if (k === "j") { e.preventDefault(); const r = rate < 0 ? Math.max(-4, player.current?.isPlaying() ? rate * 2 : -1) : -1; setRate(r); player.current?.play(); }
+      else if (k === "s") { e.preventDefault(); split(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); seek(frame - (e.shiftKey ? fps : 1)); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); seek(frame + (e.shiftKey ? fps : 1)); }
+      else if (e.key === "Home") { e.preventDefault(); seek(0); }
+      else if (e.key === "End") { e.preventDefault(); seek(total - 1); }
+      else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(e.shiftKey); }
+      else if (e.key === "Escape") setSelection(null);
+      else if (k === "=" || k === "+") setPxPerSec((p) => Math.min(400, p * 1.4));
+      else if (k === "-") setPxPerSec((p) => Math.max(6, p / 1.4));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [h, copy, paste, togglePlay, split, seek, remove, frame, fps, total, rate, sheet]);
+
+  // Fit the whole video in the timeline on open.
+  const lane = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const w = lane.current?.clientWidth;
+    if (w && spec.duration > 0) setPxPerSec(Math.max(6, Math.min(300, (w - 40) / spec.duration)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── library actions ─────────────────────────────────────────────────────
+  const addSound = (s: LibrarySound) => {
+    const at = Math.max(0, t - s.anchorMs / 1000);
+    h.commit(addSfx(h.present, { at, sound: s.category.includes("whoosh") || s.category === "riser" || s.category === "transition" ? "whoosh" : s.category === "pop" || s.category === "click" ? "pop" : "hit", id: s.id, ...(s.url ? { url: s.url } : {}) }));
+    select({ kind: "sfx", i: (h.present.sfx ?? []).filter((c) => c.at <= at).length });
+  };
+
+  // ── export ──────────────────────────────────────────────────────────────
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  async function exportVideo() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const res = await fetch("/api/editor/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: baseJobId, spec: h.present, clientRequestId: `editor-${loaded.projectId}-${h.version}-${baseJobId}`.slice(0, 100) }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { job?: PublicClaudeJob; error?: string };
+      if (!res.ok || !data.job) throw new Error(data.error ?? "The video couldn't be exported.");
+      setExported(data.job.id);
+      setBaseJobId(data.job.id);
+      setSaved({ version: h.version, at: new Date().toISOString(), state: "idle" });
+      fetch(`/api/editor/draft?project=${loaded.projectId}`, { method: "DELETE" }).catch(() => undefined);
+      try {
+        localStorage.removeItem(`era-editor-draft-${loaded.projectId}`);
+      } catch {}
+    } catch (err) {
+      setExportError(humanError(err));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  // ── Ask AI ──────────────────────────────────────────────────────────────
+  const [ask, setAsk] = useState("");
+  const [asking, setAsking] = useState<string | null>(null);
+  const stopAsk = useRef(false);
+  async function askAi() {
+    const text = ask.trim();
+    if (!text || asking) return;
+    setAsking("Sending…");
+    stopAsk.current = false;
+    try {
+      const changed = h.version !== 0 || Boolean(restored);
+      const prompt = changed ? `${text}\n\n${timelineSummary(h.present)}` : text;
+      const res = await fetch("/api/claude/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "revision", kind: "other", parentJobId: loaded.projectId, prompt: prompt.slice(0, 19_000) }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { job?: PublicClaudeJob; error?: string };
+      if (!res.ok || !data.job) throw new Error(data.error ?? "The AI couldn't take that change.");
+      setAsk("");
+      const id = data.job.id;
+      for (let i = 0; i < 300 && !stopAsk.current; i++) {
+        setAsking("Era is changing the edit…");
+        await new Promise((r) => setTimeout(r, 2_000));
+        const r = await fetch(`/api/claude/jobs/${id}`, { cache: "no-store" });
+        if (!r.ok) continue;
+        const { job } = (await r.json()) as { job: PublicClaudeJob };
+        if (job.status === "failed" || job.status === "cancelled") throw new Error("That change didn't go through. You weren't charged for it.");
+        if (job.status === "succeeded") {
+          const plan = job.plan as { error?: string } | null;
+          if (plan && typeof plan === "object" && plan.error) throw new Error(plan.error);
+          const next = await loadPlan(id);
+          if ("error" in next) throw new Error(next.error);
+          h.reset(next.spec);
+          setBaseJobId(id);
+          setSelection(null);
+          setNotice("Era's change is on the timeline. Undo brings back what you had.");
+          return;
+        }
+      }
+    } catch (err) {
+      setNotice(humanError(err));
+    } finally {
+      setAsking(null);
+    }
+  }
+
+  const saveLabel = saved.state === "saving" ? "Saving…" : saved.state === "error" ? "Not saved — retrying" : dirty ? "Unsaved" : saved.at ? "Saved" : "No changes";
+  const segIndex = segmentAt(spec, t);
+
+  return (
+    <div ref={root} className="stage-dark flex h-[calc(100dvh-69px)] flex-col bg-stage text-stage-ink lg:min-h-[36rem] short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] short:grid-rows-[auto_auto_minmax(0,1fr)_auto]" aria-label="Video editor">
+      {/* Header */}
+      <div className="flex shrink-0 items-center gap-1 border-b border-stage-line px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2 short:col-span-2 short:row-start-1 short:py-1">
+        <Link href={`/chat/${loaded.projectId}`} className="flex size-9 items-center justify-center rounded-lg text-stage-muted hover:bg-white/10 hover:text-white" aria-label="Back to the chat" title="Back to the chat">
+          <ArrowLeft className="size-4" />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{loaded.title}</h1>
+        <span className="hidden items-center gap-1.5 text-xs text-stage-muted sm:flex" aria-live="polite">
+          {saved.state === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : dirty ? <Cloud className="size-3.5" /> : <Check className="size-3.5" />}
+          {saveLabel}
+        </span>
+        <IconBtn label="Undo (Ctrl+Z)" onClick={h.undo} disabled={!h.canUndo}><Undo2 className="size-4" /></IconBtn>
+        <IconBtn label="Redo (Ctrl+Shift+Z)" onClick={h.redo} disabled={!h.canRedo}><Redo2 className="size-4" /></IconBtn>
+        <button
+          type="button"
+          onClick={() => void exportVideo()}
+          disabled={exporting}
+          className="ms-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black pointer-coarse:h-11 transition-colors duration-[var(--dur-fast)] hover:bg-white/90 disabled:opacity-60"
+        >
+          {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+          Export
+        </button>
+      </div>
+
+      {(notice || exportError) && (
+        <div role="status" className="flex shrink-0 items-center gap-3 border-b border-stage-line bg-stage-overlay px-4 py-2 text-xs short:col-span-2 short:row-start-2">
+          <span className={cn("flex-1", exportError ? "text-stage-danger" : "text-stage-ink")}>{exportError ?? notice}</span>
+          {restored && notice?.startsWith("Your unsaved") && (
+            <button type="button" className="underline underline-offset-2" onClick={() => { h.reset(original, false); setNotice(null); }}>
+              Discard them
+            </button>
+          )}
+          <button type="button" className="text-stage-muted hover:text-white" onClick={() => { setNotice(null); setExportError(null); }} aria-label="Dismiss">✕</button>
+        </div>
+      )}
+
+      {/* Library · preview · inspector */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)_18rem] short:col-start-1 short:row-span-2 short:row-start-3 short:border-r short:border-stage-line">
+        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-r", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:max-h-[min(70dvh,34rem)] max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:border-t max-lg:bg-stage-raised max-lg:pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "library" ? "block" : "hidden")} aria-label="Library">
+          <SheetHead title="Add" onClose={() => setSheet(null)} />
+          <LibraryPanel
+            spec={spec}
+            sounds={sounds}
+            selection={selection}
+            playhead={t}
+            onAddCaption={(text, style) => { h.commit(addCaption(h.present, t, text, style)); select({ kind: "captions", i: h.present.captions.filter((c) => c.start <= t).length }); }}
+            onAddScene={(scene) => { h.commit(addScene(h.present, scene)); select({ kind: "scenes", i: h.present.scenes.filter((s) => s.start <= scene.start).length }); }}
+            onAddSound={addSound}
+            onCommit={h.commit}
+            segmentAtPlayhead={segIndex}
+          />
+        </aside>
+
+        <section className="flex min-h-0 flex-col gap-1.5 p-1.5 sm:gap-2 sm:p-2" aria-label="Preview">
+          <div className="relative flex min-h-0 flex-1 lg:min-h-[200px] items-center justify-center rounded-xl bg-black/40 p-2 [container-type:size]">
+            <div className="relative overflow-hidden rounded-md shadow-[0_0_0_1px_rgba(255,255,255,0.08)]" style={{ aspectRatio: `${spec.width} / ${spec.height}`, width: `min(100cqw, calc(100cqh * ${spec.width} / ${spec.height}))` }}>
+              <Player
+                ref={player}
+                component={PreviewComposition}
+                inputProps={inputProps}
+                durationInFrames={Math.max(1, total)}
+                fps={fps}
+                compositionWidth={spec.width}
+                compositionHeight={spec.height}
+                style={{ width: "100%", height: "100%" }}
+                playbackRate={rate}
+                clickToPlay
+                spaceKeyToPlayOrPause={false}
+                acknowledgeRemotionLicense
+                initiallyMuted={muted}
+                renderLoading={() => <div className="flex size-full items-center justify-center bg-black"><Loader2 className="size-5 animate-spin text-stage-muted" aria-hidden /></div>}
+              />
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-stage-line bg-stage-raised px-1.5 py-1 sm:gap-1 sm:px-2 sm:py-1.5">
+            <IconBtn label="Previous frame (←)" onClick={() => seek(frame - 1)}><ChevronLeft className="size-4" /></IconBtn>
+            <button type="button" onClick={togglePlay} aria-label={playing ? "Pause (space)" : "Play (space)"} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 pointer-coarse:size-11">
+              {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="size-4 translate-x-px" fill="currentColor" />}
+            </button>
+            <IconBtn label="Next frame (→)" onClick={() => seek(frame + 1)}><ChevronRight className="size-4" /></IconBtn>
+            <span className="ms-2 whitespace-nowrap font-mono text-[11px] tabular-nums sm:text-xs">
+              {tc(t, fps)}<span className="text-stage-muted"> / {tc(spec.duration, fps)}</span>
+            </span>
+            {rate !== 1 && playing && <span className="ms-2 rounded border border-stage-line px-1.5 text-[11px] text-stage-accent">{rate}×</span>}
+            <div className="ml-auto flex items-center gap-1">
+              <IconBtn label="Split at playhead (S)" onClick={split} disabled={!spec.hasFootage} className="max-lg:hidden"><Scissors className="size-4" /></IconBtn>
+              <IconBtn label={muted ? "Unmute" : "Mute"} onClick={() => { const m = !muted; setMuted(m); if (m) player.current?.mute(); else player.current?.unmute(); }}>
+                {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+              </IconBtn>
+              <IconBtn label="Zoom timeline out (−)" onClick={() => setPxPerSec((p) => Math.max(6, p / 1.4))} className="max-sm:hidden"><ZoomOut className="size-4" /></IconBtn>
+              <IconBtn label="Zoom timeline in (+)" onClick={() => setPxPerSec((p) => Math.min(400, p * 1.4))} className="max-sm:hidden"><ZoomIn className="size-4" /></IconBtn>
+            </div>
+          </div>
+          {exported && (
+            <div className="shrink-0">
+              <RenderPanel jobId={exported} />
+            </div>
+          )}
+        </section>
+
+        <aside className={cn("min-h-0 overflow-y-auto border-stage-line lg:block lg:border-l", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:max-h-[min(70dvh,34rem)] max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:border-t max-lg:bg-stage-raised max-lg:pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "inspector" ? "block" : "hidden")} aria-label="Inspector">
+          <SheetHead title="Edit" onClose={() => setSheet(null)} />
+          <Inspector
+            spec={spec}
+            original={original}
+            selection={selection}
+            playhead={t}
+            sources={sources}
+            sounds={sounds}
+            onCommit={h.commit}
+            onSelect={select}
+            onSplit={split}
+            onDelete={remove}
+            onSeek={(s) => seek(s * fps)}
+          />
+        </aside>
+      </div>
+
+      {/* Phones and tablets: tapping outside an open sheet closes it. */}
+      {sheet && <button type="button" aria-label="Close" className="fixed inset-0 z-[300] bg-black/50 lg:hidden" onClick={() => setSheet(null)} />}
+
+      {/* Timeline */}
+      <div ref={lane} className="max-h-[36dvh] shrink-0 overflow-y-auto border-t border-stage-line lg:max-h-none lg:overflow-visible short:col-start-2 short:row-start-3 short:max-h-none short:min-h-0 short:border-t-0">
+        <EditorTimeline
+          spec={spec}
+          present={h.present}
+          pxPerSec={pxPerSec}
+          playhead={t}
+          selection={selection}
+          sounds={sounds}
+          sources={sources}
+          onSelect={select}
+          onSeek={(s) => { player.current?.pause(); seek(s * fps); }}
+          onPreview={h.preview}
+          onCommit={h.commit}
+          onZoom={setPxPerSec}
+          onLongPress={() => setSheet("actions")}
+        />
+      </div>
+
+      {/* Phones and tablets: the tool bar (CapCut-style), above the home indicator. */}
+      <nav aria-label="Editing tools" className="flex shrink-0 items-stretch justify-around border-t border-stage-line bg-stage-raised pb-[env(safe-area-inset-bottom,0px)] lg:hidden short:col-start-2 short:row-start-4">
+        <ToolBtn label="Add" onClick={() => setSheet("library")}><Plus className="size-5" /></ToolBtn>
+        <ToolBtn label="Edit" onClick={() => setSheet("inspector")}><Pencil className="size-5" /></ToolBtn>
+        <ToolBtn label="Split" onClick={split} disabled={!spec.hasFootage}><Scissors className="size-5" /></ToolBtn>
+        <ToolBtn label="Delete" onClick={() => remove(false)} disabled={!selection}><Trash2 className="size-5" /></ToolBtn>
+        <ToolBtn label="Ask Era" onClick={() => setSheet("ask")}><Sparkles className="size-5" /></ToolBtn>
+      </nav>
+
+      {/* Long press on an item (touch): its actions. */}
+      {sheet === "actions" && selection && (
+        <div role="dialog" aria-label="Item actions" className="fixed inset-x-0 bottom-0 z-[310] rounded-t-2xl border-t border-stage-line-strong bg-stage-raised pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)] lg:hidden">
+          <SheetHead title="Actions" onClose={() => setSheet(null)} />
+          <div className="grid grid-cols-3 gap-1 p-2">
+            <ToolBtn label="Edit" onClick={() => setSheet("inspector")}><Pencil className="size-5" /></ToolBtn>
+            <ToolBtn label="Split" onClick={() => { split(); setSheet(null); }} disabled={!spec.hasFootage}><Scissors className="size-5" /></ToolBtn>
+            <ToolBtn label="Duplicate" onClick={() => { copy(); paste(); setSheet(null); }} disabled={selection.kind === "transitions" || selection.kind === "voiceover" || selection.kind === "music" || selection.kind === "zooms"}><Copy className="size-5" /></ToolBtn>
+            <ToolBtn label="Copy" onClick={() => { copy(); setSheet(null); }} disabled={selection.kind === "transitions" || selection.kind === "voiceover" || selection.kind === "music" || selection.kind === "zooms"}><Copy className="size-5" /></ToolBtn>
+            <ToolBtn label="Paste" onClick={() => { paste(); setSheet(null); }} disabled={!clipboard}><ClipboardPaste className="size-5" /></ToolBtn>
+            <ToolBtn label="Delete" onClick={() => { remove(false); setSheet(null); }}><Trash2 className="size-5" /></ToolBtn>
+            {(selection.kind === "segments" || selection.kind === "captions" || selection.kind === "scenes") && (
+              <ToolBtn label="Delete + close gap" onClick={() => { remove(true); setSheet(null); }}><Trash2 className="size-5" /></ToolBtn>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Ask AI */}
+      <div className={cn("shrink-0 border-t border-stage-line px-3 py-2", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--kb-inset,0px)] max-lg:z-[310] max-lg:rounded-t-2xl max-lg:bg-stage-raised max-lg:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] max-lg:shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.8)]", sheet === "ask" ? "block" : "hidden lg:block")}>
+        <SheetHead title="Ask Era" onClose={() => setSheet(null)} className="-mx-3 -mt-2" />
+        <PromptComposer
+          id="editor-ask"
+          tone="stage"
+          value={ask}
+          onChange={setAsk}
+          onSubmit={() => void askAi()}
+          canSend={Boolean(ask.trim()) && !asking}
+          running={Boolean(asking)}
+          onStop={() => { stopAsk.current = true; }}
+          placeholder={asking ?? "Ask Era to change something — “tighten the intro”, “add a title at the start”…"}
+          label="Ask Era to change the edit"
+          minRows={1}
+          maxHeight={120}
+          sendLabel="Ask"
+          autoFocus={sheet === "ask"}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function IconBtn({ label, onClick, children, active, disabled, className }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; disabled?: boolean; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-[var(--dur-fast)] hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-11",
+        active ? "bg-white/10 text-white" : "text-stage-muted",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A tool bar / action sheet button: icon over a label, at least 56×48 px. */
+function ToolBtn({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] text-stage-muted transition-colors active:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-35"
+    >
+      {children}
+      <span className="leading-none">{label}</span>
+    </button>
+  );
+}
+
+/** The grab bar and title of a bottom sheet (phones and tablets only). */
+function SheetHead({ title, onClose, className }: { title: string; onClose: () => void; className?: string }) {
+  return (
+    <div className={cn("sticky top-0 z-10 flex items-center gap-2 border-b border-stage-line bg-stage-raised px-3 py-1.5 lg:hidden", className)}>
+      <span aria-hidden className="absolute left-1/2 top-1 h-1 w-9 -translate-x-1/2 rounded-full bg-white/20" />
+      <span className="flex-1 pt-1.5 text-sm font-medium">{title}</span>
+      <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-lg text-stage-muted hover:bg-white/10 hover:text-white">
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+export { segSpan };

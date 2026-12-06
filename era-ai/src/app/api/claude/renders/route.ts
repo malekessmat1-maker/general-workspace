@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { epochExported } from "@/lib/epoch/server";
+import { exportUsed } from "@/lib/training/server";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getRenderService, renderStore, renderUnavailable } from "@/lib/render/server";
 import type { RenderRefusal } from "@/lib/render/service";
 import { publicRender } from "@/lib/render/status";
 import { renderNotInstalled } from "@/lib/render/supabase-store";
 import { isRowId, rowId } from "@/lib/ids";
+import { brandGate } from "@/lib/teams/gate";
 
 export const maxDuration = 120;
 
@@ -32,15 +34,26 @@ export async function POST(req: Request) {
   if (off) return jsonError(503, "Rendering isn't available right now.", { code: "off" });
   let parsed;
   try {
-    parsed = z.object({ jobId: rowId() }).safeParse(await readJson(req, 2_000));
+    parsed = z.object({ jobId: rowId(), acknowledgeBrand: z.boolean().optional() }).safeParse(await readJson(req, 2_000));
   } catch {
     return jsonError(400, "Invalid request body.");
   }
   if (!parsed.success) return jsonError(400, "Say which plan to render.");
+  // The team's brand rules: "warn" asks first (409 until acknowledged), "block" refuses until the edit follows them.
+  const gate = await brandGate(account.id, parsed.data.jobId);
+  if (gate && (gate.enforce === "block" || !parsed.data.acknowledgeBrand)) {
+    return NextResponse.json(
+      { error: gate.enforce === "block" ? "This edit doesn't follow your team's brand rules yet." : "This edit breaks some of your team's brand rules.", code: "brand_rules", ...gate },
+      { status: gate.enforce === "block" ? 422 : 409 },
+    );
+  }
   try {
     const r = await getRenderService().start(account.id, parsed.data.jobId);
     if (!r.ok) return jsonError(STATUS[r.code], r.reason, { code: r.code });
-    if (r.started) epochExported(r.render.export_id, account.id); // Epoch learns from it only if the customer opted in
+    // Epoch learns from it only if the customer allows it. Asked for, not only started: a render made ahead
+    // (when the plan finished) is already running or done when the customer asks for it.
+    epochExported(r.render.export_id, account.id);
+    exportUsed(account.id, r.render.export_id, parsed.data.jobId, "render");
     return NextResponse.json({ render: publicRender(r.render) }, { status: r.started ? 202 : 200 });
   } catch (err) {
     if (renderNotInstalled(err)) return jsonError(503, NOT_SET_UP, { code: "not_installed" });

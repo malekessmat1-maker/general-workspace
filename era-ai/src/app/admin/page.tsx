@@ -45,7 +45,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <h1 className="t-h1 mt-5">Production queue</h1>
       <p className="t-lead mt-4">
         {rows.length} project{rows.length === 1 ? "" : "s"} shown · {users ?? 0} accounts. Priority jobs are listed first.{" "}
-        <a href="/admin/claude" className="underline">Claude spend and credits</a>
+        <a href="/admin/claude" className="underline">Claude spend and credits</a> ·{" "}
+        <a href="/admin/status" className="underline">Status: speed and failures</a>
       </p>
       <section aria-labelledby="billing-admin" className="frame mt-8 bg-surface p-5">
         <h2 id="billing-admin" className="font-medium">Billing · {ledger ? "ledger installed" : "ledger not installed (migration not applied)"}</h2>

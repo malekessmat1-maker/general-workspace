@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
+    console.error("[uploads/blob]", (err as Error).message);
+    return NextResponse.json({ error: "The upload couldn't start. Please try again." }, { status: 400 });
   }
 }

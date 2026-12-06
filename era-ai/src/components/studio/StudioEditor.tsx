@@ -1,8 +1,9 @@
 "use client";
 
 import { Player, type PlayerRef } from "@remotion/player";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronLeft, ChevronRight, Expand, Loader2, MessageSquarePlus, Pause, Play, Repeat, Scissors, Volume2, VolumeX, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Loader2, MessageSquarePlus, Pause, Pencil, Play, Repeat, Scissors, Volume2, VolumeX, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { aspectFromPrompt, buildRenderSpec, RenderSpecError } from "@/lib/render/spec";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types";
@@ -85,7 +86,9 @@ export function StudioEditor({
       .then(async (r) => {
         const body = (await r.json().catch(() => ({}))) as { spec?: RenderSpec; footage?: string | null };
         if (!r.ok || !body.spec) return;
-        const l: Loaded = { spec: body.spec, footage: localFootage ?? body.footage ?? null };
+        // Several main clips play from Era's copies (one per clip); the file open in this browser is only the first.
+        const many = (body.spec.sources ?? 1) > 1;
+        const l: Loaded = { spec: body.spec, footage: many ? body.footage ?? null : localFootage ?? body.footage ?? null };
         if (alive) setFromServer((m) => ({ ...m, [key]: l }));
       })
       .catch(() => undefined);
@@ -109,8 +112,8 @@ export function StudioEditor({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-2">
+    <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto">
+      <div className="flex shrink-0 items-center gap-2">
         <select
           value={version.id}
           onChange={(e) => onSelect(e.target.value)}
@@ -125,6 +128,15 @@ export function StudioEditor({
         </select>
         <span className="hidden text-[11px] text-stage-muted sm:inline">{version.id === versions.at(-1)?.id ? "Latest" : "Earlier version"}</span>
         <div className="ms-auto flex items-center gap-1.5">
+          {!version.local && isUuid(version.id) && (
+            <Link
+              href={`/editor?job=${version.id}`}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 text-xs font-medium text-black transition-colors duration-[var(--dur-fast)] hover:bg-white/90"
+              title="Open this version on the full timeline editor"
+            >
+              <Pencil className="size-3.5" aria-hidden /> Edit manually
+            </Link>
+          )}
           {onHandEdit && (
             <button type="button" onClick={onHandEdit} className="h-9 whitespace-nowrap rounded-lg border border-stage-line-strong px-3 text-xs text-stage-ink transition-colors duration-[var(--dur-fast)] hover:bg-white/10">
               Trim by hand
@@ -267,7 +279,7 @@ function Stage({ spec, footage, onAsk }: { spec: RenderSpec; footage: string | n
   const ticks = Array.from({ length: Math.floor(spec.duration / step) + 1 }, (_, i) => i * step);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Video preview and timeline">
+    <div className="flex flex-1 flex-col gap-2 outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Video preview and timeline">
       {/* Stage */}
       <div className="relative flex min-h-[260px] flex-1 items-center justify-center rounded-xl bg-stage p-2 [container-type:size]">
         <div

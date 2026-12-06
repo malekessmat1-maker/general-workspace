@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { chargeInline, lockWallet, paymentBlocked } from "../lib/claude";
 import { byRef, dayStart, fail, fromMicro, left, monthOf, nowIso, oN, oS, ownerKey, rowJson, S, toMicro, userByRef, utcDay } from "../lib/util";
-import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, isShotTier, shotTenths, validDuration } from "../../src/lib/premium/tiers.ts";
+import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, composeShotPrompt, isShotPreset, isShotTemplate, isShotTier, shotTenths, validDuration } from "../../src/lib/premium/tiers.ts";
 
 /**
  * Premium AI video shots (src/lib/premium/*). Mirrors the Epoch jobs (rpc/epoch.ts): the charge and the row are one
@@ -32,7 +32,7 @@ const capOk = (x: number | null | undefined): x is number => typeof x === "numbe
 export const server_premium_start = internalMutation({
   args: {
     p_user_id: S, p_tier: S, p_model: S, p_prompt: S, p_image_key: oS, p_aspect: S, p_duration_s: v.number(), p_cost_usd: v.number(),
-    p_daily_cap_usd: v.number(), p_monthly_cap_usd: v.number(), p_client_request_id: oS,
+    p_daily_cap_usd: v.number(), p_monthly_cap_usd: v.number(), p_client_request_id: oS, p_preset: oS, p_template: oS,
   },
   handler: async (ctx, a) => {
     if (!isShotTier(a.p_tier)) fail("invalid tier", "22023");
@@ -42,6 +42,12 @@ export const server_premium_start = internalMutation({
     if (a.p_model.length < 1 || a.p_model.length > 120) fail("invalid model", "22023");
     const prompt = a.p_prompt.trim();
     if (prompt.length < 1 || prompt.length > MAX_SHOT_PROMPT_CHARS) fail("invalid prompt", "22023");
+    // camera move and template: ids from the same lists as the UI; they never change the price
+    const preset = a.p_preset ?? null;
+    const template = a.p_template ?? null;
+    if (preset !== null && !isShotPreset(preset)) fail("invalid preset", "22023");
+    if (template !== null && !isShotTemplate(template)) fail("invalid template", "22023");
+    if (composeShotPrompt(prompt, preset).length > MAX_SHOT_PROMPT_CHARS) fail("invalid prompt", "22023");
     if (!Number.isFinite(a.p_cost_usd) || a.p_cost_usd < 0 || a.p_cost_usd > 100) fail("invalid cost", "22023");
     if (!capOk(a.p_daily_cap_usd) || !capOk(a.p_monthly_cap_usd)) fail("invalid spend caps", "22023");
     if (a.p_client_request_id != null && !REQUEST_ID.test(a.p_client_request_id)) fail("invalid request id", "23514");
@@ -77,7 +83,7 @@ export const server_premium_start = internalMutation({
 
     const now = nowIso();
     const id = await ctx.db.insert("premium_shots", {
-      user_id: profile._id, tier: tier.id, model: a.p_model, prompt, image_key: image, aspect: a.p_aspect, duration_s: a.p_duration_s, audio: tier.audio,
+      user_id: profile._id, tier: tier.id, model: a.p_model, prompt, image_key: image, preset, template, aspect: a.p_aspect, duration_s: a.p_duration_s, audio: tier.audio,
       status: "preparing", provider_request_id: null, status_url: null, response_url: null, credits_tenths: charge, cost_micro: cost, refunded: false,
       result_key: null, result_bytes: null, error: null, client_request_id: a.p_client_request_id ?? null, created_at: now, updated_at: now, finished_at: null,
     });

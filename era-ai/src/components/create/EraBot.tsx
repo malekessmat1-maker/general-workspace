@@ -59,10 +59,10 @@ export const TRANSITION_OPTIONS = [
 ] as const;
 
 export const SFX_PACK_OPTIONS = [
-  { id: "whoosh_hit", label: "Whoosh & Sub Hits", hint: "Crisp air whooshes + deep bass impacts" },
-  { id: "ui_pops", label: "Tactile UI Pops", hint: "Clean clicks & card pop sounds" },
-  { id: "cinematic_risers", label: "Cinematic Risers", hint: "Tension sweeps & section drops" },
-  { id: "glitch_sfx", label: "Glitch & Cyber SFX", hint: "Digital stutter & static bursts" },
+  { id: "whoosh_hit", label: "Whoosh & Sub Hits", hint: "Real whooshes, punchy hits, ka-chings on money lines" },
+  { id: "ui_pops", label: "Tactile UI Pops", hint: "Real clicks, pops & notification dings" },
+  { id: "cinematic_risers", label: "Cinematic Risers", hint: "Slow whooshes, booms, braams & sub drops" },
+  { id: "glitch_sfx", label: "Glitch & Cyber SFX", hint: "Glitches, digital beeps & tape rewinds" },
   { id: "none", label: "Mute / No SFX", hint: "Keep only original audio & music" },
 ] as const;
 

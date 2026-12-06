@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame, useVideoConfig, Video } from "remotion";
 import { CaptionView } from "../../../sandbox/render/src/Captions";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "../../../sandbox/render/src/Scenes";
+import { CutTransitions } from "../../../sandbox/render/src/Transitions";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 
 /**
@@ -17,12 +18,31 @@ export type PreviewProps = {
 
 const f = (seconds: number, fps: number) => Math.round(seconds * fps);
 
+/** The browser's approximation of the renderer's colour looks (render.mjs LOOKS). */
+export function lookFilter(look: string | undefined): string | undefined {
+  switch (look) {
+    case "vivid": return "contrast(1.1) saturate(1.35)";
+    case "warm": return "sepia(0.18) saturate(1.15) contrast(1.05)";
+    case "cool": return "hue-rotate(-12deg) saturate(1.05) contrast(1.05) brightness(1.02)";
+    case "mono": return "grayscale(1) contrast(1.12)";
+    case "film": return "contrast(1.08) saturate(0.85) sepia(0.08)";
+    case "fade": return "contrast(0.88) saturate(0.8) brightness(1.03)";
+    default: return undefined;
+  }
+}
+
 function cameraAt(spec: RenderSpec, frame: number, fps: number): number {
   const t = frame / fps;
   const z = (spec.zooms ?? []).find((z) => t >= z.start && t < z.end);
   if (!z) return 1;
   const into = frame - f(z.start, fps);
   return 1 + (z.scale - 1) * interpolate(into, [0, 4], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+}
+
+/** The n-th main clip of an export of several (Era's footage route takes `clip=<n>`); the footage itself otherwise. */
+export function clipSource(footage: string, src: number | undefined): string {
+  if (!src) return footage;
+  return `${footage}${footage.includes("?") ? "&" : "?"}clip=${src}`;
 }
 
 export function PreviewComposition({ spec, footage }: PreviewProps) {
@@ -38,11 +58,13 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
         spec.segments.map((seg, i) => (
           <Sequence key={`v${i}`} from={seg.startFrame} durationInFrames={Math.max(1, seg.frames)} name={`cut ${i + 1}`}>
             <Video
-              src={footage}
+              src={clipSource(footage, seg.src)}
               trimBefore={f(seg.srcIn, fps)}
               durationInFrames={Math.max(1, seg.frames)}
+              playbackRate={seg.speed && seg.speed !== 1 ? seg.speed : 1}
+              volume={seg.volume ?? 1}
               pauseWhenBuffering
-              style={{ width: "100%", height: "100%", objectFit: "cover", transform: seg.zoom !== 1 ? `scale(${seg.zoom})` : undefined }}
+              style={{ width: "100%", height: "100%", objectFit: "cover", transform: seg.zoom !== 1 ? `scale(${seg.zoom})` : undefined, filter: lookFilter(seg.look) }}
             />
           </Sequence>
         ))
@@ -64,8 +86,16 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
           <CaptionView caption={c} spec={spec} />
         </Sequence>
       ))}
+      {spec.transitions?.length ? <CutTransitions spec={spec} /> : null}
       {spec.voiceover?.url && <Audio src={spec.voiceover.url} />}
-      {spec.music?.url && <Audio src={spec.music.url} loop volume={spec.hasFootage || spec.voiceover?.url ? 0.18 : 0.6} />}
+      {spec.music?.url && <Audio src={spec.music.url} loop volume={(spec.hasFootage || spec.voiceover?.url ? 0.18 : 0.6) * (spec.music.volume ?? 1)} />}
+      {(spec.sfx ?? []).map((c, i) =>
+        c.url ? (
+          <Sequence key={`s${i}`} from={f(c.at, fps)} durationInFrames={Math.max(1, Math.round(fps * 3))} name={`sound ${i + 1}`}>
+            <Audio src={c.url} volume={Math.min(4, Math.pow(10, (c.gain ?? 0) / 20)) * 0.5} />
+          </Sequence>
+        ) : null,
+      )}
     </AbsoluteFill>
   );
 }

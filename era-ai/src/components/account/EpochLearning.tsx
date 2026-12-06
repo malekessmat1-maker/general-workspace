@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
-type State = { available: boolean; allowed: boolean };
+type State = { available: boolean; allowed: boolean; teamLocked?: boolean };
 
 /**
- * "Let Era's engine learn from my edits": off by default. Hidden until Epoch is connected. Only edits Era's own
- * engine drafted are ever kept, never your footage itself, and turning it off deletes what was kept.
+ * "Help improve Era's editor": on by default outside the EU/EEA, the UK and Switzerland, off there until turned on.
+ * Hidden until Era's engine is connected. Never the video itself; turning it off deletes what was kept.
  */
 export function EpochLearning() {
   const [state, setState] = useState<State | null>(null);
@@ -40,9 +40,11 @@ export function EpochLearning() {
       <div className="max-w-xl">
         <p className="font-display text-lg font-semibold tracking-tight">Help improve Era’s editor</p>
         <p className="mt-1 text-sm text-muted">
-          When Era’s own engine drafts an edit and you change it before exporting, it can learn from what you changed. We keep the
-          edit’s timeline and transcript, not your video. Off unless you turn it on; turning it off deletes what was kept.
+          Era’s editor learns from the edits you keep and the changes you make: your prompts, the plans, the transcript and
+          your hand edits, never your video. On by default (off in the EU, UK and Switzerland until you turn it on).
+          Turning it off deletes what was kept.
         </p>
+        {state.teamLocked && <p className="mt-2 text-sm text-ink-2">Your team has turned on “Your footage is never used to train models”, so this stays off.</p>}
         {message && <p className="mt-2 text-sm text-ink-2" role="status">{message}</p>}
       </div>
       <button
@@ -50,7 +52,7 @@ export function EpochLearning() {
         role="switch"
         aria-checked={state.allowed}
         aria-label="Let Era’s engine learn from my edits"
-        disabled={busy}
+        disabled={busy || state.teamLocked}
         onClick={toggle}
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-line transition ${state.allowed ? "bg-ink" : "bg-raised"} disabled:opacity-60`}
       >
