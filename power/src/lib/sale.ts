@@ -4,7 +4,7 @@
 
 export const SALE = {
   label: "Black Friday",
-  percent: 50,
+  percent: 0, // Black Friday 2026 ended; set e.g. 50 with a new endsAt to run another sale
   /** Sale is on until this moment (Cairo time). */
   endsAt: "2026-12-01T00:00:00+02:00",
 };

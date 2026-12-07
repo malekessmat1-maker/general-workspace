@@ -10,7 +10,7 @@ import { formatPrice } from "@/lib/catalog";
 export const metadata = { title: "Emails" };
 export const dynamic = "force-dynamic";
 
-const KIND: Record<string, string> = { welcome: "Welcome", purchase: "Purchase · code + invoice", test: "Test", free_video: "Free video application → POWER", free_video_confirm: "Free video · confirmation" };
+const KIND: Record<string, string> = { welcome: "Welcome", purchase: "Purchase · code + invoice", test: "Test", free_video: "Free video application → POWER", free_video_confirm: "Free video · confirmation", outreach: "Outreach" };
 
 export default async function EmailsPage({ searchParams }: { searchParams: Promise<{ connected?: string; error?: string }> }) {
   await requireStaffPage(["admin"], "/admin/emails");
