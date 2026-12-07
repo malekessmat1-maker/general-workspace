@@ -86,5 +86,9 @@
  {
   "name": "0023_free_video.sql",
   "sql": "-- \"Apply for a free video\": applications are emailed to contact@powerstudios.online and listed in Admin → Free videos.\ncreate table if not exists free_video_applications (\n  id text primary key,\n  name text not null,\n  email text not null,\n  channel text,\n  platform text,\n  idea text not null,\n  footage_link text,\n  status text not null default 'new',\n  created_at timestamptz not null default now()\n);\ncreate index if not exists free_video_created_idx on free_video_applications(created_at desc)\n"
+ },
+ {
+  "name": "0024_insights.sql",
+  "sql": "-- Insights: detailed, anonymous visitor behaviour for the private Admin → Insights page.\n-- One row per page view, click, or page exit (time on page + scroll depth). No names, emails or IP addresses.\ncreate table if not exists insight_events (\n  id bigint generated always as identity primary key,\n  created_at timestamptz not null default now(),\n  type text not null check (type in ('view', 'click', 'leave')),\n  visitor text not null,\n  session text not null,\n  new_visitor boolean not null default false,\n  path text not null,\n  label text,\n  href text,\n  referrer text,\n  utm_source text,\n  utm_medium text,\n  utm_campaign text,\n  country text,\n  city text,\n  device text,\n  browser text,\n  os text,\n  screen int,\n  dwell_ms int,\n  scroll int\n);\ncreate index if not exists insight_events_created_idx on insight_events(created_at);\ncreate index if not exists insight_events_session_idx on insight_events(session, created_at);\ncreate index if not exists insight_events_type_idx on insight_events(type, created_at)\n"
  }
 ]

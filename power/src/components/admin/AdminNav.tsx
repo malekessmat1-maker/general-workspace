@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, KanbanSquare, FolderKanban, Receipt, Users, Film, LifeBuoy, ShieldCheck, KeyRound, Bell, BarChart3, Rocket, Briefcase, Mail, Gift } from "lucide-react";
+import { LayoutGrid, KanbanSquare, FolderKanban, Receipt, Users, Film, LifeBuoy, ShieldCheck, KeyRound, Bell, BarChart3, Rocket, Briefcase, Mail, Gift, Activity } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, roles: ["admin", "pm", "editor"] },
@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin/booster", label: "BOOSTER portals", icon: Rocket, roles: ["admin", "pm", "editor"] },
   { href: "/admin/projects", label: "Projects", icon: FolderKanban, roles: ["admin", "pm", "editor"] },
   { href: "/admin/footage", label: "Incoming footage", icon: Film, roles: ["admin", "pm", "editor"] },
+  { href: "/admin/insights", label: "Insights (live)", icon: Activity, roles: ["admin"] },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3, roles: ["admin"] },
   { href: "/admin/orders", label: "Revenue & orders", icon: Receipt, roles: ["admin", "pm"] },
   { href: "/admin/business", label: "Business requests", icon: Briefcase, roles: ["admin", "pm"] },
