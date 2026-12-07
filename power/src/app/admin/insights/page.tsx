@@ -345,7 +345,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
 
       <p className="-mt-3 text-[13px] text-stone">
         Every visit to powerstudios.online, live. Tracking started{" "}
-        <span className="font-medium text-ink">{started ? `${time(started, true)} (Cairo time)` : "just now. No visits recorded yet."}</span>
+        <span className="font-medium text-ink">{started ? `${time(started, true)} (Cairo time)` : "just now (no visits recorded yet)"}</span>
         . Your own visits while signed in to the studio don&apos;t count. Only you (admins) can see this page.
       </p>
 
