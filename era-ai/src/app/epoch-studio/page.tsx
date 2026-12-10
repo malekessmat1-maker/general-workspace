@@ -4,7 +4,10 @@ import { EpochStudio } from "@/components/epoch-studio/EpochStudio";
 import { studioEnabled } from "@/lib/epoch-studio";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Epoch Studio (local test)", robots: { index: false, follow: false } };
+export function generateMetadata(): Metadata {
+  if (!studioEnabled()) return { title: "Page not found", robots: { index: false, follow: false } };
+  return { title: "Epoch Studio (local test)", robots: { index: false, follow: false } };
+}
 
 export default function EpochStudioPage() {
   if (!studioEnabled()) notFound();
