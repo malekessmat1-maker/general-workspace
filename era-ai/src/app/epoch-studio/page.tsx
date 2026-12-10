@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { EpochStudio } from "@/components/epoch-studio/EpochStudio";
+import { studioEnabled } from "@/lib/epoch-studio";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Epoch Studio (local test)", robots: { index: false, follow: false } };
+
+export default function EpochStudioPage() {
+  if (!studioEnabled()) notFound();
+  return (
+    <div className="container-era pb-24 pt-10 md:pt-14">
+      <header className="mb-8">
+        <h1 className="t-h1">Epoch Studio</h1>
+        <p className="t-lead mt-4">
+          Local test bench. Upload a narrated video or a voice recording; Epoch plans every moment, draws it, checks it and
+          assembles the finished video on this computer.
+        </p>
+      </header>
+      <EpochStudio />
+    </div>
+  );
+}
