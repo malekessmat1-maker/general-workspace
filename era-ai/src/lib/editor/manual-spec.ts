@@ -19,6 +19,7 @@ import { brollUrl } from "../claude/broll.ts";
 import { isOwnAttachmentKey } from "../studio/media.ts";
 import { SFX_SOUNDS, fallbackSound, sfxUrl } from "../render/sfx.ts";
 import { normalize } from "./ops.ts";
+import { browserMediaUrl } from "../media/proxy.ts";
 
 /**
  * SERVER ONLY. Turns a timeline edited by hand in the browser (the preview spec, with its browser-only URLs) back
@@ -115,6 +116,9 @@ function cleanMedia(raw: unknown, ctx: ManualContext, known: Set<string>, baseBy
 /** The browser URL the preview route gives a server media item (see /api/claude/preview), for matching it back. */
 function browserUrlOf(m: SceneMedia, brollJobId: string | null): string[] {
   const urls = [m.url];
+  // an AI image the preview served through Era's media proxy (/api/media/image)
+  const proxied = browserMediaUrl(m.url);
+  if (proxied !== m.url) urls.push(proxied);
   if (m.key) urls.push(`/api/claude/asset?key=${encodeURIComponent(m.key)}`);
   const b = /^era-media:broll\/(\d{1,2})$/.exec(m.url);
   if (b && brollJobId) urls.push(`/api/claude/footage?jobId=${encodeURIComponent(brollJobId)}&broll=${b[1]}`);
