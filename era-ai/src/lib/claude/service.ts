@@ -3,7 +3,7 @@ import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
 import { HAIKU, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
-import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
+import { buildRequest, DIRECTION_MAX, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
@@ -15,8 +15,8 @@ import { engineOn } from "../engines/flags.ts";
  * engine is on: exports only, not revisions or hand edits. Anything that goes wrong leaves the input as it was.
  */
 async function withDirection(input: JobInput): Promise<JobInput> {
-  const director = engineOn("director"), directives = engineOn("directives"), intents = engineOn("intents");
-  if ((!director && !directives && !intents) || input.type !== "export" || input.manual || input.previousPlan) return input;
+  const director = engineOn("director"), directives = engineOn("directives"), intents = engineOn("intents"), kit = engineOn("kit");
+  if ((!director && !directives && !intents && !kit) || input.type !== "export" || input.manual || input.previousPlan) return input;
   try {
     const { directionFor, ordersFor } = await import("../engines/director.ts");
     const parts = [
@@ -24,9 +24,11 @@ async function withDirection(input: JobInput): Promise<JobInput> {
       directives ? await ordersFor(input.prompt) : null,
       // Then the beats of this footage's own speech, then the borrowed direction (the most generic, cut first).
       intents ? (await import("../engines/intents.ts")).intentNotes(input.transcript) : null,
+      // The motion templates that fit this brief, before the borrowed direction.
+      kit ? (await import("../engines/kit-menu.ts")).kitMenu(input.prompt, input.transcript ?? "") : null,
       director ? await directionFor(input.prompt, { hasFootage: Boolean(input.media), seconds: input.durationSeconds }) : null,
     ].filter((p): p is string => Boolean(p));
-    return parts.length ? { ...input, direction: parts.join("\n\n").slice(0, 2_000) } : input;
+    return parts.length ? { ...input, direction: parts.join("\n\n").slice(0, kit ? DIRECTION_MAX : 2_000) } : input;
   } catch (err) {
     console.info(JSON.stringify({ evt: "director_skipped", reason: (err as Error)?.message?.slice(0, 80) }));
     return input;
