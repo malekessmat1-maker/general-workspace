@@ -51,7 +51,7 @@ QA
 - [x] Visual Critic: "Check the video" under a finished render in the editor (flag editor). lib/engines/critic.ts picks up to 16 moments (opening, after cuts, mid-graphic, then evenly) and the request; components/editor/contactSheets.ts packs the render's frames into labelled sheets in the browser; it goes as an ordinary revision with the sheets as frames, so it costs a revision credit (no new charge) and lands on the timeline with Undo. Perfection Loop (repeated looks) not done: each look would be another paid revision
 
 My DNA and 06 Clips
-- [ ] `lib/engines/style/**` (blueprint, blend, vault, lessons) + Convex `dna_styles`, `dna_lessons` + tests
+- [x] Style Cloner: lib/engines/styleclone.ts (Rushes edit/refstyle.js styleFrom) + components/creators/measureReference.ts measure the creator's reference files in the browser (cuts, grade, colours, captions band, sound) and set the DNA's pacing, zooms, transitions, caption highlight and first palette, with a note of what was measured (flag NEXT_PUBLIC_ERA_ENGINES=dna, button in DNA step 01). Vault: Era already keeps DNA profiles per account (api/dna, records storage), so no Convex `dna_styles` table was needed. Blend roles, taste lessons and link references (no file to measure) not done
 - [ ] Box job kind `measure` (reference edit → style), docker driver for tests
 - [ ] Wire into `/creators` without new screens (inside existing DNA steps)
 - [x] `/clips`: part-by-part cutting for 30–60+ min sources + windowed mixer — Era Clips already cuts sources up to 8 h through Epoch; nothing to port. Windowed mixer: see preview worker
