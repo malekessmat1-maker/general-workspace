@@ -11,7 +11,9 @@
 
 export type RenderAspect = "9:16" | "16:9" | "1:1" | "4:5";
 export type RenderKind = "caption_only" | "full_motion" | "hybrid" | "other";
-export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal";
+export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal"
+  // Rushes 5.1 Caption Studio styles: a pill of colour on the word being said, a calm phrase on a dark block, a highlighter.
+  | "word_pill" | "clean_block" | "highlighter";
 
 /** One piece of footage in the cut, in output order. ffmpeg renders each at `zoom` (1 = no punch-in). */
 export type RenderSegment = {
@@ -114,6 +116,11 @@ export type RenderScene = {
   media?: SceneMedia;
   /** The plan's description, for logs and debugging only. Never drawn. */
   detail: string;
+  /**
+   * One of the 76 motion templates (kit/rushes-kit.js, from Rushes 7.3), drawn full frame instead of the scene's own
+   * look: `id` from KIT_IDS, `props` over the template's defaults (texts, numbers, colours). Manual editor only.
+   */
+  template?: { id: string; props?: Record<string, unknown> };
 };
 
 export type RenderZoom = { start: number; end: number; scale: number };
@@ -252,4 +259,28 @@ export type RenderSpec = {
   language: string | null;
   /** A launch film: drawn entirely by the launch templates (LaunchFilm.tsx) instead of footage and scenes. */
   launch?: LaunchSpec;
+  /**
+   * How the render masters the soundtrack: absent, the single-pass level it always used; "six_bus", Rushes' six buses
+   * with two-pass loudness checked after AAC (src/master.mjs). Set by the server only (lib/engines/flags.ts "sixbus").
+   */
+  audioMaster?: "six_bus";
+  /** One of the ten editing archetypes (lib/engines: hormozi, documentary, essay, tech, collage, mrbeast, talking, cinematic, kinetic, lofi). */
+  archetype?: string;
+  /** The loudness target with the six-bus master: standard -14 LUFS (absent), or competitive -12. */
+  audioLoudness?: "standard" | "competitive";
+  /**
+   * A colour look over the whole cut (Rushes 6.0): one 33-point LUT with a skin-tone guardrail (src/lut.mjs). A
+   * piece's own `look` from the manual editor still wins. Absent: the light grade it always had.
+   */
+  grade?: { look: ColorLook };
+  /**
+   * Rushes arrange rule 2: text pops are lifted clear of the captions on screen with them. Set by the server only
+   * (lib/engines/flags.ts "arrange"). Absent: text pops sit where they always did.
+   */
+  clearCaptions?: boolean;
+  /** Measure the finished file against the Stage B rules (src/qa.mjs) and report them. Set by the server only ("qa"). */
+  qa?: boolean;
 };
+
+export type ColorLook = "teal_orange" | "moody_documentary" | "clean_high_contrast" | "vintage_film";
+export const COLOR_LOOKS: readonly ColorLook[] = ["teal_orange", "moody_documentary", "clean_high_contrast", "vintage_film"];

@@ -1,5 +1,6 @@
 "use client";
 
+import { takeHandedFootage } from "@/lib/footage-handoff";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -142,6 +143,12 @@ export function Composer({
   useEffect(() => {
     if (dnaLink) setActiveDna(dnaLink);
   }, [dnaLink, setActiveDna]);
+  // Footage another tool handed over on the way here (an animated scene from AI Video): added like a drop, once.
+  useEffect(() => {
+    const handed = takeHandedFootage();
+    if (handed.length) void addFiles(handed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
   // No mode to pick: footage means an edit, a prompt alone means motion graphics (a deep link can still choose).
   const [chosenOutput, setOutputState] = useState<Output>(initialOutput);
   const [prompt, setPrompt] = useState("");

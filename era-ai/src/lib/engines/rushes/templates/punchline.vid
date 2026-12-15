@@ -1,0 +1,89 @@
+import { AbsoluteFill, View, Text, useCurrentFrame, useVideoConfig, interpolate, spring, Easing, useStage } from 'rushes';
+
+export const meta = {
+  title: 'Punchline', width: 1080, height: 1920, fps: 30, durationInFrames: 150, poster: 96,
+  sound: [[0, 'whip-whoosh|whoosh-fast', 4], [12, 'punch|hit|slam', 6], [44, 'swish|pop-soft', 3], [70, 'pop|ui-click', 4]],
+};
+
+export const props = {
+  kicker: 'New this week',
+  lineOne: 'Stop editing.',
+  lineTwo: 'Start directing.',
+  sub: 'Brief it. Review it. Ship it.',
+  cta: 'Try it today',
+  background: '#101418',
+  ink: '#FFFFFF',
+  accent: '#FFD400',
+  accentInk: '#101418',
+};
+
+export const palettes = [
+  { background: '#101418', ink: '#FFFFFF', accent: '#FFD400', accentInk: '#101418' },
+  { background: '#F5F1E8', ink: '#141414', accent: '#D7263D', accentInk: '#FFFFFF' },
+  { background: '#0B2A3C', ink: '#F1F7FA', accent: '#5EEAD4', accentInk: '#0B2A3C' },
+  { background: '#2B0F3A', ink: '#FFF5FF', accent: '#FF7AC6', accentInk: '#2B0F3A' },
+];
+
+// One line of the headline: each word rises from behind the baseline.
+function Line({ text, start, size, color, family }: { text: string; start: number; size: number; color: string; family: string }) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const words = text.split(' ');
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: size * 0.24 }}>
+      {words.map((w, i) => {
+        const s = spring({ frame, fps, delay: start + i * 4, config: { damping: 16, stiffness: 140 } });
+        return (
+          <View key={i} style={{ overflow: 'hidden', paddingBottom: size * 0.08 }}>
+            <Text style={{ fontFamily: family, fontSize: size, lineHeight: 1.04, color, transform: [{ translateY: (1 - s) * size * 1.1 }] }}>{w}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const frame = useCurrentFrame();
+  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const u = Math.min(width, height) / 100;
+  const portrait = height > width;
+  const size = portrait ? u * 15.5 : u * 13;
+  // A take's seed picks which way the highlight sweeps and the shape of the dot.
+  const { vary } = useStage();
+  const sweep = vary('sweep', ['left center', 'right center', 'left center'])!;
+  const dotR = vary('dot', [1.1, 0.4, 1.1])!;
+  const padX = portrait ? width * 0.08 : width * 0.07;
+
+  // Negative delays mean the motion is already under way on frame 0, so the cover frame is never empty.
+  const bar = spring({ frame, fps, delay: -4, config: { damping: 18, stiffness: 120 } });
+  const subIn = interpolate(frame, [44, 60], [0, 1], { easing: Easing.out(Easing.cubic) });
+  const cta = spring({ frame, fps, delay: 70, config: { damping: 11, stiffness: 160 } });
+  const drift = interpolate(frame, [0, durationInFrames], [1, 1.035]);
+  const out = interpolate(frame, [durationInFrames - 10, durationInFrames - 1], [1, 0]);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <AbsoluteFill style={{ justifyContent: 'center', paddingLeft: padX, paddingRight: portrait ? width * 0.13 : padX, gap: u * 3.2, opacity: out, transform: [{ scale: drift }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.6 }}>
+          <View style={{ width: u * 2.2, height: u * 2.2, borderRadius: u * dotR, backgroundColor: p.accent }} />
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 600, fontSize: u * 3.9, color: p.ink, opacity: 0.86 }}>{p.kicker}</Text>
+        </View>
+
+        <View style={{ gap: u * 0.6 }}>
+          <Line text={p.lineOne} start={-7} size={size} color={p.ink} family="Anton" />
+          <View style={{ alignSelf: 'flex-start' }}>
+            <View style={{ position: 'absolute', left: -u * 1.6, right: -u * 1.6, top: size * 0.02, bottom: size * 0.02, backgroundColor: p.accent, transform: [{ scaleX: bar }], transformOrigin: sweep }} />
+            <Line text={p.lineTwo} start={12} size={size} color={p.accentInk} family="Anton" />
+          </View>
+        </View>
+
+        <Text style={{ fontFamily: 'Archivo', fontSize: u * 4.6, lineHeight: 1.3, color: p.ink, opacity: subIn * 0.9, transform: [{ translateY: (1 - subIn) * u * 2 }] }}>{p.sub}</Text>
+
+        <View style={{ alignSelf: 'flex-start', marginTop: u * 2, backgroundColor: p.ink, borderRadius: u * 1.4, paddingHorizontal: u * 4.2, paddingVertical: u * 2.2, opacity: Math.min(1, cta * 1.4), transform: [{ scale: 0.8 + 0.2 * cta }], transformOrigin: 'left center' }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4.2, color: p.background }}>{p.cta}</Text>
+        </View>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+}

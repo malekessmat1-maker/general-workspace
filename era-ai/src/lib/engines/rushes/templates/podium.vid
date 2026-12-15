@@ -1,0 +1,87 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Avatar, Icon, Rays, Confetti, pop, ease, drift } from 'rushes';
+
+// A podium built for suspense: third place rises, then second, a drumroll, and first climbs highest under
+// a burst of light and confetti.
+const THIRD = 14;
+const SECOND = 32;
+const FIRST = 68;
+
+export const meta = {
+  title: 'Podium Top 3', width: 1080, height: 1920, fps: 30, durationInFrames: FIRST + 90, poster: FIRST + 52,
+  sound: [[THIRD + 4, 'thump|wood-hit|drop-thud', 4], [SECOND + 4, 'thump|wood-hit|drop-thud', 4], [SECOND + 22, 'drumroll|drum-build', 3], [FIRST + 8, 'tada|sting-win|ta-da-small', 8]],
+};
+
+export const props = {
+  title: 'Top creators this week',
+  first: '@north.light',
+  firstNote: '2.4M views',
+  second: '@byte.bakery',
+  secondNote: '1.9M views',
+  third: '@slow.morning',
+  thirdNote: '1.2M views',
+  background: '#14112A',
+  ink: '#F7F5FF',
+  gold: '#F5C542',
+  silver: '#C9D1DE',
+  bronze: '#D98C5F',
+  blockInk: '#14112A',
+};
+
+export const palettes = [
+  { background: '#14112A', ink: '#F7F5FF', gold: '#F5C542', silver: '#C9D1DE', bronze: '#D98C5F', blockInk: '#14112A' },
+  { background: '#F7F3EA', ink: '#1F1A12', gold: '#B8860B', silver: '#7A8594', bronze: '#A0522D', blockInk: '#FFFFFF' },
+  { background: '#062A2E', ink: '#E9FBF8', gold: '#FFD166', silver: '#BFD7EA', bronze: '#F4A261', blockInk: '#062A2E' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, portrait, wide } = S;
+  const spin = S.vary('spin', [0.4, -0.3, 0.6])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6, 2, { font: 'Outfit', weight: 800 });
+  const floor = box.y + box.h;
+  const colW = (wide ? Math.min(box.w, u * 150) : box.w) / 3;
+  const left0 = box.x + (box.w - colW * 3) / 2;
+  const room = box.h - titleSize * 2.6;
+  const tall = portrait ? room * 0.42 : room * 0.38;
+  // Places in the order they stand: second, first, third.
+  const places = [
+    { who: p.second, note: p.secondNote, color: p.silver, h: tall * 0.72, at: SECOND, n: 2 },
+    { who: p.first, note: p.firstNote, color: p.gold, h: tall, at: FIRST, n: 1 },
+    { who: p.third, note: p.thirdNote, color: p.bronze, h: tall * 0.5, at: THIRD, n: 3 },
+  ];
+  const winner = pop(f, FIRST + 6, 'bouncy');
+  const nameFs = fitSize([p.first, p.second, p.third].sort((a, b) => b.length - a.length)[0], colW - u * 2, portrait ? u * 4.4 : u * 3.8, 1, { font: 'Outfit', weight: 700 });
+  const av = Math.min(colW * 0.56, portrait ? u * 18 : u * 14);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {f >= FIRST ? (
+        <View style={{ position: 'absolute', left: left0 + colW * 1.5 - W * 0.6, top: floor - tall - av * 1.6 - W * 0.6, opacity: ease(f, FIRST, FIRST + 14) }}>
+          <Rays size={W * 1.2} count={18} color={p.gold} opacity={0.14} spin={(f - FIRST) * spin} />
+        </View>
+      ) : null}
+      {f >= FIRST + 4 ? <Confetti start={FIRST + 6} dur={60} count={60} colors={[p.gold, p.silver, p.bronze, p.ink]} x={left0 + colW * 1.5} y={floor - tall - av} spread={u * 70} salt={S.seed || 'podium'} size={u * 1.4} /> : null}
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+        <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="drop" start={-10} stagger={3} align="center" />
+      </View>
+      {places.map((pl, i) => {
+        const rise = pop(f, pl.at, pl.n === 1 ? 'heavy' : 'snappy');
+        const h = pl.h * Math.max(0, rise);
+        const who = pop(f, pl.at + 8, 'bouncy');
+        const x = left0 + i * colW;
+        return (
+          <View key={i}>
+            <View style={{ position: 'absolute', left: x + u * 0.8, width: colW - u * 1.6, top: floor - h, height: Math.max(0, h), borderTopLeftRadius: u * 2, borderTopRightRadius: u * 2, backgroundColor: pl.color, alignItems: 'center', paddingTop: u * 2, overflow: 'hidden' }}>
+              <Text style={{ fontFamily: 'Anton', fontSize: Math.min(colW * 0.42, pl.h * 0.5), lineHeight: 1.1, color: p.blockInk, opacity: h > pl.h * 0.6 ? 1 : 0 }}>{String(pl.n)}</Text>
+            </View>
+            <View style={{ position: 'absolute', left: x, width: colW, top: floor - pl.h - av - nameFs * 3.4 - u * 4, alignItems: 'center', gap: u * 0.8, opacity: f < pl.at + 8 ? 0 : Math.min(1, who * 1.6), transform: [{ translateY: (1 - who) * u * 10 }, { scale: pl.n === 1 ? 1 + 0.08 * winner * (1 - ease(f, FIRST + 16, FIRST + 30)) : 1 }] }}>
+              {pl.n === 1 ? <Icon name="trophy" size={u * 8} color={p.gold} weight={2.6} progress={ease(f, FIRST + 8, FIRST + 22)} /> : <View style={{ height: u * 8 }} />}
+              <Avatar name={pl.who} size={av} color={pl.color} ink={p.blockInk} />
+              <Text style={{ fontFamily: 'Outfit', fontWeight: 700, fontSize: nameFs, color: p.ink }}>{pl.who}</Text>
+              <Text style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: nameFs * 0.86, color: p.ink }}>{pl.note}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

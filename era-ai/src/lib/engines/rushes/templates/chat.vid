@@ -1,0 +1,96 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, items, Bubble, Dots, Avatar, Icon, pop, ease, drift } from 'rushes';
+
+// A text conversation: their messages arrive after the typing dots, yours fly out, and the last one gets
+// a heart.
+const FIRST = 6;
+const TYPE = 14;
+const GAP = 22;
+
+// When each message lands: incoming ones wait for the dots first.
+const plan = (n: number) => {
+  const at: number[] = [];
+  let t = FIRST;
+  for (let i = 0; i < n; i++) { if (i % 2 === 0) t += TYPE; at.push(t); t += GAP; }
+  return at;
+};
+
+export const meta = (p: typeof props) => {
+  const n = items(p.messages).slice(0, 6).length;
+  const at = plan(n);
+  const end = (at[n - 1] ?? FIRST) + 20;
+  return {
+    title: 'Chat Conversation', width: 1080, height: 1920, fps: 30, durationInFrames: end + 60, poster: end + 26,
+    sound: [...at.map((t, i) => [t, i % 2 === 0 ? 'message|ui-receive' : 'ui-send|bubble', 4]), [end + 4, 'like|pop-in', 5]],
+  };
+};
+
+export const props = {
+  contact: 'Jess',
+  status: 'online',
+  messages: ['did you edit this yourself??', 'yep. ten minutes, start to finish', 'no way. teach me', 'tutorial drops tomorrow'],
+  background: '#F2F2F7',
+  header: '#FFFFFF',
+  ink: '#111111',
+  muted: '#6B6B73',
+  them: '#E5E5EA',
+  themInk: '#111111',
+  me: '#2563EB',
+  meInk: '#FFFFFF',
+  heart: '#E11D48',
+};
+
+export const palettes = [
+  { background: '#F2F2F7', header: '#FFFFFF', ink: '#111111', muted: '#6B6B73', them: '#E5E5EA', themInk: '#111111', me: '#2563EB', meInk: '#FFFFFF', heart: '#E11D48' },
+  { background: '#0B0B0F', header: '#16161C', ink: '#F4F4F5', muted: '#A1A1AA', them: '#26262E', themInk: '#F4F4F5', me: '#22C55E', meInk: '#052E16', heart: '#F43F5E' },
+  { background: '#FFF4EC', header: '#FFFFFF', ink: '#2A1406', muted: '#7A6352', them: '#FFE2CC', themInk: '#2A1406', me: '#C2410C', meInk: '#FFFFFF', heart: '#BE185D' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const reach = S.vary('reach', [0.78, 0.68, 0.86])!;
+  const { f, u, box, portrait, wide } = S;
+  const msgs = items(p.messages).slice(0, 6);
+  const at = plan(msgs.length);
+  const end = (at[msgs.length - 1] ?? FIRST) + 20;
+  const colW = wide ? Math.min(box.w * 0.6, u * 120) : box.w;
+  const fs = portrait ? u * 5 : u * 4.2;
+  const maxW = colW * reach;
+  const heart = pop(f, end + 2, 'elastic');
+  const typing = msgs.findIndex((_, i) => i % 2 === 0 && f >= at[i] - TYPE && f < at[i]);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x + (box.w - colW) / 2, top: box.y, width: colW, height: box.h, gap: u * 2.4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2.4, backgroundColor: p.header, borderRadius: u * 3, padding: u * 2.4, opacity: Math.min(1, pop(f, -10, 'soft') * 1.4) }}>
+          <Avatar name={p.contact} size={portrait ? u * 11 : u * 9} color={p.me} ink={p.meInk} />
+          <View>
+            <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: fs, color: p.ink }}>{p.contact}</Text>
+            <Text style={{ fontFamily: 'Inter', fontWeight: 500, fontSize: fs * 0.72, color: p.muted }}>{typing >= 0 ? '...' : p.status}</Text>
+          </View>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'flex-start', gap: u * 1.8, paddingTop: u * 3 }}>
+          {msgs.map((m, i) => {
+            const mine = i % 2 === 1;
+            const s = pop(f, at[i], mine ? 'snappy' : 'bouncy');
+            if (f < at[i]) return null;
+            const last = i === msgs.length - 1;
+            return (
+              <View key={i} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', opacity: Math.min(1, s * 1.6), transform: [{ translateY: (1 - s) * u * 6 }, { scale: 0.85 + 0.15 * s }, { translateX: (1 - s) * (mine ? u * 8 : -u * 8) }] }}>
+                <Bubble side={mine ? 'right' : 'left'} color={mine ? p.me : p.them} ink={mine ? p.meInk : p.themInk} size={fs} maxWidth={maxW} text={m} />
+                {last && f >= end + 2 ? (
+                  <View style={{ position: 'absolute', ...(mine ? { left: -u * 4 } : { right: -u * 4 }), top: -u * 4, width: u * 9, height: u * 9, borderRadius: u * 4.5, backgroundColor: p.header, alignItems: 'center', justifyContent: 'center', transform: [{ scale: Math.max(0.01, heart) }], boxShadow: `0 ${u * 0.4}px ${u * 1.4}px rgba(0,0,0,0.18)` }}>
+                    <Icon name="heart" size={u * 5} color={p.heart} weight={3} />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+          {typing >= 0 ? (
+            <View style={{ alignSelf: 'flex-start', backgroundColor: p.them, borderRadius: fs, paddingHorizontal: fs * 0.7, paddingVertical: fs * 0.3 }}>
+              <Dots size={fs * 0.42} color={p.muted} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

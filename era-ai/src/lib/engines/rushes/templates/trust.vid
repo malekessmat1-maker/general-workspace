@@ -1,0 +1,75 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, items, Stars, countAt, formatNum, pop, ease, drift } from 'rushes';
+
+// Social proof at scale: the number of people climbs, the names of the teams who use it settle in a grid,
+// each in its own lettering, and the rating sits underneath.
+const FONTS = [
+  { font: 'Playfair Display', weight: 700, upper: false }, { font: 'Space Grotesk', weight: 700, upper: true }, { font: 'Fraunces', weight: 800, upper: false },
+  { font: 'Oswald', weight: 600, upper: true }, { font: 'Outfit', weight: 300, upper: false }, { font: 'JetBrains Mono', weight: 700, upper: false },
+];
+
+export const meta = {
+  title: 'Trusted By', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 124,
+  sound: [[6, 'riser-short|air-rise', 3], [44, 'ding|chime', 5], [56, 'pop-soft|tick', 2], [96, 'sparkle|twinkle', 4]],
+};
+
+export const props = {
+  count: 10000,
+  suffix: '+',
+  label: 'creators edit with us every week',
+  names: ['Northfold', 'Quillwork', 'Kiln & Pine', 'OTTERDAY', 'softhaus', 'loop.lab'],
+  rating: 4.9,
+  ratingLabel: 'average rating',
+  background: '#0E1116',
+  ink: '#F1F3F7',
+  muted: '#A3ABBA',
+  accent: '#7DD3FC',
+  star: '#FBBF24',
+};
+
+export const palettes = [
+  { background: '#0E1116', ink: '#F1F3F7', muted: '#A3ABBA', accent: '#7DD3FC', star: '#FBBF24' },
+  { background: '#F7F5F0', ink: '#1A1814', muted: '#5F5A50', accent: '#B45309', star: '#D97706' },
+  { background: '#F0F4FF', ink: '#0F1A3A', muted: '#4B5578', accent: '#3B5BDB', star: '#E8590C' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const names = items(p.names).slice(0, 6);
+  const v = countAt(f, Number(p.count) || 0, { start: 4, dur: 40, easing: 'expo' });
+  const land = pop(f, 44, 'punch');
+  const order = S.vary('order', [[0, 1, 2, 3, 4, 5], [2, 0, 4, 1, 5, 3], [5, 3, 1, 4, 0, 2]])!;
+  const numFs = fitSize(formatNum(Number(p.count) || 0, 0) + p.suffix, box.w, portrait ? u * 24 : u * 18, 1, { font: 'Outfit', weight: 800 });
+  const cols = wide ? 3 : 2;
+  const cellW = (box.w - u * 4 * (cols - 1)) / cols;
+  const nameFs = portrait ? u * 6 : u * 4.8;
+  const rating = Number(p.rating) || 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', gap: u, transform: [{ translateY: drift(f, 0.08, u * 0.3) }] }}>
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: numFs, lineHeight: 1.05, color: p.accent, transform: [{ scale: 1 + 0.06 * land * (1 - ease(f, 50, 62)) }] }}>{formatNum(v, 0) + p.suffix}</Text>
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 600, fontSize: fitSize(p.label, box.w, portrait ? u * 5.4 : u * 4.4, 2, { font: 'Outfit', weight: 600 }), color: p.ink, textAlign: 'center', opacity: ease(f, 2, 14) }}>{p.label}</Text>
+        </View>
+        <View style={{ width: box.w, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: u * 4, columnGap: u * 4 }}>
+          {names.map((nm, i) => {
+            const k = order.indexOf(i) >= 0 ? order.indexOf(i) : i;
+            const at = 50 + k * 6;
+            const s = pop(f, at, 'soft');
+            const face = FONTS[i % FONTS.length];
+            const fs = fitSize(face.upper ? nm.toUpperCase() : nm, cellW - u * 2, nameFs, 1, { font: face.font, weight: face.weight, upper: face.upper });
+            return (
+              <View key={i} style={{ width: cellW, height: nameFs * 1.6, alignItems: 'center', justifyContent: 'center', opacity: f < at ? 0 : Math.min(1, s * 1.4), transform: [{ translateY: (1 - s) * u * 4 }] }}>
+                <Text style={{ fontFamily: face.font, fontWeight: face.weight, fontSize: fs, color: p.muted, textTransform: face.upper ? 'uppercase' : 'none', letterSpacing: face.upper ? fs * 0.08 : 0 }}>{nm}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ alignItems: 'center', gap: u * 1.4, opacity: ease(f, 90, 102) }}>
+          <Stars count={5} value={rating} size={portrait ? u * 8 : u * 6.4} color={p.star} start={90} stagger={3} />
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 600, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.ink }}>{rating.toFixed(1) + ' ' + p.ratingLabel}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

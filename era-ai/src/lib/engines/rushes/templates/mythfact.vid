@@ -1,0 +1,71 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Icon, pop, ease, drift } from 'rushes';
+
+// The myth, stamped wrong in grey; then the fact pushes it aside, stamped right, in full colour.
+export const meta = {
+  title: 'Myth vs Fact', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 128,
+  sound: [[24, 'wrong|error'], [60, 'whoosh|swish|whip'], [86, 'right|success|ding-bright', 7]],
+};
+
+export const props = {
+  mythLabel: 'Myth',
+  myth: 'You need expensive gear to start',
+  factLabel: 'Fact',
+  fact: 'Your phone and a window are enough',
+  background: '#101114',
+  mythPanel: '#2B2C31',
+  factPanel: '#F2EFE7',
+  ink: '#FFFFFF',
+  factInk: '#15161A',
+  no: '#FF4F3B',
+  yes: '#0E8A4E',
+};
+
+export const palettes = [
+  { background: '#101114', mythPanel: '#2B2C31', factPanel: '#F2EFE7', ink: '#FFFFFF', factInk: '#15161A', no: '#FF4F3B', yes: '#0E8A4E' },
+  { background: '#0F1A2B', mythPanel: '#22324A', factPanel: '#FFF7E0', ink: '#F0F4FA', factInk: '#14213D', no: '#FF6B6B', yes: '#1F7A6F' },
+  { background: '#1B1020', mythPanel: '#33263A', factPanel: '#E8FFF4', ink: '#FBF7FF', factInk: '#12201A', no: '#FF5C8A', yes: '#0B7A55' },
+];
+
+function Stamp({ text, color, at, icon, u }: { text: string; color: string; at: number; icon: string; u: number }) {
+  const { f, vary } = useStage();
+  const s = pop(f, at, 'heavy');
+  const rot = vary('stamp', [-12, -8, 9])!;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.4, alignSelf: 'flex-start', borderWidth: u * 0.8, borderColor: color, borderRadius: u * 1.4, paddingHorizontal: u * 2.6, paddingVertical: u * 0.6,
+      opacity: Math.min(1, s * 2), transform: [{ rotate: rot }, { scale: 1 + (1 - s) * 1.3 }] }}>
+      <Icon name={icon} size={u * 7} color={color} weight={3.2} progress={ease(f, at + 4, at + 14)} />
+      <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: u * 9, color, textTransform: 'uppercase', letterSpacing: u * 0.4 }}>{text}</Text>
+    </View>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const push = ease(f, 58, 76, 'expo');
+  const half = portrait ? box.h / 2 - u * 2 : box.w / 2 - u * 3;
+  const tsize = (t: string) => fitSize(t, portrait ? box.w - u * 8 : half - u * 8, portrait ? u * 8.6 : u * 6.6, 4, { font: 'DM Sans', weight: 700 });
+  const panel = (which: 'myth' | 'fact') => {
+    const myth = which === 'myth';
+    const style: any = portrait
+      ? { left: box.x, width: box.w, height: half, top: myth ? box.y : box.y + box.h - half }
+      : { top: box.y, height: box.h, width: half, left: myth ? box.x : box.x + box.w - half };
+    const enter = myth ? pop(f, -6, 'soft') : push;
+    const move = myth
+      ? [{ scale: 1 - push * 0.04 }]
+      : portrait ? [{ translateY: (1 - push) * (half + u * 12) }] : [{ translateX: (1 - push) * (half + u * 12) }];
+    return (
+      <View style={{ position: 'absolute', ...style, borderRadius: u * 3, backgroundColor: myth ? p.mythPanel : p.factPanel, padding: u * 4, justifyContent: 'center', gap: u * 3,
+        opacity: myth ? Math.min(1, enter * 1.5) * (1 - push * 0.35) : push > 0 ? 1 : 0, transform: move }}>
+        <Stamp text={myth ? p.mythLabel : p.factLabel} color={myth ? p.no : p.yes} at={myth ? 22 : 84} icon={myth ? 'cross' : 'check'} u={u} />
+        <Words text={myth ? p.myth : p.fact} size={tsize(myth ? p.myth : p.fact)} font="DM Sans" weight={700} color={myth ? p.ink : p.factInk} fx={myth ? 'fade' : 'rise'} start={myth ? -8 : 66} stagger={3} lh={1.12} />
+      </View>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ scale: 1 + drift(f, 0.1, 0.008) }] }}>
+      {panel('myth')}
+      {panel('fact')}
+    </AbsoluteFill>
+  );
+}

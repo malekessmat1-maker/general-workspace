@@ -52,11 +52,21 @@ import { RenderPanel } from "@/components/chat/RenderPanel";
 import { PreviewComposition, clipSource, type PreviewProps } from "@/components/studio/PreviewComposition";
 import type { RenderSegment, RenderSpec } from "../../../sandbox/render/src/types";
 import { useEditorHistory } from "./useEditorHistory";
+import { useStore } from "zustand";
+import { subscribeFrame, type EditorStore } from "@/lib/editor/store";
 import { EditorTimeline, type Selection } from "./EditorTimeline";
-import { Inspector } from "./Inspector";
+import { Inspector, type ProjectEngines } from "./Inspector";
+import { CommandPalette, type PaletteAction } from "./CommandPalette";
+import { editorEnginesOn } from "@/lib/engines/client-flags";
+import { ARCHETYPE_IDS, ARCHETYPE_LABELS, COLOR_LOOK_LABELS, type ArchetypeId } from "@/lib/engines/archetype-ids";
+import { autoFixAll, stageA } from "@/lib/engines/qa";
+import { COLOR_LOOKS, type ColorLook } from "../../../sandbox/render/src/types";
 import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
 import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
 import { humanError } from "@/lib/ui/human-error";
+import { PER_SHEET, criticPrompt, criticTimes } from "@/lib/engines/critic";
+import { contactSheets } from "./contactSheets";
+import { PreviewMixer } from "./previewMixer";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -67,6 +77,37 @@ function tc(seconds: number, fps = 30): string {
   const sec = Math.floor(s % 60);
   const fr = Math.floor((s - Math.floor(s)) * fps);
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}:${String(fr).padStart(2, "0")}`;
+}
+
+/** A timeline item in words, for asking Era about it alone (right-click). */
+function describeItem(spec: RenderSpec, sel: Exclude<Selection, null>): string | null {
+  const t = (x: number) => `${x.toFixed(1)} s`;
+  if (sel.kind === "segments") {
+    const s = spec.segments[sel.i];
+    return s ? `clip ${sel.i + 1} (${t(s.startFrame / spec.fps)} to ${t((s.startFrame + s.frames) / spec.fps)} on the timeline)` : null;
+  }
+  if (sel.kind === "captions") {
+    const c = spec.captions[sel.i];
+    return c ? `the caption at ${t(c.start)} to ${t(c.end)} ("${c.text.slice(0, 80)}")` : null;
+  }
+  if (sel.kind === "scenes") {
+    const s = spec.scenes[sel.i];
+    return s ? `the ${s.primitive ?? s.type} overlay at ${t(s.start)} to ${t(s.end)}${s.keywords.length ? ` ("${s.keywords.join(" ").slice(0, 60)}")` : ""}` : null;
+  }
+  if (sel.kind === "sfx") {
+    const c = spec.sfx?.[sel.i];
+    return c ? `the sound effect at ${t(c.at)}` : null;
+  }
+  return null;
+}
+
+/** The playhead's timecode, written straight to its node as the store's playhead moves (no React render per frame). */
+function LiveTimecode({ store, fps, total }: { store: EditorStore; fps: number; total: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => subscribeFrame(store, (f) => {
+    if (ref.current) ref.current.textContent = tc(Math.min(f, Math.max(0, total - 1)) / fps, fps);
+  }), [store, fps, total]);
+  return <span ref={ref}>{tc(0, fps)}</span>;
 }
 
 /** The latest finished plan of a project (its export or newest successful revision). */
@@ -151,7 +192,11 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [footage] = useState(loaded.footage);
   const [original] = useState(loaded.spec);
   const [notice, setNotice] = useState<string | null>(restored ? "Your unsaved changes were restored." : null);
-  const [selection, setSelection] = useState<Selection>(null);
+  const engines = editorEnginesOn();
+  const [palette, setPalette] = useState(false);
+  // The selection lives in the editor store, so the inspector, the canvas and the palette read the same one.
+  const selection = useStore(h.store, (st) => st.selection);
+  const setSelection = h.store.getState().select;
   const [clipboard, setClipboard] = useState<Clip | null>(null);
   const [rawFrame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -170,6 +215,8 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   // The playhead stays inside the video when edits make it shorter.
   const frame = Math.min(rawFrame, Math.max(0, total - 1));
   const t = frame / fps;
+  // The playhead as it is right now (playback moves it in the store, not in React state: see lib/editor/store.ts).
+  const liveT = useCallback(() => Math.min(h.store.getState().frame, Math.max(0, total - 1)) / fps, [h.store, total, fps]);
 
   // How long each source clip is (caps trims), read from the files' metadata.
   useEffect(() => {
@@ -221,40 +268,94 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   useEffect(() => {
     const p = player.current;
     if (!p) return;
-    const onFrame = (e: { detail: { frame: number } }) => setFrame(e.detail.frame);
-    const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    const st = h.store.getState();
+    // During playback only the store moves (60 fps without re-rendering the editor); React catches up when it stops.
+    const onFrame = (e: { detail: { frame: number } }) => {
+      st.setFrame(e.detail.frame);
+      if (!h.store.getState().playing) setFrame(e.detail.frame);
+    };
+    const onSeeked = (e: { detail: { frame: number } }) => {
+      st.setFrame(e.detail.frame);
+      setFrame(e.detail.frame);
+    };
+    const onPlay = () => {
+      st.setPlaying(true);
+      setPlaying(true);
+    };
+    const onPause = () => {
+      st.setPlaying(false);
+      setPlaying(false);
+      setFrame(h.store.getState().frame);
+    };
     p.addEventListener("frameupdate", onFrame);
-    p.addEventListener("seeked", onFrame);
+    p.addEventListener("seeked", onSeeked);
     p.addEventListener("play", onPlay);
     p.addEventListener("pause", onPause);
     p.addEventListener("ended", onPause);
     return () => {
       p.removeEventListener("frameupdate", onFrame);
-      p.removeEventListener("seeked", onFrame);
+      p.removeEventListener("seeked", onSeeked);
       p.removeEventListener("play", onPlay);
       p.removeEventListener("pause", onPause);
       p.removeEventListener("ended", onPause);
     };
-  }, []);
+  }, [h.store]);
   const seek = useCallback((f: number) => {
     const clamped = Math.max(0, Math.min(total - 1, Math.round(f)));
     player.current?.seekTo(clamped);
+    h.store.getState().setFrame(clamped);
     setFrame(clamped);
-  }, [total]);
+  }, [total, h.store]);
 
+
+  // ── preview sound (engines): music bed, cues and voiceover, heard with the footage while the preview plays ──
+  const mixer = useRef<PreviewMixer | null>(null);
+  useEffect(() => {
+    if (!engines) return;
+    const m = new PreviewMixer();
+    mixer.current = m;
+    return () => { m.dispose(); mixer.current = null; };
+  }, [engines]);
+  useEffect(() => { mixer.current?.setSpec(spec); }, [spec]);
+  useEffect(() => {
+    const p = player.current;
+    const m = mixer.current;
+    if (!p || !m) return;
+    const at = () => h.store.getState().frame / fps;
+    const onPlay = () => { m.setVolume(p.isMuted() ? 0 : p.getVolume()); m.play(at()); };
+    const onStop = () => m.stop();
+    const onSeeked = () => { if (p.isPlaying()) m.play(at()); };
+    const onFrame = () => m.tick();
+    const onVolume = () => m.setVolume(p.isMuted() ? 0 : p.getVolume());
+    p.addEventListener("play", onPlay);
+    p.addEventListener("pause", onStop);
+    p.addEventListener("ended", onStop);
+    p.addEventListener("seeked", onSeeked);
+    p.addEventListener("frameupdate", onFrame);
+    p.addEventListener("volumechange", onVolume);
+    p.addEventListener("mutechange", onVolume);
+    return () => {
+      p.removeEventListener("play", onPlay);
+      p.removeEventListener("pause", onStop);
+      p.removeEventListener("ended", onStop);
+      p.removeEventListener("seeked", onSeeked);
+      p.removeEventListener("frameupdate", onFrame);
+      p.removeEventListener("volumechange", onVolume);
+      p.removeEventListener("mutechange", onVolume);
+    };
+  }, [engines, h.store, fps]);
 
   const inputProps = useMemo<PreviewProps>(() => ({ spec, footage }), [spec, footage]);
 
   // ── editing actions ─────────────────────────────────────────────────────
   const select = useCallback((s: Selection) => {
     setSelection(s);
-  }, []);
+  }, [setSelection]);
 
   const split = useCallback(() => {
-    const next = splitAt(h.present, t);
+    const next = splitAt(h.present, liveT());
     if (next !== h.present) h.commit(next);
-  }, [h, t]);
+  }, [h, liveT]);
 
   const remove = useCallback((ripple: boolean) => {
     const s = selection;
@@ -277,7 +378,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       h.commit(removeItem(cur, s.kind, s.i));
     }
     setSelection(null);
-  }, [selection, h]);
+  }, [selection, h, setSelection]);
 
   const copy = useCallback(() => {
     const s = selection;
@@ -295,11 +396,11 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     const cur = h.present;
     if (clipboard.kind === "segments") {
       if (!cur.hasFootage) return;
-      h.commit(insertSegmentCopy(cur, clipboard.seg, segmentAt(cur, t), clipboard.items));
+      h.commit(insertSegmentCopy(cur, clipboard.seg, segmentAt(cur, liveT()), clipboard.items));
     } else {
-      h.commit(pasteItem(cur, clipboard.kind, clipboard.item, t));
+      h.commit(pasteItem(cur, clipboard.kind, clipboard.item, liveT()));
     }
-  }, [clipboard, h, t]);
+  }, [clipboard, h, liveT]);
 
   const togglePlay = useCallback(() => {
     const p = player.current;
@@ -320,6 +421,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       if (!root.current?.contains(el) && el !== document.body) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
+      if (mod && k === "k" && engines) { e.preventDefault(); setPalette((o) => !o); return; }
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) h.redo(); else h.undo(); return; }
       if (mod && k === "y") { e.preventDefault(); h.redo(); return; }
       if (mod && k === "c") { e.preventDefault(); copy(); return; }
@@ -331,8 +433,8 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       else if (k === "l") { e.preventDefault(); const r = rate > 0 ? Math.min(4, player.current?.isPlaying() ? rate * 2 : 1) : 1; setRate(r); player.current?.play(); }
       else if (k === "j") { e.preventDefault(); const r = rate < 0 ? Math.max(-4, player.current?.isPlaying() ? rate * 2 : -1) : -1; setRate(r); player.current?.play(); }
       else if (k === "s") { e.preventDefault(); split(); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); seek(frame - (e.shiftKey ? fps : 1)); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); seek(frame + (e.shiftKey ? fps : 1)); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); seek(h.store.getState().frame - (e.shiftKey ? fps : 1)); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); seek(h.store.getState().frame + (e.shiftKey ? fps : 1)); }
       else if (e.key === "Home") { e.preventDefault(); seek(0); }
       else if (e.key === "End") { e.preventDefault(); seek(total - 1); }
       else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(e.shiftKey); }
@@ -342,7 +444,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [h, copy, paste, togglePlay, split, seek, remove, frame, fps, total, rate, sheet]);
+  }, [h, copy, paste, togglePlay, split, seek, remove, fps, total, rate, sheet, setSelection, engines]);
 
   // Fit the whole video in the timeline on open.
   const lane = useRef<HTMLDivElement>(null);
@@ -354,7 +456,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
 
   // ── library actions ─────────────────────────────────────────────────────
   const addSound = (s: LibrarySound) => {
-    const at = Math.max(0, t - s.anchorMs / 1000);
+    const at = Math.max(0, liveT() - s.anchorMs / 1000);
     h.commit(addSfx(h.present, { at, sound: s.category.includes("whoosh") || s.category === "riser" || s.category === "transition" ? "whoosh" : s.category === "pop" || s.category === "click" ? "pop" : "hit", id: s.id, ...(s.url ? { url: s.url } : {}) }));
     select({ kind: "sfx", i: (h.present.sfx ?? []).filter((c) => c.at <= at).length });
   };
@@ -392,18 +494,20 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [ask, setAsk] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const stopAsk = useRef(false);
-  async function askAi() {
-    const text = ask.trim();
+  async function askAi(override?: string, frames?: () => Promise<string[]>) {
+    const text = (override ?? ask).trim();
     if (!text || asking) return;
-    setAsking("Sending…");
+    setAsking(frames ? "Looking at the video…" : "Sending…");
     stopAsk.current = false;
     try {
       const changed = h.version !== 0 || Boolean(restored);
       const prompt = changed ? `${text}\n\n${timelineSummary(h.present)}` : text;
+      const pictures = frames ? await frames() : undefined;
+      if (frames) setAsking("Sending…");
       const res = await fetch("/api/claude/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "revision", kind: "other", parentJobId: loaded.projectId, prompt: prompt.slice(0, 19_000) }),
+        body: JSON.stringify({ type: "revision", kind: "other", parentJobId: loaded.projectId, prompt: prompt.slice(0, 19_000), ...(pictures?.length ? { frames: pictures } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as { job?: PublicClaudeJob; error?: string };
       if (!res.ok || !data.job) throw new Error(data.error ?? "The AI couldn't take that change.");
@@ -434,6 +538,57 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       setAsking(null);
     }
   }
+
+  // ── engines (NEXT_PUBLIC_ERA_ENGINES "editor"): checks, edit style, colour look, palette, right-click ──
+  const checks = useMemo(() => (engines ? stageA(h.present) : []), [engines, h.present]);
+  const fixAll = useCallback(() => {
+    const r = autoFixAll(h.present);
+    if (!r.fixed.length) return setNotice("Nothing to fix.");
+    h.commit(r.spec); // one undo step for every fix
+    setNotice(`${r.did.join(" ")} Undo brings back what you had.`);
+  }, [h]);
+  const setArchetype = useCallback(async (id: ArchetypeId | null) => {
+    if (!id) {
+      h.commit((cur) => { const next = { ...cur }; delete next.archetype; return next; });
+      return;
+    }
+    // The archetypes carry every Rushes style: loaded only when one is picked.
+    const { applyArchetype } = await import("@/lib/engines/archetype");
+    h.commit((cur) => applyArchetype(cur, id));
+    setNotice(`${ARCHETYPE_LABELS[id].label}: ${ARCHETYPE_LABELS[id].blurb}`);
+  }, [h]);
+  const setLook = useCallback((look: ColorLook | null) => {
+    h.commit((cur) => { const next = { ...cur }; if (look) next.grade = { look }; else delete next.grade; return next; });
+  }, [h]);
+  const projectEngines: ProjectEngines | undefined = engines ? { checks, onFixAll: fixAll, onArchetype: (id) => void setArchetype(id), onLook: setLook } : undefined;
+
+  const paletteActions: PaletteAction[] = engines ? [
+    { id: "play", group: "Playback", label: playing ? "Pause" : "Play", hint: "Space", run: togglePlay },
+    { id: "start", group: "Playback", label: "Go to the start", hint: "Home", run: () => seek(0) },
+    { id: "end", group: "Playback", label: "Go to the end", hint: "End", run: () => seek(total - 1) },
+    { id: "undo", group: "Edit", label: "Undo", hint: "Ctrl+Z", disabled: !h.canUndo, run: h.undo },
+    { id: "redo", group: "Edit", label: "Redo", hint: "Ctrl+Y", disabled: !h.canRedo, run: h.redo },
+    { id: "split", group: "Edit", label: "Split at the playhead", hint: "S", disabled: !spec.hasFootage, run: split },
+    { id: "copy", group: "Edit", label: "Copy the selection", hint: "Ctrl+C", disabled: !selection, run: copy },
+    { id: "paste", group: "Edit", label: "Paste at the playhead", hint: "Ctrl+V", disabled: !clipboard, run: paste },
+    { id: "delete", group: "Edit", label: "Delete the selection", hint: "Del", disabled: !selection, run: () => remove(false) },
+    { id: "ripple", group: "Edit", label: "Delete the selection and close the gap", hint: "Shift+Del", disabled: !selection, run: () => remove(true) },
+    { id: "fix", group: "Checks", label: checks.length ? `Fix all (${checks.length} to fix)` : "Fix all (nothing to fix)", keywords: ["qa", "auto", "fix"], disabled: !checks.length, run: fixAll },
+    ...ARCHETYPE_IDS.map((id) => ({ id: `arch-${id}`, group: "Edit style", label: ARCHETYPE_LABELS[id].label, keywords: ["style", "archetype"], run: () => void setArchetype(id) })),
+    { id: "arch-none", group: "Edit style", label: "As edited (no edit style)", keywords: ["style"], disabled: !spec.archetype, run: () => void setArchetype(null) },
+    ...COLOR_LOOKS.map((l) => ({ id: `look-${l}`, group: "Colour look", label: COLOR_LOOK_LABELS[l], keywords: ["grade", "lut", "colour", "color"], run: () => setLook(l) })),
+    { id: "look-none", group: "Colour look", label: "Natural", keywords: ["grade", "colour", "color"], disabled: !spec.grade, run: () => setLook(null) },
+    { id: "zoom-in", group: "View", label: "Zoom the timeline in", hint: "+", run: () => setPxPerSec((p) => Math.min(400, p * 1.4)) },
+    { id: "zoom-out", group: "View", label: "Zoom the timeline out", hint: "−", run: () => setPxPerSec((p) => Math.max(6, p / 1.4)) },
+  ] : [];
+
+  // Right-click on a timeline item (mouse): its actions, and Ask Era about that item alone.
+  const [menu, setMenu] = useState<{ sel: Exclude<Selection, null>; x: number; y: number } | null>(null);
+  const [menuAsk, setMenuAsk] = useState("");
+  const askAbout = (sel: Exclude<Selection, null>, text: string) => {
+    const what = describeItem(h.present, sel);
+    if (what && text.trim()) void askAi(`Change only ${what}, and leave the rest of the edit as it is: ${text.trim()}`);
+  };
 
   const saveLabel = saved.state === "saving" ? "Saving…" : saved.state === "error" ? "Not saved — retrying" : dirty ? "Unsaved" : saved.at ? "Saved" : "No changes";
   const segIndex = segmentAt(spec, t);
@@ -484,7 +639,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
             sounds={sounds}
             selection={selection}
             playhead={t}
-            onAddCaption={(text, style) => { h.commit(addCaption(h.present, t, text, style)); select({ kind: "captions", i: h.present.captions.filter((c) => c.start <= t).length }); }}
+            onAddCaption={(text, style) => { const at = liveT(); h.commit(addCaption(h.present, at, text, style)); select({ kind: "captions", i: h.present.captions.filter((c) => c.start <= at).length }); }}
             onAddScene={(scene) => { h.commit(addScene(h.present, scene)); select({ kind: "scenes", i: h.present.scenes.filter((s) => s.start <= scene.start).length }); }}
             onAddSound={addSound}
             onCommit={h.commit}
@@ -520,7 +675,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
             </button>
             <IconBtn label="Next frame (→)" onClick={() => seek(frame + 1)}><ChevronRight className="size-4" /></IconBtn>
             <span className="ms-2 whitespace-nowrap font-mono text-[11px] tabular-nums sm:text-xs">
-              {tc(t, fps)}<span className="text-stage-muted"> / {tc(spec.duration, fps)}</span>
+              <LiveTimecode store={h.store} fps={fps} total={total} /><span className="text-stage-muted"> / {tc(spec.duration, fps)}</span>
             </span>
             {rate !== 1 && playing && <span className="ms-2 rounded border border-stage-line px-1.5 text-[11px] text-stage-accent">{rate}×</span>}
             <div className="ml-auto flex items-center gap-1">
@@ -534,7 +689,12 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           </div>
           {exported && (
             <div className="shrink-0">
-              <RenderPanel jobId={exported} />
+              <RenderPanel jobId={exported} onCheck={engines ? (url) => {
+                const now = h.present;
+                const times = criticTimes(now);
+                const sheets = Math.ceil(times.length / PER_SHEET);
+                void askAi(criticPrompt(now, times, sheets), () => contactSheets(url, times));
+              } : undefined} />
             </div>
           )}
         </section>
@@ -553,9 +713,36 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
             onSplit={split}
             onDelete={remove}
             onSeek={(s) => seek(s * fps)}
+            engines={projectEngines}
           />
         </aside>
       </div>
+
+      {engines && <CommandPalette open={palette} onOpenChange={setPalette} actions={paletteActions} onAsk={(text) => void askAi(text)} />}
+
+      {/* Right-click menu on a timeline item: its actions, and Ask Era about that item alone (a revision credit). */}
+      {menu && (
+        <>
+          <button type="button" aria-label="Close the menu" className="fixed inset-0 z-[390] cursor-default" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }} />
+          <div role="menu" aria-label="Item actions" className="fixed z-[395] w-72 rounded-xl border border-stage-line-strong bg-stage-raised p-1 text-sm shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+            style={{ left: Math.min(menu.x, (typeof window === "undefined" ? 9999 : window.innerWidth) - 296), top: Math.min(menu.y, (typeof window === "undefined" ? 9999 : window.innerHeight) - 220) }}>
+            <form className="flex gap-1 p-1" onSubmit={(e) => { e.preventDefault(); askAbout(menu.sel, menuAsk); setMenu(null); }}>
+              <input autoFocus value={menuAsk} onChange={(e) => setMenuAsk(e.target.value)} maxLength={500} placeholder="Ask Era to change this…" aria-label="Ask Era to change this item"
+                onKeyDown={(e) => { if (e.key === "Escape") setMenu(null); }}
+                className="min-w-0 flex-1 rounded-lg border border-stage-line-strong bg-stage-overlay px-2 py-1.5 text-sm text-white placeholder:text-stage-muted" />
+              <button type="submit" disabled={!menuAsk.trim() || Boolean(asking)} className="rounded-lg bg-white/10 px-2 text-xs text-white disabled:opacity-40">Ask</button>
+            </form>
+            {[
+              { label: "Split at the playhead", show: menu.sel.kind === "segments", run: split },
+              { label: "Copy", show: true, run: copy },
+              { label: "Delete", show: true, run: () => remove(false) },
+              { label: "Delete and close the gap", show: menu.sel.kind !== "sfx", run: () => remove(true) },
+            ].filter((x) => x.show).map((x) => (
+              <button key={x.label} type="button" role="menuitem" className="block w-full rounded-lg px-2 py-1.5 text-start text-stage-ink hover:bg-stage-overlay" onClick={() => { setMenu(null); x.run(); }}>{x.label}</button>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* Phones and tablets: tapping outside an open sheet closes it. */}
       {sheet && <button type="button" aria-label="Close" className="fixed inset-0 z-[300] bg-black/50 lg:hidden" onClick={() => setSheet(null)} />}
@@ -567,6 +754,8 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           present={h.present}
           pxPerSec={pxPerSec}
           playhead={t}
+          store={h.store}
+          onItemMenu={engines ? (sel, x, y) => { setMenuAsk(""); setMenu({ sel, x, y }); } : undefined}
           selection={selection}
           sounds={sounds}
           sources={sources}

@@ -1,4 +1,6 @@
 import type { CaptionStyle, CutTransitionKind, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types.ts";
+import { kitSeconds, type KitEntry } from "../engines/kit.ts";
+import { palettePick } from "../engines/seed.ts";
 
 /**
  * What the editor's library panel offers: text and motion templates drawn by Era's own renderer (the same scene kinds
@@ -30,6 +32,16 @@ export const CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[] = [
   { id: "karaoke", label: "Karaoke" },
   { id: "minimal", label: "Minimal" },
 ];
+
+/** The Caption Studio styles from Rushes, offered in the editor with its engine controls (NEXT_PUBLIC_ERA_ENGINES "editor"). */
+export const ENGINE_CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[] = [
+  { id: "word_pill", label: "Word pill" },
+  { id: "clean_block", label: "Phrase block" },
+  { id: "highlighter", label: "Highlighter" },
+];
+
+/** The caption styles the editor offers. */
+export const captionStyleOptions = (engines: boolean) => (engines ? [...CAPTION_STYLE_OPTIONS, ...ENGINE_CAPTION_STYLE_OPTIONS] : CAPTION_STYLE_OPTIONS);
 
 export const LOOK_OPTIONS: { id: SegmentLook | "default"; label: string }[] = [
   { id: "default", label: "Era grade" },
@@ -92,4 +104,15 @@ export function timelineSummary(spec: RenderSpec, max = 6_000): string {
   if (spec.sfx?.length) lines.push(`Sound effects at: ${spec.sfx.map((c) => t(c.at)).join(", ")} s`);
   const out = lines.join("\n");
   return out.length > max ? `${out.slice(0, max)}…` : out;
+}
+
+/**
+ * A scene drawing one of the 76 motion templates (engines flag "editor"): full frame from `at`, as long as the template
+ * plays with its default props. Its texts and numbers are edited in the Inspector. With a seed, it wears one of the
+ * template's own colour sets other than its default, so two inserts of the same template need not look the same.
+ */
+export function kitScene(at: number, e: KitEntry, palette: RenderScene["palette"], seed?: string): RenderScene {
+  const colours = seed ? palettePick(e.palettes, seed, e.props) : null;
+  const template = colours ? { id: e.id, props: { ...colours } } : { id: e.id };
+  return { ...base(at, Math.round(kitSeconds(e) * 100) / 100, palette), type: "graphic", keywords: [], fullFrame: true, template, detail: `Template: ${e.title}` };
 }

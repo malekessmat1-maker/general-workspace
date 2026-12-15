@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { engineOn } from "../engines/flags.ts";
+import { safeZoneFractions } from "../engines/safezones.ts";
+import { oneCaptionLayer } from "../engines/captions.ts";
+import { calmZooms } from "../engines/camera.ts";
+import { cleanTemplate } from "../engines/kit.ts";
 import type {
   CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
@@ -102,6 +107,8 @@ export const planSchema = z.object({
     sfx: z.string().trim().max(80).optional().catch(undefined),
     // Real media for a cutaway or graphic. A malformed request is dropped rather than failing the plan.
     media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
+    // One of the 76 motion templates (engines flag "kit"); checked against the catalog when the spec is built.
+    template: z.object({ id: z.string().max(60), props: z.record(z.string(), z.unknown()).optional() }).optional().catch(undefined),
   })).max(5_000).default([]),
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
@@ -141,6 +148,7 @@ export function captionStyle(template: string | undefined, kind: RenderKind): Ca
   const key = (template ?? "").toLowerCase().replace(/[^a-z]/g, "");
   const map: Record<string, CaptionStyle> = {
     vublue: "vu_blue", vuyellow: "vu_yellow", vuglow: "vu_glow", cleanpop: "clean_pop", karaoke: "karaoke", minimal: "minimal",
+    wordpill: "word_pill", cleanblock: "clean_block", highlighter: "highlighter",
   };
   return map[key] ?? (kind === "caption_only" ? "vu_blue" : "clean_pop");
 }
@@ -234,10 +242,17 @@ export const TALKING = 0.5;
  * after the last) longer than DEAD_AIR shrinks to PAUSE_PAD either side, splitting the clip. A clip whose
  * words cover less than TALKING of it is left exactly as the plan cut it.
  */
-export function tightenClips(clips: { inF: number; outF: number }[], words: { start: number; end: number }[], fps: number): { inF: number; outF: number }[] {
+export function tightenClips(
+  clips: { inF: number; outF: number }[],
+  words: { start: number; end: number }[],
+  fps: number,
+  /** Seconds: the longest pause kept, and the room kept before and after speech (default DEAD_AIR, PAUSE_PAD both sides). */
+  o: { gap?: number; before?: number; after?: number } = {},
+): { inF: number; outF: number }[] {
   const out: { inF: number; outF: number }[] = [];
-  const pad = toFrame(PAUSE_PAD, fps);
-  const gap = toFrame(DEAD_AIR, fps);
+  const padIn = Math.max(1, toFrame(o.before ?? PAUSE_PAD, fps));
+  const padOut = Math.max(1, toFrame(o.after ?? PAUSE_PAD, fps));
+  const gap = toFrame(o.gap ?? DEAD_AIR, fps);
   for (const c of clips) {
     const inside = words
       .map((w) => ({ a: Math.max(c.inF, toFrame(w.start, fps)), b: Math.min(c.outF, toFrame(w.end, fps)) }))
@@ -259,12 +274,27 @@ export function tightenClips(clips: { inF: number; outF: number }[], words: { st
     const tail = spans[spans.length - 1];
     tail.b = c.outF - tail.b <= gap ? c.outF : tail.b;
     for (const sp of spans) {
-      const inF = Math.max(c.inF, sp.a === c.inF ? sp.a : sp.a - pad);
-      const outF = Math.min(c.outF, sp.b === c.outF ? sp.b : sp.b + pad);
+      const inF = Math.max(c.inF, sp.a === c.inF ? sp.a : sp.a - padIn);
+      const outF = Math.min(c.outF, sp.b === c.outF ? sp.b : sp.b + padOut);
       if (outF - inF >= MIN_FRAMES) out.push({ inF, outF });
     }
   }
   return out;
+}
+
+/** Rushes' silence rules on word times: a pause over 0.5 s (Rushes cuts from 0.35 s on the waveform; word times are
+ * coarser, so half a second), 20 ms of room before the first word, 160 ms after the last. */
+export const RUSHES_CUTS = { gap: 0.5, before: 0.02, after: 0.16 } as const;
+
+/** The first word heard within 100 ms: the first clip's head is trimmed to 20 ms before it (Rushes hook onset). */
+export function hookOnset(clips: { inF: number; outF: number }[], words: { start: number; end: number }[], fps: number): { inF: number; outF: number }[] {
+  if (!clips.length) return clips;
+  const c = clips[0];
+  const first = words.map((w) => toFrame(w.start, fps)).filter((f) => f >= c.inF && f < c.outF).sort((a, b) => a - b)[0];
+  if (first == null || first - c.inF <= toFrame(0.1, fps)) return clips;
+  const inF = Math.max(c.inF, first - Math.max(1, toFrame(0.02, fps)));
+  if (c.outF - inF < MIN_FRAMES) return clips;
+  return [{ ...c, inF }, ...clips.slice(1)];
 }
 
 /**
@@ -602,12 +632,21 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const spokenWords = (input.transcript?.segments ?? []).flatMap((s) => s.words ?? []);
   // A clip with its own picture runs comes from an editor that already cut the pauses (Epoch): tightening would move
   // the frames the runs point at.
-  if (input.hasFootage && spokenWords.length && !clips.some((c) => c.pic)) clips = tightenClips(clips, spokenWords, fps);
+  if (input.hasFootage && spokenWords.length && !clips.some((c) => c.pic)) {
+    // Rushes 6.0 cutting (flag "cuts"): pauses over half a second go, keeping 20 ms before speech and 160 ms after it
+    // (a final S, T or P is never clipped), and the first word is heard within 100 ms of the start.
+    if (engineOn("cuts")) {
+      clips = tightenClips(clips, spokenWords, fps, RUSHES_CUTS);
+      clips = hookOnset(clips, spokenWords, fps);
+    } else clips = tightenClips(clips, spokenWords, fps);
+  }
 
   const zoomOverlays = plan.overlays.filter((o) => o.type.toLowerCase() === "zoom");
   const zoomsSrc = zoomOverlays
     .map((o) => ({ startF: toFrame(o.start, fps), endF: toFrame(o.end, fps), scale: zoomScale(o.detail) }))
     .filter((z) => z.endF - z.startF >= MIN_FRAMES);
+  // Rushes' calm camera (off unless ERA_ENGINES has "calm"): fewer, gentler punch-ins.
+  if (engineOn("calm")) zoomsSrc.splice(0, zoomsSrc.length, ...calmZooms(zoomsSrc, fps, clips));
   const pieces = cutList(clips, input.hasFootage ? zoomsSrc : []);
   const totalF = pieces.reduce((n, p) => n + (p.srcOutF - p.srcInF), 0);
   if (totalF < fps / 2) throw new RenderSpecError("The cut is shorter than half a second, so there is nothing to render.");
@@ -668,21 +707,25 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     const fullFrame = pro || (type !== "text" && (kind === "full_motion" || !input.hasFootage));
     const cameraMove = parseCameraMove(o.detail, o.cameraMove);
     const vfx = parseVfxLook(o.detail, o.vfx);
+    // A motion template the planner chose (flag kit): drawn full frame by the kit, ignoring the rest of the overlay's look.
+    const template = engineOn("kit") && rawType !== "text" && o.template ? cleanTemplate(o.template) : null;
     const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
-        start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
-        transition: isTrans, fullFrame, detail: o.detail.slice(0, 500),
+        start: occ.startF / fps, end: occ.endF / fps, type: template ? "graphic" : type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
+        transition: isTrans, fullFrame: fullFrame || Boolean(template), detail: o.detail.slice(0, 500),
+        ...(template ? { template } : {}),
         ...(transitionType ? { transitionType } : {}),
         ...(primitive ? { primitive } : {}),
         ...(cameraMove ? { cameraMove } : {}),
         ...(vfx ? { vfx } : {}),
         ...(o.sfx ? { sfx: o.sfx } : {}),
-        ...(want ? { want } : {}),
+        ...(want && !template ? { want } : {}),
       });
     }
   }
   scenes.sort((x, y) => x.start - y.start || Number(x.fullFrame === false) - Number(y.fullFrame === false));
+  if (engineOn("arrange")) scenes.splice(0, scenes.length, ...oneCaptionLayer(scenes, visibleCaptions).scenes);
 
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
@@ -713,8 +756,11 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
     ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
-    safe: safeAreaFor(aspect, input.prompt),
+    safe: engineOn("safezones")
+      ? safeZoneFractions({ aspect, width, height, prompt: input.prompt, language: input.transcript?.language ?? null, floor: safeAreaFor(aspect, input.prompt) })
+      : safeAreaFor(aspect, input.prompt),
     language: input.transcript?.language ?? null,
+    ...(engineOn("arrange") ? { clearCaptions: true } : {}),
     ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
 }

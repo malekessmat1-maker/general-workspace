@@ -19,7 +19,11 @@ const POLL_MS = 1500;
  * With `autoStart` (a plan that just finished on this page) the render starts by itself, once, while the
  * live preview above already plays the edit.
  */
-export function RenderPanel({ jobId, autoStart = false, compact = false }: { jobId: string; autoStart?: boolean; compact?: boolean }) {
+/**
+ * `onCheck`: offered under a finished render (the editor, with the engines flag): Era looks at frames of the video
+ * and fixes what is clearly wrong, as a revision (lib/engines/critic.ts).
+ */
+export function RenderPanel({ jobId, autoStart = false, compact = false, onCheck }: { jobId: string; autoStart?: boolean; compact?: boolean; onCheck?: (videoUrl: string) => void }) {
   const [render, setRender] = useState<PublicRender | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -138,6 +142,12 @@ export function RenderPanel({ jobId, autoStart = false, compact = false }: { job
           <ProjectExport jobId={jobId} />
           {render.videoUrl && <ShareForReview renderId={render.id} />}
           {render.videoUrl && <PostToButton renderId={render.id} />}
+          {render.videoUrl && onCheck && (
+            <button type="button" onClick={() => onCheck(render.videoUrl!)} title="Era looks at frames of the video and fixes what is clearly wrong (a revision credit)"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:bg-white/5">
+              Check the video
+            </button>
+          )}
           <span className="text-xs text-muted">
             {[render.duration ? `${Math.round(render.duration)} s` : null, render.bytes ? `${(render.bytes / 1024 / 1024).toFixed(1)} MB` : null,
               render.expiresAt ? `kept until ${new Date(render.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : null].filter(Boolean).join(" · ")}

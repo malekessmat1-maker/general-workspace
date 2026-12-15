@@ -14,11 +14,13 @@ import type {
   TransitionKind,
   VfxLook,
 } from "../../../sandbox/render/src/types.ts";
-import { CUT_TRANSITIONS, SEGMENT_LOOKS } from "../../../sandbox/render/src/types.ts";
+import { COLOR_LOOKS, CUT_TRANSITIONS, SEGMENT_LOOKS, type ColorLook } from "../../../sandbox/render/src/types.ts";
 import { brollUrl } from "../claude/broll.ts";
 import { isOwnAttachmentKey } from "../studio/media.ts";
 import { SFX_SOUNDS, fallbackSound, sfxUrl } from "../render/sfx.ts";
 import { normalize } from "./ops.ts";
+import { isArchetypeId } from "../engines/archetype-ids.ts";
+import { cleanTemplate } from "../engines/kit.ts";
 
 /**
  * SERVER ONLY. Turns a timeline edited by hand in the browser (the preview spec, with its browser-only URLs) back
@@ -34,7 +36,7 @@ import { normalize } from "./ops.ts";
  * The result is normalised (pieces back to back, lengths and times consistent).
  */
 
-const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal"];
+const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal", "word_pill", "clean_block", "highlighter"];
 const ICONS: readonly SceneIcon[] = ["phone", "megaphone", "heart", "tag", "burst", "arrow", "star", "box"];
 const TRANSITION_TYPES: readonly TransitionKind[] = ["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"];
 const PRIMITIVES: readonly MotionPrimitive[] = ["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard"];
@@ -206,6 +208,9 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     }
     const media = cleanMedia(s.media, ctx, known, baseByUrl);
     if (media) scene.media = media;
+    // One of the 76 motion templates: a known id and only the props it has (lib/engines/kit.ts). Always full frame.
+    const tpl = cleanTemplate(s.template);
+    if (tpl) { scene.template = tpl; scene.fullFrame = true; }
     return scene;
   }).filter((s) => s.end > s.start);
 
@@ -260,6 +265,10 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     ...(transitions.length ? { transitions } : {}),
     safe: base.safe,
     language: base.language,
+    // An editing archetype the customer picked: one of the ten ids, nothing else.
+    ...(isArchetypeId(raw.archetype) ? { archetype: raw.archetype } : {}),
+    // A colour look over the whole cut: one of the LUT looks, nothing else.
+    ...(isObj(raw.grade) && (COLOR_LOOKS as readonly unknown[]).includes(raw.grade.look) ? { grade: { look: raw.grade.look as ColorLook } } : {}),
   };
   return normalize(spec);
 }

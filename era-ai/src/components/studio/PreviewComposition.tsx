@@ -27,6 +27,11 @@ export function lookFilter(look: string | undefined): string | undefined {
     case "mono": return "grayscale(1) contrast(1.12)";
     case "film": return "contrast(1.08) saturate(0.85) sepia(0.08)";
     case "fade": return "contrast(0.88) saturate(0.8) brightness(1.03)";
+    // The spec-wide looks (render src/lut.mjs bakes the exact LUT with the skin guardrail; these are close).
+    case "teal_orange": return "contrast(1.08) saturate(1.06) sepia(0.06) hue-rotate(-4deg)";
+    case "moody_documentary": return "saturate(0.72) contrast(1.04) brightness(1.01)";
+    case "clean_high_contrast": return "contrast(1.18) saturate(1.1)";
+    case "vintage_film": return "contrast(0.96) saturate(0.9) sepia(0.12) brightness(1.03)";
     default: return undefined;
   }
 }
@@ -64,7 +69,7 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
               playbackRate={seg.speed && seg.speed !== 1 ? seg.speed : 1}
               volume={seg.volume ?? 1}
               pauseWhenBuffering
-              style={{ width: "100%", height: "100%", objectFit: "cover", transform: seg.zoom !== 1 ? `scale(${seg.zoom})` : undefined, filter: lookFilter(seg.look) }}
+              style={{ width: "100%", height: "100%", objectFit: "cover", transform: seg.zoom !== 1 ? `scale(${seg.zoom})` : undefined, filter: lookFilter(seg.look ?? spec.grade?.look) }}
             />
           </Sequence>
         ))

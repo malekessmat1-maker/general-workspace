@@ -1,0 +1,69 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Avatar, Icon, pop, ease, drift } from 'rushes';
+
+// Replying to a comment: the comment pops up as it would in the app, gets a like, then tucks up into the
+// corner while the answer takes over the frame.
+const TUCK = 52;
+
+export const meta = {
+  title: 'Comment Reply', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 124,
+  sound: [[2, 'pop-in|bubble-pop', 4], [24, 'like|pop', 4], [TUCK, 'whoosh|swish', 4], [TUCK + 14, 'slam|thump|punch', 6]],
+};
+
+export const props = {
+  label: 'Reply to',
+  commenter: 'mika.films',
+  comment: 'how do you edit so fast??',
+  likes: '1.2K',
+  answer: 'Three shortcuts. Here they are.',
+  background: '#0F0F14',
+  card: '#FFFFFF',
+  cardInk: '#111111',
+  muted: '#5E5E66',
+  ink: '#FFFFFF',
+  accent: '#FE2C55',
+};
+
+export const palettes = [
+  { background: '#0F0F14', card: '#FFFFFF', cardInk: '#111111', muted: '#5E5E66', ink: '#FFFFFF', accent: '#E11D48' },
+  { background: '#FFF6EA', card: '#FFFFFF', cardInk: '#22170C', muted: '#6E5E4C', ink: '#22170C', accent: '#C2410C' },
+  { background: '#0A1F2E', card: '#E8F4FB', cardInk: '#0A1F2E', muted: '#4A6275', ink: '#E8F4FB', accent: '#0E7490' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const corner = S.vary('corner', ['left', 'right', 'left'])!;
+  const { f, u, box, portrait, wide } = S;
+  const enter = pop(f, -8, 'bouncy');
+  const like = pop(f, 22, 'elastic');
+  const tuck = pop(f, TUCK, 'snappy');
+  const cw = wide ? box.w * 0.46 : box.w * 0.92;
+  const fs = portrait ? u * 5 : u * 4.6;
+  // The card starts in the middle and moves up to the top corner, a little smaller.
+  const cx0 = box.x + (box.w - cw) / 2, cy0 = box.y + box.h * (portrait ? 0.32 : 0.3);
+  const cx1 = corner === 'left' ? box.x : box.x + box.w - cw * 0.82, cy1 = box.y;
+  const scale = 1 - 0.18 * tuck;
+  const aSize = fitSize(p.answer, wide ? box.w * 0.8 : box.w, portrait ? u * 12 : u * 9, 3, { font: 'Anton', weight: 400, upper: true });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: cx0 + (cx1 - cx0) * tuck, top: cy0 + (cy1 - cy0) * tuck, width: cw, transformOrigin: 'left top', opacity: Math.min(1, enter * 1.6), transform: [{ scale: scale * (0.7 + 0.3 * enter) }] }}>
+        <Text style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: fs * 0.8, color: p.ink, marginBottom: u * 1.2 }}>{p.label + ' ' + p.commenter}</Text>
+        <View style={{ backgroundColor: p.card, borderRadius: u * 2.6, padding: u * 3, flexDirection: 'row', gap: u * 2.4, alignItems: 'flex-start' }}>
+          <Avatar name={p.commenter} size={fs * 2.2} color={p.cardInk} ink={p.card} />
+          <View style={{ flex: 1, gap: u * 0.8 }}>
+            <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: fs * 0.8, color: p.muted }}>{p.commenter}</Text>
+            <Text style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: fs, lineHeight: 1.25, color: p.cardInk }}>{p.comment}</Text>
+          </View>
+          <View style={{ alignItems: 'center', gap: u * 0.4 }}>
+            <View style={{ transform: [{ scale: f >= 22 ? 0.6 + 0.4 * like : 1 }] }}>
+              <Icon name="heart" size={fs * 1.2} color={f >= 22 ? p.accent : p.muted} weight={2.6} />
+            </View>
+            <Text style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: fs * 0.8, color: p.muted }}>{p.likes}</Text>
+          </View>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y + box.h * (portrait ? 0.34 : 0.4), width: wide ? box.w * 0.8 : box.w, bottom: S.H - box.y - box.h, justifyContent: 'center' }}>
+        <Words text={p.answer} size={aSize} font="Anton" weight={400} upper color={p.ink} accent={p.accent} fx="slam" start={TUCK + 12} stagger={4} align={wide ? 'left' : 'center'} lh={1.02} />
+      </View>
+    </AbsoluteFill>
+  );
+}
