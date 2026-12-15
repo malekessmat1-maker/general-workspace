@@ -87,3 +87,61 @@ Asset URL pattern: `https://assets.mixkit.co/active_storage/sfx/{id}/{id}-previe
 
 - Shippori Mincho 500/800 (Google Fonts, SIL Open Font License 1.1).
 - Inter Medium/SemiBold (SIL Open Font License 1.1).
+
+---
+
+# v2 (TAKAI_launch_v2_16x9)
+
+v2 is a new cut. It uses no SupaKoto material and no samurai. Every footage source is native 1920x1080 or higher; the 720p Mixkit clips from v1 were dropped. No generative AI is used anywhere. The three CG hero shots were modelled, lit and rendered in Blender (Cycles) from code in `src-v2/`. See `notes/v2_build.md` for the shot list and music map.
+
+## CG (original, rendered in Blender 4.5 Cycles)
+
+- `cg_impact.py`: a stone hits a clear-coated panel, and the protective film is revealed by a gold ripple.
+- `cg_heal.py`: scratches self-heal on black clear coat.
+- `cg_logo.py`: the TAKAI AUTO FILM logo as a machined platinum and gold object. The geometry is traced from the official logo (https://www.takaifilms.jp/_astro/takai-logo-white-1.BseieiMa.png).
+
+## Mixkit stock video (Mixkit Free License)
+
+| ID | Page | Native |
+|---|---|---|
+| 63 | https://mixkit.co/free-stock-video/close-up-of-red-sports-car-63/ | 1080p |
+| 49 | https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/ | 1080p |
+| 74 | https://mixkit.co/free-stock-video/red-sports-car-74/ | 1080p |
+| 4331 | https://mixkit.co/free-stock-video/traffic-on-a-rainy-night-4331/ | 1080p |
+| 50989 | https://mixkit.co/free-stock-video/timelapse-of-a-drive-through-the-city-streets-at-night-50989/ | 2160p |
+| 50990 | https://mixkit.co/free-stock-video/timelapse-of-a-car-driving-through-the-city-at-night-50990/ | 1080p |
+| 40 | https://mixkit.co/free-stock-video/suspended-bridge-with-traffic-40/ | 2160p |
+| 3526 | https://mixkit.co/free-stock-video/street-lamps-at-night-3526/ | 1080p |
+| 106 | https://mixkit.co/free-stock-video/water-drops-creating-ripples-106/ | 1080p |
+| 3465 | https://mixkit.co/free-stock-video/red-particles-falling-3465/ | 1080p |
+| 4109 | https://mixkit.co/free-stock-video/large-paper-lamp-in-the-street-4109/ | 1080p |
+| 4404 | https://mixkit.co/free-stock-video/entrance-of-the-senso-ji-shrine-in-tokyo-4404/ | 1080p |
+| 4447 | https://mixkit.co/free-stock-video/neon-signs-with-japanese-letters-4447/ | 1080p |
+| 4412 | https://mixkit.co/free-stock-video/tower-of-the-tree-of-heaven-4412/ | 1080p |
+| 4383 | https://mixkit.co/free-stock-video/city-of-tokyo-at-night-4383/ | 1080p |
+
+## Pixabay stock video (Pixabay Content License; none flagged as AI)
+
+| ID | Page | Native |
+|---|---|---|
+| 120496 | https://pixabay.com/videos/fire-flame-forge-blacksmith-120496/ | 1080p |
+| 75267 | https://pixabay.com/videos/knife-chef-knife-patterned-steel-75267/ | 1080p |
+| 36999 | https://pixabay.com/videos/tokyo-japan-asia-city-travel-36999/ | 2160p |
+| 181114 | https://pixabay.com/videos/tokyo-japan-shibuya-181114/ | 2160p (cropped to the crossing, so no billboards show) |
+| 110931 | https://pixabay.com/videos/tokyo-tokyo-tower-japan-cityscape-110931/ | 1440p |
+| 256109 | https://pixabay.com/videos/big-city-tokyo-evening-night-view-256109/ | 2160p |
+
+## Music
+
+"Epic Japanese Trailer Orchestral with Shakuhachi and Vocal" by e-orchestral (Pixabay, Pixabay Content License, not flagged as AI).
+- Page: https://pixabay.com/music/orchestral-epic-japanese-trailer-orchestral-with-shakuhachi-and-vocal-618593/
+- Edited in four segments; see `notes/v2_build.md`.
+
+## Sound effects (Mixkit Free License, real recordings)
+
+v2 uses the v1 Mixkit set listed above: tunnel_reverb_woosh, car_drive_by, heavy_rain_drops, cine_whoosh_fast, car_debris, rain_car_glass, speeding_swoosh, fire_woosh, big_fire, metallic_sword_strike, city_night, sparkle_whoosh, energy_flow, big_cine_impact and drum_deep_impact. It also adds trailer_epic_impact (Mixkit 2908).
+
+## Fonts
+
+- Shippori Mincho 500 (Google Fonts, SIL Open Font License 1.1).
+- Inter Display Light and ExtraLight, and Inter Regular (SIL Open Font License 1.1).
