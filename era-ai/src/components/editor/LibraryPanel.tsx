@@ -7,6 +7,7 @@ import { editorEnginesOn } from "@/lib/engines/client-flags";
 import { setAspect, setCaptionStyle, setTransition, updateSegment } from "@/lib/editor/ops";
 import { ASPECT_OPTIONS, captionStyleOptions, kitScene, LOOK_OPTIONS, SCENE_TEMPLATES, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
 import { KIT_CATALOG } from "@/lib/engines/kit-catalog";
+import { newSeed } from "@/lib/engines/seed";
 import { KitPoster } from "./KitPoster";
 import type { CaptionStyle, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types";
 import type { Selection } from "./EditorTimeline";
@@ -136,7 +137,7 @@ export function LibraryPanel({
                   className="h-9 w-full rounded-lg border border-stage-line-strong bg-stage-overlay px-2.5 text-sm text-white" />
                 <div className="grid grid-cols-2 gap-1.5">
                   {kits.map((e) => (
-                    <button key={e.id} type="button" onClick={() => onAddScene(kitScene(playhead, e, palette))} title={`Add ${e.title} at ${playhead.toFixed(1)} s`}
+                    <button key={e.id} type="button" onClick={() => onAddScene(kitScene(playhead, e, palette, newSeed()))} title={`Add ${e.title} at ${playhead.toFixed(1)} s`}
                       className="flex flex-col items-center gap-1 rounded-lg border border-stage-line p-1.5 text-center text-xs text-stage-muted hover:border-stage-line-strong hover:text-white">
                       <KitPoster id={e.id} />
                       <span className="line-clamp-2">{e.title}</span>
