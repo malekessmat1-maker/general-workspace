@@ -120,3 +120,11 @@ POWER-FIVE/sfx2/*.mp3
 POWER-FIVE/*/assets/
 videos/era-ai/waitlist/exports/
 videos/era-ai/waitlist-v2/exports/
+
+# TAKAI launch film: media never in git
+videos/takai-launch/exports/
+videos/takai-launch/media/
+videos/takai-launch/**/*.mp4
+videos/takai-launch/**/*.wav
+videos/takai-launch/**/*.mp3
+videos/takai-launch/**/*.webm
