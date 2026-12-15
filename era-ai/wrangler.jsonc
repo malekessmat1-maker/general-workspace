@@ -26,6 +26,7 @@
     "ERA_BACKEND": "convex",
     "NEXT_PUBLIC_ERA_BACKEND": "convex",
     "NEXT_PUBLIC_CONVEX_URL": "https://giant-salamander-111.convex.cloud",
+    "ERA_ENGINES": "all",
     "R2_ACCOUNT_ID": "673fa654da508cbf55baa8e27df37bc7",
     "R2_BUCKET": "era-uploads",
     "SMTP_HOST": "smtp.gmail.com",
