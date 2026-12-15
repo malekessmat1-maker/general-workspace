@@ -46,6 +46,7 @@ import { fileURLToPath } from "node:url";
 import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
 import { cutoutSticker } from "./src/cutout.mjs";
+import { busOfCue, masterSixBus, sixBusInputs } from "./src/master.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -828,6 +829,20 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
   const cues = Array.isArray(spec.sfx) ? spec.sfx.filter((c) => c && SOUNDS[c.sound] && c.at >= 0 && c.at < spec.duration) : [];
   const tmp = `${file}.audio.mp4`;
   const voice = hasAudio && (spec.hasFootage || Boolean(voiceoverFile));
+  // The six-bus master with two-pass loudness (src/master.mjs), when Era asked for it; the single-pass path below is
+  // the fallback for anything it can't do.
+  if (spec.audioMaster === "six_bus" && (hasAudio || cues.length || musicFile)) {
+    const done = await sixBusFinish(ffmpeg, file, spec, { hasAudio, cues, musicFile, voice }).catch((err) => {
+      console.error(`era-render: six-bus master skipped (${String(err?.message ?? err).slice(0, 160)})`);
+      return null;
+    });
+    if (done) {
+      console.error(`era-render: six-bus master ${JSON.stringify({ lufs: done.got.lufs, truePeak: done.got.truePeak, attempts: done.attempt })}`);
+      await rename(done.tmp, file);
+      return;
+    }
+    await rm(`${file}.master.mp4`, { force: true });
+  }
   // Most to least: everything, then without clean-up, without music, without effects.
   const all = [[voice, Boolean(musicFile), cues.length > 0], [false, Boolean(musicFile), cues.length > 0], [false, false, cues.length > 0], [false, false, false]];
   const tries = all.filter((t, i) => all.findIndex((u) => u.join() === t.join()) === i);
@@ -853,6 +868,33 @@ async function finishAudio(file, spec, musicFile = null, voiceoverFile = null) {
     }
     await rm(tmp, { force: true });
   }
+}
+
+/**
+ * The six-bus finish: the same inputs finishAudio uses (the video's sound or silence, the looped music, the cues'
+ * sounds), routed onto Rushes' six buses and mastered in two passes (src/master.mjs). Answers null when it couldn't.
+ */
+async function sixBusFinish(ffmpeg, file, spec, { hasAudio, cues, musicFile, voice }) {
+  const files = [...new Set(cues.filter((c) => c.file).map((c) => c.file))];
+  const synth = cues.filter((c) => !c.file);
+  const kinds = Object.keys(SOUNDS).filter((k) => synth.some((c) => c.sound === k));
+  const silence = hasAudio ? [] : ["-f", "lavfi", "-t", String(spec.duration), "-i", "anullsrc=r=48000:cl=stereo"];
+  const musicIn = musicFile ? ["-stream_loop", "-1", "-t", String(spec.duration), "-i", musicFile] : [];
+  const musicIndex = musicFile ? (hasAudio ? 1 : 2) : null;
+  const first = 1 + (hasAudio ? 0 : 1) + (musicFile ? 1 : 0);
+  const cueInputs = [
+    ...kinds.map((k, i) => ({ index: first + i, cues: synth.filter((c) => c.sound === k).map((c) => ({ ...c, bus: busOfCue(c) })) })),
+    ...files.map((f, i) => ({ index: first + kinds.length + i, preGainDb: -6, cues: cues.filter((c) => c.file === f).map((c) => ({ ...c, bus: busOfCue(c) })) })),
+  ];
+  const parts = sixBusInputs({
+    base: hasAudio ? "0:a" : "1:a", music: musicIndex, cueInputs, duration: spec.duration, preLevelVoice: voice && musicIndex !== null,
+    musicVolume: Number.isFinite(spec.music?.volume) ? Math.min(2, Math.max(0, spec.music.volume)) : 1,
+    ...(spec.launch ? { bed: -22, fadeIn: 0.01 } : {}),
+  });
+  const inputArgs = [...silence, ...musicIn, ...kinds.flatMap((k) => ["-f", "lavfi", "-i", SOUNDS[k]]), ...files.flatMap((f) => ["-i", f])];
+  const meta = musicFile && spec.music?.credit ? ["-metadata", `comment=${spec.music.credit}`] : [];
+  const target = spec.audioLoudness === "competitive" ? -12 : -14;
+  return masterSixBus({ ffmpeg, run, file, inputArgs, parts, target, meta });
 }
 
 // ── Prepared renders ────────────────────────────────────────────────────────

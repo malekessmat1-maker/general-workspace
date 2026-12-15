@@ -1,3 +1,4 @@
+import { engineOn } from "../engines/flags.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
@@ -172,7 +173,10 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       // Searching for media happens once, before the render is recorded, so a retry renders the same video.
-      const found = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      const searched = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      // The six-bus master (Rushes 7.3), only where the owner switched it on (ERA_ENGINES); the render falls back to
+      // its single-pass level by itself if the six-bus graph fails.
+      const found: RenderSpec = engineOn("sixbus") ? { ...searched, audioMaster: "six_bus" } : searched;
       // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
       const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
       if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };

@@ -1,0 +1,24 @@
+/**
+ * Which of the engines ported from Rushes 7.3 (src/lib/engines/rushes) are switched on. Every one is off until the
+ * owner turns it on: ERA_ENGINES is a comma list in the Worker's vars, e.g. "sixbus,director".
+ *
+ *   sixbus     renders master the soundtrack on Rushes' six buses, two-pass -14 LUFS / <= -1 dBTP after AAC
+ *   director   weak briefs get a direction from the 552-edit brain before the planner sees them
+ *   preflight  Studio's plan answer carries the Smart Director's questions (the chat asks at most one)
+ *   voicegate  Studio's plan answer carries the VoiceActivationResolver's decision
+ *
+ * No server-only import, so tests and pure modules can use it.
+ */
+export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate"] as const;
+export type EngineFlag = (typeof ENGINE_FLAGS)[number];
+
+type Env = Record<string, string | undefined>;
+
+export function enginesOn(env: Env = process.env): ReadonlySet<EngineFlag> {
+  const raw = (env.ERA_ENGINES ?? "").toLowerCase();
+  const asked = raw.split(/[\s,]+/).filter(Boolean);
+  if (asked.includes("all")) return new Set(ENGINE_FLAGS);
+  return new Set(ENGINE_FLAGS.filter((f) => asked.includes(f)));
+}
+
+export const engineOn = (flag: EngineFlag, env: Env = process.env): boolean => enginesOn(env).has(flag);

@@ -252,4 +252,13 @@ export type RenderSpec = {
   language: string | null;
   /** A launch film: drawn entirely by the launch templates (LaunchFilm.tsx) instead of footage and scenes. */
   launch?: LaunchSpec;
+  /**
+   * How the render masters the soundtrack: absent, the single-pass level it always used; "six_bus", Rushes' six buses
+   * with two-pass loudness checked after AAC (src/master.mjs). Set by the server only (lib/engines/flags.ts "sixbus").
+   */
+  audioMaster?: "six_bus";
+  /** One of the ten editing archetypes (lib/engines: hormozi, documentary, essay, tech, collage, mrbeast, talking, cinematic, kinetic, lofi). */
+  archetype?: string;
+  /** The loudness target with the six-bus master: standard -14 LUFS (absent), or competitive -12. */
+  audioLoudness?: "standard" | "competitive";
 };

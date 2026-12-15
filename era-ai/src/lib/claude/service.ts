@@ -8,6 +8,23 @@ import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcrip
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 import { cleanBroll, type BrollItem } from "./broll.ts";
+import { engineOn } from "../engines/flags.ts";
+
+/**
+ * A short brief gets a direction from Era's editing brain (Rushes 7.3, lib/engines/director.ts) when the "director"
+ * engine is on: exports only, not revisions or hand edits. Anything that goes wrong leaves the input as it was.
+ */
+async function withDirection(input: JobInput): Promise<JobInput> {
+  if (!engineOn("director") || input.type !== "export" || input.manual || input.previousPlan) return input;
+  try {
+    const { directionFor } = await import("../engines/director.ts");
+    const direction = await directionFor(input.prompt, { hasFootage: Boolean(input.media), seconds: input.durationSeconds });
+    return direction ? { ...input, direction } : input;
+  } catch (err) {
+    console.info(JSON.stringify({ evt: "director_skipped", reason: (err as Error)?.message?.slice(0, 80) }));
+    return input;
+  }
+}
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -329,7 +346,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
     let message;
     try {
-      message = await client.send(buildRequest(job.model, job.input));
+      message = await client.send(buildRequest(job.model, await withDirection(job.input)));
     } catch (err) {
       const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
       if (job.byok && err instanceof ClaudeCallError && (err.status === 401 || err.status === 403)) {

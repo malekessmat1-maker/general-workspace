@@ -6,8 +6,17 @@
  */
 import type { RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { toEdl, toFcpxml, toSrt, toXmeml } from "./formats.ts";
+import { specToOtio } from "../engines/timeline/otio.ts";
+
 import { buildProject, type Project, type ProjectMedia, type TimelineOptions } from "./timeline.ts";
 import { zipStream, type ZipEntry } from "./zip.ts";
+
+/** The timeline as OpenTimelineIO, pointing at the same files as the other formats (media/…). */
+function otioOf(spec: RenderSpec, project: Project): string {
+  const footage = project.media.filter((m) => m.source.kind === "footage");
+  const media = footage.map((m, i) => ({ id: `footage${i + 1}`, name: m.path.split("/").pop() ?? `footage-${i + 1}`, url: m.path }));
+  return JSON.stringify(specToOtio(spec, { media: [...media, ...(project.media.some((m) => m.path.startsWith("media/voiceover")) ? [{ id: "voiceover", name: "voiceover", url: project.media.find((m) => m.path.startsWith("media/voiceover"))!.path }] : [])] }), null, 2);
+}
 
 export type MediaOpener = (m: ProjectMedia) => Promise<ReadableStream<Uint8Array> | null>;
 
@@ -27,6 +36,7 @@ export function readme(p: Project, slug: string, missing: string[] = []): string
       [`${slug}.fcpxml`, "Final Cut Pro and DaVinci Resolve"],
       [`${slug}.xml`, "Premiere Pro and DaVinci Resolve (Final Cut Pro XML)"],
       [`${slug}.edl`, "The footage cut only, for any editor (CMX3600)"],
+      [`${slug}.otio`, "OpenTimelineIO: every track, the caption words, the sound buses and the style"],
       ["captions.srt", "The captions, timed"],
       ["media/", "Everything the timeline uses: your footage as uploaded, b-roll, graphics, voiceover, music, sound effects"],
       ["LICENSES.txt", "Where every added clip, photo and track comes from, and its licence"],
@@ -102,6 +112,7 @@ export function projectEntries(spec: RenderSpec, opts: TimelineOptions, open: Me
     { name: `${dir}${slug}.fcpxml`, data: toFcpxml(project) },
     { name: `${dir}${slug}.xml`, data: toXmeml(project) },
     { name: `${dir}${slug}.edl`, data: toEdl(project) },
+    { name: `${dir}${slug}.otio`, data: otioOf(spec, project) },
     { name: `${dir}captions.srt`, data: toSrt(project) },
     { name: `${dir}LICENSES.txt`, data: licenses(project) },
     ...project.media.map((m): ZipEntry => ({ name: `${dir}${m.path}`, data: () => open(m) })),

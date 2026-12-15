@@ -165,7 +165,7 @@ test("zip: stored entries stream through with correct CRCs; a missing file is le
   assert.equal(slug, "Launch-day-what-we-learned");
   const files = readZip(await bytes(stream));
   const names = [...files.keys()].map((n) => n.slice(slug.length + 1));
-  assert.deepEqual(names, [`${slug}.fcpxml`, `${slug}.xml`, `${slug}.edl`, "captions.srt", "LICENSES.txt", "media/footage/talk.mp4", "README.txt"]);
+  assert.deepEqual(names, [`${slug}.fcpxml`, `${slug}.xml`, `${slug}.edl`, `${slug}.otio`, "captions.srt", "LICENSES.txt", "media/footage/talk.mp4", "README.txt"]);
   assert.deepEqual(files.get(`${slug}/media/footage/talk.mp4`), footage);
   const read = new TextDecoder().decode(files.get(`${slug}/README.txt`));
   assert.match(read, /couldn't be fetched[\s\S]*media\/broll\/01-rocket\.mp4/);
@@ -226,4 +226,23 @@ test("tar reader: forward only, skips entries it isn't asked for, in small chunk
   assert.deepEqual(new Uint8Array(await new Response(await r.next("overlay-2.mov")).arrayBuffer()), new Uint8Array(512).fill(3));
   assert.equal(await r.next("overlay-0.mov"), null);
   void big;
+});
+
+test("project: the timeline also comes as OpenTimelineIO, valid, with its tracks, captions and sound buses", async () => {
+  const { specToOtio, otioProblems } = await import("../src/lib/engines/timeline/otio.ts");
+  const doc = specToOtio(spec(), { media: [{ id: "footage1", name: "My-Interview.mp4", url: "media/footage/My-Interview.mp4" }] }) as {
+    tracks: { children: { name: string; children: { OTIO_SCHEMA: string; media_reference?: { target_url?: string } }[] }[] };
+    metadata: { ai_engine: { generator: string; qaValidationRules: unknown } };
+  };
+  assert.deepEqual(otioProblems(doc as never), []);
+  const names = doc.tracks.children.map((t) => t.name);
+  for (const n of ["V1_A_Roll", "V2_B_Roll", "V3_Captions_Dynamic", "V4_Graphics", "A1_dialogue", "A2_music", "A4_risers", "A5_A6_SFX_Events"]) assert.ok(names.includes(n), n);
+  const v1 = doc.tracks.children.find((t) => t.name === "V1_A_Roll")!.children.filter((c) => c.OTIO_SCHEMA === "Clip.1");
+  assert.equal(v1.length, 3);
+  assert.equal(v1[0].media_reference!.target_url, "media/footage/My-Interview.mp4");
+  assert.equal(doc.metadata.ai_engine.generator, "Era");
+  assert.ok(doc.metadata.ai_engine.qaValidationRules);
+  const { projectEntries } = await import("../src/lib/export/package.ts");
+  const { entries, slug } = projectEntries(spec(), { hasRender: true, clipNames: ["My Interview.MOV"] }, async () => new ReadableStream(), []);
+  assert.ok(entries.some((e) => e.name === `${slug}/${slug}.otio`));
 });
