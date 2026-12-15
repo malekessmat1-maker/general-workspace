@@ -42,7 +42,7 @@ Editing core (04 Edit / 05 Editor)
 Audio and voice (03 Voice)
 - [x] `lib/engines/audio/buses.ts` (6-bus FFmpeg graph builder, pure) — sandbox/render/src/engines/buses.mjs, byte-identical copy
 - [x] `sandbox/render/master.mjs`: 24-bit 1/8-level stems, two-pass loudnorm −14 LUFS / ≤ −1 dBTP, re-measure after AAC — two measure passes, linear final pass, ebur128 re-check after AAC, up to 4 retries; flag sixbus
-- [ ] `lib/engines/audio/preview-worker.ts` (30 s windows, 1.9 s overlap)
+- [x] `lib/engines/audio/preview-worker.ts` (30 s windows, 1.9 s overlap) — as lib/engines/audio/preview.ts (pure plan: windows, bed level/fades/ducking under caption and voiceover words, cues, synthesised whoosh/hit/pop like the render) + components/editor/previewMixer.ts (OfflineAudioContext per window, joined on the clock, next window asked for 20 s ahead, late windows covered by the tail). Before this the editor preview played only the footage; with flag editor it now also plays the music bed, sound cues and voiceover, following the player's play/pause/seek/volume. Music hosted on a site that blocks cross-origin fetches is left out of the preview (the render still has it). Headless check: ducking 0.017 → 0.007 under speech, hit cue audible, seamless level across the 30 s join, window 1 takes over from window 0 in real playback. Tests: tests/engines-audio-preview.test.ts
 - [x] `lib/engines/voice/resolver.ts` (VoiceActivationResolver); wire to `/voice` and `/chat` auto-narration; Epoch + Chatterbox stay primary — lib/engines/voice.ts voiceGate, flag voicegate (plan answer); auto-narration wiring next
 
 QA

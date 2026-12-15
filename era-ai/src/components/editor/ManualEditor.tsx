@@ -66,6 +66,7 @@ import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
 import { humanError } from "@/lib/ui/human-error";
 import { PER_SHEET, criticPrompt, criticTimes } from "@/lib/engines/critic";
 import { contactSheets } from "./contactSheets";
+import { PreviewMixer } from "./previewMixer";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -306,6 +307,43 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     setFrame(clamped);
   }, [total, h.store]);
 
+
+  // ── preview sound (engines): music bed, cues and voiceover, heard with the footage while the preview plays ──
+  const mixer = useRef<PreviewMixer | null>(null);
+  useEffect(() => {
+    if (!engines) return;
+    const m = new PreviewMixer();
+    mixer.current = m;
+    return () => { m.dispose(); mixer.current = null; };
+  }, [engines]);
+  useEffect(() => { mixer.current?.setSpec(spec); }, [spec]);
+  useEffect(() => {
+    const p = player.current;
+    const m = mixer.current;
+    if (!p || !m) return;
+    const at = () => h.store.getState().frame / fps;
+    const onPlay = () => { m.setVolume(p.isMuted() ? 0 : p.getVolume()); m.play(at()); };
+    const onStop = () => m.stop();
+    const onSeeked = () => { if (p.isPlaying()) m.play(at()); };
+    const onFrame = () => m.tick();
+    const onVolume = () => m.setVolume(p.isMuted() ? 0 : p.getVolume());
+    p.addEventListener("play", onPlay);
+    p.addEventListener("pause", onStop);
+    p.addEventListener("ended", onStop);
+    p.addEventListener("seeked", onSeeked);
+    p.addEventListener("frameupdate", onFrame);
+    p.addEventListener("volumechange", onVolume);
+    p.addEventListener("mutechange", onVolume);
+    return () => {
+      p.removeEventListener("play", onPlay);
+      p.removeEventListener("pause", onStop);
+      p.removeEventListener("ended", onStop);
+      p.removeEventListener("seeked", onSeeked);
+      p.removeEventListener("frameupdate", onFrame);
+      p.removeEventListener("volumechange", onVolume);
+      p.removeEventListener("mutechange", onVolume);
+    };
+  }, [engines, h.store, fps]);
 
   const inputProps = useMemo<PreviewProps>(() => ({ spec, footage }), [spec, footage]);
 
