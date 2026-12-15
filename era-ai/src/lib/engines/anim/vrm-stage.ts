@@ -1,0 +1,126 @@
+/**
+ * The 3D renderer of an animated scene: the customer's own VRM characters (VRM 1.0 or 0.x, loaded with
+ * @pixiv/three-vrm, MIT) on a simple set, drawn one frame at a time from the 3D stage (stage3d.ts). Each model's own
+ * licence is read when it loads, and one that does not allow commercial use is refused (license.ts vrmMetaAllows).
+ *
+ * Faces use the VRM expressions (aa / ih / ou / ee / oh, blink), heads and bodies the humanoid bones, hair and
+ * clothes the model's own spring bones, stepped at the film's frame rate so an export is the same every time.
+ * Browser-only: three and three-vrm are loaded with import() by the caller, never on the server.
+ */
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
+import { vrmMetaAllows } from "./license.ts";
+import type { PuppetParams } from "./puppet.ts";
+import type { Stage3DFrame } from "./stage3d.ts";
+
+export type VrmActor = { actorId: string; x: number; z: number; yawDeg: number; heightM: number; file: ArrayBuffer; name: string };
+
+const rad = (d: number) => (d * Math.PI) / 180;
+
+/** Era's puppet parameters as VRM expression weights (the five vowels and the blinks). */
+export function expressionsOf(p: PuppetParams): Record<string, number> {
+  const open = p.mouthOpen, form = p.mouthForm;
+  return {
+    aa: open * (1 - Math.abs(form) * 0.5),
+    ih: open * Math.max(0, form) * 0.6,
+    ee: Math.max(0, form) * 0.35 * (0.4 + open),
+    ou: open * Math.max(0, -form),
+    oh: open * Math.max(0, -form) * 0.5,
+    happy: Math.max(0, form - 0.1) * 0.25,
+    blinkLeft: 1 - p.eyeOpenL,
+    blinkRight: 1 - p.eyeOpenR,
+  };
+}
+
+export class VrmStage {
+  readonly canvas: HTMLCanvasElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(30, 9 / 16, 0.05, 100);
+  private actors = new Map<string, VRM>();
+  private lastFrame = -1;
+  private fps = 30;
+
+  constructor(width: number, height: number) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = width;
+    this.canvas.height = height;
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, preserveDrawingBuffer: true });
+    this.renderer.setSize(width, height, false);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.camera.aspect = width / height;
+    this.scene.background = new THREE.Color("#d9d2c5");
+    this.scene.add(new THREE.HemisphereLight("#fff7ec", "#8a8174", 1.4));
+    const key = new THREE.DirectionalLight("#ffffff", 1.6);
+    key.position.set(1.5, 3, 2.5);
+    this.scene.add(key);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: "#b8ab98", roughness: 0.95 }));
+    floor.rotation.x = -Math.PI / 2;
+    this.scene.add(floor);
+  }
+
+  /** Loads every actor. Throws with the model's name when one cannot be read or its licence refuses this use. */
+  async load(actors: VrmActor[], fps: number) {
+    this.fps = fps;
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+    for (const a of actors) {
+      const gltf = await loader.parseAsync(a.file.slice(0), "").catch(() => null);
+      const vrm = gltf?.userData?.vrm as VRM | undefined;
+      if (!gltf || !vrm) throw new Error(`${a.name} isn’t a VRM character Era can read.`);
+      const allowed = vrmMetaAllows(vrm.meta as unknown as Record<string, unknown>);
+      if (!allowed.ok) throw new Error(`${a.name}: ${allowed.reason}.`);
+      VRMUtils.rotateVRM0(vrm);
+      VRMUtils.removeUnnecessaryVertices(gltf.scene);
+      // Stand the model at the actor's height, on their mark, facing their way.
+      const box = new THREE.Box3().setFromObject(vrm.scene);
+      const h = Math.max(0.3, box.max.y - box.min.y);
+      vrm.scene.scale.setScalar(a.heightM / h);
+      vrm.scene.position.set(a.x, -box.min.y * (a.heightM / h), a.z);
+      vrm.scene.rotation.y = rad(a.yawDeg);
+      // Arms down from the T-pose.
+      vrm.humanoid?.getNormalizedBoneNode("leftUpperArm")?.rotation.set(0, 0, rad(-70));
+      vrm.humanoid?.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0, 0, rad(70));
+      vrm.humanoid?.getNormalizedBoneNode("leftLowerArm")?.rotation.set(0, rad(-10), 0);
+      vrm.humanoid?.getNormalizedBoneNode("rightLowerArm")?.rotation.set(0, rad(10), 0);
+      this.scene.add(vrm.scene);
+      this.actors.set(a.actorId, vrm);
+    }
+  }
+
+  /** Poses everyone and the camera for a frame and draws it onto `canvas`. */
+  render(frame: Stage3DFrame) {
+    // Spring bones step at the film's rate; a jump back (or forward) starts them from rest.
+    const step = frame.i === this.lastFrame + 1 ? 1 / this.fps : 0;
+    if (step === 0) for (const vrm of this.actors.values()) vrm.springBoneManager?.reset();
+    this.lastFrame = frame.i;
+    for (const a of frame.actors) {
+      const vrm = this.actors.get(a.actorId);
+      if (!vrm) continue;
+      const p = a.params;
+      const ex = expressionsOf(p);
+      for (const [k, v] of Object.entries(ex)) vrm.expressionManager?.setValue(k, Math.min(1, Math.max(0, v)));
+      const bone = (n: Parameters<NonNullable<VRM["humanoid"]>["getNormalizedBoneNode"]>[0]) => vrm.humanoid?.getNormalizedBoneNode(n);
+      bone("head")?.rotation.set(rad(-p.headPitch * 0.6), rad(p.headYaw * 0.6), rad(-p.headRoll * 0.6));
+      bone("neck")?.rotation.set(rad(-p.headPitch * 0.4), rad(p.headYaw * 0.4), rad(-p.headRoll * 0.4));
+      bone("spine")?.rotation.set(rad(p.bodyLean), rad(p.bodyYaw), rad(-p.bodyRoll));
+      bone("chest")?.rotation.set(rad(-p.breath * 1.5), 0, 0);
+      bone("leftEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
+      bone("rightEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
+      vrm.update(step);
+    }
+    const c = frame.camera;
+    this.camera.fov = c.fovDeg;
+    this.camera.position.set(...c.position);
+    this.camera.lookAt(new THREE.Vector3(...c.target));
+    this.camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  destroy() {
+    for (const vrm of this.actors.values()) VRMUtils.deepDispose(vrm.scene);
+    this.actors.clear();
+    this.renderer.dispose();
+  }
+}

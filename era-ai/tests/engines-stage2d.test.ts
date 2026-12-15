@@ -95,3 +95,17 @@ test("script: names become actors facing each other, lines go to the last other 
   assert.equal(s.lines[1].targetActorId, s.actors[0].actorId);
   assert.ok(planScene(s).shots.length > 0);
 });
+
+import { fovOf, stage3d } from "../src/lib/engines/anim/stage3d.ts";
+
+test("stage3d: cameras come from the planned shots, deterministic, lenses as field of view", () => {
+  const plan = planScene(raw);
+  const a = stage3d(plan), b = stage3d(planScene(raw));
+  for (const i of [0, 50, 150, a.frames - 1]) assert.deepEqual(a.at(i), b.at(i));
+  const f = a.at(60);
+  assert.equal(f.camera.position.length, 3);
+  assert.ok(f.camera.position.every(Number.isFinite) && f.camera.target.every(Number.isFinite));
+  assert.ok(Math.abs(fovOf(50) - 26.99) < 0.05);
+  // Same faces as the 2D stage.
+  assert.deepEqual(f.actors, stage2d(plan).at(60).actors);
+});

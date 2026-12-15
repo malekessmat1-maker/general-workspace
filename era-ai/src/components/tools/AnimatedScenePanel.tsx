@@ -17,8 +17,16 @@ const VOICES = VOICE_LIBRARY.map((v) => ({ id: v.id, label: voiceLabel(v) }));
 const MAX_FILE = 25 * 1024 * 1024;
 const SIZE: Record<AnimScene["aspect"], [number, number]> = { "9:16": [720, 1280], "16:9": [1280, 720], "1:1": [960, 960], "4:5": [864, 1080] };
 
-type Character = { file: File; asset: PuppetAsset; textures: Record<string, string> };
-type Made = { stage: ReturnType<typeof Stage2d>; drawers: Map<string, ActorDrawer>; audio: AudioBuffer | null; notes: string[] };
+type Character = { file: File; asset: PuppetAsset | null; textures: Record<string, string>; /** A 3D VRM character's file. */ vrm?: ArrayBuffer };
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Made = {
+  stage: Pick<ReturnType<typeof Stage2d>, "fps" | "frames" | "seconds" | "at">;
+  /** Draws frame i onto a W × H canvas (2D puppets or the 3D set). */
+  draw: (ctx: Ctx, i: number, W: number, H: number) => void;
+  destroy: () => void;
+  audio: AudioBuffer | null;
+  notes: string[];
+};
 
 /** The scene's id: from its script, so the same script is shot the same way. */
 function sceneId(script: string) {
@@ -27,11 +35,12 @@ function sceneId(script: string) {
   return `scene-${(h >>> 0).toString(36)}`;
 }
 
-/** A character file: a puppet (.iki) or an Era rig (.json: { rig, textures } with every texture inside the file). */
+/** A character file: a 3D VRM model (.vrm), a puppet (.iki) or an Era rig (.json: { rig, textures } with every texture inside the file). */
 async function readCharacter(file: File): Promise<Character> {
   if (file.size > MAX_FILE) throw new Error(`${file.name} is larger than 25 MB.`);
-  const text = await file.text();
   const id = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "character";
+  if (/\.vrm$/i.test(file.name)) return { file, asset: null, textures: {}, vrm: await file.arrayBuffer() };
+  const text = await file.text();
   if (/\.iki$/i.test(file.name)) return { file, asset: { kind: "iki", id, model: text }, textures: {} };
   let data: { rig?: PuppetRig; textures?: Record<string, string> };
   try {
@@ -77,7 +86,7 @@ export function AnimatedScenePanel() {
 
   useEffect(() => () => {
     stopRef.current?.();
-    made?.drawers.forEach((d) => d.engine.destroy());
+    made?.destroy();
   }, [made]);
 
   async function pick(speaker: string, file: File | undefined) {
@@ -111,13 +120,16 @@ export function AnimatedScenePanel() {
 
   async function make() {
     stopRef.current?.();
-    made?.drawers.forEach((d) => d.engine.destroy());
+    made?.destroy();
     setMade(null);
     setError(null);
     const ctrl = new AbortController();
     try {
       setBusy("Reading the script…");
-      const assetIds = Object.fromEntries(reading.speakers.map((s) => [s, chars[s].asset.id]));
+      const assetIds = Object.fromEntries(reading.speakers.map((s) => [s, chars[s].asset?.id ?? chars[s].file.name.replace(/\.[^.]+$/, "").slice(0, 80)]));
+      const kinds = new Set(reading.speakers.map((s) => (chars[s].vrm ? "3d" : "2d")));
+      if (kinds.size > 1) throw new Error("A scene is all 3D characters (.vrm) or all 2D ones (.iki or rig files), not a mix.");
+      const look3d = kinds.has("3d");
       const licence = gate(Object.values(assetIds), Object.values(assetIds).map((id) => ({ id, kind: "model" as const, spdx: "LicenseRef-customer-owned", source: "customer upload", author: "customer", sha256: "", byo: true })));
       if (!licence.ok) throw new Error("These characters can’t be used.");
       let scene = sceneFromScript(reading, { id: sceneId(script), seconds, aspect, assetIds });
@@ -137,23 +149,42 @@ export function AnimatedScenePanel() {
       if (plan.dropped.length) notes.push(`${plan.dropped.length === 1 ? "One line" : `${plan.dropped.length} lines`} didn’t fit in ${seconds} seconds and ${plan.dropped.length === 1 ? "was" : "were"} left out.`);
       const kept = new Set(plan.lines.map((l) => l.lineId));
       clips = clips.filter((c, i) => kept.has(scene.lines[i]?.lineId ?? ""));
-      const [{ stage2d }, { createPuppetEngine }, { mixVoices }] = await Promise.all([
-        import("@/lib/engines/anim/stage2d"),
-        import("@/lib/engines/anim/puppet"),
-        import("@/lib/engines/anim/encode"),
-      ]);
+      const { mixVoices, drawStageFrame } = await import("@/lib/engines/anim/encode");
       setBusy("Loading the characters…");
-      const drawers = new Map<string, ActorDrawer>();
-      for (const a of plan.scene.actors) {
-        const c = chars[speakerOf.get(a.actorId)!];
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 1024;
-        const { engine } = await createPuppetEngine(canvas, c.asset, { textureUrl: (id) => c.textures[id] ?? "" });
-        drawers.set(a.actorId, { engine, canvas });
-      }
+      let m: Made;
       const audio = clips.length ? await mixVoices(clips, plan.seconds, 48000, ctrl.signal) : null;
-      const m = { stage: stage2d(plan), drawers, audio, notes };
+      if (look3d) {
+        const [{ stage3d }, { VrmStage }] = await Promise.all([import("@/lib/engines/anim/stage3d"), import("@/lib/engines/anim/vrm-stage")]);
+        const [w, h] = SIZE[aspect];
+        const set = new VrmStage(w, h);
+        await set.load(plan.scene.actors.map((a) => {
+          const c = chars[speakerOf.get(a.actorId)!];
+          return { actorId: a.actorId, x: a.x, z: a.z, yawDeg: a.yawDeg, heightM: a.heightM, file: c.vrm!, name: c.file.name };
+        }), plan.scene.fps);
+        const stage = stage3d(plan);
+        m = {
+          stage, audio, notes,
+          draw: (ctx, i, W, H) => { set.render(stage.at(i)); ctx.drawImage(set.canvas, 0, 0, W, H); },
+          destroy: () => set.destroy(),
+        };
+      } else {
+        const [{ stage2d }, { createPuppetEngine }] = await Promise.all([import("@/lib/engines/anim/stage2d"), import("@/lib/engines/anim/puppet")]);
+        const drawers = new Map<string, ActorDrawer>();
+        for (const a of plan.scene.actors) {
+          const c = chars[speakerOf.get(a.actorId)!];
+          const canvas = document.createElement("canvas");
+          canvas.width = 512;
+          canvas.height = 1024;
+          const { engine } = await createPuppetEngine(canvas, c.asset!, { textureUrl: (id) => c.textures[id] ?? "" });
+          drawers.set(a.actorId, { engine, canvas });
+        }
+        const stage = stage2d(plan);
+        m = {
+          stage, audio, notes,
+          draw: (ctx, i, W, H) => drawStageFrame(ctx, stage.at(i), drawers, W, H),
+          destroy: () => drawers.forEach((d) => d.engine.destroy()),
+        };
+      }
       setMade(m);
       requestAnimationFrame(() => paint(m, 0));
     } catch (e) {
@@ -167,14 +198,12 @@ export function AnimatedScenePanel() {
     const c = canvasRef.current;
     const ctx = c?.getContext("2d");
     if (!c || !ctx) return;
-    const { drawStageFrame } = await import("@/lib/engines/anim/encode");
-    drawStageFrame(ctx, m.stage.at(frame), m.drawers, c.width, c.height);
+    m.draw(ctx, frame, c.width, c.height);
   }
 
   async function play() {
     if (!made) return;
     if (playing) return stopRef.current?.();
-    const { drawStageFrame } = await import("@/lib/engines/anim/encode");
     const c = canvasRef.current, ctx = c?.getContext("2d");
     if (!c || !ctx) return;
     const ac = new AudioContext();
@@ -199,7 +228,7 @@ export function AnimatedScenePanel() {
     const tick = () => {
       const f = Math.floor((ac.currentTime - t0) * made.stage.fps);
       if (f >= made.stage.frames) return stop();
-      drawStageFrame(ctx, made.stage.at(f), made.drawers, c.width, c.height);
+      made.draw(ctx, f, c.width, c.height);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -215,7 +244,8 @@ export function AnimatedScenePanel() {
       const blob = await exportScene(made.stage, {
         width: w,
         height: h,
-        drawers: made.drawers,
+        drawers: new Map(),
+        draw: made.draw,
         audio: made.audio,
         onProgress: (d, t) => setBusy(`Making the video… ${Math.round((d / t) * 100)}%`),
       });
@@ -278,7 +308,7 @@ export function AnimatedScenePanel() {
                   <span className="min-w-24 font-medium" dir="auto">{s}</span>
                   <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-line-strong px-4">
                     {chars[s] ? chars[s].file.name : "Choose character file"}
-                    <input type="file" accept=".iki,.json,application/json" className="sr-only" onChange={(e) => void pick(s, e.target.files?.[0])} />
+                    <input type="file" accept=".vrm,.iki,.json,application/json" className="sr-only" onChange={(e) => void pick(s, e.target.files?.[0])} />
                   </label>
                   <select aria-label={`Voice for ${s}`} value={voices[s] ?? VOICES[i % VOICES.length]?.id} onChange={(e) => setVoices((v) => ({ ...v, [s]: e.target.value }))} className="h-11 rounded-full border border-line-strong bg-bg px-3 text-sm">
                     {VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}

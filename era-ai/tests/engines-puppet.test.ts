@@ -85,3 +85,16 @@ test("engine choice: iki when it loads, the Pixi rig when it doesn't, Pixi for r
   c.engine.set({ mouthOpen: 0.5, headYaw: 10 });
   assert.deepEqual(set, [["ParamMouthOpenY", 0.5], ["ParamAngleX", 10]]);
 });
+
+test("vrm: puppet parameters become VRM vowels and blinks", async () => {
+  const { expressionsOf } = await import("../src/lib/engines/anim/vrm-stage.ts");
+  const { REST } = await import("../src/lib/engines/anim/puppet.ts");
+  const rest = expressionsOf(REST);
+  assert.equal(rest.aa, 0);
+  assert.equal(rest.blinkLeft, 0);
+  const open = expressionsOf({ ...REST, mouthOpen: 1, mouthForm: 0 });
+  assert.equal(open.aa, 1);
+  const round = expressionsOf({ ...REST, mouthOpen: 0.8, mouthForm: -1 });
+  assert.ok(round.ou > 0.7 && round.aa < 0.5);
+  assert.equal(expressionsOf({ ...REST, eyeOpenL: 0, eyeOpenR: 0.5 }).blinkRight, 0.5);
+});

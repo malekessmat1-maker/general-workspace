@@ -80,6 +80,8 @@ export type ExportOptions = {
   width: number;
   height: number;
   drawers: Map<string, ActorDrawer>;
+  /** Draws frame i instead of the 2D stage (the 3D renderer: renders, then copies its canvas). */
+  draw?: (ctx: Ctx2D, i: number, W: number, H: number) => void;
   backdrop?: Backdrop;
   audio?: AudioBuffer | null;
   onProgress?: (done: number, total: number) => void;
@@ -87,7 +89,7 @@ export type ExportOptions = {
 };
 
 /** Encodes the whole scene to an MP4 in the browser. Throws when this browser cannot encode video. */
-export async function exportScene(stage: ReturnType<typeof stage2d>, o: ExportOptions): Promise<Blob> {
+export async function exportScene(stage: Pick<ReturnType<typeof stage2d>, "fps" | "frames" | "at">, o: ExportOptions): Promise<Blob> {
   const mb = await import("mediabunny");
   const W = o.width - (o.width % 2), H = o.height - (o.height % 2);
   const canvas: AnyCanvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
@@ -110,7 +112,8 @@ export async function exportScene(stage: ReturnType<typeof stage2d>, o: ExportOp
   try {
     for (let i = 0; i < stage.frames; i++) {
       if (o.signal?.aborted) throw new DOMException("Stopped", "AbortError");
-      drawStageFrame(ctx, stage.at(i), o.drawers, W, H, o.backdrop);
+      if (o.draw) o.draw(ctx, i, W, H);
+      else drawStageFrame(ctx, stage.at(i), o.drawers, W, H, o.backdrop);
       await video.add(i / stage.fps, 1 / stage.fps);
       if (i % 10 === 0) o.onProgress?.(i, stage.frames);
     }
