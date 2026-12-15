@@ -14,6 +14,9 @@ import { brollInstruction, type BrollItem } from "./broll.ts";
  *   user[...]  reference frames, the task    not cached (changes every request)
  */
 
+/** The most of a direction (lib/claude/service.ts withDirection) the planner reads: 2,000 characters, more with the template menu. */
+export const DIRECTION_MAX = 3_400;
+
 export const SYSTEM_PROMPT = `You are VIVI, the editing assistant inside Era AI, a motion graphics and video editing studio.
 
 You plan edits; you do not render them. Era's renderer turns your plan into the finished video, so every plan must be concrete enough to execute without guessing: exact times in seconds, exact on-screen text, and a named style from the style skills.
@@ -248,7 +251,7 @@ function taskText(input: JobInput): string {
   const brollNote = brollInstruction(input.broll);
   if (brollNote) parts.push(brollNote);
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
-  if (input.direction) parts.push(input.direction.slice(0, 2_000));
+  if (input.direction) parts.push(input.direction.slice(0, DIRECTION_MAX));
   parts.push(`Request:\n${input.prompt}`);
   return parts.join("\n\n");
 }

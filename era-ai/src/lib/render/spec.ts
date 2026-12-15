@@ -3,6 +3,7 @@ import { engineOn } from "../engines/flags.ts";
 import { safeZoneFractions } from "../engines/safezones.ts";
 import { oneCaptionLayer } from "../engines/captions.ts";
 import { calmZooms } from "../engines/camera.ts";
+import { cleanTemplate } from "../engines/kit.ts";
 import type {
   CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
@@ -106,6 +107,8 @@ export const planSchema = z.object({
     sfx: z.string().trim().max(80).optional().catch(undefined),
     // Real media for a cutaway or graphic. A malformed request is dropped rather than failing the plan.
     media: z.object({ kind: z.enum(["video", "photo", "logo"]), query: z.string().trim().min(1).max(120) }).optional().catch(undefined),
+    // One of the 76 motion templates (engines flag "kit"); checked against the catalog when the spec is built.
+    template: z.object({ id: z.string().max(60), props: z.record(z.string(), z.unknown()).optional() }).optional().catch(undefined),
   })).max(5_000).default([]),
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
@@ -704,17 +707,20 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     const fullFrame = pro || (type !== "text" && (kind === "full_motion" || !input.hasFootage));
     const cameraMove = parseCameraMove(o.detail, o.cameraMove);
     const vfx = parseVfxLook(o.detail, o.vfx);
+    // A motion template the planner chose (flag kit): drawn full frame by the kit, ignoring the rest of the overlay's look.
+    const template = engineOn("kit") && rawType !== "text" && o.template ? cleanTemplate(o.template) : null;
     const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
-        start: occ.startF / fps, end: occ.endF / fps, type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
-        transition: isTrans, fullFrame, detail: o.detail.slice(0, 500),
+        start: occ.startF / fps, end: occ.endF / fps, type: template ? "graphic" : type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
+        transition: isTrans, fullFrame: fullFrame || Boolean(template), detail: o.detail.slice(0, 500),
+        ...(template ? { template } : {}),
         ...(transitionType ? { transitionType } : {}),
         ...(primitive ? { primitive } : {}),
         ...(cameraMove ? { cameraMove } : {}),
         ...(vfx ? { vfx } : {}),
         ...(o.sfx ? { sfx: o.sfx } : {}),
-        ...(want ? { want } : {}),
+        ...(want && !template ? { want } : {}),
       });
     }
   }
