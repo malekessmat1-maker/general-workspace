@@ -4,7 +4,8 @@ import { z } from "zod";
 import { HAIKU } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
 import { requirePlanFeature } from "@/lib/plan-access";
-import { imagePrompt, pollinationsImageUrl } from "@/lib/render/generate";
+import { imagePrompt } from "@/lib/render/generate";
+import { mediaImagePath } from "@/lib/media/urls";
 import type { RenderAspect } from "../../../../sandbox/render/src/types";
 
 const bodySchema = z.object({
@@ -16,7 +17,8 @@ const bodySchema = z.object({
 });
 
 /**
- * Zero-Cost AI Image Generation Endpoint ($0.00 cost -> Cloudflare Flux.1 Schnell Free Tier / Pollinations.ai).
+ * AI image generation. Responses never name a vendor or model (EPOCH-9 P0-6): an image is either inline or served
+ * through Era's own media proxy (/api/media/image).
  * Uses zero-cost deterministic diffusion prompt optimization by default (or Claude Haiku when useClaude: true).
  */
 export async function POST(req: Request) {
@@ -84,26 +86,23 @@ export async function POST(req: Request) {
         if (cfJson.result?.image) {
           return NextResponse.json({
             success: true,
-            provider: "cloudflare-workers-ai",
+            provider: "era",
             optimizedPrompt: optimizedPromptText,
             imageUrl: `data:image/png;base64,${cfJson.result.image}`,
           });
         }
       }
     } catch {
-      // Fall through to Pollinations.ai zero-cost endpoint
+      // fall through to the media proxy
     }
   }
 
-  // Direct zero-cost streaming payload via Pollinations API (100% Free, no keys, no limits)
-  const freeImageUrl =
-    width && height
-      ? `https://image.pollinations.ai/p/${encodeURIComponent(optimizedPromptText)}?width=${width}&height=${height}&nologo=true`
-      : pollinationsImageUrl(optimizedPromptText, aspect as RenderAspect);
+  // served by Era's own media proxy: the browser never sees the upstream host
+  const freeImageUrl = width && height ? mediaImagePath(optimizedPromptText, { width, height }) : mediaImagePath(optimizedPromptText, aspect as RenderAspect);
 
   return NextResponse.json({
     success: true,
-    provider: "pollinations.ai",
+    provider: "era",
     optimizedPrompt: optimizedPromptText,
     imageUrl: freeImageUrl,
   });
