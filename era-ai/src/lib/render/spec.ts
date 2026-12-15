@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { engineOn } from "../engines/flags.ts";
 import { safeZoneFractions } from "../engines/safezones.ts";
+import { oneCaptionLayer } from "../engines/captions.ts";
 import { calmZooms } from "../engines/camera.ts";
 import type {
   CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
@@ -688,6 +689,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     }
   }
   scenes.sort((x, y) => x.start - y.start || Number(x.fullFrame === false) - Number(y.fullFrame === false));
+  if (engineOn("arrange")) scenes.splice(0, scenes.length, ...oneCaptionLayer(scenes, visibleCaptions).scenes);
 
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
 
