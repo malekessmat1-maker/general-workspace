@@ -34,7 +34,7 @@ Editing core (04 Edit / 05 Editor)
 - [ ] `lib/engines/motion/curves.ts` (9 Béziers, 5 springs, ease rules)
 - [x] `lib/engines/edit/calm.ts` (calm camera, punch-in ceilings) — lib/engines/camera.ts calmZooms, flag calm
 - [ ] `lib/engines/edit/{cuts,intent,pass}.ts` (silence, hook, J/L cuts, 8 intents) for the Epoch-off path
-- [ ] `lib/engines/captions/**` (caption look, arrange-last, safe zones with RTL mirroring); AR/EN caption tests — safe zones done: lib/engines/safezones.ts (platform + ad profiles, caption floor, RTL mirror), flag safezones; arrange-last and caption look still open
+- [ ] `lib/engines/captions/**` (caption look, arrange-last, safe zones with RTL mirroring); AR/EN caption tests — safe zones done: lib/engines/safezones.ts (platform + ad profiles, caption floor, RTL mirror), flag safezones; arrange rule 1 done: lib/engines/captions.ts oneCaptionLayer (text pops repeating the on-screen captions are left out, AR/EN tests), flag arrange; rule 2 (moving graphics off faces and captions) and caption look still open
 - [x] `lib/engines/color/grade.ts` (33-point LUT, skin guardrail) + LUT apply in `sandbox/render` — sandbox/render/src/lut.mjs bakes each look to a 33-point .cube (skin guardrail) and applies lut3d
 - [ ] Kit host: `lib/engines/kit/**` + `sandbox/render/src/RushesKit.tsx`; port the 76 templates; frame-identity test preview vs render
 - [x] `lib/engines/timeline/otio.ts` + "Export .otio" in the existing export menu — the .otio is in the editable project zip; a menu item comes with the Phase 2 palette
