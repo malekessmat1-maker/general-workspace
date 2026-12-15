@@ -45,9 +45,16 @@
     // grade; the export costs no extra credits). Nothing changes until
     // the EPOCH_SERVICE_TOKEN secret (the same value as Epoch's) is set in the dashboard: without it Epoch is "not
     // configured" and Era runs exactly as before. Turning it off: EPOCH_FEATURES "" (or EPOCH_MODE "off").
+    // Owner, 2026-12-15 ("turn on everything"): every feature on, so voice, dub, lip sync and languages too (prices
+    // in src/lib/epoch/pricing.ts, owner-confirmed; lip sync only with the customer's own face and verified voice).
     "EPOCH_API_URL": "https://malekessmat1-maker--epoch-api.us-east.modal.run",
     "EPOCH_MODE": "on",
-    "EPOCH_FEATURES": "editing,export"
+    "EPOCH_FEATURES": "editing,export,voice,languages,dub,lipsync",
+    // Premium AI video shots made by Era's own engine (Wan 2.2 on Modal, no fal key), open to customers at the
+    // tiers.ts prices. GPU spend stays under PREMIUM_DAILY_USD / PREMIUM_MONTHLY_USD (defaults $10 / $30).
+    "PREMIUM_VIDEO_ENABLED": "true",
+    "PREMIUM_PROVIDER": "epoch",
+    "PREMIUM_VIDEO_ADMIN_ONLY": "false"
   },
   // Keep variables added in the dashboard across deploys.
   "keep_vars": true
