@@ -15,13 +15,15 @@ import { engineOn } from "../engines/flags.ts";
  * engine is on: exports only, not revisions or hand edits. Anything that goes wrong leaves the input as it was.
  */
 async function withDirection(input: JobInput): Promise<JobInput> {
-  const director = engineOn("director"), directives = engineOn("directives");
-  if ((!director && !directives) || input.type !== "export" || input.manual || input.previousPlan) return input;
+  const director = engineOn("director"), directives = engineOn("directives"), intents = engineOn("intents");
+  if ((!director && !directives && !intents) || input.type !== "export" || input.manual || input.previousPlan) return input;
   try {
     const { directionFor, ordersFor } = await import("../engines/director.ts");
     const parts = [
       // The customer's own orders first: they win over a borrowed direction, and survive the length cap.
       directives ? await ordersFor(input.prompt) : null,
+      // Then the beats of this footage's own speech, then the borrowed direction (the most generic, cut first).
+      intents ? (await import("../engines/intents.ts")).intentNotes(input.transcript) : null,
       director ? await directionFor(input.prompt, { hasFootage: Boolean(input.media), seconds: input.durationSeconds }) : null,
     ].filter((p): p is string => Boolean(p));
     return parts.length ? { ...input, direction: parts.join("\n\n").slice(0, 2_000) } : input;
