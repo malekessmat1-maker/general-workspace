@@ -10,7 +10,7 @@ branch. Plan and reasons: [MERGE_PLAN.md](MERGE_PLAN.md). Legend: `[ ]` to do, `
 - [x] Timeline decision: `RenderSpec` is the one source of truth (§2)
 - [x] Dependencies and licences (§5, §6)
 - [x] Conflicts with credits, auth, database (§7)
-- [~] Owner decision: price of an animated scene (does not block Phases 1–2)
+- [x] Owner decision (2026-12-15): animated scenes are free to make; only the existing export credit applies
 
 ## Phase 1: Unified core engine merge (no visual change)
 Setup

@@ -137,7 +137,7 @@ Every asset (model, rig, animation, texture, HDRI, sound, font, vector art) carr
 
 | Area | Finding | Plan |
 |---|---|---|
-| **Credits schema** | `claude_credit_ledger.entry` is a fixed literal union (`grant … shot_refund`); a new kind of charge needs a Convex schema change, and Convex deploys from the production branch. | Phase 1 and 2 add **no new charge**: 6-bus master, QA, archetypes, styles, templates ride on the existing export credit (`CREDIT_TENTHS.export`). Animated scenes: **owner decision** (asked 2026-12-15). |
+| **Credits schema** | `claude_credit_ledger.entry` is a fixed literal union (`grant … shot_refund`); a new kind of charge needs a Convex schema change, and Convex deploys from the production branch. | Phase 1 and 2 add **no new charge**: 6-bus master, QA, archetypes, styles, templates ride on the existing export credit (`CREDIT_TENTHS.export`). Animated scenes: **owner decided 2026-12-15: free to make (rendered in the customer's browser), charged only through the existing export credit when used in an export.** No ledger change. |
 | AI-cost features | Smart Director, Visual Critic, Right-Click AI Edit call Era's AI. | Reuse the existing revision/analysis prices (`CREDIT_TENTHS.revision` / `analysis`); off by default. |
 | New tables | Style Vault and taste memory need storage. | Convex `dna_styles`, `dna_lessons` (owner-scoped, `by_user` index). No change to existing tables. Ship in a PR; Convex deploys only when the owner merges. |
 | Auth | Rushes has none (single-user desktop). | Every new route uses Era's existing session check (`lib/api-auth.ts`) and per-user rate limits; R2 keys stay server-side. |
@@ -151,7 +151,7 @@ Each phase: `npm run check` (typecheck, lint, node tests, build), `npm run test:
 
 ## 9. Open items
 
-1. **Animated scene price** (decision asked).
+1. ~~Animated scene price~~ decided 2026-12-15: free to make, export credit only.
 2. The brief names the workspaces `01 Studio … 06 Clips`; the production nav (`content/site.ts`) shows them unnumbered (Studio, AI Video, Voice, Edit, Editor, Clips). The plan keeps today's labels unchanged.
 3. `@ikijs/engine` could not be found; 2.5D puppets wait for a source.
 4. Standing note from Nov 25 said Arabic is not a priority; this brief makes RTL a requirement, so RTL is kept and tested.
