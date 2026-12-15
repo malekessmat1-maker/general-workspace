@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { briefIsWeak, directionFor, intentOf, questionsFor } from "../src/lib/engines/director.ts";
-import { enginesOn } from "../src/lib/engines/flags.ts";
+import { ENGINE_FLAGS, enginesOn } from "../src/lib/engines/flags.ts";
 import { buildRequest } from "../src/lib/claude/prompt.ts";
 
 test("engines are all off unless ERA_ENGINES names them", () => {
   assert.equal(enginesOn({}).size, 0);
   assert.deepEqual([...enginesOn({ ERA_ENGINES: "sixbus, director" })].sort(), ["director", "sixbus"]);
-  assert.equal(enginesOn({ ERA_ENGINES: "all" }).size, 4);
+  assert.equal(enginesOn({ ERA_ENGINES: "all" }).size, ENGINE_FLAGS.length);
   assert.equal(enginesOn({ ERA_ENGINES: "nonsense" }).size, 0);
 });
 
