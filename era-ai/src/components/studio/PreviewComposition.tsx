@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame, useVideoConfig, Video } from "remotion";
 import { CaptionView } from "../../../sandbox/render/src/Captions";
 import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "../../../sandbox/render/src/Scenes";
+import { KitScene } from "../../../sandbox/render/src/kit/KitScene";
 import { CutTransitions } from "../../../sandbox/render/src/Transitions";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 
@@ -55,8 +56,9 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
   const { fps } = useVideoConfig();
   const camera = cameraAt(spec, frame, fps);
   const span = (start: number, end: number) => ({ from: f(start, fps), durationInFrames: Math.max(1, f(end, fps) - f(start, fps)) });
-  const full = spec.scenes.filter((s) => s.fullFrame || s.media);
-  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media);
+  // As in Main.tsx: a motion template (s.template) is drawn full frame by KitScene, as the export draws it.
+  const full = spec.scenes.filter((s) => s.fullFrame || s.media || s.template);
+  const over = spec.scenes.filter((s) => !s.fullFrame && !s.media && !s.template);
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
       {spec.hasFootage && footage ? (
@@ -78,7 +80,7 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
       )}
       {full.map((s, i) => (
         <Sequence key={`f${i}`} {...span(s.start, s.end)} name={`scene ${i + 1}`}>
-          {s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
+          {s.template ? <KitScene scene={s} /> : s.media ? <MediaScene scene={s} spec={spec} /> : <FullScene scene={s} spec={spec} camera={camera} />}
         </Sequence>
       ))}
       {over.map((s, i) => (
