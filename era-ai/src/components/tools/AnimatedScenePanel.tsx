@@ -17,7 +17,7 @@ const VOICES = VOICE_LIBRARY.map((v) => ({ id: v.id, label: voiceLabel(v) }));
 const MAX_FILE = 25 * 1024 * 1024;
 const SIZE: Record<AnimScene["aspect"], [number, number]> = { "9:16": [720, 1280], "16:9": [1280, 720], "1:1": [960, 960], "4:5": [864, 1080] };
 
-type Character = { file: File; asset: PuppetAsset | null; textures: Record<string, string>; /** A 3D VRM character's file. */ vrm?: ArrayBuffer };
+type Character = { file: File; asset: PuppetAsset | null; textures: Record<string, string>; /** A 3D VRM character's file. */ vrm?: ArrayBuffer; /** Its body motion (.vrma), optional. */ motion?: { file: File; data: ArrayBuffer } };
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Made = {
   stage: Pick<ReturnType<typeof Stage2d>, "fps" | "frames" | "seconds" | "at">;
@@ -100,6 +100,15 @@ export function AnimatedScenePanel() {
     }
   }
 
+  async function pickMotion(speaker: string, file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    if (!/\.vrma$/i.test(file.name)) return setError(`${file.name} isn’t a body motion file (.vrma).`);
+    if (file.size > MAX_FILE) return setError(`${file.name} is larger than 25 MB.`);
+    const data = await file.arrayBuffer();
+    setChars((m) => (m[speaker] ? { ...m, [speaker]: { ...m[speaker], motion: { file, data } } } : m));
+  }
+
   async function voiceLines(scene: AnimScene, speakerOf: Map<string, string>, signal: AbortSignal) {
     const out: Record<string, LineVoice & { url: string }> = {};
     for (const [i, l] of scene.lines.entries()) {
@@ -159,7 +168,7 @@ export function AnimatedScenePanel() {
         const set = new VrmStage(w, h);
         await set.load(plan.scene.actors.map((a) => {
           const c = chars[speakerOf.get(a.actorId)!];
-          return { actorId: a.actorId, x: a.x, z: a.z, yawDeg: a.yawDeg, heightM: a.heightM, file: c.vrm!, name: c.file.name };
+          return { actorId: a.actorId, x: a.x, z: a.z, yawDeg: a.yawDeg, heightM: a.heightM, file: c.vrm!, name: c.file.name, ...(c.motion ? { motion: { file: c.motion.data, name: c.motion.file.name } } : {}) };
         }), plan.scene.fps);
         const stage = stage3d(plan);
         m = {
@@ -310,6 +319,12 @@ export function AnimatedScenePanel() {
                     {chars[s] ? chars[s].file.name : "Choose character file"}
                     <input type="file" accept=".vrm,.iki,.json,application/json" className="sr-only" onChange={(e) => void pick(s, e.target.files?.[0])} />
                   </label>
+                  {chars[s]?.vrm && (
+                    <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-line px-4 text-muted" title="Optional: a body motion for this character (.vrma). Without one, they gesture as they talk.">
+                      {chars[s].motion ? chars[s].motion!.file.name : "Body motion (optional)"}
+                      <input type="file" accept=".vrma" className="sr-only" onChange={(e) => void pickMotion(s, e.target.files?.[0])} />
+                    </label>
+                  )}
                   <select aria-label={`Voice for ${s}`} value={voices[s] ?? VOICES[i % VOICES.length]?.id} onChange={(e) => setVoices((v) => ({ ...v, [s]: e.target.value }))} className="h-11 rounded-full border border-line-strong bg-bg px-3 text-sm">
                     {VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
                   </select>

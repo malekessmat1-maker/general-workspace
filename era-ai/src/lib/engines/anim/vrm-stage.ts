@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
+import { createVRMAnimationClip, VRMAnimationLoaderPlugin, type VRMAnimation } from "@pixiv/three-vrm-animation";
 import { vrmMetaAllows } from "./license.ts";
 import type { PuppetParams } from "./puppet.ts";
 import type { Stage3DFrame } from "./stage3d.ts";
@@ -24,7 +25,12 @@ function poseArms(vrm: VRM, hands: HandWeights) {
   }
 }
 
-export type VrmActor = { actorId: string; x: number; z: number; yawDeg: number; heightM: number; file: ArrayBuffer; name: string };
+export type VrmActor = {
+  actorId: string; x: number; z: number; yawDeg: number; heightM: number; file: ArrayBuffer; name: string;
+  /** The customer's own body motion for this character (.vrma, looped under the face, gaze and lip sync). */
+  motion?: { file: ArrayBuffer; name: string };
+};
+type Motion = { mixer: THREE.AnimationMixer; seconds: number };
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -43,12 +49,30 @@ export function expressionsOf(p: PuppetParams): Record<string, number> {
   };
 }
 
+/** A .vrma body motion retargeted onto this character (the humanoid bones; its face and look-at tracks are left out). */
+async function loadMotion(m: { file: ArrayBuffer; name: string }, vrm: VRM): Promise<Motion> {
+  const loader = new GLTFLoader();
+  loader.register((parser) => new VRMAnimationLoaderPlugin(parser));
+  const gltf = await new Promise<{ userData: Record<string, unknown> } | null>((res) => loader.parse(m.file, "", (g) => res(g as never), () => res(null)));
+  const anim = (gltf?.userData?.vrmAnimations as VRMAnimation[] | undefined)?.[0];
+  if (!anim || !anim.humanoidTracks.rotation.size) throw new Error(`${m.name} isn’t a body motion Era can read (.vrma).`);
+  // Faces and gaze come from the scene (lip sync, blinks, looking at the other speaker), not from the clip.
+  anim.expressionTracks.preset.clear();
+  anim.expressionTracks.custom.clear();
+  anim.lookAtTrack = null;
+  const clip = createVRMAnimationClip(anim, vrm);
+  const mixer = new THREE.AnimationMixer(vrm.scene);
+  mixer.clipAction(clip).play();
+  return { mixer, seconds: clip.duration };
+}
+
 export class VrmStage {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 9 / 16, 0.05, 100);
   private actors = new Map<string, VRM>();
+  private motions = new Map<string, Motion>();
   private lastFrame = -1;
   private fps = 30;
 
@@ -93,6 +117,7 @@ export class VrmStage {
       poseArms(vrm, NO_GESTURE);
       this.scene.add(vrm.scene);
       this.actors.set(a.actorId, vrm);
+      if (a.motion) this.motions.set(a.actorId, await loadMotion(a.motion, vrm));
     }
   }
 
@@ -109,13 +134,19 @@ export class VrmStage {
       const ex = expressionsOf(p);
       for (const [k, v] of Object.entries(ex)) vrm.expressionManager?.setValue(k, Math.min(1, Math.max(0, v)));
       const bone = (n: Parameters<NonNullable<VRM["humanoid"]>["getNormalizedBoneNode"]>[0]) => vrm.humanoid?.getNormalizedBoneNode(n);
+      const motion = this.motions.get(a.actorId);
+      // A body motion plays first, on the film's clock (looped), so an export is the same every time.
+      if (motion) motion.mixer.setTime(motion.seconds > 0 ? frame.t % motion.seconds : 0);
       bone("head")?.rotation.set(rad(-p.headPitch * 0.6), rad(p.headYaw * 0.6), rad(-p.headRoll * 0.6));
       bone("neck")?.rotation.set(rad(-p.headPitch * 0.4), rad(p.headYaw * 0.4), rad(-p.headRoll * 0.4));
-      bone("spine")?.rotation.set(rad(p.bodyLean), rad(p.bodyYaw), rad(-p.bodyRoll));
-      bone("chest")?.rotation.set(rad(-p.breath * 1.5), 0, 0);
+      if (!motion) {
+        bone("spine")?.rotation.set(rad(p.bodyLean), rad(p.bodyYaw), rad(-p.bodyRoll));
+        bone("chest")?.rotation.set(rad(-p.breath * 1.5), 0, 0);
+      }
       bone("leftEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
       bone("rightEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
-      poseArms(vrm, a.hands ?? NO_GESTURE);
+      // The arms gesture only when no body motion drives them.
+      if (!motion) poseArms(vrm, a.hands ?? NO_GESTURE);
       vrm.update(step);
     }
     const c = frame.camera;
@@ -127,6 +158,8 @@ export class VrmStage {
   }
 
   destroy() {
+    for (const m of this.motions.values()) m.mixer.stopAllAction();
+    this.motions.clear();
     for (const vrm of this.actors.values()) VRMUtils.deepDispose(vrm.scene);
     this.actors.clear();
     this.renderer.dispose();
