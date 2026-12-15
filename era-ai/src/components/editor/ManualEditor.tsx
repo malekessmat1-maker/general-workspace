@@ -64,6 +64,8 @@ import { COLOR_LOOKS, type ColorLook } from "../../../sandbox/render/src/types";
 import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
 import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
 import { humanError } from "@/lib/ui/human-error";
+import { PER_SHEET, criticPrompt, criticTimes } from "@/lib/engines/critic";
+import { contactSheets } from "./contactSheets";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -454,18 +456,20 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [ask, setAsk] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const stopAsk = useRef(false);
-  async function askAi(override?: string) {
+  async function askAi(override?: string, frames?: () => Promise<string[]>) {
     const text = (override ?? ask).trim();
     if (!text || asking) return;
-    setAsking("Sending…");
+    setAsking(frames ? "Looking at the video…" : "Sending…");
     stopAsk.current = false;
     try {
       const changed = h.version !== 0 || Boolean(restored);
       const prompt = changed ? `${text}\n\n${timelineSummary(h.present)}` : text;
+      const pictures = frames ? await frames() : undefined;
+      if (frames) setAsking("Sending…");
       const res = await fetch("/api/claude/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "revision", kind: "other", parentJobId: loaded.projectId, prompt: prompt.slice(0, 19_000) }),
+        body: JSON.stringify({ type: "revision", kind: "other", parentJobId: loaded.projectId, prompt: prompt.slice(0, 19_000), ...(pictures?.length ? { frames: pictures } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as { job?: PublicClaudeJob; error?: string };
       if (!res.ok || !data.job) throw new Error(data.error ?? "The AI couldn't take that change.");
@@ -647,7 +651,12 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           </div>
           {exported && (
             <div className="shrink-0">
-              <RenderPanel jobId={exported} />
+              <RenderPanel jobId={exported} onCheck={engines ? (url) => {
+                const now = h.present;
+                const times = criticTimes(now);
+                const sheets = Math.ceil(times.length / PER_SHEET);
+                void askAi(criticPrompt(now, times, sheets), () => contactSheets(url, times));
+              } : undefined} />
             </div>
           )}
         </section>

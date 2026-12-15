@@ -48,7 +48,7 @@ Audio and voice (03 Voice)
 QA
 - [x] `lib/engines/qa/stageA.ts` + Auto-Fix All (one undo step) — lib/engines/qa.ts stageA + autoFixAll (pure, editor applies as one undo step)
 - [x] `sandbox/render/qa.mjs` Stage B on the export (R128 after AAC, black/freeze, safe zone, contrast) — sandbox/render/src/qa.mjs, flag qa, reported with the render (not stored yet)
-- [ ] Visual Critic / Perfection Loop route, off by default, priced at the existing analysis credit
+- [x] Visual Critic: "Check the video" under a finished render in the editor (flag editor). lib/engines/critic.ts picks up to 16 moments (opening, after cuts, mid-graphic, then evenly) and the request; components/editor/contactSheets.ts packs the render's frames into labelled sheets in the browser; it goes as an ordinary revision with the sheets as frames, so it costs a revision credit (no new charge) and lands on the timeline with Undo. Perfection Loop (repeated looks) not done: each look would be another paid revision
 
 My DNA and 06 Clips
 - [ ] `lib/engines/style/**` (blueprint, blend, vault, lessons) + Convex `dna_styles`, `dna_lessons` + tests
