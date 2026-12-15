@@ -12,3 +12,7 @@ export const animEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_
 /** My DNA's Style Cloner (references measured in the browser, free): "dna" or "all". */
 export const dnaEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_ERA_ENGINES): boolean =>
   (raw ?? "").toLowerCase().split(/[\s,]+/).some((f) => f === "dna" || f === "all");
+
+/** The 3D scenes drawn with WebGPU (three's WebGPURenderer + MToon node material; WebGL 2 where there's no WebGPU): "webgpu" or "all". */
+export const webgpuEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_ERA_ENGINES): boolean =>
+  (raw ?? "").toLowerCase().split(/[\s,]+/).some((f) => f === "webgpu" || f === "all");

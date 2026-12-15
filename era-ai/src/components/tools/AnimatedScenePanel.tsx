@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Clapperboard, Loader2, Play, Square } from "lucide-react";
 import { handOffFootage } from "@/lib/footage-handoff";
 import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
+import { webgpuEnginesOn } from "@/lib/engines/client-flags";
 import { gate } from "@/lib/engines/anim/license";
 import { planScene, withVoices, type AnimScene, type LineVoice } from "@/lib/engines/anim/film";
 import { readScript, sceneFromScript } from "@/lib/engines/anim/script";
@@ -165,7 +166,7 @@ export function AnimatedScenePanel() {
       if (look3d) {
         const [{ stage3d }, { VrmStage }] = await Promise.all([import("@/lib/engines/anim/stage3d"), import("@/lib/engines/anim/vrm-stage")]);
         const [w, h] = SIZE[aspect];
-        const set = new VrmStage(w, h);
+        const set = new VrmStage(w, h, { webgpu: webgpuEnginesOn() });
         await set.load(plan.scene.actors.map((a) => {
           const c = chars[speakerOf.get(a.actorId)!];
           return { actorId: a.actorId, x: a.x, z: a.z, yawDeg: a.yawDeg, heightM: a.heightM, file: c.vrm!, name: c.file.name, ...(c.motion ? { motion: { file: c.motion.data, name: c.motion.file.name } } : {}) };
