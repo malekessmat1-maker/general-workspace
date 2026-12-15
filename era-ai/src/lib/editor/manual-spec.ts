@@ -36,7 +36,7 @@ import { cleanTemplate } from "../engines/kit.ts";
  * The result is normalised (pieces back to back, lengths and times consistent).
  */
 
-const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal", "word_pill", "clean_block", "highlighter"];
+const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal", "word_pill", "clean_block", "highlighter", "depth"];
 const ICONS: readonly SceneIcon[] = ["phone", "megaphone", "heart", "tag", "burst", "arrow", "star", "box"];
 const TRANSITION_TYPES: readonly TransitionKind[] = ["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"];
 const PRIMITIVES: readonly MotionPrimitive[] = ["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard"];

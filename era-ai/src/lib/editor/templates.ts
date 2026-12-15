@@ -38,6 +38,7 @@ export const ENGINE_CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[]
   { id: "word_pill", label: "Word pill" },
   { id: "clean_block", label: "Phrase block" },
   { id: "highlighter", label: "Highlighter" },
+  { id: "depth", label: "Behind the speaker" },
 ];
 
 /** The caption styles the editor offers. */

@@ -13,7 +13,9 @@ export type RenderAspect = "9:16" | "16:9" | "1:1" | "4:5";
 export type RenderKind = "caption_only" | "full_motion" | "hybrid" | "other";
 export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal"
   // Rushes 5.1 Caption Studio styles: a pill of colour on the word being said, a calm phrase on a dark block, a highlighter.
-  | "word_pill" | "clean_block" | "highlighter";
+  | "word_pill" | "clean_block" | "highlighter"
+  // Rushes "Behind-Subject 3D Depth": big capitals up high, the speaker in front of them (spec.depthMattes).
+  | "depth";
 
 /** One piece of footage in the cut, in output order. ffmpeg renders each at `zoom` (1 = no punch-in). */
 export type RenderSegment = {
@@ -278,6 +280,19 @@ export type RenderSpec = {
    * (lib/engines/flags.ts "arrange"). Absent: text pops sit where they always did.
    */
   clearCaptions?: boolean;
+  /**
+   * Keep text pops and cards off faces (Rushes arrange rule). Set by the server only (lib/engines/flags.ts "faces");
+   * the renderer then finds the faces in the cut (src/faces.mjs) and fills `faces`. Absent: placed as always.
+   */
+  avoidFaces?: boolean;
+  /** The faces in the cut, filled by the renderer: boxes[i] are those seen at i / fps s, [x0, y0, x1, y1] in fractions. */
+  faces?: { fps: number; boxes: [number, number, number, number][][] };
+  /**
+   * Filled by the renderer for "depth" captions: the person's matte (u2netp, src/cutout.mjs) at `fps`, as
+   * public/depth/m-<k>.png for k in each [from, to] of `spans` (k = output seconds × fps). Transparent where the
+   * person is, so the caption is drawn behind them. Absent (or no model): depth captions are drawn in front.
+   */
+  depthMattes?: { fps: number; spans: [number, number][] };
   /** Measure the finished file against the Stage B rules (src/qa.mjs) and report them. Set by the server only ("qa"). */
   qa?: boolean;
 };

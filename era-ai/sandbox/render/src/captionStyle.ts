@@ -27,6 +27,7 @@ function look(style: CaptionStyle, base: number, arabic: boolean, fonts: FontNam
     case "word_pill": return { font: sans, weight: 800, size: base * 0.78, upper: false, color: "#FFFFFF", active: "#7C8CFF" };
     case "clean_block": return { font: sans, weight: 600, size: base * 0.66, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
     case "highlighter": return { font: sans, weight: 700, size: base * 0.76, upper: false, color: "#FFFFFF", active: "#FFE14D" };
+    case "depth": return { font: arabic ? fonts.arabic : fonts.anton, weight: arabic ? 800 : 400, size: base * 2.2, upper: !arabic, color: "#FFFFFF", active: "#FFFFFF" };
     case "clean_pop":
     default: return { font: sans, weight: 800, size: base, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
   }
@@ -42,7 +43,7 @@ export function captionTopPx(spec: RenderSpec, from: number, to: number, width: 
   const base = Math.min(width, height) * (vertical ? 0.072 : 0.07);
   let top = 0;
   for (const c of spec.captions) {
-    if (c.end <= from || c.start >= to) continue;
+    if (c.end <= from || c.start >= to || c.style === "depth") continue; // depth captions sit up high
     const l = look(c.style, base, isArabic(c.text, spec.language), fonts);
     const lift = c.style === "minimal" ? 0 : base * 0.4;
     const pad = c.style === "clean_block" ? l.size * 0.56 : 0;
@@ -53,7 +54,7 @@ export function captionTopPx(spec: RenderSpec, from: number, to: number, width: 
 
 /** The caption's box and each word's text and style, `frame` frames after the caption appeared. */
 export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: number, fps: number, width: number, height: number, fonts: FontNames):
-  { box: CSSProperties; words: { text: string; style: CSSProperties }[] } {
+  { box: CSSProperties; words: { text: string; style: CSSProperties }[]; matte?: string } {
   const t = caption.start + frame / fps; // output time now
   const arabic = isArabic(caption.text, spec.language);
   const vertical = height > width;
@@ -96,8 +97,18 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
     });
   }
 
+  let matte: string | undefined;
+  if (caption.style === "depth") {
+    // Up high, where the head passes in front of the words; no shadow (the depth is the speaker over them).
+    Object.assign(box, { bottom: undefined, top: height * Math.max(spec.safe.top, 0.14), lineHeight: 0.95, rowGap: 0, maxHeight: l.size * 0.95 * 2 + l.size * 0.1 });
+    const m = spec.depthMattes;
+    const k = m ? Math.floor(t * m.fps + 1e-6) : -1;
+    if (m && m.spans.some(([a, b]) => k >= a && k <= b)) matte = `depth/m-${k}.png`;
+  }
+
   return {
     box,
+    matte,
     words: words.map((w) => {
       const spoken = t >= w.start;
       const current = spoken && t < w.end;
@@ -139,6 +150,14 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
         case "clean_block":
           style.textShadow = "none";
           break;
+        case "depth": {
+          // Each word rises into place as it is said.
+          const k = spoken ? Math.min(1, since / 5) : 0;
+          style.textShadow = "none";
+          style.opacity = k;
+          style.transform = `translateY(${(1 - k) * l.size * 0.35}px)`;
+          break;
+        }
         case "highlighter": {
           // A highlighter drawn across each word as it is said (left to right, or right to left in Arabic).
           const k = spoken ? Math.min(1, since / 4) : 0;

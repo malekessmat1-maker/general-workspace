@@ -14,10 +14,12 @@
  *   safezones  captions and text keep inside Rushes' measured platform safe zones (ads, caption floor, mirrored for RTL)
  *   intents    the speech's beats (hook, statistic, list, comparison, punchline, CTA…) reach the planner with their treatment
  *   kit        the planner may draw the 76 motion templates (a short menu fitted to the brief; Latin-script speech only)
+ *   depth      captions may be set behind the speaker (caption template "depth"; the renderer mattes the person, u2netp)
+ *   faces      text pops and cards keep off faces: the renderer finds them in the cut (pico, on the CPU) and moves the text
  *
  * No server-only import, so tests and pure modules can use it.
  */
-export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives", "cuts", "intents", "kit"] as const;
+export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives", "cuts", "intents", "kit", "faces", "depth"] as const;
 export type EngineFlag = (typeof ENGINE_FLAGS)[number];
 
 type Env = Record<string, string | undefined>;
