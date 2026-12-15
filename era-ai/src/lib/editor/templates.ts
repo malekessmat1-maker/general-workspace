@@ -1,5 +1,6 @@
 import type { CaptionStyle, CutTransitionKind, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types.ts";
 import { kitSeconds, type KitEntry } from "../engines/kit.ts";
+import { palettePick } from "../engines/seed.ts";
 
 /**
  * What the editor's library panel offers: text and motion templates drawn by Era's own renderer (the same scene kinds
@@ -107,8 +108,11 @@ export function timelineSummary(spec: RenderSpec, max = 6_000): string {
 
 /**
  * A scene drawing one of the 76 motion templates (engines flag "editor"): full frame from `at`, as long as the template
- * plays with its default props. Its texts and numbers are edited in the Inspector.
+ * plays with its default props. Its texts and numbers are edited in the Inspector. With a seed, it wears one of the
+ * template's own colour sets other than its default, so two inserts of the same template need not look the same.
  */
-export function kitScene(at: number, e: KitEntry, palette: RenderScene["palette"]): RenderScene {
-  return { ...base(at, Math.round(kitSeconds(e) * 100) / 100, palette), type: "graphic", keywords: [], fullFrame: true, template: { id: e.id }, detail: `Template: ${e.title}` };
+export function kitScene(at: number, e: KitEntry, palette: RenderScene["palette"], seed?: string): RenderScene {
+  const colours = seed ? palettePick(e.palettes, seed, e.props) : null;
+  const template = colours ? { id: e.id, props: { ...colours } } : { id: e.id };
+  return { ...base(at, Math.round(kitSeconds(e) * 100) / 100, palette), type: "graphic", keywords: [], fullFrame: true, template, detail: `Template: ${e.title}` };
 }

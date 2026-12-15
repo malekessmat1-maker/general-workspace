@@ -21,7 +21,7 @@ Setup
 Spec
 - [x] Extend `sandbox/render/src/types.ts` `RenderSpec` with optional, versioned `archetype`, `stylePreset`, `seed`, `grade`, `audio.buses`, `qa`, `anim` (old specs still valid) — added audioMaster, audioLoudness, archetype, grade, qa (all optional); seed/anim come with Phase 3
 - [x] `lib/editor/manual-spec.ts`: bound and whitelist every new field — archetype and grade.look whitelisted; audioMaster/qa are server-only
-- [ ] `lib/engines/seed.ts` (from `edit/seed.js`)
+- [x] `lib/engines/seed.ts` (from `edit/seed.js`) — typed façade; used by the editor's motion-template insert: each insert wears one of the template's own colour sets (catalog now carries `palettes`), never its default when it has another. Tests: tests/engines-seed-curves.test.ts
 
 Brain and director (01 Studio)
 - [x] `lib/engines/brain/corpus.ts` + `corpus_330.json` + attribution; server-side lookup only — rushes/data/corpus.js + corpus_330.json, server-side lazy import
@@ -31,7 +31,7 @@ Brain and director (01 Studio)
 
 Editing core (04 Edit / 05 Editor)
 - [x] `lib/engines/edit/archetypes.ts` (10), `styles.ts` (54 + presets) — lib/engines/archetype.ts + archetype-ids.ts; applied at render when the editor sets spec.archetype
-- [ ] `lib/engines/motion/curves.ts` (9 Béziers, 5 springs, ease rules)
+- [x] `lib/engines/motion/curves.ts` (9 Béziers, 5 springs, ease rules) — typed façade over motionmath.js: curvePoints/easing, springConfig (Remotion shape), springFacts, framesOf, exitFor (half-length ease-in exits), motionBudget (60/30/10). Not yet swapped into Era's existing Remotion scenes: that would change the live look, so it waits for a flagged pass
 - [x] `lib/engines/edit/calm.ts` (calm camera, punch-in ceilings) — lib/engines/camera.ts calmZooms, flag calm
 - [ ] `lib/engines/edit/{cuts,intent,pass}.ts` (silence, hook, J/L cuts, 8 intents) for the Epoch-off path — silence and hook done on Era's own cutter: render/spec.ts RUSHES_CUTS + hookOnset (pauses over 0.5 s, 20 ms / 160 ms room, first word within 100 ms), flag cuts. 8 intents done: lib/engines/intents.ts (Rushes classifier plus Arabic cues) gives the planner the speech's beats with their treatment, flag intents. J/L cuts: already in Era's cutter (plan clip `pic` runs, RenderSegment.pic, render.mjs pictureRuns); Rushes' own rule only lets sound lead/trail into shots without speech, which in Era are b-roll scenes with no sound, so no new rule was needed
 - [ ] `lib/engines/captions/**` (caption look, arrange-last, safe zones with RTL mirroring); AR/EN caption tests — safe zones done: lib/engines/safezones.ts (platform + ad profiles, caption floor, RTL mirror), flag safezones; arrange rule 1 done: lib/engines/captions.ts oneCaptionLayer (text pops repeating the on-screen captions are left out, AR/EN tests), flag arrange; caption look: three Caption Studio looks added (word pill, phrase block, highlighter with RTL swipe), offered in the editor with flag editor and usable by specs; rule 2 half done: text pops lifted clear of the captions shown with them (captionTopPx, spec.clearCaptions, flag arrange); keeping graphics off faces waits for the pico cascade file (facefinder) from the Rushes source on the PC; depth captions still open
