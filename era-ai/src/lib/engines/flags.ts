@@ -6,10 +6,11 @@
  *   director   weak briefs get a direction from the 552-edit brain before the planner sees them
  *   preflight  Studio's plan answer carries the Smart Director's questions (the chat asks at most one)
  *   voicegate  Studio's plan answer carries the VoiceActivationResolver's decision
+ *   calm       the planner's punch-ins keep Rushes' calm-camera rule (7 s apart, at most 112 %, a fifth of the cuts)
  *
  * No server-only import, so tests and pure modules can use it.
  */
-export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate"] as const;
+export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm"] as const;
 export type EngineFlag = (typeof ENGINE_FLAGS)[number];
 
 type Env = Record<string, string | undefined>;

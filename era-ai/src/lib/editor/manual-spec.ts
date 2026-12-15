@@ -19,6 +19,7 @@ import { brollUrl } from "../claude/broll.ts";
 import { isOwnAttachmentKey } from "../studio/media.ts";
 import { SFX_SOUNDS, fallbackSound, sfxUrl } from "../render/sfx.ts";
 import { normalize } from "./ops.ts";
+import { isArchetypeId } from "../engines/archetype-ids.ts";
 
 /**
  * SERVER ONLY. Turns a timeline edited by hand in the browser (the preview spec, with its browser-only URLs) back
@@ -260,6 +261,8 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     ...(transitions.length ? { transitions } : {}),
     safe: base.safe,
     language: base.language,
+    // An editing archetype the customer picked: one of the ten ids, nothing else.
+    ...(isArchetypeId(raw.archetype) ? { archetype: raw.archetype } : {}),
   };
   return normalize(spec);
 }

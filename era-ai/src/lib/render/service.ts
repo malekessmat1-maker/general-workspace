@@ -1,4 +1,5 @@
 import { engineOn } from "../engines/flags.ts";
+import { applyArchetype } from "../engines/archetype.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
@@ -176,7 +177,10 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const searched = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
       // The six-bus master (Rushes 7.3), only where the owner switched it on (ERA_ENGINES); the render falls back to
       // its single-pass level by itself if the six-bus graph fails.
-      const found: RenderSpec = engineOn("sixbus") ? { ...searched, audioMaster: "six_bus" } : searched;
+      // An editing archetype the customer picked in the editor (Rushes 6.0): its punch-in ceiling, banned transitions
+      // and effect budget. A spec without one is left as it is.
+      const shaped = searched.archetype ? applyArchetype(searched, searched.archetype) : searched;
+      const found: RenderSpec = engineOn("sixbus") ? { ...shaped, audioMaster: "six_bus" } : shaped;
       // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
       const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
       if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };

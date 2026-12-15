@@ -100,3 +100,9 @@ test("an edit with no footage left is refused; oversize edits are caught", () =>
   assert.equal(manualSpecTooBig({ captions: "x".repeat(500_000) }), true);
   assert.equal(manualSpecTooBig(edited()), false);
 });
+
+test("an editing archetype is kept only when it is one of the ten", () => {
+  assert.equal(buildManualSpec(edited({ archetype: "documentary" }), base(), { userId: "u1" }).archetype, "documentary");
+  assert.equal(buildManualSpec(edited({ archetype: "<script>" }), base(), { userId: "u1" }).archetype, undefined);
+  assert.equal(buildManualSpec(edited(), base(), { userId: "u1" }).archetype, undefined);
+});

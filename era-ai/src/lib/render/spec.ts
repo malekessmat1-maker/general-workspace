@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { engineOn } from "../engines/flags.ts";
+import { calmZooms } from "../engines/camera.ts";
 import type {
   CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
@@ -608,6 +610,8 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   const zoomsSrc = zoomOverlays
     .map((o) => ({ startF: toFrame(o.start, fps), endF: toFrame(o.end, fps), scale: zoomScale(o.detail) }))
     .filter((z) => z.endF - z.startF >= MIN_FRAMES);
+  // Rushes' calm camera (off unless ERA_ENGINES has "calm"): fewer, gentler punch-ins.
+  if (engineOn("calm")) zoomsSrc.splice(0, zoomsSrc.length, ...calmZooms(zoomsSrc, fps, clips));
   const pieces = cutList(clips, input.hasFootage ? zoomsSrc : []);
   const totalF = pieces.reduce((n, p) => n + (p.srcOutF - p.srcInF), 0);
   if (totalF < fps / 2) throw new RenderSpecError("The cut is shorter than half a second, so there is nothing to render.");
