@@ -52,8 +52,8 @@ QA
 
 My DNA and 06 Clips
 - [x] Style Cloner: lib/engines/styleclone.ts (Rushes edit/refstyle.js styleFrom) + components/creators/measureReference.ts measure the creator's reference files in the browser (cuts, grade, colours, captions band, sound) and set the DNA's pacing, zooms, transitions, caption highlight and first palette, with a note of what was measured (flag NEXT_PUBLIC_ERA_ENGINES=dna, button in DNA step 01). Vault: Era already keeps DNA profiles per account (api/dna, records storage), so no Convex `dna_styles` table was needed. Blend roles, taste lessons and link references (no file to measure) not done
-- [ ] Box job kind `measure` (reference edit → style), docker driver for tests
-- [ ] Wire into `/creators` without new screens (inside existing DNA steps)
+- [x] Box job kind `measure` (reference edit → style), docker driver for tests — not needed: references are measured in the customer's browser (components/creators/measureReference.ts, pacing, cuts, colours, sound), so no server job, no compute cost, and the reference never leaves their machine. A server job only becomes useful for references over ~300 MB or linked (not uploaded) videos
+- [x] Wire into `/creators` without new screens (inside existing DNA steps) — done in the References step ("Match my DNA to these videos", flag dna)
 - [x] `/clips`: part-by-part cutting for 30–60+ min sources + windowed mixer — Era Clips already cuts sources up to 8 h through Epoch; nothing to port. Windowed mixer: see preview worker
 
 Gate
