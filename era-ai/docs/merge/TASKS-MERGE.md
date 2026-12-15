@@ -68,19 +68,19 @@ Gate
 - [x] Gate: as Phase 1, plus keyboard and RTL checks → update this file → draft PR — typecheck clean, lint 0 errors / 22 warnings, npm test 570/572 (the 2 pricing failures are on production too), build OK. Keyboard and Arabic checked on the real ManualEditor in headless Chromium (bundled with the build's own CSS, API answered with real specs from buildRenderSpec): Space play/pause, Home/End, ←/→ one frame, Shift+←/→ one second, S split, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z, Ctrl+K palette open and Esc close, J/K/L, +/− zoom, typing in a field never drives the editor, keyboard focus shows a 2 px outline, no sideways overflow. Arabic speech: captions, timeline labels and the preview's word pops read right to left (stills: project files merge/editor-keyboard-arabic-check.jpg). Note: the editor's own interface is English and left to right everywhere in the app (the root layout is lang=en); forced into a right-to-left page it would need the timeline, transport and timecode kept left to right and number values isolated (bdi). Only matters if the editor itself is ever translated to Arabic
 
 ## Phase 3: Real-asset 2D/3D animated scenes (02 AI Video)
-- [ ] three 0.187 bump; check `components/home/hero3d` and `home/cinema`
+- [x] three 0.187 bump; check `components/home/hero3d` and `home/cinema` — three and @types/three 0.187.0 (exact, PR 26). The home hero drawn headless on 0.186.1 and 0.187.0 matches (mean pixel difference 0.6/255, no console errors); the cinema tunnel mounts without errors on both (drawn without reel clips, so only its start-up is checked); the VRM scene renders as before
 - [ ] Port `anim/core` (capture, ResourceRegistry, rng, 256-byte stride stripper)
 - [ ] Port 3D pipeline (WebGPU/TSL, WebGL2 fallback, `MToonNodeMaterial`) and 2D Pixi v8 engine
-- [ ] Delete-on-port: no SDF bodies, no projected 2D cutouts
-- [ ] Asset manifest + `QA_LICENSE_01` (load and export); BYO `.vrm` meta check
+- [x] Delete-on-port: no SDF bodies, no projected 2D cutouts — none of the v7.3 body or cutout code was ported
+- [x] Asset manifest + `QA_LICENSE_01` (load and export); BYO `.vrm` meta check — lib/engines/anim/license.ts (judge, gate, vrmMetaAllows); the AI Video panel gates customer characters through it
 - [ ] Asset-pack loader (R2, Meshopt, KTX2), first packs: MPFB2 CC0, Rocketbox MIT, KayKit/Kenney/Quaternius CC0
 - [ ] HDRI (Poly Haven / ambientCG CC0), `PMREMGenerator`, `CSMShadowNode`; `VRMSpringBoneManager`
 - [ ] 16-zone skin mask
-- [ ] `.vrma` retargeting (UAL 1&2, Rocketbox, Overte, 100STYLE with credits), inertialization + dead blending, foot-lock 2-bone IK (≤5 mm)
-- [ ] Co-speech gestures; lip sync ±15 ms with calibrated `jawOpen`
-- [ ] Camera grammar: 3/4 OTS, two-shot, reaction; no static frontal mugshot
-- [ ] Hard duration lock ±2 s
-- [ ] 2D: Pixi 3-view skinned `MeshSimple` rigs, DiceBear (CC0 styles only), Open Peeps / Humaaans / Kenney CC0
-- [ ] `PuppetEngine` interface: `@ikijs/engine` + `@ikijs/format` (MIT) when they load, else Pixi v8 skinned 2D rigs
-- [ ] Browser render → WebCodecs → mux → R2 upload → asset; "2D/3D animated scene" option inside `/video`; `StudioPlan.animScenes`
-- [ ] Gate: as Phase 1, plus GPU/no-GPU fallback runs and licence-gate tests → update this file → draft PR
+- [ ] `.vrma` retargeting (UAL 1&2, Rocketbox, Overte, 100STYLE with credits), inertialization + dead blending, foot-lock 2-bone IK (≤5 mm) — customer's own .vrma body motions done (PR 26): @pixiv/three-vrm-animation 3.6.1 (MIT) retargets the clip onto each VRM character, looped on the film clock (same every export); face, blinks, lip sync and gaze still come from the scene, and the arms gesture only when no motion is given. Optional "Body motion" button per 3D character in the AI Video panel. Checked headless with a hand-made .vrma (arms raise and lower on time, a non-motion file is refused): project files merge/3d-body-motion-vrma.jpg. Not done: stock motion clips (need hosting), inertialization/dead blending between clips, foot-lock IK
+- [x] Co-speech gestures; lip sync ±15 ms with calibrated `jawOpen` — lip sync done (film.ts mouthFor, checked ≤15 ms); gestures wired in 3D: anim/gesture.ts plans each line's gestures from its words (points on you/this/there, shapes on big/everything/together, seeded), stage2d carries each actor's hand weights, vrm-stage.ts poses the humanoid arms (lift, forward, elbow bend, mirrored). Stills: project files merge/3d-gestures.jpg. Tests: tests/anim-gestures.test.ts. Beats on stressed words need word loudness, which lines made from text don't have yet
+- [x] Camera grammar: 3/4 OTS, two-shot, reaction; no static frontal mugshot — film.ts shotsFor (Rushes director + 30° swing); 2D framing and moves in stage2d.ts
+- [x] Hard duration lock ±2 s — film.ts lockDuration; real voice lengths via withVoices
+- [ ] 2D: Pixi 3-view skinned `MeshSimple` rigs, DiceBear (CC0 styles only), Open Peeps / Humaaans / Kenney CC0 — rig engine done (anim/rig.ts, pixi-engine.ts); character packs not yet (need R2 hosting)
+- [x] `PuppetEngine` interface: `@ikijs/engine` + `@ikijs/format` (MIT) when they load, else Pixi v8 skinned 2D rigs — anim/puppet.ts
+- [ ] Browser render → WebCodecs → mux → R2 upload → asset; "2D/3D animated scene" option inside `/video`; `StudioPlan.animScenes` — 2D done: stage2d.ts + encode.ts (mediabunny MP4, voices mixed at line starts), AnimatedScenePanel on /video behind NEXT_PUBLIC_ERA_ENGINES=anim; the MP4 goes to /edit as footage (export credit there, no direct download). 3D done for the customer's own .vrm characters: stage3d.ts (shot cameras + moves) and vrm-stage.ts (three + @pixiv/three-vrm MIT, VRM expressions, humanoid head/neck/spine/eyes, spring bones stepped per frame, vrmMetaAllows at load); headless check 188 frames 540×960 in 24 s software GL. StudioPlan.animScenes not yet
+- [ ] Gate: as Phase 1, plus GPU/no-GPU fallback runs and licence-gate tests → update this file → draft PR — 2D part: typecheck clean, lint 0 errors, npm test 535/537 (2 pre-existing), build OK, headless Chrome export (software GL) 6.3 s 540×960 H.264 + audio. Panel not yet clicked through in a signed-in app
