@@ -39,9 +39,11 @@ export { renderOutputKey };
 
 async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: number }[]> {
   const top = ["package.json", "setup.sh", "render.mjs", "launch-audio.mjs", "launch-moves.mjs"];
-  // The composition (.ts/.tsx) and the plain modules render.mjs imports (.mjs), with src/engines (the Rushes copies).
-  const src = (await readdir(join(DIR, "src"), { recursive: true })).filter((f) => /\.(ts|tsx|mjs)$/.test(f) && !f.endsWith(".d.mts"));
-  const files = [...top, ...src.map((f) => `src/${f}`)];
+  // The composition (.ts/.tsx), the plain modules render.mjs imports (.mjs), src/engines (the Rushes copies) and
+  // src/kit/rushes-kit.js (the motion templates, imported by Main.tsx: without it the composition doesn't bundle).
+  const src = (await readdir(join(DIR, "src"), { recursive: true })).filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/\.d\.(m?ts)$/.test(f));
+  // readdir gives back-slashes on Windows; the sandbox is Linux.
+  const files = [...top, ...src.map((f) => `src/${f.replaceAll("\\", "/")}`)];
   const contents = await Promise.all(files.map((f) => readFile(join(DIR, f))));
   return files.map((f, i) => ({ path: `/vercel/sandbox/render/${f}`, content: contents[i], ...(f === "setup.sh" ? { mode: 0o755 } : {}) }));
 }

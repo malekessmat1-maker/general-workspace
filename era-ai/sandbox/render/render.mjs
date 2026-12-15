@@ -455,7 +455,11 @@ function bundleDir() {
 }
 
 async function makeBundle() {
-  const files = (await readdir(path.join(APP, "src"))).sort();
+  // Every file under src/, subfolders included (src/engines, src/kit): readFile on a folder throws EISDIR.
+  const files = (await readdir(path.join(APP, "src"), { recursive: true, withFileTypes: true }))
+    .filter((d) => d.isFile())
+    .map((d) => path.relative(path.join(APP, "src"), path.join(d.parentPath ?? d.path, d.name)))
+    .sort();
   const hash = createHash("sha256");
   for (const f of files) hash.update(f).update(await readFile(path.join(APP, "src", f)));
   const dir = path.join(APP, "bundles", hash.digest("hex").slice(0, 16));
