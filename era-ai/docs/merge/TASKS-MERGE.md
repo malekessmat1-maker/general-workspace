@@ -77,7 +77,7 @@ Gate
 - [ ] HDRI (Poly Haven / ambientCG CC0), `PMREMGenerator`, `CSMShadowNode`; `VRMSpringBoneManager`
 - [ ] 16-zone skin mask
 - [ ] `.vrma` retargeting (UAL 1&2, Rocketbox, Overte, 100STYLE with credits), inertialization + dead blending, foot-lock 2-bone IK (≤5 mm)
-- [ ] Co-speech gestures; lip sync ±15 ms with calibrated `jawOpen` — lip sync done (film.ts mouthFor, checked ≤15 ms); gestures vendored (rushes/motion/gestures.js), not wired (3D)
+- [ ] Co-speech gestures; lip sync ±15 ms with calibrated `jawOpen` — lip sync done (film.ts mouthFor, checked ≤15 ms); gestures wired in 3D: anim/gesture.ts plans each line's gestures from its words (points on you/this/there, shapes on big/everything/together, seeded), stage2d carries each actor's hand weights, vrm-stage.ts poses the humanoid arms (lift, forward, elbow bend, mirrored). Stills: project files merge/3d-gestures.jpg. Tests: tests/anim-gestures.test.ts. Beats on stressed words need word loudness, which lines made from text don't have yet
 - [x] Camera grammar: 3/4 OTS, two-shot, reaction; no static frontal mugshot — film.ts shotsFor (Rushes director + 30° swing); 2D framing and moves in stage2d.ts
 - [x] Hard duration lock ±2 s — film.ts lockDuration; real voice lengths via withVoices
 - [ ] 2D: Pixi 3-view skinned `MeshSimple` rigs, DiceBear (CC0 styles only), Open Peeps / Humaaans / Kenney CC0 — rig engine done (anim/rig.ts, pixi-engine.ts); character packs not yet (need R2 hosting)
