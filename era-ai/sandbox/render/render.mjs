@@ -46,6 +46,8 @@ import { fileURLToPath } from "node:url";
 import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
 import { cutoutSticker } from "./src/cutout.mjs";
+import { makeDepthMattes } from "./src/depth.mjs";
+import { scanFaces } from "./src/faces.mjs";
 import { busOfCue, masterSixBus, sixBusInputs } from "./src/master.mjs";
 import { lookFilter } from "./src/lut.mjs";
 import { checkExport } from "./src/qa.mjs";
@@ -932,13 +934,38 @@ async function prepare(spec, cutFile) {
     await rename(cutFile, path.join(PREP, "public", videoFile));
   }
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
-  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchLaunchLogo(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec)]);
+  await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchLaunchLogo(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec),
+    videoFile ? withFaces(spec, path.join(PREP, "public", videoFile)) : null, videoFile ? withMattes(spec, path.join(PREP, "public", videoFile), path.join(PREP, "public")) : null]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
   // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
   // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).
   const keys = videoFile && env.ERA_OVERLAY !== "0" ? await frameKeys(spec, 0, spec.durationInFrames - 1) : null;
   await writeFile(path.join(PREP, "draw.json"), JSON.stringify({ frames: spec.durationInFrames, drawn: keys ? new Set(keys).size : spec.durationInFrames }));
   mark("media");
+}
+
+/** spec.faces from the cut, when the server asked to keep text off faces (spec.avoidFaces). Never fails a render. */
+async function withFaces(spec, cutFile) {
+  if (!spec.avoidFaces || spec.faces) return;
+  try {
+    const track = await scanFaces(await ffmpegPath(), cutFile);
+    if (track) spec.faces = track;
+    mark(`faces (${track ? track.boxes.filter((b) => b.length).length : 0} of ${track?.boxes.length ?? 0} looks with a face)`);
+  } catch (e) {
+    console.error(`era-render: face scan skipped (${(e?.message ?? String(e)).slice(0, 200)})`);
+  }
+}
+
+/** The person's mattes for "depth" captions (src/depth.mjs). Never fails a render: without them they're drawn in front. */
+async function withMattes(spec, cutFile, publicDir) {
+  if (spec.depthMattes || !spec.captions.some((c) => c.style === "depth")) return;
+  try {
+    const made = await makeDepthMattes(spec, await ffmpegPath(), cutFile, publicDir);
+    mark(`depth mattes (${made})`);
+  } catch (e) {
+    spec.depthMattes = { fps: 15, spans: [] };
+    console.error(`era-render: depth mattes skipped (${(e?.message ?? String(e)).slice(0, 200)})`);
+  }
 }
 
 /**
@@ -958,6 +985,18 @@ async function overlayDrawn(spec) {
  * the cut. Leaves prep/ as --prepare does (spec.json, draw.json) and prep/whole.json to tell Era Box it's done.
  */
 async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === "1", clipsFn = null } = {}) {
+  // Keeping text off faces needs the cut before Chrome draws (the face track places the text): cut first, then draw,
+  // all here (no helpers, which would draw without the track).
+  // Depth captions likewise need the person's matte from the cut.
+  const wantsFaces = spec.avoidFaces && !spec.faces;
+  const wantsMattes = !spec.depthMattes && spec.captions.some((c) => c.style === "depth");
+  if (spec.hasFootage && (wantsFaces || wantsMattes)) {
+    const cutFile = await footageFn(Promise.resolve());
+    await Promise.all([withFaces(spec, cutFile), withMattes(spec, cutFile, path.join(PREP, "public"))]);
+    if (spec.avoidFaces && !spec.faces) spec.faces = { fps: 2, boxes: [] };  // looked, found nothing readable: don't look again
+    spec.depthMattes ??= { fps: 15, spans: [] };
+    return prepareWhole(spec, async () => cutFile, drawn, { local });
+  }
   const helpers = helperParts();
   if (helpers > 0 && clipsFn) return prepareWithHelpers(spec, clipsFn, drawn, helpers, { local });
   const pub = path.join(PREP, "public");
@@ -1192,11 +1231,14 @@ async function linkPublic(serveUrl) {
   await mkdir(pub, { recursive: true });
   const files = await readdir(path.join(PREP, "public")).catch(() => []);
   for (const f of files) {
-    await rm(path.join(pub, f), { force: true });
-    await link(path.join(PREP, "public", f), path.join(pub, f)).catch(() => copyFile(path.join(PREP, "public", f), path.join(pub, f)));
+    const from = path.join(PREP, "public", f), to = path.join(pub, f);
+    await rm(to, { force: true, recursive: true });
+    // A folder (depth/: the mattes of depth captions) is copied whole; a file is linked, or copied where it can't be.
+    if ((await stat(from)).isDirectory()) await cp(from, to, { recursive: true });
+    else await link(from, to).catch(() => copyFile(from, to));
   }
   return async () => {
-    for (const f of files) await rm(path.join(pub, f), { force: true });
+    for (const f of files) await rm(path.join(pub, f), { force: true, recursive: true });
   };
 }
 

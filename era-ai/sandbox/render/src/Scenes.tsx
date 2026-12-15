@@ -3,6 +3,7 @@ import { fonts, isArabic } from "./fonts";
 import { Icon } from "./Icons";
 import type { CameraMove, MotionPrimitive, RenderScene, RenderSpec, TransitionKind, VfxLook } from "./types";
 import { captionTopPx } from "./captionStyle";
+import { cardPlace, textPopTop } from "./faceroom";
 
 /**
  * Motion scenes. Each runs in its own <Sequence>, so useCurrentFrame() is the frame since it began.
@@ -680,10 +681,15 @@ export function CardScene({ scene, spec }: { scene: RenderScene; spec: RenderSpe
   const transKind = resolveTransitionKind(scene);
   const vfxLook = resolveVfxLook(scene);
   const barFill = interpolate(frame, [3, Math.min(len - 3, 24)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  // With a face track (spec.avoidFaces): the other side, or lower, when the card would cover a face. Its size is an
+  // estimate from its contents (padding, icon or keyword lines, the bar), never below the captions' top.
+  const cardW = vertical ? width * 0.72 : width * 0.42;
+  const cardH = min * (0.07 + Math.max(scene.icons.length ? 0.09 : 0, displayKeywords.length * 0.055) + 0.02);
+  const place = spec.faces ? cardPlace(spec, scene.start, scene.end, width, height, cardW, cardH, height - Math.max(height * spec.safe.bottom, captionTopPx(spec, scene.start, scene.end, width, height, fonts)) - cardH - min * 0.02) : null;
   return (
     <>
       <div style={{
-        position: "absolute", left: width * spec.safe.left, top: height * spec.safe.top, maxWidth: vertical ? width * 0.72 : width * 0.42,
+        position: "absolute", left: place?.left ?? width * spec.safe.left, top: place?.top ?? height * spec.safe.top, maxWidth: cardW,
         transform: `translateX(${x}px)`, background: `${bg}EB`, borderRadius: min * 0.03, borderLeft: `${min * 0.012}px solid ${accent}`,
         padding: min * 0.035, display: "flex", alignItems: "center", gap: min * 0.03, boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
       }}>
@@ -717,9 +723,14 @@ export function TextPop({ scene, spec }: { scene: RenderScene; spec: RenderSpec 
   const size = min * (text.length <= 6 ? 0.16 : text.length <= 14 ? 0.11 : 0.075);
   // With clearCaptions, never lower than the top of the tallest caption shown with it, plus a small gap.
   const lift = spec.clearCaptions ? captionTopPx(spec, scene.start, scene.end, width, height, fonts) + min * 0.03 : 0;
+  const padBottom = Math.max(height * (spec.safe.bottom + 0.16), lift);
+  // With a face track (spec.avoidFaces): moved to the nearest place that covers no face, never lower than the captions.
+  const maxW = width * (1 - spec.safe.left - spec.safe.right);
+  const lines = Math.max(1, Math.ceil((text.length * size * (arabic ? 0.5 : 0.45)) / maxW));
+  const top = spec.faces ? textPopTop(spec, scene.start, scene.end, width, height, padBottom, lines * size * 1.05, Math.max(height * spec.safe.bottom, captionTopPx(spec, scene.start, scene.end, width, height, fonts) + min * 0.03)) : null;
   return (
     // Just above the captions, not mid-frame where the speaker's face usually is.
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: Math.max(height * (spec.safe.bottom + 0.16), lift), opacity: out }}>
+    <AbsoluteFill style={{ alignItems: "center", ...(top === null ? { justifyContent: "flex-end", paddingBottom: padBottom } : { justifyContent: "flex-start", paddingTop: top }), opacity: out }}>
       <div style={{
         transform: `translate(${shake}px, ${-shake * 0.6}px) scale(${0.4 + 0.6 * s})`, maxWidth: width * (1 - spec.safe.left - spec.safe.right),
         fontFamily: arabic ? fonts.arabic : fonts.anton, fontWeight: arabic ? 800 : 400, fontSize: size, lineHeight: 1, textAlign: "center",

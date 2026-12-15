@@ -149,6 +149,8 @@ export function captionStyle(template: string | undefined, kind: RenderKind): Ca
   const map: Record<string, CaptionStyle> = {
     vublue: "vu_blue", vuyellow: "vu_yellow", vuglow: "vu_glow", cleanpop: "clean_pop", karaoke: "karaoke", minimal: "minimal",
     wordpill: "word_pill", cleanblock: "clean_block", highlighter: "highlighter",
+    // Words behind the speaker only with the "depth" engine on (the renderer mattes the person out of the cut).
+    ...(engineOn("depth") ? { depth: "depth" as const, behindthespeaker: "depth" as const } : {}),
   };
   return map[key] ?? (kind === "caption_only" ? "vu_blue" : "clean_pop");
 }
@@ -761,6 +763,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
       : safeAreaFor(aspect, input.prompt),
     language: input.transcript?.language ?? null,
     ...(engineOn("arrange") ? { clearCaptions: true } : {}),
+    ...(engineOn("faces") && input.hasFootage ? { avoidFaces: true } : {}),
     ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
 }
