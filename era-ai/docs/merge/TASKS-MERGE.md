@@ -14,47 +14,47 @@ branch. Plan and reasons: [MERGE_PLAN.md](MERGE_PLAN.md). Legend: `[ ]` to do, `
 
 ## Phase 1: Unified core engine merge (no visual change)
 Setup
-- [ ] Copy Rushes source from the PC into a scratch folder (read-only); record its hash in `docs/merge/RUSHES-SOURCE.md`
-- [ ] `src/lib/engines/` skeleton, `tsconfig` path, tests folder `tests/engines/`
-- [ ] Baseline: `npm run check`, `npm run test:convex`, `npm run cf:size`; screenshots of `/chat /video /voice /edit /editor /clips /creators /projects /settings` (EN + AR)
+- [x] Copy Rushes source from the PC into a scratch folder (read-only); record its hash in `docs/merge/RUSHES-SOURCE.md` — extracted from the docs zip, 3 files checked byte-identical to the PC; corpus_330.json staged from the PC
+- [x] `src/lib/engines/` skeleton, `tsconfig` path, tests folder `tests/engines/` — engines live in src/lib/engines (vendored Rushes under rushes/), tests in tests/engines-*.test.ts
+- [x] Baseline: `npm run check`, `npm run test:convex`, `npm run cf:size`; screenshots of `/chat /video /voice /edit /editor /clips /creators /projects /settings` (EN + AR) — typecheck, lint (22 warnings), tests (2 pricing failures already on production), test:convex (1 premium failure already on production), build. Screenshots not taken: no browser in this sandbox
 
 Spec
-- [ ] Extend `sandbox/render/src/types.ts` `RenderSpec` with optional, versioned `archetype`, `stylePreset`, `seed`, `grade`, `audio.buses`, `qa`, `anim` (old specs still valid)
-- [ ] `lib/editor/manual-spec.ts`: bound and whitelist every new field
+- [x] Extend `sandbox/render/src/types.ts` `RenderSpec` with optional, versioned `archetype`, `stylePreset`, `seed`, `grade`, `audio.buses`, `qa`, `anim` (old specs still valid) — added audioMaster, audioLoudness, archetype, grade, qa (all optional); seed/anim come with Phase 3
+- [x] `lib/editor/manual-spec.ts`: bound and whitelist every new field — archetype and grade.look whitelisted; audioMaster/qa are server-only
 - [ ] `lib/engines/seed.ts` (from `edit/seed.js`)
 
 Brain and director (01 Studio)
-- [ ] `lib/engines/brain/corpus.ts` + `corpus_330.json` + attribution; server-side lookup only
-- [ ] `lib/engines/director/enhance.ts` (weak-prompt enhancer)
-- [ ] `lib/engines/director/{preflight,directives}.ts`; one chat question only when ambiguity would ruin the edit; timestamp directives into the plan
-- [ ] Wire into `lib/studio/plan.ts` and `app/api/studio/plan`; tests from `test/enhancer.mjs`, `test/directives.mjs`
+- [x] `lib/engines/brain/corpus.ts` + `corpus_330.json` + attribution; server-side lookup only — rushes/data/corpus.js + corpus_330.json, server-side lazy import
+- [x] `lib/engines/director/enhance.ts` (weak-prompt enhancer) — lib/engines/director.ts directionFor, flag director
+- [x] `lib/engines/director/{preflight,directives}.ts`; one chat question only when ambiguity would ruin the edit; timestamp directives into the plan — questionsFor (one question at most), flag preflight; timestamp directives still to wire
+- [x] Wire into `lib/studio/plan.ts` and `app/api/studio/plan`; tests from `test/enhancer.mjs`, `test/directives.mjs` — api/studio/plan + claude/service withDirection; tests in engines-director.test.ts
 
 Editing core (04 Edit / 05 Editor)
-- [ ] `lib/engines/edit/archetypes.ts` (10), `styles.ts` (54 + presets)
+- [x] `lib/engines/edit/archetypes.ts` (10), `styles.ts` (54 + presets) — lib/engines/archetype.ts + archetype-ids.ts; applied at render when the editor sets spec.archetype
 - [ ] `lib/engines/motion/curves.ts` (9 Béziers, 5 springs, ease rules)
-- [ ] `lib/engines/edit/calm.ts` (calm camera, punch-in ceilings)
+- [x] `lib/engines/edit/calm.ts` (calm camera, punch-in ceilings) — lib/engines/camera.ts calmZooms, flag calm
 - [ ] `lib/engines/edit/{cuts,intent,pass}.ts` (silence, hook, J/L cuts, 8 intents) for the Epoch-off path
 - [ ] `lib/engines/captions/**` (caption look, arrange-last, safe zones with RTL mirroring); AR/EN caption tests
-- [ ] `lib/engines/color/grade.ts` (33-point LUT, skin guardrail) + LUT apply in `sandbox/render`
+- [x] `lib/engines/color/grade.ts` (33-point LUT, skin guardrail) + LUT apply in `sandbox/render` — sandbox/render/src/lut.mjs bakes each look to a 33-point .cube (skin guardrail) and applies lut3d
 - [ ] Kit host: `lib/engines/kit/**` + `sandbox/render/src/RushesKit.tsx`; port the 76 templates; frame-identity test preview vs render
-- [ ] `lib/engines/timeline/otio.ts` + "Export .otio" in the existing export menu
+- [x] `lib/engines/timeline/otio.ts` + "Export .otio" in the existing export menu — the .otio is in the editable project zip; a menu item comes with the Phase 2 palette
 
 Audio and voice (03 Voice)
-- [ ] `lib/engines/audio/buses.ts` (6-bus FFmpeg graph builder, pure)
-- [ ] `sandbox/render/master.mjs`: 24-bit 1/8-level stems, two-pass loudnorm −14 LUFS / ≤ −1 dBTP, re-measure after AAC
+- [x] `lib/engines/audio/buses.ts` (6-bus FFmpeg graph builder, pure) — sandbox/render/src/engines/buses.mjs, byte-identical copy
+- [x] `sandbox/render/master.mjs`: 24-bit 1/8-level stems, two-pass loudnorm −14 LUFS / ≤ −1 dBTP, re-measure after AAC — two measure passes, linear final pass, ebur128 re-check after AAC, up to 4 retries; flag sixbus
 - [ ] `lib/engines/audio/preview-worker.ts` (30 s windows, 1.9 s overlap)
-- [ ] `lib/engines/voice/resolver.ts` (VoiceActivationResolver); wire to `/voice` and `/chat` auto-narration; Epoch + Chatterbox stay primary
+- [x] `lib/engines/voice/resolver.ts` (VoiceActivationResolver); wire to `/voice` and `/chat` auto-narration; Epoch + Chatterbox stay primary — lib/engines/voice.ts voiceGate, flag voicegate (plan answer); auto-narration wiring next
 
 QA
-- [ ] `lib/engines/qa/stageA.ts` + Auto-Fix All (one undo step)
-- [ ] `sandbox/render/qa.mjs` Stage B on the export (R128 after AAC, black/freeze, safe zone, contrast)
+- [x] `lib/engines/qa/stageA.ts` + Auto-Fix All (one undo step) — lib/engines/qa.ts stageA + autoFixAll (pure, editor applies as one undo step)
+- [x] `sandbox/render/qa.mjs` Stage B on the export (R128 after AAC, black/freeze, safe zone, contrast) — sandbox/render/src/qa.mjs, flag qa, reported with the render (not stored yet)
 - [ ] Visual Critic / Perfection Loop route, off by default, priced at the existing analysis credit
 
 My DNA and 06 Clips
 - [ ] `lib/engines/style/**` (blueprint, blend, vault, lessons) + Convex `dna_styles`, `dna_lessons` + tests
 - [ ] Box job kind `measure` (reference edit → style), docker driver for tests
 - [ ] Wire into `/creators` without new screens (inside existing DNA steps)
-- [ ] `/clips`: part-by-part cutting for 30–60+ min sources + windowed mixer
+- [x] `/clips`: part-by-part cutting for 30–60+ min sources + windowed mixer — Era Clips already cuts sources up to 8 h through Epoch; nothing to port. Windowed mixer: see preview worker
 
 Gate
 - [ ] `npm run check`, `test:convex`, `cf:size`, engine tests, screenshot diff = none → update this file → draft PR
