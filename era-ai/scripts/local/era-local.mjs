@@ -47,6 +47,9 @@ const APP_SECRETS = ["ERA_SERVER_TOKEN", "UPLOAD_SIGNING_SECRET"];
 
 // Anonymous mode: a local backend with no Convex account and no prompts.
 const childEnv = () => ({ ...process.env, CONVEX_AGENT_MODE: "anonymous", NEXT_TELEMETRY_DISABLED: "1", CONVEX_TELEMETRY_DISABLED: "1" });
+// On Windows Convex keeps its backend program under %LOCALAPPDATA%\convex. Point it at ERA_HOME\convex-home instead, so
+// the setup can place the program there itself (Convex's own download can stall) and everything stays in one folder.
+const convexEnv = () => (WIN ? { ...childEnv(), LOCALAPPDATA: path.join(HOME, "convex-home") } : childEnv());
 
 function log(msg) {
   const line = `[${new Date().toISOString()}] ${msg}`;
@@ -121,7 +124,7 @@ function start(name, args) {
   fs.mkdirSync(LOGS, { recursive: true });
   const out = fs.openSync(path.join(LOGS, `${name}.log`), "a");
   fs.writeSync(out, `\n===== ${new Date().toISOString()} starting ${name} =====\n`);
-  const child = spawn(process.execPath, args, { cwd: APP, env: childEnv(), stdio: ["ignore", out, out], detached: !WIN, windowsHide: true });
+  const child = spawn(process.execPath, args, { cwd: APP, env: name === "convex" ? convexEnv() : childEnv(), stdio: ["ignore", out, out], detached: !WIN, windowsHide: true });
   fs.closeSync(out);
   child.on("error", (e) => log(`${name} could not start: ${e.message}`));
   return child;
@@ -143,7 +146,7 @@ function killTree(pid) {
 }
 
 function convex(args, opts = {}) {
-  const r = spawnSync(process.execPath, [CONVEX_CLI, ...args], { cwd: APP, env: childEnv(), encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, ...opts });
+  const r = spawnSync(process.execPath, [CONVEX_CLI, ...args], { cwd: APP, env: convexEnv(), encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, ...opts });
   if (r.error) throw r.error;
   return r;
 }

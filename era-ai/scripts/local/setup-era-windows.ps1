@@ -117,17 +117,25 @@ if (-not (Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $hash) {
 
 # -- 5a. The local database program ------------------------------------------------------------------------------------
 # Convex's own downloader can stall on slow connections with no error, so fetch the backend here with curl (retries,
-# resumes, and gives up on a stalled transfer) into the folder Convex looks in first.
+# resumes, and gives up on a stalled transfer) into the folder era-local.mjs points Convex at.
 $cxVersion = $null
 try { $cxVersion = (Invoke-RestMethod 'https://version.convex.dev/v1/local_backend_version' -TimeoutSec 30).version } catch { }
 if ($cxVersion) {
-  $cxDir = Join-Path $env:LOCALAPPDATA "convex\binaries\$cxVersion"
+  $cxDir = Join-Path $Folder "convex-home\convex\binaries\$cxVersion"   # era-local.mjs points Convex here
   $cxExe = Join-Path $cxDir 'convex-local-backend.exe'
   if (-not (Test-Path $cxExe)) {
     Step "Downloading the local database program ($cxVersion, about 100 MB)"
     $zip = Join-Path $env:TEMP "convex-local-backend-$cxVersion.zip"
     $url = "https://github.com/convex/convex-backend/releases/download/$cxVersion/convex-local-backend-x86_64-pc-windows-msvc.zip"
     $ok = $false
+    # A copy brought in by hand (for a very slow connection): era-local\convex-dl\convex-local-backend-<version>.zip[.000, .001, ...]
+    $parts = @(Get-ChildItem (Join-Path $Folder 'convex-dl') -Filter "convex-local-backend-$cxVersion.zip*" -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($parts.Count -gt 0) {
+      Note "Using the copy in $(Join-Path $Folder 'convex-dl')"
+      $out = [IO.File]::Create($zip)
+      try { foreach ($p in $parts) { $in = [IO.File]::OpenRead($p.FullName); try { $in.CopyTo($out) } finally { $in.Dispose() } } } finally { $out.Dispose() }
+      $ok = $true
+    }
     for ($i = 1; $i -le 5 -and -not $ok; $i++) {
       & curl.exe -L --fail --retry 3 --speed-time 60 --speed-limit 2000 -C - -o $zip $url
       $ok = ($LASTEXITCODE -eq 0)
@@ -142,6 +150,30 @@ if ($cxVersion) {
     Remove-Item $tmp, $zip -Recurse -Force -ErrorAction SilentlyContinue
   } else {
     Step "Local database program already downloaded ($cxVersion)"
+  }
+  # Convex also wants its dashboard (about 6 MB) before it starts a local deployment: same treatment.
+  $dashDir = Join-Path $Folder 'convex-home\convex\dashboard'
+  $dashCfg = Join-Path $dashDir 'config.json'
+  $dashOk = $false
+  try { $dashOk = ((Get-Content $dashCfg -Raw | ConvertFrom-Json).version -eq $cxVersion) -and (Test-Path (Join-Path $dashDir 'out')) } catch { }
+  if (-not $dashOk) {
+    Step 'Downloading the local database dashboard'
+    $dzip = Join-Path $env:TEMP "convex-dashboard-$cxVersion.zip"
+    $local = Join-Path $Folder "convex-dl\dashboard-$cxVersion.zip"
+    if (Test-Path $local) { Copy-Item $local $dzip -Force; $got = $true } else {
+      $got = $false
+      for ($i = 1; $i -le 5 -and -not $got; $i++) {
+        & curl.exe -L --fail --retry 3 --speed-time 60 --speed-limit 1000 -C - -o $dzip "https://github.com/convex/convex-backend/releases/download/$cxVersion/dashboard.zip"
+        $got = ($LASTEXITCODE -eq 0)
+      }
+    }
+    if ($got) {
+      Remove-Item (Join-Path $dashDir 'out') -Recurse -Force -ErrorAction SilentlyContinue
+      New-Item -ItemType Directory -Force -Path $dashDir | Out-Null
+      Expand-Archive -Path $dzip -DestinationPath (Join-Path $dashDir 'out') -Force
+      [IO.File]::WriteAllText($dashCfg, "{`"version`":`"$cxVersion`"}", (New-Object Text.UTF8Encoding $false))
+      Remove-Item $dzip -Force -ErrorAction SilentlyContinue
+    } else { Note "Couldn't download the dashboard; Convex will try itself." }
   }
 } else {
   Note "Couldn't ask Convex for its latest version; letting Convex download it itself."
@@ -199,6 +231,9 @@ const APP_SECRETS = ["ERA_SERVER_TOKEN", "UPLOAD_SIGNING_SECRET"];
 
 // Anonymous mode: a local backend with no Convex account and no prompts.
 const childEnv = () => ({ ...process.env, CONVEX_AGENT_MODE: "anonymous", NEXT_TELEMETRY_DISABLED: "1", CONVEX_TELEMETRY_DISABLED: "1" });
+// On Windows Convex keeps its backend program under %LOCALAPPDATA%\convex. Point it at ERA_HOME\convex-home instead, so
+// the setup can place the program there itself (Convex's own download can stall) and everything stays in one folder.
+const convexEnv = () => (WIN ? { ...childEnv(), LOCALAPPDATA: path.join(HOME, "convex-home") } : childEnv());
 
 function log(msg) {
   const line = `[${new Date().toISOString()}] ${msg}`;
@@ -273,7 +308,7 @@ function start(name, args) {
   fs.mkdirSync(LOGS, { recursive: true });
   const out = fs.openSync(path.join(LOGS, `${name}.log`), "a");
   fs.writeSync(out, `\n===== ${new Date().toISOString()} starting ${name} =====\n`);
-  const child = spawn(process.execPath, args, { cwd: APP, env: childEnv(), stdio: ["ignore", out, out], detached: !WIN, windowsHide: true });
+  const child = spawn(process.execPath, args, { cwd: APP, env: name === "convex" ? convexEnv() : childEnv(), stdio: ["ignore", out, out], detached: !WIN, windowsHide: true });
   fs.closeSync(out);
   child.on("error", (e) => log(`${name} could not start: ${e.message}`));
   return child;
@@ -295,7 +330,7 @@ function killTree(pid) {
 }
 
 function convex(args, opts = {}) {
-  const r = spawnSync(process.execPath, [CONVEX_CLI, ...args], { cwd: APP, env: childEnv(), encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, ...opts });
+  const r = spawnSync(process.execPath, [CONVEX_CLI, ...args], { cwd: APP, env: convexEnv(), encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, ...opts });
   if (r.error) throw r.error;
   return r;
 }
