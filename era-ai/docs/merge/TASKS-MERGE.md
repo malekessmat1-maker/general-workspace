@@ -70,7 +70,7 @@ Gate
 ## Phase 3: Real-asset 2D/3D animated scenes (02 AI Video)
 - [x] three 0.187 bump; check `components/home/hero3d` and `home/cinema` — three and @types/three 0.187.0 (exact, PR 26). The home hero drawn headless on 0.186.1 and 0.187.0 matches (mean pixel difference 0.6/255, no console errors); the cinema tunnel mounts without errors on both (drawn without reel clips, so only its start-up is checked); the VRM scene renders as before
 - [ ] Port `anim/core` (capture, ResourceRegistry, rng, 256-byte stride stripper)
-- [ ] Port 3D pipeline (WebGPU/TSL, WebGL2 fallback, `MToonNodeMaterial`) and 2D Pixi v8 engine
+- [x] Port 3D pipeline (WebGPU/TSL, WebGL2 fallback, `MToonNodeMaterial`) and 2D Pixi v8 engine — 3D scenes draw with three's WebGPURenderer and VRM's MToonNodeMaterial (flag webgpu, on with all), WebGL 2 backend where there's no WebGPU; checked headless (no WebGPU there, so the WebGL 2 backend): same frames as the WebGL renderer, project files merge/3d-webgpu-vs-webgl.jpg. Not yet seen on a real WebGPU GPU. 2D Pixi v8 engine done earlier (pixi-engine.ts)
 - [x] Delete-on-port: no SDF bodies, no projected 2D cutouts — none of the v7.3 body or cutout code was ported
 - [x] Asset manifest + `QA_LICENSE_01` (load and export); BYO `.vrm` meta check — lib/engines/anim/license.ts (judge, gate, vrmMetaAllows); the AI Video panel gates customer characters through it
 - [ ] Asset-pack loader (R2, Meshopt, KTX2), first packs: MPFB2 CC0, Rocketbox MIT, KayKit/Kenney/Quaternius CC0

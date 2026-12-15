@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
+import { MToonMaterialLoaderPlugin, VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { createVRMAnimationClip, VRMAnimationLoaderPlugin, type VRMAnimation } from "@pixiv/three-vrm-animation";
 import { vrmMetaAllows } from "./license.ts";
 import type { PuppetParams } from "./puppet.ts";
@@ -66,9 +66,14 @@ async function loadMotion(m: { file: ArrayBuffer; name: string }, vrm: VRM): Pro
   return { mixer, seconds: clip.duration };
 }
 
+/** What VrmStage needs of a renderer: WebGL's, or WebGPU's (three/webgpu, which falls back to WebGL 2 by itself). */
+type Renderer = { setSize(w: number, h: number, style?: boolean): void; render(scene: THREE.Object3D, camera: THREE.Camera): unknown; dispose(): void; outputColorSpace: string };
+
 export class VrmStage {
   readonly canvas: HTMLCanvasElement;
-  private renderer: THREE.WebGLRenderer;
+  private renderer: Renderer | null = null;
+  private webgpu: boolean;
+  private nodeMaterial: typeof THREE.Material | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 9 / 16, 0.05, 100);
   private actors = new Map<string, VRM>();
@@ -76,13 +81,16 @@ export class VrmStage {
   private lastFrame = -1;
   private fps = 30;
 
-  constructor(width: number, height: number) {
+  /**
+   * `webgpu`: draw with three's WebGPURenderer and VRM's MToon node material (Rushes 8.0's 3D pipeline), loaded only
+   * then. Where the browser has no WebGPU, three draws the same scene through its WebGL 2 backend. Off: WebGL, as before.
+   */
+  constructor(width: number, height: number, { webgpu = false }: { webgpu?: boolean } = {}) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = width;
     this.canvas.height = height;
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, preserveDrawingBuffer: true });
-    this.renderer.setSize(width, height, false);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.webgpu = webgpu;
+    if (!webgpu) this.renderer = this.ready(new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, preserveDrawingBuffer: true }));
     this.camera.aspect = width / height;
     this.scene.background = new THREE.Color("#d9d2c5");
     this.scene.add(new THREE.HemisphereLight("#fff7ec", "#8a8174", 1.4));
@@ -94,11 +102,35 @@ export class VrmStage {
     this.scene.add(floor);
   }
 
+  private ready<R extends Renderer>(r: R): R {
+    r.setSize(this.canvas.width, this.canvas.height, false);
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    return r;
+  }
+
+  /** The WebGPU renderer and MToon's node material, made once (three/webgpu shares three's core, so the scene is the same). */
+  private async startWebGpu() {
+    if (this.renderer) return;
+    const [{ WebGPURenderer }, { MToonNodeMaterial }] = await Promise.all([import("three/webgpu"), import("@pixiv/three-vrm/nodes")]);
+    const r = new WebGPURenderer({ canvas: this.canvas, antialias: true });
+    await r.init();
+    this.renderer = this.ready(r as unknown as Renderer);
+    this.nodeMaterial = MToonNodeMaterial as unknown as typeof THREE.Material;
+  }
+
+  /** Whether frames are drawn through WebGPU itself (false: WebGL, or WebGPU's WebGL 2 fallback). */
+  get onWebGpu(): boolean {
+    const b = (this.renderer as { backend?: { isWebGPUBackend?: boolean } } | null)?.backend;
+    return !!b?.isWebGPUBackend;
+  }
+
   /** Loads every actor. Throws with the model's name when one cannot be read or its licence refuses this use. */
   async load(actors: VrmActor[], fps: number) {
     this.fps = fps;
+    if (this.webgpu) await this.startWebGpu();
     const loader = new GLTFLoader();
-    loader.register((parser) => new VRMLoaderPlugin(parser));
+    const materialType = this.nodeMaterial;
+    loader.register((parser) => (materialType ? new VRMLoaderPlugin(parser, { mtoonMaterialPlugin: new MToonMaterialLoaderPlugin(parser, { materialType }) }) : new VRMLoaderPlugin(parser)));
     for (const a of actors) {
       const gltf = await loader.parseAsync(a.file.slice(0), "").catch(() => null);
       const vrm = gltf?.userData?.vrm as VRM | undefined;
@@ -154,7 +186,7 @@ export class VrmStage {
     this.camera.position.set(...c.position);
     this.camera.lookAt(new THREE.Vector3(...c.target));
     this.camera.updateProjectionMatrix();
-    this.renderer.render(this.scene, this.camera);
+    this.renderer?.render(this.scene, this.camera);
   }
 
   destroy() {
@@ -162,6 +194,6 @@ export class VrmStage {
     this.motions.clear();
     for (const vrm of this.actors.values()) VRMUtils.deepDispose(vrm.scene);
     this.actors.clear();
-    this.renderer.dispose();
+    this.renderer?.dispose();
   }
 }
