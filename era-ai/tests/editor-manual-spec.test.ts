@@ -106,3 +106,15 @@ test("an editing archetype is kept only when it is one of the ten", () => {
   assert.equal(buildManualSpec(edited({ archetype: "<script>" }), base(), { userId: "u1" }).archetype, undefined);
   assert.equal(buildManualSpec(edited(), base(), { userId: "u1" }).archetype, undefined);
 });
+
+test("a motion template scene keeps a known id and only props shaped like its defaults", () => {
+  const scene = (template: unknown) => ({ start: 0.5, end: 2, type: "graphic", keywords: [], icons: [], palette: { bg: "#000000", fg: "#ffffff", accent: "#ff0000" }, transition: false, fullFrame: false, detail: "", template });
+  const s = buildManualSpec(edited({ scenes: [
+    scene({ id: "kpi", props: { title: "Q3 at a glance", values: [1, 2, "x"], labels: ["A", "B"], ink: "#ffffff", evil: "<script>", deltas: "nope" } }),
+    scene({ id: "not-a-template", props: { title: "x" } }),
+  ] }), base(), { userId: "u1" });
+  assert.equal(s.scenes.length, 2);
+  assert.deepEqual(s.scenes[0].template, { id: "kpi", props: { title: "Q3 at a glance", labels: ["A", "B"], ink: "#ffffff" } });
+  assert.equal(s.scenes[0].fullFrame, true);
+  assert.equal(s.scenes[1].template, undefined);
+});

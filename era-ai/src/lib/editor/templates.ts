@@ -1,4 +1,5 @@
 import type { CaptionStyle, CutTransitionKind, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types.ts";
+import { kitSeconds, type KitEntry } from "../engines/kit.ts";
 
 /**
  * What the editor's library panel offers: text and motion templates drawn by Era's own renderer (the same scene kinds
@@ -102,4 +103,12 @@ export function timelineSummary(spec: RenderSpec, max = 6_000): string {
   if (spec.sfx?.length) lines.push(`Sound effects at: ${spec.sfx.map((c) => t(c.at)).join(", ")} s`);
   const out = lines.join("\n");
   return out.length > max ? `${out.slice(0, max)}…` : out;
+}
+
+/**
+ * A scene drawing one of the 76 motion templates (engines flag "editor"): full frame from `at`, as long as the template
+ * plays with its default props. Its texts and numbers are edited in the Inspector.
+ */
+export function kitScene(at: number, e: KitEntry, palette: RenderScene["palette"]): RenderScene {
+  return { ...base(at, Math.round(kitSeconds(e) * 100) / 100, palette), type: "graphic", keywords: [], fullFrame: true, template: { id: e.id }, detail: `Template: ${e.title}` };
 }

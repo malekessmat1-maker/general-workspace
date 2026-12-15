@@ -1,0 +1,84 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Reel, pop, ease, drift } from 'rushes';
+
+// A slot machine for ideas: the lever drops, three reels spin and stop one after another, and the line
+// they land on lights up.
+const PULL = 8;
+const STOPS = [44, 58, 72];
+
+export const meta = {
+  title: 'Idea Slot Machine', width: 1080, height: 1920, fps: 30, durationInFrames: 160, poster: 118,
+  sound: [[PULL, 'slot-spin|tape-rewind', 4], [STOPS[0], 'knock|thump', 3], [STOPS[1] + 2, 'knock|thump', 3], [STOPS[2] + 4, 'jackpot|level-up|sting-win', 8]],
+};
+
+export const props = {
+  title: 'Your next video:',
+  wordOne: 'Honest',
+  wordTwo: 'Tiny',
+  wordThree: 'Tutorial',
+  pool: ['Weird', 'Calm', 'Loud', 'Daily', 'Rant', 'Vlog', 'Recap', 'Story'],
+  result: 'Go film it.',
+  background: '#1A0F2E',
+  machine: '#E63946',
+  window: '#FFF8EC',
+  ink: '#1A0F2E',
+  light: '#FFD166',
+  titleInk: '#FFF8EC',
+  resultInk: '#FFD166',
+};
+
+export const palettes = [
+  { background: '#1A0F2E', machine: '#C1121F', window: '#FFF8EC', ink: '#1A0F2E', light: '#FFD166', titleInk: '#FFF8EC', resultInk: '#FFD166' },
+  { background: '#062925', machine: '#0E7C66', window: '#F2FFF9', ink: '#062925', light: '#F9C74F', titleInk: '#F2FFF9', resultInk: '#F9C74F' },
+  { background: '#F4EDE4', machine: '#1D3557', window: '#FFFFFF', ink: '#1D3557', light: '#E9C46A', titleInk: '#1D3557', resultInk: '#9A3412' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const pool = items(p.pool);
+  const finals = [p.wordOne, p.wordTwo, p.wordThree];
+  const turns = S.vary('turns', [3, 4, 3])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6.4, 2, { font: 'Archivo', weight: 900 });
+  const mw = wide ? Math.min(box.w * 0.8, u * 150) : box.w;
+  const gap = u * 2;
+  const rw = (mw - u * 8 - gap * 2) / 3;
+  const cell = portrait ? u * 22 : u * 18;
+  const longest = [...finals, ...pool].sort((a, b) => b.length - a.length)[0] || '';
+  const fs = fitSize(longest, rw - u * 2, cell * 0.42, 1, { font: 'Archivo', weight: 900, upper: true });
+  const lever = f < PULL ? 0 : f < PULL + 8 ? ease(f, PULL, PULL + 8, 'in') : 1 - ease(f, PULL + 8, PULL + 22, 'out');
+  const win = pop(f, STOPS[2] + 4, 'bouncy');
+  const res = pop(f, STOPS[2] + 20, 'snappy');
+  const bulbs = 12;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between', alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Archivo" weight={900} color={p.titleInk} fx="drop" start={-10} stagger={3} align="center" />
+        <View style={{ width: mw, backgroundColor: p.machine, borderRadius: u * 4, padding: u * 4, gap: u * 3, transform: [{ rotate: drift(f, 0.1, 0.4) }] }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {Array.from({ length: bulbs }, (_, i) => {
+              const on = f > STOPS[2] + 4 ? (Math.floor(f / 6) + i) % 2 === 0 : (Math.floor(f / 10) + i) % 3 === 0;
+              return <View key={i} style={{ width: u * 2.4, height: u * 2.4, borderRadius: u * 1.2, backgroundColor: p.light, opacity: on ? 1 : 0.45 }} />;
+            })}
+          </View>
+          <View style={{ flexDirection: 'row', gap, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: u * 2.4, padding: u * 2, transform: [{ scale: 1 + 0.03 * win * (1 - ease(f, STOPS[2] + 10, STOPS[2] + 24)) }] }}>
+            {finals.map((w, i) => {
+              const list = [...pool.filter((x) => x !== w), w];
+              const spin = ease(f, PULL + 4, STOPS[i], 'quart');
+              return (
+                <View key={i} style={{ width: rw, height: cell, borderRadius: u * 1.6, backgroundColor: p.window, overflow: 'hidden' }}>
+                  <Reel items={list} index={list.length - 1} spin={spin} cell={cell} w={rw} turns={turns} style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: fs, color: p.ink, textTransform: 'uppercase' }} />
+                </View>
+              );
+            })}
+          </View>
+        </View>
+        <View style={{ opacity: f < STOPS[2] + 20 ? 0 : Math.min(1, res * 1.6), transform: [{ scale: 0.7 + 0.3 * res }] }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: portrait ? u * 9 : u * 7, color: p.resultInk }}>{p.result}</Text>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: box.x + box.w - u * 3, top: box.y + box.h * 0.36, width: u * 2, height: u * 20, borderRadius: u, backgroundColor: p.titleInk, opacity: 0.85, transformOrigin: 'center bottom', transform: [{ scaleY: 1 - 0.6 * lever }] }}>
+        <View style={{ position: 'absolute', left: -u * 2, top: -u * 3, width: u * 6, height: u * 6, borderRadius: u * 3, backgroundColor: p.light }} />
+      </View>
+    </AbsoluteFill>
+  );
+}

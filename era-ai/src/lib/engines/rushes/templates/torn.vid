@@ -1,0 +1,61 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Paper, Tape, pop, ease, shake } from 'rushes';
+
+// A sheet of paper with the setup on it rips in two; the halves pull apart and the payoff is underneath
+// in full colour.
+const RIP = 40;
+
+export const meta = {
+  title: 'Torn Paper Reveal', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 120,
+  sound: [[RIP - 2, 'zip|page-turn|flutter', 6], [RIP + 16, 'thud-big|drop-thud', 4], [RIP + 34, 'pop-in|sparkle', 4]],
+};
+
+export const props = {
+  setup: 'Most edits are noise.',
+  payoff: 'Make the one that matters.',
+  background: '#FF5B3A',
+  paper: '#F3EBDD',
+  ink: '#1C1A17',
+  payoffInk: '#1C1A17',
+  tape: '#F7E7A6',
+};
+
+export const palettes = [
+  { background: '#FF5B3A', paper: '#F3EBDD', ink: '#1C1A17', payoffInk: '#1C1A17', tape: '#F7E7A6' },
+  { background: '#1E3A8A', paper: '#F5F1E8', ink: '#141414', payoffInk: '#FFFFFF', tape: '#E9D8A6' },
+  { background: '#0F766E', paper: '#EFE6D2', ink: '#1F1A12', payoffInk: '#FFFFFF', tape: '#F2C6A0' },
+  { background: '#111111', paper: '#E8E2D4', ink: '#111111', payoffInk: '#F5D547', tape: '#D9CBA3' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const pull = ease(f, RIP, RIP + 22, 'expo');
+  const jolt = shake(f, RIP - 4, 8, u * 0.8, 'rip');
+  const lean = S.vary('lean', [-6, 5, -4])!;
+  const setupSize = fitSize(p.setup, box.w * 0.9, portrait ? u * 11 : u * 8.6, 3, { font: 'Fraunces', weight: 800 });
+  const paySize = fitSize(p.payoff, box.w, portrait ? u * 12 : u * 9, 3, { font: 'Fraunces', weight: 800 });
+  const pay = pop(f, RIP + 14, 'snappy');
+  // The sheet covers the whole frame and is torn a little below the middle.
+  const cut = H * 0.56;
+  const away = (H * 0.62) * pull;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, alignItems: 'center', justifyContent: 'center', opacity: f < RIP + 14 ? 0 : Math.min(1, pay * 1.6), transform: [{ scale: 0.9 + 0.1 * pay }] }}>
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 800, fontSize: paySize, lineHeight: 1.05, color: p.payoffInk, textAlign: 'center' }}>{p.payoff}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: -W * 0.05, top: -H * 0.05, transform: [{ translateY: -away + jolt.y }, { rotate: -lean * pull }] }}>
+        <Paper w={W * 1.1} h={cut + H * 0.05} color={p.paper} edges="b" salt={(S.seed || 't') + 'top'} rough={1.4}>
+          <View style={{ position: 'absolute', left: W * 0.05 + box.x, top: H * 0.05 + box.y, width: box.w, height: cut - box.y - u * 6, justifyContent: 'center' }}>
+            <Words text={p.setup} size={setupSize} font="Fraunces" weight={800} color={p.ink} fx="fade" start={-10} stagger={3} lh={1.05} />
+          </View>
+        </Paper>
+        <View style={{ position: 'absolute', left: W * 0.05 + box.x + box.w * 0.62, top: H * 0.05 + box.y - u * 5 }}>
+          <Tape w={u * 26} h={u * 6} color={p.tape} rotate={8} />
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: -W * 0.05, top: cut - u * 2, transform: [{ translateY: away * 0.8 + jolt.y }, { rotate: lean * 0.6 * pull }] }}>
+        <Paper w={W * 1.1} h={H - cut + H * 0.08} color={p.paper} edges="t" salt={(S.seed || 't') + 'top'} rough={1.4} />
+      </View>
+    </AbsoluteFill>
+  );
+}

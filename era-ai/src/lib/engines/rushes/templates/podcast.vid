@@ -1,0 +1,85 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, items, plain, Avatar, pop, ease, drift } from 'rushes';
+
+// A two-person podcast clip: the speaker's ring pulses while they talk, the other dims back, and their
+// line runs as a caption underneath.
+const START = 8;
+
+// How long each line stays up: long enough to read it.
+const lineFrames = (t: string) => Math.max(44, Math.ceil(0.9 * (0.15 + 0.22 * plain(t).split(/\s+/).filter(Boolean).length) * 30) + 10);
+const plan = (lines: string[]) => {
+  let t = START;
+  return lines.map((l) => { const a = t; t += lineFrames(l); return { at: a, end: t }; });
+};
+
+export const meta = (p: typeof props) => {
+  const lines = items(p.lines).slice(0, 6);
+  const pl = plan(lines);
+  const end = pl.length ? pl[pl.length - 1].end : START + 60;
+  return { title: 'Podcast Clip', width: 1080, height: 1920, fps: 30, durationInFrames: end + 20, poster: Math.round(pl.length ? pl[pl.length - 1].at + 20 : 60), sound: [...pl.map((x, i) => [x.at, i % 2 ? 'blip|ui-tap' : 'ui-tap|pop-soft', 2]), [Math.max(0, end - 4), 'chime|notify', 3]] };
+};
+
+export const props = {
+  show: 'The Edit Room',
+  hostOne: 'Dana Wells',
+  hostTwo: 'Lee Park',
+  lines: ['Most people quit editing because it takes forever.', 'Right, and the fix is not working faster.', 'It is cutting less. Pick the one moment.', 'Then build everything around it.'],
+  background: '#14121F',
+  card: '#201D30',
+  ink: '#F4F2FA',
+  muted: '#A8A3BF',
+  one: '#F59E0B',
+  two: '#38BDF8',
+  avatarInk: '#14121F',
+};
+
+export const palettes = [
+  { background: '#14121F', card: '#201D30', ink: '#F4F2FA', muted: '#A8A3BF', one: '#F59E0B', two: '#38BDF8', avatarInk: '#14121F' },
+  { background: '#F5F2EC', card: '#FFFFFF', ink: '#1E1B16', muted: '#625B50', one: '#B45309', two: '#0E7490', avatarInk: '#FFFFFF' },
+  { background: '#0D1F1A', card: '#14302A', ink: '#ECFAF5', muted: '#94BDB1', one: '#F472B6', two: '#A3E635', avatarInk: '#0D1F1A' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const big = S.vary('size', [1, 0.88, 1.08])!;
+  const { f, fps, u, box, portrait, wide } = S;
+  const lines = items(p.lines).slice(0, 6);
+  const pl = plan(lines);
+  const cur = Math.max(0, pl.findIndex((x) => f >= x.at && f < x.end) >= 0 ? pl.findIndex((x) => f >= x.at && f < x.end) : f < START ? 0 : pl.length - 1);
+  const who = cur % 2;
+  const size = (portrait ? u * 30 : wide ? u * 26 : u * 24) * big;
+  const capFs = fitSize(lines.slice().sort((a, b) => b.length - a.length)[0] || '', wide ? box.w * 0.8 : box.w, portrait ? u * 7.4 : u * 6, 3, { font: 'DM Sans', weight: 700 });
+  const t = f / fps;
+  const host = (i: number) => {
+    const talking = i === who && f >= START;
+    const level = talking ? 0.5 + 0.5 * Math.abs(Math.sin(t * 7.3 + i) * Math.sin(t * 3.1)) : 0;
+    const color = i === 0 ? p.one : p.two;
+    const name = i === 0 ? p.hostOne : p.hostTwo;
+    return (
+      <View key={i} style={{ alignItems: 'center', gap: u * 2, opacity: talking ? 1 : 0.5, transform: [{ scale: talking ? 1 : 0.92 }] }}>
+        <View style={{ width: size + u * 6, height: size + u * 6, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ position: 'absolute', left: 0, top: 0, width: size + u * 6, height: size + u * 6, borderRadius: size, borderWidth: u * (0.6 + 1.6 * level), borderColor: color, opacity: talking ? 0.9 : 0.2 }} />
+          <Avatar name={name} size={size} color={color} ink={p.avatarInk} />
+        </View>
+        <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: portrait ? u * 4.4 : u * 3.8, color: p.ink }}>{name}</Text>
+      </View>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ backgroundColor: p.card, borderRadius: u * 6, paddingHorizontal: u * 3, paddingVertical: u * 1.2, opacity: Math.min(1, pop(f, -10, 'soft') * 1.4) }}>
+          <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: portrait ? u * 4 : u * 3.4, color: p.muted, letterSpacing: u * 0.2, textTransform: 'uppercase' }}>{p.show}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: wide ? u * 16 : u * 6, transform: [{ translateY: drift(f, 0.1, u * 0.4) }] }}>
+          {host(0)}
+          {host(1)}
+        </View>
+        <View style={{ width: wide ? box.w * 0.8 : box.w, minHeight: capFs * 3.6, justifyContent: 'center' }}>
+          {pl.map((x, i) => (i !== cur ? null : (
+            <Text key={i} style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: capFs, lineHeight: 1.18, color: p.ink, textAlign: 'center', opacity: f < x.at ? 0 : Math.min(1, ease(f, x.at, x.at + 6) * 1.2), transform: [{ translateY: (1 - ease(f, x.at, x.at + 8)) * u * 3 }] }}>{lines[i]}</Text>
+          )))}
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

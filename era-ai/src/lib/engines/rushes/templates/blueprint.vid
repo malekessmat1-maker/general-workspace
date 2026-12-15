@@ -1,0 +1,99 @@
+import { AbsoluteFill, View, Text, Svg, Path, Line, useStage, Words, fitSize, items, Grid, pop, ease, drift } from 'rushes';
+
+// A technical drawing of an idea: a screen is drafted line by line on blueprint paper, split into its parts,
+// dimensioned and labelled, with a title block in the corner like a real drawing.
+const DRAW = 6;
+const PART0 = 36;
+const PART = 20;
+
+export const meta = {
+  title: 'Blueprint', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 128,
+  sound: [[DRAW, 'scan|data', 3], [PART0, 'blip|beep', 3], [PART0 + PART, 'blip|beep', 3], [PART0 + PART * 2, 'blip|beep', 3], [PART0 + PART * 3 + 10, 'success|chime', 4]],
+};
+
+export const props = {
+  title: 'Anatomy of a short that works',
+  parts: ['Hook', 'Story', 'Payoff'],
+  measures: ['0 to 2 s', '2 to 20 s', 'Last 3 s'],
+  projectLabel: 'Project',
+  project: 'Short video',
+  sheet: 'Sheet 1 of 1',
+  background: '#0B3D91',
+  line: '#FFFFFF',
+  ink: '#FFFFFF',
+  muted: '#B9CDF2',
+};
+
+export const palettes = [
+  { background: '#0B3D91', line: '#FFFFFF', ink: '#FFFFFF', muted: '#B9CDF2' },
+  { background: '#0E2A2F', line: '#C8F4EC', ink: '#EAFBF8', muted: '#8FC1B8' },
+  { background: '#F4F1E8', line: '#1F3A93', ink: '#14254F', muted: '#4D5E8C' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const mesh = S.vary('mesh', [5, 4, 6.5])!; // grid spacing, in hundredths of the short side
+  const { f, u, box, W, H, portrait, wide } = S;
+  const parts = items(p.parts).slice(0, 3), measures = items(p.measures);
+  const shares = [0.18, 0.56, 0.26];
+  const titleSize = fitSize(p.title, wide ? box.w * 0.5 : box.w, portrait ? u * 6.6 : u * 5.2, 2, { font: 'Space Grotesk', weight: 600, upper: true, spacing: 4 });
+  const top = box.y + titleSize * 2.7;
+  // The drawn screen, with room for labels beside it.
+  const sh = (box.y + box.h - top) * (portrait ? 0.74 : 0.92);
+  const sw = Math.min(sh * 0.52, box.w * (wide ? 0.24 : 0.42));
+  const sx = wide ? box.x + box.w * 0.3 - sw / 2 : box.x + u * 16;
+  const sy = top + (portrait ? 0 : (box.y + box.h - top - sh) / 2);
+  const outline = ease(f, DRAW, DRAW + 26, 'inOut');
+  const r = sw * 0.12;
+  const lfs = fitSize(parts.slice().sort((a, b) => b.length - a.length)[0] || '', box.w * 0.3, portrait ? u * 5.4 : u * 4.4, 1, { font: 'Space Grotesk', weight: 600 });
+  const mfs = Math.max(u * 3.2, lfs * 0.72);
+  let acc = 0;
+  const bands = parts.map((_, i) => { const y0 = sy + sh * acc; acc += shares[i]; return { y0, y1: sy + sh * acc }; });
+  const tbW = wide ? box.w * 0.34 : box.w * 0.62, tbH = u * 16;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <Grid kind="lines" gap={u * mesh} color={p.line} opacity={0.12} major={5} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: wide ? box.w * 0.5 : box.w }}>
+        <Words text={p.title} size={titleSize} font="Space Grotesk" weight={600} upper spacing={titleSize * 0.04} color={p.ink} fx="fade" start={-10} stagger={2} />
+      </View>
+      <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Path d={`M${sx + r} ${sy}H${sx + sw - r}Q${sx + sw} ${sy} ${sx + sw} ${sy + r}V${sy + sh - r}Q${sx + sw} ${sy + sh} ${sx + sw - r} ${sy + sh}H${sx + r}Q${sx} ${sy + sh} ${sx} ${sy + sh - r}V${sy + r}Q${sx} ${sy} ${sx + r} ${sy}Z`} fill="none" stroke={p.line} strokeWidth={u * 0.5} progress={outline} />
+        {bands.slice(0, -1).map((b, i) => <Line key={i} x1={sx} y1={b.y1} x2={sx + sw} y2={b.y1} stroke={p.line} strokeWidth={u * 0.35} strokeDasharray={`${u * 1.4} ${u * 1}`} progress={ease(f, PART0 + i * PART, PART0 + i * PART + 10)} />)}
+        {bands.map((b, i) => {
+          const at = PART0 + i * PART;
+          const t = ease(f, at, at + 12, 'inOut');
+          const dx = sx - u * 6;
+          return (
+            <Path key={'d' + i} d={`M${dx - u * 1.6} ${b.y0 + u * 0.6}L${dx + u * 1.6} ${b.y0 + u * 0.6}M${dx} ${b.y0 + u * 0.6}L${dx} ${b.y1 - u * 0.6}M${dx - u * 1.6} ${b.y1 - u * 0.6}L${dx + u * 1.6} ${b.y1 - u * 0.6}`} fill="none" stroke={p.muted} strokeWidth={u * 0.3} progress={t} />
+          );
+        })}
+        {bands.map((b, i) => {
+          const at = PART0 + i * PART + 4;
+          const t = ease(f, at, at + 10, 'out');
+          const my = (b.y0 + b.y1) / 2;
+          return <Path key={'l' + i} d={`M${sx + sw * 0.7} ${my}L${sx + sw + u * 8} ${my}`} fill="none" stroke={p.line} strokeWidth={u * 0.3} progress={t} />;
+        })}
+      </Svg>
+      {bands.map((b, i) => {
+        const at = PART0 + i * PART + 8;
+        const s = pop(f, at, 'snappy');
+        const my = (b.y0 + b.y1) / 2;
+        return (
+          <View key={i} style={{ position: 'absolute', left: sx + sw + u * 10, top: my - lfs * 0.75, width: box.x + box.w - (sx + sw + u * 10), opacity: f < at ? 0 : Math.min(1, s * 1.6), transform: [{ translateX: (1 - s) * u * 4 }] }}>
+            <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 600, fontSize: lfs, lineHeight: 1.1, color: p.ink }}>{parts[i]}</Text>
+            <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: mfs, color: p.muted }}>{measures[i] || ''}</Text>
+          </View>
+        );
+      })}
+      <View style={{ position: 'absolute', left: box.x + box.w - tbW, top: box.y + box.h - tbH, width: tbW, height: tbH, borderWidth: u * 0.35, borderColor: p.line, flexDirection: 'row', opacity: ease(f, 20, 32) }}>
+        <View style={{ flex: 2, borderRightWidth: u * 0.35, borderColor: p.line, padding: u * 1.6, justifyContent: 'center' }}>
+          <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: u * 3.2, color: p.muted }}>{p.projectLabel}</Text>
+          <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: u * 3.8, color: p.ink }}>{p.project}</Text>
+        </View>
+        <View style={{ flex: 1.3, padding: u * 1.6, justifyContent: 'center' }}>
+          <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: u * 3.2, color: p.muted }}>{p.sheet}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

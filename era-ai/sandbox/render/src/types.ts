@@ -116,6 +116,11 @@ export type RenderScene = {
   media?: SceneMedia;
   /** The plan's description, for logs and debugging only. Never drawn. */
   detail: string;
+  /**
+   * One of the 76 motion templates (kit/rushes-kit.js, from Rushes 7.3), drawn full frame instead of the scene's own
+   * look: `id` from KIT_IDS, `props` over the template's defaults (texts, numbers, colours). Manual editor only.
+   */
+  template?: { id: string; props?: Record<string, unknown> };
 };
 
 export type RenderZoom = { start: number; end: number; scale: number };

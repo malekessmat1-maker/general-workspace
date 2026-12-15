@@ -1,0 +1,71 @@
+import { AbsoluteFill, View, Text, useStage, Words, Ticker, Grid, fitSize, measureText, pop, ease, drift } from 'rushes';
+
+// An alert: a red tag with a live dot, the headline on a bar that snaps in, and updates crawling underneath.
+export const meta = {
+  title: 'Breaking News', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 92,
+  sound: [[0, 'beep-double|alarm'], [12, 'whoosh-fast|swipe|zip'], [34, 'data|scan'], [70, 'blip|beep', 3]],
+};
+
+export const props = {
+  tag: 'Alert',
+  live: 'Live',
+  headline: 'Your old editing workflow just got replaced',
+  dateline: 'Today, 9:41',
+  label: 'Update',
+  ticker: 'Cut in minutes\nNo timeline needed\nCaptions on by default\nOne-click export',
+  background: '#0A0C11',
+  bar: '#F4F5F7',
+  barInk: '#0A0C11',
+  ink: '#FFFFFF',
+  alert: '#E5243B',
+  accent: '#FFD23F',
+};
+
+export const palettes = [
+  { background: '#0A0C11', bar: '#F4F5F7', barInk: '#0A0C11', ink: '#FFFFFF', alert: '#E5243B', accent: '#FFD23F' },
+  { background: '#0B1626', bar: '#FFFFFF', barInk: '#0B1626', ink: '#FFFFFF', alert: '#C2410C', accent: '#5CE1E6' },
+  { background: '#15110E', bar: '#FFF6E5', barInk: '#15110E', ink: '#FFF6E5', alert: '#D7263D', accent: '#F4D35E' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const mesh = S.vary('mesh', ['lines', 'dots', 'lines'])!;
+  const { f, u, box, W, H, portrait } = S;
+  const slab = ease(f, 6, 22, 'expo');
+  const tag = pop(f, -6, 'snappy');
+  const live = 0.45 + 0.55 * (Math.sin(f * 0.25) * 0.5 + 0.5);
+  const size = fitSize(p.headline, box.w - u * 8, portrait ? u * 10 : u * 8, portrait ? 4 : 3, { font: 'Archivo', weight: 800, upper: true });
+  const tick = ease(f, 26, 40, 'expo');
+  const sweep = ((f * 0.9) % 140) / 140;
+  const labelW = measureText(String(p.label).toUpperCase(), { fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 3.8 }).width + u * 4.4;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <Grid kind={mesh} gap={u * 9} color={p.ink} opacity={mesh === 'dots' ? 0.12 : 0.06} shift={f * 0.6} />
+      <AbsoluteFill style={{ background: `linear-gradient(115deg, ${p.background}00 ${Math.round(sweep * 100 - 20)}%, ${p.alert}33 ${Math.round(sweep * 100)}%, ${p.background}00 ${Math.round(sweep * 100 + 20)}%)` }} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', gap: u * 3, transform: [{ translateY: drift(f, 0.07, u * 0.5) }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2, opacity: Math.min(1, tag * 1.6), transform: [{ translateX: (1 - tag) * -u * 10 }] }}>
+          <View style={{ backgroundColor: p.alert, paddingHorizontal: u * 2.4, paddingVertical: u * 0.9, borderRadius: u * 0.6 }}>
+            <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 4.6, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{p.tag}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.2 }}>
+            <View style={{ width: u * 2, height: u * 2, borderRadius: u, backgroundColor: p.alert, opacity: live }} />
+            <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4, color: p.ink, textTransform: 'uppercase', letterSpacing: u * 0.25 }}>{p.live}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', transform: [{ translateX: (1 - slab) * -W }] }}>
+          <View style={{ width: u * 1.6, backgroundColor: p.alert }} />
+          <View style={{ flex: 1, backgroundColor: p.bar, paddingHorizontal: u * 3.4, paddingVertical: u * 2.6 }}>
+            <Words text={p.headline} size={size} font="Archivo" weight={800} upper color={p.barInk} fx="slide" start={12} stagger={2} lh={1.04} wordStyle={{ fontStretch: 75 }} />
+          </View>
+        </View>
+        <Words text={p.dateline} size={u * 4} font="Archivo" weight={600} color={p.ink} fx="fade" start={30} style={{ opacity: 0.75 }} />
+        <View style={{ marginTop: u * 3, flexDirection: 'row', alignItems: 'center', height: u * 8, backgroundColor: p.accent, transform: [{ scaleX: tick }], transformOrigin: 'left center', overflow: 'hidden', borderRadius: u * 0.6 }}>
+          <View style={{ backgroundColor: p.barInk, height: u * 8, justifyContent: 'center', paddingHorizontal: u * 2.2 }}>
+            <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 3.8, color: p.accent, textTransform: 'uppercase' }}>{p.label}</Text>
+          </View>
+          <Ticker items={p.ticker} start={40} width={box.w - labelW - u * 4} style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4, color: p.barInk }} box={{ marginLeft: u * 2 }} />
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

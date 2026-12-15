@@ -1,0 +1,61 @@
+import { AbsoluteFill, View, Text, useStage, Letters, fitSize, pop, ease, drift } from 'rushes';
+
+// A departures board: the tiles clatter through the alphabet and settle letter by letter on the message,
+// then the status line lights up.
+const ROW2 = 24;
+
+export const meta = (p: typeof props) => {
+  const a = String(p.lineOne || '').length, b = String(p.lineTwo || '').length;
+  const end = Math.max(a * 2 + 16, ROW2 + b * 2 + 16);
+  return {
+    title: 'Split-Flap Board', width: 1080, height: 1920, fps: 30, durationInFrames: Math.max(150, end + 70), poster: Math.max(110, end + 34),
+    sound: [[0, 'tick-fast|clock', 4], [ROW2, 'tick-fast|clock', 3], [end + 2, 'ding|beep-double|chime', 5]],
+  };
+};
+
+export const props = {
+  label: 'Departures',
+  lineOne: 'Now boarding',
+  lineTwo: 'Your next idea',
+  status: 'On time',
+  background: '#121212',
+  board: '#1C1C1C',
+  cell: '#262626',
+  ink: '#F5F3EA',
+  accent: '#FFC400',
+  statusInk: '#121212',
+};
+
+export const palettes = [
+  { background: '#121212', board: '#1C1C1C', cell: '#262626', ink: '#F5F3EA', accent: '#FFC400', statusInk: '#121212' },
+  { background: '#0B1B2B', board: '#10263B', cell: '#18324D', ink: '#EAF4FF', accent: '#38BDF8', statusInk: '#0B1B2B' },
+  { background: '#E9E4D8', board: '#1F1D1A', cell: '#2D2A26', ink: '#F4EFE4', accent: '#FF6B35', statusInk: '#1F1D1A' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const a = String(p.lineOne || ''), b = String(p.lineTwo || '');
+  const longestWord = [...a.split(' '), ...b.split(' ')].sort((x, y) => y.length - x.length)[0] || '';
+  const longestLine = Math.max(a.length, b.length);
+  // Tiles: as big as the longest word allows (a line may wrap between words).
+  const avail = box.w - u * 8;
+  const size = Math.min(portrait ? u * 11 : u * 9, avail / Math.max(1, longestWord.length * 0.8 + 0.4), wide ? avail / Math.max(1, longestLine * 0.8 + 1) : Infinity);
+  const end = Math.max(a.length * 2 + 16, ROW2 + b.length * 2 + 16);
+  const stat = pop(f, end, 'snappy');
+  const blink = f > end && Math.floor((f - end) / 15) % 2 === 0 ? 1 : 0.7;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center' }}>
+        <View style={{ backgroundColor: p.board, borderRadius: u * 2.4, padding: u * 4, gap: u * 3.4, opacity: Math.min(1, pop(f, -10, 'soft') * 1.4), transform: [{ translateY: drift(f, 0.08, u * 0.3) }] }}>
+          <Text style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: portrait ? u * 4.2 : u * 3.6, color: p.accent, textTransform: 'uppercase', letterSpacing: u * 0.4 }}>{p.label}</Text>
+          <Letters text={a} upper size={size} font="DM Mono" weight={500} color={p.ink} fx="flap" start={0} stagger={2} settle={16} cell={p.cell} accent={p.accent} salt={(S.seed || 'flap') + '1'} />
+          <Letters text={b} upper size={size} font="DM Mono" weight={500} color={p.ink} fx="flap" start={ROW2} stagger={2} settle={16} cell={p.cell} accent={p.accent} salt={(S.seed || 'flap') + '2'} />
+          <View style={{ alignSelf: 'flex-start', backgroundColor: p.accent, borderRadius: u, paddingHorizontal: u * 2, paddingVertical: u * 0.6, opacity: f < end ? 0 : Math.min(1, stat * 1.6) * blink }}>
+            <Text style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: portrait ? u * 4.4 : u * 3.8, color: p.statusInk, textTransform: 'uppercase' }}>{p.status}</Text>
+          </View>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

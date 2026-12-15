@@ -1,0 +1,57 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// A statement in big italic serif, line by line from alternating sides, the words that matter underlined.
+const BEAT = 30;
+export const meta = (p: typeof props) => {
+  const n = Math.max(1, Math.min(5, items(p.lines).length));
+  return {
+    title: 'Manifesto', width: 1080, height: 1920, fps: 30, durationInFrames: n * BEAT + 80, poster: n * BEAT + 30,
+    sound: [...Array.from({ length: n }, (_, i) => [i * BEAT, i === n - 1 ? 'sub-hit|thump' : 'whoosh-deep|air-rise|sub-swoosh', i === n - 1 ? 7 : 5]), [n * BEAT + 26, 'swell|air-rise', 3]],
+  };
+};
+
+export const props = {
+  lines: 'We make less.\nWe make it *better*.\nWe ship it *today*.',
+  sign: 'The Era way',
+  background: '#F2EEE6',
+  ink: '#151515',
+  accent: '#C2410C',
+};
+
+export const palettes = [
+  { background: '#F2EEE6', ink: '#151515', accent: '#C2410C' },
+  { background: '#101820', ink: '#F2EEE6', accent: '#F2AA4C' },
+  { background: '#EDE7FF', ink: '#1B1036', accent: '#6D28D9' },
+  { background: '#0F1F17', ink: '#EAF5EC', accent: '#7DD87D' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait } = S;
+  const lines = items(p.lines).slice(0, 5);
+  const n = lines.length;
+  const max = portrait ? u * 13 : u * 10.5;
+  const size = Math.min(...lines.map((l) => fitSize(l, box.w * (portrait ? 0.98 : 0.8), max, portrait ? 2 : 1, { font: 'Playfair Display', weight: 800 })));
+  const push = 1 + ease(f, 0, n * BEAT + 80, 'linear') * 0.06;
+  const order = S.vary('order', ['zig', 'left', 'zag'])!;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', gap: size * 0.18, transform: [{ scale: push }] }}>
+        {lines.map((l, i) => {
+          const at = i * BEAT - (i === 0 ? 8 : 0);
+          const right = order === 'left' ? false : order === 'zig' ? i % 2 === 1 : i % 2 === 0;
+          const s = ease(f, at, at + 18, 'expo');
+          return (
+            <View key={i} style={{ alignItems: right && !portrait ? 'flex-end' : 'flex-start', paddingLeft: portrait && right ? u * 6 : 0, opacity: s, filter: s < 0.98 ? `blur(${(1 - s) * u * 1.6}px)` : undefined, transform: [{ translateX: (1 - s) * (right ? 1 : -1) * u * 14 }] }}>
+              <Words text={l} size={size} font="Playfair Display" weight={800} italic color={p.ink} accent={p.accent} mark="underline" fx="none" lh={1.06} align={right && !portrait ? 'right' : 'left'} start={at + 6} />
+            </View>
+          );
+        })}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2, marginTop: u * 5, opacity: ease(f, n * BEAT + 20, n * BEAT + 36) }}>
+          <View style={{ width: u * 8 * ease(f, n * BEAT + 20, n * BEAT + 40, 'expo'), height: u * 0.5, backgroundColor: p.accent }} />
+          <Text style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: u * 3.6, color: p.ink, textTransform: 'uppercase', letterSpacing: u * 0.4 }}>{p.sign}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

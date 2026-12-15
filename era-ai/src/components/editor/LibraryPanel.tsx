@@ -5,7 +5,9 @@ import { Play, Plus, Search, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { editorEnginesOn } from "@/lib/engines/client-flags";
 import { setAspect, setCaptionStyle, setTransition, updateSegment } from "@/lib/editor/ops";
-import { ASPECT_OPTIONS, captionStyleOptions, LOOK_OPTIONS, SCENE_TEMPLATES, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
+import { ASPECT_OPTIONS, captionStyleOptions, kitScene, LOOK_OPTIONS, SCENE_TEMPLATES, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
+import { KIT_CATALOG } from "@/lib/engines/kit-catalog";
+import { KitPoster } from "./KitPoster";
 import type { CaptionStyle, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types";
 import type { Selection } from "./EditorTimeline";
 
@@ -46,6 +48,11 @@ export function LibraryPanel({
   const [tab, setTab] = useState<Tab>("text");
   const [text, setText] = useState("Your text");
   const [query, setQuery] = useState("");
+  const [kitQuery, setKitQuery] = useState("");
+  const kits = useMemo(() => {
+    const q = kitQuery.trim().toLowerCase();
+    return KIT_CATALOG.filter((e) => !q || e.title.toLowerCase().includes(q) || e.id.includes(q));
+  }, [kitQuery]);
   const [category, setCategory] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -122,6 +129,22 @@ export function LibraryPanel({
             {SCENE_TEMPLATES.map((x) => (
               <TemplateButton key={x.id} label={x.label} hint={x.hint} onClick={() => onAddScene(x.make(playhead, text, palette))} />
             ))}
+            {editorEnginesOn() && (
+              <>
+                <p className="pt-2 text-xs text-stage-muted">Motion templates (edit their words in the Inspector)</p>
+                <input value={kitQuery} onChange={(e) => setKitQuery(e.target.value)} placeholder="Search templates" aria-label="Search templates"
+                  className="h-9 w-full rounded-lg border border-stage-line-strong bg-stage-overlay px-2.5 text-sm text-white" />
+                <div className="grid grid-cols-2 gap-1.5">
+                  {kits.map((e) => (
+                    <button key={e.id} type="button" onClick={() => onAddScene(kitScene(playhead, e, palette))} title={`Add ${e.title} at ${playhead.toFixed(1)} s`}
+                      className="flex flex-col items-center gap-1 rounded-lg border border-stage-line p-1.5 text-center text-xs text-stage-muted hover:border-stage-line-strong hover:text-white">
+                      <KitPoster id={e.id} />
+                      <span className="line-clamp-2">{e.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 

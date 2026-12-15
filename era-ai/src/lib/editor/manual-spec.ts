@@ -20,6 +20,7 @@ import { isOwnAttachmentKey } from "../studio/media.ts";
 import { SFX_SOUNDS, fallbackSound, sfxUrl } from "../render/sfx.ts";
 import { normalize } from "./ops.ts";
 import { isArchetypeId } from "../engines/archetype-ids.ts";
+import { cleanTemplate } from "../engines/kit.ts";
 
 /**
  * SERVER ONLY. Turns a timeline edited by hand in the browser (the preview spec, with its browser-only URLs) back
@@ -207,6 +208,9 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     }
     const media = cleanMedia(s.media, ctx, known, baseByUrl);
     if (media) scene.media = media;
+    // One of the 76 motion templates: a known id and only the props it has (lib/engines/kit.ts). Always full frame.
+    const tpl = cleanTemplate(s.template);
+    if (tpl) { scene.template = tpl; scene.fullFrame = true; }
     return scene;
   }).filter((s) => s.end > s.start);
 
