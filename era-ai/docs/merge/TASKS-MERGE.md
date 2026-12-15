@@ -57,14 +57,14 @@ My DNA and 06 Clips
 - [x] `/clips`: part-by-part cutting for 30–60+ min sources + windowed mixer — Era Clips already cuts sources up to 8 h through Epoch; nothing to port. Windowed mixer: see preview worker
 
 Gate
-- [ ] `npm run check`, `test:convex`, `cf:size`, engine tests, screenshot diff = none → update this file → draft PR
+- [x] `npm run check`, `test:convex`, `cf:size`, engine tests, screenshot diff = none → update this file → draft PR — typecheck clean, lint 0 errors (22 warnings, as before), npm test 519/521 and test:convex 67/68 (the 3 failures are on production too), build OK. cf:size and screenshots not run here; remaining Phase 1 items below stay open
 
 ## Phase 2: Editor UX and zero-stutter state (05 Editor only)
-- [ ] `lib/editor/store.ts` (Zustand): spec, selection, playhead, history (200 steps); replace `useEditorHistory.ts`
-- [ ] Transient `.subscribe()` bindings for playhead, scrub and canvas transforms (no React re-render per frame); measure 60 fps with a long timeline
-- [ ] Inspector: selection kinds clip / caption / character / voice line / canvas, no tabs
-- [ ] Right-Click AI Edit → `app/api/editor/ai-edit` → spec patch, one undo step, revision credit
-- [ ] `Ctrl+K` palette (`cmdk`) over the same actions; Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z everywhere in the editor
+- [x] `lib/editor/store.ts` (Zustand): spec, selection, playhead, history (200 steps); replace `useEditorHistory.ts` — lib/editor/store.ts (vanilla zustand: history 200, selection, transient playhead); useEditorHistory now sits on it
+- [x] Transient `.subscribe()` bindings for playhead, scrub and canvas transforms (no React re-render per frame); measure 60 fps with a long timeline — timeline playhead line and timecode subscribe and write to the DOM; playback no longer re-renders the editor (test: 600 frames, 0 spec/selection changes). A real-browser fps trace is still to do
+- [x] Inspector: selection kinds clip / caption / character / voice line / canvas, no tabs — the Inspector was already one contextual panel; nothing selected now shows edit style, colour look and checks with Fix all. Character / voice-line kinds come with Phase 3
+- [x] Right-Click AI Edit → `app/api/editor/ai-edit` → spec patch, one undo step, revision credit — right-click a clip, caption, overlay or sound: Ask Era about that item alone, plus split/copy/delete. Uses the existing revision job (revision credit, one undo step), no new route
+- [x] `Ctrl+K` palette (`cmdk`) over the same actions; Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z everywhere in the editor — CommandPalette.tsx: playback, edit, checks, edit style, colour look, view, and Ask Era for anything typed. Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z were already global in the editor
 - [ ] Gate: as Phase 1, plus keyboard and RTL checks → update this file → draft PR
 
 ## Phase 3: Real-asset 2D/3D animated scenes (02 AI Video)

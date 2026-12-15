@@ -18,7 +18,9 @@ import {
   updateSfx,
 } from "@/lib/editor/ops";
 import { CAPTION_STYLE_OPTIONS, LOOK_OPTIONS, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
-import type { CaptionStyle, CutTransitionKind, MotionPrimitive, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types";
+import { COLOR_LOOKS, type CaptionStyle, type ColorLook, type CutTransitionKind, type MotionPrimitive, type RenderSpec, type SegmentLook } from "../../../sandbox/render/src/types";
+import { ARCHETYPE_IDS, ARCHETYPE_LABELS, COLOR_LOOK_LABELS, isArchetypeId, type ArchetypeId } from "@/lib/engines/archetype-ids";
+import type { Violation } from "@/lib/engines/qa";
 import type { Selection } from "./EditorTimeline";
 import type { LibrarySound } from "./LibraryPanel";
 
@@ -46,6 +48,7 @@ export function Inspector({
   onSplit,
   onDelete,
   onSeek,
+  engines,
 }: {
   spec: RenderSpec;
   original: RenderSpec;
@@ -58,6 +61,8 @@ export function Inspector({
   onSplit: () => void;
   onDelete: (ripple: boolean) => void;
   onSeek: (seconds: number) => void;
+  /** The engine controls on the project (only when the editor engines are on). */
+  engines?: ProjectEngines;
 }) {
   const s = selection;
 
@@ -75,6 +80,7 @@ export function Inspector({
         {original.music && !spec.music && (
           <button type="button" className={btn} onClick={() => onCommit({ ...spec, music: original.music })}>Bring back the music</button>
         )}
+        {engines && <EngineControls spec={spec} engines={engines} onSeek={onSeek} />}
         <Shortcuts />
       </Panel>
     );
@@ -350,6 +356,52 @@ function Shortcuts() {
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+export type ProjectEngines = {
+  checks: Violation[];
+  onFixAll: () => void;
+  onArchetype: (id: ArchetypeId | null) => void;
+  onLook: (look: ColorLook | null) => void;
+};
+
+/** The whole video's style, colour look and checks: shown with the project, when nothing is selected. */
+function EngineControls({ spec, engines, onSeek }: { spec: RenderSpec; engines: ProjectEngines; onSeek: (seconds: number) => void }) {
+  const arch = isArchetypeId(spec.archetype) ? spec.archetype : null;
+  return (
+    <div className="space-y-2 border-t border-stage-line pt-2">
+      <Field label="Edit style">
+        <select className={input} value={arch ?? "none"} onChange={(e) => engines.onArchetype(e.target.value === "none" ? null : (e.target.value as ArchetypeId))}>
+          <option value="none">As edited</option>
+          {ARCHETYPE_IDS.map((id) => <option key={id} value={id}>{ARCHETYPE_LABELS[id].label}</option>)}
+        </select>
+      </Field>
+      {arch && <p className="text-[11px] text-stage-muted">{ARCHETYPE_LABELS[arch].blurb}</p>}
+      <Field label="Colour look (whole video)">
+        <select className={input} value={spec.grade?.look ?? "none"} onChange={(e) => engines.onLook(e.target.value === "none" ? null : (e.target.value as ColorLook))}>
+          <option value="none">Natural</option>
+          {COLOR_LOOKS.map((l) => <option key={l} value={l}>{COLOR_LOOK_LABELS[l]}</option>)}
+        </select>
+      </Field>
+      <div>
+        <p className="pb-1 text-xs text-stage-muted">Checks</p>
+        {engines.checks.length === 0 ? (
+          <p className="text-[11px] text-stage-ink">Nothing to fix.</p>
+        ) : (
+          <>
+            <ul className="space-y-1 text-[11px]">
+              {engines.checks.slice(0, 5).map((c, k) => (
+                <li key={k}>
+                  <button type="button" className="text-start text-stage-ink hover:underline" onClick={() => c.at != null && onSeek(c.at)}>{c.message}</button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className={btn} onClick={engines.onFixAll}>Fix all</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

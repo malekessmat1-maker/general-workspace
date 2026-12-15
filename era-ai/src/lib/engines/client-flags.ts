@@ -1,0 +1,6 @@
+/**
+ * The editor's engine controls (edit style, colour look, checks with Fix all, the Ctrl+K palette, right-click Ask
+ * Era) show only when NEXT_PUBLIC_ERA_ENGINES names "editor" (or "all"). Read at build time (Next inlines it).
+ */
+export const editorEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_ERA_ENGINES): boolean =>
+  (raw ?? "").toLowerCase().split(/[\s,]+/).some((f) => f === "editor" || f === "all");
