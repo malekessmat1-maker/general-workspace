@@ -1,0 +1,82 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, items, Icon, random, pop, ease, drift } from 'rushes';
+
+// A sticker pack slapped onto the frame: die-cut stickers with white edges land one after another with a
+// squash and a wobble, until the frame is covered.
+const SLAP0 = -4;
+const SLAP = 12;
+
+export const meta = (p: typeof props) => {
+  const n = items(p.stickers).slice(0, 6).length;
+  const end = SLAP0 + n * SLAP;
+  return {
+    title: 'Sticker Slap', width: 1080, height: 1920, fps: 30, durationInFrames: end + 80, poster: end + 40,
+    sound: [...Array.from({ length: n }, (_, i) => [Math.max(0, SLAP0 + i * SLAP), i % 2 ? 'splat|bonk' : 'pop|bubble-pop', 4]).filter((_, i) => i % 2 === 0), [end + 6, 'ta-da-small|twinkle', 5]],
+  };
+};
+
+export const props = {
+  stickers: ['New!', 'Ten-minute edits', 'No watermark', 'Made for phones', 'Free to start'],
+  icons: ['bolt', 'clock', 'shield', 'phone', 'gift'],
+  background: '#FFE7F0',
+  border: '#FFFFFF',
+  one: '#FF4D8D',
+  two: '#2D5BFF',
+  three: '#FFC53D',
+  four: '#16A34A',
+  lightInk: '#FFFFFF',
+  darkInk: '#1A1022',
+};
+
+export const palettes = [
+  { background: '#FFE7F0', border: '#FFFFFF', one: '#D6246E', two: '#2D5BFF', three: '#FFC53D', four: '#15803D', lightInk: '#FFFFFF', darkInk: '#1A1022' },
+  { background: '#101014', border: '#F4F4F5', one: '#A855F7', two: '#F97316', three: '#22D3EE', four: '#FACC15', lightInk: '#FFFFFF', darkInk: '#101014' },
+  { background: '#E8F5E9', border: '#FFFFFF', one: '#1B5E20', two: '#B23C00', three: '#FFEB3B', four: '#0D47A1', lightInk: '#FFFFFF', darkInk: '#14210F' },
+];
+
+// Which ink reads better on a sticker's colour: the light one or the dark one (by contrast ratio).
+const lum = (hex: string) => {
+  const h = String(hex).replace('#', '');
+  const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6);
+  const c = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const list = items(p.stickers).slice(0, 6);
+  const icons = items(p.icons);
+  const fills = [p.one, p.two, p.three, p.four];
+  const salt = S.seed || 'stick';
+  // Fixed spots that tile the safe box, picked in a seeded order.
+  const cols = wide ? 3 : 2;
+  const rows = Math.ceil(list.length / cols);
+  const cw = box.w / cols, rh = box.h / Math.max(1, rows);
+  const order = list.map((_, i) => i).sort((a, b) => random(salt + a) - random(salt + b));
+  const fs = (t: string) => fitSize(t, cw * 0.78 - u * 6, portrait ? u * 6 : u * 5, 2, { font: 'Outfit', weight: 900 });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {list.map((t, i) => {
+        const at = SLAP0 + order.indexOf(i) * SLAP;
+        const s = pop(f, at, 'elastic');
+        const c = i % cols, r = Math.floor(i / cols);
+        const x = box.x + c * cw + cw * 0.5, y = box.y + r * rh + rh * 0.5;
+        const fill = fills[i % 4];
+        const dark = ratio(fill, p.darkInk) > ratio(fill, p.lightInk);
+        const tilt = (random(salt + 't' + i) - 0.5) * 22;
+        const squash = f >= at && f < at + 6 ? 1 - 0.18 * Math.sin(((f - at) / 6) * Math.PI) : 1;
+        const round = i % 3 === 0 ? 999 : u * 4;
+        return (
+          <View key={i} style={{ position: 'absolute', left: x - cw * 0.45, top: y - rh * 0.4, width: cw * 0.9, height: rh * 0.8, alignItems: 'center', justifyContent: 'center', opacity: f < at ? 0 : 1,
+            transform: [{ rotate: tilt + (1 - Math.min(1, s)) * 30 }, { scale: Math.max(0.01, s) * (1 + drift(f, 0.2, 0.015, i)) }, { scaleY: squash }] }}>
+            <View style={{ maxWidth: cw * 0.86, backgroundColor: fill, borderRadius: round, borderWidth: u * 1.2, borderColor: p.border, paddingHorizontal: u * 3, paddingVertical: u * 2.2, alignItems: 'center', gap: u, boxShadow: `${u * 0.4}px ${u * 1.2}px ${u * 1.6}px rgba(0,0,0,0.22)` }}>
+              <Icon name={icons[i] || 'star'} size={u * 7} color={dark ? p.darkInk : p.lightInk} weight={3} />
+              <Text style={{ fontFamily: 'Outfit', fontWeight: 900, fontSize: fs(t), lineHeight: 1.02, color: dark ? p.darkInk : p.lightInk, textAlign: 'center' }}>{t}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

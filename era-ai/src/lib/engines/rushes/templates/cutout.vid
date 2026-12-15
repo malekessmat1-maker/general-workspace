@@ -1,0 +1,91 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, plain, random, pop, ease, drift } from 'rushes';
+
+// A ransom-note headline: every letter cut from a different page, slapped down one by one, slightly
+// crooked, in a different face and colour.
+const START = 2;
+const STEP = 3;
+const FONTS = [
+  { font: 'Anton', weight: 400 }, { font: 'Playfair Display', weight: 900 }, { font: 'Permanent Marker', weight: 400 }, { font: 'Oswald', weight: 700 },
+  { font: 'Fraunces', weight: 800 }, { font: 'Archivo', weight: 900 }, { font: 'Caveat', weight: 700 }, { font: 'JetBrains Mono', weight: 700 },
+];
+
+export const meta = (p: typeof props) => {
+  const letters = plain(p.headline).replace(/\s+/g, '').length;
+  const end = START + letters * STEP;
+  return {
+    title: 'Ransom Cutout', width: 1080, height: 1080, fps: 30, durationInFrames: end + 80, poster: end + 40,
+    sound: [[START, 'cut-snap|snap', 4], [Math.round(START + letters * STEP * 0.5), 'cut-snap|snap', 4], [end + 4, 'stomp|thump', 6], [end + 30, 'record-scratch|pshew', 3]],
+  };
+};
+
+export const props = {
+  headline: 'No more boring edits',
+  sub: 'cut it out.',
+  background: '#E9E4D8',
+  ink: '#1A1A1A',
+  paperOne: '#FFFFFF',
+  paperTwo: '#151515',
+  paperThree: '#F2C14E',
+  paperFour: '#C8102E',
+  darkInk: '#111111',
+  lightInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#E9E4D8', ink: '#1A1A1A', paperOne: '#FFFFFF', paperTwo: '#151515', paperThree: '#F2C14E', paperFour: '#C8102E', darkInk: '#111111', lightInk: '#FFFFFF' },
+  { background: '#1B1B1B', ink: '#F2EFE8', paperOne: '#F2EFE8', paperTwo: '#2E5AAC', paperThree: '#FF8FAB', paperFour: '#3A3A3A', darkInk: '#111111', lightInk: '#FFFFFF' },
+  { background: '#D9E6DC', ink: '#13261B', paperOne: '#FFFFFF', paperTwo: '#13261B', paperThree: '#FFD23F', paperFour: '#7B2CBF', darkInk: '#13261B', lightInk: '#FFFFFF' },
+];
+
+// Which ink reads on a paper: dark on light papers, light on dark ones.
+const light = (hex: string) => {
+  const h = String(hex).replace('#', '');
+  const v = (i: number) => parseInt(h.slice(i, i + 2), 16) / 255;
+  const l = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return h.length >= 6 ? 0.2126 * l(v(0)) + 0.7152 * l(v(2)) + 0.0722 * l(v(4)) > 0.24 : true;
+};
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const words = plain(p.headline).trim().split(/\s+/).filter(Boolean);
+  const papers = [p.paperOne, p.paperTwo, p.paperThree, p.paperFour];
+  const salt = S.seed || 'ransom';
+  const total = words.join('').length;
+  // Letter size: the longest word must fit across the frame.
+  const longest = words.slice().sort((a, b) => b.length - a.length)[0] || '';
+  const size = Math.min(portrait ? u * 15 : u * 12, (box.w * 0.96) / Math.max(1, longest.length * 0.86));
+  const end = START + total * STEP;
+  const subIn = pop(f, end + 10, 'snappy');
+  let k = 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: size * 0.45, rowGap: size * 0.3, transform: [{ rotate: drift(f, 0.08, 0.6) }] }}>
+          {words.map((w, wi) => (
+            <View key={wi} style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.04 }}>
+              {w.split('').map((ch, ci) => {
+                const i = k++;
+                const r = (key: string) => random(salt + ':' + key + ':' + i);
+                const face = FONTS[Math.floor(r('f') * FONTS.length)];
+                const paper = papers[Math.floor(r('p') * papers.length)];
+                const at = START + i * STEP;
+                const s = pop(f, at, 'punch');
+                const tilt = (r('r') - 0.5) * 16;
+                const lift = (r('y') - 0.5) * size * 0.16;
+                const upper = r('u') > 0.35;
+                return (
+                  <View key={ci} style={{ backgroundColor: paper, paddingHorizontal: size * 0.1, paddingVertical: size * 0.02, borderRadius: size * 0.04, opacity: f < at ? 0 : Math.min(1, s * 2),
+                    transform: [{ translateY: lift }, { rotate: tilt + (1 - s) * 25 }, { scale: (0.92 + r('s') * 0.2) * (1 + (1 - s) * 0.8) }], boxShadow: `${size * 0.03}px ${size * 0.05}px 0 rgba(0,0,0,0.25)` }}>
+                    <Text style={{ fontFamily: face.font, fontWeight: face.weight, fontSize: size * (face.font === 'Caveat' ? 1.08 : 0.82), lineHeight: 1.1, color: light(paper) ? p.darkInk : p.lightInk }}>{upper ? ch.toUpperCase() : ch.toLowerCase()}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+        <Text style={{ fontFamily: 'Caveat', fontWeight: 700, fontSize: portrait ? u * 9 : u * 7, color: p.ink, opacity: f < end + 10 ? 0 : Math.min(1, subIn * 1.6), transform: [{ rotate: -4 }, { translateY: (1 - subIn) * u * 4 }] }}>{p.sub}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

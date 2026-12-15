@@ -1,0 +1,71 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Icon, pop, ease, drift } from 'rushes';
+
+// A little solar system: tools orbit the centre on a tilted ring, passing behind it and swinging back to
+// the front, and each one's name shows as it comes round towards you.
+export const meta = {
+  title: '3D Orbit', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 120,
+  sound: [[2, 'air-rise|shimmer-sweep', 3], [40, 'blip|ui-hover', 2], [80, 'blip|ui-hover', 2], [120, 'chime|harp-up', 4]],
+};
+
+export const props = {
+  center: 'One workflow',
+  items: ['Shoot', 'Cut', 'Caption', 'Score', 'Share'],
+  icons: ['camera', 'pen', 'chat', 'music', 'upload'],
+  background: '#0B1020',
+  core: '#FFD166',
+  coreInk: '#0B1020',
+  planet: '#1E2A4A',
+  planetInk: '#F2F5FF',
+  ring: '#3D4C7A',
+  ink: '#F2F5FF',
+};
+
+export const palettes = [
+  { background: '#0B1020', core: '#FFD166', coreInk: '#0B1020', planet: '#1E2A4A', planetInk: '#F2F5FF', ring: '#3D4C7A', ink: '#F2F5FF' },
+  { background: '#F7F3EE', core: '#1F2937', coreInk: '#F7F3EE', planet: '#FFFFFF', planetInk: '#1F2937', ring: '#D6CFC4', ink: '#1F2937' },
+  { background: '#140A1F', core: '#F472B6', coreInk: '#140A1F', planet: '#2A1840', planetInk: '#F8EEFF', ring: '#4A3266', ink: '#F8EEFF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const list = items(p.items).slice(0, 6);
+  const icons = items(p.icons);
+  const n = list.length;
+  const spin = S.vary('spin', [1, -1, 1])!;
+  const cx = box.x + box.w / 2, cy = box.y + box.h * (portrait ? 0.52 : 0.55);
+  const rx = Math.min(box.w * 0.42, portrait ? box.w * 0.42 : box.h * 0.75), ry = rx * (portrait ? 0.62 : 0.34);
+  const coreS = portrait ? u * 32 : u * 24;
+  const pS = portrait ? u * 16 : u * 11;
+  const enter = pop(f, -8, 'soft');
+  const cSize = fitSize(p.center, coreS * 0.86, coreS * 0.18, 2, { font: 'Outfit', weight: 800 });
+  const planets = list.map((name, i) => {
+    // One full turn over the video, starting a little past the front so no name is caught on the edge.
+    const a = (i / n) * Math.PI * 2 + 0.35 + spin * (f / S.N) * Math.PI * 2;
+    const z = Math.sin(a);
+    return { name, i, x: cx + Math.cos(a) * rx, y: cy + z * ry, z };
+  });
+  const back = planets.filter((q) => q.z < 0), front = planets.filter((q) => q.z >= 0);
+  const planet = (q: any) => {
+    const sc = 0.72 + 0.28 * (q.z + 1) / 2;
+    const near = Math.max(0, (q.z - 0.35) / 0.65);
+    return (
+      <View key={q.i} style={{ position: 'absolute', left: q.x - pS / 2, top: q.y - pS / 2, width: pS, alignItems: 'center', opacity: Math.min(1, enter * 1.4) * (0.45 + 0.55 * (q.z + 1) / 2), transform: [{ scale: sc }] }}>
+        <View style={{ width: pS, height: pS, borderRadius: pS / 2, backgroundColor: p.planet, alignItems: 'center', justifyContent: 'center', boxShadow: `0 ${u * 0.6}px ${u * 2}px rgba(0,0,0,0.3)` }}>
+          <Icon name={icons[q.i] || 'star'} size={pS * 0.5} color={p.planetInk} weight={2.4} />
+        </View>
+        <Text style={{ position: 'absolute', top: pS + u * 1.4, width: pS * 2.4, left: -pS * 0.7, textAlign: 'center', fontFamily: 'Outfit', fontWeight: 700, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.ink, opacity: near }}>{q.name}</Text>
+      </View>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: cx - rx, top: cy - ry, width: rx * 2, height: ry * 2, borderRadius: rx, borderWidth: u * 0.35, borderColor: p.ring, opacity: ease(f, -6, 10) }} />
+      {back.map(planet)}
+      <View style={{ position: 'absolute', left: cx - coreS / 2, top: cy - coreS / 2, width: coreS, height: coreS, borderRadius: coreS / 2, backgroundColor: p.core, alignItems: 'center', justifyContent: 'center', padding: coreS * 0.08, transform: [{ scale: (0.7 + 0.3 * enter) * (1 + drift(f, 0.2, 0.02)) }], boxShadow: `0 0 ${u * 8}px ${p.core}` }}>
+        <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: cSize, lineHeight: 1.05, color: p.coreInk, textAlign: 'center' }}>{p.center}</Text>
+      </View>
+      {front.map(planet)}
+    </AbsoluteFill>
+  );
+}

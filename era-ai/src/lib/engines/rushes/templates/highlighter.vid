@@ -1,0 +1,64 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Scribble, markedWords, pop, ease } from 'rushes';
+
+// A page being read with a highlighter: the words are already there, and the pen sweeps across the phrases
+// that matter as the reading reaches them; a note in the margin sums it up.
+const START = 10;
+const STAGGER = 3;
+
+// Where each marked phrase begins, as a word count, so its sound lands with its sweep.
+const markStarts = (text: string) => {
+  const marks = markedWords(text);
+  const out: number[] = [];
+  marks.forEach((m, k) => { if (m && !marks[k - 1]) out.push(k); });
+  return { out, count: marks.length };
+};
+
+export const meta = (p: typeof props) => {
+  const { out, count } = markStarts(p.text);
+  const end = START + count * STAGGER;
+  return {
+    title: 'Highlighter', width: 1080, height: 1920, fps: 30, durationInFrames: Math.max(150, end + 80), poster: Math.max(110, end + 40),
+    sound: [...out.map((k) => [START + k * STAGGER + 4, 'swipe|swish', 3]).filter((c, i, a) => i === 0 || c[0] - a[i - 1][0] >= 16), [end + 14, 'squeak|pop-soft', 3]],
+  };
+};
+
+export const props = {
+  text: 'The first *two seconds* decide whether anyone stays. Most people watch *with the sound off,* so the words on screen do the work. *Say one thing* and say it early.',
+  note: 'the whole trick',
+  background: '#FBFAF5',
+  ink: '#222222',
+  highlight: '#FFE45C',
+  marker: '#C62828',
+};
+
+export const palettes = [
+  { background: '#FBFAF5', ink: '#222222', highlight: '#FFE45C', marker: '#C62828' },
+  { background: '#F4F7F2', ink: '#1C2A1F', highlight: '#B8F2C9', marker: '#7B2CBF' },
+  { background: '#FFF7F2', ink: '#2A1A14', highlight: '#FFC8DD', marker: '#1D4ED8' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const { count } = markStarts(p.text);
+  const end = START + count * STAGGER;
+  const colW = wide ? box.w * 0.66 : box.w;
+  const size = fitSize(p.text, colW, portrait ? u * 7 : u * 5.4, portrait ? 9 : 6, { font: 'Fraunces', weight: 600, lh: 1.3 });
+  const noteIn = pop(f, end + 12, 'snappy');
+  const nSize = portrait ? u * 9 : u * 7;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: colW, height: box.h, justifyContent: 'center' }}>
+        <View style={{ opacity: Math.min(1, pop(f, -10, 'soft') * 1.4) }}>
+          <Words text={p.text} size={size} font="Fraunces" weight={600} color={p.ink} fx="none" start={START} stagger={STAGGER} mark="bg" accent={p.highlight} markInk={p.ink} lh={1.3} />
+        </View>
+      </View>
+      <View style={{ position: 'absolute', ...(wide ? { left: box.x + colW + u * 6, top: box.y + box.h * 0.36, width: box.w - colW - u * 6 } : { left: box.x, top: box.y + box.h - nSize * 1.8, width: box.w }), alignItems: wide ? 'flex-start' : 'flex-end', opacity: f < end + 12 ? 0 : Math.min(1, noteIn * 1.6) }}>
+        <View style={{ transform: [{ rotate: -6 }] }}>
+          <Text style={{ fontFamily: 'Caveat', fontWeight: 700, fontSize: nSize, color: p.marker }}>{p.note}</Text>
+          <Scribble kind="underline" w={nSize * 4} h={nSize * 0.5} color={p.marker} weight={u * 0.7} progress={ease(f, end + 16, end + 26)} salt={S.seed || 'hl'} />
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}
