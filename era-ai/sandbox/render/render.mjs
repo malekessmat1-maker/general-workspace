@@ -47,6 +47,7 @@ import { launchSoundtrack, launchVoiceover } from "./launch-audio.mjs";
 import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
 import { cutoutSticker } from "./src/cutout.mjs";
 import { busOfCue, masterSixBus, sixBusInputs } from "./src/master.mjs";
+import { lookFilter } from "./src/lut.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -177,7 +178,8 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av", partFile
   const h = even(spec.height * seg.zoom);
   const audioIn = hasAudio ? "[0:a:0]" : "[1:a]";
   const fade = Math.min(0.012, len / 4);
-  const grade = (seg.look && LOOKS[seg.look]) || GRADE;
+  // A piece's own look wins; then the spec's colour look (Rushes 6.0 LUT, skin guardrail); then the light grade.
+  const grade = (seg.look && LOOKS[seg.look]) || lookFilter(spec.grade?.look, WORK) || GRADE;
   const vol = Number.isFinite(seg.volume) ? Math.min(2, Math.max(0, seg.volume)) : 1;
   const retime = speed !== 1 ? `setpts=PTS/${speed.toFixed(6)},` : "";
   // Each piece's picture and sound start at exactly 0 (setpts), and the join gives each its exact length (joinEntry):

@@ -39,7 +39,8 @@ export { renderOutputKey };
 
 async function renderFiles(): Promise<{ path: string; content: Buffer; mode?: number }[]> {
   const top = ["package.json", "setup.sh", "render.mjs", "launch-audio.mjs", "launch-moves.mjs"];
-  const src = (await readdir(join(DIR, "src"))).filter((f) => /\.(ts|tsx)$/.test(f));
+  // The composition (.ts/.tsx) and the plain modules render.mjs imports (.mjs), with src/engines (the Rushes copies).
+  const src = (await readdir(join(DIR, "src"), { recursive: true })).filter((f) => /\.(ts|tsx|mjs)$/.test(f) && !f.endsWith(".d.mts"));
   const files = [...top, ...src.map((f) => `src/${f}`)];
   const contents = await Promise.all(files.map((f) => readFile(join(DIR, f))));
   return files.map((f, i) => ({ path: `/vercel/sandbox/render/${f}`, content: contents[i], ...(f === "setup.sh" ? { mode: 0o755 } : {}) }));

@@ -14,7 +14,7 @@ import type {
   TransitionKind,
   VfxLook,
 } from "../../../sandbox/render/src/types.ts";
-import { CUT_TRANSITIONS, SEGMENT_LOOKS } from "../../../sandbox/render/src/types.ts";
+import { COLOR_LOOKS, CUT_TRANSITIONS, SEGMENT_LOOKS, type ColorLook } from "../../../sandbox/render/src/types.ts";
 import { brollUrl } from "../claude/broll.ts";
 import { isOwnAttachmentKey } from "../studio/media.ts";
 import { SFX_SOUNDS, fallbackSound, sfxUrl } from "../render/sfx.ts";
@@ -263,6 +263,8 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     language: base.language,
     // An editing archetype the customer picked: one of the ten ids, nothing else.
     ...(isArchetypeId(raw.archetype) ? { archetype: raw.archetype } : {}),
+    // A colour look over the whole cut: one of the LUT looks, nothing else.
+    ...(isObj(raw.grade) && (COLOR_LOOKS as readonly unknown[]).includes(raw.grade.look) ? { grade: { look: raw.grade.look as ColorLook } } : {}),
   };
   return normalize(spec);
 }

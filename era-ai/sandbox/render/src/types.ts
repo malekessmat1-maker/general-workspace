@@ -261,4 +261,12 @@ export type RenderSpec = {
   archetype?: string;
   /** The loudness target with the six-bus master: standard -14 LUFS (absent), or competitive -12. */
   audioLoudness?: "standard" | "competitive";
+  /**
+   * A colour look over the whole cut (Rushes 6.0): one 33-point LUT with a skin-tone guardrail (src/lut.mjs). A
+   * piece's own `look` from the manual editor still wins. Absent: the light grade it always had.
+   */
+  grade?: { look: ColorLook };
 };
+
+export type ColorLook = "teal_orange" | "moody_documentary" | "clean_high_contrast" | "vintage_film";
+export const COLOR_LOOKS: readonly ColorLook[] = ["teal_orange", "moody_documentary", "clean_high_contrast", "vintage_film"];

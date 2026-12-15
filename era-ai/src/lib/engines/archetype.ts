@@ -4,10 +4,11 @@
  *   - the punch-in ceiling (its own, else the calm camera's 112 %), on the cut pieces and the zooms alike,
  *   - its banned transitions: a scene's transition it bans becomes a dissolve, a cut transition it bans is dropped,
  *   - its effect budget (sound effects a second),
- *   - the caption style, only when the captions are Era's defaults (a VU template the customer picked stays).
+ *   - the caption style, only when the captions are Era's defaults (a VU template the customer picked stays),
+ *   - its colour look (a LUT with the skin guardrail), unless the spec already has one.
  * Returns a new spec; the one given is not touched. Server and tests only (the archetypes import every style).
  */
-import type { CaptionStyle, CutTransitionKind, RenderSpec, TransitionKind } from "../../../sandbox/render/src/types.ts";
+import { COLOR_LOOKS, type CaptionStyle, type ColorLook, type CutTransitionKind, type RenderSpec, type TransitionKind } from "../../../sandbox/render/src/types.ts";
 import { archetypeOf } from "./rushes/edit/archetypes.js";
 import { CALM } from "./rushes/edit/calm.js";
 import { isArchetypeId, type ArchetypeId } from "./archetype-ids.ts";
@@ -20,6 +21,7 @@ type Archetype = {
   motion: { punchIn?: [number, number] };
   transitions: { use: string[]; ban: string[] };
   audio: { sfxPerSec?: [number, number] };
+  color: { look: string | null };
   requiresVoiceover?: boolean;
 };
 
@@ -58,6 +60,7 @@ export function applyArchetype(spec: RenderSpec, id: unknown): RenderSpec {
   const most = a.audio.sfxPerSec ? Math.floor(a.audio.sfxPerSec[1] * spec.duration) : Infinity;
   const sfx = spec.sfx ? thin(spec.sfx, most) : spec.sfx;
   const caption = CAPTION_OF[a.type.mode];
+  const look = !spec.grade && (COLOR_LOOKS as readonly (string | null)[]).includes(a.color.look) ? (a.color.look as ColorLook) : null;
   return {
     ...spec,
     archetype: a.id,
@@ -66,6 +69,7 @@ export function applyArchetype(spec: RenderSpec, id: unknown): RenderSpec {
     scenes: spec.scenes.map((s) => (s.transitionType && bans(a, s.transitionType) ? { ...s, transitionType: "dissolve" as const } : s)),
     ...(spec.transitions ? { transitions: spec.transitions.filter((t) => !bans(a, t.kind)) } : {}),
     ...(sfx ? { sfx } : {}),
+    ...(look ? { grade: { look } } : {}),
     captions: caption ? spec.captions.map((c) => (DEFAULT_CAPTIONS.has(c.style) ? { ...c, style: caption } : c)) : spec.captions,
   };
 }
