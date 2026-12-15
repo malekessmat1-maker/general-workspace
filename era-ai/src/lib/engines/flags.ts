@@ -12,10 +12,11 @@
  *   calm       the planner's punch-ins keep Rushes' calm-camera rule (7 s apart, at most 112 %, a fifth of the cuts)
  *   arrange    one layer of captions: text pops that repeat the captions on screen word for word are left out
  *   safezones  captions and text keep inside Rushes' measured platform safe zones (ads, caption floor, mirrored for RTL)
+ *   intents    the speech's beats (hook, statistic, list, comparison, punchline, CTA…) reach the planner with their treatment
  *
  * No server-only import, so tests and pure modules can use it.
  */
-export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives", "cuts"] as const;
+export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives", "cuts", "intents"] as const;
 export type EngineFlag = (typeof ENGINE_FLAGS)[number];
 
 type Env = Record<string, string | undefined>;
