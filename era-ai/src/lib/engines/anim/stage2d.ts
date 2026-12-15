@@ -17,6 +17,7 @@ import { planGaze as planGazeJs } from "../rushes/motion/gaze.js";
 import { breath } from "../rushes/motion/springs.js";
 import type { planScene } from "./film.ts";
 import { REST, cleanParams, paramsFromMouth, type PuppetParams } from "./puppet.ts";
+import { handsAt, NO_GESTURE, planGestures, type HandWeights } from "./gesture.ts";
 
 type Gaze = { at(t: number): { yaw: number; pitch: number; headYaw: number; headPitch: number; blink: number } };
 const planGaze = planGazeJs as unknown as (seconds: number, o: { seed: string; speaking: [number, number][]; listener: { yaw: number; pitch: number } }) => Gaze;
@@ -24,7 +25,7 @@ const planGaze = planGazeJs as unknown as (seconds: number, o: { seed: string; s
 export type ScenePlan = ReturnType<typeof planScene>;
 /** The camera's window onto the world: centre and size in metres. */
 export type View2D = { cx: number; cy: number; w: number; h: number };
-export type ActorFrame = { actorId: string; assetId: string; x: number; z: number; heightM: number; seated: boolean; speaking: boolean; params: PuppetParams };
+export type ActorFrame = { actorId: string; assetId: string; x: number; z: number; heightM: number; seated: boolean; speaking: boolean; params: PuppetParams; /** Hand gestures with the speech (3D arms). */ hands: HandWeights };
 export type StageFrame = { i: number; t: number; shotId: string | null; view: View2D; actors: ActorFrame[] };
 
 const ASPECT = { "9:16": 9 / 16, "16:9": 16 / 9, "1:1": 1, "4:5": 4 / 5 } as const;
@@ -105,6 +106,8 @@ export function stage2d(plan: ScenePlan) {
     speaking: lines.filter((l) => l.actorId === a.actorId).map((l): [number, number] => [l.start, l.end]),
     listener: { yaw: side(a.actorId) * TURN, pitch: 0 },
   })]));
+  // Each line's gestures, seeded by the scene, actor and line so a take always moves the same way.
+  const gestures = new Map(lines.map((l) => [l.lineId, planGestures(l.words, { seed: Math.floor(hash(`${scene.id}:${l.lineId}`) * 1000) + 1 })]));
   const views = shots.map((s) => shotView(plan, s));
   const wide = shotView(plan, null);
 
@@ -137,7 +140,8 @@ export function stage2d(plan: ScenePlan) {
           breath: breath(t + hash(a.actorId) * 4),
         }),
       } as PuppetParams;
-      return { actorId: a.actorId, assetId: a.assetId, x: a.x, z: a.z, heightM: a.heightM, seated: a.seated, speaking, params };
+      const hands = line ? handsAt(gestures.get(line.lineId) ?? [], t) : NO_GESTURE;
+      return { actorId: a.actorId, assetId: a.assetId, x: a.x, z: a.z, heightM: a.heightM, seated: a.seated, speaking, params, hands };
     });
     return { i: f, t, shotId: shot?.shotId ?? null, view, actors };
   }

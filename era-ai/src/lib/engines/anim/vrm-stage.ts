@@ -13,6 +13,16 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { vrmMetaAllows } from "./license.ts";
 import type { PuppetParams } from "./puppet.ts";
 import type { Stage3DFrame } from "./stage3d.ts";
+import { armPose, NO_GESTURE, type HandWeights } from "./gesture.ts";
+
+/** Both arms for this moment's gesture weights (rest when there is none). */
+function poseArms(vrm: VRM, hands: HandWeights) {
+  for (const side of ["left", "right"] as const) {
+    const p = armPose(side, hands.kind, side === "left" ? hands.left : hands.right);
+    vrm.humanoid?.getNormalizedBoneNode(`${side}UpperArm`)?.rotation.set(rad(p.upper[0]), rad(p.upper[1]), rad(p.upper[2]));
+    vrm.humanoid?.getNormalizedBoneNode(`${side}LowerArm`)?.rotation.set(rad(p.lower[0]), rad(p.lower[1]), rad(p.lower[2]));
+  }
+}
 
 export type VrmActor = { actorId: string; x: number; z: number; yawDeg: number; heightM: number; file: ArrayBuffer; name: string };
 
@@ -80,10 +90,7 @@ export class VrmStage {
       vrm.scene.position.set(a.x, -box.min.y * (a.heightM / h), a.z);
       vrm.scene.rotation.y = rad(a.yawDeg);
       // Arms down from the T-pose.
-      vrm.humanoid?.getNormalizedBoneNode("leftUpperArm")?.rotation.set(0, 0, rad(-70));
-      vrm.humanoid?.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0, 0, rad(70));
-      vrm.humanoid?.getNormalizedBoneNode("leftLowerArm")?.rotation.set(0, rad(-10), 0);
-      vrm.humanoid?.getNormalizedBoneNode("rightLowerArm")?.rotation.set(0, rad(10), 0);
+      poseArms(vrm, NO_GESTURE);
       this.scene.add(vrm.scene);
       this.actors.set(a.actorId, vrm);
     }
@@ -108,6 +115,7 @@ export class VrmStage {
       bone("chest")?.rotation.set(rad(-p.breath * 1.5), 0, 0);
       bone("leftEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
       bone("rightEye")?.rotation.set(rad(-p.eyeY * 10), rad(p.eyeX * 12), 0);
+      poseArms(vrm, a.hands ?? NO_GESTURE);
       vrm.update(step);
     }
     const c = frame.camera;
