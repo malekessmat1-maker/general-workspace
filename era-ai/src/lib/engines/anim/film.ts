@@ -149,3 +149,26 @@ export function planScene(raw: unknown) {
   for (const [id, m] of Object.entries(mouths)) if (!m.ok) problems.push(`${id}: lip sync off by ${m.worstMs} ms`);
   return { scene, lines, seconds, dropped, shots, mouths, problems };
 }
+
+/** A line's voice as the voiceover route answers it: its length and word times from 0 (seconds). */
+export type LineVoice = { duration: number; words: { word: string; start: number; end: number }[] };
+
+/**
+ * The scene with every voiced line given real times: lines one after another in order (from 0.4 s, `gap` between
+ * them), each as long as its voice, and its word times moved to where the line starts. Lines without a voice keep
+ * the estimate (the plan times them all again). Answers the scene to plan and where each line's audio starts.
+ */
+export function withVoices(scene: AnimScene, voices: Record<string, LineVoice>, gap = 0.35): { scene: AnimScene; starts: Record<string, number> } {
+  if (!scene.lines.every((l) => voices[l.lineId])) return { scene, starts: {} };
+  let t = 0.4;
+  const starts: Record<string, number> = {};
+  const lines = scene.lines.map((l) => {
+    const v = voices[l.lineId];
+    const start = r3(t);
+    starts[l.lineId] = start;
+    const ws = v.words.length ? v.words.map((w) => ({ word: w.word, t0: r3(start + w.start), t1: r3(start + Math.max(w.start, w.end)) })) : undefined;
+    t = start + Math.max(0.3, v.duration) + gap;
+    return { ...l, start, end: r3(start + Math.max(0.3, v.duration)), ...(ws ? { words: ws } : {}) };
+  });
+  return { scene: { ...scene, lines }, starts };
+}

@@ -78,7 +78,7 @@ test("engine choice: iki when it loads, the Pixi rig when it doesn't, Pixi for r
   assert.equal(b.engine.kind, "pixi");
   // iki loads: its player gets the model and Era's parameters under iki's names
   const set: [string, number][] = [];
-  class IkiPlayer { constructor(_c: unknown) {} async load() { return { failedTextures: [] }; } setParameter(id: string, v: number) { set.push([id, v]); } setView() {} renderFrame() {} destroy() {} }
+  class IkiPlayer { async load() { return { failedTextures: [] }; } setParameter(id: string, v: number) { set.push([id, v]); } setView() {} renderFrame() {} destroy() {} }
   const iki = async () => ({ engine: { IkiPlayer }, format: { loadIkiModel: (s: string) => JSON.parse(s) } }) as never;
   const c = await createPuppetEngine(canvas, ikiAsset, { loaders: { iki, pixi } });
   assert.equal(c.engine.kind, "iki");

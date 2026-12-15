@@ -91,7 +91,7 @@ const defaultLoaders: Required<Loaders> = {
 export async function createPuppetEngine(
   canvas: HTMLCanvasElement,
   asset: PuppetAsset,
-  opts: { prefer?: "iki" | "pixi"; fallback?: PuppetAsset; loaders?: Loaders } = {},
+  opts: { prefer?: "iki" | "pixi"; fallback?: PuppetAsset; loaders?: Loaders; /** A rig texture id to its URL (default: the id is the URL). */ textureUrl?: (id: string) => string } = {},
 ): Promise<{ engine: PuppetEngine; asset: PuppetAsset; reason: string }> {
   const loaders = { ...defaultLoaders, ...opts.loaders };
   if (asset.kind === "iki" && opts.prefer !== "pixi") {
@@ -107,7 +107,7 @@ export async function createPuppetEngine(
   }
   if (asset.kind !== "rig") throw new Error("No 2D rig for this character.");
   const { PixiRigEngine } = await loaders.pixi();
-  const e = await PixiRigEngine.create(canvas);
+  const e = await PixiRigEngine.create(canvas, opts.textureUrl);
   await e.load(asset);
   return { engine: e, asset, reason: opts.prefer === "pixi" ? "pixi asked for" : "pixi fallback" };
 }

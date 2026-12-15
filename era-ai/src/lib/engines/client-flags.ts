@@ -4,3 +4,7 @@
  */
 export const editorEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_ERA_ENGINES): boolean =>
   (raw ?? "").toLowerCase().split(/[\s,]+/).some((f) => f === "editor" || f === "all");
+
+/** The animated scene maker in AI Video (made in the browser, free; its edit's export takes the export credit): "anim" or "all". */
+export const animEnginesOn = (raw: string | undefined = process.env.NEXT_PUBLIC_ERA_ENGINES): boolean =>
+  (raw ?? "").toLowerCase().split(/[\s,]+/).some((f) => f === "anim" || f === "all");

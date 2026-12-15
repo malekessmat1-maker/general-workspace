@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AiVideoTool } from "@/components/tools/AiVideoTool";
+import { AnimatedScenePanel } from "@/components/tools/AnimatedScenePanel";
+import { animEnginesOn } from "@/lib/engines/client-flags";
 import { ToolHeader, ToolNote } from "@/components/tools/ToolHeader";
 import { getAccount } from "@/lib/account";
 
@@ -14,7 +16,14 @@ export default async function VideoPage() {
   const account = await getAccount();
   return (
     <ToolHeader label="AI Video" title="Generate AI video clips" lead="Describe a shot — the subject, the place, the light, the camera — and Era makes a short video clip. Download it, or use it in an edit.">
-      {account ? <AiVideoTool /> : <ToolNote href="/login?next=/video" cta="Log in or sign up">Log in to make AI video clips.</ToolNote>}
+      {account ? (
+        <div className="space-y-8">
+          <AiVideoTool />
+          {animEnginesOn() && <AnimatedScenePanel />}
+        </div>
+      ) : (
+        <ToolNote href="/login?next=/video" cta="Log in or sign up">Log in to make AI video clips.</ToolNote>
+      )}
     </ToolHeader>
   );
 }
