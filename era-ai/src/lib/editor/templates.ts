@@ -31,6 +31,16 @@ export const CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[] = [
   { id: "minimal", label: "Minimal" },
 ];
 
+/** The Caption Studio styles from Rushes, offered in the editor with its engine controls (NEXT_PUBLIC_ERA_ENGINES "editor"). */
+export const ENGINE_CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[] = [
+  { id: "word_pill", label: "Word pill" },
+  { id: "clean_block", label: "Phrase block" },
+  { id: "highlighter", label: "Highlighter" },
+];
+
+/** The caption styles the editor offers. */
+export const captionStyleOptions = (engines: boolean) => (engines ? [...CAPTION_STYLE_OPTIONS, ...ENGINE_CAPTION_STYLE_OPTIONS] : CAPTION_STYLE_OPTIONS);
+
 export const LOOK_OPTIONS: { id: SegmentLook | "default"; label: string }[] = [
   { id: "default", label: "Era grade" },
   { id: "natural", label: "Natural" },

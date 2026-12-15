@@ -3,8 +3,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Play, Plus, Search, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { editorEnginesOn } from "@/lib/engines/client-flags";
 import { setAspect, setCaptionStyle, setTransition, updateSegment } from "@/lib/editor/ops";
-import { ASPECT_OPTIONS, CAPTION_STYLE_OPTIONS, LOOK_OPTIONS, SCENE_TEMPLATES, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
+import { ASPECT_OPTIONS, captionStyleOptions, LOOK_OPTIONS, SCENE_TEMPLATES, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
 import type { CaptionStyle, RenderScene, RenderSpec, SegmentLook } from "../../../sandbox/render/src/types";
 import type { Selection } from "./EditorTimeline";
 
@@ -101,7 +102,7 @@ export function LibraryPanel({
             </button>
             <p className="pt-2 text-xs text-stage-muted">Caption style (every caption)</p>
             <div className="grid grid-cols-2 gap-1.5">
-              {CAPTION_STYLE_OPTIONS.map((o) => (
+              {captionStyleOptions(editorEnginesOn()).map((o) => (
                 <button key={o.id} type="button" disabled={!spec.captions.length} onClick={() => onCommit(setCaptionStyle(spec, null, o.id))}
                   className={cn("h-9 rounded-lg border px-2 text-xs disabled:opacity-40", styleNow === o.id ? "border-stage-accent text-white" : "border-stage-line text-stage-muted hover:text-white")}>
                   {o.label}
