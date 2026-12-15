@@ -32,6 +32,25 @@ function look(style: CaptionStyle, base: number, arabic: boolean, fonts: FontNam
   }
 }
 
+/**
+ * How high above the bottom of the frame the tallest caption on screen between `from` and `to` (output seconds) can
+ * reach, in pixels: two lines of its look plus its lift (and the phrase block's padding). 0 when no caption shows.
+ * Used to keep text pops clear of the captions (Rushes arrange rule 2).
+ */
+export function captionTopPx(spec: RenderSpec, from: number, to: number, width: number, height: number, fonts: FontNames): number {
+  const vertical = height > width;
+  const base = Math.min(width, height) * (vertical ? 0.072 : 0.07);
+  let top = 0;
+  for (const c of spec.captions) {
+    if (c.end <= from || c.start >= to) continue;
+    const l = look(c.style, base, isArabic(c.text, spec.language), fonts);
+    const lift = c.style === "minimal" ? 0 : base * 0.4;
+    const pad = c.style === "clean_block" ? l.size * 0.56 : 0;
+    top = Math.max(top, height * spec.safe.bottom + lift + l.size * 1.12 * 2 + l.size * 0.08 + pad);
+  }
+  return top;
+}
+
 /** The caption's box and each word's text and style, `frame` frames after the caption appeared. */
 export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: number, fps: number, width: number, height: number, fonts: FontNames):
   { box: CSSProperties; words: { text: string; style: CSSProperties }[] } {

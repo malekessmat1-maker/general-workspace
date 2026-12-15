@@ -268,6 +268,11 @@ export type RenderSpec = {
    * piece's own `look` from the manual editor still wins. Absent: the light grade it always had.
    */
   grade?: { look: ColorLook };
+  /**
+   * Rushes arrange rule 2: text pops are lifted clear of the captions on screen with them. Set by the server only
+   * (lib/engines/flags.ts "arrange"). Absent: text pops sit where they always did.
+   */
+  clearCaptions?: boolean;
   /** Measure the finished file against the Stage B rules (src/qa.mjs) and report them. Set by the server only ("qa"). */
   qa?: boolean;
 };
