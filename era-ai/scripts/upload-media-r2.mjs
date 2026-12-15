@@ -9,6 +9,7 @@
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DIRS = ["hero", "looks", "reel", "samples", "stock"];
 const TYPES = { ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".gif": "image/gif", ".svg": "image/svg+xml", ".json": "application/json", ".vtt": "text/vtt", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" };
@@ -20,7 +21,7 @@ const need = (k) => {
 };
 const client = new S3Client({ region: "auto", endpoint: need("R2_ENDPOINT"), credentials: { accessKeyId: need("R2_ACCESS_KEY_ID"), secretAccessKey: need("R2_SECRET_ACCESS_KEY") } });
 const bucket = need("R2_BUCKET");
-const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "public");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 
 async function* walk(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
