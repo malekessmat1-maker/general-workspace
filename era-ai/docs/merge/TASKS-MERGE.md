@@ -33,7 +33,7 @@ Editing core (04 Edit / 05 Editor)
 - [x] `lib/engines/edit/archetypes.ts` (10), `styles.ts` (54 + presets) — lib/engines/archetype.ts + archetype-ids.ts; applied at render when the editor sets spec.archetype
 - [ ] `lib/engines/motion/curves.ts` (9 Béziers, 5 springs, ease rules)
 - [x] `lib/engines/edit/calm.ts` (calm camera, punch-in ceilings) — lib/engines/camera.ts calmZooms, flag calm
-- [ ] `lib/engines/edit/{cuts,intent,pass}.ts` (silence, hook, J/L cuts, 8 intents) for the Epoch-off path
+- [ ] `lib/engines/edit/{cuts,intent,pass}.ts` (silence, hook, J/L cuts, 8 intents) for the Epoch-off path — silence and hook done on Era's own cutter: render/spec.ts RUSHES_CUTS + hookOnset (pauses over 0.5 s, 20 ms / 160 ms room, first word within 100 ms), flag cuts. J/L cuts and the 8 intents still open
 - [ ] `lib/engines/captions/**` (caption look, arrange-last, safe zones with RTL mirroring); AR/EN caption tests — safe zones done: lib/engines/safezones.ts (platform + ad profiles, caption floor, RTL mirror), flag safezones; arrange rule 1 done: lib/engines/captions.ts oneCaptionLayer (text pops repeating the on-screen captions are left out, AR/EN tests), flag arrange; rule 2 (moving graphics off faces and captions) and caption look still open
 - [x] `lib/engines/color/grade.ts` (33-point LUT, skin guardrail) + LUT apply in `sandbox/render` — sandbox/render/src/lut.mjs bakes each look to a 33-point .cube (skin guardrail) and applies lut3d
 - [ ] Kit host: `lib/engines/kit/**` + `sandbox/render/src/RushesKit.tsx`; port the 76 templates; frame-identity test preview vs render
