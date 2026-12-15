@@ -60,7 +60,7 @@ const cloudflareServerAliases: Record<string, string | false> = {
  * On Vercel and Cloudflare it defaults to the public era-media bucket below (the copy of these folders); set NEXT_PUBLIC_MEDIA_BASE=off
  * to serve them from public/ again. Local builds serve public/ unless the variable is set. See docs/media-hosting.md.
  */
-export const MEDIA_DIRS = ["hero", "looks", "reel", "samples", "stock"] as const;
+export const MEDIA_DIRS = ["hero", "looks", "reel", "samples", "stock", "packs"] as const;
 const DEFAULT_MEDIA_BASE = "https://pub-a3748c425c0f4a93b94162cd59957b38.r2.dev";
 const mediaBase = (() => {
   const raw = (process.env.NEXT_PUBLIC_MEDIA_BASE ?? (process.env.VERCEL || cloudflare ? DEFAULT_MEDIA_BASE : ""))

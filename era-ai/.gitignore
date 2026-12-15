@@ -15,3 +15,4 @@ sandbox/render/test-cinema.mjs
 .open-next/
 .wrangler/
 .dev.vars
+public/packs/
