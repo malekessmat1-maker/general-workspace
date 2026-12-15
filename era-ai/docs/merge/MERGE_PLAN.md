@@ -118,7 +118,7 @@ Paths are Rushes `src/…` / `desktop/…` → Era `era-ai/src/…`. "Wire" name
 | `pixi.js` 8.23, `pixi-filters` | 2D | MIT | |
 | `meshoptimizer`, KTX2 transcoder (three's `KTX2Loader` + basis) | compression | MIT / Apache-2.0 | |
 | `@dicebear/core` (+ CC0 styles only) | 2D faces | MIT (each style has its own licence: only CC0 styles allowed) | |
-| `@ikijs/engine` | 2.5D puppets | **not found on npm on 2026-12-15** | blocked until a real package/repo and licence are confirmed |
+| `@ikijs/engine` 0.16 + `@ikijs/format` 0.15 | 2.5D puppets | MIT (`github.com/zeikar/iki`, confirmed on npm 2026-12-15) | behind a `PuppetEngine` interface; falls back to Pixi v8 skinned 2D rigs when it can't load |
 | `mediabunny` | in-browser MP4 mux | MPL-2.0 (file-level) | unmodified use is fine |
 | `simplex-noise`, `three-mesh-bvh`, `earcut`, `perfect-freehand`, `cmu-pronouncing-dictionary` | from Rushes | MIT / ISC / BSD | |
 | **Not** added: `electron`, `electron-builder`, `puppeteer-core`, `preact`, `sucrase`, `three-subdivide`, `three-bvh-csg` (procedural bodies) | | | |
@@ -152,7 +152,7 @@ Each phase: `npm run check` (typecheck, lint, node tests, build), `npm run test:
 ## 9. Open items
 
 1. ~~Animated scene price~~ decided 2026-12-15: free to make, export credit only.
-2. The brief names the workspaces `01 Studio … 06 Clips`; the production nav (`content/site.ts`) shows them unnumbered (Studio, AI Video, Voice, Edit, Editor, Clips). The plan keeps today's labels unchanged.
-3. `@ikijs/engine` could not be found; 2.5D puppets wait for a source.
+2. Nav labels stay exactly as in production (`content/site.ts`, unnumbered); owner confirmed 2026-12-15.
+3. ~~`@ikijs/engine`~~ confirmed on npm (MIT); used through a `PuppetEngine` interface with a Pixi fallback.
 4. Standing note from Nov 25 said Arabic is not a priority; this brief makes RTL a requirement, so RTL is kept and tested.
 5. PR #24 (`epoch-9/era-p0`) touches `lib/editor/manual-spec.ts` and the voiceover route; whichever merges second rebases.

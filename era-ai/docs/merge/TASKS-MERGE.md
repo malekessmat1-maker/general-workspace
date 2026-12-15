@@ -81,6 +81,6 @@ Gate
 - [ ] Camera grammar: 3/4 OTS, two-shot, reaction; no static frontal mugshot
 - [ ] Hard duration lock ±2 s
 - [ ] 2D: Pixi 3-view skinned `MeshSimple` rigs, DiceBear (CC0 styles only), Open Peeps / Humaaans / Kenney CC0
-- [~] 2.5D puppets: `@ikijs/engine` not found
+- [ ] `PuppetEngine` interface: `@ikijs/engine` + `@ikijs/format` (MIT) when they load, else Pixi v8 skinned 2D rigs
 - [ ] Browser render → WebCodecs → mux → R2 upload → asset; "2D/3D animated scene" option inside `/video`; `StudioPlan.animScenes`
 - [ ] Gate: as Phase 1, plus GPU/no-GPU fallback runs and licence-gate tests → update this file → draft PR
