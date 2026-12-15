@@ -101,3 +101,22 @@ export function questionsFor(prompt: string, ctx: { aspect: string; footage: { s
 export function intentOf(prompt: string): Record<string, unknown> {
   return readIntent(prompt);
 }
+
+/**
+ * Directing by the clock (Rushes 5.0 directives, flag "directives"): the orders a brief gives for exact moments ("at
+ * 0:04 put 'STOP SCROLLING' with a bass drop, cut 0:12-0:15, zoom punch on 0:22"), read here without any AI and
+ * handed to the planner as a list to carry out exactly. Times are the footage as filmed. null when there are none.
+ */
+export async function ordersFor(prompt: string): Promise<string | null> {
+  const { parseOrders, orderLine, understood } = await import("./rushes/director/directives.js");
+  const { orders } = parseOrders(prompt) as { orders: Record<string, unknown>[] };
+  if (!orders.length) return null;
+  const clear = orders.filter((o) => understood(o));
+  const unclear = orders.filter((o) => !understood(o));
+  const lines = [
+    "The customer asked for these exact moments (times are the footage as filmed). Carry out every one at its time, exactly as written; keep a moment they ask for in the cut even if you would have cut it:",
+    ...clear.map((o) => `- ${orderLine(o)}`),
+  ];
+  if (unclear.length) lines.push("These moments were not clear; do what the words most plainly ask at that time, and nothing else there:", ...unclear.map((o) => `- ${orderLine(o)}`));
+  return lines.join("\n").slice(0, 2_000);
+}

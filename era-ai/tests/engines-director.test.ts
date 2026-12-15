@@ -46,3 +46,14 @@ test("the planner sees the direction just before the request", () => {
   const task = content[content.length - 1].text ?? "";
   assert.ok(task.indexOf("Direction (x)") < task.indexOf("Request:\nmake it viral"));
 });
+
+test("directives: a brief's timed orders become an exact list for the planner", async () => {
+  const { ordersFor } = await import("../src/lib/engines/director.ts");
+  const out = await ordersFor("At 0:04 put text saying 'STOP SCROLLING' with a bass drop, cut dead air from 0:12-0:15, and zoom punch on 0:22. Make it energetic.");
+  assert.ok(out);
+  assert.match(out!, /0:04: .*STOP SCROLLING.*bass drop/);
+  assert.match(out!, /0:12 to 0:15: the dead air cut out/);
+  assert.match(out!, /0:22: a smooth zoom/);
+  assert.doesNotMatch(out!, /energetic/);
+  assert.equal(await ordersFor("Make it energetic, add captions"), null);
+});
