@@ -1,0 +1,77 @@
+import { AbsoluteFill, View, Text, Svg, Polyline, random, useStage, Words, fitSize, plain, pop, ease, shake, drift, Confetti, Grain } from 'rushes';
+
+// Three lines that land like hits: each slams in at full width with a jolt, an electric edge and sparks.
+export const meta = {
+  title: 'Electric Slam', width: 1080, height: 1920, fps: 30, durationInFrames: 150, poster: 104,
+  sound: [[0, 'impact-metal|hit|slam'], [17, 'hit|punch|stomp'], [34, 'bass-drop|deep-boom|sub-drop', 7], [60, 'swish|whoosh-fast', 4]],
+};
+
+export const props = {
+  kicker: 'Nobody tells you this',
+  lineOne: 'Your hook',
+  lineTwo: 'hits harder',
+  lineThree: 'with sound on',
+  sub: 'Turn it up and watch to the end.',
+  background: '#07070B',
+  ink: '#FFFFFF',
+  accent: '#2DE2FF',
+  spark: '#FF2E88',
+};
+
+export const palettes = [
+  { background: '#07070B', ink: '#FFFFFF', accent: '#2DE2FF', spark: '#FF2E88' },
+  { background: '#0A0F08', ink: '#F4FFE6', accent: '#B6FF3B', spark: '#3BFFC1' },
+  { background: '#130707', ink: '#FFF4EA', accent: '#FF5A2E', spark: '#FFD23F' },
+  { background: '#0B0920', ink: '#FFFFFF', accent: '#9D8CFF', spark: '#FF5CF0' },
+];
+
+const HITS = [-4, 17, 34];
+
+// A bolt of light beside a line for a few frames after it lands.
+function Bolt({ x, y, w, h, color, at, salt }: { x: number; y: number; w: number; h: number; color: string; at: number; salt: string }) {
+  const { f } = useStage();
+  const t = f - at;
+  if (t < 0 || t > 7) return null;
+  const pts = Array.from({ length: 7 }, (_, i) => `${(i / 6) * w},${h / 2 + (random(salt + i + ':' + Math.floor(t / 2)) - 0.5) * h}`).join(' ');
+  return (
+    <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: 'absolute', left: x, top: y, opacity: 1 - t / 8 }}>
+      <Polyline points={pts} fill="none" stroke={color} strokeWidth={h * 0.09} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait } = S;
+  const align = portrait ? S.vary('align', ['left', 'center']) : 'center';
+  const lines = [p.lineOne, p.lineTwo, p.lineThree];
+  const max = portrait ? u * 30 : S.wide ? u * 21 : u * 19;
+  const width = S.wide ? box.w * 0.82 : box.w;
+  const sizes = lines.map((t) => fitSize(t, width, max, 1, { font: 'Anton', weight: 400, upper: true }));
+  let sx = 0, sy = 0;
+  for (const h of HITS) { const s = shake(f, h, 9, u * 1.4 * S.vary('jolt', [1, 0.6, 1.5]), 'e' + h); sx += s.x; sy += s.y; }
+  const near = Math.min(...HITS.map((h) => Math.abs(f - h - 2)));
+  const glow = 0.4 + 0.35 * Math.max(0, 1 - near / 9);
+  const total = sizes.reduce((a, s) => a + s, 0);
+  const top = box.y + (box.h - total - u * 18) / 2;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 46%, ${p.accent}66, ${p.background} 64%)`, opacity: glow }} />
+      <Grain amount={0.09} />
+      <AbsoluteFill style={{ paddingLeft: box.x, paddingRight: S.W - box.x - box.w, justifyContent: 'center', alignItems: align === 'center' ? 'center' : 'flex-start', transform: [{ translateX: sx }, { translateY: sy }, { scale: 1 + drift(f, 0.12, 0.012) }] }}>
+        <Words text={p.kicker} size={u * 4.3} font="Space Grotesk" weight={600} color={p.ink} fx="fade" start={-12} align={align} style={{ marginBottom: u * 2.4, opacity: 0.86 }} />
+        {lines.map((t, i) => {
+          const s = pop(f, HITS[i], 'punch');
+          return (
+            <Text key={i} style={{ fontFamily: 'Anton', fontSize: sizes[i], lineHeight: 1.02, textTransform: 'uppercase', textAlign: align,
+              color: i === 1 ? p.accent : p.ink, opacity: Math.min(1, s * 2.2), transform: [{ scale: 1 + (1 - s) * 0.9 }],
+              textShadow: i === 1 ? `0 0 ${u * 2.4}px ${p.accent}` : `0 ${u * 0.55}px 0 ${p.spark}` }}>{plain(t)}</Text>
+          );
+        })}
+        <Words text={p.sub} size={u * 4.6} font="Space Grotesk" weight={500} color={p.ink} fx="rise" start={60} stagger={3} align={align} style={{ marginTop: u * 4 }} maxWidth={width} />
+      </AbsoluteFill>
+      {HITS.map((h, i) => <Bolt key={'b' + i} x={i % 2 ? S.W - box.x - u * 18 : box.x - u * 4} y={top + sizes.slice(0, i).reduce((a, s) => a + s, 0) + u * 6} w={u * 22} h={u * 7} color={i === 1 ? p.spark : p.accent} at={h + 1} salt={'bolt' + i} />)}
+      {HITS.map((h, i) => <Confetti key={'c' + i} start={h + 1} dur={22} count={14} colors={[p.accent, p.spark, p.ink]} x={S.W / 2} y={top + sizes.slice(0, i + 1).reduce((a, s) => a + s, 0)} spread={u * 38} size={u * 1.1} salt={'spark' + i} />)}
+    </AbsoluteFill>
+  );
+}

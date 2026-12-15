@@ -1,0 +1,32 @@
+# Diagnostics: does Chrome draw Era's render frames faster on a GPU than on Era Box's 8-core CPU containers?
+# era-ai/box/bench/gpudraw.py. Read-only: deploys nothing, no customer media. Fails fast (no retries, bounded waits).
+name: era-box GPU draw test
+
+on:
+  # Manual only: the owner's compute policy ($0) forbids Modal starting by itself (push, schedule, workflow_run).
+  workflow_dispatch:  # manual only (diagnostic; saves Actions minutes)
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Compute policy: the owner's $0 budget refuses Modal"
+        run: python3 -c "import json,sys; p=json.load(open('compute_policy.json'))['compute_policy']; sys.exit(0 if p.get('allow_modal') is True and p.get('maximum_external_spend_usd',0)>0 else 1)" || { echo "Refused by compute_policy.json (compute_policy check modal)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: CPU vs GPU drawing
+        working-directory: era-ai
+        run: |
+          timeout 1500 modal run box/bench/gpudraw.py > draw.log 2>&1 || { tail -80 draw.log; exit 1; }
+          grep RESULT draw.log

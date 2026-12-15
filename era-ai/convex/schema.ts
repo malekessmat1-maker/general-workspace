@@ -66,8 +66,12 @@ export default defineSchema({
     stripe_customer_id: v.optional(n(S)),
     stripe_subscription_id: v.optional(n(S)),
     epoch_mode: v.optional(n(lit("off", "shadow", "on"))),
-    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export")))),
+    epoch_features: v.optional(n(v.array(lit("voice", "dub", "lipsync", "languages", "export", "editing")))),
+    // public.brand_kits (20261120120000): the creator's brand kit, shape checked by Era (src/lib/epoch/editing.ts)
+    brand_kit: v.optional(n(v.any())),
     created_at: v.optional(S),
+    /** the customer deleted their account (rpc/removal.ts) */
+    deleted_at: v.optional(S),
     legacy_id: v.optional(n(S)),
   })
     .index("email", ["email"])
@@ -620,6 +624,8 @@ export default defineSchema({
     created_at: S,
     started_at: n(S),
     finished_at: n(S),
+    /** the customer deleted this chat (rpc/removal.ts): its content is gone, the row stays for credit records */
+    deleted_at: v.optional(S),
     ...legacy,
   })
     .index("by_user_created", ["user_id", "created_at"])
@@ -759,6 +765,9 @@ export default defineSchema({
     model: S,
     prompt: S,
     image_key: n(S),
+    /** Camera move / template ids (src/lib/premium/tiers.ts). Optional: older rows have neither. */
+    preset: v.optional(n(S)),
+    template: v.optional(n(S)),
     aspect: S,
     duration_s: N,
     audio: B,
@@ -788,4 +797,141 @@ export default defineSchema({
   epoch_webhook_events: defineTable({ event_id: S, type: S, epoch_job_id: n(S), matched: B, received_at: S })
     .index("by_event_id", ["event_id"])
     .index("by_received", ["received_at"]),
+
+  // ── teams and review (rpc/teams.ts, rpc/review.ts) ──────────────────────────
+  /** A team: shared review links, one brand kit with rules, and the team's data choices. One owned per account. */
+  workspaces: defineTable({
+    name: S,
+    owner_id: v.id("users"),
+    /** "Your footage is never used to train models": every member's training choice is off and locked. */
+    no_training: B,
+    /** The team's brand kit (same shape as users.brand_kit) and its rules (src/lib/teams/brand-rules.ts). */
+    brand_kit: n(A),
+    brand_rules: n(A),
+    created_at: S,
+    updated_at: S,
+  }).index("by_owner", ["owner_id"]),
+  workspace_members: defineTable({
+    workspace_id: v.id("workspaces"),
+    /** null until the invite is accepted. */
+    user_id: n(v.id("users")),
+    email: S,
+    role: lit("owner", "editor", "reviewer"),
+    status: lit("invited", "active"),
+    /** SHA-256 of the one-time invite token (the token itself is only in the invite email). */
+    invite_hash: n(S),
+    invite_expires: n(S),
+    invited_by: v.id("users"),
+    created_at: S,
+    joined_at: n(S),
+  })
+    .index("by_workspace", ["workspace_id"])
+    .index("by_user", ["user_id"])
+    .index("by_invite_hash", ["invite_hash"])
+    .index("by_email", ["email"])
+    .index("by_workspace_email", ["workspace_id", "email"]),
+  workspace_activity: defineTable({
+    workspace_id: v.id("workspaces"),
+    actor_id: n(v.id("users")),
+    actor: S,
+    action: S,
+    target: n(S),
+    created_at: S,
+  }).index("by_workspace_created", ["workspace_id", "created_at"]),
+  /** A no-login review link for one video and its later versions. Only SHA-256 hashes of the link token are stored. */
+  review_links: defineTable({
+    owner_id: v.id("users"),
+    workspace_id: n(v.id("workspaces")),
+    title: S,
+    /** A random nonce: the link token is an HMAC of it with a key only the Next.js server holds. */
+    token_nonce: S,
+    token_hash: S,
+    password_salt: n(S),
+    password_hash: n(S),
+    expires_at: n(S),
+    revoked: B,
+    allow_download: B,
+    decision: lit("open", "approved", "changes"),
+    decision_by: n(S),
+    decision_note: n(S),
+    decided_at: n(S),
+    /** Each version is a durable copy of a render (reviews/<owner>/<link>/v<n>.mp4), kept until the link is deleted. */
+    versions: v.array(v.object({ label: S, video_key: S, render_ref: S, duration: n(N), aspect: n(S), fps: N, bytes: n(N), added_at: S })),
+    pw_fail_count: N,
+    pw_fail_since: n(S),
+    last_notified_at: n(S),
+    created_at: S,
+    updated_at: S,
+  })
+    .index("by_token_hash", ["token_hash"])
+    .index("by_owner_created", ["owner_id", "created_at"])
+    .index("by_workspace_created", ["workspace_id", "created_at"]),
+  review_comments: defineTable({
+    link_id: v.id("review_links"),
+    version: N,
+    /** The exact frame (at `fps`) the comment is on. */
+    frame: N,
+    fps: N,
+    /** A pin on the frame, as fractions of its width and height. */
+    x: n(N),
+    y: n(N),
+    /** Strokes drawn on the frame: [{ color, points: [[x, y], ...] }] in fractions of the frame. */
+    drawing: n(A),
+    body: S,
+    author_name: S,
+    author_user_id: n(v.id("users")),
+    /** SHA-256 of a random key the reviewer's browser keeps, so they can delete their own comment. */
+    author_key_hash: n(S),
+    mentions: v.array(S),
+    parent_id: n(v.id("review_comments")),
+    resolved: B,
+    resolved_by: n(S),
+    created_at: S,
+  }).index("by_link_created", ["link_id", "created_at"]),
+
+  // ── public status page (rpc/status.ts) ──────────────────────────────────────
+  status_checks: defineTable({ service: S, state: lit("operational", "degraded", "down"), latency_ms: n(N), detail: n(S), checked_at: S })
+    .index("by_service_checked", ["service", "checked_at"])
+    .index("by_checked", ["checked_at"]),
+  status_incidents: defineTable({ service: S, state: lit("degraded", "down"), summary: S, started_at: S, resolved_at: n(S), alerted: B })
+    .index("by_started", ["started_at"])
+    .index("by_service_started", ["service", "started_at"]),
+  /**
+   * Connected social accounts (src/lib/social): one row per user and platform. Tokens are sealed by the Next.js
+   * server (AES-256-GCM, key SOCIAL_TOKEN_KEY) before they reach here, so this table only ever holds ciphertext.
+   */
+  social_accounts: defineTable({
+    user_id: v.id("users"),
+    platform: lit("youtube", "tiktok", "twitch", "instagram"),
+    account_id: S,
+    account_name: S,
+    avatar_url: n(S),
+    scopes: v.array(S),
+    access_sealed: S,
+    refresh_sealed: n(S),
+    expires_at: n(S),
+    connected_at: S,
+    updated_at: S,
+  })
+    .index("by_user", ["user_id"])
+    .index("by_user_platform", ["user_id", "platform"]),
+  /** Finished edits posted (or scheduled) to a connected account. */
+  social_posts: defineTable({
+    user_id: v.id("users"),
+    platform: lit("youtube", "tiktok", "twitch", "instagram"),
+    render_id: S,
+    title: S,
+    caption: S,
+    privacy: S,
+    status: lit("scheduled", "processing", "sent", "published", "failed"),
+    publish_at: n(S),
+    remote_id: n(S),
+    url: n(S),
+    error: n(S),
+    attempts: v.number(),
+    created_at: S,
+    updated_at: S,
+  })
+    .index("by_user", ["user_id"])
+    .index("by_status", ["status"]),
 });

@@ -79,7 +79,12 @@ export default function TermsPage() {
         <p>
           You keep ownership of what you upload and write: prompts, footage, images, logos and music. You confirm you have the rights to it and that using it with Era doesn’t break any
           law or anyone’s rights. You give us a licence to host, copy, process and transmit it only to provide the service to you, including sending prompts and transcripts to the AI
-          providers that plan your edits. We don’t use your content to train AI models.
+          providers that plan your edits.
+        </p>
+        <p>
+          Improving Era’s editor: while “Help improve Era’s editor” is on in Settings, your edits and the changes you make (prompts, plans, transcripts and hand edits, never
+          your video) may be used to improve Era’s own editing models. It is on by default, except in the EU/EEA, the UK and Switzerland, where it stays off until you turn it on.
+          You can opt out at any time by turning it off in Settings, which also deletes what was kept; deleting a chat, a project or your account deletes what was kept of it. See the Privacy Policy.
         </p>
       </section>
 

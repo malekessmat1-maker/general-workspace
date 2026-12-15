@@ -53,6 +53,7 @@ import {
 import { exportEdit, exportSupported } from "@/lib/timeline-export";
 import type { Scope } from "@/lib/precision";
 import { PrecisionPanel, type PrecisionTarget } from "./PrecisionPanel";
+import { humanError } from "@/lib/ui/human-error";
 
 type Selection = { kind: "clip" | "text"; id: string } | null;
 type Thumb = { t: number; url: string };
@@ -513,7 +514,7 @@ export function TimelineEditor({
       setExp({ status: "done", url: URL.createObjectURL(blob), name: `${base}-edit.${extension}`, size: blob.size });
     } catch (err) {
       if ((err as Error).name === "AbortError") setExp({ status: "idle" });
-      else setExp({ status: "error", message: (err as Error).message || "Export failed. Try again." });
+      else setExp({ status: "error", message: humanError(err, "Export failed. Try again.") });
     } finally {
       abortRef.current = null;
     }

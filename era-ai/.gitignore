@@ -12,3 +12,7 @@ qa/screenshots/tmp/
 sandbox/render/bundles/
 sandbox/render/public/
 sandbox/render/test-cinema.mjs
+.open-next/
+.wrangler/
+.dev.vars
+public/packs/

@@ -466,6 +466,21 @@ test("routes: export through Epoch only for the latest plan Epoch made; one expo
   assert.deepEqual(claudeMade.calls, []);
 });
 
+test("routes: a cinematic edit's finished video comes from Era's engine (engineFirst); other styles don't", async () => {
+  const cinematic = claudeJob({ input: { ...claudeJob().input, prompt: "a cinematic complex edit" } });
+  const withJob = (j: JobRow) => routes({ claudeJob: async (id, userId) => (id === j.id && j.user_id === userId ? j : null), thread: async () => [j] });
+  const cin = (await (await withJob(cinematic).r.listJobs(req(`/api/epoch/jobs?sourceJobId=${cinematic.id}`))).json()) as { canExport: boolean; engineFirst: boolean };
+  assert.equal(cin.canExport, true);
+  assert.equal(cin.engineFirst, true);
+  const picked = claudeJob({ input: { ...claudeJob().input, epoch: { style: "cinematic_light" } } });
+  assert.equal(((await (await withJob(picked).r.listJobs(req(`/api/epoch/jobs?sourceJobId=${picked.id}`))).json()) as { engineFirst: boolean }).engineFirst, true);
+  const plain = (await (await withJob(claudeJob()).r.listJobs(req(`/api/epoch/jobs?sourceJobId=${claudeJob().id}`))).json()) as { engineFirst: boolean };
+  assert.equal(plain.engineFirst, false);
+  // a plan Claude made can't be exported with the engine, so it is never engine-first
+  const claudeMade = routes({ run: async () => null, claudeJob: async () => cinematic, thread: async () => [cinematic] });
+  assert.equal(((await (await claudeMade.r.listJobs(req(`/api/epoch/jobs?sourceJobId=${cinematic.id}`))).json()) as { engineFirst: boolean }).engineFirst, false);
+});
+
 test("webhook route: verified, idempotent on the event id, and off without a secret", async () => {
   const store = memStore([genJob()]);
   const { r } = routes({ store });

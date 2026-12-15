@@ -1,0 +1,68 @@
+# Diagnostics: shows Era Box's recent Modal logs and containers (read-only; nothing is deployed or changed).
+name: era-box logs
+
+on:
+  # Manual only: the owner's compute policy ($0) forbids Modal starting by itself (push, schedule, workflow_run).
+  workflow_dispatch:  # manual only (diagnostic; saves Actions minutes)
+
+permissions:
+  contents: read
+
+jobs:
+  logs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Compute policy: the owner's $0 budget refuses Modal"
+        run: python3 -c "import json,sys; p=json.load(open('compute_policy.json'))['compute_policy']; sys.exit(0 if p.get('allow_modal') is True and p.get('maximum_external_spend_usd',0)>0 else 1)" || { echo "Refused by compute_policy.json (compute_policy check modal)"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q modal
+      - name: Containers and calls
+        run: |
+          modal app list 2>&1 | head -40 || true
+          modal container list 2>&1 | head -40 || true
+      - name: Can Modal start a container right now?
+        run: |
+          cat > /tmp/ping.py <<'EOP'
+          import modal
+          app = modal.App("era-box-ping")
+          @app.function(cpu=0.125, memory=128, timeout=60)
+          def ping():
+              return "pong"
+          @app.local_entrypoint()
+          def main():
+              print("ping ->", ping.remote())
+          EOP
+          timeout 240 modal run /tmp/ping.py 2>&1 | tail -n 30 || true
+      - name: Era Box job calls
+        run: |
+          cat > /tmp/calls.py <<'EOP'
+          import modal, time
+          jobs = modal.Dict.from_name("era-box-jobs")
+          usage = modal.Dict.from_name("era-box-usage")
+          print("usage", dict(usage.items()))
+          items = sorted(jobs.items(), key=lambda kv: kv[1].get("at", 0))[-8:]
+          for name, e in items:
+              st = "?"
+              if not e.get("done"):
+                  try:
+                      st = "finished: " + repr(modal.FunctionCall.from_id(e["call"]).get(timeout=0))[:400]
+                  except TimeoutError:
+                      st = "pending/running"
+                  except Exception as ex:
+                      st = f"{type(ex).__name__}: {str(ex)[:300]}"
+              print(time.strftime("%H:%M:%S", time.gmtime(e.get("at", 0))), name, e.get("kind"), "done" if e.get("done") else "", e.get("detail"), st)
+          EOP
+          timeout 120 python /tmp/calls.py 2>&1 | tail -n 40 || true
+      - name: Recent logs (era-box)
+        run: |
+          timeout 120 modal app logs era-box --timestamps 2>&1 | tail -n 300 || true
+      - name: Transcription and prewarm lines
+        run: |
+          timeout 90 modal app logs era-box --timestamps 2>&1 | grep -E "era-transcribe|model server|era-box: (started|refused|transcription)|/v1/(warm|jobs) " | tail -n 120 || true

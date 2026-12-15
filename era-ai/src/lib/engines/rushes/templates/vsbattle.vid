@@ -1,0 +1,103 @@
+import { AbsoluteFill, View, Text, Svg, Polygon, useStage, Words, fitSize, items, nums, pop, ease, shake, drift } from 'rushes';
+
+// Two contenders slam in from either side of a diagonal split, VS punches in between, then the scores race.
+const ROW = 14;
+export const meta = (p: typeof props) => {
+  const n = Math.min(4, items(p.stats).length);
+  const end = 62 + n * ROW;
+  return {
+    title: 'VS Battle', width: 1080, height: 1920, fps: 30, durationInFrames: end + 60, poster: end + 24,
+    sound: [[0, 'whip-whoosh|whoosh-fast', 5], [9, 'whip|swish', 5], [22, 'punch|hit|slam', 8], [56, 'whoosh|swipe', 4], ...Array.from({ length: n }, (_, i) => [64 + i * ROW, 'tick|ui-tap|click', 3]), [end + 6, 'ding-bright|success', 6]],
+  };
+};
+
+export const props = {
+  left: 'Phone',
+  right: 'Camera',
+  leftNote: 'Always in your pocket',
+  rightNote: 'Better in low light',
+  vs: 'VS',
+  stats: ['Price', 'Setup time', 'Image quality'],
+  leftScores: [9, 9, 6],
+  rightScores: [4, 5, 9],
+  background: '#0D0F14',
+  leftColor: '#2459E6',
+  rightColor: '#D4243F',
+  ink: '#FFFFFF',
+  badge: '#FFD400',
+  badgeInk: '#0D0F14',
+};
+
+export const palettes = [
+  { background: '#0D0F14', leftColor: '#2459E6', rightColor: '#D4243F', ink: '#FFFFFF', badge: '#FFD400', badgeInk: '#0D0F14' },
+  { background: '#101410', leftColor: '#13795B', rightColor: '#7C3AED', ink: '#FFFFFF', badge: '#C6FF3D', badgeInk: '#101410' },
+  { background: '#15100B', leftColor: '#C2410C', rightColor: '#0E7490', ink: '#FFFFFF', badge: '#FFF1D6', badgeInk: '#15100B' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const stats = items(p.stats).slice(0, 4);
+  const ls = nums(p.leftScores), rs = nums(p.rightScores);
+  const inL = ease(f, -6, 10, 'expo'), inR = ease(f, 3, 18, 'expo');
+  const vs = pop(f, 20, 'punch');
+  const j = shake(f, 22, 10, u * 1.6, 'vs');
+  const lift = ease(f, 54, 70, 'expo');
+  const headH = portrait ? H * (0.5 - 0.22 * lift) : H * (1 - 0.5 * lift);
+  const tilt = S.vary('tilt', [7, 5, 10])!;
+  const nameMax = portrait ? u * 14 : u * 17;
+  const nameW = portrait ? box.w * 0.9 : box.w / 2 - u * 10;
+  // In a tall frame the names sit above and below the split with the badge between them; once the header
+  // lifts there is room for the names only, so the notes fold away and the badge bows out.
+  const cy = portrait ? (box.y + headH - u * 4) / 2 : headH / 2;
+  const noteOp = portrait ? Math.max(0, 1 - lift * 3) : 1;
+  const fold = portrait ? 1 - ease(lift, 0.25, 1) : 1;
+  const ln = fitSize(p.left, nameW, nameMax * (1 - lift * 0.4), 1, { font: 'Anton', weight: 400, upper: true });
+  const rn = fitSize(p.right, nameW, nameMax * (1 - lift * 0.4), 1, { font: 'Anton', weight: 400, upper: true });
+  const name = (t: string, size: number, note: string, side: number, s: number) => (
+    <View style={{ alignItems: portrait ? (side < 0 ? 'flex-start' : 'flex-end') : 'center', opacity: Math.min(1, s * 1.4), transform: [{ translateX: (1 - s) * side * W * 0.6 }] }}>
+      <Text style={{ fontFamily: 'Anton', fontSize: size, lineHeight: 1, color: p.ink, textTransform: 'uppercase', transform: [{ rotate: -tilt * 0.4 }] }}>{t}</Text>
+      <View style={{ height: u * 6.4 * fold, overflow: 'hidden', marginTop: u * fold, opacity: noteOp }}>
+        <Text style={{ fontFamily: 'Archivo', fontWeight: 600, fontSize: u * 4.2 * (1 - lift * 0.15), lineHeight: 1.3, color: p.ink }}>{note}</Text>
+      </View>
+    </View>
+  );
+  const split = portrait
+    ? `0,0 ${W},0 ${W},${cy - (W * Math.tan((tilt * Math.PI) / 180)) / 2} 0,${cy + (W * Math.tan((tilt * Math.PI) / 180)) / 2}`
+    : `0,0 ${W / 2 + headH * Math.tan((tilt * Math.PI) / 180) / 2},0 ${W / 2 - headH * Math.tan((tilt * Math.PI) / 180) / 2},${headH} 0,${headH}`;
+  const bar = (v: number, side: number, at: number) => {
+    const g = ease(f, at, at + 18, 'expo') * Math.max(0, Math.min(10, v)) / 10;
+    return <View style={{ flex: 1, flexDirection: side < 0 ? 'row-reverse' : 'row' }}><View style={{ width: `${g * 100}%`, height: u * 3, borderRadius: u, backgroundColor: side < 0 ? p.leftColor : p.rightColor }} /></View>;
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: j.x }, { translateY: j.y }] }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: headH, backgroundColor: p.rightColor, overflow: 'hidden' }}>
+        <Svg width={W} height={headH} viewBox={`0 0 ${W} ${headH}`} style={{ position: 'absolute', left: 0, top: 0 }}><Polygon points={split} fill={p.leftColor} /></Svg>
+        <View style={{ position: 'absolute', left: box.x, width: box.w, top: box.y, bottom: portrait ? u * 4 : 0, flexDirection: portrait ? 'column' : 'row', justifyContent: 'space-between', alignItems: portrait ? 'stretch' : 'center', paddingBottom: portrait ? 0 : u * 4 }}>
+          {name(p.left, ln, p.leftNote, -1, inL)}
+          {name(p.right, rn, p.rightNote, 1, inR)}
+        </View>
+        <View style={{ position: 'absolute', left: W / 2 - u * 10, top: cy - u * 10, width: u * 20, height: u * 20, borderRadius: u * 10, backgroundColor: p.badge, alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, vs * 2) * (portrait ? 1 - lift : 1), transform: [{ scale: (0.3 + 0.7 * vs) * (1 - lift * 0.35) }, { rotate: (1 - vs) * 90 - tilt }] }}>
+          <Text style={{ fontFamily: 'Anton', fontSize: u * 9.5, color: p.badgeInk, lineHeight: 1 }}>{p.vs}</Text>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: headH + u * 6, gap: u * 4.2, opacity: lift }}>
+        {stats.map((s, i) => {
+          const at = 62 + i * ROW;
+          return (
+            <View key={i} style={{ gap: u * 1.2, opacity: ease(f, at - 4, at + 4) }}>
+              <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4.2, color: p.ink, textAlign: 'center', textTransform: 'uppercase', letterSpacing: u * 0.2 }}>{s}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2 }}>
+                <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 4.6, color: p.ink, width: u * 7, textAlign: 'right' }}>{String(ls[i] ?? 0)}</Text>
+                {bar(ls[i] ?? 0, -1, at)}
+                <View style={{ width: u * 0.6, height: u * 5, backgroundColor: p.ink, opacity: 0.4 }} />
+                {bar(rs[i] ?? 0, 1, at)}
+                <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 4.6, color: p.ink, width: u * 7 }}>{String(rs[i] ?? 0)}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </AbsoluteFill>
+  );
+}

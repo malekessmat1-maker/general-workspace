@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { type ReelId, reelPoster, reelSrc } from "./reel";
 
@@ -10,13 +10,17 @@ import { type ReelId, reelPoster, reelSrc } from "./reel";
  */
 export function ReelClip({ id, label, className }: { id: ReelId; label: string; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // The poster downloads only once the clip is within a screen or so of the viewport.
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const ahead = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "800px" });
+    ahead.observe(el);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       el.controls = true;
-      return;
+      return () => ahead.disconnect();
     }
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -26,14 +30,17 @@ export function ReelClip({ id, label, className }: { id: ReelId; label: string; 
       { threshold: 0.15, rootMargin: "120px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      ahead.disconnect();
+      io.disconnect();
+    };
   }, []);
 
   return (
     <video
       ref={ref}
       src={reelSrc(id)}
-      poster={reelPoster(id)}
+      poster={near ? reelPoster(id) : undefined}
       muted
       loop
       playsInline

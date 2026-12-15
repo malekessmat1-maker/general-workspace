@@ -1,5 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKind, type JobType } from "./models.ts";
+import type { EpochEditOptions } from "../epoch/editing.ts";
+import { clipInstruction, clipSpansFromText, type ClipOrder } from "./clips.ts";
+import { brollInstruction, type BrollItem } from "./broll.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -10,6 +13,9 @@ import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKin
  *   user[0]    the transcript, when given    cache breakpoint 3 (shared by an export and its revisions)
  *   user[...]  reference frames, the task    not cached (changes every request)
  */
+
+/** The most of a direction (lib/claude/service.ts withDirection) the planner reads: 2,000 characters, more with the template menu. */
+export const DIRECTION_MAX = 3_400;
 
 export const SYSTEM_PROMPT = `You are VIVI, the editing assistant inside Era AI, a motion graphics and video editing studio.
 
@@ -24,6 +30,7 @@ Rules:
 - Keep the customer's meaning. Never invent quotes, claims, prices, statistics or brand names that aren't in the request or the transcript.
 - Take any request the customer sends, in any wording, length or language: a one-word vibe ("professional", "make it hit"), a full script, a list of notes, or a reference to another creator's style. Work out what they mean from the request, the footage (transcript and frames), the motion style and the current plan, and turn it into concrete decisions. Don't ask them to rephrase.
 - Before planning, read the brief (see "Reading the brief" in the style skills): what the video is (genre, platform, speaker, audience), what the customer's tone words mean for this video, and which template, pace and techniques follow from that. Write the reading in one sentence at the start of "notes", e.g. "Read as: a founder explaining pricing on LinkedIn, professional, so Minimal captions, steady pace, no emoji."
+- The customer reads "notes" on the plan card. Write them to the customer in plain words about their video. Never mention the JSON, field names (overlays, clips, captions array), the schema, or your own process, and never call the plan a draft, incomplete or not ready to render. Every plan you return is final and will be rendered: if everything doesn't fit, return a smaller plan that is complete.
 - If a new export's message is a question or chat rather than an edit request, return {"reply": "<a short, helpful answer>"}. On a revision, answer in "notes" and return the current plan unchanged.
 - NEVER return {"error": ...} claiming Era cannot generate AI footage, AI videos, or plans without uploaded clips. Era AI is a complete AI video & motion graphics studio: when no footage is uploaded (or when the customer asks to generate an AI video, AI footage, AI scenes, or a faceless edit), ALWAYS return a complete, playable export plan JSON with "clips": [{"in": 0, "out": <duration>}], timed "captions", rich "overlays", and "voiceover".
 
@@ -35,7 +42,7 @@ Motion Graphics vs. AI Visuals & Real B-Roll Media:
 - Put the overlay's on-screen words in single quotes inside "detail" ('70%', 'Apple', 'Step 1'); they are drawn cleanly in the motion graphic or over the media.
 - Include named transitions inside overlay "detail" when transitions are requested (e.g., "[transition:film_burn]", "[transition:glitch]", "[transition:whip_pan]", "[transition:flash]", "[transition:zoom_punch]", "[transition:dissolve]").
 - Include Studio procedural primitives ("primitive": "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" or "[primitive:<name>]"), cinema camera rigs ("cameraMove": "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp" or "[camera:<name>]"), and optical VFX ("vfx": "halation" | "chromatic" | "anamorphic" | "crt_vhs" or "[vfx:<name>]") whenever they elevate the visual storytelling.
-- When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "adam"} so Era's Zero-Cost Neural Voiceover engine synthesizes narration synced to the captions.
+- When generating a faceless, AI-generated, or full_motion video without uploaded footage, include "voiceover": {"text": "<spoken script matching captions>", "voice": "nova"} so Era's voice engine narrates it in sync with the captions.
 - "music" is the background music's mood in 2–4 plain English words that fit the video ("upbeat electronic", "calm piano", "epic cinematic", "lofi hip hop"). Leave it out of caption-only edits, when the footage already has music, or when the request asks for none.
 
 Plan shapes by job type:
@@ -89,7 +96,7 @@ export const STYLE_SKILLS = `# Era style skills
 - cinematic_risers: tension riser sweep leading into section drops and reveals.
 - glitch_sfx: digital static burst and cybernetic stutter synced to glitch transitions.
 - none: no synthetic SFX cues triggered.
-- voiceover: {"text": string, "voice": "adam" | "rachel" | "antoni" | "bella"} — synthesizes studio-grade neural narration at -14 LUFS with automatic background music ducking.
+- voiceover: {"text": string, "voice": one of nova, atlas, kai, luna, orion, ivy, milo, sage, blaze, aria, reed, ember, finn, zara, rex, pixie (English) or noor, faris, yasmin, omar (Arabic), "style"?: narration | conversational | excited | ad | calm | whisper | dramatic | news} — studio-grade narration in Era's own voices, with automatic background music ducking.
 
 ## Website sample styles (customer-selectable presets)
 - Finance Explainer (sample-finance): kinetic typography + animated stat cards (primitive: chart & ui_card) + clean lower thirds, Vu Blue captions, fast pace, zero unsolicited stock B-roll.
@@ -157,8 +164,17 @@ export type JobInput = {
   prompt: string;
   transcript?: string;
   frames?: string[];
-  /** Uploaded footage to transcribe in the job's sandbox before Claude is called. */
+  /** Uploaded footage to transcribe in the job's sandbox before Claude is called (with several main clips: the first). */
   media?: { key: string; name?: string };
+  /**
+   * Several main clips of one shoot (exports only, 2 to 20, the first is `media`): transcribed as one joined timeline
+   * and edited into one video (lib/claude/clips.ts).
+   */
+  clips?: { key: string; name?: string }[];
+  /** With several clips: keep the customer's order, or let the planner choose the story order. */
+  clipOrder?: ClipOrder;
+  /** The customer's own b-roll (uploaded videos): the plan may cut away to them as "B-roll <n>". */
+  broll?: BrollItem[];
   /** For a revision: the export plan being changed. */
   previousPlan?: string;
   /** Length of the source or the requested video, in seconds (routing). */
@@ -177,6 +193,20 @@ export type JobInput = {
   sfxPack?: string;
   /** Additional mid-chat or in-prompt media attachments (extra footage, photos to use/reference, SFX, reference video). */
   attachments?: PromptAttachment[];
+  /** A voiceover already recorded for this edit: the plan times the video to it (the render lays the audio in). */
+  voiceover?: { key: string; text: string; voice?: string };
+  /** Era's engine only (the Epoch `editing` feature): style-library style, music, caption placement, extra takes. */
+  epoch?: EpochEditOptions;
+  /**
+   * A revision made by hand in the manual editor (no planner call): `spec` is the edited timeline as the editor sent
+   * it, `from` the plan it was edited from. The render rebuilds a trusted spec from it (lib/editor/manual-spec.ts).
+   */
+  manual?: { from: string; spec: unknown };
+  /**
+   * A direction for a short brief from Era's editing brain (lib/engines/director.ts), added by the server just before
+   * the call when the "director" engine is on. Never stored with the job.
+   */
+  direction?: string;
 };
 
 const ephemeral = { type: "ephemeral" } as const;
@@ -205,8 +235,23 @@ function taskText(input: JobInput): string {
       .map((a) => `- ${a.kind.toUpperCase()} (${a.role ?? "use"}): "${a.name}"`)
       .join("\n");
     parts.push(`Attached prompt assets:\n${attDesc}`);
+    if (input.attachments.some((a) => a.kind === "video" && a.key && /^AI clip \d+/.test(a.name))) {
+      parts.push(
+        'The "AI clip" videos above were generated for this edit. Place each one as a "broll" overlay of about 2-4 seconds with "media": {"kind": "video", "query": "<the clip\'s exact name>"}, where it fits the story.',
+      );
+    }
   }
+  if (input.voiceover) {
+    parts.push(
+      `A voiceover is already recorded for this video (about ${Math.max(2, Math.round(input.voiceover.text.split(/\s+/).length / 2.6))} seconds). Its words: "${input.voiceover.text.slice(0, 1_200)}". Set "voiceover": {"text": <those words>} and time the captions and scenes to it; do not write a different script.`,
+    );
+  }
+  const clipNote = clipInstruction(clipSpansFromText(input.transcript), input.clipOrder, input.type);
+  if (clipNote) parts.push(clipNote);
+  const brollNote = brollInstruction(input.broll);
+  if (brollNote) parts.push(brollNote);
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
+  if (input.direction) parts.push(input.direction.slice(0, DIRECTION_MAX));
   parts.push(`Request:\n${input.prompt}`);
   return parts.join("\n\n");
 }

@@ -1,0 +1,50 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Aurora, pop, ease, drift } from 'rushes';
+
+// Northern lights: soft colour drifts behind a headline that surfaces out of a blur, word by word; a
+// frosted pill floats up with the call to action.
+export const meta = {
+  title: 'Aurora Glow', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 128,
+  sound: [[2, 'swell|air-rise', 3], [30, 'shimmer-sweep|harp-up', 4], [92, 'chime|music-box', 4]],
+};
+
+export const props = {
+  kicker: 'New',
+  headline: 'Make something that feels like a dream',
+  cta: 'Start free',
+  base: '#070B1A',
+  glowOne: '#3B82F6',
+  glowTwo: '#A855F7',
+  glowThree: '#14B8A6',
+  ink: '#F8FAFF',
+  pill: '#F8FAFF',
+  pillInk: '#070B1A',
+};
+
+export const palettes = [
+  { base: '#070B1A', glowOne: '#3B82F6', glowTwo: '#A855F7', glowThree: '#14B8A6', ink: '#F8FAFF', pill: '#F8FAFF', pillInk: '#070B1A' },
+  { base: '#1A0710', glowOne: '#F43F5E', glowTwo: '#F59E0B', glowThree: '#8B5CF6', ink: '#FFF7F9', pill: '#FFF7F9', pillInk: '#1A0710' },
+  { base: '#04140F', glowOne: '#10B981', glowTwo: '#06B6D4', glowThree: '#84CC16', ink: '#F2FFF9', pill: '#F2FFF9', pillInk: '#04140F' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const hSize = fitSize(p.headline, wide ? box.w * 0.8 : box.w, portrait ? u * 11 : u * 8.6, wide ? 2 : 4, { font: 'Outfit', weight: 300, lh: 1.04 });
+  const pill = pop(f, 92, 'soft');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.base }}>
+      <Aurora colors={[p.glowOne, p.glowTwo, p.glowThree]} base={p.base} speed={0.07} strength={0.55} salt={S.seed || 'aurora'} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: wide ? 'flex-start' : 'center', gap: u * 5 }}>
+        <View style={{ borderWidth: u * 0.3, borderColor: p.ink, borderRadius: u * 5, paddingHorizontal: u * 2.4, paddingVertical: u * 0.6, opacity: ease(f, -4, 10) }}>
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 500, fontSize: portrait ? u * 4 : u * 3.4, color: p.ink, letterSpacing: u * 0.2 }}>{p.kicker}</Text>
+        </View>
+        <View style={{ transform: [{ translateY: drift(f, 0.07, u * 0.8) }] }}>
+          <Words text={p.headline} size={hSize} font="Outfit" weight={300} color={p.ink} fx="blur" start={4} stagger={6} align={wide ? 'left' : 'center'} lh={1.04} shadow={`0 0 ${u * 3}px rgba(0,0,0,0.35)`} />
+        </View>
+        <View style={{ backgroundColor: p.pill, borderRadius: u * 8, paddingHorizontal: u * 5, paddingVertical: u * 1.8, opacity: f < 92 ? 0 : Math.min(1, pill * 1.4), transform: [{ translateY: (1 - pill) * u * 8 }] }}>
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 600, fontSize: portrait ? u * 5.4 : u * 4.4, color: p.pillInk }}>{p.cta}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

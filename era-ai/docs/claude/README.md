@@ -87,6 +87,51 @@ Stored in tenths, so 0.5 and 1.5 are exact.
 
 An export can carry an uploaded video instead of a pasted transcript. It is transcribed in its own Vercel Sandbox with faster-whisper (small, word timestamps, automatic language detection; medium for Arabic). The JSON is stored on the job and passed into the edit prompt. No transcription API is used. See [transcription.md](transcription.md).
 
+## Several main clips
+
+A new edit takes **up to 20 main clips** (the takes of one shoot), **30 minutes in total** (`MAX_FOOTAGE_SECONDS`), and
+VIVI edits them into **one video**. This works without Era's engine. Code: `src/lib/claude/clips.ts`.
+
+- **Chat composer:** every video attached to a new chat is a main clip. The clip tray shows them (thumbnails,
+  drag-to-reorder, "Let Era choose the order" / "Keep my order", N/20). Videos attached later in a chat, and the "B-roll
+  footage" item of the + menu, are b-roll as before. Photos are unchanged (use in video / style ref). The Create page
+  hands every uploaded video to the chat as a main clip.
+- **Request:** `POST /api/claude/jobs` with `clips: [{key, name}]` (2–20, in join order; the first is `media`) and
+  `clipOrder: "mine" | "story"` (default `story`). Every clip must be the customer's own upload.
+- **Transcription:** the sandbox downloads each clip (`/api/claude/transcribe/<job>/media?clip=<n>`; every answer carries
+  `X-Era-Clips` and `X-Era-Clip-Name`), pads each clip's audio to the clip's length (silence for a clip without sound),
+  joins them end to end and transcribes once. The transcript records each clip's span (`clips`), and its text form starts
+  with one `Clip n: a–b s "name"` line per clip, so the planner (and every revision, from the cached transcript) knows the
+  joins. Stills and scene cuts are on the same joined timeline.
+- **Planning:** the task tells the planner to use every clip, keep each cut inside one clip, and either keep the
+  customer's order or choose the story order. Era then checks the plan (`withEveryClip`): a clip with less than a second
+  in the cut is added back (its first lines, up to 15 s, with captions in the plan's style) and the plan's notes say so;
+  with "Keep my order" the cuts are put in clip order. Revisions aren't forced (a customer may ask to drop a clip).
+- **Rendering and the player:** the render spec says how many clips there are (`sources`) and each piece which clip it is
+  cut from (`src`, times inside that clip; a piece across a join is split). The render sandbox downloads each clip
+  (`/api/claude/renders/<id>/media?clip=<n>`); the chat's player streams each clip from `/api/claude/footage?jobId=&clip=<n>`.
+  Hand-trim isn't offered for an edit of several clips.
+- **Credits:** unchanged: one export, whatever the number of clips.
+- **Era Box:** `sandbox/transcribe/transcribe.py` and `sandbox/render/render.mjs` changed, so the Modal/Docker image must be
+  rebuilt (the Modal workflow deploys on a push that touches them). An old image reads only the first clip.
+
+## B-roll
+
+The customer's own b-roll (the composer's "B-roll footage", or a video dropped into a chat that already has its
+footage) uploads as soon as it's added, like a main clip, and goes with the job as `broll: [{key, name, duration?}]`
+(up to 10; only with uploaded footage; never one of the main clips). It isn't transcribed or joined.
+
+- **Planner:** `brollInstruction` lists them as "B-roll 1…n" and asks for 2–4 s cutaways (`broll` scenes with
+  `media: {kind: "video", query: "B-roll <n>"}`).
+- **Render:** `applyStudioMedia` puts each on the scene that names it, else on a cutaway that asked for video, else on
+  new cutaways spread across the edit (all of them together about a third of the video at most). The scene's URL is
+  `era-media:broll/<n>`: the render job downloads `/api/claude/renders/<id>/media?broll=<n>` with its token,
+  re-encodes it (H.264, muted, ≤ 60 s, ≤ 1920 px) and plays it full frame over the cut, so the speaker carries on.
+- **Player:** the preview maps it to `/api/claude/footage?jobId=<plan>&broll=<n>`.
+- **Revisions** keep the latest b-roll in the thread and add their own.
+- **Era's engine:** each b-roll is uploaded to Epoch and sent as `broll` on `/v1/edits`; Epoch's b-roll clips come
+  back as "B-roll <n>" cutaways, not as cuts.
+
 ## Spend governor
 
 All of this runs in `server_claude_start_job`, under one lock on the month's spend row, so concurrent requests can't jointly pass a limit.
@@ -248,6 +293,7 @@ sent to Epoch (tests: `tests/epoch-features.test.ts`, "without Epoch configured 
 | `lipsync` | Lip sync on top of a dub; needs the box "This is me on screen, or I have their written consent" (Epoch also enforces `confirm_own_face`) | Same panel |
 | `languages` | Epoch's language list (picker for the consent script and dubs) | Voice page, dub panel |
 | `export` | "Export with Era's engine" next to Era's render (which stays the default and unchanged). Only for the latest plan of a chat that Epoch itself planned (mode `on`) | Under that plan |
+| `editing` | The style library (three cinematic levels, then 5 families × 1,000 styles, searchable), a brand kit (colours, fonts, corner roundness, logo), music (auto / none), caption placement (around the face / top / bottom) and up to 20 clips per edit (the chat's main clips, see [Several main clips](#several-main-clips), also joined on Epoch, always in Era's order so Epoch's timeline is the one Era renders). Used when Epoch plans the export (mode `on`, and the shadow run) | Chat composer (with footage), Create composer (style), Settings → Brand kit |
 
 **When a feature is available** (`src/lib/epoch/features.ts`): Epoch configured and healthy (checked at most every
 30 s) · the customer's mode (`profiles.epoch_mode`, else `EPOCH_MODE`) isn't `off` · the feature is enabled in the
@@ -271,6 +317,9 @@ assets and jobs. The consent recording is streamed through to Epoch's multipart 
 | `GET /api/epoch/jobs?sourceJobId=`, `GET /api/epoch/jobs/{id}`, `GET /api/epoch/jobs/{id}/download` | Jobs of a plan, one job, a redirect to a fresh signed link (export MP4 / dubbed video) |
 | `GET /api/epoch/jobs/{id}/audio` | The owner's finished speech: a redirect to a fresh 15-minute link from Epoch, asked for when play is pressed (`<audio preload="none">`), never stored |
 | `POST /api/epoch/webhook` | Epoch's signed events |
+| `GET /api/epoch/styles?family=&q=&cursor=&limit=` | A page of Epoch's style library (`editing`) |
+| `GET/PUT /api/epoch/brand` | The customer's brand kit / save it (`{ kit }`, `{ kit: null }` removes it and its logo) |
+| `GET/POST /api/epoch/brand/logo` | The saved logo (owner only) / upload one (raw PNG, JPEG or WebP body, ≤ 2 MB, bytes checked); stored at `brand/<uid>/logo-<id>.<ext>` |
 
 **Webhooks** (`src/lib/epoch/webhook.ts`): Epoch sends every Era user's events (never an organization's) to one
 Era-wide endpoint when **Epoch** has `EPOCH_SERVICE_WEBHOOK_URL=https://<era-domain>/api/epoch/webhook` and
@@ -299,6 +348,19 @@ dubs aren't billed by Epoch (Era bills its customers), the Era-wide webhook endp
 speech/dub assets (15 minutes; Era never stores it).
 
 **Known limits**: captions in other languages aren't built (Era has no caption-language choice yet).
+
+**Editing (`editing`, added 2026-11-20)**: every Epoch edit Era asks for now sends `editorial: true`, `music: "auto"` unless
+the request has its own sound (voiceover, an uploaded sound file, "no music") or the customer chose, and the creator's
+brand kit when they saved one (its logo uploaded to Epoch as an image asset). A style picked from the library is sent
+as `style` (`cap-0042`, `hyb-0398` …); otherwise the base pack for the job's kind, as before. Caption placement goes
+into the prompt as the words Epoch reads ("Captions at the top."). Takes: Era uploads every clip to Epoch, calls
+`POST /v1/assets/join` (`ordered` = "Keep my order") and edits the joined video with Epoch's own transcript (Epoch needs
+its ASR worker for that; without one, the edit falls back to VIVI planning on the main clip). The options are kept on the
+job only when `editing` is on for the customer (`/api/claude/jobs` drops them otherwise). Needs Epoch with
+`GET /v1/styles/library`, `POST /v1/assets/join` and `keep_order` (Epoch branch claude/vibrant-pascal-ikc1qk).
+Database: `supabase/migrations/20261120120000_epoch_editing_brand_kits.sql` (**not applied**) adds `editing` to
+`profiles.epoch_features`, `public.brand_kits`, `server_brand_kit_get` / `_set`; Convex: `users.brand_kit` and the same
+two functions (`convex/rpc/epoch.ts`). Tests: `tests/epoch-editing.test.ts`.
 
 #### Rollout checklist
 1. Review and apply `20261027180000_epoch_features.sql` on a Supabase **branch/preview** database first, then production.

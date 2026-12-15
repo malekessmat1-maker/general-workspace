@@ -193,7 +193,9 @@ export async function currentPlan(ctx: Ctx, userId: Id<"users">): Promise<Plan |
   const ended = subs.filter((s) => s.status === "canceled" || s.status === "expired" || s.status === "unpaid");
   for (const g of grants) {
     if (ended.some((s) => (s.ended_at ?? s.updated_at) >= g.created_at)) continue;
-    return isPlan(g.plan) ? g.plan : (g.plan as Plan | null);
+    // A plain credit top-up (no plan) says nothing about the plan: keep looking at older grants.
+    if (g.plan == null) continue;
+    return isPlan(g.plan) ? g.plan : (g.plan as Plan);
   }
   return null;
 }

@@ -1,0 +1,153 @@
+# Builds the POWER site (power/) for Cloudflare Workers with @opennextjs/cloudflare and deploys it.
+# Setup and rollback: power/docs/cloudflare.md.
+#
+# Repository secrets (Settings → Secrets and variables → Actions → Secrets):
+#   required to deploy: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DATABASE_URL, AUTH_SECRET, ADMIN_ACCESS_CODE
+#   optional (uploaded as Worker secrets when set): S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY,
+#     KASHIER_MERCHANT_ID, KASHIER_API_KEY, KASHIER_MODE, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, NTFY_TOPIC, NTFY_TOKEN,
+#     TEAM_NOTIFY_WEBHOOK_URL, RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, BOOST_PIPELINE_WEBHOOK_URL,
+#     BOOST_WEBHOOK_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+# Repository variables (… → Variables), inlined at build time: NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_MEDIA_BASE (optional)
+#
+# Without the required secrets the run posts a notice and skips the build and deploy (it does not fail).
+
+name: power → Cloudflare
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: "Apply new db/migrations to DATABASE_URL before deploying"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "power/**"
+      - ".github/workflows/power-cloudflare.yml"
+
+concurrency:
+  group: power-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: power
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check required secrets
+        id: check
+        working-directory: .
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          ADMIN_ACCESS_CODE: ${{ secrets.ADMIN_ACCESS_CODE }}
+        run: |
+          missing=""
+          for k in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL AUTH_SECRET ADMIN_ACCESS_CODE; do
+            [ -n "${!k}" ] || missing="$missing $k"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=power Cloudflare deploy skipped::Missing repository secrets:$missing. See power/docs/cloudflare.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: power/package-lock.json
+
+      - if: steps.check.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        if: steps.check.outputs.ready == 'true'
+        run: npm run typecheck
+
+      # Idempotent: applies only migrations missing from schema_migrations. The Worker never migrates at runtime; it
+      # refuses to serve database pages until the newest migration is present.
+      - name: Apply database migrations
+        if: steps.check.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_migrations)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+
+      - name: Build for Cloudflare (OpenNext)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_MEDIA_BASE: ${{ vars.NEXT_PUBLIC_MEDIA_BASE }}
+        run: npm run cf:build
+
+      - name: Deploy with Wrangler
+        if: steps.check.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: power
+          wranglerVersion: "4.158.0"
+          packageManager: npm
+          # Required runtime secrets, uploaded with `wrangler secret bulk` before the deploy.
+          secrets: |
+            DATABASE_URL
+            AUTH_SECRET
+            ADMIN_ACCESS_CODE
+          command: deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          ADMIN_ACCESS_CODE: ${{ secrets.ADMIN_ACCESS_CODE }}
+
+      # Optional secrets: only the ones that are set are uploaded (an empty value would overwrite a real one).
+      - name: Upload optional Worker secrets (R2 storage, payments, notifications)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          KASHIER_MERCHANT_ID: ${{ secrets.KASHIER_MERCHANT_ID }}
+          KASHIER_API_KEY: ${{ secrets.KASHIER_API_KEY }}
+          KASHIER_MODE: ${{ secrets.KASHIER_MODE }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          TEAM_NOTIFY_WEBHOOK_URL: ${{ secrets.TEAM_NOTIFY_WEBHOOK_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CONTACT_TO_EMAIL: ${{ secrets.CONTACT_TO_EMAIL }}
+          CONTACT_FROM_EMAIL: ${{ secrets.CONTACT_FROM_EMAIL }}
+          BOOST_PIPELINE_WEBHOOK_URL: ${{ secrets.BOOST_PIPELINE_WEBHOOK_URL }}
+          BOOST_WEBHOOK_SECRET: ${{ secrets.BOOST_WEBHOOK_SECRET }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          names="S3_BUCKET S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY KASHIER_MERCHANT_ID KASHIER_API_KEY KASHIER_MODE
+            TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID NTFY_TOPIC NTFY_TOKEN TEAM_NOTIFY_WEBHOOK_URL RESEND_API_KEY CONTACT_TO_EMAIL
+            CONTACT_FROM_EMAIL BOOST_PIPELINE_WEBHOOK_URL BOOST_WEBHOOK_SECRET ADMIN_EMAIL ADMIN_PASSWORD"
+          file="$RUNNER_TEMP/power-secrets.json"
+          node -e '
+            const out = {};
+            for (const k of process.argv[1].split(/\s+/).filter(Boolean)) if (process.env[k]) out[k] = process.env[k];
+            require("fs").writeFileSync(process.argv[2], JSON.stringify(out), { mode: 0o600 });
+            console.log(Object.keys(out).length ? "uploading: " + Object.keys(out).join(", ") : "no optional secrets set");
+          ' "$names" "$file"
+          if [ "$(cat "$file")" != "{}" ]; then npx wrangler secret bulk "$file"; fi
+          rm -f "$file"

@@ -10,7 +10,8 @@ const requestSchema = z.object({
   prompt: z.string().trim().min(1).max(2000),
   genre: z.enum(["sci-fi", "cyberpunk", "noir", "fantasy", "documentary", "drama", "action"]).optional().default("sci-fi"),
   aspect: z.enum(["16:9", "9:16", "1:1", "4:5"]).optional().default("16:9"),
-  voice: z.enum(["adam", "marcus", "rachel", "bella", "antoni", "tariq", "layla"]).optional().default("marcus"),
+  /** A library voice id (lib/voice/library.ts) or one of Era's older names. */
+  voice: z.string().trim().toLowerCase().regex(/^[a-z]{2,20}$/).optional().default("orion"),
 });
 
 type ShotDirector = {

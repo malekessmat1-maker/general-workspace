@@ -135,6 +135,8 @@ export function createTunnel(canvas: HTMLCanvasElement, clips: ReelId[], opts: {
     let v = videos.get(id);
     if (!v) {
       const el = document.createElement("video");
+      // Clips may come from the media host (NEXT_PUBLIC_MEDIA_BASE, R2): WebGL textures need a CORS-clean video.
+      el.crossOrigin = "anonymous";
       el.src = reelSrc(id);
       el.muted = true;
       el.loop = true;

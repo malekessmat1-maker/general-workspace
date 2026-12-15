@@ -1,0 +1,121 @@
+import { AbsoluteFill, View, Text, Svg, Polygon, Line, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// A balance: each reason drops onto its pan and the beam swings, damped, towards the heavier side.
+const GAP = 16;
+const START = 18;
+const listOf = (p: any) => ({ L: items(p.left).slice(0, 4), R: items(p.right).slice(0, 4) });
+const dropsOf = (p: any) => {
+  const { L, R } = listOf(p);
+  const out: { side: number; i: number; at: number }[] = [];
+  for (let k = 0; k < Math.max(L.length, R.length); k++) {
+    if (k < L.length) out.push({ side: -1, i: k, at: 0 });
+    if (k < R.length) out.push({ side: 1, i: k, at: 0 });
+  }
+  out.forEach((d, j) => { d.at = START + j * GAP; });
+  return out;
+};
+
+export const meta = (p: typeof props) => {
+  const d = dropsOf(p);
+  const end = START + d.length * GAP;
+  return {
+    title: 'Weighing Scale', width: 1080, height: 1920, fps: 30, durationInFrames: end + 80, poster: end + 40,
+    sound: [...d.map((x) => [x.at + 8, 'drop|ui-tap|wood-hit', 5]), [end + 12, 'anvil|impact-metal|slam', 8]],
+  };
+};
+
+export const props = {
+  title: 'Is it worth switching?',
+  leftLabel: 'Pros',
+  rightLabel: 'Cons',
+  left: ['Edits in minutes', 'Captions built in', 'One price'],
+  right: ['A new habit to learn'],
+  verdict: 'Worth it',
+  background: '#F4F0E8',
+  ink: '#1E1E24',
+  leftColor: '#276B4E',
+  rightColor: '#A83D29',
+  chipInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#F4F0E8', ink: '#1E1E24', leftColor: '#276B4E', rightColor: '#A83D29', chipInk: '#FFFFFF' },
+  { background: '#111827', ink: '#F9FAFB', leftColor: '#10B981', rightColor: '#EF4444', chipInk: '#0B1220' },
+  { background: '#EEF2FF', ink: '#1E1B4B', leftColor: '#4338CA', rightColor: '#BE185D', chipInk: '#FFFFFF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const lean = S.vary('lean', [2, -3, 4])!;
+  const { f, u, box, portrait, wide } = S;
+  const { L, R } = listOf(p);
+  const drops = dropsOf(p);
+  const end = START + drops.length * GAP;
+  // The beam's angle: every drop moves the target, and the beam follows it as a damped swing.
+  let angle = 0;
+  let wL = 0, wR = 0;
+  for (const d of drops) {
+    const before = Math.max(-13, Math.min(13, (wR - wL) * 5));
+    if (d.side < 0) wL++; else wR++;
+    const after = Math.max(-13, Math.min(13, (wR - wL) * 5));
+    const t = (f - d.at - 8) / 30;
+    if (t > 0) angle += (after - before) * (1 - Math.exp(-3.2 * t) * Math.cos(9 * t));
+  }
+  // The pans hang from the ends of the beam: both must stay inside the safe box as it swings.
+  const beamW = Math.min(box.w * 0.64, u * 120);
+  const cx = box.x + box.w / 2;
+  const pivotY = box.y + box.h * (portrait ? 0.34 : 0.4);
+  const rad = (angle * Math.PI) / 180;
+  const panW = beamW * 0.5;
+  const chipMax = portrait ? u * 4.8 : u * 4.4;
+  const chipFs = Math.min(chipMax, fitSize([...L, ...R].sort((a, b) => b.length - a.length)[0] || '', panW - u * 6, chipMax, 2, { font: 'DM Sans', weight: 700 }));
+  const pan = (side: number, list: string[], color: string, label: string) => {
+    const ex = cx + side * (beamW / 2) * Math.cos(rad), ey = pivotY + side * (beamW / 2) * Math.sin(rad);
+    const hang = u * (portrait ? 50 : wide ? 16 : 22);
+    return (
+      <View key={side} style={{ position: 'absolute', left: ex - panW / 2, top: ey, width: panW, height: hang + u * 4 }}>
+        <Svg width={panW} height={hang} viewBox={`0 0 ${panW} ${hang}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+          <Line x1={panW / 2} y1={0} x2={panW * 0.08} y2={hang} stroke={p.ink} strokeWidth={u * 0.35} />
+          <Line x1={panW / 2} y1={0} x2={panW * 0.92} y2={hang} stroke={p.ink} strokeWidth={u * 0.35} />
+        </Svg>
+        <View style={{ position: 'absolute', left: 0, top: hang, width: panW, height: u * 1.6, borderRadius: u, backgroundColor: p.ink }} />
+        <View style={{ position: 'absolute', left: u * 1, right: u * 1, bottom: u * 4 + u * 0.4, flexDirection: 'column-reverse', gap: u * 0.9 }}>
+          {list.map((t, i) => {
+            const d = drops.find((x) => x.side === side && x.i === i)!;
+            const fall = ease(f, d.at, d.at + 8, 'in');
+            const land = pop(f, d.at + 8, 'bouncy');
+            // A short fall, so a reason never passes over the title on its way down.
+            const y = f < d.at + 8 ? -(1 - fall) * u * 14 : -(1 - land) * u * 2;
+            return (
+              <View key={i} style={{ backgroundColor: color, borderRadius: u * 1.2, paddingHorizontal: u * 1.8, paddingVertical: u * 1.1, opacity: f < d.at ? 0 : Math.min(1, fall * 3), transform: [{ translateY: y }, { rotate: (i % 2 ? lean : -lean) * side }, { scale: 0.7 + 0.3 * Math.min(1, fall * 1.5) }] }}>
+                <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: chipFs, color: p.chipInk, textAlign: 'center' }}>{t}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={{ position: 'absolute', left: 0, right: 0, top: hang + u * 2.6, textAlign: 'center', fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: u * 4.2, color, textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{label}</Text>
+      </View>
+    );
+  };
+  const verdict = pop(f, end + 10, 'heavy');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', transform: [{ translateY: drift(f, 0.08, u * 0.4) }] }}>
+        <Words text={p.title} size={fitSize(p.title, box.w, portrait ? u * 8 : u * 6.5, 2, { font: 'Space Grotesk', weight: 700 })} font="Space Grotesk" weight={700} color={p.ink} fx="rise" start={-8} align="center" />
+      </View>
+      <Svg width={u * 10} height={u * 12} viewBox="0 0 10 12" style={{ position: 'absolute', left: cx - u * 5, top: pivotY - u * 0.6 }}>
+        <Polygon points="5,0 9.5,12 0.5,12" fill={p.ink} />
+      </Svg>
+      {/* The beam goes under the pans: a tall stack of reasons covers it rather than being crossed by it. */}
+      <View style={{ position: 'absolute', left: cx - beamW / 2, top: pivotY - u * 0.8, width: beamW, height: u * 1.6, borderRadius: u, backgroundColor: p.ink, transform: [{ rotate: angle }] }} />
+      <View style={{ position: 'absolute', left: cx - u * 1.6, top: pivotY - u * 1.6, width: u * 3.2, height: u * 3.2, borderRadius: u * 1.6, backgroundColor: p.ink }} />
+      {pan(-1, L, p.leftColor, p.leftLabel)}
+      {pan(1, R, p.rightColor, p.rightLabel)}
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: box.y + box.h - u * 14, alignItems: 'center', opacity: Math.min(1, verdict * 1.5), transform: [{ scale: 0.5 + 0.5 * verdict }] }}>
+        <View style={{ backgroundColor: wL >= wR ? p.leftColor : p.rightColor, paddingHorizontal: u * 4, paddingVertical: u * 1.6, borderRadius: u * 10 }}>
+          <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 800, fontSize: u * 6, color: p.chipInk, textTransform: 'uppercase', letterSpacing: u * 0.2 }}>{p.verdict}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

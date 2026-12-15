@@ -6,7 +6,7 @@ import { A, addDays, byRef, fail, left, nowIso, oA, oN, oS, rowJson, S, userByRe
 
 /** The Epoch switch and Epoch features (20261027120000, 20261027180000). */
 
-const FEATURES = ["voice", "dub", "lipsync", "languages", "export"] as const;
+const FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing"] as const;
 const runJson = (r: Doc<"epoch_runs">) => {
   const { id, ...rest } = rowJson(r);
   void id;
@@ -119,6 +119,25 @@ export const server_epoch_set_features = internalMutation({
     const features = a.p_features == null ? null : ([...new Set(a.p_features)].sort() as Doc<"users">["epoch_features"]);
     await ctx.db.patch("users", u._id, { epoch_features: features });
     return null;
+  },
+});
+
+/** The creator's brand kit (public.brand_kits on Supabase), or null. */
+export const server_brand_kit_get = internalQuery({
+  args: { p_user_id: S },
+  handler: async (ctx, a) => (await userByRef(ctx, a.p_user_id))?.brand_kit ?? null,
+});
+
+/** Saves the creator's brand kit (null deletes it) and returns what is stored now. */
+export const server_brand_kit_set = internalMutation({
+  args: { p_user_id: S, p_kit: oA },
+  handler: async (ctx, a) => {
+    const kit = a.p_kit ?? null;
+    if (kit !== null && (typeof kit !== "object" || Array.isArray(kit) || JSON.stringify(kit).length > 4000)) fail("invalid brand kit", "22023");
+    const u = await userByRef(ctx, a.p_user_id);
+    if (!u) fail("user not found", "P0002");
+    await ctx.db.patch("users", u._id, { brand_kit: kit });
+    return kit;
   },
 });
 

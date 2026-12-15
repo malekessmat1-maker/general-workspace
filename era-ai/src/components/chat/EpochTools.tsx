@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Languages, Loader2 } from "lucide-react";
 import { JobLine, type EpochUiJob } from "@/components/account/VoiceStudio";
 import { dubTenths } from "@/lib/epoch/pricing";
 import { creditsLabel } from "@/lib/claude/credits";
 
-type State = { jobs: EpochUiJob[]; canExport: boolean; canDub: boolean; dubSeconds: number | null; lipsync: boolean; dubUpgrade?: string | null; lipsyncUpgrade?: string | null };
+type State = { jobs: EpochUiJob[]; canExport: boolean; engineFirst?: boolean; canDub: boolean; dubSeconds: number | null; lipsync: boolean; dubUpgrade?: string | null; lipsyncUpgrade?: string | null };
 type Voice = { id: number; voice_name: string; verified: boolean; revoked_at?: string | null };
 type Language = { code: string; name: string; dub?: boolean; lip_sync?: boolean };
 type Job = EpochUiJob & { kind: string; language: string | null; lipsync: boolean };
@@ -41,22 +41,49 @@ export function EpochTools({ jobId, features }: { jobId: string; features: reado
     return () => clearInterval(t);
   }, [live, load]);
 
-  if (!state || (!state.canExport && !state.canDub && !state.dubUpgrade && state.jobs.length === 0)) return null;
-  const jobs = state.jobs as Job[];
-  const exports = jobs.filter((j) => j.kind === "export");
-  const dubs = jobs.filter((j) => j.kind === "dub");
-
-  async function exportWithEpoch() {
+  const exportWithEpoch = useCallback(async () => {
     setError(null);
     const res = await fetch("/api/epoch/exports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId }) }).catch(() => null);
     if (!res) return setError("We couldn't reach the server.");
     if (!res.ok) setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "The export couldn't be started.");
     void load();
-  }
+  }, [jobId, load]);
+
+  // A cinematic edit: only Era's engine draws its frame, cards and grade, so its render starts on its own (once).
+  const autoStarted = useRef(false);
+  const engineFirst = Boolean(state?.engineFirst && features.includes("export"));
+  const noExportYet = !(state?.jobs ?? []).some((j) => (j as Job).kind === "export");
+  useEffect(() => {
+    if (!engineFirst || !noExportYet || autoStarted.current) return;
+    autoStarted.current = true;
+    void exportWithEpoch();
+  }, [engineFirst, noExportYet, exportWithEpoch]);
+
+  if (!state || (!state.canExport && !state.canDub && !state.dubUpgrade && state.jobs.length === 0)) return null;
+  const jobs = state.jobs as Job[];
+  const exports = jobs.filter((j) => j.kind === "export");
+  const dubs = jobs.filter((j) => j.kind === "dub");
+  const finished = exports.find((j) => j.status === "succeeded" && j.hasResult);
 
   return (
     <div className="mt-3 space-y-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
-      {features.includes("export") && (state.canExport || exports.length > 0) && (
+      {engineFirst && (
+        <div>
+          <p className="text-sm font-medium">Your cinematic edit</p>
+          <p className="mt-0.5 text-xs text-muted">The frame, cards, titles and colour grade are drawn by Era’s engine. The quick preview above shows the cut and timing only. Included in this edit’s credits.</p>
+          {finished ? (
+            <video controls preload="metadata" src={`/api/epoch/jobs/${finished.id}/download`} className="mt-2 w-full max-w-xl rounded-xl border border-line bg-black" />
+          ) : null}
+          <div className="mt-2">
+            {exports.length === 0 ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> Starting the cinematic render…</p>
+            ) : (
+              exports.slice(0, 1).map((j) => <JobLine key={j.id} job={j} label="Cinematic render" />)
+            )}
+          </div>
+        </div>
+      )}
+      {!engineFirst && features.includes("export") && (state.canExport || exports.length > 0) && (
         <div>
           <p className="text-sm font-medium">Export with Era’s engine <span className="text-xs font-normal text-muted">(beta, included in this edit’s credits)</span></p>
           {exports.length === 0 ? (
@@ -151,7 +178,7 @@ function DubForm({ jobId, seconds, lipsyncAvailable, lipsyncUpgrade, onStarted }
       {!voices || !languages ? (
         error ? null : <p className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> Loading…</p>
       ) : voices.length === 0 ? (
-        <p className="text-muted">You need a verified voice first. <a href="/settings?tab=voice" className="font-medium underline underline-offset-4">Add your voice</a></p>
+        <p className="text-muted">You need a verified voice first. <a href="/voice" className="font-medium underline underline-offset-4">Add your voice</a></p>
       ) : (
         <>
           <div className="flex flex-col gap-2 sm:flex-row">

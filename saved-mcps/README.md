@@ -60,7 +60,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | 38 | **crunchbase** | `https://mcp.crunchbase.com/` | OAuth | free to connect (the service may have its own plan) |
 | 39 | **flux** | `https://flux.mcp.acedata.cloud/mcp` | OAuth or AceDataCloud token | PAID - AceDataCloud credits |
 
-## Local MCP servers (12, run on your computer)
+## Local MCP servers (13, run on your computer)
 
 | Name | Command | What it does | Cost |
 |---|---|---|---|
@@ -69,6 +69,7 @@ Every MCP server from your Claude setup, saved in one place. Sources: your claud
 | **text-editor** | `npx -y mcp-server-text-editor` | View/create/edit files (Claude's text-editor tool). Tested: works. | free |
 | **kinocut** | `uvx --from kinocut kino --mcp` | 203 FFmpeg video-editing tools: trim, captions, vertical clips, Shorts. Needs ffmpeg. Tested: works. | free |
 | **video-edit** | `uvx --python 3.11 video-edit-mcp` | MoviePy edits: trim, merge, text, fades, audio, YouTube download. Needs ffmpeg. Its code may serve HTTP on :8000/mcp instead of stdio. **Skipped by the setup scripts:** Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead. | free |
+| **blender** | `uvx mcp-for-blender` | Main Blender connector: Claude builds and edits 3D scenes, materials, cameras and renders in a running Blender. One-line setup: `uvx mcp-for-blender setup` (installs the addon too). Open Blender; the addon starts its server (N panel > MCP for Blender). Desktop only. Epoch also runs Blender headless on its own servers for 3D titles. | free |
 | **video-draft** | `uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp` | Voice script -> slide video rendered in Blender. Needs Blender + its addon.py. Optional free Unsplash/Pexels/Pixabay keys. | free |
 | **freellmapi** | `http://localhost:3001/mcp` | Router that pools free tiers of 34 LLM providers. Run the router first, enable MCP on its Keys page, then add with header 'Authorization: Bearer <your unified key>'. **Skipped by the setup scripts:** Start the freellmapi router first (see github-links.md), then add it. | free (optional $19/yr premium) |
 | **mcp-image** | `npx -y mcp-image` | Image generate/edit with prompt enhancement via Gemini (or OpenAI/Seedream). | needs GEMINI_API_KEY (Gemini has a free tier; OpenAI/Seedream paid) |

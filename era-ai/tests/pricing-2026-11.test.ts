@@ -102,15 +102,15 @@ test("what things cost: display credits from the constants the server charges wi
 
 test("gating: which plan first includes each feature", () => {
   assert.deepEqual(FEATURE_MIN_PLAN, {
-    voice: "scene", dub: "sequence", ai_shots: "sequence", ai_shots_top: "feature", assistant: "sequence", "4k": "sequence", lipsync: "feature", api: "feature",
+    voice: "scene", dub: "sequence", ai_shots: "sequence", ai_shots_top: "feature", assistant: "sequence", "4k": "sequence", project_export: "sequence", lipsync: "feature", api: "feature",
   });
   const table = Object.fromEntries(PLAN_ORDER.map((plan) => [plan, (Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]).filter((f) => planAllows(plan, f))]));
   assert.deepEqual(table, {
     take: [],
     scene: ["voice"],
-    sequence: ["voice", "dub", "ai_shots", "assistant", "4k"],
-    feature: ["voice", "dub", "ai_shots", "ai_shots_top", "assistant", "4k", "lipsync", "api"],
-    studio: ["voice", "dub", "ai_shots", "ai_shots_top", "assistant", "4k", "lipsync", "api"],
+    sequence: ["voice", "dub", "ai_shots", "assistant", "4k", "project_export"],
+    feature: ["voice", "dub", "ai_shots", "ai_shots_top", "assistant", "4k", "project_export", "lipsync", "api"],
+    studio: ["voice", "dub", "ai_shots", "ai_shots_top", "assistant", "4k", "project_export", "lipsync", "api"],
   });
   for (const f of Object.keys(FEATURE_MIN_PLAN) as PlanFeature[]) {
     assert.equal(planAllows(null, f), false, `no plan: ${f}`);
@@ -150,8 +150,11 @@ test("refusals and the assistant quote display credits", () => {
   assert.match(answer("how do credits work?").text, /then 20 credits a change/);
 });
 
-/** Customer-facing source: pages and components, minus the exempt legal pages and admin screens. */
-const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/Admin/;
+/**
+ * Customer-facing source: pages and components, minus the exempt legal pages and admin screens, and the AI-app setup
+ * guide (it names the third-party apps people connect Era to, such as the Claude apps, as their own menus do).
+ */
+const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/(Admin|ConnectAiApps)/;
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

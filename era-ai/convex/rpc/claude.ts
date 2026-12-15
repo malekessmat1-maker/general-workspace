@@ -218,6 +218,7 @@ export const server_claude_job = internalQuery({
     const job = await jobByRef(ctx, a.p_job_id);
     if (!job) return null;
     if (a.p_user_id != null) {
+      if (job.deleted_at) return null; // the customer deleted it
       const u = await userByRef(ctx, a.p_user_id);
       if (!u || u._id !== job.user_id) return null;
     }
@@ -409,7 +410,7 @@ export const server_claude_thread = internalQuery({
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
     const ex = await jobByRef(ctx, a.p_export_id);
-    if (!u || !ex || ex.user_id !== u._id || ex.job_type !== "export") return null;
+    if (!u || !ex || ex.user_id !== u._id || ex.job_type !== "export" || ex.deleted_at) return null;
     const revisions = await ctx.db.query("claude_jobs").withIndex("by_parent_type", (q) => q.eq("parent_job_id", ex._id).eq("job_type", "revision")).take(1000);
     return [ex, ...revisions].sort((x, y) => (x.created_at < y.created_at ? -1 : x.created_at > y.created_at ? 1 : x._creationTime - y._creationTime)).map(jobJson);
   },
@@ -420,7 +421,12 @@ export const server_claude_chats = internalQuery({
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
     if (!u) return [];
-    const rows = await ctx.db.query("claude_jobs").withIndex("by_user_type_created", (q) => q.eq("user_id", u._id).eq("job_type", "export")).order("desc").take(clampLimit(a.p_limit, 50, 100));
+    const want = clampLimit(a.p_limit, 50, 100);
+    const rows: Doc<"claude_jobs">[] = [];
+    for await (const j of ctx.db.query("claude_jobs").withIndex("by_user_type_created", (q) => q.eq("user_id", u._id).eq("job_type", "export")).order("desc")) {
+      if (rows.length >= want) break;
+      if (!j.deleted_at) rows.push(j);
+    }
     return rows.map((j) => {
       const p = isObject(j.input) ? j.input.prompt : null;
       const prompt = p === null || p === undefined ? null : typeof p === "string" ? p : JSON.stringify(p);

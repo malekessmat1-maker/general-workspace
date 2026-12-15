@@ -14,7 +14,11 @@ export type ExtraFootageItem = {
   file: File;
   name: string;
   durationSec?: number;
+  /** Where it's stored once uploaded: the customer's own b-roll (uploads/…) or an AI clip Era made (results/…). */
   uploadedKey?: string;
+  /** The customer's own b-roll while it uploads (0–1). */
+  progress?: number;
+  error?: string;
 };
 
 export type ReferenceVideoAnalysis = {

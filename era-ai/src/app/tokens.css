@@ -1,0 +1,55 @@
+/* Shared by globals.css and the app sheet (components/auth/app.css): variants and the Tailwind theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A phone on its side: too short to stack preview, timeline and tools (the editor goes side by side). */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-focus: var(--focus);
+  --color-screen: var(--screen);
+  --color-screen-ink: var(--screen-ink);
+  --color-track-footage: var(--track-footage);
+  --color-track-caption: var(--track-caption);
+  --color-track-motion: var(--track-motion);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-stage: var(--stage);
+  --color-stage-raised: var(--stage-raised);
+  --color-stage-overlay: var(--stage-overlay);
+  --color-stage-ink: var(--stage-ink);
+  --color-stage-muted: var(--stage-muted);
+  --color-stage-line: var(--stage-line);
+  --color-stage-line-strong: var(--stage-line-strong);
+  --color-stage-accent: var(--stage-accent);
+  --color-stage-danger: var(--stage-danger);
+  --color-stage-success: var(--stage-success);
+
+  --font-display: var(--font-bricolage), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}

@@ -1,0 +1,93 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, nums, Ring, pop, ease, drift } from 'rushes';
+
+// A donut chart that draws itself slice by slice, the key filling in alongside; then the biggest slice
+// swells out and its share counts up in the middle.
+const DRAW0 = 10;
+const DRAW = 54;
+
+export const meta = {
+  title: 'Donut Breakdown', width: 1080, height: 1920, fps: 30, durationInFrames: 160, poster: 120,
+  sound: [[DRAW0, 'shimmer-sweep|swish|air-rise', 4], [DRAW0 + DRAW + 4, 'pop|bubble-pop|pop-in', 5], [DRAW0 + DRAW + 30, 'ding|chime|notify', 5]],
+};
+
+export const props = {
+  title: 'Where our views come from',
+  labels: ['The feed', 'Search', 'Profile visits', 'Shares', 'Other'],
+  values: [52, 21, 13, 8, 6],
+  centerLabel: 'from the feed',
+  background: '#FFF7EE',
+  ink: '#2B1D12',
+  track: '#F1E3D3',
+  colorOne: '#D9481F',
+  colorTwo: '#2E6F9E',
+  colorThree: '#B7791F',
+  colorFour: '#6A4C93',
+  colorFive: '#2F855A',
+};
+
+export const palettes = [
+  { background: '#FFF7EE', ink: '#2B1D12', track: '#F1E3D3', colorOne: '#D9481F', colorTwo: '#2E6F9E', colorThree: '#B7791F', colorFour: '#6A4C93', colorFive: '#2F855A' },
+  { background: '#0F1117', ink: '#F1F3F8', track: '#1E222D', colorOne: '#F97316', colorTwo: '#38BDF8', colorThree: '#A3E635', colorFour: '#E879F9', colorFive: '#FACC15' },
+  { background: '#F0F7F4', ink: '#10261D', track: '#D5E8DF', colorOne: '#0F766E', colorTwo: '#C2410C', colorThree: '#4338CA', colorFour: '#A16207', colorFive: '#BE185D' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait } = S;
+  const labels = items(p.labels).slice(0, 5);
+  const vals = nums(p.values).slice(0, labels.length).map((v) => Math.max(0, v));
+  const total = vals.reduce((x, y) => x + y, 0) || 1;
+  const colors = [p.colorOne, p.colorTwo, p.colorThree, p.colorFour, p.colorFive];
+  const big = vals.indexOf(Math.max(...vals));
+  const prog = ease(f, DRAW0, DRAW0 + DRAW, 'inOut');
+  const swell = pop(f, DRAW0 + DRAW + 2, 'bouncy');
+  const turn = S.vary('turn', [0, -30, 20])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 7.6 : u * 6, 2, { font: 'Fraunces', weight: 700 });
+  const top = box.y + titleSize * 2.5;
+  const areaH = box.y + box.h - top;
+  const size = portrait ? Math.min(box.w * 0.8, areaH * 0.55) : Math.min(areaH * 0.92, box.w * 0.46);
+  const thick = size * 0.17;
+  const share = (v: number) => Math.round((v / total) * 100);
+  const keyFs = fitSize(labels.slice().sort((x, y) => y.length - x.length)[0] || '', portrait ? box.w * 0.62 : box.w * 0.34, portrait ? u * 5 : u * 4.4, 1, { font: 'DM Sans', weight: 600 });
+  // Where each slice starts, as a share of the whole: its line of the key arrives when the drawing reaches it.
+  let acc = 0;
+  const starts = vals.map((v) => { const s = acc; acc += v / total; return s; });
+  const shown = Math.round(share(vals[big] || 0) * ease(f, DRAW0 + DRAW, DRAW0 + DRAW + 26, 'expo'));
+  const donut = (
+    <View style={{ width: size + u * 6, height: size + u * 6, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: turn * (1 - prog) }] }}>
+      <Ring size={size} thick={thick} progress={prog} track={p.track} gap={2} segments={vals.map((v, i) => ({ v, color: colors[i % 5] }))} style={{ position: 'absolute', left: u * 3, top: u * 3 }} />
+      {swell > 0.01 ? <Ring size={size + u * 6 * swell} thick={thick + u * 4 * swell} progress={1} gap={2} segments={vals.map((v, i) => ({ v, color: i === big ? colors[i % 5] : 'rgba(0,0,0,0)' }))} style={{ position: 'absolute', left: u * 3 * (1 - swell), top: u * 3 * (1 - swell) }} /> : null}
+      <View style={{ alignItems: 'center', width: size - thick * 2.4 }}>
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 800, fontSize: size * 0.2, lineHeight: 1, color: p.ink }}>{shown + '%'}</Text>
+        <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: Math.max(u * 3.2, size * 0.06), color: p.ink, textAlign: 'center', marginTop: u, opacity: ease(f, DRAW0 + DRAW, DRAW0 + DRAW + 10) }}>{p.centerLabel}</Text>
+      </View>
+    </View>
+  );
+  const key = (
+    <View style={{ gap: portrait ? u * 2 : u * 2.4 }}>
+      {labels.map((l, i) => {
+        const at = DRAW0 + DRAW * starts[i] - 2;
+        const s = pop(f, at, 'snappy');
+        const lead = i === big ? swell : 0;
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2, opacity: f < at ? 0 : Math.min(1, s * 1.5), transform: [{ translateX: (1 - s) * u * 6 }, { scale: 1 + 0.06 * lead }] }}>
+            <View style={{ width: keyFs * 0.7, height: keyFs * 0.7, borderRadius: keyFs * 0.2, backgroundColor: colors[i % 5] }} />
+            <Text style={{ fontFamily: 'DM Sans', fontWeight: i === big ? 700 : 600, fontSize: keyFs, color: p.ink }}>{l}</Text>
+            <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: keyFs, color: p.ink, marginLeft: u }}>{share(vals[i]) + '%'}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: portrait ? 'center' : 'flex-start', transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+        <Words text={p.title} size={titleSize} font="Fraunces" weight={700} color={p.ink} fx="rise" start={-10} stagger={3} align={portrait ? 'center' : 'left'} />
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top, width: box.w, height: areaH, flexDirection: portrait ? 'column' : 'row', alignItems: 'center', justifyContent: portrait ? 'space-evenly' : 'space-around' }}>
+        {donut}
+        {key}
+      </View>
+    </AbsoluteFill>
+  );
+}

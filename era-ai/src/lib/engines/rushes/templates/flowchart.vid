@@ -1,0 +1,106 @@
+import { AbsoluteFill, View, Text, Svg, Path, Circle, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// A process drawn as it runs: each step appears, and a line with a travelling dot draws itself to the next.
+const START = 10;
+const STEP = 24;
+const stepsOf = (p: any) => items(p.steps).slice(0, 6);
+
+export const meta = (p: typeof props) => {
+  const n = Math.max(2, stepsOf(p).length);
+  const end = START + (n - 1) * STEP;
+  return {
+    title: 'Flowchart', width: 1080, height: 1920, fps: 30, durationInFrames: end + 80, poster: end + 46,
+    sound: [...stepsOf(p).map((_, i) => [START + i * STEP, i === n - 1 ? 'success|chime|sting-win' : 'blip|ui-tap|pop-soft', i === n - 1 ? 7 : 4])],
+  };
+};
+
+export const props = {
+  title: 'How a video gets made',
+  steps: ['Drop in your clips', 'Pick a style', 'It cuts to the beat', 'Post it'],
+  background: '#F3F5FA',
+  node: '#FFFFFF',
+  ink: '#121A2B',
+  accent: '#2F4BE0',
+  accentInk: '#FFFFFF',
+  line: '#8C98B3',
+};
+
+export const palettes = [
+  { background: '#F3F5FA', node: '#FFFFFF', ink: '#121A2B', accent: '#2F4BE0', accentInk: '#FFFFFF', line: '#8C98B3' },
+  { background: '#0F1412', node: '#1A221F', ink: '#E8F1EC', accent: '#4ADE80', accentInk: '#06210F', line: '#4B5E55' },
+  { background: '#FDF2F8', node: '#FFFFFF', ink: '#2A0E1F', accent: '#BE185D', accentInk: '#FFFFFF', line: '#D9A7C2' },
+  { background: '#1E1B2E', node: '#2A2640', ink: '#F1EEFF', accent: '#F59E0B', accentInk: '#1E1B2E', line: '#5D5780' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const list = stepsOf(p);
+  const n = list.length;
+  const curve = S.vary('curve', [0.5, 0.35, 0.65])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6, 2, { font: 'Space Grotesk', weight: 700 });
+  const top = box.y + titleSize * 2.5;
+  const areaH = box.y + box.h - top;
+  // Where each node sits: a zigzag down a tall frame, a row across a wide one, a snake in a square.
+  const nw = portrait ? box.w * 0.64 : wide ? Math.min(u * 44, (box.w - u * 6 * (n - 1)) / n) : box.w * 0.46;
+  const nh = portrait ? Math.min(u * 17, (areaH - u * 4 * (n - 1)) / n) : wide ? u * 22 : Math.min(u * 16, (areaH - u * 5) / Math.ceil(n / 2));
+  const pos = list.map((_, i) => {
+    if (portrait) {
+      const gapY = n > 1 ? (areaH - nh) / (n - 1) : 0;
+      return { x: i % 2 ? box.x + box.w - nw : box.x, y: top + i * gapY };
+    }
+    if (wide) {
+      const gapX = n > 1 ? (box.w - nw) / (n - 1) : 0;
+      return { x: box.x + i * gapX, y: top + areaH / 2 - nh / 2 + (i % 2 ? u * 7 : -u * 7) };
+    }
+    const r = Math.floor(i / 2), c = r % 2 ? 1 - (i % 2) : i % 2;
+    const rows = Math.ceil(n / 2);
+    const gapY = rows > 1 ? (areaH - nh) / (rows - 1) : 0;
+    return { x: c ? box.x + box.w - nw : box.x, y: top + r * gapY };
+  });
+  const badge = Math.min(nh * 0.56, u * 9);
+  const textW = nw - badge - u * 6;
+  const longest = list.slice().sort((a, b) => b.length - a.length)[0] || '';
+  const fs = fitSize(longest, textW, portrait ? u * 5 : u * 4.2, 2, { font: 'Space Grotesk', weight: 600 });
+  // The joining lines, from the middle of one node to the middle of the next.
+  const links = list.slice(1).map((_, i) => {
+    const a = pos[i], b = pos[i + 1];
+    const ax = a.x + nw / 2, ay = a.y + nh / 2, bx = b.x + nw / 2, by = b.y + nh / 2;
+    const vertical = Math.abs(by - ay) > Math.abs(bx - ax);
+    const c1 = vertical ? [ax, ay + (by - ay) * curve] : [ax + (bx - ax) * curve, ay];
+    const c2 = vertical ? [bx, by - (by - ay) * curve] : [bx - (bx - ax) * curve, by];
+    const t = ease(f, START + i * STEP + 4, START + (i + 1) * STEP - 2, 'inOut');
+    const mt = 1 - t;
+    const px = mt * mt * mt * ax + 3 * mt * mt * t * c1[0] + 3 * mt * t * t * c2[0] + t * t * t * bx;
+    const py = mt * mt * mt * ay + 3 * mt * mt * t * c1[1] + 3 * mt * t * t * c2[1] + t * t * t * by;
+    return { d: `M${ax},${ay} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${bx},${by}`, t, px, py };
+  });
+  const last = START + (n - 1) * STEP;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Space Grotesk" weight={700} color={p.ink} fx="rise" start={-10} stagger={3} align="center" />
+      </View>
+      <Svg width={S.W} height={S.H} viewBox={`0 0 ${S.W} ${S.H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+        {links.map((l, i) => <Path key={i} d={l.d} fill="none" stroke={p.line} strokeWidth={u * 0.6} strokeDasharray={`${u * 1.6} ${u * 1.2}`} progress={l.t} strokeLinecap="round" />)}
+        {links.map((l, i) => (l.t > 0 && l.t < 1 ? <Circle key={'d' + i} cx={l.px} cy={l.py} r={u * 1.4} fill={p.accent} /> : null))}
+      </Svg>
+      {list.map((t, i) => {
+        const at = START + i * STEP;
+        const s = pop(f, at - 6, 'bouncy');
+        const live = i === n - 1 ? ease(f, last + 2, last + 12) : 0;
+        const ring = f >= at - 2 && (i === n - 1 || f < at + STEP) ? 1 : 0;
+        return (
+          <View key={i} style={{ position: 'absolute', left: pos[i].x, top: pos[i].y, width: nw, height: nh, borderRadius: u * 2.4, backgroundColor: live > 0.5 ? p.accent : p.node,
+            borderWidth: u * 0.5, borderColor: ring ? p.accent : 'transparent', flexDirection: 'row', alignItems: 'center', gap: u * 2.4, paddingHorizontal: u * 2.6,
+            opacity: f < at - 6 ? 0 : Math.min(1, s * 1.6), transform: [{ scale: 0.6 + 0.4 * s }, { translateY: drift(f, 0.12, u * 0.25, i * 0.3) }], boxShadow: `0 ${u * 0.6}px ${u * 2.4}px rgba(0,0,0,0.12)` }}>
+            <View style={{ width: badge, height: badge, borderRadius: badge / 2, backgroundColor: live > 0.5 ? p.accentInk : p.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: badge * 0.46, color: live > 0.5 ? p.accent : p.accentInk }}>{String(i + 1)}</Text>
+            </View>
+            <Text style={{ flex: 1, fontFamily: 'Space Grotesk', fontWeight: 600, fontSize: fs, lineHeight: 1.12, color: live > 0.5 ? p.accentInk : p.ink }}>{t}</Text>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

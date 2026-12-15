@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono, Montserrat, Noto_Sans_Arabic, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
-import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
-import { ConvexClientProvider } from "@/components/auth/ConvexClientProvider";
 import { Providers } from "@/components/layout/Providers";
-import { convexUrl, onConvex } from "@/lib/backend";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ChapterRail } from "@/components/layout/ChapterRail";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { site } from "@/content/site";
+import { PreviewBar } from "@/components/ui/PreviewBar";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"], display: "swap" });
+// Not preloaded: at 131 KB (opsz + wdth axes) the preload competed with the stylesheet for bandwidth before the first
+// paint on phones. "swap" draws headlines in the size-matched fallback first, then swaps.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"], display: "swap", preload: false });
 // "optional" avoids a late re-paint of body text on slow connections (protects LCP); the
 // size-adjusted fallback is visually near-identical on a first, uncached visit.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "optional" });
@@ -28,6 +28,8 @@ const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "itali
 const montserrat = Montserrat({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-montserrat", display: "swap", preload: false });
 const oswald = Oswald({ subsets: ["latin"], variable: "--font-oswald", display: "swap", preload: false });
 
+const IMPACT_SITE_VERIFICATION = "21fc2802-4584-488d-9ddd-0c2fb5c9a637";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: `${site.name} — Motion graphics & video editing`, template: `%s · ${site.name}` },
@@ -37,9 +39,16 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: site.name, url: "/", title: `${site.name} — Motion graphics & video editing`, description: site.description },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
+  // Installs as an app (Add to Home Screen / Install app): full-screen on iPhone with its own icon.
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: site.shortName, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
+  // Phones: draw under the notch/home bar (pages pad with the safe-area insets), and let the keyboard
+  // shrink the page on Android so bottom composers stay above it.
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f0e8" },
     { media: "(prefers-color-scheme: dark)", color: "#08090c" },
@@ -65,11 +74,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ThemeScript />
+        {/* Impact.com (BytePlus affiliate programme) site ownership check */}
+        <meta name="impact-site-verification" {...{ value: IMPACT_SITE_VERIFICATION }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <AuthProviders>
-          <Providers>
+        <PreviewBar />
+        <span hidden>{`Impact-Site-Verification: ${IMPACT_SITE_VERIFICATION}`}</span>
+        {/* The Convex Auth browser client is mounted only where it's used: components/auth/AuthBoundary.tsx. */}
+        <Providers>
             <SiteHeader />
             <main id="main" className="flex-1">
               {children}
@@ -78,23 +91,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <FooterGate>
               <SiteFooter />
             </FooterGate>
-          </Providers>
-        </AuthProviders>
+        </Providers>
       </body>
     </html>
-  );
-}
-
-/**
- * Convex Auth's session for the browser (ERA_BACKEND=convex only). It reads the session cookie, so on Convex every
- * page renders per request; on Supabase nothing is added and pages stay as they were.
- * shouldHandleCode=false: Era's codes are typed into the form, never sent as ?code= links.
- */
-function AuthProviders({ children }: { children: React.ReactNode }) {
-  if (!onConvex() || !convexUrl()) return <>{children}</>;
-  return (
-    <ConvexAuthNextjsServerProvider shouldHandleCode={false}>
-      <ConvexClientProvider>{children}</ConvexClientProvider>
-    </ConvexAuthNextjsServerProvider>
   );
 }

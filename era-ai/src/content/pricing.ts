@@ -80,7 +80,7 @@ export const creditPacks: readonly CreditPack[] = [
     features: [
       perDay("feature"),
       { text: "Lip sync" },
-      { text: "Ultra AI video shots: 1080p, with sound", soon: true },
+      { text: "Ultra AI video shots: 1080p", soon: true },
       { text: "Priority GPU queue", soon: true },
       { text: "Developer API and API keys" },
       { text: "2 team seats", soon: true },
@@ -105,7 +105,7 @@ export const displayPlanCredits = (pack: Pick<CreditPack, "credits">) => display
 
 /**
  * Premium AI video shots (lib/premium/tiers.ts, the numbers the server charges): Premium 24 credits a second (5 s = 120),
- * Ultra with sound 40 a second (8 s = 320). Built, but switched on per environment (PREMIUM_VIDEO_ENABLED) and admins
+ * Ultra (1080p) 40 a second (8 s = 320). Built, but switched on per environment (PREMIUM_VIDEO_ENABLED) and admins
  * only until launch, so the card still says "Coming soon".
  */
 export const AI_SHOT_DISPLAY_CREDITS = shotDisplayCredits("premium", 5);
@@ -122,7 +122,7 @@ export const costRows: readonly { label: string; value: string; soon?: boolean }
   { label: "Dub into another language", value: `${displayCredits(EPOCH_TENTHS_PER_MINUTE.dub)} credits a minute` },
   { label: "Lip sync", value: `+${displayCredits(EPOCH_TENTHS_PER_MINUTE.lipsync)} credits a minute` },
   { label: "Premium AI video shot", value: `${SHOT_TIERS.premium.displayPerSecond} credits a second (5 seconds = ${AI_SHOT_DISPLAY_CREDITS})`, soon: true },
-  { label: "Ultra AI video shot, with sound", value: `${SHOT_TIERS.ultra.displayPerSecond} credits a second (8 seconds = ${AI_SHOT_TOP_DISPLAY_CREDITS})`, soon: true },
+  { label: "Ultra AI video shot, 1080p", value: `${SHOT_TIERS.ultra.displayPerSecond} credits a second (8 seconds = ${AI_SHOT_TOP_DISPLAY_CREDITS})`, soon: true },
   { label: "Clone your voice", value: "Free" },
   { label: "Extra credits", value: `${topUp.displayCredits} for $${topUp.priceCents / 100}`, soon: !topUp.available },
 ];

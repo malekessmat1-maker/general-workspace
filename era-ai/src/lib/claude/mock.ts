@@ -75,14 +75,21 @@ export function createMockClaude(opts: { latencyMs?: number } = {}) {
   };
 }
 
-/** A stand-in transcript (MOCK_CLAUDE): what the sandbox would return for a short English clip. */
-export function mockTranscript(): import("./transcript.ts").Transcript {
+/**
+ * A stand-in transcript (MOCK_CLAUDE): what the sandbox would return for a short English clip, or, for several main
+ * clips (names given), the same line once per clip on one joined timeline, with each clip's span.
+ */
+export function mockTranscript(clipNames: readonly (string | undefined)[] = []): import("./transcript.ts").Transcript {
   const words = "This is a simulated transcript of your footage made without a sandbox".split(" ");
+  const len = words.length * 0.4;
+  const count = clipNames.length >= 2 ? clipNames.length : 1;
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const segments = Array.from({ length: count }, (_, k) => ({
+    id: k, start: r(k * len), end: r((k + 1) * len), text: words.join(" "),
+    words: words.map((word, i) => ({ start: r(k * len + i * 0.4), end: r(k * len + (i + 1) * 0.4), word, probability: 0.99 })),
+  }));
   return {
-    version: 1, engine: "faster-whisper", model: "small", language: "en", language_probability: 0.99, duration: words.length * 0.4,
-    segments: [{
-      id: 0, start: 0, end: words.length * 0.4, text: words.join(" "),
-      words: words.map((word, i) => ({ start: Math.round(i * 40) / 100, end: Math.round((i + 1) * 40) / 100, word, probability: 0.99 })),
-    }],
+    version: 1, engine: "faster-whisper", model: "small", language: "en", language_probability: 0.99, duration: r(count * len), segments,
+    ...(count > 1 ? { clips: clipNames.map((name, k) => ({ start: r(k * len), end: r((k + 1) * len), ...(name ? { name } : {}) })) } : {}),
   };
 }
