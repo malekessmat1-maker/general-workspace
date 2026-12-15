@@ -115,7 +115,39 @@ if (-not (Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $hash) {
   Step 'App already installed and up to date'
 }
 
-# -- 5. The runner, and the local database ----------------------------------------------------------------------------
+# -- 5a. The local database program ------------------------------------------------------------------------------------
+# Convex's own downloader can stall on slow connections with no error, so fetch the backend here with curl (retries,
+# resumes, and gives up on a stalled transfer) into the folder Convex looks in first.
+$cxVersion = $null
+try { $cxVersion = (Invoke-RestMethod 'https://version.convex.dev/v1/local_backend_version' -TimeoutSec 30).version } catch { }
+if ($cxVersion) {
+  $cxDir = Join-Path $env:LOCALAPPDATA "convex\binaries\$cxVersion"
+  $cxExe = Join-Path $cxDir 'convex-local-backend.exe'
+  if (-not (Test-Path $cxExe)) {
+    Step "Downloading the local database program ($cxVersion, about 100 MB)"
+    $zip = Join-Path $env:TEMP "convex-local-backend-$cxVersion.zip"
+    $url = "https://github.com/convex/convex-backend/releases/download/$cxVersion/convex-local-backend-x86_64-pc-windows-msvc.zip"
+    $ok = $false
+    for ($i = 1; $i -le 5 -and -not $ok; $i++) {
+      & curl.exe -L --fail --retry 3 --speed-time 60 --speed-limit 2000 -C - -o $zip $url
+      $ok = ($LASTEXITCODE -eq 0)
+      if (-not $ok) { Note "Download interrupted, retrying ($i of 5)..."; Start-Sleep -Seconds 5 }
+    }
+    if (-not $ok) { Fail 'Could not download the local database program. Check the internet connection and run this again.' }
+    $tmp = Join-Path $env:TEMP "convex-local-backend-$cxVersion"
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Expand-Archive -Path $zip -DestinationPath $tmp -Force
+    New-Item -ItemType Directory -Force -Path $cxDir | Out-Null
+    Copy-Item (Join-Path $tmp 'convex-local-backend.exe') $cxExe -Force
+    Remove-Item $tmp, $zip -Recurse -Force -ErrorAction SilentlyContinue
+  } else {
+    Step "Local database program already downloaded ($cxVersion)"
+  }
+} else {
+  Note "Couldn't ask Convex for its latest version; letting Convex download it itself."
+}
+
+# -- 5b. The runner, and the local database ---------------------------------------------------------------------------
 Step 'Setting up the private local database and turning every feature on'
 $HelperSource = @'
 #!/usr/bin/env node
