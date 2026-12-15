@@ -754,6 +754,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
       ? safeZoneFractions({ aspect, width, height, prompt: input.prompt, language: input.transcript?.language ?? null, floor: safeAreaFor(aspect, input.prompt) })
       : safeAreaFor(aspect, input.prompt),
     language: input.transcript?.language ?? null,
+    ...(engineOn("arrange") ? { clearCaptions: true } : {}),
     ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
 }
