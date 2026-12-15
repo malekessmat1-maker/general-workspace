@@ -17,7 +17,8 @@ import {
   updateSegment,
   updateSfx,
 } from "@/lib/editor/ops";
-import { CAPTION_STYLE_OPTIONS, LOOK_OPTIONS, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
+import { captionStyleOptions, LOOK_OPTIONS, TRANSITION_OPTIONS, categoryLabel } from "@/lib/editor/templates";
+import { editorEnginesOn } from "@/lib/engines/client-flags";
 import { COLOR_LOOKS, type CaptionStyle, type ColorLook, type CutTransitionKind, type MotionPrimitive, type RenderSpec, type SegmentLook } from "../../../sandbox/render/src/types";
 import { ARCHETYPE_IDS, ARCHETYPE_LABELS, COLOR_LOOK_LABELS, isArchetypeId, type ArchetypeId } from "@/lib/engines/archetype-ids";
 import type { Violation } from "@/lib/engines/qa";
@@ -151,7 +152,7 @@ export function Inspector({
         <CaptionText key={`${s.i}-${c.text}`} text={c.text} onCommit={(t) => onCommit(setCaptionText(spec, s.i, t))} />
         <Field label="Style">
           <select className={input} value={c.style} onChange={(e) => onCommit(setCaptionStyle(spec, s.i, e.target.value as CaptionStyle))}>
-            {CAPTION_STYLE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            {captionStyleOptions(editorEnginesOn()).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </Field>
         <button type="button" className={btn} onClick={() => onCommit(setCaptionStyle(spec, null, c.style))}><Copy className="size-3.5" /> Use this style on every caption</button>

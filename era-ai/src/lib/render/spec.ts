@@ -145,6 +145,7 @@ export function captionStyle(template: string | undefined, kind: RenderKind): Ca
   const key = (template ?? "").toLowerCase().replace(/[^a-z]/g, "");
   const map: Record<string, CaptionStyle> = {
     vublue: "vu_blue", vuyellow: "vu_yellow", vuglow: "vu_glow", cleanpop: "clean_pop", karaoke: "karaoke", minimal: "minimal",
+    wordpill: "word_pill", cleanblock: "clean_block", highlighter: "highlighter",
   };
   return map[key] ?? (kind === "caption_only" ? "vu_blue" : "clean_pop");
 }

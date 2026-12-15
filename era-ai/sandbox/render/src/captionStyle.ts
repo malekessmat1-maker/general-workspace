@@ -24,6 +24,9 @@ function look(style: CaptionStyle, base: number, arabic: boolean, fonts: FontNam
     case "vu_glow": return { font: sans, weight: 600, size: base * 0.92, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
     case "karaoke": return { font: sans, weight: 800, size: base * 0.92, upper: false, color: "#FFE066", active: "#FFE066", dim: "rgba(255,255,255,0.55)" };
     case "minimal": return { font: sans, weight: 600, size: base * 0.75, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
+    case "word_pill": return { font: sans, weight: 800, size: base * 0.78, upper: false, color: "#FFFFFF", active: "#7C8CFF" };
+    case "clean_block": return { font: sans, weight: 600, size: base * 0.66, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
+    case "highlighter": return { font: sans, weight: 700, size: base * 0.76, upper: false, color: "#FFFFFF", active: "#FFE14D" };
     case "clean_pop":
     default: return { font: sans, weight: 800, size: base, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
   }
@@ -65,6 +68,14 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
     maxHeight: l.size * 1.12 * 2 + l.size * 0.08,
     overflow: "hidden",
   };
+  if (caption.style === "clean_block") {
+    // A calm phrase on a soft dark block, nothing jumps (Rushes "Clean Phrase Block").
+    Object.assign(box, {
+      left: "50%", right: "auto", transform: "translateX(-50%)", maxWidth: width * (1 - spec.safe.left - spec.safe.right),
+      background: "rgba(11,12,14,0.62)", borderRadius: l.size * 0.5, padding: `${l.size * 0.28}px ${l.size * 0.6}px`,
+      opacity: interpolate(frame, [0, 6], [0, 1], { extrapolateRight: "clamp" }), maxHeight: l.size * 1.12 * 2 + l.size * 0.7,
+    });
+  }
 
   return {
     box,
@@ -96,6 +107,31 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
           break;
         case "minimal":
           break;
+        case "word_pill":
+          // The phrase stays up and a pill of colour sits on the word being said.
+          if (current) {
+            style.background = l.active;
+            style.borderRadius = l.size * 0.22;
+            style.padding = `0 ${l.size * 0.14}px`;
+            style.margin = `0 ${-l.size * 0.14}px`;
+            style.textShadow = "none";
+          }
+          break;
+        case "clean_block":
+          style.textShadow = "none";
+          break;
+        case "highlighter": {
+          // A highlighter drawn across each word as it is said (left to right, or right to left in Arabic).
+          const k = spoken ? Math.min(1, since / 4) : 0;
+          const dir = arabic ? "to left" : "to right";
+          style.backgroundImage = `linear-gradient(${dir}, ${l.active} ${k * 100}%, transparent ${k * 100}%)`;
+          style.backgroundSize = "100% 66%";
+          style.backgroundPosition = "0 62%";
+          style.backgroundRepeat = "no-repeat";
+          // Dark ink once the marker is under most of the word, so it reads on the yellow.
+          if (k > 0.5) { style.color = "#141414"; style.textShadow = "none"; }
+          break;
+        }
       }
       return { text: w.text, style };
     }),

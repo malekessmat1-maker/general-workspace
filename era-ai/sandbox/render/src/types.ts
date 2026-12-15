@@ -11,7 +11,9 @@
 
 export type RenderAspect = "9:16" | "16:9" | "1:1" | "4:5";
 export type RenderKind = "caption_only" | "full_motion" | "hybrid" | "other";
-export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal";
+export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "karaoke" | "minimal"
+  // Rushes 5.1 Caption Studio styles: a pill of colour on the word being said, a calm phrase on a dark block, a highlighter.
+  | "word_pill" | "clean_block" | "highlighter";
 
 /** One piece of footage in the cut, in output order. ffmpeg renders each at `zoom` (1 = no punch-in). */
 export type RenderSegment = {
