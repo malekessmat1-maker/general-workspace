@@ -26,7 +26,7 @@ Spec
 Brain and director (01 Studio)
 - [x] `lib/engines/brain/corpus.ts` + `corpus_330.json` + attribution; server-side lookup only — rushes/data/corpus.js + corpus_330.json, server-side lazy import
 - [x] `lib/engines/director/enhance.ts` (weak-prompt enhancer) — lib/engines/director.ts directionFor, flag director
-- [x] `lib/engines/director/{preflight,directives}.ts`; one chat question only when ambiguity would ruin the edit; timestamp directives into the plan — questionsFor (one question at most), flag preflight; timestamp directives still to wire
+- [x] `lib/engines/director/{preflight,directives}.ts`; one chat question only when ambiguity would ruin the edit; timestamp directives into the plan — questionsFor (one question at most), flag preflight; timestamp directives wired: director.ts ordersFor (Rushes directives.js, no AI) adds the brief's timed orders to the planner as an exact list, flag directives
 - [x] Wire into `lib/studio/plan.ts` and `app/api/studio/plan`; tests from `test/enhancer.mjs`, `test/directives.mjs` — api/studio/plan + claude/service withDirection; tests in engines-director.test.ts
 
 Editing core (04 Edit / 05 Editor)
