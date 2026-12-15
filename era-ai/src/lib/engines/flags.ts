@@ -4,6 +4,7 @@
  *
  *   sixbus     renders master the soundtrack on Rushes' six buses, two-pass -14 LUFS / <= -1 dBTP after AAC
  *   director   weak briefs get a direction from the 552-edit brain before the planner sees them
+ *   cuts       Rushes' silence rules: pauses over 0.5 s go, 20 ms kept before speech and 160 ms after, first word within 100 ms
  *   directives a brief's orders for exact moments ("at 0:04 …", "cut 0:12-0:15") reach the planner as a list to carry out
  *   preflight  Studio's plan answer carries the Smart Director's questions (the chat asks at most one)
  *   voicegate  Studio's plan answer carries the VoiceActivationResolver's decision
@@ -14,7 +15,7 @@
  *
  * No server-only import, so tests and pure modules can use it.
  */
-export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives"] as const;
+export const ENGINE_FLAGS = ["sixbus", "director", "preflight", "voicegate", "calm", "qa", "safezones", "arrange", "directives", "cuts"] as const;
 export type EngineFlag = (typeof ENGINE_FLAGS)[number];
 
 type Env = Record<string, string | undefined>;
