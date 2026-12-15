@@ -48,6 +48,7 @@ import { logoInfo, MAX_LOGO_BYTES } from "./src/brandLogo.mjs";
 import { cutoutSticker } from "./src/cutout.mjs";
 import { busOfCue, masterSixBus, sixBusInputs } from "./src/master.mjs";
 import { lookFilter } from "./src/lut.mjs";
+import { checkExport } from "./src/qa.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.WORK_DIR || path.join(os.tmpdir(), "era-render");
@@ -1604,6 +1605,21 @@ async function footage(spec, { after = null } = {}) {
   return out;
 }
 
+/** Stage B QA of a finished render (src/qa.mjs), or null when it could not be measured. Logged either way. */
+async function stageBReport(spec, file) {
+  try {
+    const ffmpeg = await ffmpegPath();
+    const target = spec.audioLoudness === "competitive" ? -12 : -14;
+    const r = await checkExport({ ffmpeg, file, width: spec.width, height: spec.height, target });
+    mark("qa");
+    if (r) console.log(`era-render: qa ${r.violations.length ? r.violations.map((v) => `${v.ruleId} ${v.message}`).join(" | ") : "passed"}`);
+    return r;
+  } catch (e) {
+    console.error(`era-render: qa skipped (${(e?.message ?? String(e)).slice(0, 160)})`);
+    return null;
+  }
+}
+
 /** A job step: its own failure is reported to Era (ok: false); `finish` uploads `out` and reports success. */
 async function job(step) {
   const started = Number(env.ERA_STARTED_MS) || Date.now();
@@ -1611,9 +1627,11 @@ async function job(step) {
     const finished = await step();
     if (!finished) return;
     const { spec } = await prepared();
+    // Stage B QA on the finished file (ERA_ENGINES "qa"): measured and reported, never a reason to fail the render.
+    const qa = spec.qa ? await stageBReport(spec, finished) : null;
     const { key, bytes } = await upload(finished);
     mark("upload");
-    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
+    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000), ...(qa ? { qa } : {}) });
   } catch (e) {
     if (e instanceof JoinError) {
       // Not the customer's problem: Era Box draws the whole video in one piece instead (it reports then).

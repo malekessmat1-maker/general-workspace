@@ -180,7 +180,11 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       // An editing archetype the customer picked in the editor (Rushes 6.0): its punch-in ceiling, banned transitions
       // and effect budget. A spec without one is left as it is.
       const shaped = searched.archetype ? applyArchetype(searched, searched.archetype) : searched;
-      const found: RenderSpec = engineOn("sixbus") ? { ...shaped, audioMaster: "six_bus" } : shaped;
+      const found: RenderSpec = {
+        ...shaped,
+        ...(engineOn("sixbus") ? { audioMaster: "six_bus" as const } : {}),
+        ...(engineOn("qa") ? { qa: true } : {}),
+      };
       // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
       const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
       if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };

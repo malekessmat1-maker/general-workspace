@@ -266,6 +266,8 @@ export type RenderSpec = {
    * piece's own `look` from the manual editor still wins. Absent: the light grade it always had.
    */
   grade?: { look: ColorLook };
+  /** Measure the finished file against the Stage B rules (src/qa.mjs) and report them. Set by the server only ("qa"). */
+  qa?: boolean;
 };
 
 export type ColorLook = "teal_orange" | "moody_documentary" | "clean_high_contrast" | "vintage_film";
