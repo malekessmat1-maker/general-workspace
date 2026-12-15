@@ -35,6 +35,7 @@
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
     "cmdk": "^1.1.1",
+    "cmu-pronouncing-dictionary": "^3.0.0",
     "convex": "^1.49.0",
     "lucide-react": "^1.55.0",
     "motion": "^14.1.0",
@@ -44,6 +45,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "server-only": "^0.0.1",
+    "simplex-noise": "^4.0.3",
     "three": "0.186.1",
     "zod": "^4.6.5",
     "zustand": "^5.1.0"
