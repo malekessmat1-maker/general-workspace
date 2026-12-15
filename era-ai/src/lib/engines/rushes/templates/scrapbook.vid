@@ -1,0 +1,96 @@
+import { AbsoluteFill, View, Text, Svg, Polygon, Circle, useStage, Words, fitSize, items, Tape, Icon, pop, ease, drift } from 'rushes';
+
+// A scrapbook page filling up: little snapshots drop onto the paper and get taped down, each with a
+// handwritten caption, and a sticker lands last.
+const DROP0 = 10;
+const DROP = 20;
+
+export const meta = {
+  title: 'Scrapbook', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 126,
+  sound: [[DROP0 + 4, 'shutter|camera', 4], [DROP0 + DROP + 4, 'shutter|camera', 4], [DROP0 + DROP * 2 + 4, 'shutter|camera', 4], [DROP0 + DROP * 3 + 14, 'pop|bubble-pop', 4]],
+};
+
+export const props = {
+  title: 'Summer, in clips',
+  captions: ['first light', 'the long drive', 'home again'],
+  date: 'August',
+  background: '#F2E6D3',
+  paper: '#FFFFFF',
+  paperInk: '#2B2420',
+  ink: '#3B2F2F',
+  tape: '#F2D27A',
+  sky: '#8EC5E8',
+  sun: '#F6B93B',
+  hill: '#4E8F6A',
+  sticker: '#C0462F',
+  stickerInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#F2E6D3', paper: '#FFFFFF', paperInk: '#2B2420', ink: '#3B2F2F', tape: '#F2D27A', sky: '#8EC5E8', sun: '#F6B93B', hill: '#4E8F6A', sticker: '#C0462F', stickerInk: '#FFFFFF' },
+  { background: '#2B2433', paper: '#F7F1E8', paperInk: '#2B2433', ink: '#F7F1E8', tape: '#C9B6E4', sky: '#F4A6B7', sun: '#FFE08A', hill: '#6D597A', sticker: '#1F7A6F', stickerInk: '#FFFFFF' },
+  { background: '#E3EEE6', paper: '#FFFFFF', paperInk: '#1F3B2D', ink: '#1F3B2D', tape: '#F7C59F', sky: '#A8DADC', sun: '#E76F51', hill: '#457B9D', sticker: '#B5179E', stickerInk: '#FFFFFF' },
+];
+
+// A small drawn snapshot: sky, sun and hills, placed differently in each one.
+function Snap({ w, h, k, sky, sun, hill }: any) {
+  const sx = [0.72, 0.28, 0.55][k % 3] * w, sy = [0.3, 0.42, 0.24][k % 3] * h;
+  const ridge = [[0, 0.7, 0.35, 0.55, 0.7, 0.68, 1, 0.5], [0, 0.62, 0.3, 0.72, 0.62, 0.52, 1, 0.66], [0, 0.75, 0.5, 0.5, 1, 0.72, 1, 0.72]][k % 3];
+  const pts = `0,${h} ` + [0, 1, 2, 3].map((i) => `${ridge[i * 2] * w},${ridge[i * 2 + 1] * h}`).join(' ') + ` ${w},${h}`;
+  return (
+    <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <Polygon points={`0,0 ${w},0 ${w},${h} 0,${h}`} fill={sky} />
+      <Circle cx={sx} cy={sy} r={Math.min(w, h) * 0.12} fill={sun} />
+      <Polygon points={pts} fill={hill} />
+    </Svg>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const caps = items(p.captions).slice(0, 3);
+  while (caps.length < 3) caps.push('');
+  const shuffle = S.vary('tilts', [[-6, 5, -3], [4, -7, 6], [-3, 7, -5]])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 10 : u * 7.6, 2, { font: 'Caveat', weight: 700 });
+  const top = box.y + titleSize * 2.3;
+  const areaH = box.y + box.h - top;
+  const pw = wide ? box.w * 0.27 : portrait ? box.w * 0.62 : box.w * 0.4;
+  const imgH = pw * 0.72;
+  const ph = imgH + pw * 0.3;
+  const spots = wide
+    ? [0, 1, 2].map((i) => ({ x: box.x + i * (box.w - pw) / 2, y: top + (i % 2 ? areaH * 0.12 : 0) }))
+    : portrait
+      ? [0, 1, 2].map((i) => ({ x: box.x + (i % 2 ? box.w - pw : 0), y: top + i * (areaH - ph) / 2 }))
+      : [{ x: box.x, y: top }, { x: box.x + box.w - pw, y: top + areaH * 0.08 }, { x: box.x + (box.w - pw) / 2, y: top + areaH - ph }];
+  const capFs = fitSize(caps.slice().sort((a, b) => b.length - a.length)[0], pw * 0.86, portrait ? u * 6.4 : u * 5, 1, { font: 'Caveat', weight: 700 });
+  const stick = pop(f, DROP0 + DROP * 3 + 10, 'elastic');
+  const stS = portrait ? u * 22 : u * 16;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', transform: [{ rotate: -2 }] }}>
+        <Words text={p.title} size={titleSize} font="Caveat" weight={700} color={p.ink} fx="fade" start={-10} stagger={3} align="center" />
+      </View>
+      {[0, 1, 2].map((i) => {
+        const at = DROP0 + i * DROP;
+        const s = pop(f, at, 'bouncy');
+        const sp = spots[i];
+        return (
+          <View key={i} style={{ position: 'absolute', left: sp.x, top: sp.y, width: pw, height: ph, backgroundColor: p.paper, padding: pw * 0.05, opacity: f < at ? 0 : Math.min(1, s * 2),
+            transform: [{ translateY: (1 - s) * -u * 30 }, { rotate: shuffle[i] + (1 - s) * 14 }, { scale: 1 + (1 - s) * 0.2 }], boxShadow: `0 ${u * 0.8}px ${u * 2.4}px rgba(0,0,0,0.22)` }}>
+            <Snap w={pw * 0.9} h={imgH} k={i} sky={p.sky} sun={p.sun} hill={p.hill} />
+            <Text style={{ marginTop: pw * 0.03, fontFamily: 'Caveat', fontWeight: 700, fontSize: capFs, color: p.paperInk, textAlign: 'center' }}>{caps[i]}</Text>
+            <View style={{ position: 'absolute', left: pw * 0.32, top: -u * 2.6, opacity: ease(f, at + 6, at + 10) }}>
+              <Tape w={pw * 0.36} h={u * 5.4} color={p.tape} rotate={-shuffle[i] * 0.8} />
+            </View>
+          </View>
+        );
+      })}
+      <View style={{ position: 'absolute', left: box.x + box.w - stS * 0.9, top: box.y + box.h - stS, width: stS, height: stS, borderRadius: stS / 2, backgroundColor: p.sticker, alignItems: 'center', justifyContent: 'center',
+        opacity: f < DROP0 + DROP * 3 + 10 ? 0 : Math.min(1, stick * 2), transform: [{ scale: Math.max(0.01, stick) }, { rotate: 12 + drift(f, 0.2, 3) }] }}>
+        <Icon name="heart" size={stS * 0.34} color={p.stickerInk} weight={3} />
+        <Text style={{ fontFamily: 'Caveat', fontWeight: 700, fontSize: stS * 0.22, color: p.stickerInk }}>{p.date}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

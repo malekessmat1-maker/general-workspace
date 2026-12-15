@@ -6,11 +6,9 @@ import { moveItem, moveSegment, snap, snapPoints, transitionAtPiece, trimSegment
 import { categoryLabel } from "@/lib/editor/templates";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
 import type { LibrarySound } from "./LibraryPanel";
+import { subscribeFrame, type EditorSelection, type EditorStore } from "@/lib/editor/store";
 
-export type Selection =
-  | { kind: "segments" | "captions" | "scenes" | "sfx" | "transitions" | "zooms"; i: number }
-  | { kind: "voiceover" | "music"; i: 0 }
-  | null;
+export type Selection = EditorSelection;
 
 type Track = { key: string; label: string; height: number };
 const TRACKS: Track[] = [
@@ -61,6 +59,8 @@ export function EditorTimeline({
   onCommit,
   onZoom,
   onLongPress,
+  onItemMenu,
+  store,
 }: {
   spec: RenderSpec;
   present: RenderSpec;
@@ -77,7 +77,18 @@ export function EditorTimeline({
   onZoom?: (pxPerSec: number) => void;
   /** Long press on an item (touch): its actions. */
   onLongPress?: (s: Exclude<Selection, null>) => void;
+  /** Right-click on an item (mouse): its menu at the pointer. */
+  onItemMenu?: (s: Exclude<Selection, null>, x: number, y: number) => void;
+  /** The editor store: the playhead line follows its transient playhead (no re-render per frame). */
+  store?: EditorStore;
 }) {
+  const head = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!store) return;
+    return subscribeFrame(store, (f, s) => {
+      if (head.current) head.current.style.transform = `translateX(${(f / (s.live ?? s.present).fps) * pxPerSec}px)`;
+    });
+  }, [store, pxPerSec]);
   const scroller = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [touch, setTouch] = useState(false);
@@ -316,6 +327,14 @@ export function EditorTimeline({
   const noMenu = (e: ReactMouseEvent) => {
     if (touch) e.preventDefault();
   };
+  // Right-click (a mouse; touch keeps its long press): the item is selected and its menu opens at the pointer.
+  const itemMenu = (e: ReactMouseEvent, kind: "scenes" | "captions" | "segments" | "sfx", i: number) => {
+    if (touch || !onItemMenu) return noMenu(e);
+    e.preventDefault();
+    e.stopPropagation();
+    onSelect({ kind, i });
+    onItemMenu({ kind, i }, e.clientX, e.clientY);
+  };
   // A selected item takes the finger (drag/trim); unselected ones let it scroll the timeline.
   const touchStyle = (kind: string, i: number) => (touch ? { touchAction: sel(kind, i) ? "none" : "pan-x pan-y" } : undefined);
 
@@ -351,7 +370,7 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => startDrag(e, "scenes", i)}
-              onContextMenu={noMenu}
+              onContextMenu={(e) => itemMenu(e, "scenes", i)}
               title={`${s.keywords.join(" ") || s.type} — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] px-1.5 text-left font-medium leading-[28px] active:cursor-grabbing",
@@ -372,7 +391,7 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => startDrag(e, "captions", i)}
-              onContextMenu={noMenu}
+              onContextMenu={(e) => itemMenu(e, "captions", i)}
               title={`“${c.text}” — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] bg-zinc-200 px-1.5 text-left font-medium leading-[28px] text-zinc-900 active:cursor-grabbing",
@@ -396,7 +415,7 @@ export function EditorTimeline({
                     type="button"
                     data-item
                     onPointerDown={(e) => startDrag(e, "segments", i)}
-              onContextMenu={noMenu}
+              onContextMenu={(e) => itemMenu(e, "segments", i)}
                     title={`Clip ${i + 1}: source ${s.srcIn.toFixed(2)}–${s.srcOut.toFixed(2)} s — drag to reorder, edges to trim`}
                     className={cn(
                       "absolute cursor-grab overflow-hidden rounded-[6px] bg-sky-700 px-1.5 text-left text-white active:cursor-grabbing",
@@ -446,7 +465,7 @@ export function EditorTimeline({
                 type="button"
                 data-item
                 onPointerDown={(e) => startDrag(e, "sfx", i)}
-              onContextMenu={noMenu}
+              onContextMenu={(e) => itemMenu(e, "sfx", i)}
                 title={`${lib ? categoryLabel(lib.category) : c.sound} at ${c.at.toFixed(2)} s — drag to move`}
                 className={cn(
                   "absolute cursor-grab overflow-hidden truncate rounded-[4px] bg-yellow-300 px-1 text-left font-medium leading-[24px] text-black active:cursor-grabbing",
@@ -490,7 +509,7 @@ export function EditorTimeline({
           )}
 
           {/* playhead */}
-          <div className="pointer-events-none absolute inset-y-0 z-20 w-px bg-red-500" style={{ left: playhead * pxPerSec }}>
+          <div ref={head} className="pointer-events-none absolute inset-y-0 left-0 z-20 w-px bg-red-500 will-change-transform" style={{ transform: `translateX(${(store ? store.getState().frame / spec.fps : playhead) * pxPerSec}px)` }}>
             <span className="absolute -left-[5px] top-0 size-[11px] rounded-sm bg-red-500" />
           </div>
         </div>

@@ -1,0 +1,87 @@
+import { AbsoluteFill, View, Text, useCurrentFrame, useVideoConfig, interpolate, spring, Easing, useStage, items, nums } from 'rushes';
+
+export const meta = {
+  title: 'Big number', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 130,
+  sound: [[8, 'money-count|data|riser-short', 4], [40, 'pop-in|bubble-pop', 4], [62, 'ding|chime', 5], [96, 'tick|click', 2]],
+};
+
+export const props = {
+  label: 'Hours saved every week',
+  value: 12.5,
+  decimals: 1,
+  prefix: '',
+  suffix: ' hrs',
+  barLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  barValues: [1.8, 2.6, 2.2, 3.4, 2.5],
+  source: 'Team survey, spring 2026',
+  background: '#F3EFE6',
+  ink: '#16202A',
+  accent: '#1F6FEB',
+};
+
+export const palettes = [
+  { background: '#F3EFE6', ink: '#16202A', accent: '#1F6FEB' },
+  { background: '#0E1116', ink: '#F1F3F6', accent: '#F59E0B' },
+  { background: '#EAF5EE', ink: '#0F2A1C', accent: '#C2410C' },
+  { background: '#1A1033', ink: '#F5F0FF', accent: '#34D399' },
+];
+
+export default function Video(p: typeof props) {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const u = Math.min(width, height) / 100;
+  const portrait = height > width;
+  const count = interpolate(frame, [8, 62], [0, 1], { easing: Easing.out(Easing.poly(4)) });
+  // The bars as flat lists, so each label and value can be edited on its own; a take's seed picks which bar is lit.
+  const labels = items(p.barLabels), values = nums(p.barValues);
+  const bars = labels.map((label, i) => ({ label, value: values[i] ?? 0 }));
+  const { vary } = useStage();
+  const lit = vary('lit', [bars.length - 2, bars.length - 1, bars.length - 2])!;
+  const shown = (p.value * count).toFixed(p.decimals);
+  const max = Math.max(...bars.map((b) => b.value), 0.0001);
+  const chartH = portrait ? height * 0.24 : height * 0.36;
+  const labelIn = interpolate(frame, [0, 14], [0.35, 1]);
+  const sourceIn = interpolate(frame, [96, 112], [0, 1]);
+
+  const number = (
+    <View style={{ gap: u * 1.2 }}>
+      <Text style={{ fontFamily: 'Archivo', fontWeight: 600, fontSize: u * 4.6, color: p.ink, opacity: labelIn }}>{p.label}</Text>
+      <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: portrait ? u * 27 : u * 24, lineHeight: 0.95, letterSpacing: -u * 0.6, color: p.ink, fit: true }}>
+        {p.prefix}{shown}<Text style={{ color: p.accent }}>{p.suffix}</Text>
+      </Text>
+    </View>
+  );
+
+  const chart = (
+    <View style={{ gap: u * 1.4, flex: portrait ? undefined : 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: u * 2, height: chartH, borderBottomWidth: Math.max(2, u * 0.3), borderColor: p.ink }}>
+        {bars.map((b, i) => {
+          const s = spring({ frame, fps, delay: 40 + i * 6, config: { damping: 14, stiffness: 110 } });
+          const barH = Math.max(0, (b.value / max) * (chartH - u * 7) * s);
+          const tag = interpolate(frame, [58 + i * 6, 68 + i * 6], [0, 1]);
+          return (
+            <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: u * 1 }}>
+              <Text style={{ fontFamily: 'Outfit', fontWeight: 700, fontSize: u * 3.6, color: p.ink, opacity: tag }}>{b.value}</Text>
+              <View style={{ width: '100%', height: barH, backgroundColor: i === lit ? p.accent : p.ink, borderTopLeftRadius: u * 0.9, borderTopRightRadius: u * 0.9 }} />
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: u * 2 }}>
+        {bars.map((b, i) => (
+          <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: 'Archivo', fontWeight: 500, fontSize: u * 3.4, color: p.ink, opacity: 0.75 }}>{b.label}</Text>
+        ))}
+      </View>
+    </View>
+  );
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, justifyContent: 'center', paddingLeft: width * 0.08, paddingRight: portrait ? width * 0.13 : width * 0.08 }}>
+      <View style={{ flexDirection: portrait ? 'column' : 'row', alignItems: portrait ? 'stretch' : 'center', gap: portrait ? u * 7 : u * 8 }}>
+        <View style={{ flex: portrait ? undefined : 1 }}>{number}</View>
+        {chart}
+      </View>
+      <Text style={{ marginTop: u * 5, fontFamily: 'Archivo', fontSize: u * 3.2, color: p.ink, opacity: sourceIn * 0.7 }}>{p.source}</Text>
+    </AbsoluteFill>
+  );
+}

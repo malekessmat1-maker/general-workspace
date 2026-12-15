@@ -3,11 +3,37 @@ import type { ClaudeClient } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
 import { HAIKU, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
-import { buildRequest, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
+import { buildRequest, DIRECTION_MAX, responseText, type JobInput, type PromptAttachment } from "./prompt.ts";
 import { TRANSCRIPT_TOKEN_BUDGET, transcriptText, type Thumbnail, type Transcript } from "./transcript.ts";
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 import { cleanBroll, type BrollItem } from "./broll.ts";
+import { engineOn } from "../engines/flags.ts";
+
+/**
+ * A short brief gets a direction from Era's editing brain (Rushes 7.3, lib/engines/director.ts) when the "director"
+ * engine is on: exports only, not revisions or hand edits. Anything that goes wrong leaves the input as it was.
+ */
+async function withDirection(input: JobInput): Promise<JobInput> {
+  const director = engineOn("director"), directives = engineOn("directives"), intents = engineOn("intents"), kit = engineOn("kit");
+  if ((!director && !directives && !intents && !kit) || input.type !== "export" || input.manual || input.previousPlan) return input;
+  try {
+    const { directionFor, ordersFor } = await import("../engines/director.ts");
+    const parts = [
+      // The customer's own orders first: they win over a borrowed direction, and survive the length cap.
+      directives ? await ordersFor(input.prompt) : null,
+      // Then the beats of this footage's own speech, then the borrowed direction (the most generic, cut first).
+      intents ? (await import("../engines/intents.ts")).intentNotes(input.transcript) : null,
+      // The motion templates that fit this brief, before the borrowed direction.
+      kit ? (await import("../engines/kit-menu.ts")).kitMenu(input.prompt, input.transcript ?? "") : null,
+      director ? await directionFor(input.prompt, { hasFootage: Boolean(input.media), seconds: input.durationSeconds }) : null,
+    ].filter((p): p is string => Boolean(p));
+    return parts.length ? { ...input, direction: parts.join("\n\n").slice(0, kit ? DIRECTION_MAX : 2_000) } : input;
+  } catch (err) {
+    console.info(JSON.stringify({ evt: "director_skipped", reason: (err as Error)?.message?.slice(0, 80) }));
+    return input;
+  }
+}
 
 /**
  * Runs Claude jobs under the spend governor:
@@ -329,7 +355,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       store.finishJob({ jobId: job.id, ok: false, model, usage, costUsd, costEstimated, output: null, error });
     let message;
     try {
-      message = await client.send(buildRequest(job.model, job.input));
+      message = await client.send(buildRequest(job.model, await withDirection(job.input)));
     } catch (err) {
       const billed = err instanceof ClaudeCallError ? err.billed : "unknown";
       if (job.byok && err instanceof ClaudeCallError && (err.status === 401 || err.status === 403)) {

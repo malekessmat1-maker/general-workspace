@@ -1,0 +1,78 @@
+import { AbsoluteFill, View, Text, Svg, Circle, Polygon, Rect, useStage, Words, fitSize, pop, ease, drift, shake, interpolateColors } from 'rushes';
+
+// An instant photo drops in, lands with a thud and develops, its caption written in the margin; then the hook.
+export const meta = {
+  title: 'Photo Drop', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 120,
+  sound: [[0, 'shutter|camera'], [17, 'drop-thud|wood-hit|thump', 7], [46, 'pop-soft|tap'], [70, 'swish|whoosh', 4]],
+};
+
+export const props = {
+  caption: 'day 1 vs day 100',
+  headline: 'Same camera. Different habits.',
+  note: 'Here is what changed',
+  background: '#E9E3D6',
+  ink: '#1D1A16',
+  frame: '#FFFFFF',
+  sky: '#F7B267',
+  sun: '#FFF1C1',
+  hills: '#F25C54',
+};
+
+export const palettes = [
+  { background: '#E9E3D6', ink: '#1D1A16', frame: '#FFFFFF', sky: '#F7B267', sun: '#FFF1C1', hills: '#F25C54' },
+  { background: '#1E2328', ink: '#F4F1EA', frame: '#F7F5F0', sky: '#7EC8E3', sun: '#FFFFFF', hills: '#2E6F95' },
+  { background: '#F2E9F5', ink: '#26152E', frame: '#FFFFFF', sky: '#C77DFF', sun: '#FFE5F1', hills: '#5A189A' },
+];
+
+function Scene({ w, h, p, dev }: { w: number; h: number; p: typeof props; dev: number }) {
+  const c = (col: string) => interpolateColors(dev, [0, 1], ['#F8F8F4', col]);
+  return (
+    <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <Rect x={0} y={0} width={w} height={h} fill={c(p.sky)} />
+      <Circle cx={w * 0.68} cy={h * 0.36} r={w * 0.14} fill={c(p.sun)} />
+      <Polygon points={`0,${h} 0,${h * 0.66} ${w * 0.3},${h * 0.5} ${w * 0.62},${h * 0.72} ${w},${h * 0.56} ${w},${h}`} fill={c(p.hills)} />
+      <Polygon points={`0,${h} 0,${h * 0.84} ${w * 0.45},${h * 0.7} ${w},${h * 0.88} ${w},${h}`} fill={c(p.ink)} opacity={0.5} />
+    </Svg>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const pw = portrait ? Math.min(box.w * 0.64, box.h * 0.4) : Math.min(box.h * 0.66, box.w * 0.4);
+  const ph = pw * 1.18;
+  const land = 17;
+  const fall = ease(f, -12, land, 'in');
+  const settle = pop(f, land, 'bouncy');
+  // (On frame 0 it is already in the air, half in the frame: the cover is never empty.)
+  const y = f < land ? (fall - 1) * H * 0.45 : -(1 - settle) * u * 3;
+  const rot = S.vary('rot', [-5, 4, -8])!;
+  const r = f < land ? rot - 18 * (1 - fall) : rot;
+  const j = shake(f, land, 8, u * 0.8, 'pd');
+  const dev = ease(f, land + 2, land + 40, 'inOut');
+  const margin = pw * 0.07;
+  const img = pw - margin * 2;
+  const hs = fitSize(p.headline, portrait ? box.w : box.w - pw - u * 10, portrait ? u * 9 : u * 8, 3, { font: 'DM Sans', weight: 800 });
+  const photo = (
+    <View style={{ width: pw, height: ph, backgroundColor: p.frame, padding: margin, paddingBottom: 0, boxShadow: `0 ${u * 1.6}px ${u * 4}px rgba(0,0,0,0.3)`, transform: [{ translateY: y }, { rotate: r }] }}>
+      <View style={{ width: img, height: img, overflow: 'hidden' }}><Scene w={img} h={img} p={p} dev={dev} /></View>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <Words text={p.caption} size={pw * 0.1} font="Caveat" weight={700} color="#2B2B2B" fx="fade" start={land + 26} stagger={3} align="center" />
+      </View>
+    </View>
+  );
+  const text = (
+    <View style={{ gap: u * 2.6, ...(portrait ? { marginTop: u * 6 } : { flex: 1 }) }}>
+      <Words text={p.headline} size={hs} font="DM Sans" weight={800} color={p.ink} fx="rise" start={land + 46} stagger={3} lh={1.06} align={portrait ? 'center' : 'left'} />
+      <Words text={p.note} size={u * 4.4} font="DM Sans" weight={500} color={p.ink} fx="fade" start={land + 68} align={portrait ? 'center' : 'left'} style={{ opacity: 0.8 }} />
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: j.x }, { translateY: j.y }] }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, flexDirection: portrait ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: u * 8, transform: [{ scale: 1 + drift(f, 0.1, 0.01) }] }}>
+        {photo}
+        {text}
+      </View>
+    </AbsoluteFill>
+  );
+}

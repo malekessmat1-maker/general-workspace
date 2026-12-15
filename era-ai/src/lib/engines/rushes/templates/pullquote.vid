@@ -1,0 +1,60 @@
+import { AbsoluteFill, View, Text, Svg, Path, useStage, Words, fitSize, pop, ease, drift } from 'rushes';
+
+// A magazine pull quote: two giant quote marks swing in, the quote lands word by word in a heavy sans with
+// its key words marked, and the attribution slides in under a rule.
+export const meta = (p: typeof props) => {
+  const words = String(p.quote || '').split(/\s+/).filter(Boolean).length;
+  const end = 14 + words * 3;
+  return {
+    title: 'Pull Quote', width: 1080, height: 1920, fps: 30, durationInFrames: Math.max(150, end + 90), poster: Math.max(110, end + 50),
+    sound: [[2, 'whip|swish', 4], [end + 10, 'pop-soft|tick', 3], [end + 40, 'chime|harp-up', 3]],
+  };
+};
+
+export const props = {
+  quote: 'Make it *shorter* than you think. Then cut it *again.*',
+  name: 'Lena Ortiz',
+  role: 'Film editor',
+  background: '#FFF1E0',
+  ink: '#1D1305',
+  accent: '#D9480F',
+  markInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#FFF1E0', ink: '#1D1305', accent: '#C2410C', markInk: '#FFFFFF' },
+  { background: '#0D0D0D', ink: '#F5F5F5', accent: '#C8F560', markInk: '#0D0D0D' },
+  { background: '#E8F1FF', ink: '#0A1A33', accent: '#1D4ED8', markInk: '#FFFFFF' },
+  { background: '#1E1426', ink: '#F7EEFB', accent: '#F59E0B', markInk: '#1E1426' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const words = String(p.quote || '').split(/\s+/).filter(Boolean).length;
+  const end = 14 + words * 3;
+  const swing = pop(f, -6, 'bouncy');
+  const mark = S.vary('mark', ['bg', 'color', 'underline'])!;
+  const colW = wide ? box.w * 0.78 : box.w;
+  const qSize = fitSize(p.quote, colW, portrait ? u * 11 : u * 8.4, portrait ? 6 : 4, { font: 'Archivo', weight: 900, lh: 1.04 });
+  const qm = portrait ? u * 30 : u * 22;
+  const by = pop(f, end + 8, 'snappy');
+  const rule = ease(f, end + 4, end + 16, 'out');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x - u * 2, top: box.y - u * 2, opacity: Math.min(1, swing * 1.4), transform: [{ rotate: (1 - swing) * -40 }, { translateY: drift(f, 0.1, u * 0.6) }] }}>
+        <Svg width={qm} height={qm * 0.8} viewBox="0 0 100 80">
+          <Path d="M8 78V48C8 22 20 8 42 2l4 10C32 18 26 28 26 40h18v38H8Zm52 0V48C60 22 72 8 94 2l4 10C84 18 78 28 78 40h18v38H60Z" fill={p.accent} />
+        </Svg>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: colW, height: box.h, justifyContent: 'center', gap: u * 5, paddingTop: qm * 0.4 }}>
+        <Words text={p.quote} size={qSize} font="Archivo" weight={900} color={p.ink} accent={p.accent} mark={mark} markInk={p.markInk} fx="slam" start={14} stagger={3} lh={1.04} />
+        <View style={{ gap: u * 1.6, opacity: f < end + 8 ? 0 : Math.min(1, by * 1.6), transform: [{ translateX: (1 - by) * -u * 6 }] }}>
+          <View style={{ width: u * 18 * rule, height: u * 0.8, backgroundColor: p.accent }} />
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: portrait ? u * 5.6 : u * 4.4, color: p.ink }}>{p.name}</Text>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 500, fontSize: portrait ? u * 4.2 : u * 3.4, color: p.ink }}>{p.role}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

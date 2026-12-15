@@ -2,6 +2,7 @@ import { AbsoluteFill, Easing, Img, interpolate, OffthreadVideo, spring, staticF
 import { fonts, isArabic } from "./fonts";
 import { Icon } from "./Icons";
 import type { CameraMove, MotionPrimitive, RenderScene, RenderSpec, TransitionKind, VfxLook } from "./types";
+import { captionTopPx } from "./captionStyle";
 
 /**
  * Motion scenes. Each runs in its own <Sequence>, so useCurrentFrame() is the frame since it began.
@@ -714,9 +715,11 @@ export function TextPop({ scene, spec }: { scene: RenderScene; spec: RenderSpec 
   const shake = /shake|slam/i.test(scene.detail) ? Math.sin(frame * 2.3) * min * 0.012 * interpolate(frame, [0, 10], [1, 0], { extrapolateRight: "clamp" }) : 0;
   const out = interpolate(frame, [len - 4, len], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const size = min * (text.length <= 6 ? 0.16 : text.length <= 14 ? 0.11 : 0.075);
+  // With clearCaptions, never lower than the top of the tallest caption shown with it, plus a small gap.
+  const lift = spec.clearCaptions ? captionTopPx(spec, scene.start, scene.end, width, height, fonts) + min * 0.03 : 0;
   return (
     // Just above the captions, not mid-frame where the speaker's face usually is.
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: height * (spec.safe.bottom + 0.16), opacity: out }}>
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: Math.max(height * (spec.safe.bottom + 0.16), lift), opacity: out }}>
       <div style={{
         transform: `translate(${shake}px, ${-shake * 0.6}px) scale(${0.4 + 0.6 * s})`, maxWidth: width * (1 - spec.safe.left - spec.safe.right),
         fontFamily: arabic ? fonts.arabic : fonts.anton, fontWeight: arabic ? 800 : 400, fontSize: size, lineHeight: 1, textAlign: "center",

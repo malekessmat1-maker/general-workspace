@@ -1,0 +1,96 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, nums, Icon, countAt, formatNum, pop, ease, drift } from 'rushes';
+
+// A list whose blank lines count: a spec with no unit keeps the units of the others in their places.
+const slots = (v) => (Array.isArray(v) ? v : String(v == null ? '' : v).split('\n')).map((x) => String(x == null ? '' : x).trim());
+
+// An unboxing: the lid swings up, the product rises out of the box, and its specs slide out one by one
+// with their numbers counting up.
+const LID = 10;
+const OUT = 26;
+const ROW0 = 44;
+const ROW = 16;
+
+export const meta = (p: typeof props) => {
+  const n = items(p.specLabels).slice(0, 4).length;
+  return {
+    title: 'Unboxing Specs', width: 1080, height: 1920, fps: 30, durationInFrames: ROW0 + n * ROW + 70, poster: ROW0 + n * ROW + 34,
+    sound: [[LID, 'page-turn|swish', 4], [OUT, 'pop-in|air-rise', 4], ...Array.from({ length: n }, (_, i) => [ROW0 + i * ROW, 'tick|blip', 3]), [ROW0 + n * ROW + 12, 'success|ding', 5]],
+  };
+};
+
+export const props = {
+  title: "What's in the box",
+  item: 'Pocket speaker',
+  icon: 'music',
+  specLabels: ['Battery', 'Weight', 'Range', 'Charge time'],
+  specValues: [40, 220, 30, 90],
+  specUnits: ['h', 'g', 'm', 'min'],
+  background: '#F1EDE6',
+  box: '#B98B5E',
+  lid: '#A27449',
+  boxInk: '#2A1A0C',
+  product: '#1F2430',
+  productInk: '#F1EDE6',
+  ink: '#1F2430',
+  row: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#F1EDE6', box: '#B98B5E', lid: '#A27449', boxInk: '#2A1A0C', product: '#1F2430', productInk: '#F1EDE6', ink: '#1F2430', row: '#FFFFFF' },
+  { background: '#101318', box: '#2B3442', lid: '#3A4659', boxInk: '#EEF1F5', product: '#F2C14E', productInk: '#101318', ink: '#EEF1F5', row: '#1B212B' },
+  { background: '#EAF3F7', box: '#1D4E89', lid: '#28629F', boxInk: '#FFFFFF', product: '#F26B38', productInk: '#FFFFFF', ink: '#0E2440', row: '#FFFFFF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const labels = items(p.specLabels).slice(0, 4);
+  const values = nums(p.specValues), units = slots(p.specUnits);
+  const swing = S.vary('swing', [1, -1, 1])!;
+  const side = !portrait;
+  const titleSize = fitSize(p.title, side ? box.w * 0.44 : box.w, portrait ? u * 8 : u * 6.4, 2, { font: 'Outfit', weight: 800 });
+  // The box: centred in a tall frame, on the left otherwise, with the specs beside it.
+  const bw = portrait ? box.w * 0.5 : wide ? box.w * 0.3 : box.w * 0.42;
+  const bh = bw * 0.62;
+  const bx = side ? box.x + box.w * 0.25 - bw / 2 : box.x + box.w / 2 - bw / 2;
+  const by = portrait ? box.y + titleSize * 2.6 + bw * 0.62 : box.y + box.h * 0.62;
+  const lid = ease(f, LID, LID + 14, 'back');
+  const out = pop(f, OUT, 'bouncy');
+  const ps = bw * 0.56;
+  const rowsX = side ? box.x + box.w * 0.5 : box.x;
+  const rowsW = side ? box.w * 0.5 : box.w;
+  const rowsTop = side ? box.y + titleSize * 2.6 : by + bh + u * 5;
+  const rfs = portrait ? u * 4.6 : u * 4;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: side ? box.w * 0.44 : box.w, alignItems: side ? 'flex-start' : 'center' }}>
+        <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align={side ? 'left' : 'center'} />
+      </View>
+      <View style={{ position: 'absolute', left: bx + bw / 2 - ps / 2, top: by - ps * 0.9 * out + bh * 0.1, width: ps, height: ps, borderRadius: ps * 0.24, backgroundColor: p.product, alignItems: 'center', justifyContent: 'center',
+        opacity: f < OUT ? 0 : 1, transform: [{ rotate: (1 - out) * 10 * swing + drift(f, 0.2, 2) }, { scale: 0.6 + 0.4 * out }] }}>
+        <Icon name={p.icon || 'gift'} size={ps * 0.5} color={p.productInk} weight={2.4} progress={ease(f, OUT + 4, OUT + 18)} />
+      </View>
+      <View style={{ position: 'absolute', left: bx, top: by, width: bw, height: bh, backgroundColor: p.box, borderBottomLeftRadius: u * 1.6, borderBottomRightRadius: u * 1.6, alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, pop(f, -10, 'soft') * 1.5) }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: bh * 0.12, backgroundColor: 'rgba(0,0,0,0.18)' }} />
+        <Text style={{ fontFamily: 'Outfit', fontWeight: 700, fontSize: fitSize(p.item, bw * 0.8, bh * 0.2, 1, { font: 'Outfit', weight: 700 }), color: p.boxInk }}>{p.item}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: bx - bw * 0.03, top: by - bh * 0.16, width: bw * 1.06, height: bh * 0.18, borderRadius: u, backgroundColor: p.lid,
+        transformOrigin: swing > 0 ? 'left bottom' : 'right bottom', transform: [{ rotate: -swing * 112 * lid }], opacity: 1 - ease(f, LID + 10, LID + 18) * 0.0 }} />
+      <View style={{ position: 'absolute', left: rowsX, top: rowsTop, width: rowsW, gap: u * 1.8 }}>
+        {labels.map((l, i) => {
+          const at = ROW0 + i * ROW;
+          const s = pop(f, at, 'snappy');
+          const v = countAt(f, values[i] ?? 0, { start: at, dur: 22, easing: 'expo' });
+          const dec = Math.round(values[i] ?? 0) !== (values[i] ?? 0) ? 1 : 0;
+          return (
+            <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: p.row, borderRadius: u * 1.8, paddingHorizontal: u * 3, paddingVertical: u * 2,
+              opacity: f < at ? 0 : Math.min(1, s * 1.6), transform: [{ translateY: (1 - s) * -u * 8 }, { scale: 0.92 + 0.08 * s }] }}>
+              <Text style={{ fontFamily: 'Outfit', fontWeight: 600, fontSize: rfs, color: p.ink }}>{l}</Text>
+              <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: rfs * 1.15, color: p.ink }}>{(formatNum(v, dec) + ' ' + (units[i] || '')).trim()}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </AbsoluteFill>
+  );
+}

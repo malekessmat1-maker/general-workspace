@@ -1,0 +1,110 @@
+import { AbsoluteFill, View, Text, Svg, Line, useStage, Words, fitSize, Count, Burst, measureText, pop, ease, shake, drift } from 'rushes';
+
+// A price drop: the old price is slashed and falls away, the new one rolls down into place, and a sale
+// sticker slaps on.
+export const meta = {
+  title: 'Price Slash', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 128,
+  sound: [[26, 'swish|whip|cut-snap', 5], [46, 'money-count|slot-spin|price-drop', 4], [78, 'ka-ching|cash|sale-chime', 8], [104, 'pop|ui-click|pop-in', 3]],
+};
+
+export const props = {
+  product: 'Studio light kit',
+  currency: '$',
+  was: 249,
+  now: 149,
+  saveWord: 'Save',
+  cta: 'Shop the drop',
+  note: 'This week only',
+  background: '#FFE14D',
+  ink: '#141414',
+  slash: '#D7263D',
+  panel: '#141414',
+  panelInk: '#FFE14D',
+  badge: '#D7263D',
+  badgeInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#FFE14D', ink: '#141414', slash: '#D7263D', panel: '#141414', panelInk: '#FFE14D', badge: '#D7263D', badgeInk: '#FFFFFF' },
+  { background: '#0B0B0F', ink: '#F5F5F5', slash: '#FF3355', panel: '#F5F5F5', panelInk: '#0B0B0F', badge: '#FF3355', badgeInk: '#0B0B0F' },
+  { background: '#E8F0FF', ink: '#0A1F44', slash: '#C2410C', panel: '#0A1F44', panelInk: '#FFFFFF', badge: '#C2410C', badgeInk: '#FFFFFF' },
+  { background: '#FF5A1F', ink: '#1A0A00', slash: '#1A0A00', panel: '#FFF1E6', panelInk: '#1A0A00', badge: '#1A0A00', badgeInk: '#FFF1E6' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const was = Number(p.was) || 0, now = Number(p.now) || 0;
+  const pct = was > 0 ? Math.round((1 - now / was) * 100) : 0;
+  const tilt = S.vary('tilt', [-8, 7, -11])!;
+  const decimals = (String(p.was) + String(p.now)).includes('.') ? 2 : 0;
+  // The old price: whole until the slash has crossed it, then it drops away and goes faint.
+  const slashT = ease(f, 26, 32, 'expo');
+  const fall = ease(f, 33, 48, 'in');
+  const hit = shake(f, 26, 8, u * 1.2, 'slash');
+  const oldSize = portrait ? u * 26 : wide ? u * 22 : u * 20;
+  const oldText = p.currency + (decimals ? was.toFixed(2) : String(was));
+  const oldFs = fitSize(oldText, wide ? box.w * 0.44 : box.w * 0.9, oldSize, 1, { font: 'Archivo', weight: 900 });
+  const panelIn = pop(f, 40, 'heavy');
+  const sticker = pop(f, 76, 'punch');
+  const cta = pop(f, 100, 'bouncy');
+  const oldW = measureText(oldText, { fontFamily: 'Archivo', fontWeight: 900, fontSize: oldFs }).width;
+  const newText = p.currency + (decimals ? now.toFixed(2) : String(now));
+  const newFs = fitSize(newText + '0', wide ? box.w * 0.4 : box.w * 0.72, portrait ? u * 24 : wide ? u * 20 : u * 18, 1, { font: 'Archivo', weight: 900 });
+  const stickerSize = portrait ? u * 30 : u * 24;
+  const old = (
+    <View style={{ alignItems: 'center', opacity: f < 33 ? 1 : 1 - 0.74 * ease(f, 33, 40, 'out'), transform: [{ translateX: hit.x }, { translateY: fall * u * 10 + hit.y }, { rotate: fall * tilt }, { scale: 1 - 0.18 * fall }] }}>
+      <Text style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: oldFs, color: p.ink, lineHeight: 1 }}>{oldText}</Text>
+      <Svg width={oldW * 1.08} height={oldFs} viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', left: -oldW * 0.04, top: 0 }}>
+        <Line x1={2} y1={78} x2={98} y2={22} stroke={p.slash} strokeWidth={9} strokeLinecap="round" progress={slashT} />
+      </Svg>
+    </View>
+  );
+  const fresh = (
+    <View style={{ alignItems: 'center', opacity: Math.min(1, panelIn * 1.6), transform: [{ translateY: (1 - panelIn) * u * 30 }] }}>
+      <View style={{ backgroundColor: p.panel, borderRadius: u * 3, paddingHorizontal: u * 5, paddingVertical: u * 2.4, transform: [{ rotate: -2 }] }}>
+        <Count value={now} from={was} start={44} dur={28} decimals={decimals} prefix={p.currency} sep="," roll easing="expo" style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: newFs, color: p.panelInk }} />
+      </View>
+      {pct > 0 ? (
+        <View style={{ position: 'absolute', right: -stickerSize * 0.3, top: -stickerSize * 0.95, opacity: Math.min(1, sticker * 2), transform: [{ scale: sticker }, { rotate: 12 + drift(f, 0.3, 3) }] }}>
+          <Burst size={stickerSize} points={16} color={p.badge} inner={0.84}>
+            <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: stickerSize * 0.15, color: p.badgeInk, textTransform: 'uppercase', textAlign: 'center', lineHeight: 1 }}>{p.saveWord}</Text>
+            <Text style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: stickerSize * 0.24, color: p.badgeInk, lineHeight: 1 }}>{pct + '%'}</Text>
+          </Burst>
+        </View>
+      ) : null}
+    </View>
+  );
+  const ctaBlock = (
+    <View style={{ alignItems: 'center', gap: u * 1.6, opacity: Math.min(1, cta * 2), transform: [{ scale: 0.6 + 0.4 * cta }] }}>
+      <View style={{ backgroundColor: p.ink, borderRadius: u * 8, paddingHorizontal: u * 5, paddingVertical: u * 2 }}>
+        <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: portrait ? u * 6 : u * 4.6, color: p.background, textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{p.cta}</Text>
+      </View>
+      <Text style={{ fontFamily: 'Oswald', fontWeight: 500, fontSize: portrait ? u * 4.4 : u * 3.6, color: p.ink, textTransform: 'uppercase', letterSpacing: u * 0.4 }}>{p.note}</Text>
+    </View>
+  );
+  const product = <Words text={p.product} size={fitSize(p.product, wide ? box.w * 0.46 : box.w, portrait ? u * 8 : u * 6.4, 2, { font: 'Oswald', weight: 700, upper: true })} font="Oswald" weight={700} upper color={p.ink} fx="slide" start={-10} stagger={3} align={wide ? 'left' : 'center'} spacing={u * 0.2} />;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {wide ? (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ width: box.w * 0.5, gap: u * 4, alignItems: 'flex-start' }}>
+            {product}
+            {old}
+          </View>
+          <View style={{ width: box.w * 0.5, alignItems: 'center', gap: u * 8 }}>
+            {fresh}
+            {ctaBlock}
+          </View>
+        </View>
+      ) : (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, alignItems: 'center', justifyContent: 'space-between' }}>
+          {product}
+          {old}
+          {fresh}
+          {ctaBlock}
+        </View>
+      )}
+    </AbsoluteFill>
+  );
+}

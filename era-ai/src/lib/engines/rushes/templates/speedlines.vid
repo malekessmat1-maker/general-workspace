@@ -1,0 +1,50 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, Speed, pop, ease, shake, drift } from 'rushes';
+
+// Manga speed: lines rush in from the edges, the headline rockets out of the distance and hits the glass,
+// the frame shudders, then it all calms to a hum.
+const HIT = 22;
+
+export const meta = {
+  title: 'Speed Lines', width: 1080, height: 1920, fps: 30, durationInFrames: 150, poster: 104,
+  sound: [[0, 'warp|zoom-in|riser-short', 4], [HIT, 'impact-deep|boom|whoosh-hit', 8], [HIT + 40, 'pshew|whip-whoosh', 3]],
+};
+
+export const props = {
+  kicker: 'Faster than you think',
+  headline: 'Edit at the speed of thought',
+  background: '#FFFFFF',
+  lines: '#111111',
+  ink: '#111111',
+  accent: '#E10600',
+  accentInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#FFFFFF', lines: '#111111', ink: '#111111', accent: '#D00000', accentInk: '#FFFFFF' },
+  { background: '#0A0A0A', lines: '#F5F5F5', ink: '#F5F5F5', accent: '#FFD400', accentInk: '#0A0A0A' },
+  { background: '#FFE600', lines: '#1A1A1A', ink: '#1A1A1A', accent: '#1A1A1A', accentInk: '#FFE600' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const fly = ease(f, -2, HIT, 'expoIn');
+  const jolt = shake(f, HIT, 14, u * 2.2, 'speed');
+  const calm = ease(f, HIT + 10, HIT + 50);
+  const kick = pop(f, HIT + 8, 'snappy');
+  const hSize = fitSize(p.headline.toUpperCase(), box.w, portrait ? u * 15 : u * 11, wide ? 2 : 4, { font: 'Anton', weight: 400, upper: true, lh: 0.95 });
+  const blur = f < HIT ? (1 - fly) * u * 1.2 : 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: jolt.x }, { translateY: jolt.y }] }}>
+      <Speed count={Math.round(60 - 30 * calm)} color={p.lines} opacity={0.7 - 0.45 * calm} inner={0.3 + 0.15 * calm} salt={S.seed || 'speed'} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 4 }}>
+        <View style={{ backgroundColor: p.accent, paddingHorizontal: u * 3, paddingVertical: u * 1, transform: [{ rotate: -3 }, { scale: 0.6 + 0.4 * kick }], opacity: f < HIT + 8 ? 0 : Math.min(1, kick * 1.6) }}>
+          <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: portrait ? u * 5.4 : u * 4.4, color: p.accentInk, textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{p.kicker}</Text>
+        </View>
+        <View style={{ transform: [{ scale: f < HIT ? 0.12 + 0.88 * fly : 1 + 0.04 * (1 - calm) }, { rotate: -2 }], filter: blur > 0.5 ? `blur(${blur}px)` : undefined, opacity: f < HIT ? Math.max(0, Math.min(1, (0.12 + 0.88 * fly - 0.4) / 0.3)) : 1 }}>
+          <Text style={{ fontFamily: 'Anton', fontSize: hSize, lineHeight: 0.95, color: p.ink, textAlign: 'center', textTransform: 'uppercase' }}>{p.headline}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}
