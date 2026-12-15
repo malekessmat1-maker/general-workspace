@@ -8,7 +8,7 @@
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 
-const DIRS = ["hero", "looks", "reel", "samples", "stock"];
+const DIRS = ["hero", "looks", "reel", "samples", "stock", "packs"];
 if (process.env.NEXT_PUBLIC_MEDIA_BASE?.trim() === "off") {
   console.log("cf-strip-media: NEXT_PUBLIC_MEDIA_BASE=off, media stays in the Worker assets");
   process.exit(0);

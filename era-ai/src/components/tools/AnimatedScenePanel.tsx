@@ -7,6 +7,7 @@ import { handOffFootage } from "@/lib/footage-handoff";
 import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
 import { webgpuEnginesOn } from "@/lib/engines/client-flags";
 import { gate } from "@/lib/engines/anim/license";
+import { BUILT_IN_LIGHT, HDRI_LOOKS } from "@/lib/engines/anim/hdri";
 import { planScene, withVoices, type AnimScene, type LineVoice } from "@/lib/engines/anim/film";
 import { readScript, sceneFromScript } from "@/lib/engines/anim/script";
 import type { PuppetAsset } from "@/lib/engines/anim/puppet";
@@ -66,7 +67,7 @@ async function readCharacter(file: File): Promise<Character> {
  */
 export function AnimatedScenePanel() {
   const router = useRouter();
-  const ids = { script: useId(), seconds: useId(), aspect: useId(), rights: useId() };
+  const ids = { script: useId(), seconds: useId(), aspect: useId(), rights: useId(), light: useId() };
   const [open, setOpen] = useState(false);
   const [script, setScript] = useState("");
   const [seconds, setSeconds] = useState(15);
@@ -78,6 +79,7 @@ export function AnimatedScenePanel() {
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<Made | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [light, setLight] = useState<string>(BUILT_IN_LIGHT);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stopRef = useRef<(() => void) | null>(null);
 
@@ -167,6 +169,10 @@ export function AnimatedScenePanel() {
         const [{ stage3d }, { VrmStage }] = await Promise.all([import("@/lib/engines/anim/stage3d"), import("@/lib/engines/anim/vrm-stage")]);
         const [w, h] = SIZE[aspect];
         const set = new VrmStage(w, h, { webgpu: webgpuEnginesOn() });
+        if (light !== BUILT_IN_LIGHT) {
+          setBusy("Setting up the light…");
+          await set.setLight(light).catch(() => notes.push("That lighting couldn’t be loaded, so the scene uses the studio light."));
+        }
         await set.load(plan.scene.actors.map((a) => {
           const c = chars[speakerOf.get(a.actorId)!];
           return { actorId: a.actorId, x: a.x, z: a.z, yawDeg: a.yawDeg, heightM: a.heightM, file: c.vrm!, name: c.file.name, ...(c.motion ? { motion: { file: c.motion.data, name: c.motion.file.name } } : {}) };
@@ -332,6 +338,15 @@ export function AnimatedScenePanel() {
                 </li>
               ))}
             </ul>
+          )}
+          {reading.speakers.some((s) => chars[s]?.vrm) && (
+            <div className="flex flex-wrap items-center gap-3">
+              <label htmlFor={ids.light} className="text-sm font-medium">Lighting</label>
+              <select id={ids.light} value={light} onChange={(e) => setLight(e.target.value)} className="h-11 rounded-full border border-line-strong bg-bg px-3 text-sm">
+                <option value={BUILT_IN_LIGHT}>Studio</option>
+                {HDRI_LOOKS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              </select>
+            </div>
           )}
           <label htmlFor={ids.rights} className="flex items-start gap-2 text-sm">
             <input id={ids.rights} type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-1" />

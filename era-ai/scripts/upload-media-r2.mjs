@@ -11,8 +11,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DIRS = ["hero", "looks", "reel", "samples", "stock"];
-const TYPES = { ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".gif": "image/gif", ".svg": "image/svg+xml", ".json": "application/json", ".vtt": "text/vtt", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" };
+const DIRS = ["hero", "looks", "reel", "samples", "stock", "packs"];
+const TYPES = { ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".gif": "image/gif", ".svg": "image/svg+xml", ".json": "application/json", ".vtt": "text/vtt", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".hdr": "image/vnd.radiance" };
 const dry = process.argv.includes("--dry-run");
 const need = (k) => {
   const v = process.env[k];
@@ -24,7 +24,8 @@ const bucket = need("R2_BUCKET");
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 
 async function* walk(dir) {
-  for (const e of await readdir(dir, { withFileTypes: true })) {
+  // A folder that isn't there locally (packs/ is made by its own script) is skipped.
+  for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) yield* walk(p);
     else yield p;

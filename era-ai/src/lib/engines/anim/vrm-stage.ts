@@ -15,6 +15,61 @@ import { vrmMetaAllows } from "./license.ts";
 import type { PuppetParams } from "./puppet.ts";
 import type { Stage3DFrame } from "./stage3d.ts";
 import { armPose, NO_GESTURE, type HandWeights } from "./gesture.ts";
+import { hdriLook, hdriUrl } from "./hdri.ts";
+
+/**
+ * How bright a 360° HDR photograph is: its mean light (the sun counts) and its median (the sun doesn't). Photographs
+ * range from a dim room to a midday sky thousands of times brighter, so the stage evens them out with these.
+ */
+export function brightnessOf(data: ArrayLike<number>, width: number, height: number, step = 4): { mean: number; median: number } {
+  const lum: number[] = [];
+  let sum = 0, total = 0;
+  for (let y = 0; y < height; y += step) {
+    const cl = Math.cos((0.5 - (y + 0.5) / height) * Math.PI);
+    for (let x = 0; x < width; x += step) {
+      const i = (y * width + x) * 4;
+      const l = 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!;
+      lum.push(l);
+      sum += l * cl;
+      total += cl;
+    }
+  }
+  lum.sort((a, b) => a - b);
+  return { mean: total ? sum / total : 0, median: lum[lum.length >> 1] ?? 0 };
+}
+
+/**
+ * The light a 360° HDR photograph casts, as three's 9 spherical-harmonic coefficients (RGB each), so the characters'
+ * toon material is lit by it through a LightProbe (MToon reads light probes, not environment maps). `data` is the
+ * equirect image as RGBA floats, row 0 at the top (straight up); `step` samples every n-th pixel.
+ */
+export function shFromEquirect(data: ArrayLike<number>, width: number, height: number, step = 4): THREE.SphericalHarmonics3 {
+  const sh = new THREE.SphericalHarmonics3();
+  const basis = new Array<number>(9).fill(0);
+  const dir = new THREE.Vector3();
+  let total = 0;
+  for (let y = 0; y < height; y += step) {
+    const lat = (0.5 - (y + 0.5) / height) * Math.PI;
+    const cl = Math.cos(lat);
+    for (let x = 0; x < width; x += step) {
+      const lon = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
+      dir.set(cl * Math.cos(lon), Math.sin(lat), cl * Math.sin(lon));
+      THREE.SphericalHarmonics3.getBasisAt(dir, basis as unknown as number[]);
+      const i = (y * width + x) * 4;
+      const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+      for (let k = 0; k < 9; k++) {
+        const w = basis[k]! * cl;
+        sh.coefficients[k]!.x += r * w;
+        sh.coefficients[k]!.y += g * w;
+        sh.coefficients[k]!.z += b * w;
+      }
+      total += cl;
+    }
+  }
+  const norm = (4 * Math.PI) / total;
+  for (const c of sh.coefficients) c.multiplyScalar(norm);
+  return sh;
+}
 
 /** Both arms for this moment's gesture weights (rest when there is none). */
 function poseArms(vrm: VRM, hands: HandWeights) {
@@ -75,6 +130,10 @@ export class VrmStage {
   private webgpu: boolean;
   private nodeMaterial: typeof THREE.Material | null = null;
   private scene = new THREE.Scene();
+  private hemi = new THREE.HemisphereLight("#fff7ec", "#8a8174", 1.4);
+  private key = new THREE.DirectionalLight("#ffffff", 1.6);
+  private probe: THREE.LightProbe | null = null;
+  private envMap: THREE.Texture | null = null;
   private camera = new THREE.PerspectiveCamera(30, 9 / 16, 0.05, 100);
   private actors = new Map<string, VRM>();
   private motions = new Map<string, Motion>();
@@ -93,10 +152,9 @@ export class VrmStage {
     if (!webgpu) this.renderer = this.ready(new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, preserveDrawingBuffer: true }));
     this.camera.aspect = width / height;
     this.scene.background = new THREE.Color("#d9d2c5");
-    this.scene.add(new THREE.HemisphereLight("#fff7ec", "#8a8174", 1.4));
-    const key = new THREE.DirectionalLight("#ffffff", 1.6);
-    key.position.set(1.5, 3, 2.5);
-    this.scene.add(key);
+    this.scene.add(this.hemi);
+    this.key.position.set(1.5, 3, 2.5);
+    this.scene.add(this.key);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: "#b8ab98", roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2;
     this.scene.add(floor);
@@ -122,6 +180,32 @@ export class VrmStage {
   get onWebGpu(): boolean {
     const b = (this.renderer as { backend?: { isWebGPUBackend?: boolean } } | null)?.backend;
     return !!b?.isWebGPUBackend;
+  }
+
+  /**
+   * The scene's light: one of the lighting looks (hdri.ts), or the built-in set lights for "studio" / unknown ids.
+   * The photograph lights the characters (a light probe made from it, plus a softer key light) and shows, blurred,
+   * behind them. Throws when the light's file can't be read, leaving the set lights as they were.
+   */
+  async setLight(id: string | null | undefined) {
+    const look = hdriLook(id);
+    if (!look) return;
+    const { HDRLoader } = await import("three/addons/loaders/HDRLoader.js");
+    const tex = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(hdriUrl(look));
+    const img = tex.image as { data: Float32Array; width: number; height: number };
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    this.envMap = tex;
+    // Evened out: the characters get about as much light as on the studio set, the backdrop sits at mid-grey.
+    const { mean, median } = brightnessOf(img.data, img.width, img.height);
+    this.probe = new THREE.LightProbe(shFromEquirect(img.data, img.width, img.height), (look.intensity * 1.1) / Math.max(mean, 1e-4));
+    this.scene.add(this.probe);
+    this.scene.environment = tex;
+    this.scene.environmentIntensity = look.intensity / Math.max(mean, 1e-4);
+    this.scene.background = tex;
+    this.scene.backgroundIntensity = Math.min(4, 0.35 / Math.max(median, 1e-4));
+    this.scene.backgroundBlurriness = 0.3;
+    this.hemi.intensity = 0.25;
+    this.key.intensity = 0.9;
   }
 
   /** Loads every actor. Throws with the model's name when one cannot be read or its licence refuses this use. */
@@ -194,6 +278,7 @@ export class VrmStage {
     this.motions.clear();
     for (const vrm of this.actors.values()) VRMUtils.deepDispose(vrm.scene);
     this.actors.clear();
+    this.envMap?.dispose();
     this.renderer?.dispose();
   }
 }
