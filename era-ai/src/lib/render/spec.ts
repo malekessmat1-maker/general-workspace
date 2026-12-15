@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { engineOn } from "../engines/flags.ts";
+import { safeZoneFractions } from "../engines/safezones.ts";
 import { calmZooms } from "../engines/camera.ts";
 import type {
   CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
@@ -717,7 +718,9 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
     ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
-    safe: safeAreaFor(aspect, input.prompt),
+    safe: engineOn("safezones")
+      ? safeZoneFractions({ aspect, width, height, prompt: input.prompt, language: input.transcript?.language ?? null, floor: safeAreaFor(aspect, input.prompt) })
+      : safeAreaFor(aspect, input.prompt),
     language: input.transcript?.language ?? null,
     ...(launch ? { launch: { ...launch, scenes: launch.scenes.filter((sc) => sc.start < totalF / fps) } } : {}),
   };
