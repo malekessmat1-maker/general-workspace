@@ -217,6 +217,53 @@ These v3 sources are still used in v4:
 - Mixkit 4257, 66 (now from 8.6 s, the lit part), 41571, 1919, 63, 41563, 52450, 41583, 52452
 - Pixabay 15918, 58111
 - Music 180565 and 153637
-- SFX 17663, 383748, 6811, 84775, 93504, 171125, 6929, 133372, 83898
+- SFX 383748, 6811, 84775, 93504, 171125, 6929, 133372, 83898
 
 Real recordings only. No AI-generated video, images, voice, music or SFX.
+
+## v5 "DAY ONE" (exports/TAKAI_launch_v5_16x9*.mp4)
+
+The film follows one hero car: the red roadster from the Mixkit 49/50/63/64/66/74 shoot. Real footage only, every source is 1080p or larger and landscape. No AI-generated video, images, voice, music or SFX. The Blender plates (impact, heal, logo) are reused from v2. The scan rings and HUD from v3/v4 are gone. (v4 note: SFX 17663 was never used in v4 and has been removed from its list above.)
+
+### Mixkit stock video (Mixkit Free License, https://mixkit.co/license/#videoFree)
+
+| ID | Page | Used |
+|---|---|---|
+| 64 | https://mixkit.co/free-stock-video/accelerating-car-dashboard-64/ | cold open, the dial wakes |
+| 49 | https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/ | headlights wake (Day 1), "Keep it Day 1." |
+| 74 | https://mixkit.co/free-stock-video/red-sports-car-74/ | Day 2, 2:14 AM, the garage |
+| 66 | https://mixkit.co/free-stock-video/parked-red-sports-car-66/ | Day 6, far end of the lot; second claims card |
+| 63 | https://mixkit.co/free-stock-video/close-up-of-red-sports-car-63/ | Day 30 paint macro; first claims card |
+| 50 | https://mixkit.co/free-stock-video/red-sports-car-side-view-50/ | "Still looks like Day 1." |
+| 50989 | https://mixkit.co/free-stock-video/timelapse-of-a-drive-through-the-city-streets-at-night-50989/ | Day 1 night drive; montage |
+| 52450 | https://mixkit.co/free-stock-video/traveling-along-the-curvy-asphalted-road-on-a-sunny-day-52450/ | Day 112, truck ahead |
+| 4331 | https://mixkit.co/free-stock-video/traffic-on-a-rainy-night-4331/ | montage, rain |
+| 1919 | https://mixkit.co/free-stock-video/trailers-on-a-foggy-road-1919/ | montage, trucks |
+| 106 | https://mixkit.co/free-stock-video/water-drops-creating-ripples-106/ | montage, rain |
+| 4383 | https://mixkit.co/free-stock-video/city-of-tokyo-at-night-4383/ | montage, Tokyo at night |
+
+### Pixabay stock video (Pixabay Content License)
+
+| ID | Page | Used |
+|---|---|---|
+| 41085 | https://pixabay.com/videos/car-red-car-paint-polishing-41085/ | Day 14, polishing red paint |
+| 58111 | https://pixabay.com/videos/car-suv-country-road-dirt-road-58111/ | Day 112 gravel (before the SUV enters); montage |
+| 30421 | https://pixabay.com/videos/automatic-car-wash-car-sedan-30421/ | montage, car wash |
+
+### Music (Pixabay Content License, not flagged as AI)
+
+- "Piano And Strings" by AtlasAudio: https://pixabay.com/music/modern-classical-piano-and-strings-625724/ . Src 0-33.7 runs under Days 1-30 and is cut dead at Day 112. The string entry at src 37.64 lands on the montage cut. At the landing it jumps along the beat grid to src 104.57, so the strings fall away under "Still looks like Day 1."; the last build rises under the sign-off and logo.
+- Considered and rejected: 634000 (flagged as AI).
+
+### Sound effects (real recordings)
+
+| Source | ID | Page | Used |
+|---|---|---|---|
+| Pixabay | 79696 | https://pixabay.com/sound-effects/film-special-effects-key-fob-79696/ (freesound_community) | key-fob chirps, cold open |
+| Pixabay | 615150 | https://pixabay.com/sound-effects/film-special-effects-mechanical-button-615150/ (SoundReality) | counter clicks and odometer ticks |
+| Mixkit | 1559 | https://assets.mixkit.co/active_storage/sfx/1559/1559-preview.mp3 (Mixkit Free License) | engine start |
+| Mixkit | 1535 | https://assets.mixkit.co/active_storage/sfx/1535/1535-preview.mp3 (Mixkit Free License) | engine idle under the first line |
+| Mixkit | 1538 | car_drive_by (v1 set) | Day 112 road; montage trucks |
+| Mixkit | 1562 | car_debris (v1 set) | the stone hit tail |
+| Mixkit | 1248 | rain_car_glass (v1 set) | montage, rain |
+| Pixabay | 83898, 171125, 93504, 6929, 8448, 133372 | see the v3 table | pebble pings and the hit, tyre on stones, gravel, body thump/clunk, rain on the roof under the black section, in-car car wash |
