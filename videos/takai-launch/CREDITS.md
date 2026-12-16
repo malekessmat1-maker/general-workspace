@@ -271,3 +271,71 @@ The film follows one hero car: the red roadster from the Mixkit 49/50/63/64/66/7
 ## v5b "DAY ONE" tight cut (exports/TAKAI_launch_v5b_16x9*.mp4)
 
 Same sources as v5; nothing new was added. Mixkit 49 now also carries the payoff "Still looks like Day 1." (src 4.1 on, the bonnet gleaming with the headlight on). "Keep it Day 1." now plays over Mixkit 66 (src 10.2, the whole car, headlights on, no flare) in place of the flare-washed headlight. The music edit uses the end of the same Pixabay track (625724, src 178.13 to about 197.5).
+
+## v6 "EARNED" (exports/TAKAI_launch_v6_16x9*.mp4)
+
+Real footage plus our own Blender plates only. No AI-generated video, images, voice, music or SFX. All sources are landscape. Sixteen Mixkit sources are 720p, the only size Mixkit serves for those IDs; they are upscaled (see notes/v6_build.md). Pixabay pages were checked one by one for the AI flag. Video 165913 (a "Maserati in rain") was rejected because it looks synthetic even though it is not flagged. Music 457761 was rejected because it is flagged as AI. Blender plates (impact, heal, logo) were re-rendered from `src-v6/cg_*.py`; the logo geometry is traced from the official logo PNG (https://www.takaifilms.jp/_astro/takai-logo-white-1.BseieiMa.png).
+
+### Mixkit stock video (Mixkit Free License)
+
+| ID | Page | Source size | Used |
+|---|---|---|---|
+| 39786 | https://mixkit.co/free-stock-video/sleeping-man-is-awakened-by-his-cell-phone-alarm-39786/ | 1080p | cold open, 4:47 AM |
+| 46700 | https://mixkit.co/free-stock-video/melancholic-woman-with-headphones-on-a-bus-at-night-46700/ | 720p | grind, night bus |
+| 25251 | https://mixkit.co/free-stock-video/worried-man-by-the-window-of-a-train-in-movement-25251/ | 720p | grind, train window |
+| 47292 | https://mixkit.co/free-stock-video/welder-welding-metal-parts-47292/ | 720p | grind, welding |
+| 41937 | https://mixkit.co/free-stock-video/mechanic-pouring-oil-into-an-engine-41937/ | 1080p | grind, hands |
+| 13179 | https://mixkit.co/free-stock-video/mechanic-working-under-the-hood-of-a-car-13179/ | 720p | grind, mechanic |
+| 33450 | https://mixkit.co/free-stock-video/young-construction-worker-eating-a-sandwich-33450/ | 720p | grind, break |
+| 48029 | https://mixkit.co/free-stock-video/tired-middle-aged-man-massaging-his-temples-48029/ | 720p | grind, tired |
+| 48010 | https://mixkit.co/free-stock-video/eyes-of-a-man-working-at-night-48010/ | 720p | grind, tired eyes |
+| 18263 | https://mixkit.co/free-stock-video/hands-of-a-man-counting-coins-close-up-view-18263/ | 1080p | grind, counting coins |
+| 26252 | https://mixkit.co/free-stock-video/woman-browsing-cars-online-26252/ | 720p | grind, the car on a screen |
+| 24453 | https://mixkit.co/free-stock-video/delivering-car-keys-to-the-owner-24453/ | 720p | keys placed in a hand |
+| 49 | https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/ | 1080p | the headlight wakes |
+| 66 | https://mixkit.co/free-stock-video/parked-red-sports-car-66/ | 1080p | "You earned this." reveal; tagline |
+| 33707 | https://mixkit.co/free-stock-video/senior-woman-showing-keys-to-her-new-car-33707/ | 720p | reaction |
+| 49176 | https://mixkit.co/free-stock-video/girl-raises-her-fists-in-happiness-after-buying-a-car-49176/ | 720p | reaction |
+| 47363 | https://mixkit.co/free-stock-video/close-up-of-a-man-starting-a-car-with-keys-47363/ | 720p | ignition |
+| 52427 | https://mixkit.co/free-stock-video/a-red-sports-car-traveling-along-a-curvy-asphalt-road-52427/ | 1080p | first drive |
+| 45459 | https://mixkit.co/free-stock-video/smiling-blonde-woman-enjoys-the-wind-from-a-convertible-car-45459/ | 720p | first drive, joy |
+| 41563 | https://mixkit.co/free-stock-video/man-driving-through-nature-enjoying-the-wind-41563/ | 1080p | first drive, wind |
+| 63 | https://mixkit.co/free-stock-video/close-up-of-red-sports-car-63/ | 1080p | paint in the sun; claims card |
+| 45815 | https://mixkit.co/free-stock-video/large-yellow-dump-truck-filled-with-rocks-driving-in-a-45815/ | 720p | the turn |
+| 4069 | https://mixkit.co/free-stock-video/excavation-crane-lifts-a-rock-into-a-truck-4069/ | 1080p | rocks, slow motion |
+| 21107 | https://mixkit.co/free-stock-video/heavy-rain-hitting-the-ground-21107/ | 720p | rain, slow motion |
+| 24953 | https://mixkit.co/free-stock-video/street-lights-reflecting-on-a-car-window-24953/ | 720p | the owner at night |
+| 74 | https://mixkit.co/free-stock-video/red-sports-car-74/ | 1080p | the flawless car at night |
+
+### Pixabay stock video (Pixabay Content License, not AI-flagged)
+
+| ID | Page | Used |
+|---|---|---|
+| 35124 | https://pixabay.com/videos/sports-car-highway-driving-driver-35124/ (hans) | first drive, hands on the wheel |
+| 39332 | https://pixabay.com/videos/hail-hailstone-hailstorm-rain-39332/ (dragonfot) | hail, slow motion |
+| 11579 | https://pixabay.com/videos/hail-hailstone-hailstorm-ice-11579/ (dragonfot) | hail on gravel, slow motion |
+
+### Music (Pixabay Content License, not flagged as AI)
+
+- "Orchestral music" by apalonbeats: https://pixabay.com/music/orchestral-orchestral-orchestral-music-633814/ . The build, the hush and the full re-entry are cut to the story; the outro carries the logo. See the music map in notes/v6_build.md.
+- Also downloaded and analysed but not used (none AI-flagged): 636092, 646753, 640314 (AtlasAudio), 317750, 583433, 409347.
+
+### Sound effects (Mixkit Free License, real recordings; https://assets.mixkit.co/active_storage/sfx/{id}/{id}-preview.mp3)
+
+| ID | Title | Used |
+|---|---|---|
+| 988 | Alarm clock beep | cold-open alarm |
+| 1558 | Keys moving | keys into the hand |
+| 1492 | Cinematic whoosh fast transition | headlight swell; logo |
+| 1559 | Car start ignition | ignition |
+| 1538 | Fast car drive by | first drive |
+| 1484 | Speeding swoosh | wind |
+| 1296 | Thunder deep rumble | the turn |
+| 400, 403 | Stones and rocks falling; stone debris falling | rocks |
+| 1265 | Heavy rain over metal roof | hail |
+| 2399 | Heavy rain drops | rain |
+| 1143 | Cinematic whoosh deep impact | the stone arrives |
+| 788 | Big cinematic impact | CG impact |
+| 2183 | Glass hitting a metal | impact tick |
+| 498 | Deep heartbeat impact | "UNTOUCHABLE." |
+| 2678 | Urban city ambience at night | resolution |
