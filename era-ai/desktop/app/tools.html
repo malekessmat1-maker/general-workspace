@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<title>Era AI: accounts and credits</title>
+<style>
+  html, body { margin: 0; background: #0a0a0b; color: #f4f4f5; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 22px 26px; display: grid; gap: 22px; }
+  h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  p.note { margin: 0 0 10px; color: #a1a1aa; font-size: 13px; }
+  section { border: 1px solid #27272a; border-radius: 12px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 4px 6px 4px 0; border-top: 1px solid #1f1f22; }
+  td.code { font: 600 15px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.08em; -webkit-user-select: text; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input, select { background: #18181b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  input[type=email], select { flex: 1; min-width: 220px; }
+  input[type=number] { width: 100px; }
+  button { background: #f4f4f5; color: #0a0a0b; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: #f4f4f5; border: 1px solid #3f3f46; }
+  #out { min-height: 1.5em; color: #86efac; white-space: pre-wrap; }
+  #out.err { color: #fca5a5; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2>Sign-up and password-reset codes</h2>
+    <p class="note">This copy of Era doesn't send emails. When you press Create account, the code shows here and in a notification, and it's copied for you.</p>
+    <table id="codes"></table>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="loadCodes()">Refresh</button></div>
+  </section>
+  <section>
+    <h2>Credits and plan</h2>
+    <p class="note">Only changes the accounts on this computer.</p>
+    <div class="row" style="margin-bottom:8px">
+      <select id="email"><option value="">Loading accounts...</option></select>
+      <button class="ghost" onclick="loadUsers()">Refresh</button>
+    </div>
+    <div class="row">
+      <input id="amount" type="number" value="1000" step="100" />
+      <button onclick="run(() => window.eraDesktop.credits(email(), document.getElementById('amount').value))">Add credits</button>
+      <button onclick="run(() => window.eraDesktop.unlock(email()))">Unlock the Studio plan</button>
+    </div>
+  </section>
+  <div id="out"></div>
+</main>
+<script>
+  const email = () => document.getElementById("email").value;
+  const out = document.getElementById("out");
+  async function run(fn) {
+    out.className = ""; out.textContent = "Working...";
+    try { out.textContent = await fn(); } catch (e) { out.className = "err"; out.textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""); }
+  }
+  async function loadCodes() {
+    const t = document.getElementById("codes"); t.textContent = "";
+    const list = await window.eraDesktop.codes();
+    if (!list.length) { t.innerHTML = "<tr><td style='border:0;color:#a1a1aa'>No codes yet.</td></tr>"; return; }
+    for (const c of list) {
+      const tr = document.createElement("tr");
+      for (const [v, cls] of [[c.code, "code"], [c.email], [c.kind], [c.at]]) { const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; tr.append(td); }
+      t.append(tr);
+    }
+  }
+  async function loadUsers() {
+    const s = document.getElementById("email");
+    try {
+      const users = await window.eraDesktop.users();
+      s.textContent = "";
+      if (!users.length) { s.innerHTML = "<option value=''>No accounts yet: sign up in Era first</option>"; return; }
+      for (const u of users) { const o = document.createElement("option"); o.value = u.email; o.textContent = u.email + (u.confirmed ? "" : " (not confirmed)"); s.append(o); }
+    } catch (e) { s.innerHTML = "<option value=''>Era isn't running yet</option>"; }
+  }
+  loadCodes(); loadUsers(); setInterval(loadCodes, 3000);
+</script>
+</body>
+</html>
