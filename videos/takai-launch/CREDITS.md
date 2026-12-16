@@ -145,3 +145,60 @@ v2 uses the v1 Mixkit set listed above: tunnel_reverb_woosh, car_drive_by, heavy
 
 - Shippori Mincho 500 (Google Fonts, SIL Open Font License 1.1).
 - Inter Display Light and ExtraLight, and Inter Regular (SIL Open Font License 1.1).
+
+## v3 "THE OWNER'S MIND" (exports/TAKAI_launch_v3_16x9*.mp4)
+
+Real footage only. Every source is 1080p or larger and 16:9 landscape (vertical clips were rejected). No AI-generated video, images, voice, music or SFX. The Blender plates (impact, heal, logo) are reused from v2. None of the Pixabay pages used is flagged as AI-generated; the music candidates 432179, 336679, 538185, 336681, 633370 and 610134 and the video 188537 were rejected because they are flagged as AI. The repo's sfx libraries are not used.
+
+### Mixkit stock video (Mixkit Free License, https://mixkit.co/license/#videoFree), all 1080p native
+
+| ID | Page | Used at (s) |
+|---|---|---|
+| 4257 | https://mixkit.co/free-stock-video/green-eye-blinking-4257/ | 0.90 eye; 27.40 eye (zoomed) |
+| 66 | https://mixkit.co/free-stock-video/parked-red-sports-car-66/ | 3.10 car alone in a garage |
+| 41571 | https://mixkit.co/free-stock-video/road-trip-in-a-pickup-truck-on-a-dirt-road-41571/ | 5.90 SUV on a dirt road |
+| 1919 | https://mixkit.co/free-stock-video/trailers-on-a-foggy-road-1919/ | 8.60 trucks in fog; 24.00 scan "THE TRUCK" |
+| 63 | https://mixkit.co/free-stock-video/close-up-of-red-sports-car-63/ | 16.20 red paint macro |
+| 2450 | https://mixkit.co/free-stock-video/woman-in-outdoor-parking-2450/ | 18.60 parking lot |
+| 49682 | https://mixkit.co/free-stock-video/face-in-the-rearview-mirror-of-a-man-traveling-through-49682/ | 26.40 rear-view mirror |
+| 43185 | https://mixkit.co/free-stock-video/woman-looking-in-rear-view-mirror-43185/ | 28.30 rear-view mirror |
+| 41563 | https://mixkit.co/free-stock-video/man-driving-through-nature-enjoying-the-wind-41563/ | 37.60 "Breathe." |
+| 4331 | https://mixkit.co/free-stock-video/traffic-on-a-rainy-night-4331/ | 42.40 rain, "Park anywhere." |
+| 52450 | https://mixkit.co/free-stock-video/traveling-along-the-curvy-asphalted-road-on-a-sunny-day-52450/ | 44.60 open road |
+| 41583 | https://mixkit.co/free-stock-video/girl-enjoying-the-air-during-a-road-trip-in-a-41583/ | 47.00 passenger, wind |
+| 52452 | https://mixkit.co/free-stock-video/gliding-along-a-quiet-asphalt-road-at-dawn-the-soft-52452/ | 49.40 dawn road |
+
+### Pixabay stock video (Pixabay Content License, https://pixabay.com/service/license-summary/)
+
+| ID | Page | Used at (s) |
+|---|---|---|
+| 114686 | https://pixabay.com/videos/automatic-car-wash-car-wash-vehicle-114686/ | 11.20 brushes from inside (2160p) |
+| 41085 | https://pixabay.com/videos/car-red-car-paint-polishing-41085/ | 13.70 polishing (2160p) |
+| 15918 | https://pixabay.com/videos/suv-car-man-driver-exiting-15918/ | 20.40 scan "THE DOOR", 26.90 (1080p) |
+| 80344 | https://pixabay.com/videos/shopping-cart-trolley-supermarket-80344/ | 21.60 scan "THE TROLLEY" (2160p) |
+| 58111 | https://pixabay.com/videos/car-suv-country-road-dirt-road-58111/ | 22.80 scan "THE GRAVEL", 28.65; 40.00 "Drive the road you avoided." (2160p) |
+| 3555 | https://pixabay.com/videos/car-car-wash-automatic-car-wash-3555/ | 25.20 scan "THE BRUSH", 27.80 (1080p) |
+
+### Music (Pixabay Content License)
+
+- "Anxious Heartbeat | Dark | Thriller" by music-for-videos: https://pixabay.com/music/crime-scene-anxious-heartbeat-dark-thriller-180565/ (acts 1 and 2, src 0.0-20.6 and 56.0-64.65, cut dead at 29.05).
+- "Inspiring Ambient" by the_mountain: https://pixabay.com/music/beats-inspiring-ambient-153637/ (act 3 from 33.0, src 12.2 on; its lift at src 17 lands on "Breathe.").
+
+### Sound effects (Pixabay Content License; real recordings)
+
+| ID | Page | Uploader |
+|---|---|---|
+| 17663 | https://pixabay.com/sound-effects/people-real-heartbeat-sound-17663/ | freesound_community-46691455 |
+| 383748 | https://pixabay.com/sound-effects/film-special-effects-heartbeat-single-383748/ | n/a |
+| 151928 | https://pixabay.com/sound-effects/film-special-effects-rapid-heartbeat-151928/ | universfield-28281460 |
+| 6811 | https://pixabay.com/sound-effects/people-breathing-6811/ | n/a |
+| 84775 | https://pixabay.com/sound-effects/people-male-breathing-84775/ | freesound_community-46691455 |
+| 93504 | https://pixabay.com/sound-effects/film-special-effects-gravel-93504/ | freesound_community-46691455 |
+| 171125 | https://pixabay.com/sound-effects/film-special-effects-car-tyre-stones-roll-2-171125/ | moniker_subriquet-39933936 |
+| 6929 | https://pixabay.com/sound-effects/film-special-effects-car-door-close-6929/ | freesound_community-46691455 |
+| 57527 | https://pixabay.com/sound-effects/city-car-wash-57527/ | freesound_community-46691455 |
+| 133372 | https://pixabay.com/sound-effects/city-car-wash-recorded-from-inside-the-car-133372/ | gerhardr-12952304 |
+| 8448 | https://pixabay.com/sound-effects/nature-rain-on-a-car-roof-nature-sounds-8448/ | juliush-3921568 |
+| 7048 | https://pixabay.com/sound-effects/film-special-effects-tinnitus-7048/ | freesound_community-46691455 |
+| 83898 | https://pixabay.com/sound-effects/film-special-effects-single-rock-hit-dirt-2-83898/ | freesound_community-46691455 |
+| 47503 | https://pixabay.com/sound-effects/city-closing-car-door-47503/ | freesound_community-46691455 |
