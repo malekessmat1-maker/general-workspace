@@ -2,6 +2,7 @@ import { convexAuthNextjsMiddleware } from "@convex-dev/auth/nextjs/server";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { convexUrl, onConvex } from "@/lib/backend";
+import { DESKTOP_HOME, isDesktopApp } from "@/lib/desktop";
 import { PWNED_PASSWORD, isPwnedPassword, newPasswordIn } from "@/lib/auth/pwned";
 import { EARLY_ACCESS_COOKIE, accessToken, earlyAccessCode, earlyAccessGateOn, gateExempt } from "@/lib/early-access";
 
@@ -36,6 +37,13 @@ const convexAuth = convexAuthNextjsMiddleware(
  * Everything here is Web-standard (fetch, WebCrypto, cookies), so it behaves the same on Vercel.
  */
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
+  // The desktop app opens on the workspace, not the website's homepage (lib/desktop.ts).
+  if (isDesktopApp && request.nextUrl.pathname === "/") {
+    const home = request.nextUrl.clone();
+    home.pathname = DESKTOP_HOME;
+    home.search = "";
+    return NextResponse.redirect(home);
+  }
   // /api/auth is matched only for Convex Auth's proxy; every other API route authenticates itself.
   const convex = onConvex() && Boolean(convexUrl());
   if (isAuthApi(request.nextUrl.pathname)) {
