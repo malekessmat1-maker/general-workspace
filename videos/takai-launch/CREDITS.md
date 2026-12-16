@@ -202,3 +202,21 @@ Real footage only. Every source is 1080p or larger and 16:9 landscape (vertical 
 | 7048 | https://pixabay.com/sound-effects/film-special-effects-tinnitus-7048/ | freesound_community-46691455 |
 | 83898 | https://pixabay.com/sound-effects/film-special-effects-single-rock-hit-dirt-2-83898/ | freesound_community-46691455 |
 | 47503 | https://pixabay.com/sound-effects/city-closing-car-door-47503/ | freesound_community-46691455 |
+
+## v4 "THE OWNER'S MIND" (readability pass, exports/TAKAI_launch_v4_16x9*.mp4)
+
+v4 reuses the v3 sources below. It drops Mixkit 2450, 49682, 43185 and 4331, Pixabay 114686, 41085, 80344 and 3555, and SFX 7048 (tinnitus: its licence was unclear, so it was removed with no replacement tone). These were added:
+
+| Type | ID | Page | Used |
+|---|---|---|---|
+| Video (Pixabay, 1080p) | 30421 | https://pixabay.com/videos/automatic-car-wash-car-sedan-30421/ | scan "THE BRUSH / THE GRIT", rewind loop |
+| SFX (Pixabay) | 417849 | https://pixabay.com/sound-effects/film-special-effects-fujifilm-x-h2s-mechanical-shutter-still-1x27250-417849/ (grezze) | the click on every scan lock |
+| SFX (Pixabay) | 417890 | https://pixabay.com/sound-effects/film-special-effects-fujifilm-x-h2s-mechanical-shutter-burst-20fps-1x27250-417890/ (grezze) | played reversed and stuttered under "Again." |
+
+These v3 sources are still used in v4:
+- Mixkit 4257, 66 (now from 8.6 s, the lit part), 41571, 1919, 63, 41563, 52450, 41583, 52452
+- Pixabay 15918, 58111
+- Music 180565 and 153637
+- SFX 17663, 383748, 6811, 84775, 93504, 171125, 6929, 133372, 83898
+
+Real recordings only. No AI-generated video, images, voice, music or SFX.
