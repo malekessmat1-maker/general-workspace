@@ -38,9 +38,9 @@ SHOTS = [
     S(19.85, 20.55, C2 + 'mk40.mp4', 9.0, 1.0, z=(1.1, 1.18), exp=-0.1, sat=0.85),
     S(20.55, 21.85, MK + '50990.mp4', 10.0, 1.0, z=(1.0, 1.04), exp=0.0, sat=0.85),
     S(21.85, 23.60, C2 + 'mk106.mp4', 0.6, 0.6, z=(1.0, 1.03), exp=-2.1, sat=0.3, wb=(0.9, 0.97, 1.12), contrast=1.35),
-    S(23.60, 25.48, C2 + 'mk3526.mp4', 1.8, 0.6, z=(1.04, 1.0), exp=-0.5, sat=0.6),
+    S(23.60, 25.48 + 13 / 30, C2 + 'mk3526.mp4', 1.8, 0.6, z=(1.04, 1.0), exp=-0.5, sat=0.6),
     # III. the answer: CG impact (contact on the downbeat 26.95 = CG frame 45)
-    CGS(25.48, 29.23, CG + 'impact', 1),
+    CGS(25.48 + 13 / 30, 29.23, CG + 'impact', 14),
     # IV. proof: self-healing
     CGS(29.23, 33.78, CG + 'heal', 1),
     # V. Japanese craft
@@ -169,12 +169,9 @@ def render(out, stills=None):
                     # rack-defocus the debris away so "UNTOUCHABLE." owns the frame
                     u = smooth((t - 27.5) / 0.55)
                     x = cv2.GaussianBlur(x, (0, 0), 0.5 + 13 * u) * (1 - 0.5 * u)
-                if 'logo' in sh['dir'] and t > sh['t0'] + (last - 1) / FPS:
-                    # hold the final plate with a very slow push for the end card
-                    u = (t - sh['t0'] - (last - 1) / FPS)
-                    zz = 1.0 + 0.006 * u
-                    M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, zz)
-                    x = cv2.warpAffine(x, M, (W, H), flags=cv2.INTER_CUBIC)
+                if 'logo' in sh['dir']:
+                    # razor edges: the final plate is held pixel-exact (no resampling) and given a fine unsharp mask
+                    x = np.clip(x + 0.7 * (x - cv2.GaussianBlur(x, (0, 0), 1.1)), 0, None)
             else:
                 sw_, sh_ = probe(sh['src'])[:2]
                 dw, dh = (sw_, sh_) if sw_ > 1920 else (W, H)
@@ -204,7 +201,7 @@ def render(out, stills=None):
         for (t0, t1, jp, en, yf, st) in TEXT:
             x = draw_line(x, t, t0, t1, jp, en, yf, st)
         x = end_card(x, t)
-        x = finish(x, fi, hal=0.14, grain_amt=0.014, vig=0.22)
+        x = finish(x, fi, hal=0.14 if t < 51.6 else 0.07, grain_amt=0.014 if t < 51.6 else 0.008, vig=0.22)
         if t >= END - 1.3:
             x = x * smooth((END - t) / 1.3)
         u8 = to_u8(x)

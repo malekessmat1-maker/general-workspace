@@ -23,6 +23,13 @@ yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
 
 
 def stroke(pts, width, depth):
+    # the map tiles on the plane, so every stroke is drawn toroidally (no seams)
+    for ox in (-S, 0, S):
+        for oy in (-S, 0, S):
+            _stroke([(x + ox, y + oy) for x, y in pts], width, depth)
+
+
+def _stroke(pts, width, depth):
     global H
     for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
         minx, maxx = int(max(0, min(x0, x1) - 8)), int(min(S, max(x0, x1) + 8))

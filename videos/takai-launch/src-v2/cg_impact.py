@@ -90,7 +90,10 @@ edge = g.math('LESS_THAN', edgedist, 0.045)
 edge_s = g.math('MULTIPLY', edge, 1.0)
 edge_s = g.math('ADD', edge_s, 0.12)
 edge_raw = g.math('MULTIPLY', edge, 1.0)
-lum = g.math('ADD', g.math('MULTIPLY', band, g.math('ADD', g.math('MULTIPLY', edge_raw, 1.2), 0.55)), g.math('MULTIPLY', wake, edge_s))
+hexamp = g.n('ShaderNodeValue'); hexamp.label = 'hexamp'
+edge_f = g.math('MULTIPLY', edge_raw, hexamp)
+lum = g.math('ADD', g.math('MULTIPLY', band, g.math('ADD', g.math('MULTIPLY', edge_f, 1.2), 0.55)),
+             g.math('MULTIPLY', wake, g.math('ADD', g.math('MULTIPLY', edge_f, 1.0), 0.12)))
 lum = g.math('MULTIPLY', lum, amp)
 # impact core flash
 cf = g.math('DIVIDE', d, 0.0025)
@@ -105,16 +108,18 @@ hgt = g.math('MULTIPLY', hgt, amp)
 bump = g.n('ShaderNodeBump', Strength=0.6, Distance=0.002)
 g.link(hgt.outputs[0], bump.inputs['Height'])
 # metallic flake on the base
-fl = g.n('ShaderNodeTexNoise', Scale=2600.0, Detail=1.0)
+fl = g.n('ShaderNodeTexVoronoi', Scale=3200.0)
 g.link(geo.outputs['Position'], fl.inputs['Vector'])
-flb = g.n('ShaderNodeBump', Strength=0.08, Distance=0.0005)
-g.link(fl.outputs['Fac'], flb.inputs['Height'])
+fj = g.n('ShaderNodeVectorMath', _operation='SUBTRACT'); g.link(fl.outputs['Color'], fj.inputs[0]); fj.inputs[1].default_value = (0.5, 0.5, 0.5)
+fs = g.n('ShaderNodeVectorMath', _operation='SCALE'); g.link(fj.outputs[0], fs.inputs[0]); fs.inputs['Scale'].default_value = float(os.environ.get('FLAKE', 0.45))
+fa = g.n('ShaderNodeVectorMath', _operation='ADD'); g.link(geo.outputs['Normal'], fa.inputs[0]); g.link(fs.outputs[0], fa.inputs[1])
+flb = g.n('ShaderNodeVectorMath', _operation='NORMALIZE'); g.link(fa.outputs[0], flb.inputs[0])
 bsdf = g.n('ShaderNodeBsdfPrincipled')
-bsdf.inputs['Base Color'].default_value = (0.022, 0.0009, 0.0026, 1)
-bsdf.inputs['Metallic'].default_value = float(os.environ.get('MET', 0.5))
+bsdf.inputs['Base Color'].default_value = (0.13, 0.004, 0.009, 1)
+bsdf.inputs['Metallic'].default_value = float(os.environ.get('MET', 0.85))
 bsdf.inputs['Specular Tint'].default_value = (0.5, 0.05, 0.06, 1)
-bsdf.inputs['Specular IOR Level'].default_value = float(os.environ.get('SPEC', 0.3))
-bsdf.inputs['Roughness'].default_value = 0.26
+bsdf.inputs['Specular IOR Level'].default_value = float(os.environ.get('SPEC', 0.5))
+bsdf.inputs['Roughness'].default_value = 0.34
 bsdf.inputs['Coat Weight'].default_value = 1.0
 bsdf.inputs['Coat Roughness'].default_value = 0.012
 bsdf.inputs['Coat IOR'].default_value = 1.52
@@ -129,20 +134,33 @@ panel.data.materials.append(mat)
 E = IMPACT
 key_value(rad, [(1, 0.0), (E, 0.0), (E + 18, 0.11), (E + 50, 0.26), (E + 94, 0.42)])
 key_value(amp, [(1, 0.0), (E - 1, 0.0), (E, 1.0), (E + 30, 0.85), (E + 70, 0.35), (E + 94, 0.0)])
+key_value(hexamp, [(1, 0.0), (E - 1, 0.0), (E, 1.0), (E + 4, 0.8), (E + 10, 0.0)])
 key_value(flash, [(1, 0.0), (E - 1, 0.0), (E, 2.0), (E + 6, 0.4), (E + 30, 0.0)])
 
 # ---------------- stone ----------------
 rock = bpy.data.materials.new('Rock')
 r = N(rock)
-rn = r.n('ShaderNodeTexNoise', Scale=900.0, Detail=8.0)
+rtc = r.n('ShaderNodeTexCoord')
+rn = r.n('ShaderNodeTexNoise', Scale=260.0, Detail=10.0, Roughness=0.62)
+r.link(rtc.outputs['Object'], rn.inputs['Vector'])
+rn2 = r.n('ShaderNodeTexNoise', Scale=2400.0, Detail=6.0)
+r.link(rtc.outputs['Object'], rn2.inputs['Vector'])
+rv = r.n('ShaderNodeTexVoronoi', Scale=700.0, _feature='DISTANCE_TO_EDGE')
+r.link(rtc.outputs['Object'], rv.inputs['Vector'])
 rc = r.n('ShaderNodeValToRGB')
 r.link(rn.outputs['Fac'], rc.inputs['Fac'])
-rc.color_ramp.elements[0].color = (0.035, 0.032, 0.03, 1)
-rc.color_ramp.elements[1].color = (0.32, 0.29, 0.26, 1)
-rb = r.n('ShaderNodeBump', Strength=0.5)
-r.link(rn.outputs['Fac'], rb.inputs['Height'])
-rp = r.n('ShaderNodeBsdfPrincipled', Roughness=0.85)
-r.link(rc.outputs[0], rp.inputs['Base Color'])
+rc.color_ramp.elements[0].position = 0.35
+rc.color_ramp.elements[1].position = 0.7
+rc.color_ramp.elements[0].color = (0.03, 0.027, 0.023, 1)
+rc.color_ramp.elements[1].color = (0.19, 0.17, 0.14, 1)
+dust = r.n('ShaderNodeMix', _data_type='RGBA', _blend_type='SCREEN')
+r.link(rc.outputs[0], dust.inputs['A']); dust.inputs['B'].default_value = (0.12, 0.11, 0.09, 1)
+r.link(rn2.outputs['Fac'], dust.inputs['Factor'])
+hsum = r.math('ADD', r.math('MULTIPLY', rn2.outputs['Fac'], 0.6), r.math('MULTIPLY', rv.outputs['Distance'], 2.0))
+rb = r.n('ShaderNodeBump', Strength=0.7, Distance=0.00012)
+r.link(hsum.outputs[0], rb.inputs['Height'])
+rp = r.n('ShaderNodeBsdfPrincipled', Roughness=0.88)
+r.link(dust.outputs['Result'], rp.inputs['Base Color'])
 r.link(rb.outputs[0], rp.inputs['Normal'])
 ro = r.n('ShaderNodeOutputMaterial')
 r.link(rp.outputs[0], ro.inputs[0])
@@ -155,21 +173,24 @@ def jagged(name, radius, subdiv, seed, rough=0.45):
     sx, sy, sz = (random.uniform(0.7, 1.3) for _ in range(3))
     for v in bm.verts:
         p = v.co.copy()
-        n1 = noise.noise(p / radius * 0.9 + off)
-        n2 = noise.noise(p / radius * 3.0 + off * 2)
-        # facet-like jaggedness: quantise a cellular term
-        c = noise.cell(p / radius * 1.6 + off)
-        k = 1.0 + rough * (0.55 * n1 + 0.25 * n2 + 0.35 * (c - 0.5))
+        q = p / radius
+        n1 = noise.noise(q * 0.9 + off)
+        n2 = noise.fractal(q * 2.2 + off * 2, 0.55, 2.1, 6)
+        # ridged term gives chipped, fractured planes without faceting
+        rg = 1.0 - abs(noise.noise(q * 1.4 + off * 3))
+        k = 1.0 + rough * (0.5 * n1 + 0.22 * n2 + 0.22 * (rg - 0.6))
         v.co = Vector((p.x * sx, p.y * sy, p.z * sz)) * k
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
+    for pg in me.polygons:
+        pg.use_smooth = True
     ob = bpy.data.objects.new(name, me)
     sc.collection.objects.link(ob)
     ob.data.materials.append(rock)
     return ob
 
 
-stone = jagged('Stone', 0.011, 5, 1, 0.55)
+stone = jagged('Stone', 0.011, 6, 1, 0.5)
 start = Vector((-0.075, 0.11, 0.07))
 hit = P0 + Vector((0, 0, 0.009))
 for f in range(1, E + 1):
@@ -190,7 +211,7 @@ shards = []
 for k in range(150):
     big = k < 7
     rr = random.uniform(0.0035, 0.006) if big else random.uniform(0.0004, 0.0018)
-    ob = jagged('Shard%d' % k, rr, 2 if big else 1, k + 10, 0.7)
+    ob = jagged('Shard%d' % k, rr, 4 if big else 2, k + 10, 0.7)
     dirv = (refl + Vector((random.gauss(0, 0.55), random.gauss(0, 0.55), abs(random.gauss(0.3, 0.4))))).normalized()
     speed = random.uniform(0.0006, 0.0012) if big else random.uniform(0.0009, 0.0028)
     spin = Vector((random.uniform(-0.25, 0.25) for _ in range(3)))
@@ -249,14 +270,45 @@ for k in range(34):
 
 # ---------------- light: product-studio strips ----------------
 L = dict(key=float(os.environ.get('KEY', 30)), top=float(os.environ.get('TOP', 3)), rim=float(os.environ.get('RIM', 25)))
-area_light('KeyStrip', (0.0, 0.75, 0.55), (0, 0.15, 0), 2.4, 0.012, L['key'] * 2, (1.0, 0.97, 0.94))
-area_light('KeyStrip2', (0.0, 0.95, 0.30), (0, 0.15, 0), 2.4, 0.008, L['key'] * 0.6, (0.8, 0.88, 1.0))
+def softbox(name, loc, target, w, h, strength, color):
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=loc)
+    ob = bpy.context.active_object; ob.name = name
+    ob.scale = (w, h, 1)
+    look_at_obj(ob, target)
+    m = bpy.data.materials.new(name)
+    q = N(m)
+    tcn = q.n('ShaderNodeTexCoord')
+    sp_ = q.n('ShaderNodeSeparateXYZ'); q.link(tcn.outputs['Generated'], sp_.inputs[0])
+    # gaussian across the short axis, soft roll-off at the ends
+    yy_ = q.math('DIVIDE', q.math('SUBTRACT', sp_.outputs[1], 0.5), 0.2)
+    gy = q.math('EXPONENT', q.math('MULTIPLY', q.math('MULTIPLY', yy_, yy_), -1.0))
+    xx_ = q.math('DIVIDE', q.math('SUBTRACT', sp_.outputs[0], 0.5), 0.36)
+    gx = q.math('EXPONENT', q.math('MULTIPLY', q.math('POWER', q.math('ABSOLUTE', xx_), 6.0), -1.0))
+    gg = q.math('MULTIPLY', q.math('MULTIPLY', gy, gx), strength)
+    em = q.n('ShaderNodeEmission'); em.inputs['Color'].default_value = (*color, 1)
+    q.link(gg.outputs[0], em.inputs['Strength'])
+    oo = q.n('ShaderNodeOutputMaterial'); q.link(em.outputs[0], oo.inputs[0])
+    ob.data.materials.append(m)
+    ob.visible_camera = False
+    ob.visible_shadow = False
+    return ob
+
+
+def look_at_obj(ob, target):
+    d = Vector(target) - ob.location
+    ob.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
+
+
+softbox('KeyBox', (0.0, 0.75, 0.55), (0, 0.15, 0), 2.6, 0.045, float(os.environ.get('KB', 6.0)), (1.0, 0.97, 0.94))
+softbox('KeyBox2', (0.0, 0.95, 0.30), (0, 0.15, 0), 2.6, 0.03, float(os.environ.get('KB2', 2.0)), (0.8, 0.88, 1.0))
 area_light('Horizon', (0.0, 1.6, 0.25), (0, 0, 0), 3.0, 0.6, L['key'] * float(os.environ.get('HOR', 0.25)), (0.30, 0.42, 0.75))
 area_light('SoftTop', (-0.30, 0.10, 0.65), (0, 0, 0), 0.8, 0.8, L['top'], (0.75, 0.85, 1.0))
 area_light('Rim', (0.55, 0.20, 0.06), (0, 0, 0.0), 0.4, 0.05, L['rim'], (1.0, 0.78, 0.5))
 area_light('Kick', (-0.5, -0.05, 0.05), (0, 0, 0.01), 0.5, 0.03, L['rim'] * 0.5, (0.6, 0.75, 1.0))
 
-cam = camera((0.0, -0.30, 0.16), (0.0, 0.03, -0.005), lens=95, fstop=float(os.environ.get('FSTOP', 16)), focus=(0, 0, 0.004))
+cam = camera((0.0, -0.30, 0.16), (0.0, 0.03, -0.005), lens=95, fstop=float(os.environ.get('FSTOP', 8)), focus=(0, 0, 0.004))
+sc.render.use_motion_blur = True
+sc.render.motion_blur_shutter = 0.5
 # slow creeping push-in, tiny settle
 c0, c1 = Vector((0.03, -0.27, 0.15)), Vector((0.0, -0.215, 0.118))
 for f in (1, 120):
@@ -278,5 +330,6 @@ if TEST:
         bpy.ops.render.render(write_still=True)
 else:
     sc.cycles.samples = int(os.environ.get('SPP', 20))
+    sc.frame_start, sc.frame_end = int(os.environ.get('F0', 1)), int(os.environ.get('F1', 120))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'impact.blend'))
     bpy.ops.render.render(animation=True)

@@ -15,7 +15,13 @@ v2 replaces v1 after the client's feedback that v1 was low quality, not 16:9 ful
 | `film.py` | Shot list, typography, end card. Renders the picture straight to x264 at CRF 14 (preset slow, tune film) |
 | `mix_v2.py` | Music edit plus Mixkit SFX. Normalizes to −14 LUFS and limits true peak to −1 dBTP or lower |
 
-Render the CG with Blender 4.5 (`blender -b -P cg_impact.py -- OUTDIR`). Impact uses env `KEY=30 MET=0 SPP=20 SPEC=0 HOR=0.3 TOP=0.1 RIM=10`; heal and logo use 16 spp. A watcher converts the finished 16-bit PNG frames to JPEG q97 4:4:4 to save disk.
+Render the CG with Blender 4.5 (`blender -b -P cg_impact.py -- OUTDIR`).
+- Impact (rework after lead review) uses env `KEY=30 HOR=0.08 TOP=0.1 RIM=10 KB=14 KB2=5 SPP=16 F0=14 F1=114`, with motion blur on and f/8.
+  - The rock uses smooth fractal and ridged displacement (subdivision level 6) and a dusty albedo.
+  - The paint is a deep candy-red metallic with per-flake normal jitter under the clear coat.
+  - Studio softboxes are graded emissive strips that show only in reflections.
+  - The hex lattice flashes for about 10 frames after contact.
+- Heal and logo use 16 spp. The heal scratch map is drawn toroidally so it tiles without a seam. A watcher converts the finished 16-bit PNG frames to JPEG q97 4:4:4 to save disk.
 
 ## Music map
 
@@ -44,7 +50,7 @@ Track: "Epic Japanese Trailer Orchestral with Shakuhachi and Vocal" by e-orchest
 | 17.35 – 21.85 | fast cuts: city drive, rain, drive, bridge, drive | Mixkit 50990, 4331, 50989, 40 |
 | 21.85 | water drop ripples, desaturated (a stone falling) | Mixkit 106 (1080p) |
 | 23.60 | street lamps, slowed | Mixkit 3526 (1080p) |
-| 25.48 | CG 1 impact; "UNTOUCHABLE." at 27.75 | Blender, 1920x1080 |
+| 25.91 | CG 1 impact (frames 14–114, contact at frame 45 = T 26.95). From 27.5 it rack-defocuses for "UNTOUCHABLE." at 27.75 | Blender, 1920x1080 |
 | 29.23 | CG 2 self-healing | Blender, 1920x1080 |
 | 33.78 | forge fire | Pixabay 120496 (1080p) |
 | 35.03 | red embers | Mixkit 3465 (1080p) |
