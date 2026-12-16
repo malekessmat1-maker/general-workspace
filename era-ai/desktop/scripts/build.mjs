@@ -96,6 +96,7 @@ function buildWeb() {
     NEXT_PUBLIC_CONVEX_URL: `http://127.0.0.1:${PORTS.cloud}`,
     NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${PORTS.web}`,
     NEXT_PUBLIC_ERA_ENGINES: "all",
+    NEXT_PUBLIC_ERA_DESKTOP: "1", // app bar instead of the website header, opens on the workspace (src/lib/desktop.ts)
   };
   delete env.NEXT_PUBLIC_MEDIA_BASE; // the app serves its media from its own public/ folder
   if (!flag("skip-next")) {

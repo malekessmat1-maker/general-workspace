@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'" />
 <title>Era AI</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0a0a0b; color: #f4f4f5; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #0a0a0b; color: #f4f4f5; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; -webkit-app-region: drag; }
   main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
   img { width: 88px; height: 88px; border-radius: 22px; }
   h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
@@ -15,7 +15,7 @@
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
   #error { display: none; max-width: 560px; text-align: center; color: #fca5a5; -webkit-user-select: text; }
   #error code { color: #a1a1aa; font-size: 12px; word-break: break-all; }
-  button { background: #f4f4f5; color: #0a0a0b; border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  button { -webkit-app-region: no-drag; background: #f4f4f5; color: #0a0a0b; border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>

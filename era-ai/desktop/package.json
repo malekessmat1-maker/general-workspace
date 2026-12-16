@@ -1,7 +1,7 @@
 {
   "name": "era-ai-desktop",
   "productName": "Era AI",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Era AI as a desktop app: the full Era with its own private database, on this computer.",
   "author": "Era AI",

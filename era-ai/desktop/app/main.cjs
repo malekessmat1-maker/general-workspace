@@ -321,9 +321,9 @@ async function startWeb(state) {
     NEXT_PUBLIC_CONVEX_URL: CONVEX_URL,
     NEXT_PUBLIC_SITE_URL: SITE,
     NEXT_PUBLIC_ERA_ENGINES: "all",
+    NEXT_PUBLIC_ERA_DESKTOP: "1",
     ERA_ENGINES: "all",
     MOCK_CLAUDE: "true",
-    ERA_DESKTOP: "1",
     ERA_SERVER_TOKEN: state.serverToken,
     UPLOAD_SIGNING_SECRET: state.uploadSecret,
     LOCAL_STORAGE_DIR: UPLOADS,
@@ -365,6 +365,9 @@ function createWindow() {
     title: "Era AI",
     backgroundColor: "#0a0a0b",
     icon: path.join(__dirname, "icon.png"),
+    // Era's own app bar is the title bar (DesktopHeader in the site): the window buttons sit on it.
+    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 20, y: 26 } } : {}),
+    ...(WIN ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#0b0b0d", symbolColor: "#f4f4f5", height: 68 } } : {}),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
   });
   if (state.maximized) mainWindow.maximize();
