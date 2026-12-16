@@ -267,3 +267,7 @@ The film follows one hero car: the red roadster from the Mixkit 49/50/63/64/66/7
 | Mixkit | 1562 | car_debris (v1 set) | the stone hit tail |
 | Mixkit | 1248 | rain_car_glass (v1 set) | montage, rain |
 | Pixabay | 83898, 171125, 93504, 6929, 8448, 133372 | see the v3 table | pebble pings and the hit, tyre on stones, gravel, body thump/clunk, rain on the roof under the black section, in-car car wash |
+
+## v5b "DAY ONE" tight cut (exports/TAKAI_launch_v5b_16x9*.mp4)
+
+Same sources as v5; nothing new was added. Mixkit 49 now also carries the payoff "Still looks like Day 1." (src 4.1 on, the bonnet gleaming with the headlight on). "Keep it Day 1." now plays over Mixkit 66 (src 10.2, the whole car, headlights on, no flare) in place of the flare-washed headlight. The music edit uses the end of the same Pixabay track (625724, src 178.13 to about 197.5).
