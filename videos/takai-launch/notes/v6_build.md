@@ -92,3 +92,51 @@ Track: "orchestral music", Pixabay 633814 by apalonbeats (not AI-flagged), 89.1 
 - No real "stone flying at camera" live footage. The stone exists only in the CG impact.
 - The music was chosen by its loudness and onset structure. I could not listen to it; there is no confirmed choir lift on "You earned this". The hush plus re-entry gives the swell instead.
 - The CG plates were rendered at 66–70% resolution with low samples and upscaled, so they are slightly softer than v2's full-res plates.
+
+## v6b sharpness pass
+
+Same story, lines, timeline (79.57 s) and music map. Only the sources and the CG plates changed.
+
+### Footage: every source is now ≥1080p
+
+- The sixteen 720p Mixkit clips were personal-use-only. Their pages offer "Premium Download - 1080p Version for commercial use | Free Download - 720p Version for Personal Use only". That explains the 1080 403s; no URL trick would fix it legally. All were replaced; see the CREDITS.md v6b delta.
+- To find replacements, 1,475 Mixkit IDs from the v6 searches were probed: 712 serve a free 1080p file (`free1080.json` in the work dir). Each page used was re-checked for "for commercial or personal use".
+- The grind now threads one protagonist through it: the young man from Mixkit's office-overtime shoot.
+  - Order: at night on the phone (39808), his hands typing (39841), a welder (4125), oil into an engine (41937), a mechanic under a bonnet (4716), boxes onto a dolly (31267), him rubbing his eyes (39841), a mechanic's face at work (41933), coins counted into a palm (18263), him alone in the office at night (39838, 1.5×).
+  - The "car on a screen" beat is gone; the keys answer the empty office instead.
+- The keys beat is a real 1080p Coverr shot of a hand putting a key into a car door (the SFX "keys" now hits when the key meets the lock, 20.23).
+- The ignition is Mixkit 40036. Owner pride is 42522 and 44545. The wind is 41583, and the owner at night is 44554.
+- The turn is Pixabay 188178 (4K aerial, an excavator loading a dump truck). The rain is Pixabay 45705 (a real high-speed shot, played at 1.0).
+- No 720p source remains, so the upscale-and-sharpen path in film6.py is no longer used.
+
+### Blender plates: full 1920x1080, every frame rendered
+
+- No `PCT`, no `STEP`, no frame blending. Slow motion is done in Blender with a time remap (`TMAP` → `frame_map_old=100, frame_map_new=TMAP`), so film6 plays every plate at speed 1.0 on integer frames. `cg_img` now snaps to the native frame.
+- Impact:
+  - `TMAP=200`, frames 48–120 (= old 24–60), contact at frame 88.
+  - Settings: `SPP=8 KEY=30 HOR=0.08 TOP=0.1 RIM=10 KB=14 KB2=5 EMIS=0.35 RSCALE=0.22 BANDW=0.003 WAKE=0.004`, Cycles CPU, OIDN, adaptive 0.02, 6 bounces.
+  - The stone was rebuilt. It is the convex hull of an irregular point cloud (sharp fracture facets), subdivided, displaced with fractal and ridged noise, and flat shaded, with a fine rock bump. The shards use the same generator, so they break into angular fragments.
+  - The gold ripple is now a thin, brief shimmer: 0.6 amplitude gone in 24 frames, the hex pattern gone in 7, a smaller radius and a narrower band.
+- Heal: `TMAP=125`, frames 1–168, `SPP=4`, OIDN.
+- Logo: frames 1–135, `SPP=4`, OIDN; it holds the last frame to the end.
+- The renders ran as four single-thread lanes (`cg/lanes.sh` in the work dir).
+
+### v6b QC
+
+- Length 79.57 s, 2,387 frames. Loudness −14.0 LUFS integrated, true peak −3.2 dBTP. The mix was re-run because the keys SFX moved.
+- Flashes: at most 1 in any 1 s window.
+- Files:
+  - master `exports/TAKAI_launch_v6b_16x9.mp4`, 505 MB (CRF 14)
+  - share `_share.mp4`, 94.5 MB (2-pass, 9.4 Mbps video and AAC 256k)
+- Sharpness, as Laplacian variance on 100% crops, v6 → v6b:
+  - welder shot 169 → 220
+  - impact 36 → 115
+  - owner at night 36 → 243
+- The comparison image is `v6b_sharpness.jpg`, next to `v6b_contact.jpg` and `v6b_impact_*.jpg`.
+
+### v6b weaknesses
+
+- Slow-motion footage (keys 0.8×, the turn 0.6×, rocks and hail 0.5×, claims 0.6×) is still frame-blended by ffmpeg. This is native camera footage that was slowed down; only the CG is free of blending.
+- The heal and logo plates use 4 samples with OIDN. They are clean at 100%, but fine scratch edges are slightly smoothed by the denoiser.
+- Owner pride (42522, 44545) and the owner at night (44554) are styled fashion shoots, a different tone from the grind. They are also different people from the grind protagonist.
+- The CG stone is still clearly CG next to the live action. It is a faceted stone now, not a blob.

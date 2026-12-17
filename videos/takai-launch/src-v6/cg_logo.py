@@ -157,5 +157,7 @@ else:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'logo.blend'))
     sc.render.resolution_percentage = int(os.environ.get('PCT', 100))
     sc.frame_step = int(os.environ.get('STEP', 1))
+    if os.environ.get('TMAP'):   # native slow motion: remap time so no frames are blended later
+        sc.render.frame_map_old, sc.render.frame_map_new = 100, int(os.environ['TMAP'])
     sc.frame_start, sc.frame_end = int(os.environ.get('F0', sc.frame_start)), int(os.environ.get('F1', sc.frame_end))
     bpy.ops.render.render(animation=True)

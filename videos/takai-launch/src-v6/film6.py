@@ -20,8 +20,10 @@ IFD = '/usr/share/fonts/opentype/inter/'
 F_EN = IFD + 'InterDisplay-SemiBold.otf'
 F_READ = IFD + 'InterDisplay-Medium.otf'
 F_BOLD = IFD + 'InterDisplay-Bold.otf'
-C = WORK + '/clips/'
-CG = WORK + '/cg/'
+# v6b sharpness pass: every clip is >=1080p and every CG plate is a native full-HD frame (no blending)
+WORK_B = os.environ.get('WORK_B', '/home/user/tools/takai-work-v6b')
+C = WORK_B + '/clips/'
+CG = WORK_B + '/cg/'
 
 GRIT = dict(wb=(1.10, 1.0, 0.86), sat=0.80, exp=-0.05, contrast=1.22)       # the grind: warm, gritty
 DAWN = dict(wb=(0.92, 0.98, 1.10), sat=0.70, exp=-0.25, contrast=1.18)      # 4:47 AM
@@ -73,15 +75,16 @@ def build():
     MARK['alarm_off'] = fr(2.3 + (6.15 - 4.3))      # his hand reaches the phone
     # ---------------- 2. the grind: two-beat cuts, music building
     MARK['grind'] = t
-    grind = [('mk46700', 9.0, dict(g=NIGHT, exp=-0.1)), ('mk25251', 5.5, {}), ('mk47292', 4.3, {}),
-             ('mk41937', 2.0, {}), ('mk13179', 3.2, {}),
-             ('mk33450', 6.6, {}), ('mk48029', 5.0, {}), ('mk48010', 4.0, {}),
-             ('mk18263', 4.6, {}), ('mk26252', 12.6, dict(g=NIGHT))]
+    # v6b: one protagonist (the young man in the office-overtime series) threaded through anonymous working hands
+    grind = [('mk39808', 1.2, dict(g=NIGHT, exp=-0.05)), ('mk39841', 0.6, dict(g=NIGHT)), ('mk4125', 3.0, {}),
+             ('mk41937', 2.0, {}), ('mk4716', 2.0, {}),
+             ('mk31267', 2.4, {}), ('mk39841', 7.4, dict(g=NIGHT)), ('mk41933', 12.5, {}),
+             ('mk18263', 4.6, {}), ('mk39838', 8.6, dict(g=NIGHT))]
     tt = t
     for i, (src, ss, kw) in enumerate(grind):
         kw = dict(kw)
         g = kw.pop('g', GRIT)
-        d = B2 * (1.5 if src == 'mk26252' else 1.0)
+        d = B2 * (1.5 if i == len(grind) - 1 else 1.0)
         shot(tt, tt + d, src, ss, z=(1.04, 1.11), g=g, **kw)
         tt += d
     c = cap(t + 0.35, 'Every early alarm.')
@@ -91,50 +94,50 @@ def build():
     t = fr(tt)
     # ---------------- 3. the moment: keys in a hand, the headlights wake, the reveal
     MARK['keys'] = t
-    t = shot(t, t + 2.3, 'mk24453', 2.2, speed=0.8, z=(1.08, 1.14), cx=(0.42, 0.45), g=GOLDH)
-    MARK['key_touch'] = fr(MARK['keys'] + (3.7 - 2.2) / 0.8)
+    t = shot(t, t + 2.3, 'cv_8893', 1.2, speed=0.8, z=(1.04, 1.10), cx=(0.42, 0.45), g=GOLDH)
+    MARK['key_touch'] = fr(MARK['keys'] + (2.4 - 1.2) / 0.8)     # the key meets the lock
     MARK['lights'] = t
     t = shot(t, t + 3.0, 'mk49', 1.6, z=(1.0, 1.06), g=NIGHT, exp=0.05)
     MARK['flare'] = fr(MARK['lights'] + (2.7 - 1.6))
     MARK['reveal'] = t
     t = shot(t, t + 4.4, 'mk66', 7.6, z=(1.12, 1.30), cx=(0.42, 0.40), cy=(0.62, 0.62), g=NIGHT, exp=0.12)
     cap(MARK['reveal'] + 0.4, 'You earned this.', 'hero', hold=3.2)
-    t = shot(t, t + 1.5, 'mk33707', 1.6, z=(1.02, 1.07), g=GOLDH)
-    t = shot(t, t + 1.5, 'mk49176', 0.6, z=(1.05, 1.1), g=GOLDH)
+    t = shot(t, t + 1.5, 'mk42522', 7.4, z=(1.02, 1.07), g=NIGHT, exp=0.1)
+    t = shot(t, t + 1.5, 'mk44545', 7.2, z=(1.05, 1.1), g=NIGHT, exp=0.05)
     # ---------------- 4. first drive: joy
     MARK['drive'] = t
     MARK['ignition'] = fr(t + 0.25)
-    t = shot(t, t + 1.0, 'mk47363', 9.8, z=(1.05, 1.1), g=GOLDH)
+    t = shot(t, t + 1.0, 'mk40036', 1.0, z=(1.02, 1.07), g=GOLDH)
     t = shot(t, t + 1.3, 'mk52427', 0.4, z=(1.0, 1.06), g=GOLDH)
     t = shot(t, t + 1.1, 'px35124', 2.0, z=(1.0, 1.06), g=GOLDH)
-    t = shot(t, t + 1.4, 'mk45459', 3.4, z=(1.02, 1.07), g=GOLDH)
+    t = shot(t, t + 1.4, 'mk41583', 12.3, z=(1.02, 1.07), g=GOLDH)
     t = shot(t, t + 1.2, 'mk41563', 4.0, z=(1.0, 1.06), g=GOLDH)
     t = shot(t, t + 1.1, 'mk63', 1.0, z=(1.02, 1.1), g=GOLDH)
     # ---------------- 5. the turn: music dead
     MARK['turn'] = t
     c = cap(t + 0.3, "The road doesn\u2019t care what it cost you.")
-    t = shot(t, c + 0.15, 'mk45815', 9.0, speed=0.6, z=(1.10, 1.22), cx=(0.5, 0.55), g=COLD)
+    t = shot(t, c + 0.15, 'px188178', 20.0, speed=0.6, z=(1.10, 1.22), cx=(0.5, 0.55), g=COLD)
     # ---------------- 6. sensational: slow motion, cold
     MARK['storm'] = t
     t = shot(t, t + 1.1, 'mk4069', 31.0, speed=0.5, z=(1.15, 1.25), cx=(0.62, 0.66), cy=(0.4, 0.4), g=COLD)
     MARK['hail'] = t
     t = shot(t, t + 1.0, 'px39332', 6.0, speed=0.5, z=(1.1, 1.18), g=COLD, sat=0.3)
-    t = shot(t, t + 1.0, 'mk21107', 8.0, speed=0.6, z=(1.05, 1.12), g=COLD)
+    t = shot(t, t + 1.0, 'px45705', 12.0, z=(1.05, 1.12), g=COLD)
     t = shot(t, t + 0.8, 'px11579', 10.0, speed=0.5, z=(1.2, 1.3), g=COLD)
     MARK['impact_cg'] = t
-    t = cg(t, t + 2.4, 'impact', 24, 0.5)
-    MARK['contact'] = fr(MARK['impact_cg'] + (44 - 24) / 0.5 / FPS)
+    t = cg(t, t + 2.4, 'impact', 48, 1.0)      # rendered natively at half speed (Blender time remap 100->200)
+    MARK['contact'] = fr(MARK['impact_cg'] + (88 - 48) / FPS)
     MARK['cut'] = t
     t_u = fr(t + 0.9)
     c = cap(t_u, 'UNTOUCHABLE.', 'title', hold=2.2)
     MARK['heal'] = t = fr(c + 0.1)
     heal_d = 5.6
     cap(t + 0.4, 'Self-healing. Made in Japan.')
-    t = cg(t, t + heal_d, 'heal', 1, 134 / (heal_d * FPS))
+    t = cg(t, t + heal_d, 'heal', 1, 1.0)       # 168 native frames (time remap 100->125)
     # ---------------- 7. resolution: night, the owner, the flawless car
     MARK['res'] = t
     c = cap(t + 0.3, 'You gave everything for it.')
-    t = shot(t, c + 0.1, 'mk24953', 13.5, z=(1.04, 1.1), g=NIGHT, exp=0.05)
+    t = shot(t, c + 0.1, 'mk44554', 2.8, z=(1.04, 1.1), g=NIGHT, exp=0.05)
     c = cap(t + 0.3, 'We give everything to protect it.')
     t = shot(t, c + 0.1, 'mk74', 1.0, z=(1.0, 1.06), g=NIGHT, exp=0.08)
     # ---------------- 8. claims, 9. tagline
@@ -289,6 +292,8 @@ def cg_img(d, fi):
         _CGF[d] = sorted(int(os.path.basename(f)[2:6]) for f in glob.glob(d + '/f_*.jpg'))
     fr_ = _CGF[d]
     fi = max(fr_[0], min(float(fi), fr_[-1]))
+    if abs(fi - round(fi)) < 1e-3:     # v6b plates are played at speed 1.0: always a native frame
+        fi = round(fi)
     k = int(np.searchsorted(fr_, fi, side='right')) - 1
     a = fr_[k]
     if a == fi or k + 1 >= len(fr_):

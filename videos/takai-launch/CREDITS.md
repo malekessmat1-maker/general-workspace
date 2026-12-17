@@ -339,3 +339,43 @@ Real footage plus our own Blender plates only. No AI-generated video, images, vo
 | 2183 | Glass hitting a metal | impact tick |
 | 498 | Deep heartbeat impact | "UNTOUCHABLE." |
 | 2678 | Urban city ambience at night | resolution |
+
+## v6b sharpness pass (exports/TAKAI_launch_v6b_16x9*.mp4)
+
+Same story, lines, timeline and music as v6. Every source is now 1080p or larger and every Blender plate is a native 1920x1080 frame.
+
+**License finding.** For the sixteen v6 clips that Mixkit served only at 720p, the Mixkit page reads "Premium Download - 1080p Version for commercial use | Free Download - 720p Version for Personal Use only". The free 720p files therefore cannot be used in an ad. All sixteen were dropped: 46700, 25251, 47292, 13179, 33450, 48029, 48010, 26252, 24453, 33707, 49176, 47363, 45459, 45815, 21107, 24953. Every Mixkit page used in v6b was re-checked, and each says "for commercial or personal use" (Mixkit Free License).
+
+### New Mixkit stock video (Mixkit Free License, all 1920x1080)
+
+| ID | Page | Used (replaces) |
+|---|---|---|
+| 39808 | https://mixkit.co/free-stock-video/man-on-a-phone-call-at-night-39808/ | grind 1, the protagonist at night (46700) |
+| 39841 | https://mixkit.co/free-stock-video/young-man-working-in-an-office-overtime-39841/ | grind 2, his hands typing (25251); grind 7, he rubs his eyes (48029) |
+| 4125 | https://mixkit.co/free-stock-video/welder-working-at-a-construction-4125/ | grind 3, welder (47292) |
+| 4716 | https://mixkit.co/free-stock-video/mechanic-repairing-a-car-engine-4716/ | grind 5, mechanic (13179) |
+| 31267 | https://mixkit.co/free-stock-video/parcel-clerk-placing-boxes-on-a-loading-dolly-31267/ | grind 6, lifting boxes (33450) |
+| 41933 | https://mixkit.co/free-stock-video/professional-mechanic-fixing-a-motorcycle-41933/ | grind 8, a face at work (48010) |
+| 39838 | https://mixkit.co/free-stock-video/man-working-in-an-office-at-night-39838/ | grind 10, the protagonist alone in the office at night (26252) |
+| 42522 | https://mixkit.co/free-stock-video/tough-guy-with-his-car-outside-at-night-42522/ | owner pride (33707) |
+| 44545 | https://mixkit.co/free-stock-video/stylish-woman-sitting-on-a-sports-car-44545/ | owner pride (49176) |
+| 40036 | https://mixkit.co/free-stock-video/young-woman-starting-a-jeep-40036/ | ignition (47363) |
+| 41583 | https://mixkit.co/free-stock-video/girl-enjoying-the-air-during-a-road-trip-in-a-41583/ | first drive, hand in the wind (45459) |
+| 44554 | https://mixkit.co/free-stock-video/stylish-woman-getting-out-of-a-camaro-in-a-parking-44554/ | the owner at night (24953) |
+
+### Coverr stock video (Coverr License, free for commercial use; uploaded 2021, real footage)
+
+| Video | Page | Used (replaces) |
+|---|---|---|
+| Unlocking a car with a key (coverr-unlocking-a-car-with-a-key-8893, 1080p) | https://coverr.co/videos/unlocking-a-car-with-a-key-r7f4e76qf1 | the key meets the lock (24453) |
+
+### New Pixabay stock video (Pixabay Content License, not AI-flagged)
+
+| ID | Page | Used (replaces) |
+|---|---|---|
+| 188178 | https://pixabay.com/videos/construction-excavator-dump-truck-188178/ (hagemann_one), 4K | the turn: an excavator loading a dump truck, from above (45815) |
+| 45705 | https://pixabay.com/videos/water-splash-droplet-rain-rainfall-45705/ (christianbodhi), 1080p | rain smashing the ground, slow motion (21107) |
+
+Pixabay 384056 (a mining dump truck) was rejected because it is flagged as AI-generated. Coverr search results that came from its "user-ai-generation" library were not used.
+
+Unchanged from v6, all 1080p or larger: Mixkit 39786, 41937, 18263, 49, 66, 52427, 41563, 63, 4069, 74; Pixabay 35124 (1920x1440), 39332, 11579; all music and SFX. The SFX "keys moving" (1558) is re-timed to the key meeting the lock.

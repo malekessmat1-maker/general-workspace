@@ -66,7 +66,7 @@ wk2 = g.math('MULTIPLY', wk, wk)
 wk3 = g.math('MULTIPLY', wk2, -1.0)
 wake = g.math('EXPONENT', wk3)
 wake = g.math('MULTIPLY', wake, inside)
-wake = g.math('MULTIPLY', wake, 0.035)
+wake = g.math('MULTIPLY', wake, float(os.environ.get('WAKE', 0.008)))
 # hexagonal cell structure of the film (only shows inside the energy band)
 HS = 420.0  # cells per metre
 sep = g.n('ShaderNodeSeparateXYZ'); g.link(geo.outputs['Position'], sep.inputs[0])
@@ -105,7 +105,7 @@ emis_strength = g.math('MULTIPLY', lum, float(os.environ.get('EMIS', 3)))
 # film refraction: bump the coat normal with the ring
 hgt = g.math('ADD', band, wake)
 hgt = g.math('MULTIPLY', hgt, amp)
-bump = g.n('ShaderNodeBump', Strength=0.6, Distance=0.002)
+bump = g.n('ShaderNodeBump', Strength=float(os.environ.get('BUMP', 0.25)), Distance=0.002)
 g.link(hgt.outputs[0], bump.inputs['Height'])
 # metallic flake on the base
 fl = g.n('ShaderNodeTexVoronoi', Scale=3200.0)
@@ -134,8 +134,8 @@ panel.data.materials.append(mat)
 E = IMPACT
 RS = float(os.environ.get('RSCALE', 0.55))
 key_value(rad, [(1, 0.0), (E, 0.0), (E + 18, 0.11 * RS), (E + 50, 0.26 * RS), (E + 94, 0.42 * RS)])
-key_value(amp, [(1, 0.0), (E - 1, 0.0), (E, 1.0), (E + 24, 0.6), (E + 55, 0.15), (E + 80, 0.0)])
-key_value(hexamp, [(1, 0.0), (E - 1, 0.0), (E, 1.0), (E + 4, 0.8), (E + 10, 0.0)])
+key_value(amp, [(1, 0.0), (E - 1, 0.0), (E, 0.6), (E + 6, 0.25), (E + 16, 0.04), (E + 24, 0.0)])   # v6b: thin, brief shimmer
+key_value(hexamp, [(1, 0.0), (E - 1, 0.0), (E, 0.5), (E + 3, 0.3), (E + 7, 0.0)])
 key_value(flash, [(1, 0.0), (E - 1, 0.0), (E, 2.0), (E + 6, 0.4), (E + 30, 0.0)])
 
 # ---------------- stone ----------------
@@ -158,7 +158,7 @@ dust = r.n('ShaderNodeMix', _data_type='RGBA', _blend_type='SCREEN')
 r.link(rc.outputs[0], dust.inputs['A']); dust.inputs['B'].default_value = (0.12, 0.11, 0.09, 1)
 r.link(rn2.outputs['Fac'], dust.inputs['Factor'])
 hsum = r.math('ADD', r.math('MULTIPLY', rn2.outputs['Fac'], 0.6), r.math('MULTIPLY', rv.outputs['Distance'], 2.0))
-rb = r.n('ShaderNodeBump', Strength=0.7, Distance=0.00012)
+rb = r.n('ShaderNodeBump', Strength=0.9, Distance=0.00008)
 r.link(hsum.outputs[0], rb.inputs['Height'])
 rp = r.n('ShaderNodeBsdfPrincipled', Roughness=0.88)
 r.link(dust.outputs['Result'], rp.inputs['Base Color'])
@@ -168,30 +168,37 @@ r.link(rp.outputs[0], ro.inputs[0])
 
 
 def jagged(name, radius, subdiv, seed, rough=0.45):
+    """A real-looking stone: convex hull of a random point cloud (sharp fracture facets), lightly subdivided and
+    displaced with fractal noise so the faces are chipped but stay planar-ish; flat shaded so the facet edges read."""
+    rng = random.Random(seed * 7919 + 13)
+    npts = 14 + 4 * subdiv
+    sx, sy, sz = rng.uniform(0.75, 1.3), rng.uniform(0.7, 1.15), rng.uniform(0.55, 0.95)
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=radius)
+    for _ in range(npts):
+        d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+        rr = radius * rng.uniform(0.6, 1.0)
+        bm.verts.new(Vector((d.x * sx, d.y * sy, d.z * sz)) * rr)
+    bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    cuts = 2 if subdiv >= 4 else 1
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
     off = Vector((seed * 3.1, seed * 1.7, seed * 0.3))
-    sx, sy, sz = (random.uniform(0.7, 1.3) for _ in range(3))
     for v in bm.verts:
-        p = v.co.copy()
-        q = p / radius
-        n1 = noise.noise(q * 0.9 + off)
-        n2 = noise.fractal(q * 2.2 + off * 2, 0.55, 2.1, 6)
-        # ridged term gives chipped, fractured planes without faceting
-        rg = 1.0 - abs(noise.noise(q * 1.4 + off * 3))
-        k = 1.0 + rough * (0.5 * n1 + 0.22 * n2 + 0.22 * (rg - 0.6))
-        v.co = Vector((p.x * sx, p.y * sy, p.z * sz)) * k
+        q = v.co / radius
+        n2 = noise.fractal(q * 3.0 + off, 0.6, 2.2, 5)
+        rg = 1.0 - abs(noise.noise(q * 5.0 + off * 2))
+        v.co = v.co * (1.0 + rough * (0.07 * n2 + 0.05 * (rg - 0.5)))
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     for pg in me.polygons:
-        pg.use_smooth = True
+        pg.use_smooth = False
     ob = bpy.data.objects.new(name, me)
     sc.collection.objects.link(ob)
     ob.data.materials.append(rock)
     return ob
 
 
-stone = jagged('Stone', 0.011, 6, 1, 0.5)
+stone = jagged('Stone', 0.011, 9, 1, 0.9)
 start = Vector((-0.075, 0.11, 0.07))
 hit = P0 + Vector((0, 0, 0.009))
 for f in range(1, E + 1):
@@ -212,7 +219,7 @@ shards = []
 for k in range(150):
     big = k < 7
     rr = random.uniform(0.0035, 0.006) if big else random.uniform(0.0004, 0.0018)
-    ob = jagged('Shard%d' % k, rr, 4 if big else 2, k + 10, 0.7)
+    ob = jagged('Shard%d' % k, rr, 4 if big else 1, k + 10, 0.9)
     dirv = (refl + Vector((random.gauss(0, 0.55), random.gauss(0, 0.55), abs(random.gauss(0.3, 0.4))))).normalized()
     speed = random.uniform(0.0006, 0.0012) if big else random.uniform(0.0009, 0.0028)
     spin = Vector((random.uniform(-0.25, 0.25) for _ in range(3)))
@@ -335,4 +342,6 @@ else:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'impact.blend'))
     sc.render.resolution_percentage = int(os.environ.get('PCT', 100))
     sc.frame_step = int(os.environ.get('STEP', 1))
+    if os.environ.get('TMAP'):   # native slow motion: remap time so no frames are blended later
+        sc.render.frame_map_old, sc.render.frame_map_new = 100, int(os.environ['TMAP'])
     bpy.ops.render.render(animation=True)
