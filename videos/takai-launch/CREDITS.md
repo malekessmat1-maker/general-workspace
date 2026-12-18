@@ -379,3 +379,24 @@ Same story, lines, timeline and music as v6. Every source is now 1080p or larger
 Pixabay 384056 (a mining dump truck) was rejected because it is flagged as AI-generated. Coverr search results that came from its "user-ai-generation" library were not used.
 
 Unchanged from v6, all 1080p or larger: Mixkit 39786, 41937, 18263, 49, 66, 52427, 41563, 63, 4069, 74; Pixabay 35124 (1920x1440), 39332, 11579; all music and SFX. The SFX "keys moving" (1558) is re-timed to the key meeting the lock.
+
+## v7 additions
+
+### Stock video
+
+| Source | ID | Page | Used for |
+|---|---|---|---|
+| Pixabay (Pixabay Content License; a 3D-rendered studio car, not AI-flagged), 4K | 181533 | https://pixabay.com/videos/car-sports-car-supercar-luxury-car-181533/ | black car in the studio: pride, the road and the warranty card |
+| Pixabay, same series, 4K | 181536 | https://pixabay.com/videos/id-181536/ | headlights waking up, and "Protect what you earned." |
+| Pixabay, same series, 4K | 181537 | https://pixabay.com/videos/id-181537/ | the reveal under "You earned this." |
+| Mixkit (Mixkit License) | 53 | https://assets.mixkit.co/videos/53/53-1080.mp4 | a black hood in the sun |
+| Mixkit | 44651 | https://assets.mixkit.co/videos/44651/44651-1080.mp4 | a POV of the road |
+| Mixkit | 42522 | (already listed) | the owner at night, a second section (replaces the red Camaro, 44554) |
+
+In v7 the red cars (Mixkit 49, 66, 44545, 52427, 63, 74 and 44554) are all replaced.
+
+### Fonts (SIL Open Font License, from Google Fonts)
+
+- Shippori Mincho (500/700/800): the Japanese lines and the warranty numerals
+- Cormorant Garamond (500/600/700 and italics): the English lines and heroes
+- Inter (already on the system): small caps lines and the stamp
