@@ -408,3 +408,9 @@ In v7 the red cars (Mixkit 49, 66, 44545, 52427, 63, 74 and 44554) are all repla
 - Pixabay (not AI-flagged): 376370 (hands on the wheel), 197898 (SUVs crossing a desert, aerial).
 - Reused: Coverr 8893 (hand at the door), Mixkit 53 (hood in the sun), Pixabay 181537 (car reveal).
 - Font: Aref Ruqaa Ink (SIL OFL), for the Arabic hand lettering.
+
+## "Five years" (owner POV film)
+
+- Music: "Ambient Piano Cinematic" by leberch, Pixabay 626370 (Pixabay Content License, not AI-flagged), first 35 s.
+- Mixkit (Mixkit License): 50133 (studying at night), 12877 (a key handed over), 27717 (a long drive at night, driver's POV), 52454 (driving into the sunrise, POV), 47833 (polishing a car by hand).
+- Reused: Mixkit 50753 (the alarm clock), 18263 (coins), 42522 (the owner at night); Pixabay 181536 (headlights).
