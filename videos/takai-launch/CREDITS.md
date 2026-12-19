@@ -400,3 +400,11 @@ In v7 the red cars (Mixkit 49, 66, 44545, 52427, 63, 74 and 44554) are all repla
 - Shippori Mincho (500/700/800): the Japanese lines and the warranty numerals
 - Cormorant Garamond (500/600/700 and italics): the English lines and heroes
 - Inter (already on the system): small caps lines and the stamp
+
+## "Her voice" (car monologue film)
+
+- Music: "Beautiful Plays Sad" by atlasaudio, Pixabay 631948 (Pixabay Content License, not AI-flagged), first 33 s.
+- Mixkit (Mixkit License): 64 (dashboard gauges), 2026 (driving in a dark tunnel), 4149 (Sahara dunes), 18308 (heart drawn on a foggy window).
+- Pixabay (not AI-flagged): 376370 (hands on the wheel), 197898 (SUVs crossing a desert, aerial).
+- Reused: Coverr 8893 (hand at the door), Mixkit 53 (hood in the sun), Pixabay 181537 (car reveal).
+- Font: Aref Ruqaa Ink (SIL OFL), for the Arabic hand lettering.
