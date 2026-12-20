@@ -1,5 +1,6 @@
 import { genesisOwnerId, signServiceToken } from "./token.ts";
 import type { GenesisConfig } from "./config.ts";
+import type { GenesisProjectContract } from "./contract.ts";
 
 /** Era's server talking to the Genesis API (Epoch repo, src/genesis/api.py), one customer per request. */
 export class GenesisError extends Error {
@@ -10,16 +11,14 @@ export class GenesisError extends Error {
   }
 }
 
-/** Mirrors genesis.contract.ProjectState. */
-export type GenesisState = "created" | "analyzing" | "planning" | "generating" | "reviewing" | "rendering" | "completed" | "failed" | "cancelled";
-export type GenesisProject = { project_id: string; owner_id: string; state: GenesisState; rev: number } & Record<string, unknown>;
+export type GenesisProject = GenesisProjectContract;
 export type GenesisJob = { kind: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; error?: string | null } & Record<string, unknown>;
 export type GenesisCreate = {
   uploadIds: string[];
   instruction: string;
   dnaProfileId?: string;
-  aspectRatio?: "9:16" | "16:9" | "1:1";
-  language?: "auto" | "en" | "ar";
+  aspectRatio?: GenesisProjectContract["aspect_ratio"];
+  language?: GenesisProjectContract["language"];
   run?: boolean;
 };
 type Fetch = typeof fetch;

@@ -77,3 +77,25 @@ test("shadow: off, unconfigured, or no consent never calls Genesis; failures nev
   assert.equal(r.started, false);
   assert.equal(calls, 1);
 });
+
+import { readFileSync } from "node:fs";
+import { GENESIS_ASPECTS, GENESIS_ID_PATTERN, GENESIS_LANGUAGES, GENESIS_SCHEMA_VERSION, GENESIS_STATES, type GenesisProjectContract } from "../src/lib/genesis/contract.ts";
+
+const schema = JSON.parse(readFileSync(new URL("../src/lib/genesis/project.schema.json", import.meta.url), "utf8"));
+
+test("contract: generated TS constants match the JSON Schema", () => {
+  assert.deepEqual([...GENESIS_STATES], schema.properties.state.enum);
+  assert.deepEqual([...GENESIS_LANGUAGES], schema.properties.language.enum);
+  assert.deepEqual([...GENESIS_ASPECTS], schema.properties.aspect_ratio.enum);
+  assert.equal(GENESIS_ID_PATTERN.source, schema.properties.project_id.pattern);
+  assert.equal(GENESIS_SCHEMA_VERSION, schema.properties.schema_version.const);
+});
+
+test("contract: a project written by Genesis round-trips through the TS type", () => {
+  const p = JSON.parse(readFileSync(new URL("./fixtures/genesis-project.json", import.meta.url), "utf8")) as GenesisProjectContract;
+  for (const k of schema.required as string[]) assert.ok(k in p, `missing ${k}`);
+  for (const k of Object.keys(p)) assert.ok(k in schema.properties, `unknown field ${k}`);
+  assert.ok((GENESIS_STATES as readonly string[]).includes(p.state));
+  assert.ok(GENESIS_ID_PATTERN.test(p.project_id) && GENESIS_ID_PATTERN.test(p.owner_id));
+  assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+});

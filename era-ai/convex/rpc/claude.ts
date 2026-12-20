@@ -555,7 +555,7 @@ export const server_claude_transcript_media = internalQuery({
   args: { p_job_id: S, p_token_hash: oS },
   handler: async (ctx, a) => {
     const job = await jobByRef(ctx, a.p_job_id);
-    if (!job || job.transcript_status !== "pending" || job.transcript_token_hash !== (a.p_token_hash ?? null)) return null;
+    if (!job || job.transcript_status !== "pending" || !a.p_token_hash || job.transcript_token_hash !== a.p_token_hash) return null;
     const media = isObject(job.input) && isObject(job.input.media) ? job.input.media : null;
     const key = media && media.key != null ? String(media.key) : null;
     return { user_id: await storageOwner(ctx, job.user_id, key), key };
@@ -567,7 +567,7 @@ export const server_claude_transcript_finish = internalMutation({
   args: { p_job_id: S, p_token_hash: oS, p_transcript: oA, p_text: oS, p_error: oS },
   handler: async (ctx, a) => {
     let job = await jobByRef(ctx, a.p_job_id);
-    if (!job || job.transcript_token_hash !== (a.p_token_hash ?? null)) return { ok: false, code: "not_found" };
+    if (!job || !a.p_token_hash || job.transcript_token_hash !== a.p_token_hash) return { ok: false, code: "not_found" };
     if (job.transcript_status !== "pending" || job.status !== "running") return { ok: false, code: "already_finished", job: jobJson(job) };
     if (a.p_transcript != null) {
       if (!isObject(a.p_transcript) || a.p_text == null || a.p_text.length > 400000) fail("invalid transcript", "22023");
@@ -722,7 +722,7 @@ export const server_claude_render_media = internalQuery({
   args: { p_render_id: S, p_token_hash: oS },
   handler: async (ctx, a) => {
     const r = await renderByRef(ctx, a.p_render_id);
-    if (!r || (r.status !== "queued" && r.status !== "rendering") || r.token_hash !== (a.p_token_hash ?? null) || r.media_key === null) return null;
+    if (!r || (r.status !== "queued" && r.status !== "rendering") || !a.p_token_hash || r.token_hash !== a.p_token_hash || r.media_key === null) return null;
     return { user_id: await storageOwner(ctx, r.user_id, r.media_key), key: r.media_key };
   },
 });
@@ -743,7 +743,7 @@ export const server_claude_render_finish = internalMutation({
   args: { p_render_id: S, p_token_hash: oS, p_ok: oB, p_mock: oB, p_output_key: oS, p_output_bytes: oN, p_duration: oN, p_error: oS },
   handler: async (ctx, a) => {
     let r = await renderByRef(ctx, a.p_render_id);
-    if (!r || r.token_hash !== (a.p_token_hash ?? null)) return { ok: false, code: "not_found" };
+    if (!r || !a.p_token_hash || r.token_hash !== a.p_token_hash) return { ok: false, code: "not_found" };
     if (r.status !== "queued" && r.status !== "rendering") return { ok: false, code: "already_finished" };
     const now = nowIso();
     if (a.p_ok) {
