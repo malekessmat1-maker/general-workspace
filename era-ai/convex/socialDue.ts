@@ -11,9 +11,18 @@ export const tick = internalAction({
   returns: v.null(),
   handler: async () => {
     const site = (process.env.SITE_URL ?? "").replace(/\/+$/, "");
+    const secret = process.env.CRON_SECRET ?? "";
     if (!/^https:\/\//.test(site)) return null;
+    if (!secret) {
+      console.warn("[social due] CRON_SECRET is not set in Convex; the route refuses unauthenticated calls");
+      return null;
+    }
     try {
-      const res = await fetch(`${site}/api/social/due`, { method: "POST", signal: AbortSignal.timeout(280_000) });
+      const res = await fetch(`${site}/api/social/due`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}` },
+        signal: AbortSignal.timeout(280_000),
+      });
       if (!res.ok) console.warn(`[social due] route answered ${res.status}`);
     } catch (err) {
       console.warn("[social due] request failed:", (err as Error).message);
