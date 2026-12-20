@@ -41,6 +41,9 @@ export function SiteFooter() {
       <div className="container-era relative flex flex-col gap-3 border-t border-line py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <p>© {new Date().getFullYear()} Era AI. All rights reserved.</p>
+          <p>
+            Founded by <span className="text-ink-2">Malek Essmat</span> and <span className="text-ink-2">Joseph Vu</span> · a Genesis company
+          </p>
           {/* The seller's identity, as payment providers and consumer law require. */}
           <p className="text-xs">
             {business.tradingName} · {business.owner ?? legalPlaceholder.owner} · {business.address ?? legalPlaceholder.address} ·{" "}
