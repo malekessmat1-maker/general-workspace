@@ -13,6 +13,16 @@ export class GenesisError extends Error {
 
 export type GenesisProject = GenesisProjectContract;
 export type GenesisJob = { kind: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; error?: string | null } & Record<string, unknown>;
+export type GenesisVersion = {
+  version: number;
+  current: boolean;
+  made_by: string;
+  restored_from: number | null;
+  pack: string | null;
+  preview: string | null;
+  export: string | null;
+  at: number | null;
+};
 export type GenesisCreate = {
   uploadIds: string[];
   instruction: string;
@@ -62,7 +72,13 @@ export class GenesisClient {
     }
     if (!res.ok) {
       const detail = (data as { detail?: unknown } | null)?.detail;
-      throw new GenesisError(res.status, typeof detail === "string" ? detail : `Genesis ${res.status}`);
+      const text =
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail) && detail.every((d) => typeof d === "string")
+            ? detail.join("; ")
+            : `Genesis ${res.status}`;
+      throw new GenesisError(res.status, text.slice(0, 300));
     }
     return data as T;
   }
@@ -90,6 +106,32 @@ export class GenesisClient {
   }
   async approve(id: string) {
     return this.call<GenesisJob>("POST", `/v1/projects/${seg(id)}/approve`, {});
+  }
+  async versions(id: string) {
+    return this.call<GenesisVersion[]>("GET", `/v1/projects/${seg(id)}/versions`);
+  }
+  async useVersion(id: string, version: number) {
+    if (!Number.isInteger(version) || version < 1 || version > 9999) throw new GenesisError(400, "bad version");
+    return this.call<{ version: number; restored_from: number; preview: string; project: GenesisProject }>(
+      "POST",
+      `/v1/projects/${seg(id)}/versions/${version}/use`,
+      {},
+    );
+  }
+  async restore(id: string) {
+    return this.call<{ project: GenesisProject }>("POST", `/v1/projects/${seg(id)}/restore`, {});
+  }
+  /** A preview or export file, streamed through Era (the Genesis service is never exposed to the browser). */
+  async media(id: string, name: string): Promise<Response> {
+    if (!/^(preview|export)_v\d{1,4}\.mp4$/.test(name)) throw new GenesisError(400, "bad media name");
+    const res = await this.fetcher(`${this.cfg.url}/v1/projects/${seg(id)}/media/${name}`, {
+      headers: { Authorization: `Bearer ${signServiceToken(this.cfg.key, this.owner)}` },
+      cache: "no-store",
+    }).catch((e: Error) => {
+      throw new GenesisError(503, `Genesis unreachable: ${e.message}`);
+    });
+    if (!res.ok) throw new GenesisError(res.status, `Genesis ${res.status}`);
+    return res;
   }
   async remove(id: string, purge = false) {
     return this.call<Record<string, unknown>>("DELETE", `/v1/projects/${seg(id)}${purge ? "?purge=true" : ""}`);

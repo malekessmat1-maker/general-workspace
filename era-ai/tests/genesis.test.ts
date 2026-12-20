@@ -5,6 +5,7 @@ import { signServiceToken, genesisOwnerId, SERVICE_TOKEN_MAX_S } from "../src/li
 import { effectiveMode, genesisConfig, parseGenesisMode } from "../src/lib/genesis/config.ts";
 import { GenesisClient, GenesisError } from "../src/lib/genesis/client.ts";
 import { startShadowEdit } from "../src/lib/genesis/shadow.ts";
+import { genesisFor, manage, parseAction } from "../src/lib/genesis/manage.ts";
 
 const claims = (tok: string) => JSON.parse(Buffer.from(tok.slice(5).split(".")[0], "base64url").toString());
 
@@ -98,4 +99,43 @@ test("contract: a project written by Genesis round-trips through the TS type", (
   assert.ok((GENESIS_STATES as readonly string[]).includes(p.state));
   assert.ok(GENESIS_ID_PATTERN.test(p.project_id) && GENESIS_ID_PATTERN.test(p.owner_id));
   assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+});
+
+test("manage: hidden when off, admins only in shadow, everyone when on", () => {
+  const base = { url: "http://127.0.0.1:8100", key: "k", timeoutMs: 1000 };
+  const customer = { id: "acct_123", isAdmin: false };
+  const admin = { id: "acct_999", isAdmin: true };
+  assert.equal(genesisFor(customer, null), null);
+  assert.equal(genesisFor(admin, { ...base, mode: "off" }), null);
+  assert.equal(genesisFor(customer, { ...base, mode: "shadow" }), null);
+  assert.ok(genesisFor(admin, { ...base, mode: "shadow" }));
+  assert.ok(genesisFor(customer, { ...base, mode: "on" }));
+});
+
+test("manage: actions are parsed strictly and Genesis errors become plain answers", async () => {
+  assert.deepEqual(parseAction({ action: "use", version: 2 }), { kind: "use", version: 2 });
+  assert.equal(parseAction({ action: "use", version: "2" }), null);
+  assert.equal(parseAction({ action: "use", version: 0 }), null);
+  assert.equal(parseAction({ action: "purge" }), null); // permanent deletion is not a button here
+  assert.deepEqual(parseAction({ action: "cancel" }), { kind: "cancel" });
+  const seen: string[] = [];
+  const fake = (async (url: string, init: RequestInit) => {
+    seen.push(`${init.method} ${url}`);
+    if (url.endsWith("/versions/1/use"))
+      return new Response(JSON.stringify({ detail: ["wait until the current version is ready (project is rendering)"] }), { status: 422 });
+    if (url.endsWith("/versions")) return new Response(JSON.stringify([{ version: 1, current: true }]), { status: 200 });
+    if (url.endsWith("/cancel")) return new Response("oops", { status: 500 });
+    return new Response(JSON.stringify({ project: { project_id: "gp_1" } }), { status: 200 });
+  }) as typeof fetch;
+  const c = genesisFor({ id: "acct_123", isAdmin: false }, { ...cfg, mode: "on" }, fake);
+  assert.deepEqual(await manage(c, "gp_1", { kind: "versions" }), { status: 200, body: { versions: [{ version: 1, current: true }] } });
+  const used = await manage(c, "gp_1", { kind: "use", version: 1 });
+  assert.equal(used.status, 422);
+  assert.match((used.body as { error: string }).error, /wait until the current version is ready/);
+  const cancelled = await manage(c, "gp_1", { kind: "cancel" });
+  assert.equal(cancelled.status, 502); // the service's own failure text is not shown to the customer
+  assert.equal(seen.at(-1), "POST http://127.0.0.1:1/v1/projects/gp_1/cancel");
+  assert.equal((await manage(null, "gp_1", { kind: "get" })).status, 404);
+  await assert.rejects(c!.media("gp_1", "../project.json"), (e: GenesisError) => e.status === 400);
+  await assert.rejects(c!.useVersion("gp_1", 1.5), (e: GenesisError) => e.status === 400);
 });
