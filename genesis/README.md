@@ -1,7 +1,7 @@
 # Genesis website
 
-Static site for Genesis, the parent company of Era AI and Power Studios. No build step: `index.html`, `styles.css`, `main.js`, `favicon.svg`.
+Live: https://genesis.eraai.workers.dev (Cloudflare Worker `genesis`, Era's Cloudflare account).
 
-Preview locally: `python3 -m http.server -d genesis 8080` and open http://localhost:8080.
+Pages: `/` (home) and `/origins` (the founders page). Plain HTML/CSS/JS, no framework.
 
-Not wired to any deploy. To host it for free, point Cloudflare Pages (or Workers static assets) at this folder.
+Deploy: `python3 build-worker.py && npx wrangler deploy` (needs a Cloudflare token with Workers Scripts edit).

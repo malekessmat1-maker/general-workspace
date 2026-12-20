@@ -3,137 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis — the company behind Era AI and Power Studios</title>
-<meta name="claude:search" content="A dark, single-page company website for Genesis, the parent company of Era AI and Power Studios. Visitors read about the two companies, the approach and the founders, then reach a contact section. Large gradient headline over a drifting particle field.">
+<title>Genesis</title>
 <meta name="description" content="Genesis is the parent company of Era AI and Power Studios. Founded by Malek Essmat and Joseph Vu.">
 <meta property="og:title" content="Genesis">
-<meta property="og:description" content="The parent company of Era AI and Power Studios.">
-<meta name="theme-color" content="#07070a">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
+<meta property="og:description" content="Genesis is the parent company of Era AI and Power Studios. Founded by Malek Essmat and Joseph Vu.">
+<meta name="theme-color" content="#f5f2ea">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<canvas id="field" aria-hidden="true"></canvas>
-
-<header class="nav">
-  <a href="#top" class="brand" aria-label="Genesis home">
-    <svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="5" fill="currentColor"/></svg>
-    <span>GENESIS</span>
-  </a>
-  <nav aria-label="Main">
-    <a href="#companies">Companies</a>
-    <a href="#approach">Approach</a>
-    <a href="#founders">Founders</a>
-    <a href="#contact" class="pill">Contact</a>
+<header class="nav"><div class="wrap">
+  <a href="/" class="brand" aria-label="Genesis home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3.5" fill="#c4643a"/></svg>Genesis</a>
+  <nav class="links" aria-label="Main">
+    <a href="/#companies">Companies</a>
+    <a href="/#approach">Approach</a>
+    <a href="/origins">Origins</a>
+    <a href="/#contact" class="btn dark">Get in touch</a>
   </nav>
-</header>
+</div></header>
 
-<main id="top">
-  <section class="hero">
-    <p class="eyebrow reveal">Parent company of Era AI &amp; Power Studios</p>
-    <h1 class="reveal">Where it<br><span class="grad">begins.</span></h1>
-    <p class="lede reveal">Genesis builds and backs companies that change how stories are made and seen. We start with creative technology: an AI motion studio and a production house, run as one family.</p>
-    <div class="cta reveal">
-      <a href="#companies" class="btn primary">Meet the companies</a>
-      <a href="#founders" class="btn ghost">The founders</a>
-    </div>
-    <div class="scroll-hint" aria-hidden="true"><span></span></div>
-  </section>
+<main>
+<section class="hero"><div class="wrap">
+  <h1 class="reveal">We build the companies that shape how stories are made.</h1>
+  <p class="reveal">Genesis is the parent company of Era AI and Power Studios. We start with creative technology and craft, and we build for the long term.</p>
+  <div class="row reveal"><a href="#companies" class="btn dark">Our companies</a><a href="/origins" class="btn line">Read our origins</a></div>
+  <div class="art reveal" aria-hidden="true"><svg id="rays" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice"></svg></div>
+</div></section>
 
-  <section class="strip" aria-label="At a glance">
-    <div class="reveal"><b>2</b><span>operating companies</span></div>
-    <div class="reveal"><b>1</b><span>shared engine for creative work</span></div>
-    <div class="reveal"><b>2</b><span>founders</span></div>
-    <div class="reveal"><b>∞</b><span>ambition</span></div>
-  </section>
+<section class="sec" id="mission"><div class="wrap grid2">
+  <div><p class="label reveal">Our mission</p><h2 class="reveal">Make world-class creative work possible for everyone.</h2></div>
+  <div class="prose reveal">
+    <p>Great video used to need a studio, a budget and weeks of time. We think that is changing, and we want to be the ones who change it well.</p>
+    <p>Genesis brings together technology that makes editing fast and a studio that knows what great work looks like. Each company is run on its own, and each makes the other better.</p>
+  </div>
+</div></section>
 
-  <section id="companies" class="section">
-    <p class="eyebrow reveal">The companies</p>
-    <h2 class="reveal">Two companies. One direction.</h2>
-    <div class="cards">
-      <article class="card era reveal">
-        <div class="card-glow" aria-hidden="true"></div>
-        <p class="tag">AI motion studio</p>
-        <h3>Era AI</h3>
-        <p>Motion graphics and editing for creators, brands and teams. Choose a style, upload your footage, and Era builds the motion around it: captions, titles, B-roll and finishing, delivered fast.</p>
-        <ul>
-          <li>Edits for short-form and long-form video</li>
-          <li>Styles built for creators and brands</li>
-          <li>Review, revise and deliver in one place</li>
-        </ul>
-        <a href="https://eraai.live" class="link" target="_blank" rel="noopener">eraai.live <span aria-hidden="true">↗</span></a>
-      </article>
-      <article class="card power reveal">
-        <div class="card-glow" aria-hidden="true"></div>
-        <p class="tag">Production house</p>
-        <h3>Power Studios</h3>
-        <p>A creative studio for brands that want content with weight. Strategy, production and post, plus a client portal where every project is ordered, tracked and delivered.</p>
-        <ul>
-          <li>Brand films, ads and social content</li>
-          <li>Packages from first idea to final cut</li>
-          <li>A portal to follow every project live</li>
-        </ul>
-        <a href="https://powerstudios.online" class="link" target="_blank" rel="noopener">powerstudios.online <span aria-hidden="true">↗</span></a>
-      </article>
-    </div>
-  </section>
+<section class="sec" id="companies"><div class="wrap">
+  <p class="label reveal">Companies</p>
+  <h2 class="reveal">Two companies, one direction.</h2>
+  <div class="cos">
+    <a class="co reveal" href="https://eraai.live" target="_blank" rel="noopener">
+      <span class="k"><span class="dot" style="background:#c4643a"></span>AI motion studio</span>
+      <h3>Era AI</h3>
+      <p>Motion graphics and editing for creators, brands and teams. Choose a style, upload your footage, and Era builds the motion around it.</p>
+      <span class="go"><span>eraai.live</span><span aria-hidden="true">↗</span></span>
+    </a>
+    <a class="co reveal" href="https://powerstudios.online" target="_blank" rel="noopener">
+      <span class="k"><span class="dot" style="background:#3a6f8f"></span>Production house</span>
+      <h3>Power Studios</h3>
+      <p>A creative studio for brands that want content with weight: strategy, production and post, with a client portal to follow every project.</p>
+      <span class="go"><span>powerstudios.online</span><span aria-hidden="true">↗</span></span>
+    </a>
+  </div>
+</div></section>
 
-  <section id="approach" class="section">
-    <p class="eyebrow reveal">Approach</p>
-    <h2 class="reveal">How Genesis works.</h2>
-    <div class="pillars">
-      <div class="pillar reveal"><span class="num">01</span><h3>Build the engine once</h3><p>Our companies share technology, talent and know-how. What one learns, the other uses the next day.</p></div>
-      <div class="pillar reveal"><span class="num">02</span><h3>Craft first</h3><p>Technology serves the work. Every product is judged by one question: is the result something people want to watch?</p></div>
-      <div class="pillar reveal"><span class="num">03</span><h3>Own the long game</h3><p>We build companies to last for decades, not quarters, and we reinvest in what compounds.</p></div>
-    </div>
-  </section>
+<section class="sec" id="approach"><div class="wrap grid2">
+  <div><p class="label reveal">Approach</p><h2 class="reveal">How we work.</h2></div>
+  <ul class="list">
+    <li class="reveal"><h3>Craft comes first</h3><p>Technology serves the work. Every product is judged by one question: is the result something people want to watch?</p></li>
+    <li class="reveal"><h3>Build once, share everywhere</h3><p>Our companies share tools, talent and lessons. What one learns, the other uses the next day.</p></li>
+    <li class="reveal"><h3>Think in decades</h3><p>We build companies to last, and we reinvest in what compounds.</p></li>
+  </ul>
+</div></section>
 
-  <section id="founders" class="section">
-    <p class="eyebrow reveal">Founders</p>
-    <h2 class="reveal">Started by two builders.</h2>
-    <div class="founders">
-      <article class="founder reveal">
-        <div class="avatar" aria-hidden="true">ME</div>
-        <h3>Malek Essmat</h3>
-        <p class="role">Co-founder</p>
-        <p>Co-founder of Genesis, Era AI and Power Studios.</p>
-      </article>
-      <article class="founder reveal">
-        <div class="avatar" aria-hidden="true">JV</div>
-        <h3>Joseph Vu</h3>
-        <p class="role">Co-founder</p>
-        <p>Co-founder of Genesis, Era AI and Power Studios.</p>
-      </article>
-    </div>
-  </section>
-
-  <section id="contact" class="section contact">
-    <h2 class="reveal">Build what comes next <span class="grad">with us.</span></h2>
-    <p class="lede reveal">Partnerships, investment or press: write to us and a founder will reply.</p>
-    <a class="btn primary reveal" href="mailto:eraaistudios1@gmail.com">eraaistudios1@gmail.com</a>
-  </section>
+<section class="sec" id="contact" style="border-top:0;padding-top:0"><div class="wrap">
+  <div class="band reveal">
+    <div><h2>Build what comes next with us.</h2><p>Partnerships, investment or press. Write to us and a founder will reply.</p></div>
+    <a class="btn" href="mailto:eraaistudios1@gmail.com">eraaistudios1@gmail.com</a>
+  </div>
+</div></section>
 </main>
-
-<footer class="foot">
-  <div class="foot-top">
-    <div>
-      <a href="#top" class="brand"><svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="5" fill="currentColor"/></svg><span>GENESIS</span></a>
-      <p class="muted">Parent company of Era AI and Power Studios.</p>
-    </div>
-    <div class="foot-links">
-      <a href="https://eraai.live" target="_blank" rel="noopener">Era AI</a>
-      <a href="https://powerstudios.online" target="_blank" rel="noopener">Power Studios</a>
-      <a href="#founders">Founders</a>
-      <a href="#contact">Contact</a>
+<footer class="foot"><div class="wrap">
+  <div class="top">
+    <div><a href="/" class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3.5" fill="#c4643a"/></svg>Genesis</a>
+    <p style="color:var(--muted);margin-top:12px;max-width:320px">The parent company of Era AI and Power Studios.</p></div>
+    <div class="cols">
+      <div><h4>Companies</h4><a href="https://eraai.live" target="_blank" rel="noopener">Era AI</a><a href="https://powerstudios.online" target="_blank" rel="noopener">Power Studios</a></div>
+      <div><h4>Genesis</h4><a href="/origins">Origins</a><a href="/#approach">Approach</a><a href="/#contact">Contact</a></div>
     </div>
   </div>
-  <div class="foot-bottom">
+  <div class="bottom">
     <p>Founded by <strong>Malek Essmat</strong> and <strong>Joseph Vu</strong>.</p>
-    <p class="muted">© <span id="year">2026</span> Genesis. All rights reserved.</p>
+    <p>© <span class="yr">2026</span> Genesis. All rights reserved.</p>
   </div>
-  <p class="giant" aria-hidden="true">GENESIS</p>
-</footer>
-
-<script src="main.js"></script>
+</div></footer>
+<script src="/main.js"></script>
 </body>
 </html>
