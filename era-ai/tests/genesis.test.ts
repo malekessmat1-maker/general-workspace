@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { signServiceToken, genesisOwnerId, SERVICE_TOKEN_MAX_S } from "../src/lib/genesis/token.ts";
+import { effectiveMode, genesisConfig, parseGenesisMode } from "../src/lib/genesis/config.ts";
+import { GenesisClient, GenesisError } from "../src/lib/genesis/client.ts";
+import { startShadowEdit } from "../src/lib/genesis/shadow.ts";
+
+const claims = (tok: string) => JSON.parse(Buffer.from(tok.slice(5).split(".")[0], "base64url").toString());
+
+test("token: est1 format, HMAC over prefix+body, capped lifetime", () => {
+  const tok = signServiceToken("k3y", "user_abc", { now: 1000, ttlS: 99_999 });
+  const [body, sig] = tok.slice(5).split(".");
+  assert.ok(tok.startsWith("est1."));
+  assert.equal(sig, createHmac("sha256", "k3y").update("est1." + body).digest("base64url"));
+  const c = claims(tok);
+  assert.deepEqual(c, { u: "user_abc", t: "take", iat: 1000, exp: 1000 + SERVICE_TOKEN_MAX_S, aud: "epoch" });
+});
+
+test("token: refuses empty key and unsafe user ids", () => {
+  assert.throws(() => signServiceToken("", "user_abc"));
+  assert.throws(() => signServiceToken("k", "../etc"));
+  assert.throws(() => signServiceToken("k", "a"));
+  assert.equal(genesisOwnerId("6f1c2a9e-0b4d-4c1e-9a77-1d2e3f4a5b6c"), "6f1c2a9e-0b4d-4c1e-9a77-1d2e3f4a5b6c");
+});
+
+test("mode: off by default, unknown is off, on needs passed gates", () => {
+  assert.equal(parseGenesisMode(undefined), "off");
+  assert.equal(parseGenesisMode("ON "), "on");
+  assert.equal(parseGenesisMode("yes"), "off");
+  assert.equal(effectiveMode("on", undefined), "shadow");
+  assert.equal(effectiveMode("on", "passed"), "on");
+  assert.equal(effectiveMode("shadow", undefined), "shadow");
+});
+
+test("config: needs url + key, https unless local", () => {
+  assert.equal(genesisConfig({}), null);
+  assert.equal(genesisConfig({ GENESIS_API_URL: "https://g.example" }), null);
+  assert.equal(genesisConfig({ GENESIS_API_URL: "http://g.example", GENESIS_SERVICE_KEY: "k" }), null);
+  const c = genesisConfig({ GENESIS_API_URL: "http://127.0.0.1:8100/", GENESIS_SERVICE_KEY: "k", GENESIS_MODE: "on" });
+  assert.deepEqual(c, { url: "http://127.0.0.1:8100", key: "k", mode: "shadow", timeoutMs: 20_000 });
+});
+
+const cfg = { url: "http://127.0.0.1:1", key: "k", mode: "shadow" as const, timeoutMs: 2000 };
+
+test("client: signs every request for the account, maps errors, refuses odd ids", async () => {
+  const seen: { url: string; auth: string; body?: string }[] = [];
+  const fake = (async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: (init.headers as Record<string, string>).Authorization, body: init.body as string });
+    if (url.endsWith("/v1/projects/gp_missing")) return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
+    return new Response(JSON.stringify({ upload_id: "up_1", bytes: 3, project: { project_id: "gp_1" } }), { status: 201 });
+  }) as typeof fetch;
+  const c = new GenesisClient(cfg, "acct_123", fake);
+  await c.createProject({ uploadIds: ["up_1"], instruction: "Make it fire." });
+  assert.equal(claims(seen[0].auth.slice(7)).u, "acct_123");
+  assert.equal(JSON.parse(seen[0].body!).language, "auto");
+  await assert.rejects(c.project("gp_missing"), (e: GenesisError) => e.status === 404 && e.message === "not found");
+  await assert.rejects(c.project("../../x"), (e: GenesisError) => e.status === 400);
+  await c.revise("gp_1", "more cinematic");
+  assert.deepEqual(JSON.parse(seen.at(-1)!.body!), { request: "more cinematic" });
+});
+
+test("client: unreachable service is a 503, not a crash", async () => {
+  const down = (async () => { throw new Error("ECONNREFUSED"); }) as typeof fetch;
+  await assert.rejects(new GenesisClient(cfg, "acct_123", down).health(), (e: GenesisError) => e.status === 503);
+});
+
+test("shadow: off, unconfigured, or no consent never calls Genesis; failures never throw", async () => {
+  let calls = 0;
+  const f = (async () => { calls++; throw new Error("boom"); }) as typeof fetch;
+  const vid = [{ data: new Uint8Array([1]), type: "video/mp4" }];
+  assert.equal((await startShadowEdit("acct_123", vid, { instruction: "x" }, { consented: true, cfg: null, fetcher: f })).reason, "not configured");
+  assert.equal((await startShadowEdit("acct_123", vid, { instruction: "x" }, { consented: true, cfg: { ...cfg, mode: "off" }, fetcher: f })).reason, "mode off");
+  assert.equal((await startShadowEdit("acct_123", vid, { instruction: "x" }, { consented: false, cfg, fetcher: f })).reason, "no consent");
+  assert.equal(calls, 0);
+  const r = await startShadowEdit("acct_123", vid, { instruction: "x" }, { consented: true, cfg, fetcher: f });
+  assert.equal(r.started, false);
+  assert.equal(calls, 1);
+});
