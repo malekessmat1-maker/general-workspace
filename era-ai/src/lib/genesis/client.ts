@@ -31,6 +31,13 @@ export type GenesisCreate = {
   language?: GenesisProjectContract["language"];
   run?: boolean;
 };
+export type GenesisProjectSummary = {
+  project_id: string;
+  state: string;
+  version: number;
+  updated_at: number | null;
+  instruction: string | null;
+};
 type Fetch = typeof fetch;
 
 export class GenesisClient {
@@ -94,6 +101,10 @@ export class GenesisClient {
       upload_ids: p.uploadIds, instruction: p.instruction, dna_profile_id: p.dnaProfileId ?? null,
       aspect_ratio: p.aspectRatio ?? "9:16", language: p.language ?? "auto", run: p.run ?? true,
     });
+  }
+  /** The account's projects that are not deleted: id, state, version, updated_at, instruction. */
+  async list() {
+    return this.call<GenesisProjectSummary[]>("GET", "/v1/projects");
   }
   async project(id: string) {
     return this.call<{ project: GenesisProject; job: GenesisJob | null }>("GET", `/v1/projects/${seg(id)}`);
