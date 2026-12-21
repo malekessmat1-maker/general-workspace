@@ -432,3 +432,36 @@ def rolling_number(x, value, cx, cy, size, font=INTER_T, color=INK, alpha=1.0, d
                     shadow=0.3)
         xl += dw
     return x
+
+
+_streak = {}
+def rain_streaks(x, t, amt=0.5, seed=1, n=420, slant=0.18, speed=2600.0, length=70):
+    """falling rain in front of the lens: thin bright slanted streaks"""
+    if amt <= 0.002:
+        return x
+    if seed not in _streak:
+        r = np.random.default_rng(seed)
+        _streak[seed] = (r.uniform(0, W, n), r.uniform(0, H, n), r.uniform(0.6, 1.4, n), r.uniform(0.3, 1.0, n))
+    px, py, sp, br = _streak[seed]
+    m = np.zeros((H, W), np.float32)
+    for X, Y, s, b in zip(px, py, sp, br):
+        y = (Y + t * speed * s) % (H + length) - length
+        xx = (X + slant * (y - Y)) % W
+        cv2.line(m, (int(xx), int(y)), (int(xx + slant * length * s), int(y + length * s)), float(b), 1, cv2.LINE_AA)
+    m = cv2.GaussianBlur(m, (0, 0), 0.8)
+    return x + m[..., None] * amt * 0.35
+
+
+def contact(path, times, out, cols=4, w=480):
+    """a QC sheet of frames from a rendered film"""
+    ims = []
+    for t in times:
+        b = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(t), '-i', path, '-frames:v', '1', '-vf',
+                            f'scale={w}:{w * 9 // 16}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
+                           capture_output=True).stdout
+        im = np.frombuffer(b, np.uint8).reshape(w * 9 // 16, w, 3).copy()
+        cv2.putText(im, str(t), (6, w * 9 // 16 - 8), 0, 0.6, (0, 255, 255), 1)
+        ims.append(im)
+    while len(ims) % cols:
+        ims.append(np.zeros_like(ims[0]))
+    cv2.imwrite(out, np.vstack([np.hstack(ims[i:i + cols]) for i in range(0, len(ims), cols)]))

@@ -32,3 +32,24 @@ Code: `src/sk.py` (shared engine) plus one script per film. Renders stay local (
   Nithin P. (Dubai), Engy I. (Dubai), Ahmed A. (Zahraa El Maadi). Arabic and English lines are the reviewer's
   words or a direct translation of them.
 - 52° in «52°» is the August heat on screen, not a product figure.
+
+## Winter and whole-year films (December 2026)
+
+| Film | Script | Length | Music |
+|---|---|---|---|
+| «أول مطرة» / First Rain | `src/rain.py` | 34.5 s | Pixabay 520047, nostalgic piano (atlasaudio) |
+| «طريق الشتا» / Winter Road | `src/road.py` | 35 s | Pixabay 650922, adventure cinematic inspiring (nastelbom) |
+| «١٢ بالليل» / Midnight | `src/newyear.py` | 35.5 s | Pixabay 409347, main title inspiring cinematic (tunetank), from 11 s |
+| «لفّة الغسيل» / The Car Wash | `src/wash.py` | 34 s | Pixabay 632764, instrumental uplifting (atlasaudio) |
+| «٣٦٥» | `src/y365.py` | 35 s | Pixabay 636500, orchestral inspiring (atlasaudio) |
+| «الشبّاك» / The Windshield | `src/window.py` | 35 s | Pixabay 625091, ambient documentary cinematic (leberch) |
+
+Footage, all real (no AI): Mixkit 9680 clouds, 47948 lightning, 48004 rain on street, 2846 rainy window,
+27704 night rain, 47587 sponge wash, 47724, 615, 44621, 4149, 23495, 513, 46119 (road trip, desert, campfire,
+stars), 38501 and 22752 (calendar), 20743 sparkler, 18045 countdown clock, 4244 fireworks, 49198 and 15178
+(automatic car wash), 12726 soapy windscreen, 9678 night fog, plus the round-one Mixkit clips above.
+Pixabay (none AI-flagged): 377424 / 377425 rain on glass, 2326 rain bokeh, 88481 and 181533 car renders, 35124
+driver POV (badge cropped out).
+
+Claims: TAKAI self-healing layer 15 μm and TAKAI heat insulation («مقصورة أبرد وفرش محمي من الشمس»), both from
+supakoto.com. Wash counts, day counter and swirl marks are illustration, not product figures.
