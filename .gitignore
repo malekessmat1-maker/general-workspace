@@ -128,3 +128,7 @@ videos/takai-launch/**/*.mp4
 videos/takai-launch/**/*.wav
 videos/takai-launch/**/*.mp3
 videos/takai-launch/**/*.webm
+
+# SupaKoto films: renders stay local
+videos/supakoto/exports/
+videos/supakoto/**/*.mp4
