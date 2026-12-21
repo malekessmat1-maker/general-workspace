@@ -38,6 +38,28 @@ export type GenesisProjectSummary = {
   updated_at: number | null;
   instruction: string | null;
 };
+/** A creator's style DNA as Genesis returns it (genesis.dna.preferences). */
+export type GenesisDna = {
+  version: string;
+  profile_id: string;
+  name: string;
+  source: string;
+  enabled: boolean;
+  temporary: boolean;
+  expires_at: number | null;
+  axes: Record<string, number>;
+  answers: Record<string, string>;
+  signals: number;
+  brand: Record<string, unknown>;
+  updated_at: number;
+  note: string;
+  history?: Record<string, unknown>[];
+};
+export type GenesisDnaSummary = { profile_id: string; name: string; enabled?: boolean; temporary?: boolean; expires_at?: number | null; source?: string };
+export type GenesisDnaSide = { choice: "a" | "b"; label: string; sample?: string };
+export type GenesisDnaPair = { id: string; prompt: string; left: GenesisDnaSide; right: GenesisDnaSide; choices: string[] };
+export const DNA_CHOICES = ["a", "b", "both", "neither", "skip"] as const;
+export type DnaChoice = (typeof DNA_CHOICES)[number];
 type Fetch = typeof fetch;
 
 export class GenesisClient {
@@ -144,6 +166,45 @@ export class GenesisClient {
     if (!res.ok) throw new GenesisError(res.status, `Genesis ${res.status}`);
     return res;
   }
+  // ── style DNA (blind A/B onboarding) ──
+  async dnaPairs() {
+    return this.call<GenesisDnaPair[]>("GET", "/v1/dna/pairs");
+  }
+  async dnaList() {
+    return this.call<GenesisDnaSummary[]>("GET", "/v1/dna");
+  }
+  async dnaCreate(name: string, temporary = false) {
+    return this.call<GenesisDna>("POST", "/v1/dna", { name, temporary, answers: {} });
+  }
+  async dnaGet(id: string) {
+    return this.call<GenesisDna>("GET", `/v1/dna/${seg(id)}`);
+  }
+  async dnaAnswer(id: string, questionId: string, choice: DnaChoice, shownLeft: "a" | "b" | null) {
+    if (!/^q\d{1,2}$/.test(questionId)) throw new GenesisError(400, "bad question");
+    return this.call<GenesisDna>("POST", `/v1/dna/${seg(id)}/answer`, { question_id: questionId, choice, shown_left: shownLeft });
+  }
+  async dnaPatch(id: string, patch: { name?: string; enabled?: boolean; axes?: Record<string, number> }) {
+    return this.call<GenesisDna>("PATCH", `/v1/dna/${seg(id)}`, patch);
+  }
+  async dnaReset(id: string) {
+    return this.call<GenesisDna>("POST", `/v1/dna/${seg(id)}/reset`, {});
+  }
+  async dnaDelete(id: string) {
+    return this.call<{ deleted: string }>("DELETE", `/v1/dna/${seg(id)}`);
+  }
+  /** A style-test sample clip (q1_a.mp4 ...), streamed through Era like project media. */
+  async dnaSample(name: string): Promise<Response> {
+    if (!/^q\d{1,2}_[ab]\.mp4$/.test(name)) throw new GenesisError(400, "bad sample name");
+    const res = await this.fetcher(`${this.cfg.url}/v1/dna/samples/${name}`, {
+      headers: { Authorization: `Bearer ${signServiceToken(this.cfg.key, this.owner)}` },
+      cache: "no-store",
+    }).catch((e: Error) => {
+      throw new GenesisError(503, `Genesis unreachable: ${e.message}`);
+    });
+    if (!res.ok) throw new GenesisError(res.status, `Genesis ${res.status}`);
+    return res;
+  }
+
   async remove(id: string, purge = false) {
     return this.call<Record<string, unknown>>("DELETE", `/v1/projects/${seg(id)}${purge ? "?purge=true" : ""}`);
   }

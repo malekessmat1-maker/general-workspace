@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
@@ -26,6 +27,14 @@ export function GenesisStartForm() {
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [styles, setStyles] = useState<{ profile_id: string; name: string; enabled?: boolean }[]>([]);
+  const [dna, setDna] = useState("");
+  useEffect(() => {
+    fetch("/api/genesis/dna")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => setStyles((b?.profiles ?? []).filter((p: { enabled?: boolean }) => p.enabled !== false)))
+      .catch(() => setStyles([]));
+  }, []);
 
   function problem(list: File[]): string | null {
     if (!list.length) return "Choose at least one video.";
@@ -46,6 +55,7 @@ export function GenesisStartForm() {
     for (const f of files) form.append("files", f);
     form.append("instruction", instruction.trim());
     form.append("aspect", aspect);
+    if (dna) form.append("dna", dna);
     try {
       const r = await fetch("/api/genesis/projects", { method: "POST", body: form });
       const body = await r.json().catch(() => null);
@@ -115,6 +125,32 @@ export function GenesisStartForm() {
       </div>
 
       <ChoiceGroup legend="3. Shape" options={ASPECTS} value={aspect} onChange={setAspect} />
+
+      <div>
+        <label htmlFor="genesis-dna" className="t-label mb-3 block text-muted">
+          4. Your style (optional)
+        </label>
+        <select
+          id="genesis-dna"
+          value={dna}
+          disabled={busy}
+          onChange={(e) => setDna(e.target.value)}
+          className="block w-full rounded-xl border border-[var(--line)] bg-transparent p-3 text-base"
+        >
+          <option value="">No style profile</option>
+          {styles.map((p) => (
+            <option key={p.profile_id} value={p.profile_id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <p className="mt-2 text-sm text-muted">
+          <Link href="/genesis/dna" className="underline">
+            Take the style test
+          </Link>{" "}
+          so your edits start the way you like them.
+        </p>
+      </div>
 
       <div className="flex flex-col gap-3">
         <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="self-start">
