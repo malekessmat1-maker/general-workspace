@@ -21,13 +21,30 @@ def scene(car_=True):
     lights(.0001); world((.03,.032,.04),1.); st=stage((.020,.020,.022),.16,9,20,at=(XE*.55,0)); body=mat('tile',(.010,.010,.011),.14,0,Coat_Weight=.8,Coat_Roughness=.04); T=[]
     for i in range(NT):
         k=9 if i==NT-1 else WORDS[i%8 if i<8 else (i-8)%8]; T.append(tile(i,imgmat('f',P+f'tile{k}.png',.22,Coat_Weight=.6,Coat_Roughness=.05,emit=.30),body))
-    area('L',(XE*.4,-7,5),(XE*.45,0,.6),3,1500,(1,.88,.74),sy=9); area('R',(XE*.5,6,3.5),(XE*.5,0,.8),1.2,1500,(.50,.68,1.),sy=14); area('top',(XE*.6,0,6.5),(XE*.6,0,0),12,900,sy=1.2); F=None; area('faces',(XE+5,-5.5,3.6),(XE*.5,0,.6),2,900,(1,.93,.84)); area('faces0',(2.6,-2.6,1.5),(0,0,.2),.9,46,(1,.90,.78))
+    area('L',(XE*.4,-7,5),(XE*.45,0,.6),3,1500,(1,.88,.74),sy=9); rb=area('R',(XE*.5,6,3.5),(XE*.5,0,.8),1.2,1500,(.50,.68,1.),sy=14); rb.visible_glossy=False; area('top',(XE*.6,0,6.5),(XE*.6,0,0),12,900,sy=1.2); F=None; area('faces',(XE+5,-5.5,3.6),(XE*.5,0,.6),2,900,(1,.93,.84)); area('faces0',(2.6,-2.6,1.5),(0,0,.2),.9,46,(1,.90,.78))
     if car_:
         e,ms=car('concept'); dress(ms,(.42,.012,.020),(.012,.012,.014),.24); e.location=(CARX,.15,0); area('c',(CARX-.5,-5,3.2),(CARX,0,.5),3,520,(1,.94,.86),sy=.7); F=[]
         for m in paints(ms):
             n=N(m); d=n.vm('DISTANCE',n.pos(),(CARX-.95,.0,.9)); r=n.val(-1.); g=n.val(0.); F.append((r,g)); n.over(n.ss(n.m('ABSOLUTE',n.m('SUBTRACT',d,r)),.10,.01),(1,.9,.7),.3,0.,emit=(1,.9,.72),es=g)
     return dict(c=camera((0,-3,1),(0,0,.3),50,5),T=T,F=F)
+def lean(a):
+    """no tile passes through the next one: its top corner stops at the neighbour's face"""
+    a=list(a)
+    for i in range(NT-2,-1,-1):
+        d2=Hs[i+1]*.13; b=a[i+1]; gx=X[i+1]+d2/2-X[i]-Hs[i]*.13/2; cb,sb=math.cos(b),math.sin(b)
+        out=lambda q:(Hs[i]*math.sin(q)-gx+d2*cb)*cb-(Hs[i]*math.cos(q)-d2*sb)*sb
+        if out(a[i])>0:
+            lo,hi=0.,a[i]
+            for _ in range(24):
+                m=(lo+hi)/2
+                if out(m)>0: hi=m
+                else: lo=m
+            a[i]=lo
+    return a
 def fall(s,t,last=True,tip=0):
+    if tip==0 and t<90:
+        for o,a in zip(s['T'],lean([ang(i,t) if (i<NT-1 or last) else 0 for i in range(NT)])): o.rotation_euler[1]=a
+        return
     cap={NT-2:19,NT-3:39,NT-4:55,NT-5:67}                        # the ones behind a tile that will not fall come to rest against it
     for i,o in enumerate(s['T']): a=ang(i,t) if (i<NT-1 or last) else 0; o.rotation_euler[1]=a if last else min(a,math.radians(cap.get(i,90))+tip*{NT-2:1.,NT-3:.6,NT-4:.35}.get(i,0))
 def pa(s,u,t):
