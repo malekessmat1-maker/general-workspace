@@ -31,7 +31,7 @@ function Pair({ id, q, onPick, busy }: { id: string; q: { id: string; prompt: st
           <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--screen)]">
             <video
               ref={clips[side]} src={fileUrl(`styles/${id}/clips/${q.id}/${side}`)} muted loop autoPlay playsInline preload="auto"
-              aria-label={side === "left" ? "First version" : "Second version"} className="mx-auto aspect-[9/16] max-h-[56vh] w-full object-contain" data-testid={`clip-${side}`}
+              aria-label={side === "left" ? "First version" : "Second version"} className="mx-auto aspect-[9/16] max-h-[max(16rem,calc(100dvh-26rem))] w-full object-contain" data-testid={`clip-${side}`}
             />
             <button
               type="button" onClick={() => hear(side)} aria-pressed={heard === side}

@@ -141,7 +141,7 @@ export function EditRoom({ id }: { id: string }) {
   }, [load, working, lost]);
 
   // versions and the timeline only change when the version, the export or the job does
-  const hasEdit = (view?.project.version ?? 0) > 0;
+  const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));
   const stamp = view ? `${view.project.version}:${view.project.state}:${working}` : "";
   useEffect(() => {
     if (!stamp) return;
@@ -200,8 +200,10 @@ export function EditRoom({ id }: { id: string }) {
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
   const ready = p.state === "reviewing" || p.state === "completed";
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
-  const uri = shown?.export ?? shown?.preview ?? null;
-  const exported = current?.export ?? null;
+  // the export file is there before its last check has passed: it is offered only once the engine says it is finished
+  const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;
+  const uri = finished(shown) ?? shown?.preview ?? null;
+  const exported = finished(current);
   const idle = !working && !acting;
   const pending = sent;
 
@@ -230,6 +232,10 @@ export function EditRoom({ id }: { id: string }) {
             {uri ? (
               <video
                 key={uri} ref={player} src={mediaUrl(id, uri)} controls playsInline preload="auto" data-testid="player"
+                onLoadedMetadata={(e) => {
+                  // a new version opens where the customer was looking, so a change can be compared at the same moment
+                  if (at > 0 && at < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = at;
+                }}
                 onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} className="h-[min(64vh,44rem)] w-auto max-w-full"
               />
             ) : (
