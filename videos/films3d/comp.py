@@ -26,9 +26,12 @@ class Clip:
             g=[cv2.cvtColor(cv2.resize(s.img(k),(W//2,H//2)),cv2.COLOR_BGR2GRAY) for k in(i,j)]; s.f={(i,j):tuple(cv2.resize(_dis.calc(a,b,None),(W,H))*2 for a,b in(g,g[::-1]))}
         return s.f[(i,j)]
     def __call__(s,t,u):
-        f=max(0,(t-s.t0)*30*s.sp); i=int(f//s.st)*s.st; k=(f-i)/s.st; a=s.img(i)
+        f=max(0,(t-s.t0)*30*s.sp); i=int(f//s.st)*s.st; j=i+s.st
+        for q in range(i+1,j):                     # fast moments have every frame rendered
+            if os.path.exists(f'{s.d}{s.n}_{q:04d}.jpg'): i,j=(q,j) if q<=f+1e-3 else (i,min(j,q))
+        k=(f-i)/(j-i); a=s.img(i)
         if k>.02 and i<s.N:
-            b=s.img(i+s.st); F,B=s.flow(i,i+s.st); yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
+            b=s.img(j); F,B=s.flow(i,j); yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
             wa=cv2.remap(a,xx-F[...,0]*k,yy-F[...,1]*k,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); wb=cv2.remap(b,xx-B[...,0]*(1-k),yy-B[...,1]*(1-k),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); a=cv2.addWeighted(wa,1-k,wb,k,0)
         return a[...,::-1].astype(np.float32)/255
 def timeline(film,SH,order=None):

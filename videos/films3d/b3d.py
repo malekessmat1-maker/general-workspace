@@ -152,12 +152,12 @@ def paint(col,flake=.0,rough=.28,coat=1.0):
     return mat('paint',col,rough,.35,Coat_Weight=coat,Coat_Roughness=.02,Specular_IOR_Level=.6)
 def main(film,SH,w=1440,h=810):
     """SH[name]=(seconds, step in 30 fps frames, samples, build(), pose(state,u,t)).
-    test NAME:u,u ... [-s]  -> half-size stills;   render [NAME ...] -> every step-th frame, skipping the ones already claimed"""
+    test NAME:u,u ... [-s]  -> half-size stills;   extra NAME:9-40,60-70 -> every frame in those ranges;   render [NAME ...] -> every step-th frame, skipping the ones already claimed"""
     mode,args=sys.argv[1],sys.argv[2:]; d=OUT+film+'/'; os.makedirs(d,exist_ok=True)
     if mode=='list': print(sum(int(v[0]*30)//v[1]+1 for v in SH.values()),{k:v[0] for k,v in SH.items()}); return
-    jobs=[a.split(':') for a in args] if mode=='test' else [(k,None) for k in (args or SH)]
+    jobs=[a.split(':') for a in args] if mode in('test','extra') else [(k,None) for k in (args or SH)]
     for k,us in jobs:
-        dur,step,spp,build,pose=SH[k]; N=int(round(dur*30)); fr=[int(round(float(u)*N)) for u in us.split(',')] if us else list(range(0,N+step,step))
+        dur,step,spp,build,pose=SH[k]; N=int(round(dur*30)); fr=[q for r in us.split(',') for q in range(int(r.split('-')[0]),int(r.split('-')[1])+1)] if mode=='extra' else [int(round(float(u)*N)) for u in us.split(',')] if us else list(range(0,N+step,step))
         if mode!='test' and all(os.path.exists(f'{d}{k}_{i:04d}.jpg') for i in fr): continue
         sc=reset(w,h,max(5,round(spp*.62)),thr=.08,bounces=4,trans=6); sc.cycles.diffuse_bounces=1; sc.cycles.adaptive_min_samples=6; st=build() or {}; t0=time.time(); n=0
         if mode=='test': sc.render.resolution_percentage=60
