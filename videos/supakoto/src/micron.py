@@ -87,10 +87,11 @@ def flakes(p):
     x=x/w*2.1; r=np.exp(-(((xx-W*.5)/1000)**2+((yy-H*.45)/560)**2)); return x*(.25+1.2*r[...,None])
 # ---- 4. the film, seen from the side, in microns
 HEAL,TPU,ADH=15.,190.,25.
+REW=[False]                                    # on the way back out the healed surface stays healed
 def section(p):
     k=math.exp(lerp(math.log(3.15),math.log(25.),ez(p,24.0,26.0))); cy=lerp(128,6.5,ez(p,23.9,25.75)); cx=6*math.sin(p*.4)
     X=(xx-W/2)/k+cx; Y=(yy-H*.52)/k+cy
-    d=10.5*ez(p,25.75,26.0)*(1-ez(p,26.9,28.5)); w=lerp(4.6,8.5,ez(p,26.9,28.5)); g=np.exp(-(X/w)**2)
+    d=10.5*ez(p,25.75,26.0)*(1-ez(p,26.9,28.5))*(0 if REW[0] else 1); w=lerp(4.6,8.5,ez(p,26.9,28.5)); g=np.exp(-(X/w)**2)
     lip=1.5*d/10.5*(np.exp(-((X-w*1.9)/3.0)**2)+np.exp(-((X+w*1.9)/3.0)**2)); h=d*g-lip+.10*np.sin(X*.7)+.06*np.sin(X*1.9+1); dh=np.gradient(h,axis=1)*k
     D=(Y-h)/np.sqrt(1+dh*dh); Dp=D*k; warm=ez(p,26.3,27.6)*(1-.35*ez(p,28.6,29.2)); W1=np.array([1.,.74,.42],np.float32); IC=np.array([.62,.82,1.],np.float32)
     air=np.zeros((H,W,3),np.float32)+np.array([.012,.014,.02],np.float32)
@@ -122,6 +123,7 @@ SHD=(.55*np.exp(-(((yy-H*.80)/150)**2+((xx-W/2)/760)**2)))[...,None]
 def film(t,u):
     x=film_(t,u); a=max(smooth((t-.8)/.6)*(1-ez(t,8,8.6)),ez(t,31.6,32.2)); return x*(1-SHD*a) if a>0 else x
 def film_(t,u):
+    REW[0]=t>=DIVE
     if t<DIVE: return world(t)
     if t<DIVE+BACK:
         n=5; f=0
