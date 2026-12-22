@@ -53,3 +53,17 @@ driver POV (badge cropped out).
 
 Claims: TAKAI self-healing layer 15 μm and TAKAI heat insulation («مقصورة أبرد وفرش محمي من الشمس»), both from
 supakoto.com. Wash counts, day counter and swirl marks are illustration, not product figures.
+
+## Round 4: scratch diary, line-up, space dive, chat (SUPAKOTO_diary / evidence / micron / chat)
+
+- **Made in code or 3D, not filmed:** all paint, scratches, flakes and the film cross-section (`diary.py`, `micron.py`);
+  the four suspects and the police line-up (`lineup3d.py`, Blender Cycles); the chat interface (`chat.py`, original design).
+  The cross-section is an illustration. Its thicknesses are the figures published on supakoto.com
+  (self-healing layer 15 μm, TPU 130–240 μm, adhesive 25 μm). The altitude counter is a storytelling device.
+- **Space photographs:** NASA / ISS, public domain: ISS025-E-9858, ISS037-E-4654.
+- **Footage:** Mixkit 1538, 16380, 31414, 63, 74; Pixabay 152397, 156841, 244816, 39263, 80344, 28767.
+- **Music (Pixabay):** 502650 Forgotten Waltz (Grand_Project); 651358 Quirky Detective Jazz No.2 and 636238 Whimsical
+  Curious Music (Sonican); 304329. Tracks flagged as AI-made on Pixabay were not used.
+- **Sound effects:** Mixkit; key scratching, hums, whooshes, trolley rattle and low hits are synthesised in `sfx.py`.
+- **Fonts added:** Marhey, Lalezar, IBM Plex Sans Arabic, JetBrains Mono (SIL OFL).
+- **Claims:** "surface scratches fade with heat" and "takes the hits instead of the paint" are from supakoto.com.
