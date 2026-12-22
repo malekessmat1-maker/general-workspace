@@ -79,6 +79,7 @@ export type Progress = { step: string; label: string; since: number; done: numbe
 export type Turn = {
   at: number; request: string; outcome: "changed" | "unchanged" | "undone"; done: string[]; refused: string[]; kept: string[];
   version_from: number; version_to: number; seconds: number | null;
+  look_at?: { t: number; code: string; text: string }[];
 };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: { title: string; todo: string } | null;

@@ -3,7 +3,7 @@
 import type { Status } from "./engine";
 
 const NAMES: Record<string, string> = {
-  director: "Director", transcription: "Transcription", rendering: "Rendering", voice: "Voice", assets: "Music and footage", queue: "Queue", storage: "Storage",
+  director: "Director", transcription: "Transcription", rendering: "Rendering", voice: "Voice", review: "Picture check", assets: "Music and footage", queue: "Queue", storage: "Storage",
 };
 const FEATURES: Record<string, string> = {
   edit: "Automatic edits", revisions: "Changes in your own words", style_test: "Style test", reference: "Edit from a reference video",

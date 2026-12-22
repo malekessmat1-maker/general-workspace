@@ -66,7 +66,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   );
 }
 
-function Said({ t }: { t: Turn }) {
+function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
   const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
   if (t.outcome === "undone") return <li className="text-center text-xs text-muted">{sentence(t.done[0] ?? "")}</li>;
   return (
@@ -75,6 +75,11 @@ function Said({ t }: { t: Turn }) {
       <div className="max-w-[92%] text-sm">
         {t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
         {t.refused.map((d) => <p key={d} className="text-ink-2">{sentence(d)}</p>)}
+        {(t.look_at ?? []).map((l) => (
+          <p key={`${l.code}${l.t}`} data-testid="look-at" className="mt-1 text-ink-2">
+            Have a look at <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. Tell me if you want it changed.
+          </p>
+        ))}
         {t.outcome === "changed" && t.kept.length ? (
           <details className="mt-1 text-xs text-muted">
             <summary className="cursor-pointer">Checked: everything else is unchanged</summary>
@@ -115,6 +120,11 @@ export function EditRoom({ id }: { id: string }) {
   const [gone, setGone] = useState(false);
   const [at, setAt] = useState(0);
   const player = useRef<HTMLVideoElement>(null);
+  const seek = (s: number) => {
+    if (!player.current) return;
+    player.current.currentTime = s;
+    void player.current.play().catch(() => {});
+  };
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -258,11 +268,7 @@ export function EditRoom({ id }: { id: string }) {
             <div className="mt-6">
               <TimelineView
                 timeline={timeline.data} now={at}
-                onSeek={(s) => {
-                  if (!player.current) return;
-                  player.current.currentTime = s;
-                  void player.current.play().catch(() => {});
-                }}
+                onSeek={seek}
               />
             </div>
           ) : null}
@@ -287,7 +293,7 @@ export function EditRoom({ id }: { id: string }) {
             <div className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-line">
               <ul className="flex max-h-[42vh] min-h-32 flex-col gap-5 overflow-y-auto p-5" aria-label="Your changes" data-testid="conversation">
                 {turns === 0 && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
-                {view.conversation.map((t) => <Said key={`${t.at}`} t={t} />)}
+                {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
                 {pending ? <li><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending}</p></li> : null}
                 <div ref={end} />
               </ul>
