@@ -35,7 +35,7 @@ const CONVEX_PORT = Number(process.env.CONVEX_PORT ?? 3210);
 const SITE = `http://localhost:${ERA_PORT}`;
 const CONVEX = `http://127.0.0.1:${CONVEX_PORT}`;
 const INSTANCE = "era-private";
-const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals";
+const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8";
 const PROD = process.argv.includes("--prod");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
