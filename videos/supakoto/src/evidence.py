@@ -22,9 +22,9 @@ def still(n):
     if n not in _I:
         a=cv2.cvtColor(cv2.imread(LUP+n+'.png'),cv2.COLOR_BGR2RGB); _I[n]=a
     return _I[n]
-def ken(n,u,z0,z1,cx=.5,cy=.5,t=0):
+def ken(n,u,z0,z1,cx=.5,cy=.5,t=0,dy=0):
     a=still(n); h,w=a.shape[:2]; z=z0+(z1-z0)*u; s=W/w*z
-    jx,jy=3.2*math.sin(t*1.7)+1.8*math.sin(t*4.3),2.6*math.sin(t*2.1+1)
+    jx,jy=3.2*math.sin(t*1.7)+1.8*math.sin(t*4.3),dy+2.6*math.sin(t*2.1+1)
     M=np.array([[s,0,(W-w*s)*cx+jx],[0,s,(H-h*s)*cy+jy]],np.float32)
     f=cv2.warpAffine(a,M,(W,H),flags=cv2.INTER_AREA if s<1 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT).astype(np.float32)/255
     return f
@@ -39,7 +39,7 @@ _g=np.clip((np.arange(W)/W-.40)/.30,0,1)[None,:,None].astype(np.float32); _g=_g*
 def mug(k,t0):
     def f(t,u):
         s=t-t0>=SIDE; v=(t-t0-(SIDE if s else 0))/(SL-SIDE if s else SIDE)
-        x=ken(k+('_s' if s else '_f'),v,1.05 if not s else 1.10,1.09 if not s else 1.15,.35,.45,t)
+        x=ken(k+('_s' if s else '_f'),v,*((1.0,1.02) if k=='key' else (1.10,1.15) if s else (1.05,1.09)),.35,0 if k=='key' else .45,t,34 if k=='key' else 0)
         x=x**1.22*np.array([1.03,1.0,.93],np.float32)*(1.02-.55*np.clip(((xx/W-.36)/.62)**2+((yy/H-.42)/.75)**2,0,1.2))[...,None]
         return x*(1-.50*_g)
     return f
