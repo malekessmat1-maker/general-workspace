@@ -7,6 +7,7 @@ def over(x,t):
         if h<=b<n: k=b-h; s=230; a=text_alpha(K[i],JP,s); x=put(x,a,GOLD,cx=W*.835,cy=H*.44,alpha=smooth(k/.07)*(1-smooth((k-(n-h)+.12)/.12)),shadow=.5,blur=max(0,1-k/.12)*8,glow=1.2*math.exp(-k*5)); x=tag(x,f'{i+1} / 7',W*.835,H*.62,INK,smooth(k/.1)*(1-smooth((k-(n-h)+.12)/.12))*.8,24,.3)
     return jp(x,t,T['c']+1.95,T['d']-.03,'七転び八起き',W-170,205,92)
 def pre(x,t):
+    if T['d']<=t<T['e']: return slide(x,62)
     for h in HIT:
         k=t-T['b']-h
         if 0<=k<.28: d=9*math.exp(-k*14); return cv2.warpAffine(x,np.float32([[1.01,0,-9+d*math.sin(k*90)],[0,1.01,-5+d*math.cos(k*70)]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
@@ -14,9 +15,9 @@ def pre(x,t):
 T,E0,END=setup('daruma','takai',[
  ('a',.3,3.3,'دي داروما. لعبة يابانية عنيدة.','This is a daruma. A very stubborn Japanese doll.'),
  ('c',.35,3.7,'تقع سبع مرات… تقوم تمانية.','Fall seven times… rise eight.'),
- ('d',.5,4.45,'وفيلم تاكاي كده بالظبط.','TAKAI film is exactly like that.'),
+ ('d',.5,4.45,'وفيلم تاكاي زيّها.','TAKAI film is exactly like that.'),
  ('e',.3,4.4,'العين التانية بتترسم لما الوعد يتحقق.','The second eye is painted when the promise is kept.')],
- ('وعدنا: ضمان لحد 15 سنة.','Our promise: a warranty of up to 15 years.'),over=over,pre=pre)
+ ('وعدنا: ضمان لحد 15 سنة.','Our promise: a warranty of up to 15 years.'),over=over,pre=pre,dark=.78)
 def sound(out):
     m=Mix(END); bed(m,(73.4,110.,146.8,220.),.05); B=T['b']
     m.music('j490663',2.0,.42,env=((0,0),(B-.6,0),(B,.75),(T['c']-.03,1),(T['c']+.02,0),(T['c']+2.05,0),(T['c']+2.15,1),(E0+2.5,.8),(END,.4)))
