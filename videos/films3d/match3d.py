@@ -24,22 +24,22 @@ def put_(b,loc,t,sq=1.,w=6.):
     M=Matrix.Rotation(t*w,4,Vector((.25,1,.1)).normalized()); b.matrix_world=Matrix.Translation(loc)@Matrix.Diagonal((sq,2-sq if sq<1 else 1,2-sq if sq<1 else 1,1))@M
 S0=Vector((-6.2,-3.0,.11))
 def flight(k): return S0.lerp(Vector((HITP[0]-.11,HITP[1],HITP[2])),k)+Vector((0,0,1.15*4*k*(1-k)*.55))
-def pa(s,u,t): put_(s['b'],S0,0); look(s['c'],(-7.35+.15*u,-3.62+.05*u,.26+.05*u),(-3.6,-2.2,.52),tuple(S0),f=6,lens=32)
+def pa(s,u,t): s['c'].data.shift_x=.11; put_(s['b'],S0,0); look(s['c'],(-7.35+.15*u,-3.62+.05*u,.26+.05*u),(-3.6,-2.2,.52),tuple(S0),f=6,lens=32)
 def pb(s,u,t):                                                  # the shot leaves the ground
-    T=.45; k=max(0,(t-T))*.62; put_(s['b'],flight(min(1,k)) if k>0 else S0,k*3,w=9); look(s['c'],(-7.2,-3.57,.31+.05*u),lerp((-3.6,-2.2,.52),(-2.6,-1.6,.75),sm(u)),tuple(flight(min(1,max(0,k)))),f=5,lens=32)
+    T=.45; k=max(0,(t-T))*.62; s['c'].data.shift_x=.11*(1-sm(u)); put_(s['b'],flight(min(1,k)) if k>0 else S0,k*3,w=9); look(s['c'],(-7.2,-3.57,.31+.05*u),lerp((-3.6,-2.2,.52),(-2.6,-1.6,.75),sm(u)),tuple(flight(min(1,max(0,k)))),f=5,lens=32)
 def pc(s,u,t):                                                  # time stops
     k=.40+.50*u; p=flight(k); put_(s['b'],p,k*3+u*.6,w=7); look(s['c'],tuple(p+Vector((-.92+.10*u,-.62-.12*u,-.02))),tuple(p+Vector((.75,.32,-.06))),tuple(p),f=3.2,lens=36)
 def dustset():
-    s=street(); m=mat('dust',(.42,.34,.26),1.); R=np.random.default_rng(6); s['D']=[]
-    for i in range(130): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.0025+.006*R.random()**2); g=last('d',m); a=R.uniform(0,6.28); r=R.uniform(.3,1.6); s['D'].append((g,Vector((-R.uniform(.3,1.5),math.cos(a)*r,math.sin(a)*r+.2))))
+    s=street(); m=mat('dust',(.17,.125,.085),1.); R=np.random.default_rng(6); s['D']=[]
+    for i in range(300): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.0009+.0034*R.random()**3); g=last('d',m); g.scale=(R.uniform(.5,1.4),R.uniform(.4,1.),R.uniform(.35,.9)); g.rotation_euler=R.uniform(0,6,3); a=R.uniform(0,6.28); r=R.uniform(.3,1.6); s['D'].append((g,Vector((-R.uniform(.3,1.5),math.cos(a)*r,math.sin(a)*r+.2))))
     return s
 def pd(s,u,t):
-    T=.50; k=t-T; c=Vector(HITP)
+    T=.50; k=t-T; c=Vector((-1.118,HITP[1],HITP[2]))                # the door skin, measured with a ray
     if k<0: p=c+Vector((-.11+k*2.2,k*.35,0)); sq=1
     elif k<.45: q=math.sin(math.pi*k/.45); sq=1-.34*q; p=c+Vector((-.11*sq,0,0))
     else: j=k-.45; p=c+Vector((-.11-j*1.0,-j*.35,.18*j-.45*j*j)); sq=1
     put_(s['b'],p,min(t,T)+max(0,k-.45)*.7,sq,w=4)
-    for g,v in s['D']: g.hide_render=k<=0; w=.75*(1-math.exp(-max(0,k)*2.2)); g.location=c+Vector((-.02,v.y*.07,v.z*.07))+v*w*.8+Vector((0,0,-.5*w*w))
+    for g,v in s['D']: g.hide_render=k<=0 or k>1.15; w=.75*(1-math.exp(-max(0,k)*2.2)); g.location=c+Vector((-.02,v.y*.07,v.z*.07))+v*w*.8+Vector((0,0,-.5*w*w))
     for v in s['F']: setv(v,1. if k>.05 else 0.)
     look(s['c'],(-2.35+.15*u,-1.55+.1*u,.74),(DX,-.16,.60),(DX-.1,-.12,.62),f=4,lens=46)
 def pe(s,u,t):
