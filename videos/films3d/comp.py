@@ -78,12 +78,12 @@ def shade(x,t,k=.55):
     """a soft shade under the caption while one is up"""
     a=max([smooth((t-c[0])/.4)*smooth((c[1]-t)/.4) for c in CFG['CAPS']] or [0]); return x*(1-_g*k*a) if a>0 else x
 def slide(x,dy): return cv2.warpAffine(x,np.float32([[1,0,0],[0,1,dy]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
-def setup(film,brand,CAPS,CTA,end=5.6,over=None,pre=None,gap=.55):
+def setup(film,brand,CAPS,CTA,end=5.6,over=None,pre=None,gap=.55,dark=.55):
     SHOTS,T,tE=timeline(film,shots(film)); E0=tE+gap
     if brand=='takai': sk.end_card=takai_card
     caps=[(T[k]+a,T[k]+b,ar,en,*(o or ())) for k,a,b,ar,en,*o in CAPS]
     SHOTS[-1]=(SHOTS[-1][0],E0+.1,*SHOTS[-1][2:])
-    configure(END=round(E0+end,2),E0=E0,SHOTS=SHOTS,CAPS=caps,CTA_AR=CTA[0],CTA_EN=CTA[1],OVER=over,PRE=lambda x,t:shade(pre(x,t) if pre else x,t),FIN=FIN,CAP_CY=.835); return T,E0,round(E0+end,2)
+    configure(END=round(E0+end,2),E0=E0,SHOTS=SHOTS,CAPS=caps,CTA_AR=CTA[0],CTA_EN=CTA[1],OVER=over,PRE=lambda x,t:shade(pre(x,t) if pre else x,t,dark),FIN=FIN,CAP_CY=.835); return T,E0,round(E0+end,2)
 def bed(m,notes=(73.4,110.,146.8,220.),g=.05,holes=()):
     """a soft held chord made here, so the quiet moments breathe instead of going dead; it drops out in the holes"""
     n=m.n; t=np.arange(n)/SR; x=np.zeros((n,2))

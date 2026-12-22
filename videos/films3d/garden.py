@@ -1,12 +1,15 @@
 from comp import *
 def over(x,t): return jp(x,t,T['b']+.35,T['c']-.02,'枯山水',W-190,300,104,color=np.array([30,24,20],np.float32)/255,glow=0)
+def pre(x,t):                                # keep the edge of the sand out of frame
+    if t<T['b']: return cv2.warpAffine(x,np.float32([[1.07,0,-67],[0,1.07,-150]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+    return cv2.warpAffine(x,np.float32([[1.06,0,-115],[0,1.06,66]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) if T['d']<=t<T['e'] else x
 T,E0,END=setup('garden','takai',[
  ('a',.6,4.2,'كل يوم الصبح، في جناين اليابان…','Every morning, in the gardens of Japan…'),
  ('b',.3,3.45,'…بيمسحوا أثر امبارح.','…they rake yesterday away.'),
  ('c',.75,2.55,'كل حاجة بتسيب أثر.','Everything leaves a mark.'),
  ('d',2.3,5.4,'بس فيه حاجات بتعرف تنسى.','But some things know how to forget.'),
  ('e',.7,4.5,'فيلم تاكاي بيعالج خدوشه بنفسه.','TAKAI film heals its own scratches.')],
- ('صفحة جديدة كل يوم.','A clean page, every day.   ·   Up to a 15-year warranty'),over=over)
+ ('صفحة جديدة كل يوم.','A clean page, every day.   ·   Up to a 15-year warranty'),over=over,pre=pre,dark=.82)
 def sound(out):
     m=Mix(END); bed(m,(73.4,110.,164.8,220.),.05,holes=((T['c']+.40,T['c']+1.2),)); I=T['c']+.42; r=np.random.default_rng(5)
     m.add(0,'2464' if 0 else '2473',.16,off=1,dur=T['c']+.3,a=.8,b=.2); m.add(0,'2427',.10,dur=T['c']+.3,a=.5,b=.3)

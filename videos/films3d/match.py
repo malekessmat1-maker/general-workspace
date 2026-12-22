@@ -9,7 +9,7 @@ T,E0,END=setup('match','supakoto',[
  ('d',1.15,2.7,'آه.','Oh.'),
  ('e',1.7,4.25,'العلامة؟ راحت.','The mark? Gone.'),
  ('f',.4,3.55,'كمّلوا الماتش.','Play on, boys.')],
- ('العب براحتك.','Play all you want.   ·   Save your future.'),over=over,pre=pre)
+ ('العب براحتك.','Play all you want.   ·   Save your future.'),over=over,pre=pre,dark=.72)
 def sound(out):
     m=Mix(END); bed(m,(73.4,110.,146.8,174.6),.035,holes=((T['d']+.45,T['d']+1.),)); K=T['b']+.45; D=T['d']+.50; F=T['f']
     m.music('j267451',2.0,.36,env=((0,.7),(K-.02,.9),(K+.02,0),(F+.1,0),(F+.35,1),(E0+3,.9),(END,.4)))
