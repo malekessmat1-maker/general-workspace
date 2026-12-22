@@ -1,10 +1,10 @@
 from comp import *
-def pre(x,t): return slide(x,70) if t<T['c'] or T['d']<=t<T['e'] else x
+def pre(x,t): return slide(x,70 if t<T['c'] or T['d']<=t<T['e'] else 70*smooth((t-T['c']-1)/2.6) if t<T['d'] else 0)
 T,E0,END=setup('toy','supakoto',[
  ('a',.5,4.2,'فاكر العربية اللي ما كنتش بتخلّي حد يلمسها؟','Remember the car you never let anyone touch?'),
  ('b',.35,3.65,'فضلت في علبتها… زي الجديدة.','It stayed in its box… good as new.'),
  ('c',.35,2.1,'كبرت.','You grew up.'),('c',2.35,4.65,'وكبرت معاك.','So did the car.'),
- ('d',.3,3.4,'بس دي مكانها الشارع.','But this one belongs on the road.'),
+ ('d',.3,3.4,'بس دي اتعملت تمشي.','But this one was made to be driven.'),
  ('e',.5,4.8,'يبقى خلّي العلبة عليها… من غير ما تتشاف.','So keep the box on. Just make it invisible.')],
  ('لسه ممنوع اللمس.','Still not to be touched.   ·   Save your future.'),pre=pre)
 def sound(out):
