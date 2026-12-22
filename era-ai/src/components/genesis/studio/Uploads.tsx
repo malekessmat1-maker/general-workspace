@@ -56,8 +56,8 @@ export function useUploads(initial: Item[] = []) {
   return { items, setItems, add, remove, retry };
 }
 
-export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, disabled }: {
-  items: Item[]; onAdd: (f: File[]) => void; onRemove: (key: string) => void; onRetry: (key: string) => void; multiple?: boolean; disabled?: boolean;
+export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, disabled, testid = "file-input" }: {
+  items: Item[]; onAdd: (f: File[]) => void; onRemove: (key: string) => void; onRetry: (key: string) => void; multiple?: boolean; disabled?: boolean; testid?: string;
 }) {
   const [over, setOver] = useState(false);
   const full = !multiple && items.length > 0;
@@ -87,7 +87,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
           <span className="font-medium">{items.length ? "Add another video" : multiple ? "Drop your videos here, or choose them" : "Drop a video here, or choose it"}</span>
           <span className="text-sm text-muted">MP4, MOV or WebM, with someone speaking</span>
           <input
-            type="file" multiple={multiple} disabled={disabled} accept="video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" className="sr-only" data-testid="file-input"
+            type="file" multiple={multiple} disabled={disabled} accept="video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" className="sr-only" data-testid={testid}
             onChange={(e) => {
               const list = Array.from(e.target.files ?? []);
               e.target.value = "";

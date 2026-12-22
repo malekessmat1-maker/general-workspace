@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
+import { ReferencePicker } from "./ReferencePicker";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, readDraft, saveDraft, type Project, type Style } from "./engine";
 
@@ -19,6 +20,7 @@ export function NewEdit() {
   const [aspect, setAspect] = useState<string>("9:16");
   const [style, setStyle] = useState("auto");
   const [styles, setStyles] = useState<Style[] | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef("");
@@ -57,6 +59,7 @@ export function NewEdit() {
     const r = await engine<{ project: Project }>("projects", "POST", {
       upload_ids: ready.map((i) => i.uploadId), instruction: prompt.trim(), aspect_ratio: aspect, client_key: key.current,
       ...(style === "none" ? { dna_mode: "none" } : style === "auto" ? {} : { dna_profile_id: style }),
+      ...(reference ? { reference_id: reference } : {}),
     });
     if (r.ok) {
       saveDraft(null);
@@ -119,6 +122,8 @@ export function NewEdit() {
             {ready.length ? null : <p className="field-hint">Add a video first: the examples are made from it.</p>}
           </div>
         )}
+
+        <ReferencePicker value={reference} onChange={setReference} disabled={starting} />
 
         <div>
           <Button type="submit" size="lg" disabled={starting || moving || !ready.length} aria-busy={starting} arrow className="w-full">

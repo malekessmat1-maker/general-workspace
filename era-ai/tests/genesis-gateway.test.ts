@@ -10,6 +10,8 @@ const cfg = { url: "http://127.0.0.1:8123", key: "k".repeat(40), mode: "on" as c
 test("only listed calls pass", () => {
   assert.ok(allow("GET", ["projects", "proj_1"], none));
   assert.ok(allow("POST", ["projects", "proj_1", "versions", "2", "use"], none));
+  assert.ok(allow("DELETE", ["references", "ref_0123456789ab"], none));
+  assert.equal(allow("DELETE", ["references", "proj_1"], none), null);
   assert.ok(allow("GET", ["projects", "proj_1", "media", "preview_v3.mp4"], new URLSearchParams("download=1")));
   for (const [m, p] of [
     ["GET", "healthz"], ["DELETE", "account"], ["PUT", "projects/x"], ["GET", "projects/x/media/project.json"], ["GET", "projects/../account"],

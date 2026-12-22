@@ -116,6 +116,11 @@ export function clock(seconds: number): string {
 }
 
 /** The edit being set up, kept in this browser tab so a refresh or the style test does not lose it. */
+export type Reference = {
+  reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string;
+  style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
+};
+export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };
 export type Draft = { files: { id: string; name: string; size: number; seconds?: number }[]; prompt: string; aspect: string; style: string };
 const DRAFT = "era-genesis-draft";
 export function readDraft(): Draft | null {
