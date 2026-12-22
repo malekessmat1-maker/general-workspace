@@ -1,13 +1,33 @@
 import type { EpochPlatform, EpochStyle, EpochTranscript, EtsTimeline } from "./convert.ts";
 import { MY_STYLE_ID, MY_STYLE_NAME, type EpochBrand, type LibraryStyle, type MusicChoice, type StyleFamily } from "./editing.ts";
+import { epochAuthHeaders } from "./auth.ts";
 
 /**
- * Era's server talking to Epoch's control plane. It acts for one user at a time with Epoch's service token
- * (EPOCH_SERVICE_TOKEN + X-Epoch-User), because background jobs (the transcript callback, retries) have no
- * browser session to forward. That token gets ordinary user scopes plus review:submit, nothing more.
+ * Era's server talking to Epoch's control plane. It acts for one user at a time with Epoch's service credentials
+ * (see ./auth.ts: a signed per-user token when EPOCH_SIGNED_TOKENS=1, else EPOCH_SERVICE_TOKEN + X-Epoch-User),
+ * because background jobs (the transcript callback, retries) have no browser session to forward. Those credentials
+ * get ordinary user scopes plus review:submit, nothing more.
  */
 
-export type EpochConfig = { url: string; token: string; timeoutMs?: number };
+export type EpochConfig = {
+  url: string;
+  token: string;
+  timeoutMs?: number;
+  /** The plan tier signed tokens carry (default: Epoch's default tier, as today). */
+  tier?: string;
+  /** Settings read for the auth mode (default process.env); tests pass their own. */
+  env?: Record<string, string | undefined>;
+};
+
+/** The service user Era's health check acts as (GET /v1/health/deep). */
+export const EPOCH_HEALTH_USER = "era-health";
+
+/**
+ * Epoch's health as Era's real calls see it. `healthy` is false when the credentials are refused (token drift).
+ * `authVerified` is false only on an older Epoch without /v1/health/deep (404): then the unauthenticated
+ * /v1/health decides, and the answer says the credentials weren't checked.
+ */
+export type EpochHealth = { healthy: boolean; authVerified: boolean; status: number | null };
 
 export class EpochError extends Error {
   readonly status: number;
@@ -153,12 +173,34 @@ export function friendlyEpochError(err: unknown): string {
 export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = globalThis.fetch) {
   const base = cfg.url.replace(/\/+$/, "");
 
+  const auth = (userId: string) => epochAuthHeaders(userId, { token: cfg.token, tier: cfg.tier, env: cfg.env });
+
+  /**
+   * GET /v1/health/deep with the same credentials real calls use, so a token Epoch refuses shows as unhealthy.
+   * Older Epoch (no deep route, 404): healthy only if the plain /v1/health answers, flagged authVerified: false and
+   * logged once per check, so the operator knows the token wasn't proven.
+   */
+  async function deepHealth(timeoutMs = 60_000): Promise<EpochHealth> {
+    try {
+      const res = await doFetch(`${base}/v1/health/deep`, { headers: await auth(EPOCH_HEALTH_USER), signal: AbortSignal.timeout(timeoutMs) });
+      if (res.status === 404) {
+        const plain = await doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(timeoutMs) }).then((r) => r.ok).catch(() => false);
+        console.warn("[epoch] /v1/health/deep is missing (older Epoch): health from /v1/health, auth unverified");
+        return { healthy: plain, authVerified: false, status: 404 };
+      }
+      if (!res.ok) return { healthy: false, authVerified: res.status !== 401 && res.status !== 403, status: res.status };
+      const body = (await res.json().catch(() => null)) as { ok?: unknown } | null;
+      return { healthy: body?.ok !== false, authVerified: true, status: res.status };
+    } catch {
+      return { healthy: false, authVerified: false, status: null };
+    }
+  }
+
   async function call<T>(userId: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
     const res = await doFetch(`${base}${path}`, {
       method: init.method ?? (init.body === undefined ? "GET" : "POST"),
       headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        "X-Epoch-User": userId,
+        ...(await auth(userId)),
         ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -180,7 +222,9 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
   }
 
   return {
-    health: () => doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(60_000) }).then((r) => r.ok).catch(() => false),
+    /** True only when Epoch answers the authenticated deep health check (see deepHealth). */
+    health: () => deepHealth().then((h) => h.healthy),
+    deepHealth,
 
     /**
      * Uploads footage in parts straight from Era's storage to Epoch's presigned URLs (nothing is held in memory
