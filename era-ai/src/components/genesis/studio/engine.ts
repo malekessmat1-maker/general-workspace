@@ -83,7 +83,7 @@ export type Turn = {
 };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: { title: string; todo: string } | null;
-  conversation: Turn[]; undo_to: number | null; redo_to: number | null; shows: number;
+  conversation: Turn[]; not_done?: string[]; undo_to: number | null; redo_to: number | null; shows: number;
 };
 export type Version = { version: number; current: boolean; made_by: string; restored_from: number | null; preview: string | null; export: string | null; at: number | null };
 export type Timeline = { seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[] };
