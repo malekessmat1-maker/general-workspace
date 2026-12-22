@@ -81,13 +81,14 @@ def over(x,t):
     out=1-smooth((t-(E0-.55))/.4); x=x*(1-.52*_mk*out); ch=max(r for r in RESET if r<=t); nx=min([r for r in RESET if r>t]+[99]); fade=(1-smooth((t-nx+.22)/.2))*out
     M=[m for m in MSG if ch<=m[0]<nx]; y=H-BAR-70-BH
     # typing indicator occupies the bottom slot, pushing the thread up
-    ty=[m for m in M if m[1]=='s' and m[0]-m[4]<=t<m[0]]; lift=0
-    if ty: d=t-(ty[0][0]-ty[0][4]); lift=smooth(d/.22)*(96+GAP)
+    PP=.17                                   # the thread makes room just before a bubble lands
+    ty=[m for m in M if m[1]=='s' and m[0]-m[4]-PP<=t<m[0]]; lift=0
+    if ty: st0=ty[0][0]-ty[0][4]; lift=smooth((t-st0+PP)/PP)*(96+GAP)+smooth((t-ty[0][0]+PP)/PP)*(BH-96); ty=ty if t>=st0 else []
     pos=0; rows=[]
-    for m in reversed([m for m in M if m[0]<=t]):
-        d=t-m[0]; hh=(74 if m[1]=='d' else BH)+GAP; g=smooth(d/.20); 
-        if m[1]=='s' and m[4]: g=1 if d>.2 else (96+GAP)/hh+(1-(96+GAP)/hh)*smooth(d/.2)
-        rows.append((m,pos,d)); pos+=hh*g
+    for m in reversed([m for m in M if m[0]-(PP if m[1]!='s' else 0)<=t]):
+        d=t-m[0]; hh=(74 if m[1]=='d' else BH)+GAP; g=1 if m[1]=='s' else smooth((d+PP)/PP)
+        if d>=0: rows.append((m,pos,d))
+        pos+=hh*g
     for m,p,d in rows:
         yy=y-p-lift; age=max(0,(BAR+215-yy)/110); a=fade*max(0,1-age); 
         if a<=0.01: continue
