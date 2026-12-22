@@ -10,6 +10,20 @@ const LABEL: Record<string, string> = {
   "a card before each chapter": "Chapter cards", "a board beside the speaker": "Boards", "pictures and cards per 10 s": "Pictures and cards", camera: "Camera and pace",
 };
 
+const LOOK: Record<string, string> = {
+  personal_letter: "personal letter, words beside the speaker", cinematic_documentary: "calm documentary", minimal_business: "clean and minimal",
+  high_energy_creator: "high energy", technology_commercial: "modern commercial",
+};
+
+/** What was chosen, in words. Exact measurements stay one step away for whoever wants them. */
+function said(choice: string, value: unknown): string {
+  if (choice === "direction") return LOOK[String(value)] ?? String(value).replaceAll("_", " ");
+  if (choice === "camera") return value === "still" ? "long, still shots" : "quick cuts";
+  if (choice === "pictures and cards per 10 s") return `about ${String(value)} every 10 seconds`;
+  if (choice === "a card before each chapter" || value === true) return "yes";
+  return Array.isArray(value) ? "" : String(value);
+}
+
 /**
  * "Edit it like this film": the customer adds an example they may use, Genesis measures how it is edited and forgets the
  * film. Shown only when the engine offers it.
@@ -91,10 +105,17 @@ export function ReferencePicker({ value, onChange, disabled }: { value: string |
             <summary className="cursor-pointer text-ink-2">What it learned from this film</summary>
             <dl className="mt-2 flex flex-col gap-1.5">
               {chosen.style.why.map((w) => (
-                <div key={w.choice}><dt className="inline font-medium">{LABEL[w.choice] ?? w.choice}: </dt><dd className="inline text-muted">{w.measured}.</dd></div>
+                <div key={w.choice}>
+                  <dt className="inline font-medium">{LABEL[w.choice] ?? w.choice}: </dt>
+                  <dd className="inline">
+                    {said(w.choice, w.value)}
+                    {Array.isArray(w.value) ? w.value.map((c) => <span key={String(c)} aria-hidden className="me-1 inline-block size-3 rounded-full border border-line align-middle" style={{ background: String(c) }} />) : null}
+                    <span className="block text-xs text-muted">Measured: {w.measured}.</span>
+                  </dd>
+                </div>
               ))}
             </dl>
-            <p className="mt-2 text-muted">It will not imitate {chosen.style.cannot_follow.join(", ")}.</p>
+            <p className="mt-2 text-muted">It will not imitate {chosen.style.cannot_follow.join(" or ")}. No words, pictures, music or voices are copied.</p>
           </details>
           <button type="button" className="mt-2 text-muted underline underline-offset-4" disabled={disabled} onClick={() => void forget(chosen.reference_id)}>Forget this example</button>
         </div>
