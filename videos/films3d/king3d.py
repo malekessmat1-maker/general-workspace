@@ -37,7 +37,9 @@ def board():
     for m in paints(ms):
         n=N(m); d=n.vm('DISTANCE',n.pos(),(K[0]+.42,K[1]+.42,.25)); r=n.val(-1.); g=n.val(0.); F.append((r,g)); n.over(n.ss(n.m('ABSOLUTE',n.m('SUBTRACT',d,r)),.05,.01),(1,.9,.7),.3,0.,emit=(1,.86,.62),es=g)
     area('key',(-5,-4,6),(0,-1,0),1.6,900,(1,.86,.70)); area('rim',(5,5,4),(0,0,.5),1.2,900,(.55,.72,1.),sy=5); area('top',(0,-3,5),(0,-3.4,0),4,260,sy=.6); return dict(c=camera((0,-9,3),(0,-3,.3),55,8),P=PC,F=F)
-def pa(s,u,t): a=2.70+.42*u; r=4.2-.5*u; look(s['c'],(K[0]+math.sin(a)*r,K[1]-math.cos(a)*r,1.35-.15*u),(K[0],K[1]+.10,.22),(K[0],K[1]+.6,.3),lens=60)
+def pa(s,u,t):
+    for o in s['P'].values(): o.hide_render=True      # the camera passes where they stand
+    a=2.70+.42*u; r=4.2-.5*u; look(s['c'],(K[0]+math.sin(a)*r,K[1]-math.cos(a)*r,1.35-.15*u),(K[0],K[1]+.10,.22),(K[0],K[1]+.6,.3),lens=60)
 MV=[('p1',(4,3),(4,2),.35),('p0',(3,4),(3,3),1.15),('bishop2',(2,7),(6,3),1.95),('rook7',(7,7),(7,4),2.85),('p2',(5,4),(5,3),3.55)]
 def pieces(s,t):
     for k,a,b,h in MV: u=sm((t-h)/.42); o=s['P'][k]; x=lerp(sq(*a),sq(*b),u); o.location=(*x,.10*math.sin(math.pi*u) if 0<u<1 else 0)
@@ -57,6 +59,6 @@ def be():
     for i,(k,a) in enumerate([('queen7',math.pi/4)]+D):
         o=s['P'][k]; v=Vector((math.cos(a),math.sin(a),0)); l=o.location.copy() if k!='queen7' else Vector((*QH,0)); r=.36; o.rotation_mode='QUATERNION'; o.matrix_world=Matrix.Translation(l+v*(r+.18))@Matrix.Rotation(1.42,4,Vector((-v.y,v.x,0)))@Matrix.Translation(-v*r)
     return s
-def pe(s,u,t): a=2.55-.50*u; r=5.0+1.2*sm(u); look(s['c'],(K[0]+math.sin(a)*r,K[1]-math.cos(a)*r,1.5+1.3*sm(u)),(K[0]+.05,K[1]+.30,-.08),(K[0],K[1]+.5,.3),lens=52)
+def pe(s,u,t): a=3.62-.30*u; r=3.7+.9*sm(u); look(s['c'],(K[0]+math.sin(a)*r,K[1]-math.cos(a)*r,1.0+.55*sm(u)),(K[0]+.22,K[1]+.25,.10),(K[0],K[1]+.5,.3),lens=50)
 SH=dict(a=(4.0,4,12,board,pa),b=(4.6,2,8,board,pb),c=(3.0,2,8,board,pcq),d=(3.8,2,8,board,pd),e=(4.4,4,10,be,pe))
 if __name__=='__main__': main('king',SH)
