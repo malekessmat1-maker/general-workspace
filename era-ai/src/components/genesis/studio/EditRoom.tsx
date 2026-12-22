@@ -211,7 +211,7 @@ export function EditRoom({ id }: { id: string }) {
   return (
     <div data-testid="edit-room" data-state={p.state} data-version={p.version} data-busy={working}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <h1 className="truncate font-display text-2xl font-semibold tracking-tight" dir="auto">{p.instruction || "Automatic edit"}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
