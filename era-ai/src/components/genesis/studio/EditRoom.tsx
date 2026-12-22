@@ -196,6 +196,7 @@ export function EditRoom({ id }: { id: string }) {
   if (!view) return error ? <p role="alert" className="mt-10">{error}</p> : lost ? <p role="status" className="mt-10 text-muted">The editor is not answering. Trying again.</p> : <div className="skeleton mt-6 h-[60vh] rounded-xl" role="status" aria-label="Loading your edit" />;
 
   const p = view.project;
+  const made = versions.filter((v) => !v.restored_from); // going back is not a new version to the customer
   const current = versions.find((v) => v.current);
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
   const ready = p.state === "reviewing" || p.state === "completed";
@@ -318,17 +319,17 @@ export function EditRoom({ id }: { id: string }) {
 
           <StyleNote view={view} />
 
-          {versions.length > 1 ? (
+          {made.length > 1 ? (
             <details className="text-sm" data-testid="versions">
-              <summary className="cursor-pointer text-muted">All {versions.length} versions</summary>
+              <summary className="cursor-pointer text-muted">All {made.length} versions</summary>
               <ol className="mt-3 divide-y divide-line border-y border-line">
-                {[...versions].reverse().map((v) => (
+                {[...made].reverse().map((v) => (
                   <li key={v.version} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
-                      <span className="block truncate" dir="auto">{v.version}. {v.restored_from ? `Back to version ${v.restored_from}` : v.made_by}</span>
-                      {v.export ? <span className="text-xs text-muted">Exported</span> : null}
+                      <span className="block truncate" dir="auto">{v.made_by}</span>
+                      {v.version === view.shows ? <span className="text-xs text-muted">Current</span> : null}
                     </span>
-                    {v.preview ? <Button variant="ghost" aria-pressed={shown?.version === v.version} onClick={() => setWatching(v.version)}>Watch</Button> : null}
+                    {v.preview ? <Button variant="ghost" aria-pressed={(watching ?? view.shows) === v.version} onClick={() => setWatching(v.version)}>Watch</Button> : null}
                   </li>
                 ))}
               </ol>
