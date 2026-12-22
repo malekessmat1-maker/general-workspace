@@ -115,6 +115,10 @@ export class GenesisClient {
   async health() {
     return this.call<{ ok: boolean; jobs_running: number; jobs_queued: number; workers: number }>("GET", "/healthz");
   }
+  /** What works on this engine right now (404 on engines from before the customer features). */
+  async status() {
+    return this.call<{ ready: boolean; features?: Record<string, { available: boolean; why: string | null }> }>("GET", "/v1/status");
+  }
   async upload(data: Uint8Array, type: string) {
     return this.call<{ upload_id: string; bytes: number }>("POST", "/v1/uploads", undefined, { data, type });
   }

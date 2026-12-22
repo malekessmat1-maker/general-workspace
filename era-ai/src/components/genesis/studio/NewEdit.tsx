@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Fingerprint } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { ChoiceGroup } from "@/components/ui/Choice";
+import { Dropzone, useUploads } from "./Uploads";
+import { engine, readDraft, saveDraft, type Project, type Style } from "./engine";
+
+const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
+const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
+
+/** Autopilot: footage, a few words, start. The files upload while the customer is still writing. */
+export function NewEdit() {
+  const router = useRouter();
+  const up = useUploads();
+  const [prompt, setPrompt] = useState("");
+  const [aspect, setAspect] = useState<string>("9:16");
+  const [style, setStyle] = useState("auto");
+  const [styles, setStyles] = useState<Style[] | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef("");
+  const restored = useRef(false);
+  const { setItems } = up;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const d = readDraft();
+      if (d) {
+        setPrompt(d.prompt);
+        setAspect(d.aspect);
+        setStyle(d.style);
+        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds })));
+      }
+      restored.current = true;
+    }, 0);
+    void engine<Style[]>("styles").then((r) => setStyles(r.ok ? r.data.filter((s) => s.enabled && s.lines.some((l) => l.says)) : []));
+    return () => clearTimeout(t);
+  }, [setItems]);
+
+  const ready = up.items.filter((i) => i.state === "ready");
+  const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
+  useEffect(() => {
+    if (!restored.current) return;
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds })), prompt, aspect, style });
+  }); // cheap, and always the latest
+
+  async function start(e: FormEvent) {
+    e.preventDefault();
+    if (starting) return;
+    if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
+    setStarting(true);
+    setError(null);
+    key.current ||= crypto.randomUUID();
+    const r = await engine<{ project: Project }>("projects", "POST", {
+      upload_ids: ready.map((i) => i.uploadId), instruction: prompt.trim(), aspect_ratio: aspect, client_key: key.current,
+      ...(style === "none" ? { dna_mode: "none" } : style === "auto" ? {} : { dna_profile_id: style }),
+    });
+    if (r.ok) {
+      saveDraft(null);
+      restored.current = false;
+      router.push(`/genesis/${r.data.project.project_id}`);
+      return;
+    }
+    setStarting(false);
+    if (r.status === 404) {
+      setItems([]);
+      setError("These uploads are no longer on the server (they are kept for a day). Add your videos again.");
+    } else setError(r.error);
+  }
+
+  return (
+    <form onSubmit={start} className="grid gap-10 lg:grid-cols-12" aria-labelledby="new-title">
+      <div className="lg:col-span-7">
+        <h1 id="new-title" className="t-h2">Footage in.</h1>
+        <div className="mt-6">
+          <Dropzone items={up.items} onAdd={up.add} onRemove={up.remove} onRetry={up.retry} disabled={starting} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-8 lg:col-span-5">
+        <div>
+          <label htmlFor="prompt" className="t-label block text-muted">What do you want?</label>
+          <textarea
+            id="prompt" rows={3} maxLength={2000} dir="auto" value={prompt} disabled={starting} onChange={(e) => setPrompt(e.target.value)} placeholder="Make it fire"
+            className="mt-3 block w-full rounded-[var(--radius-md)] border border-line-strong bg-raised p-4 text-lg placeholder:text-muted"
+          />
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="Ideas">
+            {IDEAS.map((t) => (
+              <button key={t} type="button" dir="auto" onClick={() => setPrompt(t)} className="min-h-9 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong hover:bg-surface">{t}</button>
+            ))}
+          </div>
+        </div>
+
+        <ChoiceGroup legend="Shape" options={SHAPES} value={aspect as (typeof SHAPES)[number]["id"]} onChange={setAspect} />
+
+        {styles === null ? null : styles.length ? (
+          <div>
+            <label htmlFor="style" className="t-label block text-muted">Your style</label>
+            <select id="style" value={style} disabled={starting} onChange={(e) => setStyle(e.target.value)} className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3">
+              <option value="auto">The one that fits (automatic)</option>
+              {styles.map((s) => <option key={s.profile_id} value={s.profile_id}>{s.name}</option>)}
+              <option value="none">No style, surprise me</option>
+            </select>
+            <p className="field-hint">What you write above always wins over your style.</p>
+          </div>
+        ) : (
+          <div className="rounded-[var(--radius-lg)] border border-line p-5">
+            <p className="flex items-center gap-2 font-medium"><Fingerprint aria-hidden className="size-4" /> Make it yours first</p>
+            <p className="mt-1 text-sm text-muted">Pick between short clips made from this video. About two minutes, and every edit after that starts from your taste.</p>
+            <Button
+              variant="outline" className="mt-4" disabled={!ready.length || starting}
+              onClick={() => router.push(`/genesis/style?from=${encodeURIComponent(ready[0].uploadId!)}`)}
+            >
+              Take the style test
+            </Button>
+            {ready.length ? null : <p className="field-hint">Add a video first: the examples are made from it.</p>}
+          </div>
+        )}
+
+        <div>
+          <Button type="submit" size="lg" disabled={starting || moving || !ready.length} aria-busy={starting} arrow className="w-full">
+            {starting ? "Starting" : moving ? "Uploading your video" : "Make my edit"}
+          </Button>
+          {error ? <p role="alert" className="field-error">{error}</p> : null}
+        </div>
+      </div>
+    </form>
+  );
+}

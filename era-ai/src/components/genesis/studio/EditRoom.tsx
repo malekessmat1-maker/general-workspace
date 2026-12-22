@@ -1,0 +1,347 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowUp, Check, Download, Loader2, Redo2, Undo2 } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+import { ConfirmButton } from "./ConfirmButton";
+import { TimelineView } from "./TimelineView";
+import { busy as isBusy, clock, engine, mediaUrl, WORKING, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+
+const STEPS = [
+  ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
+  ["drawing", "Drawing the video"], ["sound", "Mixing the sound"], ["checking", "Checking the result frame by frame"],
+] as const;
+const IDEAS = ["Make the captions bigger", "Use fewer zooms", "Keep everything but remove the music", "Make the first five seconds stronger", "Give me another introduction"];
+const KIND: Record<string, string> = { run: "Making your edit", revise: "Changing your edit", export: "Exporting in full quality" };
+
+function useNow(on: boolean) {
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => clearInterval(t);
+  }, [on]);
+  return now;
+}
+
+/** The step being worked on and what is counted of it. No guessed percentage: frames drawn of frames to draw. */
+function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: () => void; stopping: boolean }) {
+  const p = view.progress;
+  const now = useNow(true);
+  const run = view.job?.kind === "run";
+  const here = STEPS.findIndex(([k]) => k === (p?.step === "repairing" ? "checking" : p?.step));
+  const waiting = view.job?.status === "queued";
+  const share = p?.total ? Math.min(1, (p.done ?? 0) / p.total) : null;
+  return (
+    <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="working" data-step={waiting ? "queued" : (p?.step ?? "")}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="flex items-center gap-2 font-medium" role="status">
+          <Loader2 aria-hidden className="size-4 animate-spin text-accent-ink motion-reduce:animate-none" />
+          {waiting ? (view.ahead ? `Waiting: ${view.ahead} ${view.ahead === 1 ? "job" : "jobs"} before yours` : "Starting") : KIND[view.job?.kind ?? "run"]}
+        </p>
+        <Button variant="ghost" className="-me-3 -mt-2 text-muted" onClick={onCancel} disabled={stopping}>{stopping ? "Stopping" : "Stop"}</Button>
+      </div>
+      {run ? (
+        <ol className="mt-4 flex flex-col gap-2 text-sm">
+          {STEPS.map(([k, label], n) => (
+            <li key={k} className={cn("flex items-center gap-2", n > here ? "text-muted" : "")}>
+              <span className="flex size-4 items-center justify-center">{n < here ? <Check aria-hidden className="size-4 text-success" /> : <span className={cn("size-1.5 rounded-full", n === here ? "bg-accent" : "bg-line-strong")} />}</span>
+              <span className="flex-1">{n === here && p?.step === "repairing" ? "Fixing what the check found" : label}{n < here ? <span className="sr-only"> (done)</span> : null}</span>
+              {n === here && p ? <span className="font-mono text-xs text-muted">{p.total ? `${p.done} of ${p.total} frames` : clock(now - p.since)}</span> : null}
+            </li>
+          ))}
+        </ol>
+      ) : p ? (
+        <p className="mt-2 flex justify-between text-sm text-muted"><span>{p.label}</span><span className="font-mono text-xs">{p.total ? `${p.done} of ${p.total} frames` : clock(now - p.since)}</span></p>
+      ) : null}
+      {share !== null ? (
+        <div className="mt-4 h-1 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Frames drawn" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+          <div className="h-full bg-accent" style={{ width: `${share * 100}%` }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Said({ t }: { t: Turn }) {
+  const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
+  if (t.outcome === "undone") return <li className="text-center text-xs text-muted">{sentence(t.done[0] ?? "")}</li>;
+  return (
+    <li className="flex flex-col gap-2">
+      <p dir="auto" className="ms-auto max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{t.request}</p>
+      <div className="max-w-[92%] text-sm">
+        {t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
+        {t.refused.map((d) => <p key={d} className="text-ink-2">{sentence(d)}</p>)}
+        {t.outcome === "changed" && t.kept.length ? (
+          <details className="mt-1 text-xs text-muted">
+            <summary className="cursor-pointer">Checked: everything else is unchanged</summary>
+            <p className="mt-1">Same as before: {t.kept.join(", ")}.</p>
+          </details>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function StyleNote({ view }: { view: ProjectView }) {
+  const s = view.project.brief.style;
+  if (!s) return null;
+  const own = Object.values(s.use).filter((u) => u.from === "style").map((u) => u.why);
+  const words = Object.values(s.use).filter((u) => u.from === "words").length;
+  return (
+    <details className="text-sm text-muted">
+      <summary className="cursor-pointer">Edited in your style: <Link href={`/genesis/style/${s.profile_id}`} className="underline underline-offset-4 hover:text-ink">{s.name}</Link></summary>
+      <p className="mt-2">{own.length ? `${own.join(". ")}.` : "Your words decided everything this time."}{words ? " What you wrote came first." : ""}</p>
+    </details>
+  );
+}
+
+/** One edit: watch it, change it by asking, go back, export, download. */
+export function EditRoom({ id }: { id: string }) {
+  const router = useRouter();
+  const [view, setView] = useState<ProjectView | null>(null);
+  const [versions, setVersions] = useState<Version[]>([]);
+  const [timeline, setTimeline] = useState<{ of: number; data: Timeline } | null>(null);
+  const [watching, setWatching] = useState<number | null>(null);
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const [gone, setGone] = useState(false);
+  const [at, setAt] = useState(0);
+  const player = useRef<HTMLVideoElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    const r = await engine<ProjectView>(`projects/${id}`);
+    if (!r.ok) {
+      if (r.status === 404) setGone(true);
+      else if (r.status === 401) setError(r.error);
+      else setLost(true);
+      return null;
+    }
+    setLost(false);
+    setView(r.data);
+    return r.data;
+  }, [id]);
+
+  const working = view ? isBusy(view) : false;
+  useEffect(() => {
+    const first = setTimeout(() => void load(), 0);
+    const t = setInterval(() => void load(), working || lost ? 1000 : 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [load, working, lost]);
+
+  // versions and the timeline only change when the version, the export or the job does
+  const hasEdit = (view?.project.version ?? 0) > 0;
+  const stamp = view ? `${view.project.version}:${view.project.state}:${working}` : "";
+  useEffect(() => {
+    if (!stamp) return;
+    let live = true;
+    const v = Number(stamp.split(":")[0]);
+    void engine<Version[]>(`projects/${id}/versions`).then((r) => live && r.ok && setVersions(r.data));
+    if (hasEdit) void engine<Timeline>(`projects/${id}/timeline`).then((r) => live && r.ok && setTimeline({ of: v, data: r.data }));
+    return () => {
+      live = false;
+    };
+  }, [stamp, hasEdit, id]);
+
+  const turns = view?.conversation.length ?? 0;
+  useEffect(() => {
+    const box = end.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [turns, working]);
+
+  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST") {
+    setActing(name);
+    setError(null);
+    setNote(null);
+    const r = await engine(path, method, method === "POST" ? body : undefined);
+    if (!r.ok) setError(r.error);
+    else setWatching(null);
+    await load();
+    setActing(null);
+    return r.ok;
+  }
+
+  async function ask(e: FormEvent) {
+    e.preventDefault();
+    const request = text.trim();
+    if (!request || working || acting) return;
+    setSent(request);
+    setText("");
+    if (!(await act("ask", `projects/${id}/revise`, { request }))) {
+      setText(request);
+    }
+    setSent(null);
+  }
+
+  async function saveStyle() {
+    setActing("style");
+    const r = await engine<Style>("styles/from-edit", "POST", { project_id: id, name: `From "${(view?.project.instruction || "my edit").slice(0, 40)}"` });
+    setActing(null);
+    if (r.ok) setNote(r.data.profile_id);
+    else setError(r.error);
+  }
+
+  if (gone && !view) return <p className="mt-10 text-muted">This edit was not found. If you deleted it, it is under Recently deleted on the <Link href="/genesis" className="underline underline-offset-4">editor&apos;s home</Link>.</p>;
+  if (!view) return error ? <p role="alert" className="mt-10">{error}</p> : lost ? <p role="status" className="mt-10 text-muted">The editor is not answering. Trying again.</p> : <div className="skeleton mt-6 h-[60vh] rounded-xl" role="status" aria-label="Loading your edit" />;
+
+  const p = view.project;
+  const current = versions.find((v) => v.current);
+  const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
+  const ready = p.state === "reviewing" || p.state === "completed";
+  const stoppedShort = p.state === "failed" || p.state === "cancelled";
+  const uri = shown?.export ?? shown?.preview ?? null;
+  const exported = current?.export ?? null;
+  const idle = !working && !acting;
+  const pending = sent;
+
+  return (
+    <div data-testid="edit-room" data-state={p.state} data-version={p.version} data-busy={working}>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-2xl font-semibold tracking-tight" dir="auto">{p.instruction || "Automatic edit"}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" disabled={!idle || view.undo_to === null} onClick={() => void act("undo", `projects/${id}/versions/${view.undo_to}/use`)}><Undo2 aria-hidden className="size-4" /> Undo</Button>
+          <Button variant="outline" disabled={!idle || view.redo_to === null} onClick={() => void act("redo", `projects/${id}/versions/${view.redo_to}/use`)}><Redo2 aria-hidden className="size-4" /> Redo</Button>
+          {exported ? (
+            <a href={mediaUrl(id, exported, true)} download data-testid="download" className="inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Download aria-hidden className="size-4" /> Download</a>
+          ) : (
+            <Button disabled={!idle || p.state !== "reviewing"} onClick={() => void act("export", `projects/${id}/approve`)}>Export</Button>
+          )}
+        </div>
+      </header>
+
+      {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0">
+          <div className="relative flex justify-center overflow-hidden rounded-[var(--radius-lg)] bg-[var(--screen)]">
+            {uri ? (
+              <video
+                key={uri} ref={player} src={mediaUrl(id, uri)} controls playsInline preload="auto" data-testid="player"
+                onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} className="h-[min(64vh,44rem)] w-auto max-w-full"
+              />
+            ) : (
+              <div className="flex h-[min(64vh,44rem)] w-full items-center justify-center px-6 text-center text-[var(--screen-ink)] opacity-70">
+                {working || WORKING.has(p.state) ? "Your edit plays here when it is ready." : "No preview yet."}
+              </div>
+            )}
+          </div>
+          {watching !== null && watching !== p.version ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="text-muted">You are watching version {watching}.</span>
+              <span className="flex gap-2">
+                <Button variant="outline" disabled={!idle} onClick={() => void act("use", `projects/${id}/versions/${watching}/use`)}>Go back to this one</Button>
+                <Button variant="ghost" onClick={() => setWatching(null)}>Show the newest</Button>
+              </span>
+            </div>
+          ) : null}
+          {timeline && ready ? (
+            <div className="mt-6">
+              <TimelineView
+                timeline={timeline.data} now={at}
+                onSeek={(s) => {
+                  if (!player.current) return;
+                  player.current.currentTime = s;
+                  void player.current.play().catch(() => {});
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4">
+          {working ? <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} /> : null}
+          {!working && stoppedShort ? (
+            <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem">
+              <p className="font-medium">{p.state === "cancelled" ? "You stopped this edit" : (view.problem?.title ?? "This edit did not finish")}</p>
+              <p className="mt-1 text-sm text-muted">{p.state === "cancelled" ? "Finished steps are saved. Continue whenever you like." : (view.problem?.todo ?? "Finished steps are saved.")}</p>
+              <Button className="mt-4" disabled={!idle} onClick={() => void act("run", `projects/${id}/run`)}>{p.state === "cancelled" ? "Continue" : "Try again"}</Button>
+            </div>
+          ) : !working && view.job?.status === "failed" && view.problem ? (
+            <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem">
+              <p className="font-medium">{view.problem.title}</p>
+              <p className="mt-1 text-sm text-muted">Your edit is as it was. {view.problem.todo}</p>
+            </div>
+          ) : null}
+
+          {versions.length && ready ? (
+            <div className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-line">
+              <ul className="flex max-h-[42vh] min-h-32 flex-col gap-5 overflow-y-auto p-5" aria-label="Your changes" data-testid="conversation">
+                {turns === 0 && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
+                {view.conversation.map((t) => <Said key={`${t.at}`} t={t} />)}
+                {pending ? <li><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending}</p></li> : null}
+                <div ref={end} />
+              </ul>
+              <form onSubmit={ask} className="border-t border-line p-3">
+                {turns < 2 ? (
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {IDEAS.map((t) => <button key={t} type="button" disabled={!idle} onClick={() => setText(t)} className="min-h-8 rounded-full border border-line px-3 text-xs text-ink-2 hover:bg-surface disabled:opacity-50">{t}</button>)}
+                  </div>
+                ) : null}
+                <div className="flex items-end gap-2">
+                  <label htmlFor="ask" className="sr-only">What should change?</label>
+                  <textarea
+                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={!idle} placeholder="Make the captions bigger"
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    className="min-h-11 flex-1 resize-none rounded-[var(--radius-md)] bg-transparent px-2 py-2 placeholder:text-muted disabled:opacity-60"
+                  />
+                  <button type="submit" aria-label="Change it" disabled={!idle || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"><ArrowUp aria-hidden className="size-5" /></button>
+                </div>
+              </form>
+            </div>
+          ) : null}
+          {error ? <p role="alert" className="field-error">{error}</p> : null}
+
+          <StyleNote view={view} />
+
+          {versions.length > 1 ? (
+            <details className="text-sm" data-testid="versions">
+              <summary className="cursor-pointer text-muted">All {versions.length} versions</summary>
+              <ol className="mt-3 divide-y divide-line border-y border-line">
+                {[...versions].reverse().map((v) => (
+                  <li key={v.version} className="flex items-center justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate" dir="auto">{v.version}. {v.restored_from ? `Back to version ${v.restored_from}` : v.made_by}</span>
+                      {v.export ? <span className="text-xs text-muted">Exported</span> : null}
+                    </span>
+                    {v.preview ? <Button variant="ghost" aria-pressed={shown?.version === v.version} onClick={() => setWatching(v.version)}>Watch</Button> : null}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-1">
+            {ready ? <Button variant="ghost" className="text-muted" disabled={!idle} onClick={() => void saveStyle()}>Save this look as a style</Button> : null}
+            <ConfirmButton
+              ask="Yes, delete it" disabled={acting !== null}
+              onConfirm={() => void act("delete", `projects/${id}`, undefined, "DELETE").then((ok) => ok && router.push("/genesis"))}
+            >
+              Delete
+            </ConfirmButton>
+          </div>
+          {note ? <p role="status" className="text-sm">Saved. New edits can start from it. <Link href={`/genesis/style/${note}`} className="underline underline-offset-4">See the style</Link></p> : null}
+          {exported ? <p className="text-sm text-muted">Exported. Changing the edit again makes a new version to export. <ButtonLink href="/genesis/new" variant="ghost">New edit</ButtonLink></p> : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
