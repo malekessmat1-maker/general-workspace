@@ -35,13 +35,23 @@ export const RULES: readonly Rule[] = [
   rule("GET", "references", "read", 600),
   rule("POST", "references", "start", 10),
   rule("DELETE", "references/ref_[0-9a-f]{6,32}", "change", 60),
+  rule("GET", "media", "read", 600),
+  rule("POST", "media", "upload", 60, { rights: /^true$/ }),
+  rule("GET", "media/:id/(small|full)", "read", 600),
+  rule("PATCH", "media/:id", "change", 120),
+  rule("DELETE", "media/:id", "change", 120),
   rule("GET", "voices", "read", 600),
   rule("POST", "voices", "change", 60),
   rule("POST", "voices/:id/complete", "change", 60),
   rule("DELETE", "voices/:id", "change", 60, { purge: /^true$/ }),
 ];
 
-const UPLOAD_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4"]);
+const FOOTAGE = ["video/mp4", "video/quicktime", "video/webm"];
+/** What may be sent as a file, and what to say to anything else. `media` is the customer's own photos and clips. */
+const FILES: Record<string, { types: ReadonlySet<string>; refusal: string }> = {
+  uploads: { types: new Set([...FOOTAGE, "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4"]), refusal: "The editor takes MP4, MOV and WebM videos." },
+  media: { types: new Set([...FOOTAGE, "image/jpeg", "image/png", "image/webp"]), refusal: "Add a photo (JPEG, PNG or WebP) or a clip (MP4, MOV or WebM)." },
+};
 const MAX_JSON = 32_000;
 
 export type Allowed = { rule: Rule; path: string; search: string };
@@ -100,12 +110,13 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 /** Carries one allowed call to Genesis and its answer back. */
 export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, accountId: string, fetcher: typeof fetch = fetch): Promise<Response> {
   const headers: Record<string, string> = { Authorization: `Bearer ${signServiceToken(cfg.key, genesisOwnerId(accountId))}` };
-  const uploading = ok.path === "uploads";
-  const file = /\/(media|clips)\//.test(ok.path) || ok.path.endsWith("/poster");
+  const files = ok.rule.method === "POST" ? FILES[ok.path] : undefined;
+  const uploading = Boolean(files);
+  const file = ok.rule.method === "GET" && (/\/(media|clips)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || ok.path.endsWith("/poster"));
   const init: RequestInit & { duplex?: "half" } = { method: ok.rule.method, headers, cache: "no-store" };
-  if (uploading) {
+  if (files) {
     const type = (req.headers.get("content-type") ?? "").split(";")[0].trim();
-    if (!UPLOAD_TYPES.has(type)) return refuse(415, "The editor takes MP4, MOV and WebM videos.");
+    if (!files.types.has(type)) return refuse(415, files.refusal);
     if (!req.body) return refuse(400, "The file is empty.");
     headers["Content-Type"] = type;
     const length = req.headers.get("content-length");

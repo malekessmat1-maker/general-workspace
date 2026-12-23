@@ -7,7 +7,7 @@ const NAMES: Record<string, string> = {
 };
 const FEATURES: Record<string, string> = {
   edit: "Automatic edits", revisions: "Changes in your own words", style_test: "Style test", reference: "Edit from a reference video",
-  own_voice: "Speaking in your own voice", stock_footage: "Stock footage", translation: "Dubbing and translation",
+  own_media: "Your own photos and clips", own_voice: "Speaking in your own voice", stock_footage: "Stock footage", translation: "Dubbing and translation",
 };
 const TONE: Record<string, string> = { ready: "bg-success", limited: "bg-warning", busy: "bg-warning", unavailable: "bg-muted" };
 const WORD: Record<string, string> = { ready: "Working", limited: "Limited", busy: "Busy", unavailable: "Not available" };

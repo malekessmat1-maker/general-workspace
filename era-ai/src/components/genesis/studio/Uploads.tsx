@@ -60,8 +60,10 @@ const never = () => () => {};
 /** False in the server's page, true once this page is running. A file chosen before that would be lost without a word. */
 const useRunning = () => useSyncExternalStore(never, () => true, () => false);
 
-export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, disabled, testid = "file-input" }: {
-  items: Item[]; onAdd: (f: File[]) => void; onRemove: (key: string) => void; onRetry: (key: string) => void; multiple?: boolean; disabled?: boolean; testid?: string;
+export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, disabled, photos, testid = "file-input" }: {
+  items: Item[]; onAdd: (f: File[]) => void; onRemove: (key: string) => void; onRetry: (key: string) => void; multiple?: boolean; disabled?: boolean;
+  /** Photos may be chosen here too; the page decides where they go. */
+  photos?: boolean; testid?: string;
 }) {
   const [over, setOver] = useState(false);
   const full = !multiple && items.length > 0;
@@ -92,7 +94,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
           <span className="font-medium">{items.length ? "Add another video" : multiple ? "Drop your videos here, or choose them" : "Drop a video here, or choose it"}</span>
           <span className="text-sm text-muted">MP4, MOV or WebM, with someone speaking</span>
           <input
-            type="file" multiple={multiple} disabled={disabled || !running} accept="video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" className="sr-only" data-testid={testid}
+            type="file" multiple={multiple} disabled={disabled || !running} accept={`video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm${photos ? ",image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : ""}`} className="sr-only" data-testid={testid}
             onChange={(e) => {
               const list = Array.from(e.target.files ?? []);
               e.target.value = "";

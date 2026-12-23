@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { allow, forward, plainError, publicProject } from "../src/lib/genesis/gateway.ts";
 import { privateTesting, genesisConfig } from "../src/lib/genesis/config.ts";
 import { genesisOwnerId } from "../src/lib/genesis/token.ts";
+import { wordsFromName } from "../src/components/genesis/studio/engine.ts";
 
 const none = new URLSearchParams();
 const cfg = { url: "http://127.0.0.1:8123", key: "k".repeat(40), mode: "on" as const, timeoutMs: 5000 };
@@ -74,6 +75,38 @@ test("uploads are streamed with their type; other types are refused before Genes
   assert.equal((await forward(up("video/mp4"), rule, cfg, "account-1", fetcher)).status, 201);
   assert.equal((await forward(up("text/html"), rule, cfg, "account-1", fetcher)).status, 415);
   assert.equal(called, 1);
+});
+
+test("own photos and clips: photos pass, footage rules stay, files and words are told apart", async () => {
+  const seen: { url: string; type: string | undefined; range: string | undefined }[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    const h = init.headers as Record<string, string>;
+    seen.push({ url, type: h["Content-Type"], range: h.Range });
+    return url.endsWith("/small") ? new Response("jpeg", { headers: { "content-type": "image/jpeg", "x-path": "/data/owners/a" } }) : Response.json({ media_id: "p00000-abcdef12" }, { status: 201 });
+  }) as unknown as typeof fetch;
+  const rights = new URLSearchParams("rights=true");
+  const add = allow("POST", ["media"], rights)!;
+  const send = (type: string) => new Request("http://localhost/x", { method: "POST", body: "data", headers: { "content-type": type } });
+  assert.equal((await forward(send("image/jpeg"), add, cfg, "account-1", fetcher)).status, 201);
+  assert.equal(seen[0].url, "http://127.0.0.1:8123/v1/media?rights=true");
+  for (const type of ["image/svg+xml", "text/html", "audio/mpeg"]) assert.equal((await forward(send(type), add, cfg, "account-1", fetcher)).status, 415, type);
+  assert.equal((await forward(send("image/jpeg"), allow("POST", ["uploads"], none)!, cfg, "account-1", fetcher)).status, 415, "a photo is not footage");
+  const small = await forward(new Request("http://localhost/x"), allow("GET", ["media", "p00000-abcdef12", "small"], none)!, cfg, "account-1", fetcher);
+  assert.equal(small.headers.get("content-type"), "image/jpeg");
+  assert.equal(small.headers.get("x-path"), null);
+  assert.match(small.headers.get("cache-control")!, /no-store/);
+  const words = await forward(new Request("http://localhost/x", { method: "PATCH", body: '{"description":"our oven"}' }), allow("PATCH", ["media", "p00000-abcdef12"], none)!, cfg, "account-1", fetcher);
+  assert.deepEqual(await words.json(), { media_id: "p00000-abcdef12" });
+  assert.equal(seen.at(-1)!.type, "application/json");
+  assert.equal(allow("POST", ["media"], new URLSearchParams("rights=maybe")), null);
+  assert.equal(allow("GET", ["media", "p00000-abcdef12", "path"], none), null);
+});
+
+test("a photo's file name counts as words only when a person wrote it", () => {
+  for (const [name, words] of [
+    ["our_first_oven_2019.jpg", "our first oven 2019"], ["IMG_4821.JPG", ""], ["DSC00012.png", ""], ["WhatsApp Image 2026-01-02 at 10.11.12.jpeg", ""],
+    ["Screenshot 2026-12-01.png", ""], ["الفرن القديم.jpg", "الفرن القديم"], ["PXL_20261201_123.jpg", ""], ["team photo (copy).webp", "team"],
+  ] as const) assert.equal(wordsFromName(name), words, name);
 });
 
 test("a project shown to its owner has no internal bookkeeping", () => {

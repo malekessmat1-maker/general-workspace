@@ -35,12 +35,10 @@ export function typeOf(file: { name: string; type: string }): string | null {
 }
 
 /** Sends one file. `onSent` gets the bytes really sent, so the bar is the upload itself. */
-export function upload(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<UploadResult>> {
-  const type = typeOf(file);
-  if (!type) return Promise.resolve({ ok: false, status: 415, error: "The editor takes MP4, MOV and WebM videos." });
+function send<T>(path: string, type: string, file: Blob, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<T>> {
   return new Promise((resolve) => {
     const x = new XMLHttpRequest();
-    x.open("POST", "/api/genesis/engine/uploads");
+    x.open("POST", `/api/genesis/engine/${path}`);
     x.setRequestHeader("Content-Type", type);
     x.upload.onprogress = (e) => onSent(e.loaded);
     x.upload.onload = () => onSent(file.size);
@@ -51,7 +49,7 @@ export function upload(file: File, onSent: (bytes: number) => void, signal: Abor
       } catch {
         // answered below
       }
-      if (x.status === 201) resolve({ ok: true, data: data as UploadResult });
+      if (x.status === 201) resolve({ ok: true, data: data as T });
       else resolve({ ok: false, status: x.status, error: (data as { error?: string } | null)?.error ?? "The upload did not finish. Try again." });
     };
     x.onerror = () => resolve({ ok: false, status: 0, error: "The upload was interrupted. Check your connection and try again." });
@@ -59,6 +57,58 @@ export function upload(file: File, onSent: (bytes: number) => void, signal: Abor
     signal.addEventListener("abort", () => x.abort());
     x.send(file);
   });
+}
+
+/** Footage for an edit, or a recording of a voice. */
+export function upload(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<UploadResult>> {
+  const type = typeOf(file);
+  if (!type) return Promise.resolve({ ok: false, status: 415, error: "The editor takes MP4, MOV and WebM videos." });
+  return send("uploads", type, file, onSent, signal);
+}
+
+// ── the customer's own photos and clips ──
+export type OwnItem = {
+  media_id: string; kind: "image" | "video"; seconds: number | null; width: number; height: number; taken: string | null;
+  description: string; shown_for: string[]; used_in: number; added_at: number | null;
+};
+export type OwnList = { items: OwnItem[]; most: number; rights_text: string };
+
+const PHOTOS: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const extension = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
+const isHeic = (f: File) => /^image\/hei[cf]/.test(f.type) || ["heic", "heif"].includes(extension(f.name));
+export const isPhoto = (f: File) => f.type.startsWith("image/") || extension(f.name) in PHOTOS || isHeic(f);
+
+/** iPhone photos as JPEG, where this browser can read them (Safari can). */
+async function asJpeg(file: File): Promise<Blob | null> {
+  try {
+    const picture = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    canvas.getContext("2d")!.drawImage(picture, 0, 0);
+    return await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+  } catch {
+    return null;
+  }
+}
+
+export async function addOwn(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<OwnItem & { already_there: boolean }>> {
+  if (isHeic(file)) {
+    const jpeg = await asJpeg(file);
+    if (!jpeg) return { ok: false, status: 415, error: "This browser cannot read Apple's HEIC photos. Open the page in Safari, or save the photo as JPEG and add that." };
+    return send("media?rights=true", "image/jpeg", jpeg, onSent, signal);
+  }
+  const video = typeOf(file);
+  const type = isPhoto(file) ? (Object.values(PHOTOS).includes(file.type) ? file.type : PHOTOS[extension(file.name)]) : video?.startsWith("video/") ? video : null;
+  if (!type) return { ok: false, status: 415, error: "Add a photo (JPEG, PNG or WebP) or a clip (MP4, MOV or WebM)." };
+  return send("media?rights=true", type, file, onSent, signal);
+}
+
+/** A file name is the owner's own words about the picture, unless a camera or an app wrote it. */
+export function wordsFromName(name: string): string {
+  const said = name.replace(/\.[^.]+$/, "").replace(/[_\-.()[\]]+/g, " ").replace(/\b(img|image|photo|picture|pic|dsc|dscn|dscf|pxl|mvimg|vid|video|clip|screenshot|screen shot|whatsapp|copy|final|edited|untitled|scan|at|am|pm|heic|jpe?g|png)\b/gi, " ").replace(/\p{Emoji_Presentation}/gu, " ");
+  const words = said.split(/\s+/).filter((w) => /^\p{L}[\p{L}'’]+$/u.test(w) || /^(19|20)\d\d$/.test(w));
+  return words.some((w) => /\p{L}{3}/u.test(w)) ? words.join(" ") : "";
 }
 
 // ── what the engine answers ──
