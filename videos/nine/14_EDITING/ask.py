@@ -50,6 +50,12 @@ def addcar(x,k):
     if k=='c':                                        # wet asphalt gives the car back, broken up
         r=np.zeros_like(c); n=150; r[GYY-4:GYY-4+n]=c[GYY-4-n:GYY-4][::-1]*CA[GYY-4-n:GYY-4][::-1]; r=cv2.GaussianBlur(r,(0,0),5); ra=np.zeros((1920,1080,1),np.float32); ra[GYY-4:GYY-4+n]=np.linspace(.5,0,n)[:,None,None]; x=x*(1-ra*.4)+r*ra*.8
     return x*(1-CA)+c*CA
+if not V:                                             # widescreen: the same relit car, at the size and place the wide camera in scenes/wide.py sees it
+    _a0=addcar; _ma={}; HM=np.float32([[.86,0,W/2-540*.86],[0,.86,-490*.86]])
+    def addcar(x,k):
+        if k not in _ma: z=np.zeros((1920,1080,3),np.float32); A=_a0(z,k); f=lambda q,v:cv2.warpAffine(q,HM,(W,H),flags=cv2.INTER_AREA,borderValue=(v,)*3); _ma[k]=(f(_a0(z+1,k)-A,1.),f(A,0.))
+        return x*_ma[k][0]+_ma[k][1]
+CY=.535 if V else .43
 _p={}
 _o=pic
 def pic(k,t,u): return _o(k,t,u)
@@ -67,13 +73,13 @@ def scene(t):
 def draw(t):
     if t>=E0+.6: return sk_end(t-E0-.6,'العربية علينا. كلّم أبوك.','We’ll look after the car. Call your dad.')
     x,i=scene(t); z=1.0+.075*(t/E0); M=np.float32([[z,0,W/2-W*.50*z],[0,z,H*.62-H*.62*z]]); x=cv2.warpAffine(x,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
-    if 'g' not in _s: v=np.linspace(0,1,H,dtype=np.float32)[:,None,None]; _s['g']=np.exp(-((v-.545)/.075)**2); _s['t']=np.clip((.2-v)/.2,0,1)
+    if 'g' not in _s: v=np.linspace(0,1,H,dtype=np.float32)[:,None,None]; _s['g']=np.exp(-((v-CY-.01)/(.075 if V else .09))**2); _s['t']=np.clip((.2-v)/.2,0,1)
     k=max([win(t,a,b+.25,.2,.25) for a,b,_,_ in CAP]+[win(t,40.4,44.3,.4,.3)]); x=x*(1-.42*k*_s['g'])*(1-.45*_s['t'])
     if not os.environ.get('CLEAN'):
         a,b,_,d=SC[i]; x=put(x,txt(d,AR,38),INK*.92,W/2,H*.085 if V else H*.10,win(t,a+.35,min(b,a+3.6),.4,.4),.7)
-        x=spoken(x,t,CAP,cy=H*.535,size=74,sh=.75)
-        x=put(x,txt('عمره ما كان بيسأل على العربية',ARB,fit('عمره ما كان بيسأل على العربية',ARB,68,W*.88)),INK,W/2,H*.535,win(t,40.4,42.3,.35,.2),.8); x=put(x,txt('He was never asking about the car',IM,30),INK*.85,W/2,H*.535+68,win(t,40.5,42.3,.35,.2),.8)
-        x=put(x,txt('كان بيسأل عليك',ARB,86),INK,W/2,H*.535,win(t,42.5,44.6,.3,.3),.8); x=put(x,txt('He was asking about you',IM,30),INK*.85,W/2,H*.535+80,win(t,42.6,44.6,.3,.3),.8)
+        x=spoken(x,t,CAP,cy=H*CY,size=74,sh=.75)
+        x=put(x,txt('عمره ما كان بيسأل على العربية',ARB,fit('عمره ما كان بيسأل على العربية',ARB,68,W*.88)),INK,W/2,H*CY,win(t,40.4,42.3,.35,.2),.8); x=put(x,txt('He was never asking about the car',IM,30),INK*.85,W/2,H*CY+68,win(t,40.5,42.3,.35,.2),.8)
+        x=put(x,txt('كان بيسأل عليك',ARB,86),INK,W/2,H*CY,win(t,42.5,44.6,.3,.3),.8); x=put(x,txt('He was asking about you',IM,30),INK*.85,W/2,H*CY+80,win(t,42.6,44.6,.3,.3),.8)
     return x*(1-sm((t-E0)/.55))
 def phone(y,lo=320,hi=3300,k=1.):
     p=norm(np.tanh(bp(y,lo,hi)*3.2),.8); y=norm(y,.8); return p*k+y*(1-k)
@@ -88,7 +94,7 @@ def sound(m):
     m.b*=.68                      # the street stays behind him
     for j,(t,a,b) in enumerate(vo.s): 
         k=.92 if j<12 else (.80,.45,.12)[j-12]           # the phone filter falls away: by the last words he is in the room
-        y=phone(load(VO+'father.mp3',max(0,a-.03),b-a+.14),k=k); say(m,t,y,.92,wet=0 if j<12 else .10)
+        y=phone(load(VO+'father.mp3',max(0,a-.03),b-a+.14),k=k); y=even(y,-21.); say(m,t,y,.92,wet=0 if j<12 else .10)
     m.music('n504955',0,.42,((0,.0),(2,.35),(17,.55),(24,.6),(30,.45),(34,.3),(39.3,.3),(40.4,1.0),(48,1.0)))
     for t,a,b in vo.s: m.dip(t,t+b-a,.55)
 if __name__=='__main__': mk('ask',draw,DUR,sound,-16)

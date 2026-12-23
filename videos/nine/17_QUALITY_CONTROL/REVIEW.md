@@ -27,11 +27,17 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | Hidden | The salon carpet was a flat red slab | Egyptian viewer | A Persian-style rug drawn and knotted in code, `scenes/rugmap.py` |
 | Hidden | In the reveal the car was cropped at both ends, its paint looked stained, and the wheels carried a carmaker's badge | Owner, brand manager | Photo retouched (`scenes/lcprep.py`), camera steps back to show the whole car. The retouch removes reflections of the shop, not damage: the film makes no before and after claim |
 
+| Five films with a voice | Eighteen voice cuts started a fraction late, so words such as وصلت lost their first syllable. Two soft lines were close to lost under the street | Editor, by transcribing every finished film | `tidy()` in `eng.py` walks every cut back to the silence before the word, `even()` lifts soft lines. All five were given the new sound and transcribed again |
+| Hidden | In the reveal, the made-up frames between rendered ones showed a see-through edge on the cover | Editor | Every frame of that second is now rendered |
+| Hidden | One caption was still fading while the next came in | Editor | Fixed for every later export. Sent copies of Find it, It wasn't dirt, The people and He asks still have up to a tenth of a second of it, in one to three places |
+
 ## Scores
 | Film | Originality /20 | Emotion /20 | Picture /15 | Story /15 | Brand /10 | Sound /10 | Technical /10 | Total |
 |---|---|---|---|---|---|---|---|---|
+| SUPAKOTO 1, He asks about the car | 17 | 19 | 13 | 14 | 9 | 7 | 9 | **88** |
 | SUPAKOTO 3, The people you love | 18 | 18 | 13 | 14 | 9 | 7 | 9 | **88** |
 | TAKAI 3, The distance | 18 | 17 | 13 | 14 | 9 | 7 | 9 | **87** |
+| TAKAI 1, Hidden | 18 | 16 | 13 | 14 | 9 | 7 | 9 | **86** |
 | TAKAI 4, Fabrika | 18 | 16 | 12 | 15 | 9 | 7 | 9 | **86** |
 | SUPAKOTO 2, It wasn't dirt | 17 | 17 | 12 | 14 | 8 | 7 | 9 | **84** |
 | TAKAI 2, [Sound] | 17 | 15 | 12 | 14 | 9 | 7 | 9 | **83** |

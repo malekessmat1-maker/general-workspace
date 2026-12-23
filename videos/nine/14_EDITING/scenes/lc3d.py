@@ -24,5 +24,5 @@ def light(st,k): [setattr(l,'energy',e*k) for l,e in st['L']]; st['bulb'].energy
 def pcover(st,u,t): frame(st['o'],st['P'],0); light(st,0); look(st['cam'],(-13.2+.5*u,.30,1.35),(0,.30,1.35),lens=66)
 def ppull(st,u,t):
     f=(t-.5)*30; P=st['P']; frame(st['o'],P,max(0,f)); st['o'].hide_render=f>len(P)+3; light(st,sm((t-.7)/1.5)); q=sm((t-.2)/2.9); b=sm((t-1.55)/1.45); y=.30-.62*q+.30*b; st['cam'].data.shift_y=.16-.028*b; look(st['cam'],(-12.7,y,1.35),(0,y,1.35),lens=66-17.5*b)      # as the cover goes, the camera steps back to look at all of it
-SH={'pull':(3.1,3,30,garage,ppull),'cover':(4.6,46,30,garage,pcover)}
+SH={'pull':(3.1,3,30,garage,ppull),'pullx':(3.1,1,30,garage,ppull),'cover':(4.6,46,30,garage,pcover)}
 if __name__=='__main__': main('covered',SH,810,1440)

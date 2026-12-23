@@ -67,8 +67,8 @@ def spoken(x, t, L, font=None, size=66, cy=None, col=INK, sh=.6, hold=.25):
     """captions, one short line at a time, shown while it is said: L = [(t0, t1, arabic, english)]"""
     if os.environ.get('CLEAN'): return x
     font = font or ARB; cy = cy or (H * .76 if V else H * .84)
-    for a, b, ar, e in L:
-        k = win(t, a, b + hold, .14, .2)
+    for i, (a, b, ar, e) in enumerate(L):
+        z = min([b + hold] + [q[0] for q in L[i + 1:i + 2]]); k = win(t, a, z, .14, .2 if z == b + hold else .1)      # the old line is gone before the next one appears
         if k > 0:
             s = fit(ar, font, size if V else int(size * .86), W * .86); x = put(x, txt(ar, font, s), col, W / 2, cy, k, sh)
             if e: es = fit(e, IM, 30 if V else 27, W * .84); x = put(x, txt(e, IM, es), INK * .82, W / 2, cy + s * .98, k * .9, sh)
@@ -87,14 +87,36 @@ def level(f, target=-19.5):
 def say(m, t, y, g, **k):
     """a spoken line: into the mix, and on its own track for the dialogue stem"""
     m.add(t, y, g, a=.01, b=.06, peak=False, **k); b0 = m.b; m.b = m.__dict__.setdefault('v', np.zeros_like(b0)); m.add(t, y, g, a=.01, b=.06, peak=False, **k); m.b = b0
+def tidy(n, segs):
+    """never start a cut inside a word: walk back (up to .4 s) to the silence before it, and forward (.35 s) to the silence after it. The words stay where they were on the film's clock"""
+    y = load(VO + n + '.mp3', 0, None).mean(1); w = int(.01 * SR); r = 20 * np.log10(np.sqrt((y[:len(y) // w * w].reshape(-1, w) ** 2).mean(1)) + 1e-6); fl = np.percentile(r, 95) - 36; q = lambda i, j: r[max(0, i):max(1, j)].max() < fl; out = []
+    for k, (t, a, b) in enumerate(segs):
+        i = i0 = int((a - .03) * 100); lo = max(0, int((a - .4) * 100), int(segs[k - 1][2] * 100) - 4 if k and segs[k - 1][2] <= a + .02 else 0)
+        while i > lo and not q(i - 4, i): i -= 1
+        i = i if (i > lo or lo == 0) and i0 > 0 else i0; a2 = max(0., i / 100 + .02) if i < i0 else a
+        j = j0 = int((b + .11) * 100); hi = min(len(r) - 5, j0 + 35, int(segs[k + 1][1] * 100) if k + 1 < len(segs) and segs[k + 1][1] >= b - .02 else 10 ** 9)
+        while j < hi and not q(j, j + 4): j += 1
+        b2 = j / 100 - .09 if j0 < j < hi else b
+        if a2 != a or b2 != b: print(f'  {n} {t:.2f}: take {a:.2f}-{b:.2f} -> {a2:.2f}-{b2:.2f}')
+        out.append((t - (a - a2), a2, b2))
+    return out
+def even(y, target=-20., most=14., keep=.25):
+    """soft lines stay softer, but not lost: closes three quarters of the gap between a line and the target"""
+    m = y.mean(1) if y.ndim > 1 else y; w = int(.03 * SR); r = np.sqrt((m[:len(m) // w * w].reshape(-1, w) ** 2).mean(1)); on = r > r.max() * .15; d = target - 20 * np.log10(np.sqrt((r[on] ** 2).mean()) + 1e-9); g = 10 ** (np.clip(d * (1 - keep), -5, most) / 20); z = y * g; p = np.abs(z).max()
+    return z if p < .7 else np.tanh(z / .8) * .8
 class Voice:
     """a recorded take, cut at its silences and laid on the film's own clock: segs = [(film time, take start, take end)]"""
-    def __init__(s, name, segs): s.n = name; s.s = segs
+    def __init__(s, name, segs): s.n = name; s.raw = segs; s._s = None
+    @property
+    def s(s):
+        if s._s is None: s._s = tidy(s.n, s.raw) if sys.argv[1:2] and sys.argv[1] in ('sound', 'stems', 'voice') else s.raw
+        return s._s
     def lay(s, m, g=1., post=None):
         G = level(VO + s.n + '.mp3')
         for t, a, b in s.s:
             y = load(VO + s.n + '.mp3', max(0, a - .03), b - a + .14) * G
             if post: y = post(y)
+            y = even(y)
             say(m, t, y, g)
 
 

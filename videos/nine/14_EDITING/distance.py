@@ -176,7 +176,7 @@ def gauge(x,t):
     if k<=0: return x
     y0,y1=C('mk',lambda:marks()); X=W*(.150 if V else .33); c=np.array([1.,.80,.46],np.float32); m=np.zeros((H,W),np.float32); w=int(4*U)
     for a,b in(((X-34*U,y0),(X+34*U,y0)),((X-34*U,y1),(X+34*U,y1)),((X,y0-70*U),(X,y0)),((X,y1),(X,y1+70*U))): cv2.line(m,(int(a[0]*8),int(a[1]*8)),(int(b[0]*8),int(b[1]*8)),1.,w,cv2.LINE_AA,3)
-    x=x*(1-m[...,None]*k)+c*m[...,None]*k; Y=H*(.70 if V else .72); x=put(x,txt('٠٫٢٧ ملّي',ARB,int((170 if V else 130)*(1+.08*math.exp(-(t-25.85)/.1)))),INK,W/2,Y,k,.5); x=put(x,txt('0.27 mm. This is where it stops',IM,32),INK*.85,W/2,Y+(168 if V else 128),k,.5); return put(x,txt('TAKAI STEEL، سُمك الفيلم ٢٧٠ ميكرون. صورة توضيحية بالكمبيوتر',AR,28),INK*.72,W/2,Y+(226 if V else 176),k*.9,.5)
+    x=x*(1-m[...,None]*k)+c*m[...,None]*k; Y=H*(.70 if V else .775); x=put(x,txt('٠٫٢٧ ملّي',ARB,int((170 if V else 116)*(1+.08*math.exp(-(t-25.85)/.1)))),INK,W/2,Y,k,.5); x=put(x,txt('0.27 mm. This is where it stops',IM,32),INK*.85,W/2,Y+(168 if V else 112),k,.5); return put(x,txt('TAKAI STEEL، سُمك الفيلم ٢٧٠ ميكرون. صورة توضيحية بالكمبيوتر',AR,28),INK*.72,W/2,Y+(226 if V else 176),k*.9,.5)
 def marks():
     ppm=W/(4.4 if V else 6.4); e=math.atan2(2.6-.62,26.4); cy=H/2; f=lambda h:cy-(h-.62)*math.cos(e)*ppm-.0; return f(.27+.0),f(-.02)          # front edge of the film, top and bottom
 def draw(t):
