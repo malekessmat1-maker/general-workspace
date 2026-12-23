@@ -1,5 +1,6 @@
 """the vertical excerpt, 1080x1920: a comic page with one living panel. The panel is the film's own pixels, never enlarged.
 VOICE=A python3 pilot_vert.py pic A B out.mp4 | sound IN.wav OUT.wav | dur | shot t,t"""
+import os
 import sys; ARG=sys.argv[1:]; sys.argv=['x','none']
 import pilot as P; from pilot import *
 VW,VH=1080,1920; PY=360           # the panel: 1080 x 1080, from y=360, so captions stay above the app's own buttons
@@ -48,4 +49,7 @@ elif ARG[0]=='pic':
     for i in range(a,min(b,round(VD*30))): p.stdin.write(vframe(i/30).tobytes())
     p.stdin.close(); sys.exit(p.wait())
 elif ARG[0]=='sound':
-    import scipy.io.wavfile as wf, band as B; sr,x=wf.read(ARG[1]); x=x.astype(np.float32)/32768; x=x[int(A0*sr):int(A1*sr)]; e=int(.12*sr); x[-e:]*=np.linspace(1,0,e)[:,None]; x[:480]*=np.linspace(0,1,480)[:,None]; T=B.title(); T=T if T.ndim==2 else np.c_[T,T]; n=int(END*sr); q=np.zeros((n,2),np.float32); T=T[:n]; q[:len(T)]=T; q*=.35/max(1e-6,np.abs(q).max()); f=int(.5*sr); q[-f:]*=np.linspace(1,0,f)[:,None]; wf.write(ARG[2],sr,(np.clip(np.r_[x,q],-1,1)*32767).astype(np.int16))
+    import scipy.io.wavfile as wf, band as B; sr,x=wf.read(ARG[1]); x=x.astype(np.float32)/32768; x=x[int(A0*sr):int(A1*sr)]; e=int(.12*sr); x[-e:]*=np.linspace(1,0,e)[:,None]; x[:480]*=np.linspace(0,1,480)[:,None]; T=B.title(); T=T if T.ndim==2 else np.c_[T,T]; n=int(END*sr); q=np.zeros((n,2),np.float32); T=T[:n]; q[:len(T)]=T; q*=.35/max(1e-6,np.abs(q).max()); f=int(.5*sr); q[-f:]*=np.linspace(1,0,f)[:,None]; y=np.r_[x,q]
+    import subprocess as sp,re                                                             # a quiet stretch of the episode still has to stand on its own: same loudness as the film
+    wf.write(ARG[2]+'.t.wav',sr,(np.clip(y,-1,1)*32767).astype(np.int16)); I=float(re.findall(r'I:\s+(-?[\d.]+) LUFS',sp.run(['ffmpeg','-hide_banner','-nostats','-i',ARG[2]+'.t.wav','-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr)[-1])
+    sp.run(['ffmpeg','-v','error','-y','-i',ARG[2]+'.t.wav','-af',f'volume={-15-I+.3:.2f}dB,alimiter=limit=0.85:attack=4:release=80:level=false','-ar',str(sr),'-c:a','pcm_s16le',ARG[2]],check=True); os.remove(ARG[2]+'.t.wav')
