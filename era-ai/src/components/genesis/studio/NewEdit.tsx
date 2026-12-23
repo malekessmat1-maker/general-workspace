@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
+import { MyMedia, useOwnMedia } from "./MyMedia";
 import { ReferencePicker } from "./ReferencePicker";
 import { Dropzone, useUploads } from "./Uploads";
-import { engine, readDraft, saveDraft, type Project, type Style } from "./engine";
+import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 
 const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
 const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
@@ -16,6 +17,7 @@ const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads"
 export function NewEdit() {
   const router = useRouter();
   const up = useUploads();
+  const own = useOwnMedia();
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<string>("9:16");
   const [style, setStyle] = useState("auto");
@@ -49,6 +51,14 @@ export function NewEdit() {
     saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds })), prompt, aspect, style });
   }); // cheap, and always the latest
 
+  // photos dropped among the videos are pictures to show, not footage to cut
+  function sort(files: File[]) {
+    const photos = own.list && own.list !== "off" ? files.filter(isPhoto) : [];
+    if (photos.length) own.choose((all) => [...all, ...photos]);
+    const videos = files.filter((f) => !photos.includes(f));
+    if (videos.length) up.add(videos);
+  }
+
   async function start(e: FormEvent) {
     e.preventDefault();
     if (starting) return;
@@ -79,8 +89,15 @@ export function NewEdit() {
       <div className="lg:col-span-7">
         <h1 id="new-title" className="t-h2">Footage in.</h1>
         <div className="mt-6">
-          <Dropzone items={up.items} onAdd={up.add} onRemove={up.remove} onRetry={up.retry} disabled={starting} />
+          <Dropzone items={up.items} onAdd={sort} onRemove={up.remove} onRetry={up.retry} disabled={starting} photos={Boolean(own.list && own.list !== "off")} />
         </div>
+        {own.list && own.list !== "off" ? (
+          <section aria-labelledby="own-title" className="mt-8">
+            <h2 id="own-title" className="t-label text-muted">Your own pictures (optional)</h2>
+            <p className="mb-3 mt-1 text-sm text-muted">Photos and clips Era can show at the moment you talk about them.</p>
+            <MyMedia own={own} compact disabled={starting} />
+          </section>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-8 lg:col-span-5">

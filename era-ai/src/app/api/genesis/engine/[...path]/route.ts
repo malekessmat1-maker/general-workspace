@@ -24,4 +24,4 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
   return forward(req, ok, cfg, account.id);
 }
 
-export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

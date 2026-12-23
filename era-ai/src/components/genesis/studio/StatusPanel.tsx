@@ -6,8 +6,8 @@ const NAMES: Record<string, string> = {
   director: "Director", transcription: "Transcription", rendering: "Rendering", voice: "Voice", review: "Picture check", assets: "Music and footage", queue: "Queue", storage: "Storage",
 };
 const FEATURES: Record<string, string> = {
-  edit: "Automatic edits", revisions: "Changes in your own words", style_test: "Style test", reference: "Edit from a reference video",
-  own_voice: "Speaking in your own voice", stock_footage: "Stock footage", translation: "Dubbing and translation",
+  edit: "Automatic edits", revisions: "Changes in your own words", angles: "A choice of different films", style_test: "Style test",
+  reference: "Edit from a reference video", own_media: "Your own photos and clips", names: "Names spelled your way", own_voice: "Speaking in your own voice", stock_footage: "Stock footage", translation: "Dubbing and translation",
 };
 const TONE: Record<string, string> = { ready: "bg-success", limited: "bg-warning", busy: "bg-warning", unavailable: "bg-muted" };
 const WORD: Record<string, string> = { ready: "Working", limited: "Limited", busy: "Busy", unavailable: "Not available" };

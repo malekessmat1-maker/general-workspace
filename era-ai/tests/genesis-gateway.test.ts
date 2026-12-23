@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { allow, forward, plainError, publicProject } from "../src/lib/genesis/gateway.ts";
 import { privateTesting, genesisConfig } from "../src/lib/genesis/config.ts";
 import { genesisOwnerId } from "../src/lib/genesis/token.ts";
+import { wordsFromName } from "../src/components/genesis/studio/engine.ts";
 
 const none = new URLSearchParams();
 const cfg = { url: "http://127.0.0.1:8123", key: "k".repeat(40), mode: "on" as const, timeoutMs: 5000 };
@@ -74,6 +75,66 @@ test("uploads are streamed with their type; other types are refused before Genes
   assert.equal((await forward(up("video/mp4"), rule, cfg, "account-1", fetcher)).status, 201);
   assert.equal((await forward(up("text/html"), rule, cfg, "account-1", fetcher)).status, 415);
   assert.equal(called, 1);
+});
+
+test("own photos and clips: photos pass, footage rules stay, files and words are told apart", async () => {
+  const seen: { url: string; type: string | undefined; range: string | undefined }[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    const h = init.headers as Record<string, string>;
+    seen.push({ url, type: h["Content-Type"], range: h.Range });
+    return url.endsWith("/small") ? new Response("jpeg", { headers: { "content-type": "image/jpeg", "x-path": "/data/owners/a" } }) : Response.json({ media_id: "p00000-abcdef12" }, { status: 201 });
+  }) as unknown as typeof fetch;
+  const rights = new URLSearchParams("rights=true");
+  const add = allow("POST", ["media"], rights)!;
+  const send = (type: string) => new Request("http://localhost/x", { method: "POST", body: "data", headers: { "content-type": type } });
+  assert.equal((await forward(send("image/jpeg"), add, cfg, "account-1", fetcher)).status, 201);
+  assert.equal(seen[0].url, "http://127.0.0.1:8123/v1/media?rights=true");
+  for (const type of ["image/svg+xml", "text/html", "audio/mpeg"]) assert.equal((await forward(send(type), add, cfg, "account-1", fetcher)).status, 415, type);
+  assert.equal((await forward(send("image/jpeg"), allow("POST", ["uploads"], none)!, cfg, "account-1", fetcher)).status, 415, "a photo is not footage");
+  const small = await forward(new Request("http://localhost/x"), allow("GET", ["media", "p00000-abcdef12", "small"], none)!, cfg, "account-1", fetcher);
+  assert.equal(small.headers.get("content-type"), "image/jpeg");
+  assert.equal(small.headers.get("x-path"), null);
+  assert.match(small.headers.get("cache-control")!, /no-store/);
+  const words = await forward(new Request("http://localhost/x", { method: "PATCH", body: '{"description":"our oven"}' }), allow("PATCH", ["media", "p00000-abcdef12"], none)!, cfg, "account-1", fetcher);
+  assert.deepEqual(await words.json(), { media_id: "p00000-abcdef12" });
+  assert.equal(seen.at(-1)!.type, "application/json");
+  assert.equal(allow("POST", ["media"], new URLSearchParams("rights=maybe")), null);
+  assert.equal(allow("GET", ["media", "p00000-abcdef12", "path"], none), null);
+});
+
+test("angles and names: only their own addresses, an opening is a file, a label for the browser stays here", async () => {
+  const seen: { url: string; method: string | undefined; body: unknown; range: string | undefined }[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    seen.push({ url, method: init.method, body: init.body, range: (init.headers as Record<string, string>).Range });
+    if (url.endsWith("/opening")) return new Response("0123", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-3/9" } });
+    return Response.json({ project: { project_id: "p", owner_id: "o" }, job: { kind: "revise", status: "queued", angle: true, trace: "/root/x" } }, { status: 202 });
+  }) as unknown as typeof fetch;
+  const go = (method: string, path: string, body?: string, query = none, headers: Record<string, string> = {}) =>
+    forward(new Request(`http://localhost/x?${query}`, { method, body, headers }), allow(method, path.split("/"), query)!, cfg, "account-1", fetcher);
+  const opening = await go("GET", "projects/p/angles/2/opening", undefined, new URLSearchParams("v=9-2"), { range: "bytes=0-3" });
+  assert.equal(seen[0].url, "http://127.0.0.1:8123/v1/projects/p/angles/2/opening");
+  assert.equal(seen[0].range, "bytes=0-3");
+  assert.equal(opening.status, 206);
+  assert.match(opening.headers.get("cache-control")!, /no-store/);
+  const taken = (await (await go("POST", "projects/p/angles/2/use")).json()) as { project: object; job: object };
+  assert.deepEqual(taken.job, { kind: "revise", status: "queued", angle: true });
+  assert.ok(!("owner_id" in taken.project));
+  await go("POST", "projects/p/angles/mix", '{"opening":2,"rest":1}');
+  assert.equal(seen.at(-1)!.body, '{"opening":2,"rest":1}');
+  await go("PUT", "words/w0123456789", '{"text":"Supabase"}');
+  assert.deepEqual([seen.at(-1)!.method, seen.at(-1)!.body], ["PUT", '{"text":"Supabase"}']);
+  for (const [m, p] of [
+    ["GET", "projects/p/angles/0/opening"], ["GET", "projects/p/angles/12/opening"], ["POST", "projects/p/angles/2/opening"], ["POST", "projects/p/angles/2"],
+    ["DELETE", "projects/p/angles"], ["PUT", "projects/p/names"], ["PUT", "words"], ["PUT", "words/../account"], ["DELETE", "words/x"], ["PUT", "styles/s"],
+  ] as const) assert.equal(allow(m, p.split("/"), none), null, `${m} ${p}`);
+  assert.equal(allow("GET", ["projects", "p", "angles", "2", "opening"], new URLSearchParams("v=../x")), null);
+});
+
+test("a photo's file name counts as words only when a person wrote it", () => {
+  for (const [name, words] of [
+    ["our_first_oven_2019.jpg", "our first oven 2019"], ["IMG_4821.JPG", ""], ["DSC00012.png", ""], ["WhatsApp Image 2026-01-02 at 10.11.12.jpeg", ""],
+    ["Screenshot 2026-12-01.png", ""], ["الفرن القديم.jpg", "الفرن القديم"], ["PXL_20261201_123.jpg", ""], ["team photo (copy).webp", "team"],
+  ] as const) assert.equal(wordsFromName(name), words, name);
 });
 
 test("a project shown to its owner has no internal bookkeeping", () => {
