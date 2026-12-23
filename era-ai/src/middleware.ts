@@ -4,6 +4,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { convexUrl, onConvex } from "@/lib/backend";
 import { PWNED_PASSWORD, isPwnedPassword, newPasswordIn } from "@/lib/auth/pwned";
 import { EARLY_ACCESS_COOKIE, accessToken, earlyAccessCode, earlyAccessGateOn, gateExempt } from "@/lib/early-access";
+import { workersDevRedirect } from "@/lib/workers-dev";
 
 const isProtected = (path: string) => /^\/(settings|projects|admin|chat)(\/|$)/.test(path);
 const isAuthApi = (path: string) => /^\/api\/auth(\/|$)/.test(path);
@@ -54,6 +55,14 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   if (canonical && host.endsWith(".vercel.app") && host !== new URL(canonical).host && process.env.VERCEL_ENV === "production") {
     return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, canonical), 308);
   }
+
+  // And page loads on the live Worker's own workers.dev address (src/lib/workers-dev.ts says what stays). 307, so no
+  // browser keeps it: era.eraai.workers.dev stays a fallback if eraai.live itself ever has a problem.
+  const away = workersDevRedirect(
+    { host, method: request.method, path: request.nextUrl.pathname, search: request.nextUrl.search },
+    canonical,
+  );
+  if (away) return NextResponse.redirect(away, 307);
 
   // Early-access gate (off unless EARLY_ACCESS_GATE=on): no valid code cookie → the waitlist page.
   if (earlyAccessGateOn() && !gateExempt(request.nextUrl.pathname)) {

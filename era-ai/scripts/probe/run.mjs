@@ -3,7 +3,7 @@
  * End-to-end probe of a real edit on a live Era deployment, as the probe account, through the same public API the chat
  * uses: upload → transcribe → plan → render. Prints the time of every step as JSON.
  *
- *   node scripts/probe/run.mjs --state STATE.json --clips a.mp4[,b.mp4…] [--base https://era.eraai.workers.dev]
+ *   node scripts/probe/run.mjs --state STATE.json --clips a.mp4[,b.mp4…] [--base https://eraai.live]
  *        [--prompt "…"] [--no-render]
  *
  * STATE.json is a Playwright storage state signed in as the probe account (never a customer's). With PROBE_SECRET in
@@ -17,7 +17,7 @@ import { chromium } from "playwright";
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1]?.startsWith("--") || all[i + 1] === undefined ? "1" : all[i + 1]]] : acc), []),
 );
-const base = (args.base ?? "https://era.eraai.workers.dev").replace(/\/$/, "");
+const base = (args.base ?? "https://eraai.live").replace(/\/$/, "");
 const clips = String(args.clips ?? "").split(",").filter(Boolean);
 if (!args.state || !clips.length) {
   console.error("usage: run.mjs --state STATE.json --clips a.mp4[,b.mp4…]");

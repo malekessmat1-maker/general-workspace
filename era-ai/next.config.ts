@@ -27,7 +27,7 @@ const cloudflare = process.env.ERA_TARGET === "cloudflare";
  * Build variables of the same name override them (docs/cloudflare.md).
  */
 const cloudflareEnv = {
-  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://era.eraai.workers.dev",
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://eraai.live",
   NEXT_PUBLIC_ERA_BACKEND: process.env.NEXT_PUBLIC_ERA_BACKEND || "convex",
   NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL || "https://giant-salamander-111.convex.cloud",
   // Every engine feature from the Rushes merge in the browser (editor, anim, dna). Set NEXT_PUBLIC_ERA_ENGINES=none to turn them off.

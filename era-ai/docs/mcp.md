@@ -1,6 +1,6 @@
 # Era AI MCP server
 
-URL: `https://era.eraai.workers.dev/api/mcp` — Streamable HTTP (MCP 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05).
+URL: `https://eraai.live/api/mcp` — Streamable HTTP (MCP 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05).
 
 ## Auth
 - **OAuth 2.1 sign-in** (Claude, ChatGPT, Cursor, VS Code, Claude Code): an unauthenticated request answers 401 with

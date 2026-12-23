@@ -6,7 +6,7 @@ transcription jobs run on Era Box (Modal). The Vercel build (`next build`) is un
 
 | Piece | Where | Free tier |
 |---|---|---|
-| Site + API | Worker `era` (`wrangler.jsonc`), `https://era.eraai.workers.dev` | 100,000 requests/day, Worker ≤ 3 MB gzip, 10 ms CPU per request, 128 MB memory |
+| Site + API | Worker `era` (`wrangler.jsonc`), `https://eraai.live` (custom domain; `https://era.eraai.workers.dev` sends page loads there) | 100,000 requests/day, Worker ≤ 3 MB gzip, 10 ms CPU per request, 128 MB memory |
 | Static files | Workers static assets (`.open-next/assets`) | included |
 | Heavy site media (reels, samples, looks, stock) | public R2 bucket `era-media` (`NEXT_PUBLIC_MEDIA_BASE`) | R2 free tier |
 | Uploads, stills, exports, DNA / edit records | private R2 bucket `era-uploads` on the original account, through the `R2_*` keys (no binding: Era's Worker is on its own account) | R2 free tier (10 GB) |
@@ -57,12 +57,12 @@ Things to know:
 ## Owner steps
 
 ### 1. R2
-- `era-uploads` (private) exists with CORS. Make sure its CORS allows `https://era.eraai.workers.dev`
+- `era-uploads` (private) exists with CORS. Make sure its CORS allows `https://eraai.live`
   (methods `PUT, GET, HEAD`, headers `*`, expose `ETag`).
 - R2 → **Manage API tokens → Create API token** → *Object Read & Write*, bucket `era-uploads` → copy the
   Access Key ID and Secret Access Key (secrets below). They are only used to presign browser uploads and Era Box
   outputs, and for the Worker's own reads and writes (Era's Worker lives on its own account, so there is no binding).
-- `era-media` (public): add `https://era.eraai.workers.dev` to its CORS (`GET, HEAD`), or the homepage tunnel
+- `era-media` (public): add `https://eraai.live` to its CORS (`GET, HEAD`), or the homepage tunnel
   can't draw the reels in WebGL.
 
 ### 2. Workers Builds (Workers & Pages → Create → Import a repository → this repo)
@@ -81,7 +81,7 @@ to these values on the Cloudflare build (`next.config.ts` `cloudflareEnv`); set 
 
 | Variable | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | `https://era.eraai.workers.dev` |
+| `NEXT_PUBLIC_SITE_URL` | `https://eraai.live` |
 | `NEXT_PUBLIC_ERA_BACKEND` | `convex` |
 | `NEXT_PUBLIC_CONVEX_URL` | `https://giant-salamander-111.convex.cloud` |
 | `NEXT_PUBLIC_LEGAL_NAME` | `Malek Essmat` |
@@ -113,11 +113,11 @@ deployment's environment), Supabase keys, `BLOB_READ_WRITE_TOKEN`, `UPLOAD_SIGNI
 
 ### 4. Convex (lead)
 - Deploy the functions (adds `convex/rpc/mail.ts`): `npx convex deploy`.
-- Environment: `SITE_URL=https://era.eraai.workers.dev` (links in auth emails, the premium sweep callback),
+- Environment: `SITE_URL=https://eraai.live` (links in auth emails, the premium sweep callback),
   `ERA_SERVER_TOKEN_SHA256` = SHA-256 of the Worker's `ERA_SERVER_TOKEN`, and the `SMTP_*` values.
 
 ### 5. Copy the old Vercel Blob files (once)
-Signed in as an admin, open `https://era.eraai.workers.dev/api/admin/migrate-blob` and reload it until it shows
+Signed in as an admin, open `https://eraai.live/api/admin/migrate-blob` and reload it until it shows
 `"done": true` (each call copies up to 3 files; `?batch=10` for more). Already-copied files are skipped, so it is
 safe to repeat. Files keep their keys, so existing projects, records and renders find them. Then delete the
 `OLD_VERCEL_BLOB_TOKEN` secret.
@@ -131,4 +131,11 @@ every transcription and render fail ("Era Box refused the job (401: unauthorised
 
 ## Live
 
-The `era` Worker is built by Cloudflare Workers Builds from `claude/vibrant-pascal-ikc1qk` (root `/era-ai`, build `npm run cf:build`, deploy `npx opennextjs-cloudflare deploy`) and serves https://era.eraai.workers.dev.
+The `era` Worker is built by Cloudflare Workers Builds from `claude/vibrant-pascal-ikc1qk` (root `/era-ai`, build `npm run cf:build`, deploy `npx opennextjs-cloudflare deploy`) and serves https://eraai.live (custom domain).
+
+`https://era.eraai.workers.dev`, the Worker's own address, sends page loads (GET and HEAD) to the same path on
+eraai.live with a 307 (`src/lib/workers-dev.ts`, called from `src/middleware.ts`). Everything under `/api`
+(webhooks, crons, MCP, Era Box's callbacks), `/.well-known` and static files still answer on workers.dev, so a
+caller still set to it keeps working (a tab already open there moves on its next navigation); preview builds
+(`<branch>-era.eraai.workers.dev`) are other hosts and aren't redirected. Signed-in sessions are per address: someone
+signed in only on workers.dev signs in again on eraai.live.
