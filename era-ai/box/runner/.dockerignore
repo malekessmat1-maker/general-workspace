@@ -3,4 +3,5 @@
 !sign.mjs
 !jobs.mjs
 !docker.mjs
+!store.mjs
 !server.mjs

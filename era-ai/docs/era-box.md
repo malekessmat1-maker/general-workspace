@@ -46,6 +46,7 @@ The flow is the same for every driver:
    a hard timeout (44 minutes from acceptance, inside Era's 50-minute stuck sweep).
 5. If a job dies without reporting (timeout, out of memory, crash, or waited too long for a free slot), the
    box reports `{ok:false,error}` to the callback itself, so the customer sees a failure instead of a hang.
+   The Docker runner also does this after it (or its host) restarted, and keeps trying while Era can't be reached.
 
 "Prepare renderer / transcriber" in /admin/claude: with `vercel` it saves a snapshot as before. With `modal`
 and `docker` everything is baked into the image at build time, so it only checks the box can run the image.
@@ -64,6 +65,9 @@ One image with both stacks, everything installed at build time (this replaces th
   cuBLAS/cuDNN 9 wheels, CPU int8 anywhere else; wheels for x86-64 and aarch64),
   `small` and `medium` models cached (`WHISPER_MODELS` build arg), `HF_HUB_OFFLINE=1`. Runs
   `sandbox/transcribe/transcribe.py` unchanged except `WHISPER_THREADS` (the job's CPU limit).
+- Both scripts, with `REPORT_UNTIL_MS` (ms since 1970; only the Docker runner sets it), keep trying to reach Era: for the
+  footage up to five minutes, for the upload and the report until that time. They exit 4 if a finished result never got
+  through. Without it they make one try at the footage and the upload, and a few at the report.
 - Entry points: `render` and `transcribe` (`box/image/render.sh`, `transcribe.sh`). Non-root user 10001.
 - Build: `docker buildx build --platform linux/amd64,linux/arm64 -f box/image/Dockerfile -t era-box .` from
   `era-ai/`. Size: about 3.5 GB (≈2 GB of it the two Whisper models).
@@ -146,14 +150,24 @@ Transcription containers keep `restrict_modal_access=True`. Modal runs container
 R2 and stock-media hosts).
 
 **Docker** (`box/runner`): the runner is the only component with the Docker socket; the web app talks to it
-over a private network and never gets the socket. Each job is a fresh container (`--rm`) with: read-only root
-filesystem; scratch work dir on tmpfs (or a per-job disk dir with `ERA_BOX_SCRATCH=disk`); inputs bind-mounted
-read-only at `/job`; `--cap-drop ALL`; `no-new-privileges`; user 10001; CPU, memory (no swap), shm and pids
-limits; its own bridge network `era-box-jobs` (interface `erabox0`) with inter-container traffic off, which has
-no route to the web app's network; public DNS resolvers. `box/runner/firewall.sh` (run on the host) also drops
-traffic from jobs to the cloud metadata service, private ranges and the host, except Caddy on 80/443. Verified
-with a test image: uid 10001, root and `/job` read-only, `CapEff: 0`, `NoNewPrivs: 1`, no secret variables, the
-runner unreachable from the job.
+over a private network and never gets the socket. Each job is a fresh container with: read-only root
+filesystem; scratch work dir on a disk volume of its own (or on tmpfs with `ERA_BOX_SCRATCH=tmpfs`); inputs
+bind-mounted read-only at `/job`; `--cap-drop ALL`; `no-new-privileges`; user 10001; CPU, memory (no swap), shm and
+pids limits; its own bridge network `era-box-jobs` (interface `erabox0`) with inter-container traffic off, which has
+no route to the web app's network; public DNS resolvers. The runner deletes the container and its volume as soon as
+the job ends. A volume has no size limit of its own, so when the disk has less than `ERA_BOX_MIN_FREE` left the runner
+starts no more jobs and stops the running ones, newest first, until there's space. `box/runner/firewall.sh` (on the host, loaded before Docker at every boot) also drops traffic from jobs
+to the cloud metadata service, private ranges and the host, except Caddy on 80/443: without it a job can reach
+whatever the host can. Verified with a test image: uid 10001, root and `/job` read-only, `CapEff: 0`,
+`NoNewPrivs: 1`, no secret variables, the runner unreachable from the job.
+
+**Restarts and lost connections (Docker).** Every accepted job is on disk in `ERA_BOX_JOBS_DIR/<job>/` (its inputs, and
+`job.json` with its callback URLs and one-time token, readable by root only and never mounted into a job) until it is
+over and Era knows how it ended. When the runner starts again it follows the jobs that are still running, keeps the
+waiting ones in the queue, and reports those that were cut off (the host restarted). A job that starts before Era is back
+waits for it, and one that finishes while Era can't be reached keeps trying to upload and report until half a minute
+before its deadline (`REPORT_UNTIL_MS`, above); if that never works the runner reports a failure. The runner itself keeps
+trying for a day.
 
 ## Modal set-up (primary)
 
@@ -211,6 +225,16 @@ credits (about $30 a month) therefore cover on the order of 10,000 container-min
 
 ## Docker set-up (portable alternative)
 
+- **Firewall first**, on the Docker host, so that it's there before any job is, also after a reboot. From `box/runner`,
+  as root:
+  ```
+  install -m 0755 firewall.sh /usr/local/sbin/era-box-firewall
+  install -m 0644 era-box-firewall.service /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now era-box-firewall && systemctl reload era-box-firewall
+  ```
+  The same commands update it. Docker then doesn't start unless the rules are loaded, so never stop or restart this
+  service on a host in use: Docker, and every container, would stop or restart with it. Without systemd, run `firewall.sh`
+  before Docker at every boot.
 - Images: `docker build -t era-box-runner era-ai/box/runner` and the job image above (`ERA_BOX_IMAGE`, default
   `era-box:latest`).
 - Run the runner on a private network shared with the web app only, read-only, with all capabilities dropped,
@@ -220,21 +244,24 @@ credits (about $30 a month) therefore cover on the order of 10,000 container-min
   docker run -d --name era-box-runner --network era-private --read-only --cap-drop ALL \
     --security-opt no-new-privileges --restart unless-stopped \
     -v /var/run/docker.sock:/var/run/docker.sock -v /var/lib/era-box/jobs:/var/lib/era-box/jobs \
-    -e ERA_BOX_SECRET=… -e ERA_BOX_HOST_ALIASES=<era's domain> era-box-runner
+    -e ERA_BOX_SECRET=… -e ERA_BOX_HOST_ALIASES=<era's domain> --add-host <era's domain>:host-gateway era-box-runner
   ```
+  `ERA_BOX_HOST_ALIASES` is how jobs reach Era on this same host, `--add-host` how the runner does (it reports the jobs
+  that can't report themselves): give both the same domains, or leave both out if Era is on another host.
   Don't publish the runner's port or the web app's port on the host; only Caddy should listen publicly.
-- Then run `box/runner/firewall.sh` on the host (after the runner created `erabox0`, and after each reboot).
+  The jobs dir must be a directory that survives a reboot: accepted jobs are kept there.
 - Era: `ERA_BOX_DRIVER=docker`, `ERA_BOX_URL=http://era-box-runner:8080`, `ERA_BOX_SECRET`, R2 as above.
 
 Runner variables: `ERA_BOX_SECRET` (required), `PORT` (8080), `ERA_BOX_IMAGE` (`era-box:latest`),
 `ERA_BOX_JOBS_DIR` (`/var/lib/era-box/jobs`), `ERA_BOX_MAX_JOBS` (2), `ERA_BOX_MAX_QUEUE` (20),
-`ERA_BOX_RENDER_CPUS`/`_MEMORY` (3 / `6g`), `ERA_BOX_TRANSCRIBE_CPUS`/`_MEMORY` (2 / `4g`), `ERA_BOX_PIDS` (1024),
-`ERA_BOX_SHM` (`1g`), `ERA_BOX_SCRATCH` (`tmpfs` or `disk`) and `ERA_BOX_SCRATCH_SIZE` (default: the memory
-limit; tmpfs counts against it, so use `disk` for long footage), `ERA_BOX_MAX_TIMEOUT` (2700 s),
-`ERA_BOX_NETWORK`/`_SUBNET`/`_BRIDGE` (`era-box-jobs`, `172.31.250.0/24`, `erabox0`), `ERA_BOX_DNS`
+`ERA_BOX_RENDER_CPUS`/`_MEMORY` (3 / `6g`), `ERA_BOX_TRANSCRIBE_CPUS`/`_MEMORY` (2 / `6g`; Arabic speech needs up to
+4.7 GB), `ERA_BOX_PIDS` (1024), `ERA_BOX_SHM` (`1g`), `ERA_BOX_SCRATCH` (`disk` or `tmpfs`: work files in memory count
+against the job's memory limit, and an edit of a few minutes no longer fits), `ERA_BOX_SCRATCH_SIZE` (tmpfs only;
+default: the memory limit), `ERA_BOX_MIN_FREE` (disk only, `5g`: the space jobs must leave free), `ERA_BOX_MAX_TIMEOUT`
+(2700 s), `ERA_BOX_NETWORK`/`_SUBNET`/`_BRIDGE` (`era-box-jobs`, `172.31.250.0/24`, `erabox0`; another bridge must also be
+set for the firewall, in `/etc/default/era-box-firewall`), `ERA_BOX_DNS`
 (`1.1.1.1,8.8.8.8`), `ERA_BOX_HOST_ALIASES` (domains that resolve to the host inside jobs, for callbacks
-without hairpin NAT), `ERA_BOX_USER` (`10001:10001`). On start the runner removes leftover job containers and
-inputs from an earlier run.
+without hairpin NAT), `ERA_BOX_USER` (`10001:10001`, the image's own user: its `/work` belongs to it).
 
 ## Moving providers
 
@@ -250,7 +277,9 @@ to any S3 bucket is a matter of `S3_*` instead of `R2_*`.
 - `src/lib/box/`: launcher interface (`types.ts`), driver choice (`select.ts`), `vercel.ts`, `remote.ts`
   (modal + docker), job requests (`requests.ts`), presigned upload (`presign.ts`), signing (`sign.ts`).
 - `box/modal/app.py`: the Modal app. `.github/workflows/era-box-modal.yml`: its deploy.
-- `box/runner/`: the Docker runner (`server.mjs`, `jobs.mjs`, `docker.mjs`, `sign.mjs`, `Dockerfile`, `firewall.sh`).
+- `box/runner/`: the Docker runner (`server.mjs`, `jobs.mjs`, `docker.mjs`, `store.mjs`, `sign.mjs`, `Dockerfile`) and
+  its host firewall (`firewall.sh`, `era-box-firewall.service`).
 - `box/image/`: the job image.
 - `tests/box.test.ts`: driver selection, signing (all three implementations), presign scoping, job validation
-  and the container spec.
+  and the container spec. `tests/box-runner.test.ts`: the runner itself, through restarts and with Era unreachable.
+  `tests/box-deliver.test.ts`: how the job scripts wait for Era.

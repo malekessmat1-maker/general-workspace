@@ -45,7 +45,12 @@ export function dockerClient(socketPath = process.env.DOCKER_SOCKET || "/var/run
     inspectImage: (image) => ok("GET", `/images/${encodeURIComponent(image)}/json`),
     async ensureNetwork(name, subnet, bridgeName) {
       const found = await request("GET", `/networks/${encodeURIComponent(name)}`);
-      if (found.status === 200) return found.data;
+      if (found.status === 200) {
+        // The host firewall goes by the bridge's name: on any other, jobs would run without it.
+        const bridge = found.data?.Options?.["com.docker.network.bridge.name"];
+        if (bridge !== bridgeName) throw new Error(`the Docker network ${name} is on bridge ${bridge ?? "(unnamed)"}, not ${bridgeName}: remove it (docker network rm ${name}) and start the runner again`);
+        return found.data;
+      }
       return ok("POST", "/networks/create", {
         Name: name,
         Driver: "bridge",
@@ -63,9 +68,25 @@ export function dockerClient(socketPath = process.env.DOCKER_SOCKET || "/var/run
     listByLabel: (label) => ok("GET", `/containers/json?all=1&filters=${encodeURIComponent(JSON.stringify({ label: [label] }))}`),
     create: (name, config) => ok("POST", `/containers/create?name=${encodeURIComponent(name)}`, config),
     start: (id) => ok("POST", `/containers/${id}/start`),
-    /** Resolves with { StatusCode } when the container exits. Call before start (next-exit), so a fast exit isn't missed. */
-    wait: (id) => ok("POST", `/containers/${id}/wait?condition=next-exit`, undefined, { timeoutMs: 0 }),
+    /**
+     * Resolves when a started container has ended, however long that takes: { exitCode, oom }. exitCode is null when the
+     * container is gone. The answer always comes from inspecting it, so a dropped connection is never taken for an exit.
+     */
+    async ended(id) {
+      for (;;) {
+        await ok("POST", `/containers/${id}/wait`, undefined, { timeoutMs: 0 }).catch(() => undefined);
+        const res = await request("GET", `/containers/${id}/json`).catch(() => null);
+        if (res?.status === 404) return { exitCode: null, oom: false };
+        const state = res?.status === 200 ? res.data?.State : null;
+        if (state && !state.Running) return { exitCode: state.ExitCode, oom: state.OOMKilled };
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    },
     kill: (id) => request("POST", `/containers/${id}/kill?signal=SIGKILL`),
-    remove: (id) => request("DELETE", `/containers/${id}?force=1&v=1`),
+    /** Removes a container and its scratch volume. One that's already gone (404) is fine. */
+    async remove(id) {
+      const res = await request("DELETE", `/containers/${id}?force=1&v=1`);
+      if (res.status >= 300 && res.status !== 404) throw new Error(`docker DELETE /containers/${id}: ${res.status} ${res.data?.message ?? ""}`.trim());
+    },
   };
 }

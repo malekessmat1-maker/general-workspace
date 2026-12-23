@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # Era Box job image: the render stack (Chrome Headless Shell, Remotion, ffmpeg, the composition bundle) and the
 # transcription stack (faster-whisper, CPU int8, with its models), installed at build time so jobs start at
-# once and never download anything (this replaces the Vercel snapshots). linux/arm64 and linux/amd64.
+# once and download nothing but their footage, the fonts of an edit (Google Fonts) and its stock media (this replaces
+# the Vercel snapshots). linux/arm64 and linux/amd64.
 #
 # Build from era-ai/ (the context needs sandbox/):
 #   docker buildx build --platform linux/arm64,linux/amd64 -f box/image/Dockerfile -t era-box:latest .
@@ -32,9 +33,9 @@ RUN apt-get update \
 
 # ── Transcription: faster-whisper (CTranslate2, CPU int8; aarch64 and x86-64 wheels), models cached in /opt/era-models.
 COPY sandbox/transcribe/requirements.txt sandbox/transcribe/setup.sh /opt/era-transcribe-src/
-# + CUDA 12 cuBLAS / cuDNN 9 wheels, so the same faster-whisper runs float16 on Era Box's GPU (CPU elsewhere).
+# + on x86-64, CUDA 12 cuBLAS / cuDNN 9 wheels, so the same faster-whisper runs float16 on Era Box's GPU (CPU elsewhere).
 RUN HOME=/root WHISPER_MODELS="$WHISPER_MODELS" HF_HUB_OFFLINE=0 /opt/era-transcribe-src/setup.sh \
- && /opt/era-transcribe/bin/pip install --quiet --no-cache-dir "nvidia-cublas-cu12==12.*" "nvidia-cudnn-cu12==9.*" \
+ && { [ "$(uname -m)" != x86_64 ] || /opt/era-transcribe/bin/pip install --quiet --no-cache-dir "nvidia-cublas-cu12==12.*" "nvidia-cudnn-cu12==9.*"; } \
  && rm -rf /root/.cache /opt/era-transcribe-src \
  && find /opt/era-transcribe -name '__pycache__' -prune -exec rm -rf {} +
 COPY sandbox/transcribe/transcribe.py /opt/era-transcribe-app/transcribe.py

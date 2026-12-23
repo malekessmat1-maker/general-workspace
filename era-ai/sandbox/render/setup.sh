@@ -33,9 +33,10 @@ npm install --no-audit --no-fund --omit=dev --loglevel=error
 # platforms' builds are ~500 MB we never load) and the small U²-Net person model (Apache-2.0). Optional: without
 # either, cut-out scenes are drawn as word cards.
 ORT="node_modules/onnxruntime-node/bin/napi-v6"
+ORT_LINUX="$ORT/linux/$(node -p process.arch)"  # x64, or arm64 (Apple silicon, AWS Graviton, Ampere)
 if [ -d "$ORT" ]; then
-  find "$ORT" -mindepth 2 -maxdepth 2 -type d ! -path "*/linux/x64" -exec rm -rf {} + 2>/dev/null || true
-  rm -f "$ORT"/linux/x64/libonnxruntime_providers_cuda.so "$ORT"/linux/x64/libonnxruntime_providers_tensorrt.so
+  find "$ORT" -mindepth 2 -maxdepth 2 -type d ! -path "$ORT_LINUX" -exec rm -rf {} + 2>/dev/null || true
+  rm -f "$ORT_LINUX"/libonnxruntime_providers_cuda.so "$ORT_LINUX"/libonnxruntime_providers_tensorrt.so
 fi
 mkdir -p models
 U2="models/u2netp.onnx"
@@ -54,7 +55,7 @@ if [ ! -f "$MN" ] && curl -fsSL --retry 3 -o "$MN.part" https://huggingface.co/X
 else
   rm -f "$MN.part"
 fi
-if [ -f "$U2" ] && [ -d "$ORT/linux/x64" ]; then echo "cutout: ready$([ -f "$MN" ] && echo ", sharp pass on")"; else echo "cutout: unavailable (scenes fall back to word cards)"; fi
+if [ -f "$U2" ] && [ -d "$ORT_LINUX" ]; then echo "cutout: ready$([ -f "$MN" ] && echo ", sharp pass on")"; else echo "cutout: unavailable (scenes fall back to word cards)"; fi
 
 # Remotion's compositor needs glibc 2.35+. Amazon Linux 2023 has 2.34: give the binary its own glibc
 # (the same fix @remotion/vercel applies). Ubuntu images are new enough and skip this.

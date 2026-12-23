@@ -23,10 +23,13 @@ reach into it), parses only the WAV bytes it is sent (no media decoding) and kee
 
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
 MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network
-(--local IN1 IN2 … OUT joins several clips).
+(--local IN1 IN2 … OUT joins several clips). REPORT_UNTIL_MS (Era Box on Docker only): until when to keep trying to report
+while Era can't be reached (the footage's download waits a few minutes for it too); a transcript that never got through
+exits 4.
 """
 
 import base64
+import errno
 import json
 import os
 import re
@@ -60,17 +63,32 @@ MAX_CLIPS = 20
 USER_AGENT = "EraBox/1.0 (+https://era.eraai.workers.dev)"
 
 
+# When to stop trying to get the result to Era (seconds since 1970), where the box says so; 0 anywhere else.
+REPORT_UNTIL = float(os.environ.get("REPORT_UNTIL_MS") or 0) / 1000
+NOT_DELIVERED = 4  # the exit code for it (box/runner/jobs.mjs)
+
+
 def download(url: str, token: str, dest: str) -> dict:
-    """Downloads one video; returns the answer's headers (lower-case names)."""
+    """Downloads one video; returns the answer's headers (lower-case names). One try; with REPORT_UNTIL, tries for five
+    minutes if Era can't be reached (it may still be starting, after the machine did)."""
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as res, open(dest, "wb") as out:
-            headers = {k.lower(): v for k, v in res.headers.items()}
-            while chunk := res.read(1 << 20):
-                out.write(chunk)
-        return headers
-    except Exception as e:
-        raise JobError(f"The footage couldn't be downloaded ({type(e).__name__}).") from e
+    until = attempt = 0
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=120) as res, open(dest, "wb") as out:
+                headers = {k.lower(): v for k, v in res.headers.items()}
+                while chunk := res.read(1 << 20):
+                    out.write(chunk)
+                if REPORT_UNTIL and out.tell() < int(headers.get("content-length") or 0):
+                    raise ConnectionError("cut short")
+            return headers
+        except Exception as e:
+            until = until or min(time.time() + 300, REPORT_UNTIL)
+            code = getattr(e, "code", 500)
+            if time.time() >= until or (code < 500 and code != 429) or getattr(e, "errno", None) == errno.ENOSPC:
+                raise JobError(f"The footage couldn't be downloaded ({type(e).__name__}).") from e
+            time.sleep(min(15, 2 ** attempt * 2))
+            attempt += 1
 
 
 def extract_audio(src: str, wav: str) -> float:
@@ -403,21 +421,34 @@ def transcribe_clips(files: list, wav: str) -> tuple:
     return result, stills
 
 
-def post(url: str, token: str, body: dict) -> None:
+def post(url: str, token: str, body: dict) -> bool:
+    """Posts the result to Era: four tries (about 30 seconds), or until REPORT_UNTIL. True once Era has answered."""
     data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST",
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": USER_AGENT})
-    for attempt in range(4):
+    attempt = 0
+    while True:
+        # With REPORT_UNTIL a try ends soon after it: half a minute later the box stops the job.
+        limit = max(5, min(300, REPORT_UNTIL + 10 - time.time())) if REPORT_UNTIL else 300
         try:
-            with urllib.request.urlopen(req, timeout=300) as res:
+            with urllib.request.urlopen(req, timeout=limit) as res:
                 if res.status < 500:
-                    return
+                    return True
         except urllib.error.HTTPError as e:
-            if e.code < 500:
-                return
+            if e.code < 500 and not (REPORT_UNTIL and e.code == 429):
+                return True
         except Exception:
             pass
-        time.sleep(2 ** attempt * 2)
+        pause = min(60, 2 ** attempt * 2)
+        attempt += 1
+        if REPORT_UNTIL:
+            left = REPORT_UNTIL - time.time()
+            if left <= 0:
+                return False
+            pause = min(pause, left)
+        time.sleep(pause)
+        if not REPORT_UNTIL and attempt >= 4:
+            return False
 
 
 def main() -> int:
@@ -474,8 +505,8 @@ def main() -> int:
                 if scenes:
                     result["scenes"] = scenes
                 os.remove(src)
-        post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
-        return 0
+        sent = post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
+        return NOT_DELIVERED if REPORT_UNTIL and not sent else 0  # the box then reports that it never got through
     except JobError as e:
         post(callback, token, {"ok": False, "error": str(e)})
     except Exception as e:  # never leave the job waiting

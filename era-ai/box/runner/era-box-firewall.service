@@ -1,0 +1,23 @@
+# Loads the Era Box firewall before Docker at every boot. If it can't be loaded, Docker doesn't start, so no job ever
+# runs without it. Install or update it (as root, on the Docker host, from this directory):
+#   install -m 0755 firewall.sh /usr/local/sbin/era-box-firewall
+#   install -m 0644 era-box-firewall.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now era-box-firewall && systemctl reload era-box-firewall
+# Never stop or restart it on a host in use: Docker depends on it, so every container would stop or restart too.
+# If ERA_BOX_BRIDGE is set on the runner, put the same line in /etc/default/era-box-firewall.
+[Unit]
+Description=Era Box firewall
+Before=docker.service
+# After the host's own firewall (netfilter-persistent, nftables, iptables-services), which may start by clearing all rules.
+Wants=network-pre.target
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/era-box-firewall
+ExecStart=/usr/local/sbin/era-box-firewall
+ExecReload=/usr/local/sbin/era-box-firewall
+
+[Install]
+RequiredBy=docker.service

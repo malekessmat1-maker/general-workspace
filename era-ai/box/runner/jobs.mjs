@@ -37,7 +37,7 @@ export function loadConfig(env = process.env) {
   if (secret.length < 32) throw new Error("ERA_BOX_SECRET must be set (at least 32 characters)");
   const jobsDir = env.ERA_BOX_JOBS_DIR || "/var/lib/era-box/jobs";
   if (!path.isAbsolute(jobsDir)) throw new Error("ERA_BOX_JOBS_DIR must be an absolute path (the same on the host and in the runner)");
-  const scratch = (env.ERA_BOX_SCRATCH || "tmpfs").toLowerCase();
+  const scratch = (env.ERA_BOX_SCRATCH || "disk").toLowerCase();
   if (scratch !== "tmpfs" && scratch !== "disk") throw new Error('ERA_BOX_SCRATCH must be "tmpfs" or "disk"');
   const limits = (kind, cpus, mem) => ({
     cpus: num(env[`ERA_BOX_${kind}_CPUS`], cpus, 0.5, 64),
@@ -60,8 +60,10 @@ export function loadConfig(env = process.env) {
     shm: bytes(env.ERA_BOX_SHM, 1024 ** 3),
     scratch,
     scratchSize: bytes(env.ERA_BOX_SCRATCH_SIZE, 0),
+    minFree: bytes(env.ERA_BOX_MIN_FREE, 5 * 1024 ** 3),
     user: env.ERA_BOX_USER || "10001:10001",
-    limits: { render: limits("RENDER", 3, 6 * 1024 ** 3), transcribe: limits("TRANSCRIBE", 2, 4 * 1024 ** 3) },
+    // Arabic speech needs up to 4.7 GB (the medium model on top of the small one); English about 3.
+    limits: { render: limits("RENDER", 3, 6 * 1024 ** 3), transcribe: limits("TRANSCRIBE", 2, 6 * 1024 ** 3) },
   };
 }
 
@@ -110,21 +112,28 @@ export function validateJob(body, config) {
  * The container for one job: a fresh era-box container with a read-only root, a scratch work dir, no
  * capabilities, no privilege escalation, a non-root user, CPU/memory/pids limits, the job's inputs mounted
  * read-only at /job, and the isolated jobs network. Nothing else from the host or the runner goes in.
+ *
+ * The scratch dir is a Docker volume of its own ("disk"), or memory ("tmpfs", which counts against the memory
+ * limit). Docker gives the volume the ownership of the image's /work, so the job can write to it, and deletes it
+ * with the container: the runner has no capabilities, so it couldn't delete a job's files itself. It has no size limit
+ * of its own; the runner stops jobs before they fill the disk (ERA_BOX_MIN_FREE).
+ *
+ * `deadline`: when the runner will kill the job. If Era can't be reached when it finishes, it keeps trying to hand over
+ * its result until shortly before then (REPORT_UNTIL_MS), and ends with NOT_DELIVERED if that never works.
  */
-export function containerSpec(job, config, inputDir, scratchDir = null) {
+export function containerSpec(job, config, inputDir, deadline = 0) {
   const { cpus, memory } = config.limits[job.kind];
   const [uid, gid] = config.user.split(":");
   const scratchBytes = config.scratchSize || memory;
   const tmpfs = { "/tmp": `rw,nosuid,nodev,size=${512 * 1024 ** 2},mode=1777` };
   if (config.scratch === "tmpfs") tmpfs["/work"] = `rw,nosuid,nodev,size=${scratchBytes},uid=${uid},gid=${gid ?? uid},mode=0700`;
-  const binds = [`${inputDir}:/job:ro`];
-  if (config.scratch === "disk") binds.push(`${scratchDir}:/work:rw`);
   const env = {
     ...job.env,
     WORK_DIR: "/work/run",
     HOME: "/work",
     TMPDIR: "/work/tmp", // big temporary files (downloaded footage) go to the scratch space, not the small /tmp
     VCPUS: String(Math.max(1, Math.floor(cpus))),
+    ...(deadline ? { REPORT_UNTIL_MS: String(deadline - 30_000) } : {}),
     ...(job.kind === "render" ? { SPEC_PATH: "/job/spec.json", BUNDLE_COPY: "1" } : { WHISPER_THREADS: String(Math.max(1, Math.floor(cpus))) }),
   };
   return {
@@ -136,11 +145,12 @@ export function containerSpec(job, config, inputDir, scratchDir = null) {
     Labels: { "era-box": "1", "era-box.job": job.name, "era-box.kind": job.kind },
     NetworkDisabled: false,
     HostConfig: {
-      AutoRemove: true,
+      AutoRemove: false, // the runner removes it once it knows how the job ended, even if that was while it was away
       Init: true, // reaps Chrome's and ffmpeg's children
       ReadonlyRootfs: true,
       Tmpfs: tmpfs,
-      Binds: binds,
+      Binds: [`${inputDir}:/job:ro`],
+      Mounts: config.scratch === "disk" ? [{ Type: "volume", Target: "/work" }] : [],
       CapDrop: ["ALL"],
       SecurityOpt: ["no-new-privileges:true"],
       Privileged: false,
@@ -159,13 +169,23 @@ export function containerSpec(job, config, inputDir, scratchDir = null) {
   };
 }
 
-/** A one-line reason for a job that ended without reporting itself, or null when it should have reported. */
-export function abnormalEnd({ timedOut, stopped, exitCode }) {
-  if (stopped) return null;
+/** The job's own exit code for "finished, but Era never answered" (render.mjs, transcribe.py). */
+export const NOT_DELIVERED = 4;
+export const INTERRUPTED = "The job was interrupted before it finished. Try again.";
+
+/**
+ * A one-line reason for a job that ended without reporting itself, or null when it should have reported.
+ * `oom`: whether Docker saw the job run out of memory (undefined when unknown).
+ */
+export function abnormalEnd({ timedOut, stopped, noSpace, exitCode, oom }) {
+  if (stopped || exitCode === 0) return null; // Era stopped it, or it reported its own result
   if (timedOut) return "The job ran out of time and was stopped. Try again.";
-  if (exitCode === 137) return "The job ran out of memory and was stopped. Try a shorter video.";
-  if (exitCode === 0) return null; // the job reported its own result
+  if (noSpace) return "Era ran out of space for this job and stopped it. Try again in a few minutes, or with shorter footage.";
   // Usually already reported (a second report is refused: the token works once), but a crash before reporting exits 1 too.
   if (exitCode === 1) return "The job failed. Try again in a minute.";
+  if (exitCode === NOT_DELIVERED) return "The job finished, but its result couldn't be sent. Try again.";
+  if (exitCode === 137 && oom !== false) return "The job ran out of memory and was stopped. Try a shorter video.";
+  // Killed by something else (Docker or the machine shutting down: 137, 143, or 255 after a crash), or gone.
+  if (exitCode === null || exitCode === 137 || exitCode === 143 || exitCode === 255) return INTERRUPTED;
   return `The job stopped unexpectedly (exit ${exitCode}).`;
 }

@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { MAX_UPLOAD_URL_SECONDS, presignJobUpload, renderOutputKey, type BucketSettings } from "../src/lib/box/presign.ts";
 import { boxDriverName, boxUploadUnavailable, dockerBoxSettings, modalBoxSettings } from "../src/lib/box/select.ts";
@@ -13,10 +15,10 @@ const SECRET = "s".repeat(40);
 /** Loads sign() from box/modal/app.py without importing modal (only the stdlib part is executed). */
 const PY_SIGN = `
 import sys
-src = open(${JSON.stringify(new URL("../box/modal/app.py", import.meta.url).pathname)}).read()
+src = open(${JSON.stringify(fileURLToPath(new URL("../box/modal/app.py", import.meta.url)))}).read()
 block = src[src.index("# --- signing (stdlib only) ---"):src.index("# --- end signing ---")]
 ns = {}
-exec(block, ns)
+exec("from __future__ import annotations\\n" + block, ns)
 print(ns["sign"](*sys.argv[1:6], sys.argv[6].encode()))
 `;
 
@@ -83,7 +85,7 @@ test("signing: the web app (WebCrypto), the runner and the Modal app compute the
 /** Runs box/modal/app.py's chunk_plan() alone (its defaults are passed in), with the system python. */
 const PY_PLAN = `
 import ast, json, sys
-src = open(${JSON.stringify(new URL("../box/modal/app.py", import.meta.url).pathname)}).read()
+src = open(${JSON.stringify(fileURLToPath(new URL("../box/modal/app.py", import.meta.url)))}).read()
 fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "chunk_plan")
 ns = {"RENDER_CHUNK_S": 1.0, "RENDER_MAX_CHUNKS": 24, "RENDER_WHOLE_UNDER_S": 5.0}
 exec(compile(ast.Module([fn], []), "app.py", "exec"), ns)
@@ -202,10 +204,11 @@ const renderBody = () => ({
   env: { CALLBACK_URL: "https://erai.app/api/claude/renders/abc/callback", JOB_TOKEN: "t".repeat(30), UPLOAD_URL: "https://b.r2.cloudflarestorage.com/k?X-Amz-Signature=1", UPLOAD_KEY: "results/u/renders/abc-1.mp4" },
 });
 
-test("runner config: defaults (2 jobs, 3 CPUs / 6 GB render, 2 CPUs / 4 GB transcribe) and env overrides", () => {
+test("runner config: defaults (2 jobs, 3 CPUs / 6 GB render, 2 CPUs / 6 GB transcribe, work files on disk) and env overrides", () => {
   assert.equal(config.maxJobs, 2);
   assert.deepEqual(config.limits.render, { cpus: 3, memory: 6 * 1024 ** 3 });
-  assert.deepEqual(config.limits.transcribe, { cpus: 2, memory: 4 * 1024 ** 3 });
+  assert.deepEqual(config.limits.transcribe, { cpus: 2, memory: 6 * 1024 ** 3 });
+  assert.equal(config.scratch, "disk");
   const c = loadConfig({ ERA_BOX_SECRET: SECRET, ERA_BOX_MAX_JOBS: "1", ERA_BOX_RENDER_CPUS: "4", ERA_BOX_RENDER_MEMORY: "8g" });
   assert.equal(c.maxJobs, 1);
   assert.deepEqual(c.limits.render, { cpus: 4, memory: 8 * 1024 ** 3 });
@@ -245,7 +248,7 @@ test("runner: each job is a locked-down container with only its inputs, read-onl
   assert.equal(spec.Image, "era-box:latest");
   assert.deepEqual(spec.Cmd, ["render"]);
   assert.equal(spec.User, "10001:10001");
-  assert.equal(h.AutoRemove, true);
+  assert.equal(h.AutoRemove, false); // the runner removes it, once it has seen how it ended
   assert.equal(h.ReadonlyRootfs, true);
   assert.equal(h.Privileged, false);
   assert.deepEqual(h.CapDrop, ["ALL"]);
@@ -256,7 +259,8 @@ test("runner: each job is a locked-down container with only its inputs, read-onl
   assert.ok(h.PidsLimit > 0);
   assert.equal(h.NetworkMode, "era-box-jobs");
   assert.deepEqual(h.Binds, ["/var/lib/era-box/jobs/render-abc-1/in:/job:ro"]);
-  assert.ok(Object.keys(h.Tmpfs).includes("/work"));
+  assert.deepEqual(h.Mounts, [{ Type: "volume", Target: "/work" }]); // its own volume, deleted with it
+  assert.ok(!Object.keys(h.Tmpfs).includes("/work"));
   assert.ok(!JSON.stringify(spec).includes("docker.sock"));
   assert.ok(!JSON.stringify(spec).includes(SECRET));
   assert.ok(spec.Env.includes("SPEC_PATH=/job/spec.json"));
@@ -265,11 +269,11 @@ test("runner: each job is a locked-down container with only its inputs, read-onl
   assert.ok(t.job);
   const ts = containerSpec(t.job, config, "/in");
   assert.equal(ts.HostConfig.NanoCpus, 2e9);
-  assert.equal(ts.HostConfig.Memory, 4 * 1024 ** 3);
+  assert.equal(ts.HostConfig.Memory, 6 * 1024 ** 3);
 
-  const disk = containerSpec(job, loadConfig({ ERA_BOX_SECRET: SECRET, ERA_BOX_SCRATCH: "disk" }), "/in", "/scratch");
-  assert.deepEqual(disk.HostConfig.Binds, ["/in:/job:ro", "/scratch:/work:rw"]);
-  assert.ok(!Object.keys(disk.HostConfig.Tmpfs).includes("/work"));
+  const memory = containerSpec(job, loadConfig({ ERA_BOX_SECRET: SECRET, ERA_BOX_SCRATCH: "tmpfs" }), "/in");
+  assert.deepEqual(memory.HostConfig.Mounts, []);
+  assert.ok(Object.keys(memory.HostConfig.Tmpfs).includes("/work"));
 });
 
 test("runner: reports only the ends a job couldn't report itself", () => {
@@ -279,4 +283,19 @@ test("runner: reports only the ends a job couldn't report itself", () => {
   assert.equal(abnormalEnd({ timedOut: false, stopped: false, exitCode: 0 }), null);
   assert.match(abnormalEnd({ timedOut: false, stopped: false, exitCode: 1 }) ?? "", /failed/); // a crash before reporting must not hang the edit
   assert.match(abnormalEnd({ timedOut: false, stopped: false, exitCode: 139 }) ?? "", /exit 139/);
+  assert.equal(abnormalEnd({ timedOut: true, exitCode: 0 }), null); // it got its result out just in time
+  assert.match(abnormalEnd({ exitCode: 4 }) ?? "", /couldn't be sent/);
+  assert.match(abnormalEnd({ noSpace: true, exitCode: 137, oom: false }) ?? "", /out of space/);
+  assert.match(abnormalEnd({ exitCode: 137, oom: true }) ?? "", /memory/);
+  for (const end of [{ exitCode: 137, oom: false }, { exitCode: 143 }, { exitCode: 255 }, { exitCode: null }]) assert.match(abnormalEnd(end) ?? "", /interrupted/);
+});
+
+test("runner image: has every file server.mjs needs, and none is held back by .dockerignore", () => {
+  const read = (file: string) => readFileSync(new URL(`../box/runner/${file}`, import.meta.url), "utf8");
+  const needed = new Set(["package.json", "server.mjs"]);
+  for (const file of needed) if (file.endsWith(".mjs")) for (const [, name] of read(file).matchAll(/from "\.\/([\w-]+\.mjs)"/g)) needed.add(name);
+  const copied = /^COPY (.+) \.\/$/m.exec(read("Dockerfile"))?.[1].split(" ") ?? [];
+  const allowed = read(".dockerignore").split("\n").filter((line) => line.startsWith("!")).map((line) => line.slice(1));
+  assert.deepEqual([...needed].sort(), [...copied].sort());
+  assert.deepEqual([...needed].filter((file) => !allowed.includes(file)), []);
 });

@@ -20,6 +20,8 @@
  * Environment: SPEC_PATH, MEDIA_URL (absent without footage), CALLBACK_URL, PROGRESS_URL, JOB_TOKEN,
  * BLOB_TOKEN, BLOB_PATHNAME (or UPLOAD_URL, UPLOAD_KEY, UPLOAD_CONTENT_TYPE), VCPUS, and BUNDLE_COPY=1 when APP is
  * read-only (the Era Box image: the prebuilt bundle is copied into WORK_DIR, since rendering writes into it).
+ * REPORT_UNTIL_MS (Era Box on Docker only): until when to keep trying to upload and report while Era can't be reached (the
+ * footage's download waits a few minutes for it too); a finished render that never got through exits 4.
  *   node render.mjs                         the whole job in one process (steps 1-6)
  *   node render.mjs --prepare               steps 1-3 into WORK_DIR/prep (reports only a failure), then one of:
  *   node render.mjs --single                  steps 4-6, the video drawn whole
@@ -79,23 +81,46 @@ async function progress(stage, fraction) {
   }).catch(() => undefined);
 }
 
+/** When to stop trying to get the result to Era (ms since 1970), where the box says so; 0 anywhere else. */
+const REPORT_UNTIL = Number(env.REPORT_UNTIL_MS) || 0;
+const NOT_DELIVERED = 4; // the exit code for it (box/runner/jobs.mjs)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** A try's time limit. With REPORT_UNTIL it ends soon after that: half a minute later the box stops the job. */
+const within = (ms) => AbortSignal.timeout(REPORT_UNTIL ? Math.max(5000, Math.min(ms, REPORT_UNTIL + 10_000 - Date.now())) : ms);
+
+/** Pauses after failed try `i` (2 s, doubling to 64). False when that was the last: number `tries`, or one after REPORT_UNTIL. */
+async function again(i, tries) {
+  const pause = Math.min(64_000, 2000 * 2 ** i);
+  const left = REPORT_UNTIL - Date.now();
+  if (REPORT_UNTIL && left <= 0) return false;
+  await sleep(REPORT_UNTIL ? Math.min(pause, left) : pause);
+  return REPORT_UNTIL > 0 || i + 1 < tries;
+}
+
+/** Posts the result to Era: six tries (about two minutes), or until REPORT_UNTIL. True once Era has answered. */
 async function report(body) {
   if (!env.CALLBACK_URL) {
     console.log(JSON.stringify(body));
-    return;
+    return true;
   }
-  for (let i = 0; i < 6; i++) {
+  let i = 0;
+  do {
     try {
       const res = await fetch(env.CALLBACK_URL, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.JOB_TOKEN}` },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(60_000),
+        body: JSON.stringify(body), signal: within(60_000),
       });
-      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return;
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return true;
     } catch {
       // retry
     }
-    await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
-  }
+  } while (await again(i++, 6));
+  return false;
+}
+
+/** Reports a finished job. If Era never answered, the exit code tells the box, which then reports that. */
+async function reportDone(body) {
+  if (!(await report(body)) && REPORT_UNTIL) process.exitCode = NOT_DELIVERED;
 }
 
 // ── ffmpeg ──────────────────────────────────────────────────────────────────
@@ -1564,26 +1589,46 @@ async function overlaysJob() {
     const tar = await overlaysTar(spec, { local: env.ERA_LOCAL === "1" });
     const { key, bytes } = await upload(tar);
     mark("upload");
-    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
+    await reportDone({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000) });
   } catch (e) {
     const error = e instanceof JobError ? e.message : `The overlays couldn't be made (${(e?.message ?? String(e)).slice(0, 200)}).`;
     console.error(e);
     await report({ ok: false, error });
-    process.exitCode = 1;
+    process.exitCode = REPORT_UNTIL && e?.undelivered ? NOT_DELIVERED : 1;
   }
 }
 
 // ── The job ─────────────────────────────────────────────────────────────────
 
-/** `share`: the part of the download stage this file is (several clips download one after another). */
+/**
+ * `share`: the part of the download stage this file is (several clips download one after another). One try; with
+ * REPORT_UNTIL, tries for five minutes if Era can't be reached (it may still be starting, after the machine did).
+ */
 async function download(url, token, dest, share = [0, 1]) {
+  let until = 0;
+  for (let i = 0; ; i++) {
+    try {
+      return await downloadOnce(url, token, dest, share);
+    } catch (e) {
+      until ||= Math.min(Date.now() + 5 * 60_000, REPORT_UNTIL);
+      if (Date.now() >= until || e?.final || e?.code === "ENOSPC") throw e;
+      await sleep(Math.min(15_000, 2000 * 2 ** i));
+    }
+  }
+}
+
+async function downloadOnce(url, token, dest, share) {
   let res;
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20 * 60_000) });
   } catch (e) {
     throw new JobError(`The footage couldn't be downloaded (${e?.name ?? "network error"}).`);
   }
-  if (!res.ok || !res.body) throw new JobError(`The footage couldn't be downloaded (HTTP ${res.status}).`);
+  if (!res.ok || !res.body) {
+    const error = new JobError(`The footage couldn't be downloaded (HTTP ${res.status}).`);
+    error.final = res.status < 500 && res.status !== 429;
+    throw error;
+  }
   const total = Number(res.headers.get("content-length")) || 0;
   let got = 0;
   const count = new Transform({
@@ -1596,17 +1641,34 @@ async function download(url, token, dest, share = [0, 1]) {
   await pipeline(Readable.fromWeb(res.body), count, createWriteStream(dest));
 }
 
+/** PUTs `file` to UPLOAD_URL: once, or (a lost connection, a storage error) again and again until REPORT_UNTIL. */
+async function putOutput(file, size) {
+  for (let i = 0; ; i++) {
+    let error;
+    try {
+      const res = await fetch(env.UPLOAD_URL, {
+        method: "PUT", body: Readable.toWeb(createReadStream(file)), duplex: "half",
+        headers: { "Content-Type": env.UPLOAD_CONTENT_TYPE || "video/mp4", "Content-Length": String(size) },
+        signal: within(30 * 60_000),
+      });
+      if (res.ok) return;
+      error = new JobError(`The video was rendered but couldn't be uploaded (HTTP ${res.status}).`);
+      error.final = res.status < 500 && res.status !== 429;
+    } catch (e) {
+      error = REPORT_UNTIL ? new JobError(`The video was rendered but couldn't be uploaded (${e?.name ?? "network error"}).`) : e;
+    }
+    if (REPORT_UNTIL && !error.final && (await again(i))) continue;
+    error.undelivered = true;
+    throw error;
+  }
+}
+
 async function upload(file) {
   const size = (await stat(file)).size;
   void progress("upload", 0);  // not waited for: the upload and the report are what the customer waits on
   if (env.UPLOAD_URL) {
     // One PUT (R2/S3 take up to 5 GB that way; renders are far smaller). The content type is part of the signature.
-    const res = await fetch(env.UPLOAD_URL, {
-      method: "PUT", body: Readable.toWeb(createReadStream(file)), duplex: "half",
-      headers: { "Content-Type": env.UPLOAD_CONTENT_TYPE || "video/mp4", "Content-Length": String(size) },
-      signal: AbortSignal.timeout(30 * 60_000),
-    });
-    if (!res.ok) throw new JobError(`The video was rendered but couldn't be uploaded (HTTP ${res.status}).`);
+    await putOutput(file, size);
     void progress("upload", 1);
     return { key: env.UPLOAD_KEY, bytes: size };
   }
@@ -1618,8 +1680,15 @@ async function upload(file) {
   return { key: blob.pathname, bytes: size };
 }
 
-/** Downloads the footage (every clip at once, four at a time) and cuts it; null for a render without footage. */
-async function footage(spec, { after = null } = {}) {
+/** Whether this edit has a scene showing the speaker cut out of the footage. */
+const hasCutout = (spec) => spec.hasFootage && (spec.scenes ?? []).some((s) => s.primitive === "cutout" && !s.media);
+
+/**
+ * Downloads the footage (every clip at once, four at a time) and cuts it; null for a render without footage. `keep`:
+ * the clips stay on disk for the "cutout" scenes. Era's footage link can't be read from the middle, so a clip with its
+ * index at the end (most phones') can't be read there, and the scene would quietly become word cards.
+ */
+async function footage(spec, { after = null, keep = false } = {}) {
   if (!spec.hasFootage) return null;
   if (!env.MEDIA_URL) throw new JobError("The footage for this render is missing.");
   const count = Math.max(1, Math.min(20, Number(spec.sources) || 1));
@@ -1646,7 +1715,8 @@ async function footage(spec, { after = null } = {}) {
   const downloads = Promise.all(Array.from({ length: Math.min(4, count) }, worker)).then(() => progress("download", 1));
   const out = await cut(arrived.map((a) => a.p), spec, { after });
   await downloads;
-  for (const s of srcs) await rm(s, { force: true });
+  if (keep) env.ERA_CUTOUT_SRC = srcs.join(",");
+  else for (const s of srcs) await rm(s, { force: true });
   mark("footage (download and cut)");
   return out;
 }
@@ -1677,7 +1747,7 @@ async function job(step) {
     const qa = spec.qa ? await stageBReport(spec, finished) : null;
     const { key, bytes } = await upload(finished);
     mark("upload");
-    await report({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000), ...(qa ? { qa } : {}) });
+    await reportDone({ ok: true, key, bytes, duration: spec.duration, elapsed_seconds: Math.round((Date.now() - started) / 1000), ...(qa ? { qa } : {}) });
   } catch (e) {
     if (e instanceof JoinError) {
       // Not the customer's problem: Era Box draws the whole video in one piece instead (it reports then).
@@ -1688,7 +1758,7 @@ async function job(step) {
     const error = e instanceof JobError ? e.message : `The renderer stopped unexpectedly (${(e?.message ?? String(e)).slice(0, 200)}).`;
     console.error(e);
     await report({ ok: false, error });
-    process.exitCode = 1;
+    process.exitCode = REPORT_UNTIL && e?.undelivered ? NOT_DELIVERED : 1;
   }
 }
 
@@ -1790,7 +1860,9 @@ async function main() {
     if (spec.version !== 1) throw new JobError("This render was made for a different renderer version.");
     const drawn = mode === "--prepare" ? await wholeHere(spec) : null;
     if (drawn !== null) return prepareWhole(spec, (after) => footage(spec, { after }), drawn, { clipsFn: (which) => downloadClips(spec, which) });
-    await prepare(spec, await footage(spec));
+    const keep = hasCutout(spec);
+    await prepare(spec, await footage(spec, { keep }));
+    if (keep) for (const s of env.ERA_CUTOUT_SRC.split(",")) await rm(s, { force: true });
     if (mode === "--prepare") return null;
     const out = path.join(WORK, "out.mp4");
     await draw(out);
