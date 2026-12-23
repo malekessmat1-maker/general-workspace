@@ -2,23 +2,39 @@
  * Genesis (Phase 5 autonomous editor) behind a flag. GENESIS_MODE sets everyone's default:
  *   off    (default) Era never calls Genesis.
  *   shadow Genesis runs beside Era's own pipeline; the customer never sees its result (comparison only).
+ *   invite The editor is open to admins and to the people in GENESIS_INVITED only; everyone else gets "not found". Not
+ *          allowed while GENESIS_RELEASE_GATES is neither "invite" nor "passed".
  *   on     Genesis results may be shown. Not allowed while GENESIS_RELEASE_GATES != "passed".
+ * GENESIS_INVITED is a secret of the deployed site, never a file: sign-in emails or account ids, separated by commas,
+ * spaces or new lines. Only the first GENESIS_INVITED_MOST of them count (25 when unset, 0 closes the door).
  * GENESIS_PRIVATE_TESTING=1 lets "on" work before the gates pass, but only on one machine: the site and Genesis
  * must both be on loopback addresses, so the switch does nothing on a deployed site.
  * Genesis is configured only when GENESIS_API_URL and GENESIS_SERVICE_KEY are both set.
  */
-export type GenesisMode = "off" | "shadow" | "on";
-export const GENESIS_MODES: readonly GenesisMode[] = ["off", "shadow", "on"];
-export type GenesisConfig = { url: string; key: string; mode: GenesisMode; timeoutMs: number };
+export type GenesisMode = "off" | "shadow" | "invite" | "on";
+export const GENESIS_MODES: readonly GenesisMode[] = ["off", "shadow", "invite", "on"];
+export type GenesisConfig = { url: string; key: string; mode: GenesisMode; timeoutMs: number; invited?: ReadonlySet<string> };
+export const INVITED_MOST = 25;
 
 export function parseGenesisMode(v: string | undefined | null): GenesisMode {
   const m = (v ?? "").trim().toLowerCase();
   return (GENESIS_MODES as readonly string[]).includes(m) ? (m as GenesisMode) : "off";
 }
 
-/** "on" falls back to "shadow" until the release gates are recorded as passed: launch needs explicit approval. */
+/** "on" and "invite" fall back to "shadow" until their gates are recorded: each opening needs explicit approval. */
 export function effectiveMode(mode: GenesisMode, gates: string | undefined): GenesisMode {
-  return mode === "on" && (gates ?? "").trim() !== "passed" ? "shadow" : mode;
+  const passed = (gates ?? "").trim();
+  if (mode === "on") return passed === "passed" ? "on" : "shadow";
+  if (mode === "invite") return passed === "passed" || passed === "invite" ? "invite" : "shadow";
+  return mode;
+}
+
+/** Who is invited, in small letters. A limit that is not a whole number is a mistake, and then nobody is. */
+export function invitedPeople(list: string | undefined, most: string | undefined): ReadonlySet<string> {
+  const asked = (most ?? "").trim();
+  const limit = asked === "" ? INVITED_MOST : /^\d{1,4}$/.test(asked) ? Number(asked) : 0;
+  const all = new Set((list ?? "").toLowerCase().split(/[\s,;]+/).filter(Boolean));
+  return new Set([...all].slice(0, limit));
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -57,5 +73,7 @@ export function genesisConfig(env: Record<string, string | undefined> = process.
   const asked = parseGenesisMode(env.GENESIS_MODE);
   const mode = privateTesting(env) ? asked : effectiveMode(asked, env.GENESIS_RELEASE_GATES);
   const t = Number(env.GENESIS_TIMEOUT_MS);
-  return { url, key, mode, timeoutMs: Number.isFinite(t) && t > 0 ? Math.min(t, 120_000) : 20_000 };
+  const timeoutMs = Number.isFinite(t) && t > 0 ? Math.min(t, 120_000) : 20_000;
+  if (mode !== "invite") return { url, key, mode, timeoutMs };
+  return { url, key, mode, timeoutMs, invited: invitedPeople(env.GENESIS_INVITED, env.GENESIS_INVITED_MOST) };
 }

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Your photos and clips", robots: { in
 
 export default async function LibraryPage() {
   const { account } = await editorAccount("/genesis/library");
-  if (!(await newEditor(account.id, account.isAdmin))) redirect("/genesis/new");
+  if (!(await newEditor(account))) redirect("/genesis/new");
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
       <BackLink />

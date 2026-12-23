@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Start a new edit", robots: { index: 
 /** Start a Genesis edit from Era. Hidden unless Genesis is on (admins: shadow), like /genesis/[id]. */
 export default async function GenesisNewPage() {
   const { account } = await editorAccount("/genesis/new");
-  if (await newEditor(account.id, account.isAdmin))
+  if (await newEditor(account))
     return (
       <div className="container-era pb-24 pt-10 md:pt-14">
         <BackLink />
