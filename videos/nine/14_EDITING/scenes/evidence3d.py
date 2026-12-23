@@ -5,7 +5,7 @@ def seethrough(m,col):
     """light may pass: without this every glass throws an ink-black shadow"""
     t=m.node_tree; o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); s=o.inputs[0].links[0].from_socket; lp=t.nodes.new('ShaderNodeLightPath'); tr=t.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(*col,1); mx=t.nodes.new('ShaderNodeMixShader'); t.links.new(lp.outputs['Is Shadow Ray'],mx.inputs[0]); t.links.new(s,mx.inputs[1]); t.links.new(tr.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],o.inputs[0])
 def decal(name,png,w,h,loc,rot,rough=.35,emit=0):
-    m=bpy.data.materials.new(name); m.use_nodes=True; t=m.node_tree; b=bsdf(m); b.inputs['Roughness'].default_value=rough; i=t.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(EV+png); i.interpolation='Cubic'; t.links.new(i.outputs[0],b.inputs['Base Color']); t.links.new(i.outputs[1],b.inputs['Alpha']); return plane(name,w,h,loc,rot,m)
+    m=bpy.data.materials.new(name); m.use_nodes=True; t=m.node_tree; b=bsdf(m); b.inputs['Roughness'].default_value=rough; i=t.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(EV+png); i.interpolation='Cubic'; i.extension='CLIP'; t.links.new(i.outputs[0],b.inputs['Base Color']); t.links.new(i.outputs[1],b.inputs['Alpha']); return plane(name,w,h,loc,rot,m)
 def tent(k,loc,rz,h=.125,dk=1.):
     w=h*.84; r=bpy.data.objects.new('tent',None); b3d.S.collection.objects.link(r); m=mat('tentside',(.50,.018,.022),.35); th=.30
     for s in(1,-1):
@@ -53,7 +53,7 @@ def case():
     st={}; X,Z=bay('sk-036',5.39); x=X(585); st['x']=x; o=poly('vintage_suitcase',1.36); import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.x>0],context='VERTS'); cx=(min(v.co.x for v in bm.verts)+max(v.co.x for v in bm.verts))/2; bmesh.ops.translate(bm,verts=bm.verts[:],vec=(-cx,0,0)); bm.to_mesh(o.data); bm.free(); bpy.context.view_layer.update(); print('case',tuple(o.dimensions)); d=o.dimensions; o.data.transform(Matrix.Rotation(math.pi/2,4,'Y')); th=-.17; H2,D2=d.x/2,d.y/2; o.rotation_euler=(th,0,.0); o.location=(x-.04,-.012-H2*math.sin(-th)-D2*math.cos(th),H2*math.cos(th)+D2*math.sin(-th)); st['o']=o
     j=poly('plastic_jerrycan',.36,(x+.40,-.36,.18),(0,0,.30)); st['j']=j; q=N(j.data.materials[0]); i=q.b.inputs['Base Color']; w_=q.n.new('ShaderNodeRGBToBW'); q.l.new(i.links[0].from_socket,w_.inputs[0]); q.l.new(q.mix(q.ss(w_.outputs[0],.0,.16),(.42,.47,.50),(.74,.80,.82)),i)
     lb=decal('lb','zam.png',.135,.085,(x+.40+.0,-.36,.135),(math.pi/2,0,.30),.7); lb.location=(x+.40+math.sin(.30)*(j.dimensions.y/2+.016),-.36-math.cos(.30)*(j.dimensions.y/2+.016),.135); st['lb']=lb
-    st['m']=decal('scr','m_case.png',.46,.276,(x+.02,-.006,.665),(math.pi/2,0,0),.5); st['s']=decal('sc','scale.png',.17,.17,(x-.225,-.010,.565),(math.pi/2,0,0),.5); st['t']=tent(2,(x-.50,-.62,0),.22,.17,.36); st['cam']=rig(x+.02,.62,1.62); st['cx']=x; return st
+    st['m']=decal('scr','m_case.png',.46,.276,(x+.02,-.006,.665),(math.pi/2,0,0),.5); st['s']=decal('sc','scale.png',.17,.17,(x+.10,-.010,.445),(math.pi/2,0,0),.5); st['t']=tent(2,(x-.50,-.62,0),.22,.17,.36); st['cam']=rig(x+.02,.62,1.62); st['cx']=x; return st
 def side(st,u,t):
     i=int(round(t*30)); c=st['cam']; x=st['cx']
     for o in st.get('hide',[])+[q for q in(st.get('o'),st.get('j'),st.get('lb')) if q]: o.hide_render=i==1
@@ -93,6 +93,6 @@ SH={'tea':(.0667,1,64,tea,ptea),'case':(.0334,1,60,case,side),'bike':(.0334,1,60
 def clean(b):
     def f(): st=b(); st['m'].hide_render=True; return st
     return f
-aft=lambda st,u,t: side(st,1.,t)
-SH.update(caseC=(.0334,2,60,clean(case),aft),bikeC=(.0334,2,60,clean(bike),aft))
+aft=lambda st,u,t: side(st,1.,1/30)
+SH.update(caseC=(.0334,1,60,clean(case),aft),bikeC=(.0334,1,60,clean(bike),aft))
 if __name__=='__main__': main('evidence',SH,1080,1920)

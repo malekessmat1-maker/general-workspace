@@ -31,7 +31,7 @@ def plates():
     if P: return P
     t0,t1,t2=tea(); wb=np.array([1.05,1.03,.93],np.float32); P['tA'],P['tB'],P['tC']=(np.clip(grade(q,1.05)*wb,0,1) for q in(t0,t1,t2))
     for n in('case','bike'):
-        a=R(n+'_0000'); b=R(n+'_0001'); b=b if b is not None else a; P[n[0]+'A'],P[n[0]+'B']=(np.clip(grade(q)*(1.22 if n=='case' else 1.08),0,1) for q in(a,b)); c=R(n+'C_0000'); P[n[0]+'C']=np.clip(grade(c if c is not None else b)*(1.22 if n=='case' else 1.08),0,1)
+        a=R(n+'_0000'); b=R(n+'_0001'); b=b if b is not None else a; P[n[0]+'A'],P[n[0]+'B']=(np.clip(grade(q)*(1.22 if n=='case' else 1.08),0,1) for q in(a,b)); c=R(n+'C_0001'); P[n[0]+'C']=np.clip(grade(c if c is not None else b)*(1.22 if n=='case' else 1.08),0,1)
     a,c=handle(); P['nB']=grade(a); P['nA']=tag(P['nB'],4,245,1420,250,5); P['nC']=grade(c); P['nB']=tag(P['nB'],4,245,1420,250,5); P['nC']=tag(P['nC'],4,245,1420,250,5); return P
 def cam(a,z,cx=.5,cy=.5,rot=0):
     k=z*max(W/1080,H/1920); M=cv2.getRotationMatrix2D((cx*1080,cy*1920),rot,k); M[:,2]+=(W/2-cx*1080,H/2-cy*1920)
@@ -43,7 +43,7 @@ BW,BH=1700,3000; PR=[('t',470,860,-4.,'أبوك'),('c',1230,960,3.5,'أمك'),('
 def board():
     if B: return B
     p=plates(); l=cv2.imread('/home/user/supakoto/r4/tex/rough_linen/Diffuse.jpg'); l=cv2.resize(l,(1000,1000),interpolation=cv2.INTER_AREA); l=np.tile(l,(3,2,1))[:BH,:BW].astype(np.float32)/255; g=l.mean(2,keepdims=True); g=g/g.mean(); bg=np.array([.085,.115,.105],np.float32)*(g**1.6); O=[bg.copy(),bg.copy()]; ms=[]; pins=[]
-    CR={'t':(650,1130,700),'c':(540,840,860),'b':(560,840,860),'n':(560,880,980)}
+    CR={'t':(700,1130,690),'c':(540,840,860),'b':(560,840,860),'n':(560,880,980)}
     for k,cx,cy,ro,nm in PR:
         s=PW+56; h=PH+190; rr=[]
         for v in 'BC':

@@ -31,7 +31,12 @@ def road(dist,blur,cam=.95):
 def golf():
     a=cv2.imread('/home/user/nine/cars/sk-165.png',-1).astype(np.float32)/255; a=a[...,[2,1,0,3]][255:1035,255:1425].copy(); h,w=a.shape[:2]
     y0=int(h*.72); a[y0:,w//2:]=np.where((np.arange(w//2,w)[None,:,None]>w*.60),a[y0:,:w-w//2][:,::-1],a[y0:,w//2:])                         # the photo's lower right corner carries a caption: use the clean left one
-    yy=np.linspace(0,1,h)[:,None,None]; a[...,:3]*=1-.93*np.clip((yy-.80)/.07,0,1); a[...,:3]=np.clip(a[...,:3]*1.35*np.array([1.03,1.,.95]),0,1); s=(slice(int(h*.05),int(h*.20)),slice(int(w*.26),int(w*.44))); q=a[s][...,:3]; m=np.clip((q.mean(2,keepdims=True)-.34)*6,0,1); a[s]=np.dstack([q*(1-m)+np.array([.17,.20,.21])*m,a[s][...,3]]); a[...,:3]*=a[...,3:]; return a.astype(np.float32)
+    yy=np.linspace(0,1,h)[:,None,None]; a[...,:3]*=1-.93*np.clip((yy-.80)/.07,0,1); a[...,:3]=np.clip(a[...,:3]*1.35*np.array([1.03,1.,.95]),0,1); 
+    def mirror(x0,x1,y0,y1,f):                                                             # papers in the windscreen, signs reflected in the bonnet: use the clean right side
+        m=np.zeros((h,w),np.float32); m[y0:y1,x0:x1]=1; m=cv2.GaussianBlur(m,(0,0),f)[...,None]; o=np.zeros_like(a[...,:3]); xs=np.clip(2*584-np.arange(w),0,w-1); o=a[:,xs,:3]; a[...,:3]=a[...,:3]*(1-m)+o*m
+    mirror(322,470,38,132,7); mirror(150,440,196,246,7)
+    x0,x1=506,654; L=a[:,x0-6:x0,:3].mean(1,keepdims=True); R=a[:,x1:x1+6,:3].mean(1,keepdims=True); u=np.linspace(0,1,x1-x0,dtype=np.float32)[None,:,None]; f=L*(1-u)+R*u; m=np.zeros((h,w),np.float32); cv2.circle(m,(580,411),67,1,-1,cv2.LINE_AA); m=cv2.GaussianBlur(m,(0,0),2.)[:,x0:x1,None]; a[:,x0:x1,:3]=a[:,x0:x1,:3]*(1-m)+f*m      # no carmaker's badge in a TAKAI film
+    a[...,:3]*=a[...,3:]; return a.astype(np.float32)
 def flight(t,d,run,k,blur,sx,sy,ss,dof):
     """d = metres to the car; k = stone picture; blur = metres run in the shutter"""
     x=C('sk',sky)*1.0; g,m,Z=road(run,blur); x=x*(1-m)+g*m; hz=np.exp(-((YY-HZ)/(26*U))**2)[...,None]; x=x*(1-.42*hz)+np.array([.80,.76,.68],np.float32)*.42*hz
@@ -96,7 +101,7 @@ def gauge(x,t):
     if k<=0: return x
     y0,y1=C('mk',lambda:marks()); X=W*(.150 if V else .33); c=np.array([1.,.80,.46],np.float32); m=np.zeros((H,W),np.float32); w=int(4*U)
     for a,b in(((X-34*U,y0),(X+34*U,y0)),((X-34*U,y1),(X+34*U,y1)),((X,y0-70*U),(X,y0)),((X,y1),(X,y1+70*U))): cv2.line(m,(int(a[0]*8),int(a[1]*8)),(int(b[0]*8),int(b[1]*8)),1.,w,cv2.LINE_AA,3)
-    x=x*(1-m[...,None]*k)+c*m[...,None]*k; Y=H*(.70 if V else .72); x=put(x,txt('٠٫٢٧ ملّي',ARB,int((170 if V else 130)*(1+.08*math.exp(-(t-25.85)/.1)))),INK,W/2,Y,k,.5); x=put(x,txt('0.27 mm. The film stops here',IM,32),INK*.85,W/2,Y+(168 if V else 128),k,.5); return put(x,txt('TAKAI STEEL، سُمك الفيلم ٢٧٠ ميكرون. صورة توضيحية بالكمبيوتر',AR,28),INK*.72,W/2,Y+(226 if V else 176),k*.9,.5)
+    x=x*(1-m[...,None]*k)+c*m[...,None]*k; Y=H*(.70 if V else .72); x=put(x,txt('٠٫٢٧ ملّي',ARB,int((170 if V else 130)*(1+.08*math.exp(-(t-25.85)/.1)))),INK,W/2,Y,k,.5); x=put(x,txt('0.27 mm. This is where it stops',IM,32),INK*.85,W/2,Y+(168 if V else 128),k,.5); return put(x,txt('TAKAI STEEL، سُمك الفيلم ٢٧٠ ميكرون. صورة توضيحية بالكمبيوتر',AR,28),INK*.72,W/2,Y+(226 if V else 176),k*.9,.5)
 def marks():
     fw=4.4; ppm=max(W,H*9/16)/fw; e=math.atan2(2.6-.62,26.4); cy=H/2; f=lambda h:cy-(h-.62)*math.cos(e)*ppm-.0; return f(.27+.0),f(-.02)          # front edge of the film, top and bottom
 def draw(t):
@@ -112,7 +117,7 @@ def draw(t):
             x=y/6
     elif t<20.5: x=seq('wide',t)
     elif t<23.4: x=seq('near',t); x=np.clip(x*1.25,0,1)
-    elif t<28.5: x=seq('micro',t); x=np.clip(x*1.08,0,1)
+    elif t<28.5: x=seq('micro',t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
     else: x=after(t-28.5); o=sm((t-28.5)/.42); lid=np.clip((o*.62*H-np.abs(YY-H*.5)+30*U)/(60*U),0,1)[...,None]; x=x*lid
     if 3.55<=t<28.5: x=x*(1-.30*np.clip(1-YY/(H*.34),0,1)[...,None]**.8*(t<23.4))
     if CLEAN: return x*(1-sm((t-E0+.35)/.35))
@@ -130,5 +135,6 @@ def sound(m):
     m.add(25.74,'2183',.42,rate=1.5); m.add(25.74,sub(210,70,.10),.6); m.add(27.75,'2607',.14,rate=1.5,dur=.6)
     m.add(28.5,'2658',.10,dur=2.4,a=.3,b=.4); m.add(28.5,'2464',.10,dur=2.2,a=.2,b=.4); m.add(E0,sub(62,40,1.5),.3)
     m.music('d516336',0,.40,((0,.0),(3.5,.0),(4.4,.5),(13,.7),(20,.9),(25.5,1.),(25.72,.0),(28.6,.0),(29.6,.0),(30.8,.0),(36,.0)))
-    m.music('n504955',0,.42,((0,.0),(28.6,.0),(30.,.7),(33,.8),(36,.5))) if False else None
+    n=int(7.2*SR); w=np.arange(n)/SR; en=np.clip(w/1.6,0,1)**1.5*np.exp(-np.maximum(0,w-2.6)*.28); y=[sum(g*np.sin(2*np.pi*f*(1+d)*w+f)*(1+.12*np.sin(2*np.pi*.23*w+f)) for f,g in((146.83,.5),(220.,.34),(293.66,.26),(369.99,.20),(440.,.09))) for d in(-.0011,.0011)]
+    m.add(29.0,(np.stack(y,1)*en[:,None]).astype(np.float32),.17,a=.05,b=.9)      # relief: one warm chord as the eye opens
 if __name__=='__main__': mk('distance',draw,DUR,sound,-16,dict(vig=.22,hal=.09,grain=.012))

@@ -52,5 +52,12 @@ IBM Plex Sans Arabic 1.1.0 and Inter (SIL Open Font Licence), Aref Ruqaa Ink (SI
 ## Tools
 Blender 5.3 (GPL, output is ours), FFmpeg, OpenCV, Python. ISNet background-removal model, used only to cut cars out of the client's own photographs. **To confirm before commercial release:** the licence of the exact ISNet weights file used.
 
+## The Samurai's car (cartoon only)
+Base model: **"Toyota AE86 Sprinter Trueno Zenki" by TinoD2**, sketchfab.com, Creative Commons Attribution, taken from the Objaverse archive. Commercial use is allowed **with credit**. Put this line in every episode's description:
+
+> Car model: "Toyota AE86 Sprinter Trueno Zenki" by TinoD2 (sketchfab.com), CC BY 4.0, modified.
+
+Changes: repainted, badges and plate text removed, new lamps, rigged. **To confirm before release:** the exact CC version on the model's page, and the client's comfort with a recognisable car shape even without badges.
+
 ## Not used
-The demo car model in `scenes/road3d.py` is a look test for the cartoon only. Its licence is not confirmed, so it must not appear in a delivered film.
+The earlier demo car in `scenes/road3d.py` was a look test. Its licence is not confirmed, so it appears in no film.

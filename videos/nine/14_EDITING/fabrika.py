@@ -13,6 +13,7 @@ def photo():
 PH,PA=photo(); PX,PY,PW,PHH=(0,150,1080,770) if V else (0,0,1010,1080)
 # where the eye is on the photo: time, centre x, centre y (photo px), pixels of photo across the panel
 K=[(0,800,692,1440),(.5,800,692,1440),(2.3,690,770,560),(4.4,690,770,540),(7.4,672,775,330),(8.1,672,775,322),(9.4,760,720,900),(12.4,740,715,860),(13.6,800,660,1420),(16.8,800,660,1400),(18.6,690,760,640),(19.6,690,760,620),(23.8,800,690,1290),(26.5,800,690,1240),(31.9,800,690,1200)]
+if not V: K=[(a,b,max(c,140+.535*min(d,1130)),min(d,1130)) for a,b,c,d in K]        # the wide panel is tall: stay below the shop sign
 def eye(t):
     for a,b in zip(K,K[1:]):
         if t<=b[0]: u=sm((t-a[0])/(b[0]-a[0])); return lerp(a[1],b[1],u)+2.2*math.sin(t*.9),lerp(a[2],b[2],u)+1.6*math.sin(t*1.3),a[3]*(b[3]/a[3])**u
@@ -27,9 +28,11 @@ def scratch(h,w,M):
         Q=(P@M[:,:2].T+M[:,2])*8
         for i in range(len(Q)-1): cv2.line(b,tuple(np.round(Q[i]).astype(int)),tuple(np.round(Q[i+1]).astype(int)),float(a*al[i]*sm(i/6)*sm((len(Q)-i)/9)),max(1,int(round(wd*k*.62))),cv2.LINE_AA,3)
     return cv2.GaussianBlur(b,(0,0),max(.45,.28*k))
-P0,P1=18.0,23.4
+P0,P1=18.0,23.4; FLN=cv2.GaussianBlur(np.random.default_rng(3).normal(0,.012,(PHH,PW)).astype(np.float32),(0,0),1.)[...,None]
 def panel(t):
     cx,cy,sp=eye(t); k=PW/sp; M=np.float32([[k,0,PW/2-cx*k],[0,k,PHH/2-cy*k]]); a=cv2.warpAffine(PH,M,(PW,PHH),flags=cv2.INTER_CUBIC if k>1 else cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
+    yb=int(PHH/2+(PH.shape[0]-cy)*k)-4
+    if not V and yb<PHH-4: a[yb:]=cv2.GaussianBlur(a[yb-6:yb].mean(0,keepdims=True),(401,1),0)*np.linspace(1,.72,PHH-yb,dtype=np.float32)[:,None,None]+FLN[yb:PHH]
     if k>1: a=cv2.addWeighted(a,1.35,cv2.GaussianBlur(a,(0,0),1.1*k),-.35,0)
     m=cv2.warpAffine(PA,M,(PW,PHH),flags=cv2.INTER_LINEAR)[...,None]; g=a.mean(2,keepdims=True); old=a*.80+g*.13+.030; new=np.clip(a*1.10-.010,0,None); s=scratch(PHH,PW,M)[...,None]
     old=old*(1-s*.92)+np.array([.86,.80,.78],np.float32)*s*.92
