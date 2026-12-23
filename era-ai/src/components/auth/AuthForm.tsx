@@ -125,6 +125,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     <>
       <h1 className="t-h2">{c.title}</h1>
       <p className="t-lead mt-4">{c.lead}</p>
+      {mode === "login" && params.get("gone") === "1" ? (
+        <p role="status" className="mt-6 text-sm text-success">Your account has been deleted, with everything that was in it.</p>
+      ) : null}
       <form onSubmit={onSubmit} noValidate className="mt-10 grid gap-5">
         {mode === "signup" && (
           <Field id={ids.name} label="Name" optional>

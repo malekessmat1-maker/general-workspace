@@ -212,6 +212,19 @@ export class GenesisClient {
   async remove(id: string, purge = false) {
     return this.call<Record<string, unknown>>("DELETE", `/v1/projects/${seg(id)}${purge ? "?purge=true" : ""}`);
   }
+
+  /** The account is being deleted: from now on the editor takes nothing in its name. Nothing is erased yet. */
+  async closeAccount() {
+    return this.call<{ closed: boolean }>("POST", "/v1/account/close");
+  }
+  /** The account stays after all (a plan was still running, for example). */
+  async reopenAccount() {
+    return this.call<{ open: boolean }>("POST", "/v1/account/reopen");
+  }
+  /** Stops what is being made and erases everything the editor holds of this account. Cannot be undone. */
+  async eraseAccount() {
+    return this.call<{ verified_absent: boolean }>("DELETE", "/v1/account?confirm=delete-everything");
+  }
 }
 
 /** Project ids are server-made (`gp_…`); anything else is refused before it reaches a URL. */

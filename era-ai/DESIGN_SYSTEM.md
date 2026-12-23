@@ -100,7 +100,7 @@ Fluid scale (utility classes in `globals.css`):
 
 | Component | File | Notes |
 | --- | --- | --- |
-| `Button` / `ButtonLink` | `ui/Button.tsx` | Variants: `primary` (Ember), `ink`, `outline`, `ghost`; sizes `md` 44px, `lg` 56px; optional animated arrow |
+| `Button` / `ButtonLink` | `ui/Button.tsx` | Variants: `primary` (Ember), `ink`, `outline`, `ghost`, `danger` (cannot be taken back); sizes `md` 44px, `lg` 56px; optional animated arrow |
 | `ChoiceGroup` / `MultiChoiceGroup` | `ui/Choice.tsx` | Native radio/checkbox inside labels → arrow keys, focus and SR semantics for free. `chip` and `tile` variants |
 | `ColorField` | `ui/ColorField.tsx` | Native picker + validated hex input |
 | `Eyebrow` / `SectionHeader` | `ui/` | Timecode-style labels (`00:02 — Captions`) |

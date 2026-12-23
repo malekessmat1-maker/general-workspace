@@ -77,6 +77,9 @@ function createS3Driver(name: "r2" | "s3", store: () => ObjectStore | null): Sto
     async remove(keys) {
       await s().remove(keys);
     },
+    async list(prefix) {
+      return (await s().list(prefix)).map((o) => o.key);
+    },
     get multipart() {
       return store()?.multipart;
     },
