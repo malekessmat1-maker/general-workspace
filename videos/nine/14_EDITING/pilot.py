@@ -217,7 +217,7 @@ def s07_fly():
         S=K(t,KN(yaw=6.,eo=(.6,.6)),(1.0,.3,dict(px=.75,py=-.4)),(1.9,.12,dict(px=.42,py=-1.,eo=(.8,.8))),(2.75,.2,dict(px=.8,py=-.6)),(3.1,.12,dict(px=0.,py=0.,eo=(.62,.62))),(e+.35,.22,dict(hy=62.,px=-.5)),(e+1.0,.24,dict(hy=-50.,px=.5)),(e+1.65,.24,dict(hy=6.,px=0.)))
         im=person(bg,lay(t,at(x,y,s,draw,talk(S,t,T))),(x,y),SUN['am'],sh=False,px=44); p,r=fp(t)
         if .7<t<3.9: I=Ink(W,H,0,.4); I.push(p[0],p[1],0,1.25); C.fly(I,t,r); im=over(im,I.a)
-        k=ease(t/.12)*(1-ease((t-1.5)/.3)); im=word(im,'٧:٠٥ الصبح',1560,900,96,PAPER,k,.6); n='٢٩٨' if t<1.75 else '٢٩٩' if t<2.95 else ''
+        k=ease(t/.12)*(1-ease((t-1.5)/.3)); im=word(word(im,'٧:٠٥',1560,800,132,PAPER,k,.6),'الصبح',1560,945,92,PAPER,k,.6); n='٢٩٨' if t<1.75 else '٢٩٩' if t<2.95 else ''
         return word(im,n,330,470,250,PAPER,ease((t-.5)/.1),.4)
     return dict(d=d,f=f,say=T,sfx=[(0,'tok2',.5),(.75,'fly',.35),(1.9,'tik',.2),(2.75,'fly2',.35)],amb='soft')
 @shot
@@ -546,6 +546,7 @@ def name(i): return SHOTS[i].__name__
 SUB=[]
 for i,s in enumerate(SEL):
     for q in s['say']: r=ln(q[1],q[2]); SUB.append((ST[i]+q[0],ST[i]+q[0]+r['b']-r['a'],r['text']))
+SUB.sort()
 _last={}
 def frame(t,cap=True):
     i=min(len(SEL)-1,int(np.searchsorted(ST,t+1e-6,'right')-1)); s=SEL[i]; u=t-ST[i]; f=s.get('fps',15); q=math.floor(u*f+1e-4)/f; k=(i,round(q*30))
@@ -581,7 +582,7 @@ if __name__=='__main__':
     elif m in('sound','stems','srt'):
         P=sys.modules['__main__']
         if m=='srt':
-            f=lambda t:'%02d:%02d:%02d,%03d'%(t//3600,t//60%60,t%60,round(t%1*1000)%1000); open(sys.argv[2],'w').write('\n'.join(f'{i+1}\n{f(a)} --> {f(min(b+.3,SUB[i+1][0]-.04 if i+1<len(SUB) else b+.3))}\n{x}\n' for i,(a,b,x) in enumerate(SUB))); sys.exit()
+            f=lambda t:(lambda k:'%02d:%02d:%02d,%03d'%(k//3600000,k//60000%60,k//1000%60,k%1000))(round(t*1000)); open(sys.argv[2],'w').write('\n'.join(f'{i+1}\n{f(a)} --> {f(min(b+.3,SUB[i+1][0]-.04 if i+1<len(SUB) else b+.3))}\n{x}\n' for i,(a,b,x) in enumerate(SUB))); sys.exit()
         import pilot_snd as Q; x=Q.film(P); eng.clear_voice(x)
         if m=='sound': x.save(sys.argv[2],-15)
         else:

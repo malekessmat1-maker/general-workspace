@@ -37,3 +37,17 @@ Never post a TAKAI film and a SUPAKOTO film on the same day from the same accoun
 - **"بكام؟"** Move to direct messages. No prices in public.
 - **"بيشيل أي خدش؟"** No. Surface marks on the film can fade with heat. A deep cut means that section of film is replaced.
 - **"الضمان كام سنة؟"** Do not answer from the films. The two websites word it differently, and the client must settle one sentence first.
+
+## سامي راي, episode one: خمس دقايق
+| | |
+|---|---|
+| **Home** | YouTube, 16:9. Upload the Arabic and English subtitle files as well: the burned-in captions are Arabic only |
+| **Title** | سامي راي \| الحلقة الأولى: خمس دقايق |
+| **Thumbnail** | `pilot_thumb.jpg`, 1280 x 720 |
+| **Description, first line** | ساموراي في القاهرة سلّف عربيته لصاحبه خمس دقايق. قعد يعدّ. |
+| **Description, last line (required)** | Car model: "Toyota AE86 Sprinter Trueno Zenki" by TinoD2 (sketchfab.com), CC BY 4.0, modified. |
+| **Pinned comment** | أطول خمس دقايق استنيتها كانت كام ساعة؟ |
+| **Vertical cut** | Reels, TikTok, Shorts. Starts on "تلتميّة… وواحد. حمادة مات" and ends on the frying pan. Post it the day before the episode |
+| **Audience** | Egyptians of 16 to 45. Not aimed at car buyers |
+
+Leave a week with nothing else from TAKAI around it, so it is met as a cartoon and not as an advert. The brand is said once and written once. Do not add a price, an offer or a phone number to the description.

@@ -2,10 +2,10 @@
 import sys, os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','07_ANIMATION_RIGS'))
 import numpy as np, cv2, math
 from ink import *
-def box(m,pad,step=4):
+def box(m,pad):
     """the part of the frame a layer really covers, with room for its blur"""
-    H,W=m.shape[:2]; q=np.maximum.reduceat(np.maximum.reduceat(m,np.arange(0,H,step),0),np.arange(0,W,step),1); ys,xs=np.where(q>0)
-    return None if not len(ys) else (max(0,ys.min()*step-pad),min(H,(ys.max()+1)*step+pad),max(0,xs.min()*step-pad),min(W,(xs.max()+1)*step+pad))
+    H,W=m.shape[:2]; x,y,w,h=cv2.boundingRect(np.ascontiguousarray(m))
+    return None if not w else (max(0,y-pad),min(H,y+h+pad),max(0,x-pad),min(W,x+w+pad))
 def shadow(bg,a,foot,az,el,k=.13,al=.52,col=(.42,.40,.44),soft=1.,contact=True,clip=None,wall=None):
     """cast shadow: every point of the figure slides along the ground away from the sun. az: + sun from the right of the camera, 0 = behind the camera; k = how flat the ground looks from here
     wall=(pixels of ground behind the feet before a wall starts): there the shadow climbs"""
@@ -32,5 +32,5 @@ def light(a,az,warm=(.86,.95,1.03),shade=(.99,.96,.92),k=.20,px=26):
     """the drawing keeps its ink, but its paper takes the sun on one side and the sky on the other"""
     bx=box(a[...,3],int(px*2.6)+8)
     if bx is None: return a
-    Y,X=slice(bx[0],bx[1]),slice(bx[2],bx[3]); A=a[Y,X]; m=A[...,3].astype(np.float32)/255; sx=1 if az>0 else -1; b=cv2.GaussianBlur(m,(0,0),px/2); g=np.clip((b-np.roll(b,-sx*px,1))*1.6,-1,1)      # + on the side away from the sun
+    Y,X=slice(bx[0],bx[1]),slice(bx[2],bx[3]); A=a[Y,X]; m=A[...,3].astype(np.float32)/255; sx=1 if az>0 else -1; b=cv2.GaussianBlur(m,(0,0),px/2); n=b.shape[1]; g=np.clip((b-b[:,np.clip(np.arange(n)+sx*px,0,n-1)])*1.6,-1,1)      # + on the side away from the sun
     lit=np.clip(.5-g,0,1)[...,None]; w=np.array(warm,np.float32); d=np.array(shade,np.float32)*(1-k); o=A.astype(np.float32); o[...,:3]*=d+(w-d)*lit; R=a.copy(); R[Y,X]=np.clip(o,0,255); return R
