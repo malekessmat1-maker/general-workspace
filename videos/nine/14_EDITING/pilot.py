@@ -158,6 +158,9 @@ def through(im,t,P,y=0.,x=1512,s=.27):
     I=Ink(W,H,int(t*7)%3,.6)
     with I.push(x,541+y,0,s): C.hamada_bust(I,P); C.hamada_head(I,P)
     a=I.a.astype(np.float32)*opening('nose'); a[...,:3]*=np.array([.58,.74,.72]); return over(im.copy(),np.clip(a,0,255).astype(np.uint8),al=.80)
+def near2():
+    if 'nr2' not in _h: _h['nr2']=push(plate('near'),1.27,0,330)
+    return _h['nr2']
 def elsewhere(k):
     """another street corner, out of focus: the same wall is never behind two strangers"""
     if ('els',k) not in _pl:
@@ -249,12 +252,12 @@ def s05_count():
         if n and t<cl[-1]+.9: S['px'],S['py']=-.55,-.2; S['hr']=(-3 if n%2 else 2)*(t-cl[n-1]<.12)
         im=person(nearp(t),lay(t,at(x-150,y,s,draw,talk(blink(S,t,[cl[-1]+1.05]),t,T))),(x-150,y),SUN['am'],sh=False,px=44)
         if n and t<cl[-1]+.55: q=t-cl[n-1]; im=word(im,ar(n),1400,470,430,PAPER,1.,.35,scale=1+.25*math.exp(-q*22))
-        elif n>=5: q=t-cl[-1]-.55; im=word(im,'٥ × ٦٠',1400,370,210,PAPER,1.,.35); im=word(im,'= ٣٠٠',1400,600,270,RED if q>.3 else PAPER,ease((q-.28)/.06),.35,scale=1+.25*math.exp(-max(0,q-.3)*20)) if q>.28 else im
+        elif n>=5: q=t-cl[-1]-.55; im=word(im,'٥ × ٦٠',1360,370,210,PAPER,1.,.35); im=word(im,'= ٣٠٠',1348,600,270,RED if q>.3 else PAPER,ease((q-.28)/.06),.35,scale=1+.25*math.exp(-max(0,q-.3)*20)) if q>.28 else im
         return im
     return dict(d=d,f=f,say=T,sfx=[(c,'tok',.8) for c in cl]+[(cl[-1]+.55,'tok2',.7),(cl[-1]+.85,'taiko2',.5)],amb='street')
 @shot
 def s06_clock():
-    d=5.9; ct=[(0,-150,'sit'),(1.2,None,''),(2.1,190,'sit'),(3.4,None,''),(4.3,-150,'sit')]
+    d=5.9; ct=[(0,None,''),(.7,-150,'sit'),(1.7,None,''),(2.3,190,'sit'),(3.4,None,''),(4.1,-150,'sit'),(5.2,None,'')]
     def f(t):
         i=min(180,int(round(t/d*180))); bg=plate('clock_%04d'%i); u=i/180; q=u*u*(3-2*u); az=-72+138*q; el=24+44*math.sin(math.pi*min(1,.08+q*.86)); S=KN(yaw=6.,eo=(.55,.55)); cx=[c for c in ct if c[0]<=t][-1][1]
         g=int(t*1.4)%4; R=ragab_(t*3,turn=(-.3,.2,0,.3)[g],sleep=g in(0,2)); R['fill']=(.9,.6,.3,.9)[g]; R['hr']=(10,0,-9,2)[g]
@@ -296,16 +299,16 @@ def hatat(I,K_,p,tilt,yaw,s=1.): c=K_.pj(p); return hat(I,c[:2],yaw,tilt,0,R=196
 def s09_dead():
     e=.35+L('c',5); d=e+3.5; T=[(.35,'c',5)]; x,y,s,_=pj('near',(-.2,-.95,PV)); bg=plate('near'); a,b=e+.35,e+1.35
     def f(t):
-        off=t>a+.25; u=ease((t-a-.25)/.75); S=K(t,KN(yaw=0.,eo=(.55,.55)),(a-.05,.3,dict(L=(150,905,60),R=(-150,905,60),lp=(1,-.8,-.2),rp=(-1,-.8,-.2))),(b,.0,{}),(b+.1,.5,dict(eo=(0.,0.),ht=17.,py=.6))); S=talk(S,t,T)
-        if off: g=mixv((0,914,4),(0,560,215),u); S['hat']=0; sp=mixv(150,186,u); S['L']=(sp,g[1]+30*u,g[2]+34*u); S['R']=(-sp,g[1]+30*u,g[2]+34*u); S['hl']=S['hr_']='fist'; S['angL'],S['angR']=mixv(-60.,128.,u),mixv(-120.,52.,u); S['dy']=SEIZA['dy']
+        off=t>a+.25; u=min(1,max(0,(t-a-.25)/.95)); u1=out(u/.36); u2=ease((u-.32)/.68); S=K(t,KN(yaw=0.,eo=(.55,.55)),(a-.05,.3,dict(L=(150,905,60),R=(-150,905,60),lp=(1,-.8,-.2),rp=(-1,-.8,-.2))),(b,.0,{}),(b+.1,.5,dict(eo=(0.,0.),ht=17.,py=.6))); S=talk(S,t,T)
+        if off: g=(0,914+190*u1-544*u2,4+70*u1+141*u2); u=u2; S['hat']=0; sp=mixv(150,186,u); S['L']=(sp,g[1]+30*u,g[2]+34*u); S['R']=(-sp,g[1]+30*u,g[2]+34*u); S['hl']=S['hr_']='fist'; S['angL'],S['angR']=mixv(-60.,128.,u),mixv(-120.,52.,u); S['dy']=SEIZA['dy']
         def me(I):
-            if not off: S['hl']=S['hr_']='relax' if t>a else 'flat'; draw(I,S); return
+            if not off: S['hl']=S['hr_']='fist' if t>a+.1 else 'relax' if t>a else 'flat'; S.update(dict(angL=-60.,angR=-120.) if t>a+.1 else {}); K_=draw(I,S) or Sk(S); [grip(I,Sk(S),q) for q in 'RL'] if t>a+.1 else None; return
             g2=(g[0],g[1]-SEIZA['dy']*0,g[2]); K_=draw(I,S) or Sk(S); hatat(I,K_,K_.up(g2),5+16*u,0.,.96); [grip(I,Sk(S),q) for q in 'RL']
         return push(person(nearp(t),lay(t,at(x,y,s,me)),(x,y),SUN['am'],sh=False,px=44),1+.20*ease(t/d),960,430)
     return dict(d=d,f=f,say=T,sfx=[(a+.25,'cloth',.4),(b+.15,'bell',.8)],amb='soft',fps=30)
 @shot
 def s10_phone():
-    a=.3+L('c',6); r=a+2.3; d=r+L('c',7)+.75; T=[(.3,'c',6),(r,'c',7)]; x,y,s,_=pj('close',(-.2,-.95,PV)); y=y+352*s; bg=plate('close'); z=r+L('c',7)+.18
+    a=.3+L('c',6); r=a+2.3; d=r+L('c',7)+.75; T=[(.3,'c',6),(r,'c',7)]; x,y,s,_=pj('close',(-.2,-.95,PV)); y=y+352*s; bg=plate('close'); z=r+L('c',7)+.41
     def f(t):
         S=K(t,S_(yaw=16.,hy=26.,eo=(.55,.55),px=-.2,L=(132,820,40),hl='phone',la=-22.,lp=(1.,-.7,.1),holdL=C.phone_in),(a+.5,.2,dict(px=.5,py=-.4)),(r-.35,.12,dict(px=0.,eo=(1.,1.),py=0.)),(r-.05,.18,dict(hy=0.,yaw=8.,ht=1.)))
         g=max(0,t-z); S['eo']=(1.15,1.15) if g>0 else S['eo']; dy=30*ease(g/.12)-1500*ease((g-.12)/.34) if g>0 else 0; dx=-420*ease((g-.12)/.36)                       # up off his knees and out of the picture
@@ -328,7 +331,7 @@ def s11_door():
             with hd.push(x,y,0,s): arm(hd,K_,'R')
         im=people(bg,[(rg,(rx,ry)),(cat,(x+gx*s,y)),(sm,(x,y))],SUN['am'],k=.19,wall=63)
         if held: im=over(over(im,light(hd.a,-59)),light(cat,-59))
-        return bubble(im,t,HT,x+205*s,y-(815+S['dy'])*s)
+        return bubble(im,t,HT,x+178*s,y-(905+S['dy'])*s)
     return dict(d=d,f=f,say=T+[(q[0],q[1],q[2],'phone') for q in HT],sfx=[(lk,'cloth',.2),(lk+.62,'cloth',.2),(ct+.45,'meow',.45),(ct+2.25,'paw',.5)],amb='street')
 def bubble(im,t,HT,x,y):
     """somebody on the other end of the line: small brush arcs, no words"""
@@ -400,7 +403,7 @@ def street(i,k):
     if not k: return b
     if k in(1,2,4):
         if 'shm' not in _pl:                                                                 # where the shutter is, read off the noon picture, chair and wall left alone
-            n=plate('clock_0090').astype(np.float32); d=n[...,0]-n[...,2]; m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[np.array(((1077,361),(1440,361),(1432,747),(1074,747)),np.int32)],255); q=m.astype(np.float32)/255; low=np.clip((d+3)/7,0,1); q[566:]*=low[566:]; q[612:850,1100:1230]*=(np.clip((d-5)/5,0,1)*np.clip((172-n[...,1])/14,0,1))[612:850,1100:1230]; q[309:362,1060:1469]=1; _pl['shm']=cv2.GaussianBlur(q,(0,0),.9)[...,None]
+            n=plate('clock_0090').astype(np.float32); d=n[...,0]-n[...,2]; m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[np.array(((1077,361),(1440,361),(1432,747),(1074,747)),np.int32)],255); q=m.astype(np.float32)/255; q[612:850,1100:1230]*=(np.clip((d-5)/5,0,1)*np.clip((172-n[...,1])/14,0,1))[612:850,1100:1230]; q[309:362,1060:1469]=1; _pl['shm']=cv2.GaussianBlur(q,(0,0),.9)[...,None]
         g=np.array({1:(.66,.94,.72),2:(.42,.74,1.0),4:(.50,.56,.92)}[k],np.float32); f=b.astype(np.float32); l=f.mean(2,keepdims=True)*.6+f*.4; b=np.clip(f*(1-_pl['shm'])+l*g*_pl['shm'],0,255).astype(np.uint8)
     return cv2.flip(b,1) if k in(1,3) else b
 def walkcut(t,c,day,tired,v,pl=0):
@@ -420,8 +423,8 @@ def s16_ask():
     def f(t):
         if c<=t<w1: return walkrun(t-c,WK)
         man=t<c; S=K(t,S_(yaw=-34.,hy=-38.,px=.4,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'),(a-.1,.25,dict(bow=9.,ht=-5.)),(b+.1,.3,dict(bow=0.,ht=2.,eo=(.8,.8)))) if man else S_(yaw=34.,hy=38.,px=-.4,eo=(.7,.7),ht=0.,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'); S=talk(S,t,T); q=t-(b if man else w); P=F_(turn=-.4 if man else .4,px=-.5 if man else .5,smile=.6,up=over_((q-.02)/.3) if q>-.02 else 0.,side=1 if man else -1,wag=math.sin(t*14)*.6 if q>.1 else 0,mouth='X'); P=talk(P,t,[(b,'m',0)] if man else [(w,'w',0)])
-        im=nearp(t) if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; im=person(im,lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)),(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
-    return dict(d=d,f=f,say=[(n0,'c',8)]+T+[(b,'m',0),(w,'w',0)],sfx=wsteps(c,WK)+[(b,'pop',.5),(w,'pop',.5)],amb='street')
+        im=near2() if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; im=person(im,lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)),(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
+    return dict(d=d,f=f,say=[(n0,'c',8)]+T+[(b,'m',0),(w,'w',0)],sfx=wsteps(c,WK)+[(b,'pop',.5),(w,'pop',.5)],amb='street',cuts=(c,w1))
 @shot
 def s17_hour():
     wt=sum(q[0] for q in WK2); a=wt+.25; b=a+L('s',11)+.35; d=b+L('m',1)+.25; T=[(a,'s',11)]; bg=plate('near')
@@ -447,9 +450,15 @@ def s18_faces():
     return dict(d=d,f=f,say=[],sfx=[(q,'crowd%d'%i,.75) for i,q in enumerate(st)]+[(g,'crowdall',1.),(g,'riser',.5)],amb=None,fps=15)
 @shot
 def s19_high():
-    a=1.5; b=a+L('s',12)+.55; d=b+L('s',13)+1.3; T=[(a,'s',12),(b,'s',13)]; x,y,s,pt=pj('spot2',(.25,-3.15,0)); bg=plate('spot2')
+    a=1.5; b=a+L('s',12)+.55; d=b+L('s',13)+1.3; T=[(a,'s',12),(b,'s',13)]; x,y,s,pt=pj('spot2',(.25,-3.15,0)); bg=plate('spot2'); ux,uy,us,up_=pj('spot2',(.95,-.95,PV))
+    def rags(t):
+        I=Ink(W,H,int(t*7)%3,.6); q=math.cos(math.radians(up_))
+        with I.push(ux,uy,0,us,us*q):
+            for a,b_,c in((-150,-196,0),(150,196,0),(-120,-128,-70),(120,128,-70)): I.fill([(a-13,-300,'c'),(a+13,-300,'c'),(b_+13,c,'c'),(b_-13,c,'c')],(232,230,226),5,smooth=False)
+            C.ragab(I,ragab_(t))
+        return I.a
     def f(t):
-        S=K(t,S_(yaw=0.,pitch=pt*.62,eo=(.7,.7),L=(110,470,60),R=(-110,470,60),hl='relax',hr_='relax',ht=-40.,py=-.4),(b-.1,.3,dict(ht=2.,py=0.,eo=(.5,.5)))); im=person(bg,lay(t,at(x,y,s*1.05,draw,talk(S,t,T)),amp=.6),(x,y),SUN['noon'],k=math.sin(math.radians(pt)),px=18); return push(im,1.22-.20*ease(t/d),x,y-120)
+        S=K(t,S_(yaw=0.,pitch=pt*.62,eo=(.7,.7),L=(110,470,60),R=(-110,470,60),hl='relax',hr_='relax',ht=-40.,py=-.4),(b-.1,.3,dict(ht=2.,py=0.,eo=(.5,.5)))); im=people(bg,[(rags(t),(ux,uy)),(lay(t,at(x,y,s*1.05,draw,talk(S,t,T)),amp=.6),(x,y))],SUN['noon'],k=math.sin(math.radians(pt)),px=18); return push(im,1.22-.20*ease(t/d),x,y-120)
     return dict(d=d,f=f,say=T,sfx=[(.35,'gust',.35)],amb='wind',fps=30)
 @shot
 def s20_lesson():
@@ -585,12 +594,12 @@ def s26_mark():
         im=np.clip(im+(scratch()*k*q_)[...,None]*np.array([112,126,132],np.float32),0,255).astype(np.uint8); I=Ink(W,H,int(t*7)%3,1.); tip=(1008,572)
         u=ease((t-.05)/.5)*(1-ease((t-g-.25)/.6)); 
         if u>.01: reach(I,(tip[0]-900*(1-u),tip[1]+640*(1-u)+(3*math.sin(t*5) if u==1 else 0)),-36,2.1)
-        h=over_((t-a+.40)/.35) if t<c else 1-ease((t-g-.2)/.5) if t<e-.4 else over_((t-e+.40)/.32)
+        h=over_((t-a+.40)/.35) if t<c else 1-ease((t-g-.2)/.5) if t<e-.4 else over_((t-e+.40)/.32)*(1-ease((t-d+.36)/.3))
         if h>0:
             P=talk(F_(free=1,turn=-.5,px=-.85,py=-.5,eo=(1.1,1.1),smile=.5 if t<c else 0.,hr=-5),t,[(a,'w',1),(e,'w',2)]); 
             if t>=e-.4: P.update(eo=(1.35,1.35),px=-.7+1.2*((t*2.2)%1>.5),es=1.15)
             with I.push(1610,1450+560*(1-h),0,1.72): C.kid(I,P)
-            if t<g+.9: reach(I,(1318,500+560*(1-h)),247,1.72,'kid')
+            if t<g+.9: reach(I,(1240,640+560*(1-h)),230,1.72,'kid')
             else: reach(I,(1216+12*math.sin(t*15),656+560*(1-h)),224+4*math.sin(t*15),1.72,'kid','open')
         z=t-(e-.62)                                                                       # one ink spark where it was
         if 0<z<.62:
@@ -600,7 +609,7 @@ def s26_mark():
                     with J.push(X_,Y_,14*z): J.fill([c for a_ in range(4) for c in((rr*k_*math.cos(a_*math.pi/2),rr*k_*math.sin(a_*math.pi/2),'c'),(rr*k_*.16*math.cos(a_*math.pi/2+.785),rr*k_*.16*math.sin(a_*math.pi/2+.785),'c'))],PAPER,5,smooth=False)
                 im=over(im,J.a)
         o=light(I.a,-55,px=50).astype(np.float32); dim=np.array([.80,.72,.66]) if not sun else np.array([.80,.72,.66])+(1-np.array([.80,.72,.66]))*ease((t-g-.9)/.8); o[...,:3]*=dim; return over(im,np.clip(o,0,255).astype(np.uint8))
-    return dict(d=d,f=f,say=[(a,'w',1,'kid'),(e,'w',2,'kid')],sfx=[(.45,'tik',.25),(a-.3,'pop',.35),(g+.1,'glow',.6),(e-.4,'pop',.35)],amb='soft',fps=30,mus=(g,'warm2'))
+    return dict(d=d,f=f,say=[(a,'w',1,'kid'),(e,'w',2,'kid')],sfx=[(.45,'tik',.25),(a-.3,'pop',.35),(g+.1,'glow',.6),(e-.4,'pop',.35)],amb='soft',fps=30,mus=(g,'warm2'),cuts=(c,g))
 AR=[((1290,688),(1180,677),(1060,661),(1088,628),(1160,592),(1262,557)),((1398,692),(1424,655),(1500,622),(1600,592),(1665,581),(1780,597),(1925,605))]
 SKN=((1060,661),(1088,628),(1160,592),(1262,557),(1640,561),(1665,578),(1925,602),(1925,662),(1660,690),(1600,664),(1545,690),(1500,712),(1398,700),(1424,650),(1380,622),(1296,612),(1290,688))
 def armour(im,t,t0):
@@ -622,10 +631,10 @@ def s27_armor():
     return dict(d=d,f=f,say=T,sfx=[(b+.10,'swish',.45),(b+.55,'glow',.35),(e+.35,'servo',.4),(e+.95,'servo',.4)],amb='soft')
 @shot
 def s28_five():
-    a=.3; b=a+L('h',5)+.35; z=b+L('s',18)+.12; d=z+1.5; T=[(b,'s',18)]; HT=[(a,'h',5)]; x0=312
+    a=.3; b=a+L('h',5)+.35; z=b+L('s',18)+.12; d=z+1.5; T=[(b,'s',18)]; HT=[(a,'h',5)]; x0=372
     def f(t):
-        q=min(t,z); im=homef(126); m=homem(126); fs=[at(716,WY+10,WS*1.06,C.kid,F_(up=0.,turn=-.6 if t>z else 0,px=-.8 if t>z else 0,eo=(1.2,1.2) if t>z else (1,1)))]
-        im=person(im,lay(q,*fs,amp=.55),(716,WY),SUN['home'],wall=50,clip=1-m); w0=b-.45; X=x0-104*max(0,w0-q)+max(0,q-b-.2)*95*(q>b+.2); wy=WY+30+44*ease((w0-q)/max(.1,w0)); S=S_(yaw=-30.,hy=-30.,px=.4) if w0<=q<b-.1 else dict(walkpose(-(X/WS)/(350/math.pi),-70.,0.)); 
+        q=min(t,z); im=homef(126); m=homem(126); 
+        w0=0.; X=x0-104*max(0,w0-q)+max(0,q-b-.2)*95*(q>b+.2); wy=WY+30+44*ease((w0-q)/max(.1,w0)); S=S_(yaw=-30.,hy=-30.,px=.4) if w0<=q<b-.1 else dict(walkpose(-(X/WS)/(350/math.pi),-70.,0.)); 
         g5=b+ln('s',18)['w'][2][1]-.12                                                       # the open palm goes up on the word itself
         if q>=b-.1: S.update(hy=-24.)
         if q>=g5: u=over_((q-g5)/.22); S.update(R=mixv((-90,600,190),(-60,808,272),min(1,u)),rp=(-.6,-.8,0),hr_='5',angR=-86.)
@@ -641,7 +650,7 @@ def s29_us():
         if r0<=t<r1:
             P=talk(K(t-r0,F_(turn=-.35,px=-.45,steam=t,fill=.7,eo=(.75,.75),glass_y=40.),(.35+L('r',5),.3,dict(glass_y=-60.,bh=-.3))),t,[(a,'r',5)]); P['hr']=P.get('hr',0)+4*math.sin(max(0,min(1,(t-a)/.7))*math.pi); return person(b2,lay(t,at(1130,1560,1.75,C.ragab,P)),(1130,1560),SUN['am2'],sh=False,px=50)
         S=K(t,S_(yaw=-64.,hy=-66.,eo=(.6,.6),px=.2),(.45,1.7,dict(hy=0.,yaw=-22.)),(2.35,.10,dict(eo=(1.18,1.18),px=0.)),(3.1,.25,dict(eo=(.8,.8),py=.0)),(r0,0,dict(eo=(.7,.7))),(r1+.35,.35,dict(eo=(0.,0.),ht=17.))); return push(person(bg,lay(t,at(x,y2,s,draw,S)),(x,y2),SUN['am'],sh=False,px=60),1.05)
-    return dict(d=d,f=f,say=[(a,'r',5)],sfx=[(r0+.02,'spoon',.25)],amb='soft')
+    return dict(d=d,f=f,say=[(a,'r',5)],sfx=[(r0+.02,'spoon',.25)],amb='soft',cuts=(r0,r1))
 @shot
 def s30_scroll():
     d=6.4; A=[(.7,'المادة الأولى',205,92,RED,.7),(1.5,'الخمس دقايق مش وقت.',395,146,INK,1.1),(2.9,'طبطبة.',610,210,INK,.6)]
@@ -713,11 +722,11 @@ for i,s in enumerate(SEL):
         G=[g for g in G if g]; k=0
         while k<len(G):                                                                    # a piece too short to read joins the next one
             nx=G[k+1][0][1] if k+1<len(G) else r['b']-r['a']+.3
-            if nx-G[k][0][1]<.52 and len(G)>1:
+            if nx-G[k][0][1]<.49 and len(G)>1:
                 if k+1<len(G): G[k]+=G.pop(k+1)
                 else: G[k-1]+=G.pop(k); k-=1
             else: k+=1
-        end=ST[i+1]-.02
+        end=min([ST[i+1]]+[ST[i]+c for c in s.get('cuts',()) if ST[i]+c>t0+.2])-.045
         for k,g in enumerate(G):
             x=' '.join(w for w,_,_ in g); x='يعني إيه' if x=='يعني إيه…' else spell(x); PHV.add(x) if len(q)>3 and q[3] in('phone','phone2') else None; CAPX.update({round(t0+(0 if k==0 else g[0][1]-.05),3):(1405,.44) if len(q)>3 and q[3]=='phone2' else (440,.40)}) if name(i).startswith('s12') else None; CAPS.append((t0+(0 if k==0 else g[0][1]-.05),t0+G[k+1][0][1]-.05 if k+1<len(G) else min(end,max(e+.3,t0+(0 if k==0 else g[0][1])+(1.5 if len(x.split())<3 else 0))),x))      # the last word stays a beat, and never crosses a cut
 CAPS.sort()
@@ -751,7 +760,7 @@ if __name__=='__main__':
         P=sys.modules['__main__']
         if m=='srt':
             f=lambda t:(lambda k:'%02d:%02d:%02d,%03d'%(k//3600000,k//60000%60,k//1000%60,k%1000))(round(t*1000)); open(sys.argv[2],'w').write('\n'.join(f'{i+1}\n{f(a)} --> {f(min(b+.3,SUB[i+1][0]-.04 if i+1<len(SUB) else b+.3))}\n{x}\n' for i,(a,b,x) in enumerate(SUB))); sys.exit()
-        import pilot_snd as Q; x=Q.film(P); eng.clear_voice(x)
+        import pilot_snd as Q; x=Q.film(P); eng.clear_voice(x,10.5)
         if m=='sound': x.save(sys.argv[2],-15)
         else:
             import scipy.io.wavfile as wf; d=sys.argv[2]; os.makedirs(d,exist_ok=True); v=x.v; S=(('dialogue',v),('effects',x.b-v),('music',x.m*x.duck[:,None])); g=min(1.,.94/max(np.abs(b).max() for _,b in S)); [wf.write(f'{d}/pilot_{VOICE}_{n}.wav',Q.SR,(b*g*32767).astype(np.int16)) for n,b in S]

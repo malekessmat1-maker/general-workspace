@@ -68,6 +68,27 @@ They had not seen the making of it. Two checked the drawing, one the story and w
 | 2:48 | The aunt had been "dropped off" and was still there. The Samurai jumped from one side to the other | She is gone, the boy stays by the car, and the Samurai walks in from where the last shot left him |
 | subtitle files | The last line gave the ending away in one block. Lettering and the crowd's shout were missing in English | One breath at a time, 80 Arabic and 86 English entries per voice |
 
+### Third look: three new reviewers, each finding checked by a second reviewer (23 December)
+Nothing found that would stop the film going out. What was still worth fixing, and what was done:
+
+| Where | What was wrong | What was done |
+|---|---|---|
+| every shot with the grey shutter | Stone showed between the lower slats, as if the shutter were a fence | Painted solid in all the background plates (`scenes/pilot_shutter.py`). The untouched renders are kept |
+| 0:26 | The cat was at the step for one frame at each end of the fast day | It comes and goes inside the shot |
+| 0:24 | "= 300" ran into Ragab's sleeve | Moved clear of him |
+| 0:44 | The hat came down through his face | He lifts it clear of his head first, then brings it down in front |
+| 0:53 | A third of a second with no head in the picture | He leaves the picture on the cut |
+| 0:48 to 1:05 | A loose scrap of white at the shoulder whenever an arm was raised, and the telephone lines started at his elbow | Shoulder corrected in `sami.py` for every later episode. The lines start at the phone |
+| 1:33 | The seated neighbour looked taller than the man standing in front of him | A closer view, his chair is outside it |
+| 1:54 | From above, Ragab's place was empty | He is in his chair |
+| 2:31 to 2:48 | The boy's sleeve covered his cheek. He vanished for one shot and came back | Arm redrawn from the shoulder. He drops out of the picture before the cut and has gone in with his aunt |
+| 2:48 | The Samurai jumped to the far left | He stands where the last shot left him |
+| captions | Two captions ran three frames over a cut, "the traffic!" was given away early | Every caption ends before the cut. That line is now two captions |
+| sound | The last word and a few other quiet words were 5 to 9 dB under the rest | Lifted, and the music waits for them. The weakest phrase is now 6 to 8 LU above everything else |
+| English subtitles | Several lines were stiff or too fast to read | Rewritten, and each stays up as long as the silence after it allows |
+
+Left as it is: the S of AUTO FILMS runs into the bar in the TAKAI logo. It does so in the supplied logo file, and the logo is not ours to redraw.
+
 Left as it is: the quiet seconds at 0:05 and the wordless count at 0:23 are the joke's timing. The small yellow rope across the driver's window belongs to the load.
 
 ## Scores
@@ -76,11 +97,14 @@ Left as it is: the quiet seconds at 0:05 and the wordless count at 0:23 are the 
 | SUPAKOTO 1, He asks about the car | 17 | 19 | 13 | 14 | 9 | 7 | 9 | **88** |
 | SUPAKOTO 3, The people you love | 18 | 18 | 13 | 14 | 9 | 7 | 9 | **88** |
 | TAKAI 3, The distance | 18 | 17 | 13 | 14 | 9 | 7 | 9 | **87** |
+| TAKAI Samurai pilot, Five minutes | 18 | 15 | 13 | 15 | 9 | 7 | 9 | **86** |
 | TAKAI 1, Hidden | 18 | 16 | 13 | 14 | 9 | 7 | 9 | **86** |
 | TAKAI 4, Fabrika | 18 | 16 | 12 | 15 | 9 | 7 | 9 | **86** |
 | SUPAKOTO 2, It wasn't dirt | 17 | 17 | 12 | 14 | 8 | 7 | 9 | **84** |
 | TAKAI 2, [Sound] | 17 | 15 | 12 | 14 | 9 | 7 | 9 | **83** |
 | SUPAKOTO 4, Find it | 16 | 15 | 13 | 12 | 9 | 7 | 9 | **81** |
+
+For the pilot, "Emotion" is how funny and likeable it is. It is the one film here whose score depends on an Egyptian laughing at it, and no Egyptian has been asked yet.
 
 None of these reaches 90, and it would be dishonest to write that it does. What would move them most: an Egyptian ear on the voices and lines (up to 3 points each), and one day of real filming at the shop for Find it and It wasn't dirt (picture and brand).
 

@@ -73,6 +73,12 @@ def crowd(P):
     O=[]; two=lambda k,i:(lambda r:load(r['f'],r['a']+next(w[1] for w in r['w'][::-1] if 'خمس' in w[0])-.03,1.25)*eng.level(r['f']))(P.ln(k,i))
     for k,i,s in(('m',0,0),('w',0,0),('m',1,-2.5),('w',0,2.5),('m',0,3),('w',0,-2),('m',1,1.5),('w',0,5)): z=two(k,i).mean(1).astype(np.float32); z=librosa.effects.pitch_shift(z,sr=SR,n_steps=s) if s else z; O.append(eng.even(fade(st(z),.01,.08)))
     return O
+def level(P,m,under=3.,most=7.):
+    """nobody's last word gets lost: a phrase said much more softly than the rest is brought up to `under` dB below the usual voice, never by more than `most`"""
+    r=lambda x:(lambda n:20*np.log10(np.sqrt((x[:len(x)//n*n].reshape(len(x)//n,-1)**2).mean(1)).max()+1e-6))(SR//10); C=[(int(a*SR),int(min(b,P.CAPS[j+1][0]-.01 if j+1<len(P.CAPS) else P.DUR)*SR)) for j,(a,b,_) in enumerate(P.CAPS)]
+    R=[r(m.v[i:j]) for i,j in C]; md=np.median(R); g=np.zeros(m.n)
+    for (i,j),q in zip(C,R): g[i:j]=np.clip(md-under-q,0,most)
+    k=np.hanning(int(.05*SR)); g=(10**(fftconvolve(g,k/k.sum(),'same')/20))[:,None]; m.b+=m.v*(g-1); m.v=m.v*g
 def film(P):
     m=Mix(P.DUR); say=eng.say; tr=np.zeros((m.n,2)); at=lambda n:next(float(P.ST[i]) for i in range(len(P.SEL)) if P.name(i).startswith(n)); D=lambda n:next(P.SEL[i]['d'] for i in range(len(P.SEL)) if P.name(i).startswith(n)); cr=None
     def mus(t,y,g=.42):
@@ -98,10 +104,11 @@ def film(P):
                     for j,y in enumerate(cr*2): m.add(t0+e[0]+j*.085,y,.30,pan=(-.6,.6,-.3,.3,-.8,.8,0,.2)[j%8],peak=False,wet=.25,vt=.9)
                 else: say(m,t0+e[0],cr[int(n[5:])],.95)
             else: fx(m,t0+e[0],n,e[2],e[3] if len(e)>3 else None)
+    level(P,m)
     mus(at('s03'),B.title(),.40); mus(at('s06'),B.clock(D('s06')),.30)
-    w0=at('s16')+next(e[0] for e in P.SEL[P.idx('s16')]['sfx'] if e[1]=='step')-.1; w1=at('s17'); w2=at('s18'); w3=at('s19'); mus(w0,B.walk(w3-w0,w1-w0,w2-w0),.24)
-    a=at('s21')+P.SEL[P.idx('s21')]['sfx'][0][0]; mus(a+.05,B.warm(at('s22')-a-.05)[:int((at('s22')-a-.02)*SR)],.46)
-    a=at('s26')+next(e[0] for e in P.SEL[P.idx('s26')]['sfx'] if e[1]=='glow'); mus(a,B.warm(at('s28')-a-1.2),.40); mus(at('s30')+.2,B.end(6.),.40)
+    w0=at('s16')+next(e[0] for e in P.SEL[P.idx('s16')]['sfx'] if e[1]=='step')-.1; w1=at('s17'); w2=at('s18'); w3=at('s19'); mus(w0,B.walk(w3-w0,w1-w0,w2-w0),.20)
+    a=at('s21')+P.SEL[P.idx('s21')]['sfx'][0][0]; y=B.warm(at('s22')-a-.05)[:int((at('s22')-a-.02)*SR)]; mus(a+.05,y*np.interp(np.arange(len(y))/SR,[0,.62,1.1],[.22,.30,1.])[:,None],.46)     # the music waits for the word
+    a=at('s26')+next(e[0] for e in P.SEL[P.idx('s26')]['sfx'] if e[1]=='glow'); mus(a,B.warm(at('s28')-a-1.2),.30); mus(at('s30')+.2,B.end(6.),.40)
     e=at('s31')+D('s31')-1.25; mus(e,B.hall(B.oud('D3',1.2),1.2,.3),.34)
     k=int(.012*SR)                                                             # music never leaks into the next joke
     for n in('s04','s07','s19','s22','s28'): i=int(at(n)*SR); m.m[i:i+int(.9*SR)]*=np.r_[np.linspace(1,0,k),np.zeros(int(.9*SR)-k)][:,None] if n!='s04' else np.linspace(1,0,int(.9*SR))[:,None]
