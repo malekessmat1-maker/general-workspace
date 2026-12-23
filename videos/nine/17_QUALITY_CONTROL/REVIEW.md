@@ -15,7 +15,10 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | The distance | In the 3 cm shot the stone appeared twice for a few frames, a side effect of making in-between frames | Editor | The stone and its reflection now move as one object over a clean plate |
 | The people you love, wide | Cropping the tall film to 16:9 cut the suitcase and the board in half | Editor | Rebuilt as a case file: photo on the left, the report typing itself on the right |
 | Find it | The narrator sat 3.6 dB *under* the music and effects. The first version sent had this fault | Editor, with separate tracks | Every take is now brought to one loudness. The voice is 10.3 dB above everything else |
-| The people you love, Hidden, He asks about the car | Voice only 3 to 6 dB above the rest | Editor | Raised to 7.5, 9.6 and about 10 dB |
+| The people you love, Hidden, He asks about the car | Voice only 3 to 6 dB above the rest | Editor | Takes brought to one loudness, then measured again (next line) |
+| He asks, The people you love, It wasn't dirt | A second measurement to the broadcast standard gave 6.8, 6.5 and 5.8 LU, under rule 6, and lower than an earlier draft of this table claimed | Editor | Music and effects now step back while somebody speaks. Measured from the separate tracks: He asks 8.2, Hidden 8.1, People 8.2, Dirt 7.9, Find it 10.3 LU |
+| The distance | The lorry wheel turned the wrong way, the stone was a speck, and the first frame was black | Editor | Opening rebuilt: tread rolls up as it does behind a lorry pulling away, the stone is wedged between the twin tyres, the line is on frame one |
+| The distance | A function name used twice stopped three scenes from exporting. Only the opening had been tested | Editor | Renamed. Every scene of a film is now tested before an export starts |
 | The distance | In the cross-section the stone smeared between rendered frames | Editor | Stone lifted off its background and moved as one solid object |
 | The Samurai's car | Solid black windows, lamps like white cards, showroom paint: it looked like a 3D model | Client, twice | See-through glass with the cabin behind it, fluted lamp glass over chrome, sun-faded clear coat, street dust |
 
@@ -36,5 +39,6 @@ None of these reaches 90, and it would be dishonest to write that it does. What 
 3. No recognisable person who has not agreed to appear.
 4. Measure the finished MP4, not only the sound master.
 5. A wide version is a new layout, never a crop.
-6. Export voice, effects and music separately and measure the voice against the other two. At least 7 dB above.
+6. Export voice, effects and music separately and measure the voice against the other two. At least 7 LU above, measured to ITU-R BS.1770 on the separate tracks.
 7. Anything that travels between two rendered frames is cut out and moved whole, never blended.
+8. Test one still from every scene before every export, not only the scene that changed.

@@ -173,6 +173,21 @@ def sk_end(t, line, en):
     return put(x, txt('supakoto.com', IM, 28, track=.18), RED * 1.25, W / 2, H * .72 if V else H * .87, sm((t - 1.8) / .5), 0)
 
 
+def loud(x):
+    """integrated loudness (ITU-R BS.1770) of a stereo array"""
+    p = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stderr.decode()
+    return float([l.split()[1] for l in p.split('\n') if l.strip().startswith('I:')][-1])
+def clear_voice(m, want=8.5, most=4.5):
+    """while somebody speaks, music and effects step back just enough for the voice to sit `want` LU above them (never more than `most` dB, or you would hear it pump)"""
+    v = m.__dict__.get('v')
+    if v is None or not np.abs(v).any(): return
+    w = int(.05 * SR); n = len(v) // w; r = np.sqrt((v[:n * w].reshape(n, -1) ** 2).mean(1)); on = r > r.max() * .06; k = np.repeat(on, w)
+    gap = lambda: loud(v[:n * w][k]) - loud(((m.b - v) + m.m * m.duck[:, None])[:n * w][k]); g0 = gap(); d = min(most, want - g0)
+    if d > .2:
+        e = np.convolve(np.convolve(on, np.ones(13), 'same') > 0, np.hanning(11) / np.hanning(11).sum(), 'same'); e = np.interp(np.arange(len(v)), (np.arange(n) + .5) * w, e); g = (10 ** (-d * e / 20))[:, None]; m.m = m.m * g; m.b = v + (m.b - v) * g
+    print('voice above the rest: %.1f LU -> %.1f LU' % (g0, gap()))
+
+
 def mk(name, draw, DUR, sound, lufs=-15, fin={}):
     """film.py still 1,5,9 | pic A B out.mp4 | sound out.wav | dur"""
     m = sys.argv[1]
@@ -187,7 +202,7 @@ def mk(name, draw, DUR, sound, lufs=-15, fin={}):
         for i in range(round(a * 30), round(b * 30)): p.stdin.write((finish(draw(i / 30), i / 30, **fin) * 255 + .5).astype(np.uint8).tobytes())
         p.stdin.close(); sys.exit(p.wait())
     elif m in ('sound', 'stems'):
-        x = Mix(DUR); sound(x)
+        x = Mix(DUR); sound(x); clear_voice(x)
         if m == 'sound': x.save(sys.argv[2], lufs); return
         import scipy.io.wavfile as wf
         d = sys.argv[2]; os.makedirs(d, exist_ok=True); v = x.__dict__.get('v', np.zeros_like(x.b))      # three tracks that add up to the mix before the final level

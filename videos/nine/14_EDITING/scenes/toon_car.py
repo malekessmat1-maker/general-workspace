@@ -141,8 +141,8 @@ def load(c):
         fr(box('hd',(.024,l,.024),(-.24,yy,D+.040),ch,.010)); [fr(box('hs',(.020,.022,.04),(-.24,yy+q*l*.42,D+.018),ch,.004)) for q in(-1,1)]
     fr(box('plate',(.05,.16,.006),(-.22,-.60,D+.004),ch,.002)); T=z+.32
     ro=mat('rope',(.80,.52,.10),.75); bump(ro,900,.25,.002) if 'bump' in globals() else None
-    for yy in(y0-.58,y0+.0,y0+.60): on(rope('rp',[(-.60,yy+.02,top-.17),(-.315,yy,T-.03),(-.28,yy,T+.012),(.29,yy,T+.012),(.325,yy,T-.03),(.345,yy,z-.27),(.60,yy-.02,top-.17)],.0085,ro,B,.003))
-    on(rope('rp',[(-.28,y0-.58,T+.015),(.28,y0,T+.015),(-.28,y0+.60,T+.015)],.0085,ro,B)); on(rope('loose',[(.61,y0-.60,top-.17),(.68,y0-.70,top-.55),(.69,y0-.68,top-.80)],.0085,ro,B,-.03))
+    for yy in(y0-.58,y0+.0,y0+.60): on(rope('rp',[(-.565,yy+.02,top-.035),(-.315,yy,T-.03),(-.28,yy,T+.012),(.29,yy,T+.012),(.325,yy,T-.03),(.345,yy,z-.27),(.565,yy-.02,top-.035)],.0085,ro,B,.003))
+    on(rope('rp',[(-.28,y0-.58,T+.015),(.28,y0,T+.015),(-.28,y0+.60,T+.015)],.0085,ro,B)); on(rope('loose',[(.575,y0-.60,top-.03),(.70,y0-.70,top-.42),(.735,y0-.68,top-.70)],.0085,ro,B,-.03))
     cm=mat('rug',(.30,.035,.03),.95); n=N(cm); p=n.xyz(n.n.new('ShaderNodeTexCoord').outputs['Object']); st1=n.ss(n.m('ABSOLUTE',n.m('SUBTRACT',n.m('ABSOLUTE',p[2]),.70)),.05,.02); mo=n.ss(n.noise(n.n.new('ShaderNodeTexCoord').outputs['Object'],26.,2),.52,.56); n.l.new(n.mix(st1,n.mix(mo,(.30,.030,.028),(.10,.035,.06)),(.62,.46,.26)),n.b.inputs['Base Color']); bump(cm,700,.3,.003)
     ca=cyl('carpet',.10,1.80,(-.16,y0+.02,T+.10),cm,40,(math.pi/2,0,0)); on(ca); bpy.ops.mesh.primitive_torus_add(major_radius=.055,minor_radius=.012,location=(-.16,y0-.885,T+.10),rotation=(math.pi/2,0,0)); on(last('swirl',cm,True))
     for i,(x,yy,a) in enumerate(((.10,y0+.24,.10),(.12,y0+.27,.26))):

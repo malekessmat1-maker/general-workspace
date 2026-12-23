@@ -98,28 +98,30 @@ def near(t):
     sh=np.exp(-(((XX/W-tx-.05*h)/(.11+.08*h))**2+((YY/H-ty)/(.010+.022*h))**2))[...,None]; o=o*(1-sh*(.70-.48*h)); S_=lay(p,z,x,y); o=o*(1-S_[...,3:])+S_[...,:3]*np.array([.92,.94,.98],np.float32)
     return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*1.28,0,1).astype(np.float32)
 _K=dict(t=[23.4,24.1,24.7,25.15,25.5,25.75,27.3,27.7,28.0,28.25,28.5],dy=[-247,-132,-60,-20,-3,0,0,-1,-75,-237,-420],dx=[-20,-11,-5,-2,0,0,0,0,9,27,34],f=[0,1,2,3,4,5,5,6,7,8,9])
-XL,XR=70,60
+XL,XR=(70,60) if V else (96,83)
+MW,MH,MK=(608,1080,1.) if V else (1216,684,1.375); MY=lambda y: int(round(MH/2+(y-540)*MK))      # the wide set is its own camera: 190 px per mm instead of 138
+HN='' if V else 'h'
 def rock():
     """the stone alone, lifted off the frames and stitched wider than the picture, so it can fly in and out; and the paint without it"""
-    F=[png('micro_%02d'%i,'micro_05') for i in range(10)]
+    F=[png(f'micro{HN}_%02d'%i,f'micro{HN}_05') for i in range(10)]
     def cut(a,top):
-        bg=((a[...,2]-a[...,0])>.075)&(a.max(2)>.33); m=(~bg).astype(np.uint8); m[top:]=0; m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m=(l==l[3,300]).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(1-m)
+        bg=((a[...,2]-a[...,0])>.075)&(a.max(2)>.33); m=(~bg).astype(np.uint8); m[top:]=0; m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m=(l==l[3,MW//2]).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(1-m)
         for i in range(1,n):
             if st[i,4]<4000: m[l==i]=1
         return np.clip((cv2.GaussianBlur(m.astype(np.float32),(0,0),.8)-.5)*2.2+.42,0,1)
-    Wd=608+XL+XR; S=np.zeros((1080,Wd,3),np.float32); m=np.zeros((1080,Wd),np.float32); G=np.zeros((1080,Wd),np.float32)
+    Wd=MW+XL+XR; S=np.zeros((MH,Wd,3),np.float32); m=np.zeros((MH,Wd),np.float32); G=np.zeros((MH,Wd),np.float32)
     for i,dx,dy,top in((0,-41,-247,560),(8,57,-237,560),(1,-21,-132,560),(7,17,-75,560),(2,-9,-60,560),(3,-2,-20,582)):                 # later ones lie on top, feathered at their edges
-        M=np.float32([[1,0,XL-dx],[0,1,-dy]]); e=np.ones((1080,608),np.float32); e*=np.clip((np.minimum(np.arange(608),607-np.arange(608))+1)/14,0,1)[None]*np.clip((np.arange(1080)+1)/14,0,1)[:,None]
-        c=cv2.warpAffine(F[i],M,(Wd,1080),borderMode=cv2.BORDER_REPLICATE); q=cv2.warpAffine(cut(F[i],top),M,(Wd,1080),borderMode=cv2.BORDER_REPLICATE); w=cv2.warpAffine(e,M,(Wd,1080)); w=np.where(G>0,w,(w>0)*1.); S=S*(1-w[...,None])+c*w[...,None]; m=m*(1-w)+q*w; G=np.maximum(G,w)
-    for y in range(300):                                                                            # corners no frame ever saw: carry the nearest rock across
+        dx*=MK; dy*=MK; top=MY(top); M=np.float32([[1,0,XL-dx],[0,1,-dy]]); e=np.ones((MH,MW),np.float32); e*=np.clip((np.minimum(np.arange(MW),MW-1-np.arange(MW))+1)/14,0,1)[None]*np.clip((np.arange(MH)+1)/14,0,1)[:,None]
+        c=cv2.warpAffine(F[i],M,(Wd,MH),borderMode=cv2.BORDER_REPLICATE); q=cv2.warpAffine(cut(F[i],top),M,(Wd,MH),borderMode=cv2.BORDER_REPLICATE); w=cv2.warpAffine(e,M,(Wd,MH)); w=np.where(G>0,w,(w>0)*1.); S=S*(1-w[...,None])+c*w[...,None]; m=m*(1-w)+q*w; G=np.maximum(G,w)
+    for y in range(300 if V else MY(560)-int(60*MK)):                                                                            # corners no frame ever saw: carry the nearest rock across
         k=np.where(G[y]>0)[0]
         if len(k): S[y,:k[0]]=S[y,k[0]+2]; S[y,k[-1]+1:]=S[y,k[-1]-2]; m[y,:k[0]]=m[y,k[0]+2]; m[y,k[-1]+1:]=m[y,k[-1]-2]
-    t=np.clip((np.arange(1080)-20)/12,0,1)[:,None]; c=np.pad(F[5],((0,0),(XL,XR),(0,0)),mode='reflect'); S=S*t[...,None]+c*(1-t[...,None]); m=np.maximum(m,1-t); return F,S.astype(np.float32),m.astype(np.float32)
+    t=np.clip((np.arange(MH)-20*MK)/12,0,1)[:,None]; c=np.pad(F[5],((0,0),(XL,XR),(0,0)),mode='reflect'); S=S*t[...,None]+c*(1-t[...,None]); m=np.maximum(m,1-t); return F,S.astype(np.float32),m.astype(np.float32)
 def micro(t):
     from scipy.interpolate import PchipInterpolator as Pi
-    F,S,m=C('rk',rock); dy=float(Pi(_K['t'],_K['dy'])(t)); dx=float(Pi(_K['t'],_K['dx'])(t)); j=max(i for i,q in enumerate(_K['t'][:-1]) if q<=t); u=sm((t-_K['t'][j])/(_K['t'][j+1]-_K['t'][j])); A,B=F[_K['f'][j]],F[_K['f'][j+1]]
-    y=np.arange(1080)[:,None,None]; k=np.clip((y-578)/6,0,1); pl=F[9]*(1-k)+(A*(1-u)+B*u)*k                          # below the film's face: dent, shadow and flakes as rendered
-    T_=np.float32([[1,0,dx-XL],[0,1,dy]]); s_=cv2.warpAffine(S,T_,(608,1080),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT); q=cv2.warpAffine(m,T_,(608,1080),borderMode=cv2.BORDER_CONSTANT,borderValue=0)[...,None]
+    F,S,m=C('rk',rock); dy=float(Pi(_K['t'],_K['dy'])(t))*MK; dx=float(Pi(_K['t'],_K['dx'])(t))*MK; j=max(i for i,q in enumerate(_K['t'][:-1]) if q<=t); u=sm((t-_K['t'][j])/(_K['t'][j+1]-_K['t'][j])); A,B=F[_K['f'][j]],F[_K['f'][j+1]]
+    y=np.arange(MH)[:,None,None]; k=np.clip((y-MY(578))/6,0,1); pl=F[9]*(1-k)+(A*(1-u)+B*u)*k                          # below the film's face: dent, shadow and flakes as rendered
+    T_=np.float32([[1,0,dx-XL],[0,1,dy]]); s_=cv2.warpAffine(S,T_,(MW,MH),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT); q=cv2.warpAffine(m,T_,(MW,MH),borderMode=cv2.BORDER_CONSTANT,borderValue=0)[...,None]
     o=pl*(1-q)+s_*q; v=float(np.clip(1-abs(dy)/3.5,0,1))
     if v>.01: o=o*(1-v)+F[5]*v                                                                                          # touching: the frame exactly as rendered
     return big(np.clip(o,0,1).astype(np.float32))
@@ -131,16 +133,36 @@ def side(a,cy):
     h,w=a.shape[:2]; a=cv2.resize(a,(1080*W//1920,int(round(h*1080*W/1920/w))),interpolation=cv2.INTER_CUBIC); a=np.concatenate([a[:,::-1],a,a[:,::-1]],1); x=(a.shape[1]-W)//2; y=int(np.clip(a.shape[0]*cy[0]-H*cy[1],0,a.shape[0]-H)); return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
 def bigA(a):
     h,w=a.shape[:2]; z=max(W/w,H/h); a=cv2.resize(a,(int(round(w*z)),int(round(h*z))),interpolation=cv2.INTER_LINEAR); y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return a[y:y+H,x:x+W]
+def lens():
+    """the tyre shot's camera, so the wheel can be turned and the road rolled by exact geometry instead of guesswork"""
+    c=np.array([.03,-1.30,.135]); l=np.array([0,-.30,.235 if V else .205])-c; l/=np.linalg.norm(l); r=np.cross(l,[0,0,1.]); r/=np.linalg.norm(r); u=np.cross(r,l); f=42/36*H if V else 52/36*W
+    d=l[None,None]*f+r[None,None]*(XX-W/2+.5)[...,None]-u[None,None]*(YY-H/2+.5)[...,None]; return c,l,r,u,f,d
+def tread():
+    """where each pixel meets the cylinder of the tread (radius .505, axle along X): x, angle, and how much it is rubber"""
+    c,l,r,u,f,d=C('ln',lens); R=.505; oy,oz=c[1],c[2]-R; A=d[...,1]**2+d[...,2]**2; B=oy*d[...,1]+oz*d[...,2]; D=B*B-A*(oy*oy+oz*oz-R*R); hit=D>0; t=(-B-np.sqrt(np.maximum(D,0)))/A; x=c[0]+t*d[...,0]; th=np.arctan2(oz+t*d[...,2],oy+t*d[...,1])
+    ph=np.where(th<0,th+math.pi,0); m=hit*np.clip((np.abs(x)-.022-.050*np.clip((ph-.95)/.40,0,1))/.012,0,1)*np.clip((.60-np.abs(x))/.02,0,1)*np.clip((oz+t*d[...,2]+.4995)/.012,0,1); return x.astype(np.float32),th.astype(np.float32),cv2.GaussianBlur(m.astype(np.float32),(0,0),2*U)
+def turn(I,a):
+    """the picture as it was when the wheel stood a radians further back"""
+    c,l,r,u,f,_=C('ln',lens); x,th,m=C('td',tread); q=th+a; R=.505; P=(x-c[0],R*np.cos(q)-c[1],R+R*np.sin(q)-c[2]); z=sum(P[i]*l[i] for i in range(3)); X=sum(P[i]*r[i] for i in range(3))/z*f+W/2-.5; Y=-sum(P[i]*u[i] for i in range(3))/z*f+H/2-.5
+    return cv2.remap(I,(XX+(X-XX)*(m>0)).astype(np.float32),(YY+(Y-YY)*(m>0)).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+def grit():
+    """asphalt, 2 m by 2 m at 1 mm, at three distances' worth of softness"""
+    from scipy.ndimage import gaussian_filter as gf; g=np.random.default_rng(4); o=0
+    for sg,k in((1.6,.55),(3.6,1.),(9.,.55)): n=gf(g.normal(0,1,(2048,2048)).astype(np.float32),sg,mode='wrap'); o=o+n/n.std()*k
+    o=o/o.std(); return [gf(o,(sy,sx),mode='wrap') for sx,sy in((3.2,3.2),(1.6,3.2),(1.,5.5))]
+def tarmac(x,t):
+    """the lorry is moving, so the road is: its light and shadow stay, its stones come towards you"""
+    c,l,r,u,f,d=C('ln',lens); G=C('gr',grit); k=np.where(d[...,2]<-1e-3,-c[2]/np.minimum(d[...,2],-1e-3),9); gx=c[0]+k*d[...,0]; gy=k*d[...,1]
+    if 'rm' not in _c: _c['rm']=cv2.GaussianBlur(np.clip((YY/H-(.752 if V else .80))/.012,0,1)*(d[...,2]<0).astype(np.float32),(0,0),2*U)[...,None]
+    s=.505*math.radians(6.5)*9*t/3.55; mx=((gx*1000)%2048).astype(np.float32); my=((-(gy+s)*1000)%2048).astype(np.float32); T=[cv2.remap(q,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP) for q in G]; w=np.clip((gy-.45)/.35,0,1); n=np.where(w<.5,T[0]*(1-w*2)+T[1]*w*2,T[1]*(2-w*2)+T[2]*(w*2-1))[...,None]
+    j=max(1,int(9*U)); lo=cv2.resize(cv2.medianBlur((np.clip(cv2.resize(x,(W//4,H//4),interpolation=cv2.INTER_AREA),0,1)*255).astype(np.uint8),j*2+1).astype(np.float32)/255,(W,H),interpolation=cv2.INTER_CUBIC); lo=cv2.GaussianBlur(lo,(0,0),2.5*U)
+    return x*(1-_c['rm'])+np.clip(lo*(1+.30*n),0,1.2)*_c['rm']
 def tyre(t):
-    k=min(8.99,t/3.55*9); i=int(k); A=C(('t',i),lambda:big(png('tyre_%02d'%i,'tyre_00'))); Bb=C(('t',i+1),lambda:big(png('tyre_%02d'%(i+1),'tyre_00'))); key=('fl','t',i)
-    if key not in _c:
-        for q in[q for q in _c if isinstance(q,tuple) and q[0]=='fl']: _c.pop(q)
-        g=[(cv2.resize(q[...,1],(W//2,H//2))**.6*255).clip(0,255).astype(np.uint8) for q in(A,Bb)]; _c[key]=[cv2.resize(_dis.calc(p,q,None),(W,H))*2 for p,q in(g,g[::-1])]
-    k-=i; a,b=_c[key]; o=cv2.remap(A,XX-a[...,0]*k,YY-a[...,1]*k,1,borderMode=cv2.BORDER_REPLICATE)*(1-k)+cv2.remap(Bb,XX-b[...,0]*(1-k),YY-b[...,1]*(1-k),1,borderMode=cv2.BORDER_REPLICATE)*k
-    q=png('tstone_%03d'%min(106,int(round(t*30))),'tstone_000'); q=np.dstack([q[...,:3]*q[...,3:],q[...,3]]); q=bigA(q); return np.clip(o*(1-q[...,3:])+q[...,:3]*1.12,0,1)      # the stone, solid, from its own layer
+    k=min(8.999,t/3.55*9); i=int(k); k-=i; A,B=[C(('t',j),lambda j=j:big(png(f'tyre{HN}_%02d'%j,f'tyre{HN}_00'))) for j in(i,i+1)]; e=math.radians(6.5); o=turn(A,e*k)*(1-k)+turn(B,-e*(1-k))*k; o=tarmac(o,t)
+    q=png(f'tstone{HN}_%03d'%min(106,int(round(t*30))),f'tstone{HN}_000'); q=bigA(np.dstack([q[...,:3]*q[...,3:],q[...,3]])); return np.clip(o*(1-q[...,3:])+q[...,:3]*(1.12+.9*(1-sm(t/1.1))),0,1).astype(np.float32)      # the stone, solid, from its own layer
 def after(t): return flight(t,lerp(2.55,3.5,sm(t/2.6)),60+t*17,0,.62,0,-5,1,.35)
 NUM=[(4.35,6.6,'٤٠','متر','40 metres'),(7.05,9.6,'٢٢','متر','22 metres'),(10.05,12.8,'١٠','متر','10 metres'),(13.25,16.2,'٣','متر','3 metres'),(16.55,20.3,'٣٠','سم','30 cm'),(20.6,23.2,'٣','سم','3 cm')]
-CAP=[(.5,3.6,'طريق السخنة. ورا نقل','The Sokhna road. Stuck behind a lorry'),(4.6,6.45,'شُفتها','You’ve seen it'),(7.35,9.45,'فرملت… كأنها هتاخد بالها','You brake. As if the stone will notice'),(10.35,12.65,'وطّيت راسك… كأنها جاية عليك إنت','You duck. As if it’s coming for you'),(13.55,16.1,'غمّضت عين… والتانية بتتفرج','You shut one eye. The other one watches'),(17.0,18.7,'يا ساتر','Oh God'),(28.75,30.4,'افتح عينك','You can open your eyes')]
+CAP=[(-.3,3.45,'طريق السخنة. ورا نقل','The Sokhna road. Stuck behind a lorry'),(4.6,6.45,'شُفتها','You’ve seen it'),(7.35,9.45,'فرملت… كأنها هتاخد بالها','You brake. As if the stone will notice'),(10.35,12.65,'وطّيت راسك… كأنها جاية عليك إنت','You duck. As if it’s coming for you'),(13.55,16.1,'غمّضت عين… والتانية بتتفرج','You shut one eye. The other one watches'),(17.0,18.7,'يا ساتر','Oh God'),(28.75,30.4,'افتح عينك','You can open your eyes')]
 CLEAN=bool(os.environ.get('CLEAN'))
 def num(x,t):
     for a,b,n,u,e in NUM:
@@ -156,10 +178,10 @@ def gauge(x,t):
     for a,b in(((X-34*U,y0),(X+34*U,y0)),((X-34*U,y1),(X+34*U,y1)),((X,y0-70*U),(X,y0)),((X,y1),(X,y1+70*U))): cv2.line(m,(int(a[0]*8),int(a[1]*8)),(int(b[0]*8),int(b[1]*8)),1.,w,cv2.LINE_AA,3)
     x=x*(1-m[...,None]*k)+c*m[...,None]*k; Y=H*(.70 if V else .72); x=put(x,txt('٠٫٢٧ ملّي',ARB,int((170 if V else 130)*(1+.08*math.exp(-(t-25.85)/.1)))),INK,W/2,Y,k,.5); x=put(x,txt('0.27 mm. This is where it stops',IM,32),INK*.85,W/2,Y+(168 if V else 128),k,.5); return put(x,txt('TAKAI STEEL، سُمك الفيلم ٢٧٠ ميكرون. صورة توضيحية بالكمبيوتر',AR,28),INK*.72,W/2,Y+(226 if V else 176),k*.9,.5)
 def marks():
-    fw=4.4; ppm=max(W,H*9/16)/fw; e=math.atan2(2.6-.62,26.4); cy=H/2; f=lambda h:cy-(h-.62)*math.cos(e)*ppm-.0; return f(.27+.0),f(-.02)          # front edge of the film, top and bottom
+    ppm=W/(4.4 if V else 6.4); e=math.atan2(2.6-.62,26.4); cy=H/2; f=lambda h:cy-(h-.62)*math.cos(e)*ppm-.0; return f(.27+.0),f(-.02)          # front edge of the film, top and bottom
 def draw(t):
     if t>=E0: return takai_end(t-E0,'آخر ٠٫٢٧ ملّي… علينا','The last 0.27 mm is on us')
-    if t<3.55: x=tyre(t); x=x*(.72+.28*sm(t/.5)); x=np.clip((x-.4)*1.08+.42,0,1.2)
+    if t<3.55: x=tyre(t);  x=np.clip((x-.4)*1.08+.42,0,1.2)
     elif t<4.2:                                                    # it lets go
         u=(t-3.55)/.65; x=flight(t,lerp(47,40,u),t*3,2+u*9,1.4*(1-u),lerp(.36,.52,eo(u)),lerp(.80,.56,eo(u)),lerp(60,215,eo(u)),lerp(1.,3.2,u)); x=x*(1+.8*math.exp(-(t-3.55)/.05))
     elif t<BE:
@@ -170,7 +192,7 @@ def draw(t):
             x=y/6
     elif t<20.5: x=fall(t)
     elif t<23.4: x=near(t)
-    elif t<28.5: x=micro(t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
+    elif t<28.5: x=micro(t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-(.52*np.clip((q-.917)/.010,0,1) if V else 0))[...,None]      # under the steel: the dark inside of the door
     else: x=after(t-28.5); o=sm((t-28.5)/.42); lid=np.clip((o*.62*H-np.abs(YY-H*.5)+30*U)/(60*U),0,1)[...,None]; x=x*lid
     if 3.55<=t<28.5: x=x*(1-.30*np.clip(1-YY/(H*.34),0,1)[...,None]**.8*(t<23.4))
     if CLEAN: return x*(1-sm((t-E0+.35)/.35))

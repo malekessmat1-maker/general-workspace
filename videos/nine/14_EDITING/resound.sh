@@ -1,0 +1,5 @@
+#!/bin/bash
+# resound.sh NAME_v WAV: put a new sound mix under a finished film without touching its picture, then check the file
+s=$1; w=$2; D=/home/user/nine/fin
+ffmpeg -v error -y -i $D/$s.mp4 -i $D/$w.wav -map 0:v -map 1:a -c:v copy -af alimiter=limit=0.82:level=false -c:a aac -aac_pns 0 -aac_tns 0 -b:a 256k -shortest -movflags +faststart $D/$s.new.mp4 && mv $D/$s.new.mp4 $D/$s.mp4 || exit 1
+echo "$s errors:[$(ffmpeg -v error -i $D/$s.mp4 -f null - 2>&1 | head -c 200)] $(ffprobe -v error -show_entries stream=width,height,duration -of csv=p=0 $D/$s.mp4 | tr '\n' ' ') $(du -h $D/$s.mp4 | cut -f1) $(ffmpeg -hide_banner -nostats -i $D/$s.mp4 -af ebur128=peak=true:framelog=quiet -vn -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' ' | tr '\n' ' ')" | tee $D/$s.qc

@@ -15,7 +15,7 @@ for n in 'ask dirt people mistake covered sound distance fabrika'.split():
     else: C = []
     E0, D = [float(re.search(k + r'=([\d.]+)', s)[1]) for k in ('E0', 'DUR')]; m = re.search(r"(?:takai|sk)_end\([^,]*,'([^']*)','([^']*)'\)", s); C.append((E0 + (1.2 if n == 'ask' else .6), D - .3, m[1], m[2]))
     if n == 'fabrika': C[:0] = [(28.5, 29.2, 'آخر كام؟', 'Final price?'), (29.3, 29.95, 'آخر كام؟', 'Final price?'), (30.0, 31.6, 'آخر كام يا ريّس؟', 'Final price, boss?')]
-    C.sort()
+    C = [(max(0.0, c[0]), *c[1:]) for c in C]; C.sort()
     for i in range(len(C) - 1): C[i] = (C[i][0], min(C[i][1], C[i + 1][0] - .04), *C[i][2:])
     for k, l in ((2, 'ar'), (3, 'en')): open(f'{O}{n}.{l}.srt', 'w').write('\n'.join(f'{i}\n{tc(c[0])} --> {tc(c[1])}\n{c[k]}\n' for i, c in enumerate(C, 1)))
     print(n, len(C), 'lines', 'overlap!' if any(a[1] > b[0] for a, b in zip(C, C[1:])) else 'ok', 'short!' if any(c[1] - c[0] < .5 for c in C) else '')
