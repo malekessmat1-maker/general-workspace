@@ -26,8 +26,8 @@ def draw(t):
     if t>=E0: return takai_end(t-E0,'شوفها كل يوم','See it every day')
     i=max(j for j,s in enumerate(S) if t>=s[0]); s=S[i]; tt=(t-s[0])*s[3]+s[2]; x=shot(s[1],tt); d=t-s[0]
     if s[1]=='salon1': x=x*(.35+.65*sm((d-.12)/.10)) if d<.3 else x                                # somebody finds the switch
-    k=max(win(t,a,b+.25,.14,.2) for a,b,*_ in CAP); x=x*(1-.46*k*np.exp(-((YY-.845)/.075)**2)) if not os.environ.get('CLEAN') else x
-    x=spoken(x,t,CAP,cy=H*.83,size=74,sh=.7); return x*(1-sm((t-E0+.45)/.45))
+    k=max(win(t,a,b+.25,.14,.2) for a,b,*_ in CAP); x=x*(1-(.46 if V else .66)*k*np.exp(-((YY-(.845 if V else .885))/(.075 if V else .085))**2)) if not os.environ.get('CLEAN') else x
+    x=spoken(x,t,CAP,cy=H*(.83 if V else .868),size=74,sh=.7); return x*(1-sm((t-E0+.45)/.45))
 def sound(m):
     vo.lay(m,1.0); m.add(0,'1787',.0+.03,dur=23.,a=.5,b=1.,hi=6000); m.add(0,sub(50,48,2.),.10)
     m.add(.12,'2389',.20,dur=1.2); m.add(2.9,'2389',.10,dur=.7,rate=1.15); m.add(3.6,'1061',.10); 
