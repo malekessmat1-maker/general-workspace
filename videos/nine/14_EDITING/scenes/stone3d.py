@@ -14,15 +14,24 @@ which=sys.argv[1]; A=[int(x) for x in sys.argv[2:4]]; pick=lambda n: range(*(A i
 if which=='stone':
     begin(900,900,40,True); o=rock(1.); world(s=.75,hdr=HD,rot=2.4); area('rim',(2.2,1.6,1.2),(0,0,0),1.2,60,(1,.86,.66)); camera((0,-5,.3),(0,0,0),105)
     for k in pick(28): spin(o,k); shoot('stone_%02d'%k)
-elif which=='tyre':                                     # the tread, close enough to touch: the stone is wedged in it
-    q_=os.environ.get('Q'); s=begin(304 if q_ else 608,540 if q_ else 1080,12 if q_ else 24,False,4); s.render.use_motion_blur=True; s.render.motion_blur_shutter=.55; w=bpy.data.objects.new('ax',None); s.collection.objects.link(w)
+elif which in('tyre','tstone'):                                     # the tread, close enough to touch: the stone is wedged in it
+    q_=os.environ.get('Q'); ts=which=='tstone'; s=begin(304 if q_ else 608,540 if q_ else 1080,12 if q_ else 24,ts,4); s.render.use_motion_blur=True; s.render.motion_blur_shutter=.55; w=bpy.data.objects.new('ax',None); s.collection.objects.link(w)
     for x in(-.155,.155): o=poly('old_tyre',1.02,(x,0,0)); d=o.dimensions; thin=min(range(3),key=lambda i:d[i]); o.rotation_mode='XYZ'; o.rotation_euler={0:(0,0,0),1:(0,0,math.pi/2),2:(0,math.pi/2,0)}[thin]; o.parent=w
-    st=rock(.050); st.parent=w; a0=math.radians(-62); st.location=(.012,math.cos(a0)*-.505,math.sin(a0)*.505); st.rotation_euler=(.5,.8,.2)
+    st=rock(.088); st.parent=w; a0=math.radians(-77); R=.488; st.location=(.0,math.cos(a0)*-R,math.sin(a0)*R); st.rotation_euler=(.5,.8,.2)      # wedged between the twin tyres; behind a lorry driving off, the tread rolls up
     world(s=.9,hdr=HD,rot=2.4); w.location=(0,0,.505); cyl('drum',.24,.60,(0,0,.505),mat('drum',(.03,.028,.026),.7),48,(0,math.pi/2,0))
     am=mat('asphalt',(.10,.098,.095),.82); n=N(am); p=n.pos(); g=n.noise(p,95.,4.); g2=n.noise(p,2.5,3.); n.l.new(n.mix(n.ss(g,.42,.62),(.045,.044,.043),(.20,.19,.175)),n.b.inputs['Base Color']); n.bump(n.m('ADD',g,n.m('MULTIPLY',g2,.4)),.006,.9); plane('road',30,60,(0,0,0),m=am)
-    area('sun',(1.6,-2.4,1.5),(0,-.4,.3),.5,95,(1,.90,.74)); area('fill',(-2.,-1.6,.5),(0,-.4,.3),1.6,16,(.62,.76,1.)); camera((.10,-1.42,.115),(.0,-.30,.285),42,f=4.,focus=(.01,-.46,.10))
-    for k in pick(10):
-        a=k*math.radians(6.5); w.rotation_euler=(a,0,0); w.keyframe_insert('rotation_euler',frame=1); w.rotation_euler=(a+.07,0,0); w.keyframe_insert('rotation_euler',frame=2); s.frame_set(1); shoot(('test_' if q_ else '')+'tyre_%02d'%k)
+    area('sun',(1.6,-2.4,1.5),(0,-.4,.3),.5,95,(1,.90,.74)); area('fill',(-2.,-1.6,.5),(0,-.4,.3),1.6,16,(.62,.76,1.)); camera((.03,-1.30,.135),(.0,-.30,.235),42,f=4.,focus=(.01,-.46,.20))
+    if ts:                                               # the stone alone on every frame, hidden where rubber covers it
+        for o in bpy.data.objects:
+            if o.type=='MESH' and o is not st: o.is_holdout=True
+        s.cycles.samples=16
+    else: st.visible_camera=False
+    for k in (pick(107) if ts else pick(10)):
+        a=-math.radians(6.5)*(k/106*9 if ts else k); w.rotation_euler=(a,0,0); w.keyframe_insert('rotation_euler',frame=1); w.rotation_euler=(a-(.02 if ts else .05),0,0); w.keyframe_insert('rotation_euler',frame=2); s.frame_set(1)
+        if ts:
+            from bpy_extras.object_utils import world_to_camera_view as wc
+            bpy.context.view_layer.update(); p=wc(s,s.camera,st.matrix_world.translation); r=s.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x=max(0,p.x-.13); r.border_max_x=min(1,p.x+.13); r.border_min_y=max(0,p.y-.075); r.border_max_y=min(1,p.y+.075)
+        shoot(('test_' if q_ else '')+('tstone_%03d'%k if ts else 'tyre_%02d'%k))
 elif which in('wide','near'):
     ms=os.environ.get('MASK'); begin(540,960,8 if ms else 36,bool(ms)); nr=which=='near'; o=rock(.021); pm=mat('p',(.030,.037,.050),.34,.55,Coat_Weight=1.,Coat_Roughness=.012)
     if nr:                                                  # close enough to see the flakes in the paint

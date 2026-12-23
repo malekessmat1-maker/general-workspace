@@ -129,12 +129,15 @@ def side(a,cy):
     """wide frame from a tall plate at the same sharpness: the surface simply continues left and right"""
     if V: return big(a)
     h,w=a.shape[:2]; a=cv2.resize(a,(1080*W//1920,int(round(h*1080*W/1920/w))),interpolation=cv2.INTER_CUBIC); a=np.concatenate([a[:,::-1],a,a[:,::-1]],1); x=(a.shape[1]-W)//2; y=int(np.clip(a.shape[0]*cy[0]-H*cy[1],0,a.shape[0]-H)); return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
+def bigA(a):
+    h,w=a.shape[:2]; z=max(W/w,H/h); a=cv2.resize(a,(int(round(w*z)),int(round(h*z))),interpolation=cv2.INTER_LINEAR); y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return a[y:y+H,x:x+W]
 def tyre(t):
     k=min(8.99,t/3.55*9); i=int(k); A=C(('t',i),lambda:big(png('tyre_%02d'%i,'tyre_00'))); Bb=C(('t',i+1),lambda:big(png('tyre_%02d'%(i+1),'tyre_00'))); key=('fl','t',i)
     if key not in _c:
         for q in[q for q in _c if isinstance(q,tuple) and q[0]=='fl']: _c.pop(q)
         g=[(cv2.resize(q[...,1],(W//2,H//2))**.6*255).clip(0,255).astype(np.uint8) for q in(A,Bb)]; _c[key]=[cv2.resize(_dis.calc(p,q,None),(W,H))*2 for p,q in(g,g[::-1])]
-    k-=i; a,b=_c[key]; return cv2.remap(A,XX-a[...,0]*k,YY-a[...,1]*k,1,borderMode=cv2.BORDER_REPLICATE)*(1-k)+cv2.remap(Bb,XX-b[...,0]*(1-k),YY-b[...,1]*(1-k),1,borderMode=cv2.BORDER_REPLICATE)*k
+    k-=i; a,b=_c[key]; o=cv2.remap(A,XX-a[...,0]*k,YY-a[...,1]*k,1,borderMode=cv2.BORDER_REPLICATE)*(1-k)+cv2.remap(Bb,XX-b[...,0]*(1-k),YY-b[...,1]*(1-k),1,borderMode=cv2.BORDER_REPLICATE)*k
+    q=png('tstone_%03d'%min(106,int(round(t*30))),'tstone_000'); q=np.dstack([q[...,:3]*q[...,3:],q[...,3]]); q=bigA(q); return np.clip(o*(1-q[...,3:])+q[...,:3]*1.12,0,1)      # the stone, solid, from its own layer
 def after(t): return flight(t,lerp(2.55,3.5,sm(t/2.6)),60+t*17,0,.62,0,-5,1,.35)
 NUM=[(4.35,6.6,'٤٠','متر','40 metres'),(7.05,9.6,'٢٢','متر','22 metres'),(10.05,12.8,'١٠','متر','10 metres'),(13.25,16.2,'٣','متر','3 metres'),(16.55,20.3,'٣٠','سم','30 cm'),(20.6,23.2,'٣','سم','3 cm')]
 CAP=[(.5,3.6,'طريق السخنة. ورا نقل','The Sokhna road. Stuck behind a lorry'),(4.6,6.45,'شُفتها','You’ve seen it'),(7.35,9.45,'فرملت… كأنها هتاخد بالها','You brake. As if the stone will notice'),(10.35,12.65,'وطّيت راسك… كأنها جاية عليك إنت','You duck. As if it’s coming for you'),(13.55,16.1,'غمّضت عين… والتانية بتتفرج','You shut one eye. The other one watches'),(17.0,18.7,'يا ساتر','Oh God'),(28.75,30.4,'افتح عينك','You can open your eyes')]
@@ -156,7 +159,7 @@ def marks():
     fw=4.4; ppm=max(W,H*9/16)/fw; e=math.atan2(2.6-.62,26.4); cy=H/2; f=lambda h:cy-(h-.62)*math.cos(e)*ppm-.0; return f(.27+.0),f(-.02)          # front edge of the film, top and bottom
 def draw(t):
     if t>=E0: return takai_end(t-E0,'آخر ٠٫٢٧ ملّي… علينا','The last 0.27 mm is on us')
-    if t<3.55: x=tyre(t); x=x*sm(t/.35); x=np.clip((x-.4)*1.08+.42,0,1.2)
+    if t<3.55: x=tyre(t); x=x*(.72+.28*sm(t/.5)); x=np.clip((x-.4)*1.08+.42,0,1.2)
     elif t<4.2:                                                    # it lets go
         u=(t-3.55)/.65; x=flight(t,lerp(47,40,u),t*3,2+u*9,1.4*(1-u),lerp(.36,.52,eo(u)),lerp(.80,.56,eo(u)),lerp(60,215,eo(u)),lerp(1.,3.2,u)); x=x*(1+.8*math.exp(-(t-3.55)/.05))
     elif t<BE:
