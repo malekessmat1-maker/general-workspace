@@ -3,8 +3,15 @@ from eng import *
 G='/home/user/supakoto/gallery/'; DUR=29.6; E0=25.2
 _p={}
 def ph(n):
-    if n not in _p: _p[n]=cv2.imread(f'{G}{n}.webp')[...,::-1].astype(np.float32)/255
+    if n not in _p:
+        _p[n]=cv2.imread(f'{G}{n}.webp')[...,::-1].astype(np.float32)/255
+        if n=='sk-193': _p[n]=tint(_p[n])
     return _p[n]
+def tint(a):
+    """dark glass: a technician and a seat cover behind the windscreen are false clues, and he never agreed to be one"""
+    k=1/1.05777; P=np.array([(236,818),(404,643),(600,636),(905,640),(924,700),(898,868),(720,856),(560,836),(420,822)],np.float32)*k+(307,0); m=np.zeros(a.shape[:2],np.float32); cv2.fillPoly(m,[np.int32(P*8)],1.,cv2.LINE_AA,3)
+    r=np.zeros_like(m); cv2.fillPoly(r,[np.int32((np.array([(604,650),(764,652),(762,676),(606,668)],np.float32)*k+(307,0))*8)],1.,cv2.LINE_AA,3); m=cv2.GaussianBlur(m*(1-r),(0,0),2.2)[...,None]
+    g=cv2.GaussianBlur(a,(0,0),16).mean(2,keepdims=True); y=np.linspace(0,1,a.shape[0],dtype=np.float32)[:,None,None]; dark=np.array([.020,.026,.034],np.float32)+g*np.array([.060,.075,.092],np.float32)+a.mean(2,keepdims=True)*.035+np.clip((.36-y)*.5,0,.03); return a*(1-m)+dark*m
 def view(n,cx,cy,z,out=(W,H)):
     """crop of a photo: centre in 0..1, z = zoom over 'fills the frame'"""
     a=ph(n); h,w=a.shape[:2]; k=max(out[0]/w,out[1]/h)*z; M=np.float32([[k,0,out[0]/2-cx*w*k],[0,k,out[1]/2-cy*h*k]])

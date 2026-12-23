@@ -47,7 +47,7 @@ def br(x,ar,en,k,big=70,cy=.63):
     x=put(x,a,INK,W/2,y,k,0); return put(x,txt('['+en+']',IM,30),INK*.62,W/2,y+z*1.02,k*.95,0)
 def draw(t):
     if t>=E0: return takai_end(t-E0,'نام. هي لابسة تاكاي','Sleep. She’s wearing TAKAI.')
-    x=np.zeros((H,W,3),np.float32)+np.array([.010,.013,.022],np.float32); D,F=disp(t); A=min(1,np.abs(D).max()/30); on_=sm((t-.5)/1.6)
+    x=np.zeros((H,W,3),np.float32)+np.array([.010,.013,.022],np.float32); D,F=disp(t); A=min(1,np.abs(D).max()/30); on_=.46+.54*sm((t-.15)/1.5)
     fx=lerp(P[i0,0]-60,P[i1,0]+260,eo((t-FILM)/1.7)) if t>FILM else -999                      # behind the gold line the paint comes up, safe
     e=.17*sm((t-1.6)/1.6)*(1+.15*math.sin(t*1.7)); w=np.zeros((1,W,1),np.float32)+e
     for a,L,p,*_ in EV+[(a,L,EV[i][2]) for a,L,i in RE]:
@@ -63,7 +63,8 @@ def draw(t):
     if t>FILM:                                # the film: a second line, just outside the first
         u=eo((t-FILM)/1.7); m=slice(i0,int(lerp(i0+4,i1,u))); G=P[m]+NM[m]*(15+F[m])[:,None]; x=glow(x,G,GOLD,.95,3); h=G[-1]
         if u<1: q=cv2.GaussianBlur(cv2.circle(np.zeros((H,W),np.float32),(int(h[0]),int(h[1])),7,1,-1),(0,0),9)[...,None]*GOLD*6; x+=q
-    if t<2.9: x=br(x,'هدوء','silence',win(t,1.2,2.9,.5,.3))
+    if t<1.45: x=br(x,'٣ الفجر. إنت صاحي ليه؟','3 am. why are you awake?',win(t,-1,1.42,.1,.16))
+    if t<2.95: x=br(x,'هدوء','silence',win(t,1.5,2.92,.2,.2))
     for a,L,_,_,_,_,ar,en in EV: x=br(x,ar,en,win(t,a,a+L+.45,.10,.25))
     x=br(x,'إنت، قايم تبص من البلكونة. تالت مرة','you, getting up to check from the balcony. third time',win(t,19.0,21.9,.12,.4))
     x=br(x,'نفس الموتوسيكل','the same motorbike',win(t,24.4,25.8,.08,.12)); x=br(x,'نفس العيال','the same kids',win(t,26.0,27.05,.08,.12)); x=br(x,'نفس المفاتيح','the same keys',win(t,27.2,28.55,.08,.12)); x=br(x,'نفس الباب','the same door',win(t,28.7,29.8,.08,.15))

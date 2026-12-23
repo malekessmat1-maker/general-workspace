@@ -12,7 +12,7 @@ def photo():
     b=b*(1-.55*cv2.GaussianBlur(s,(0,0),9)[...,None]); A=c[...,3:]; return (b*(1-A)+c[...,:3]*A)[...,::-1].copy(),A[...,0].copy()
 PH,PA=photo(); PX,PY,PW,PHH=(0,150,1080,770) if V else (0,0,1010,1080)
 # where the eye is on the photo: time, centre x, centre y (photo px), pixels of photo across the panel
-K=[(0,800,692,1440),(.5,800,692,1440),(2.3,690,770,560),(4.4,690,770,540),(7.4,672,775,330),(8.1,672,775,322),(9.4,760,720,900),(12.4,740,715,860),(13.6,800,660,1420),(16.8,800,660,1400),(18.6,690,760,640),(19.6,690,760,620),(23.8,800,690,1290),(26.5,800,690,1240),(31.9,800,690,1200)]
+K=[(0,800,692,1440),(.5,800,692,1440),(2.3,690,770,560),(4.4,690,770,540),(7.4,672,775,330),(8.1,672,775,322),(9.4,760,720,900),(12.4,740,715,860),(13.6,800,660,1420),(16.8,800,660,1400),(18.6,690,760,620),(20.0,690,760,590),(24.1,800,690,1290),(26.5,800,690,1240),(31.9,800,690,1200)]
 if not V: K=[(a,b,max(c,140+.535*min(d,1130)),min(d,1130)) for a,b,c,d in K]        # the wide panel is tall: stay below the shop sign
 def eye(t):
     for a,b in zip(K,K[1:]):
@@ -28,7 +28,7 @@ def scratch(h,w,M):
         Q=(P@M[:,:2].T+M[:,2])*8
         for i in range(len(Q)-1): cv2.line(b,tuple(np.round(Q[i]).astype(int)),tuple(np.round(Q[i+1]).astype(int)),float(a*al[i]*sm(i/6)*sm((len(Q)-i)/9)),max(1,int(round(wd*k*.62))),cv2.LINE_AA,3)
     return cv2.GaussianBlur(b,(0,0),max(.45,.28*k))
-P0,P1=18.0,23.4; FLN=cv2.GaussianBlur(np.random.default_rng(3).normal(0,.012,(PHH,PW)).astype(np.float32),(0,0),1.)[...,None]
+P0,P1=18.95,23.7; FLN=cv2.GaussianBlur(np.random.default_rng(3).normal(0,.012,(PHH,PW)).astype(np.float32),(0,0),1.)[...,None]
 def panel(t):
     cx,cy,sp=eye(t); k=PW/sp; M=np.float32([[k,0,PW/2-cx*k],[0,k,PHH/2-cy*k]]); a=cv2.warpAffine(PH,M,(PW,PHH),flags=cv2.INTER_CUBIC if k>1 else cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
     yb=int(PHH/2+(PH.shape[0]-cy)*k)-4
@@ -44,7 +44,7 @@ def panel(t):
     mx=np.clip(xx+2*(p-S_)*c*-1,0,PW-1).astype(np.float32); my=np.clip(yy+2*(p-S_)*z*-1,0,PHH-1).astype(np.float32); ms=cv2.remap(s[...,0],mx,my,1)[...,None]
     q=np.clip(d/r,0,1); hl=np.exp(-((q-.20)/.10)**2)*.75+np.exp(-((q-.72)/.05)**2)*.35+.10+.10*np.exp(-((d-L*.6)/60)**2); hl=(hl*np.clip((L-d)/50,0,1)*np.clip((d+6)/6,0,1)*sm(L/90))[...,None]
     ed=np.exp(-((d-L*.97)/2.2)**2)[...,None]*.5*sm(L/120); sh=np.exp(-np.clip(d-L,0,None)/34)*np.where(d>L,1,0); x=x*(1-.38*sh[...,None]*sm(L/120)); x=x*(1-.10*fl)
-    return x+hl*np.array([1.,.985,.96],np.float32)+ed+ms*fl*.40
+    return x+hl*np.array([1.,.985,.96],np.float32)+ed+ms*fl*.80
 # ---- the writing
 STATE=[(0,'','')]; KEYS=[]
 def ty(t,s,cps=.105,seed=0):
@@ -58,8 +58,9 @@ def bk(t,n,cps=.06):
 ty(.35,'خدش بسيط'); ty(2.7,' في الباب'); bk(4.4,9); ty(5.25,' لا يُذكر'); bk(8.0,17,.075)
 ty(9.35,'رشة نضافة'); ty(11.35,' بس',.14); bk(12.5,12,.075)
 ty(13.6,'استعمال دكتورة',.09); bk(16.0,14,.07)
+ty(17.05,'الخدش في الفيلم بس',.085); bk(23.0,18,.05)      # the twist: it was never in the paint
 ty(24.5,'فبريكة',.17); ty(26.0,'.')
-EN={'خدش بسيط':'a small scratch','خدش بسيط في الباب':'a small scratch on the door','خدش بسيط لا يُذكر':'a small scratch, barely worth mentioning','رشة نضافة':'a touch of paint, for cleanliness','رشة نضافة بس':'a touch of paint, for cleanliness, that’s all','استعمال دكتورة':'one lady owner, a doctor','فبريكة':'factory paint','فبريكة.':'factory paint.'}
+EN={'خدش بسيط':'a small scratch','خدش بسيط في الباب':'a small scratch on the door','خدش بسيط لا يُذكر':'a small scratch, barely worth mentioning','رشة نضافة':'a touch of paint, for cleanliness','رشة نضافة بس':'a touch of paint, for cleanliness, that’s all','استعمال دكتورة':'one lady owner, a doctor','الخدش في الفيلم بس':'the scratch is only in the film','فبريكة':'factory paint','فبريكة.':'factory paint.'}
 def rr(im,box,r,col): ImageDraw.Draw(im).rounded_rectangle(box,r,fill=tuple(int(c*255) for c in col))
 ROWS=['ضصثقفغعهخحج','شسيبلاتنمكط','ئءؤرىةوزظد']; KM={}; KY=1262; KB=[]
 def ui():
@@ -118,5 +119,5 @@ def sound(m):
     m.add(26.0,sub(86,44,.7),.45); m.add(27.1,'2585',.4,rate=1.0); m.add(27.3,'2607',.14,rate=1.3)
     for j,(t,*_) in enumerate(NOTE):
         n=int(.55*SR); a=np.arange(n)/SR; y=(np.sin(2*np.pi*1318*a)*np.exp(-a*13)+.7*np.sin(2*np.pi*1760*np.maximum(a-.085,0))*np.exp(-np.maximum(a-.085,0)*11)*(a>.085)).astype(np.float32); m.add(t,np.stack([y,y],1),.26)
-    m.add(E0,sub(66,42,1.4),.3); m.music('j155583',0,.34,((0,.55),(4.3,.55),(8.0,.35),(9.3,.55),(12.5,.35),(13.6,.55),(15.9,.0),(18.4,.0),(19.6,.75),(24.2,.8),(26,.5),(28.4,.8),(31.9,.9),(36.4,.6)))
+    m.add(E0,sub(66,42,1.4),.3); m.music('j155583',0,.34,((0,.55),(4.3,.55),(8.0,.35),(9.3,.55),(12.5,.35),(13.6,.55),(15.9,.0),(18.9,.0),(20.2,.75),(24.2,.8),(26,.5),(28.4,.8),(31.9,.9),(36.4,.6)))
 if __name__=='__main__': mk('fabrika',draw,DUR,sound,-16,dict(vig=.04,hal=.0,grain=.008))

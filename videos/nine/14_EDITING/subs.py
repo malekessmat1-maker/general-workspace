@@ -1,7 +1,7 @@
 """writes Arabic and English .srt files for every ad straight from the edits, so subtitles always match the picture.  python3 subs.py"""
 import ast, os, re
 O = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../18_FINAL_DELIVERABLES/subtitles/'); os.makedirs(O, exist_ok=True)
-SOUND = [(1.2, 2.9, 'هدوء', 'silence')] + [(a, a + l + .45, ar, en) for a, l, ar, en in [
+SOUND = [(0.0, 1.42, '٣ الفجر. إنت صاحي ليه؟', '3 am. why are you awake?'), (1.5, 2.9, 'هدوء', 'silence')] + [(a, a + l + .45, ar, en) for a, l, ar, en in [
     (3.0, 3.2, 'موتوسيكل معدّي… لازق فيها', 'a motorbike squeezing past her'), (6.9, 2.2, 'كورة. عيال الجيران', 'a football. the neighbours’ kids'),
     (9.8, 3.0, 'مفاتيح في إيد حد ماشي جنبها', 'keys, in the hand of someone walking past her'), (13.4, 2.4, 'باب عربية بيتفتح. اللي راكنة جنبك', 'a car door opening. the one parked next to yours'),
     (16.4, 2.2, 'قطة نطّت. على إيه؟', 'a cat jumped. onto what?')]] + [(19.0, 21.9, 'إنت، قايم تبص من البلكونة. تالت مرة', 'you, getting up to check from the balcony. third time'),

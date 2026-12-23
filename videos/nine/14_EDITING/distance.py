@@ -61,22 +61,35 @@ def where(t):
         e=B[i+1][0] if i+1<len(B) else BE; n=B[i+1][1] if i+1<len(B) else 2.3; h=e-.42
         if t<h or i+1==len(B): return d-(d*.045)*(t-a)/(e-a),.02,i,t-a
         if t<e: u=(t-h)/.42; u=u*u*(3-2*u); return lerp(d*.955,n,u),1.6*math.sin(math.pi*u),i,t-a
-SEQ={'wide':[(16.4,0),(17.5,1),(18.7,2),(19.8,3),(20.5,4)],'near':[(20.5,0),(21.3,1),(22.1,2),(22.8,3),(23.4,4)],'micro':[(23.4,0),(24.1,1),(24.7,2),(25.15,3),(25.5,4),(25.75,5),(27.3,5),(27.7,6),(28.0,7),(28.25,8)]}
-FB={'wide':'near_01','near':'near_01','micro':'micro_05'}
+SEQ={'near':[(20.5,0),(21.3,1),(22.1,2),(22.8,3),(23.4,4)],'micro':[(23.4,0),(24.1,1),(24.7,2),(25.15,3),(25.5,4),(25.75,5),(27.3,5),(27.7,6),(28.0,7),(28.25,8)]}
+FB={'near':'near_01','micro':'micro_05'}
 def seq(n,t):
-    L=SEQ[n]; i=max([j for j,q in enumerate(L) if t>=q[0]],default=0); A=C((n,L[i][1]),lambda:wide(L[i][1]) if n=='wide' else big(png('%s_%02d'%(n,L[i][1]),FB[n])))
+    L=SEQ[n]; i=max([j for j,q in enumerate(L) if t>=q[0]],default=0); A=C((n,L[i][1]),lambda:big(png('%s_%02d'%(n,L[i][1]),FB[n])))
     if i+1>=len(L) or L[i+1][1]==L[i][1]: return A
-    k=(t-L[i][0])/(L[i+1][0]-L[i][0]); Bb=C((n,L[i+1][1]),lambda:wide(L[i+1][1]) if n=='wide' else big(png('%s_%02d'%(n,L[i+1][1]),FB[n]))); key=('fl',n,i)
+    k=(t-L[i][0])/(L[i+1][0]-L[i][0]); Bb=C((n,L[i+1][1]),lambda:big(png('%s_%02d'%(n,L[i+1][1]),FB[n]))); key=('fl',n,i)
     if key not in _c:
         for q in[q for q in _c if isinstance(q,tuple) and q[0]=='fl']: _c.pop(q)
         g=[(cv2.resize(q[...,1],(W//3,H//3))*255).clip(0,255).astype(np.uint8) for q in(A,Bb)]; _c[key]=[cv2.resize(_dis.calc(p,q,None),(W,H))*3 for p,q in(g,g[::-1])]
     a,b=_c[key]; wa=cv2.remap(A,XX-a[...,0]*k,YY-a[...,1]*k,1,borderMode=cv2.BORDER_REPLICATE); wb=cv2.remap(Bb,XX-b[...,0]*(1-k),YY-b[...,1]*(1-k),1,borderMode=cv2.BORDER_REPLICATE); return wa*(1-k)+wb*k
-def photo():
-    a=cv2.imread('/home/user/supakoto/gallery/sk-166.webp')[...,::-1].astype(np.float32)/255; w=400; h=int(w*16/9); x0,y0=600,60; c=cv2.resize(a[y0:y0+h,x0:x0+w],(1080,1920),interpolation=cv2.INTER_CUBIC); c=cv2.GaussianBlur(c,(0,0),2.2); g=c.mean(2,keepdims=True); c=np.clip((g+(c-g)*1.05)*1.12,0,1); return big(c)
-OX,OY=-.10,-.17
-def wide(i):
-    b=C('wb',lambda:np.maximum(png('wide_05','wide_04'),.004)); a=png('wide_%02d'%i,'wide_00'); m=png('widem_%02d'%i,'widem_00'); k=cv2.GaussianBlur(b,(0,0),3); q=np.clip(a/k,0,2.2); st=np.dstack([a,m[...,3]]); st[...,:3]=np.clip(st[...,:3]*1.5,0,1)*m[...,3:]
-    s=max(W/a.shape[1],H/a.shape[0]); M=np.float32([[s,0,(W-a.shape[1]*s)/2+OX*W],[0,s,(H-a.shape[0]*s)/2+OY*H]]); q=cv2.warpAffine(q,M,(W,H),flags=cv2.INTER_CUBIC,borderValue=(1,1,1)); st=cv2.warpAffine(st,M,(W,H),flags=cv2.INTER_CUBIC); return np.clip(np.clip(C('ph',photo)*q,0,1)*(1-st[...,3:])+st[...,:3],0,1).astype(np.float32)
+FX0,FY0,FW=(655,30,420) if V else (640,120,600)                       # the part of the photo we use: bonnet and lamp, no badge, no caption
+def bonnet():
+    a=cv2.imread('/home/user/supakoto/gallery/sk-166.webp')[...,::-1].astype(np.float32)/255; h=int(round(FW*H/W)); c=cv2.resize(a[FY0:FY0+h,FX0:FX0+FW],(W,H),interpolation=cv2.INTER_CUBIC); k=W/FW
+    P=np.array([(0,516),(440,482),(640,452),(1050,350),(1072,250),(1050,170),(1000,60),(960,-40),(0,-40)],np.float32); m=np.zeros((H,W),np.float32); cv2.fillPoly(m,[np.int32((P-(FX0,FY0))*k)],1.,cv2.LINE_AA); m=cv2.GaussianBlur(m,(0,0),5*U)[...,None]
+    d=np.clip(np.abs(YY/H-(.40 if V else .52))*1.5-.12,0,1)[...,None]; c=c*(1-d)+cv2.GaussianBlur(c,(0,0),6*U)*d; g=c.mean(2,keepdims=True); fl=np.random.default_rng(5).random((H//2,W//2)).astype(np.float32)**90; fl=cv2.GaussianBlur(cv2.resize(fl,(W,H)),(0,0),1.1*U)[...,None]*m*(1-d)*.26      # the flakes in the paint, only where it is sharp
+    return np.clip((g+(c-g)*1.18)*1.30+fl*np.array([.8,.95,1.2],np.float32),0,1).astype(np.float32),m
+def spr(k,ss,ang=0,flip=False,bl=0):
+    i=int(k)%28; f=k-int(k); q=[]
+    for n in(i,(i+1)%28): p=C(('s',n),lambda:png('stone_%02d'%n,'stone_03')).copy(); p[...,:3]*=p[...,3:]; q.append(p)
+    p=q[0]*(1-f)+q[1]*f; p=p[::-1] if flip else p; z=ss*U/p.shape[1]*1.9; return p,z
+def lay(p,z,x,y): M=np.float32([[z,0,x*W-p.shape[1]/2*z],[0,z,y*H-p.shape[0]/2*z]]); return cv2.warpAffine(p,M,(W,H),flags=cv2.INTER_LINEAR if z>.5 else cv2.INTER_AREA)
+def fall(t):
+    """30 cm to 3 cm: the stone comes down on the real paint and its own reflection rises to meet it"""
+    bg,m=C('bn',bonnet); u=(t-16.4)/4.1; h=lerp(1.,.13,u**.92); tx,ty=(.57,.415) if V else (.56,.55); ss=lerp(215,265,u) if V else lerp(170,210,u); r=ss*U*.40/H
+    x=tx+.36*h; y=ty-r-.19*h; yr=ty+r*.75+.17*h; k=9+t*1.9; z0=1+.05*u; p,z=spr(k,ss); f,_=spr(k,ss,flip=True)
+    R=cv2.GaussianBlur(lay(f,z*.94,x+.01,yr),(0,0),(2.5+13*h)*U)*m; o=bg*(1-R[...,3:]*(.86-.30*h))+R[...,:3]*(.50-.18*h)
+    sh=np.exp(-(((XX/W-tx-.10*h)/(.085+.10*h))**2+((YY/H-ty)/(.012+.03*h))**2))[...,None]*m; o=o*(1-sh*(.62-.50*h))
+    S_=lay(p,z,x,y); S_=S_ if h<.25 else cv2.GaussianBlur(S_,(0,0),max(.3,(h-.25)*4.5*U)); o=o*(1-S_[...,3:])+S_[...,:3]*np.array([1.10,1.04,.96],np.float32)
+    return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),borderMode=cv2.BORDER_REPLICATE),0,1).astype(np.float32)
 def big(a):
     h,w=a.shape[:2]; z=max(W/w,H/h); a=cv2.resize(a,(int(round(w*z)),int(round(h*z))),interpolation=cv2.INTER_CUBIC); y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
 def tyre(t):
@@ -115,8 +128,8 @@ def draw(t):
         if bl>.1:
             for j in range(6): z=1+k*j/5; y=y+cv2.warpAffine(x,np.float32([[z,0,W/2*(1-z)],[0,z,H*.5*(1-z)]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
             x=y/6
-    elif t<20.5: x=seq('wide',t)
-    elif t<23.4: x=seq('near',t); x=np.clip(x*1.25,0,1)
+    elif t<20.5: x=fall(t)
+    elif t<23.4: x=seq('near',t); z=lerp(1.10,1.34,sm((t-20.5)/2.9)); x=np.clip(cv2.warpAffine(x,np.float32([[z,0,W*(.5-.485*z)],[0,z,H*(.53-.575*z)]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)*1.28,0,1)
     elif t<28.5: x=seq('micro',t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
     else: x=after(t-28.5); o=sm((t-28.5)/.42); lid=np.clip((o*.62*H-np.abs(YY-H*.5)+30*U)/(60*U),0,1)[...,None]; x=x*lid
     if 3.55<=t<28.5: x=x*(1-.30*np.clip(1-YY/(H*.34),0,1)[...,None]**.8*(t<23.4))

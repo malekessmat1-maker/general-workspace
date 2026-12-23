@@ -11,7 +11,9 @@ def tea():
     ph=cv2.imread('/home/user/supakoto/gallery/sk-188.webp')[...,::-1].astype(np.float32)/255; w=300; x0,y0=640,556; c=ph[y0:y0+int(w*16/9)+1,x0:x0+w]; bg=cv2.GaussianBlur(cv2.resize(c,(1080,1920),interpolation=cv2.INTER_CUBIC),(0,0),2.2)
     a,r,b=(np.maximum(R(f'tea_000{i}'),.004) for i in range(3)); k=cv2.GaussianBlur(b,(0,0),3); lum=k.mean(2,keepdims=True)
     f=lambda q: np.clip(bg*np.clip(q/k,0,3.2)+np.clip(q-1.05*k,0,1)*.35,0,1)
-    return f(a),f(r),bg
+    A=f(a); yy,xx=np.mgrid[0:1920,0:1080].astype(np.float32); box=np.clip((xx-262)/24,0,1)*np.clip((745-xx)/24,0,1)*np.clip((yy-560)/30,0,1); m=cv2.GaussianBlur((np.clip((A[...,0]-A[...,2]-.10)*5,0,1)*box).astype(np.float32),(0,0),2.)[...,None]
+    dn=np.clip((yy-640)/420,0,1)[...,None]; A=A*(1-m)+m*np.clip(A*np.array([.70,.36,.34],np.float32)*(1-.30*dn)+A.max(2,keepdims=True)**4*.10,0,1)      # koshary tea: red-brown, nearly black at the bottom. Never amber
+    return A,f(r),bg
 def grade(x,s=1.12,c=1.10): g=x.mean(2,keepdims=True); x=g+(x-g)*s; return np.clip((x-.42)*c+.42,0,1)*np.array([.985,1.,1.02],np.float32)
 def handle():
     c=cv2.VideoCapture('/home/user/nine/mix/v/24799.mp4'); A=[]
@@ -79,7 +81,7 @@ vo=Voice('people',[(2.05,.03,1.5),(3.75,1.55,3.42),(7.05,4.4,6.62),(9.4,6.87,9.2
 CAP=[(2.05,3.4,'دي كوباية شاي أبوك','That’s your dad’s glass of tea'),(3.75,5.35,'حطّها دقيقة… بس','He put it down for a minute. One minute'),(7.05,9.15,'دي شنطة أمك، راجعة من العمرة','That’s your mum’s suitcase, back from Umrah'),(9.4,11.5,'تلاتة وعشرين كيلو… غير زمزم','23 kilos. Not counting the Zamzam'),(13.0,14.2,'دي عجلة ابن أختك','That’s your nephew’s bike'),(14.4,15.95,'خالو بص! من غير إيدين!','Uncle, look! No hands!'),(17.4,18.85,'ودي ضوافر خطيبتك','And those are your fiancée’s nails'),(19.1,20.6,'الباب كان بيعلّق','The door was sticking'),(22.0,23.4,'محدش فيهم يقصد','None of them meant it'),(24.1,26.6,'وإنت… مش عارف تزعق لمين','And you… don’t know who to shout at'),(27.3,28.95,'إحنا بنحمي العربية منهم','We protect the car from them'),(29.5,31.25,'وبنحميهم… منك','And we protect them… from you')]
 EX=[(1.95,6.6,'١','أبوك','your father'),(6.95,12.65,'٢','أمك','your mother'),(13.0,17.05,'٣','ابن أختك، ٦ سنين','your nephew, aged 6'),(17.4,21.05,'٤','خطيبتك','your fiancée')]
 def steam(x,t,z):
-    n=_g2(); h=np.clip((t*46)%700,0,700); yy,xx=np.mgrid[0:H//4,0:W//4].astype(np.float32); a=cv2.remap(n,(xx*1.5+22*np.sin(yy*.035+t*1.1)+100)%1023,(yy*.8+t*52)%1023,1); cx=W/8*1.03; w=(26+(H*.375/4-yy).clip(0)*.17)*z; e=np.exp(-((xx-cx-8*np.sin(yy*.03+t*.9))/w)**2)*np.clip((H*.378/4-yy)/26,0,1)*np.clip((yy-H*.10/4)/110,0,1); a=np.clip((a-.45)*3,0,1)*e*.34; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC)[...,None].clip(0,1); return x*(1-a)+a*np.array([.96,.96,.98],np.float32)
+    n=_g2(); h=np.clip((t*46)%700,0,700); yy,xx=np.mgrid[0:H//4,0:W//4].astype(np.float32); a=cv2.remap(n,(xx*1.5+22*np.sin(yy*.035+t*1.1)+100)%1023,(yy*.8+t*52)%1023,1); cx=W/8*1.03; w=(26+(H*.375/4-yy).clip(0)*.17)*z; e=np.exp(-((xx-cx-8*np.sin(yy*.03+t*.9))/w)**2)*np.clip((H*.378/4-yy)/26,0,1)*np.clip((yy-H*.10/4)/110,0,1); a=np.clip((a-.38)*2.6,0,1)*e*.95; x=x*(1-.34*np.exp(-(((np.arange(W,dtype=np.float32)[None,:]/W-.5)/.30)**2+((_yy()[...,0]/H-.20)/.19)**2)))[...,None]; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC)[...,None].clip(0,1); return x*(1-a)+a*np.array([.96,.96,.98],np.float32)
 _n={}
 def _g2():
     if 'a' not in _n: a=nz(1024,1024,16,5)*.6+nz(1024,1024,6,6)*.4; _n['a']=(a-a.min())/(a.max()-a.min())

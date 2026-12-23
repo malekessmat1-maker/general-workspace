@@ -50,9 +50,9 @@ Master 1080 x 1920, 30 frames a second. English lines are subtitles, not literal
 
 ## TAKAI 2. [صوت] · [Sound] (38 s)
 **For** anyone who has got out of bed for a noise. **Insight:** at night you do not see your car, you listen to it. **Feeling:** anxiety as comedy, then sleep.
-**On screen, as subtitles for the hard of hearing.** [هدوء] [موتوسيكل معدّي… لازق فيها] [كورة. عيال الجيران] [مفاتيح في إيد حد ماشي جنبها] [باب عربية بيتفتح. اللي راكنة جنبك] [قطة نطّت. على إيه؟] [إنت، قايم تبص من البلكونة. تالت مرة] … [نفس الموتوسيكل] [نفس العيال] [نفس المفاتيح] [نفس الباب] [شخير]
+**On screen, as subtitles for the hard of hearing.** [٣ الفجر. إنت صاحي ليه؟] [هدوء] [موتوسيكل معدّي… لازق فيها] [كورة. عيال الجيران] [مفاتيح في إيد حد ماشي جنبها] [باب عربية بيتفتح. اللي راكنة جنبك] [قطة نطّت. على إيه؟] [إنت، قايم تبص من البلكونة. تالت مرة] … [نفس الموتوسيكل] [نفس العيال] [نفس المفاتيح] [نفس الباب] [شخير]
 **End line:** نام. هي لابسة تاكاي.
-**Shots.** Black. The sound wave is the car's own outline. Every noise shakes it exactly where it would hurt. The second time, the line is gold and barely moves.
+**Shots.** Black, with the line already drawing itself on the first frame (nobody waits for a dark screen). The sound wave is the car's own outline. Every noise shakes it exactly where it would hurt. The second time, the line is gold and barely moves.
 **Why this brand.** The same night, the same noises, a different sleeper.
 
 ## TAKAI 3. المسافة · The distance (36.2 s)
@@ -64,6 +64,6 @@ Master 1080 x 1920, 30 frames a second. English lines are subtitles, not literal
 
 ## TAKAI 4. فبريكة · Factory paint (36.8 s)
 **For** buyers and sellers of used cars. **Insight:** everyone knows the code: "a tiny scratch", "just a touch-up", "driven by a lady doctor". The hardest word to type honestly is فبريكة. **Feeling:** guilty laughter, then respect.
-**Script.** A man types his advert and deletes each lie: خدش بسيط لا يُذكر / رشة نضافة بس / استعمال دكتورة / فبريكة. The word stays only when it can. New advert: فبريكة، من أول يوم. نشر. The messages arrive: آخر كام؟ آخر كام؟ آخر كام يا ريّس؟
-**Shots.** The writing box, the keyboard, the car's real door behind it reflecting each edit.
+**Script.** A man types his advert and deletes each lie: خدش بسيط في الباب / خدش بسيط لا يُذكر / رشة نضافة بس / استعمال دكتورة. Then the truth: الخدش في الفيلم بس. The film peels away and takes the scratch with it; the paint underneath was never touched. فبريكة. The word stays only when it can. New advert: فبريكة، من أول يوم. نشر. The messages arrive: آخر كام؟ آخر كام؟ آخر كام يا ريّس؟
+**Shots.** The writing box, the keyboard, the car's real door behind it reflecting each edit. The scratch is shown in the film, never repaired in the paint.
 **Why this brand.** The film comes off with no mark on the paint, so one word can stay true for years.
