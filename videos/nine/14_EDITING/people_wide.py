@@ -30,7 +30,7 @@ def draw(t):
         x=put(x,txt(f'Exhibit {i+1}: {oe}',IM,25),INK*.68,PW+96,y+4,on*sm((t-s-.35)/.3),0,anchor='l'); x=put(x,txt(f'The accused: {en}',IM,25),np.array([1.,.50,.47],np.float32)*.85,PW+96,y+60,on*sm((t-s-1.05)/.3),0,anchor='l'); y+=154
     if CLEAN_: return x
     for i,(s,e,ar,en) in enumerate(P.CAP):
-        q=win(t,s,e+.25,.14,.2)
+        z=min([e+.25]+[c[0] for c in P.CAP[i+1:i+2]]); q=win(t,s,z,.14,.2 if z==e+.25 else .1)      # the old line is gone before the next one appears
         if q>0: z=fit(ar,ARB,66,W-PW-190); x=put(x,txt(ar,ARB,z),INK,R,H-172,q,0,anchor='r'); x=put(x,txt(en,IM,30),INK*.72,R,H-96,q,0,anchor='r')
     return x
 CLEAN_=bool(os.environ.get('CLEAN'))

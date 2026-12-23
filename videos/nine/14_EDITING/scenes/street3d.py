@@ -123,4 +123,18 @@ def pose(k):
         b3d.S.view_settings.exposure=L['exp']
     return f
 SH={k:(1.,30,30,build,pose(k)) if k=='c' else (5.,75 if k in 'dfg' else 30,30,build,pose(k)) for k in 'fgabdec'}
+def sides(st=None,build=True):
+    """the neighbours: only the wide frame sees them"""
+    st=globals()['build']() if build else st; G,I,Wt=[bpy.data.materials[n] for n in('green','iron','white')]
+    for o in [o for o in bpy.data.objects if o.name.split('.')[0]=='dado' and o.location.x<-5]: bpy.data.objects.remove(o)
+    for zz in(3.75,6.85):
+        for x in(-4.5,4.75):
+            for sg in(-1,1): shutter(x+sg*.275,zz+1.75,.54,1.42,G,y=-.085)
+            box('fr',(1.24,.05,1.56),(x,-.02,zz+1.75),Wt,.01); box('in',(1.10,.02,1.42),(x,-.04,zz+1.75),mat('slot',(.015,.03,.022),.8)); box('sill',(1.34,.26,.07),(x,-.10,zz+.96),Wt,.01)
+    sh=mat('shut2',(.30,.13,.09),.5,.4)
+    for i in range(27): cyl('rib',.047,1.9,(-4.5,-.03,.22+i*.084),sh,12,(0,math.pi/2,0))
+    box('shbox',(2.1,.3,.28),(-4.5,-.1,2.5),sh,.02); box('fr',(1.2,.06,1.15),(4.75,-.05,1.75),Wt,.01); box('gl',(1.04,.02,.99),(4.75,-.09,1.75),mat('glw',(.02,.03,.035),.12))
+    for i in range(8): box('bar',(.018,.03,1.05),(4.29+i*.131,-.13,1.75),I)
+    for zz in(1.32,1.75,2.18): box('bar',(1.1,.03,.03),(4.75,-.13,zz),I)
+    return st
 if __name__=='__main__': main('askbg',SH,1080,1920)
