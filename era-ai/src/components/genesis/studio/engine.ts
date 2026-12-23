@@ -59,11 +59,117 @@ function send<T>(path: string, type: string, file: Blob, onSent: (bytes: number)
   });
 }
 
+type Pieces = { piece_id: string; at: number; size: number; most: number };
+const PIECE = 16 * 1024 * 1024;
+/** Waits between tries, in seconds; they start again whenever something has arrived. Together about five minutes. */
+export const WAITS = [1, 2, 4, 8, 15, 30, 60, 90, 90];
+const GONE_ON: Answer<never> = { ok: false, status: 0, error: "The upload was interrupted. Check your connection and try again: it goes on where it stopped." };
+const STOPPED: Answer<never> = { ok: false, status: -1, error: "Stopped." };
+
+/** The same file, chosen again after a refresh or a lost connection, has the same key and goes on where it stopped. */
+async function keyOf(file: File): Promise<string> {
+  const about = new TextEncoder().encode(`${file.name}\n${file.size}\n${file.lastModified}`);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", about));
+  return Array.from(hash.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function pause(seconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((done) => {
+    if (signal.aborted) return done();
+    const end = () => { clearTimeout(t); signal.removeEventListener("abort", end); done(); };
+    const t = setTimeout(end, seconds * 1000);
+    signal.addEventListener("abort", end);
+  });
+}
+
+function put(path: string, piece: Blob, onSent: (bytes: number) => void, signal: AbortSignal): Promise<{ status: number; data: { at?: number; error?: string } | null }> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve({ status: -1, data: null });
+    const x = new XMLHttpRequest();
+    const stop = () => x.abort();
+    const end = (status: number) => {
+      signal.removeEventListener("abort", stop);
+      let data = null;
+      try {
+        data = JSON.parse(x.responseText);
+      } catch {
+        // no answer of ours: the status says enough
+      }
+      resolve({ status, data });
+    };
+    x.open("PUT", `/api/genesis/engine/${path}`);
+    x.upload.onprogress = (e) => onSent(e.loaded);
+    x.onload = () => end(x.status);
+    x.onerror = () => end(0);
+    x.onabort = () => end(-1);
+    signal.addEventListener("abort", stop);
+    x.send(piece);
+  });
+}
+
+/**
+ * Sends a file in pieces, each onto the end of what the engine already has. A lost connection is waited out, and the
+ * engine is asked how far it got, so at most one piece is sent twice. Refusals with a reason end it at once.
+ */
+export async function inPieces(file: File, type: string, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<UploadResult>> {
+  const key = await keyOf(file);
+  let tries = 0;
+  let again = false; // the engine no longer had what it said it had: from the beginning, once
+  const wait = async () => {
+    if (tries >= WAITS.length) return false;
+    await pause(WAITS[tries++], signal);
+    return !signal.aborted;
+  };
+  const passing = (status: number) => status === 0 || status === 408 || status >= 500 && status !== 507;
+
+  for (;;) {
+    if (signal.aborted) return STOPPED;
+    const begun = await engine<Pieces>("uploads/pieces", "POST", { size: file.size, type, key });
+    if (!begun.ok) {
+      if (passing(begun.status) && (await wait())) continue;
+      return signal.aborted ? STOPPED : passing(begun.status) ? GONE_ON : begun;
+    }
+    const { piece_id: id, most } = begun.data;
+    let { at } = begun.data;
+    let lost = false;
+    onSent(at);
+    while (at < file.size && !lost) {
+      const r = await put(`uploads/pieces/${id}/${at}`, file.slice(at, at + Math.min(PIECE, most)), (n) => onSent(Math.min(file.size - 1, at + n)), signal);
+      if (r.status === -1 || signal.aborted) return STOPPED;
+      if ((r.status === 200 || r.status === 409) && typeof r.data?.at === "number") {
+        if (r.data.at > at) tries = 0;
+        else if (!(await wait())) return signal.aborted ? STOPPED : GONE_ON;
+        at = r.data.at;
+        onSent(at);
+      } else if (passing(r.status) || r.status === 404) {
+        if (!(await wait())) return signal.aborted ? STOPPED : GONE_ON;
+        lost = true; // ask how far it got
+      } else {
+        return { ok: false, status: r.status, error: r.status === 401 ? "You were signed out. Log in again to continue." : r.data?.error ?? "The upload did not finish. Try again." };
+      }
+    }
+    if (lost) continue;
+    onSent(file.size);
+    // looking at a long recording can take longer than a connection stays open: asked again until there is an answer
+    for (let asked = 0; asked < 200; asked++) {
+      if (signal.aborted) return STOPPED;
+      const done = await engine<UploadResult>(`uploads/pieces/${id}/finish`, "POST", {});
+      if (done.ok) return done;
+      if (done.status === 404 && !again) break;
+      if (done.status !== 409 && !passing(done.status)) return done;
+      if (done.status !== 409 && !(await wait())) return signal.aborted ? STOPPED : GONE_ON;
+      if (done.status === 409) await pause(3, signal);
+    }
+    if (again) return GONE_ON;
+    again = true;
+  }
+}
+
 /** Footage for an edit, or a recording of a voice. */
 export function upload(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<Answer<UploadResult>> {
   const type = typeOf(file);
   if (!type) return Promise.resolve({ ok: false, status: 415, error: "The editor takes MP4, MOV and WebM videos." });
-  return send("uploads", type, file, onSent, signal);
+  return inPieces(file, type, onSent, signal);
 }
 
 // ── the customer's own photos and clips ──
@@ -101,6 +207,7 @@ export async function addOwn(file: File, onSent: (bytes: number) => void, signal
   const video = typeOf(file);
   const type = isPhoto(file) ? (Object.values(PHOTOS).includes(file.type) ? file.type : PHOTOS[extension(file.name)]) : video?.startsWith("video/") ? video : null;
   if (!type) return { ok: false, status: 415, error: "Add a photo (JPEG, PNG or WebP) or a clip (MP4, MOV or WebM)." };
+  if (file.size > 95e6) return { ok: false, status: 413, error: "This is bigger than 95 MB. Add only the part you want to show, or a smaller copy." };
   return send("media?rights=true", type, file, onSent, signal);
 }
 
