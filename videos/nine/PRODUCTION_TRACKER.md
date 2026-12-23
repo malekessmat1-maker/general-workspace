@@ -24,7 +24,7 @@ Updated 23 December 2026. Status: done / now / next / blocked.
 | TAKAI 3, The distance | done, sent | 36.2 s, 0 errors, -16.0 LUFS, -1.7 dBFS |
 | SUPAKOTO 1, He asks about the car | done, sent | 49.0 s, 0 errors, -15.9 LUFS, -1.6 dBFS, every line transcribed |
 | TAKAI 1, Hidden | done, sent | 37.4 s, 0 errors, -14.5 LUFS, -1.7 dBFS |
-| TAKAI Samurai pilot, Five minutes | **blocked** | Script done, three voices auditioned, car built and rigged, street stage built (`14_EDITING/scenes/pilot_set.py`: number 5 over the door, the clean patch his car left, the sun clock of shot 6, the loaded car coming home of shot 21). The Samurai artwork has not reached this chat |
+| TAKAI Samurai pilot, Five minutes | **blocked** | Script done, three voices auditioned, car built and rigged, street stage built (`14_EDITING/scenes/pilot_set.py`: number 5 over the door, the clean patch his car left, the sun clock of shot 6, the loaded car coming home of shot 21). Shot 6 (the sun clock) is rendered in full, 181 frames, without the Samurai: his own shadow has to be added when he exists. The Samurai artwork has not reached this chat |
 
 Clean (no subtitles) masters: eight exported and sent. Widescreen masters: eight exported and sent. Hidden was replaced in all three versions after the cover tore for half a second. Six older exports were made again by `14_EDITING/queue_caps.sh` and sent because one caption could linger over the next: He asks, It wasn't dirt (tall and wide), The people you love (tall and wide), Find it. Built by `queue_alt.sh`, `queue_alt2.sh` and `queue_wide.sh`. Wide versions are re-shot with wide cameras (`scenes/wide.py`), not cropped. Separate voice, effects and music tracks exist for all eight ads.
 
