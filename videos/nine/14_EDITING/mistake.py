@@ -30,13 +30,14 @@ def cam(t):
         if t<=b[0]: u=sm((t-a[0])/(b[0]-a[0])); return tuple(lerp(a[i],b[i],u) if i<3 else a[3]*(b[3]/a[3])**u for i in(1,2,3))
     return KEY[-1][1:]
 LENS=[(3.4,.60,.50),(4.8,.36,.60),(5.6,.36,.60),(6.5,.20,.64),(7.3,.20,.64),(8.3,.66,.62),(8.9,.66,.62)]
+if not V: LENS=[(3.4,.60,.46),(4.8,.37,.495),(5.6,.37,.495),(6.5,.17,.485),(7.3,.17,.485),(8.3,.67,.505),(8.9,.67,.505)]      # widescreen: across the bonnet, clear of the captions
 def lens(x,t):
     k=win(t,3.4,9.0,.35,.25)
     if k<=0: return x
     px,py=LENS[-1][1:]
     for a,b in zip(LENS,LENS[1:]):
         if t<=b[0]: u=sm((t-a[0])/(b[0]-a[0])); px,py=lerp(a[1],b[1],u),lerp(a[2],b[2],u); break
-    _,M=view(HERO,*cam(t)); h,w=ph(HERO).shape[:2]; X,Y=px*w*M[0,0]+M[0,2],py*h*M[1,1]+M[1,2]; R=int(205*k); s=2*R
+    _,M=view(HERO,*cam(t)); h,w=ph(HERO).shape[:2]; X,Y=px*w*M[0,0]+M[0,2],py*h*M[1,1]+M[1,2]; R=int((205 if V else 165)*k); s=2*R
     z=np.float32([[M[0,0]*2.1,0,R-px*w*M[0,0]*2.1],[0,M[1,1]*2.1,R-py*h*M[1,1]*2.1]]); L=cv2.warpAffine(ph(HERO),z,(s,s),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
     yy,xx=np.mgrid[0:s,0:s].astype(np.float32); r=np.hypot(xx-R,yy-R); m=np.clip(R-3-r,0,1)[...,None]; ring=np.clip(1-abs(r-(R-5))/4,0,1)[...,None]; L=L*(1.06-.25*np.clip(r/R,0,1)[...,None]**4)
     x0,y0=int(X-R),int(Y-R); xa,ya,xb,yb=max(0,x0),max(0,y0),min(W,x0+s),min(H,y0+s); c=(slice(ya-y0,yb-y0),slice(xa-x0,xb-x0)); q=x[ya:yb,xa:xb]
