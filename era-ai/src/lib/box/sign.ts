@@ -6,11 +6,17 @@
  * replayed against another path, with another body, after five minutes, or (the receiver keeps the nonces it
  * has seen for that window) twice. The receivers have their own copies: box/runner/sign.mjs and
  * box/modal/app.py; tests/box.test.ts checks they agree.
+ *
+ * Each request also states SHA256(BODY) in CONTENT_HASH_HEADER. The signature already covers that hash, so a
+ * receiver can check a request before reading its body (and then that the body matches): the Mac's Era Box refuses
+ * a forged start before its body once Era sends it. Receivers that don't read the header are unaffected.
  */
 
 export const SIGNATURE_HEADER = "x-era-box-signature";
 export const TIMESTAMP_HEADER = "x-era-box-timestamp";
 export const NONCE_HEADER = "x-era-box-nonce";
+/** SHA256(BODY) in hex, as signed: lets the receiver check the signature before the body arrives. */
+export const CONTENT_HASH_HEADER = "x-era-box-content-sha256";
 /** How far a request's timestamp may be from the receiver's clock. */
 export const MAX_SKEW_SECONDS = 300;
 
@@ -26,9 +32,13 @@ export async function signingString(method: string, path: string, timestamp: str
   return [method.toUpperCase(), path, timestamp, nonce, await sha256Hex(body)].join("\n");
 }
 
-export async function sign(secret: string, method: string, path: string, timestamp: string, nonce: string, body: string | Uint8Array): Promise<string> {
+async function signDigest(secret: string, method: string, path: string, timestamp: string, nonce: string, digest: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", key, enc.encode(await signingString(method, path, timestamp, nonce, body))));
+  return hex(await crypto.subtle.sign("HMAC", key, enc.encode([method.toUpperCase(), path, timestamp, nonce, digest].join("\n"))));
+}
+
+export async function sign(secret: string, method: string, path: string, timestamp: string, nonce: string, body: string | Uint8Array): Promise<string> {
+  return signDigest(secret, method, path, timestamp, nonce, await sha256Hex(body));
 }
 
 /** Headers for one request. `now` is in milliseconds (for tests). */
@@ -36,7 +46,11 @@ export async function signedHeaders(secret: string, method: string, path: string
   if (!secret || secret.length < 32) throw new Error("ERA_BOX_SECRET must be at least 32 characters");
   const timestamp = String(Math.floor(now / 1000));
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
-  return { [TIMESTAMP_HEADER]: timestamp, [NONCE_HEADER]: nonce, [SIGNATURE_HEADER]: await sign(secret, method, path, timestamp, nonce, body) };
+  const digest = await sha256Hex(body); // hashed once: a render's job files can be tens of megabytes
+  return {
+    [TIMESTAMP_HEADER]: timestamp, [NONCE_HEADER]: nonce, [CONTENT_HASH_HEADER]: digest,
+    [SIGNATURE_HEADER]: await signDigest(secret, method, path, timestamp, nonce, digest),
+  };
 }
 
 export type VerifyResult = { ok: true; nonce: string } | { ok: false; reason: "missing" | "stale" | "bad-signature" };

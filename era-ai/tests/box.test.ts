@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_UPLOAD_URL_SECONDS, presignJobUpload, renderOutputKey, type BucketSettings } from "../src/lib/box/presign.ts";
 import { boxDriverName, boxUploadUnavailable, dockerBoxSettings, modalBoxSettings } from "../src/lib/box/select.ts";
 import { base64 } from "../src/lib/box/encoding.ts";
-import { NONCE_HEADER, sign, SIGNATURE_HEADER, signedHeaders, TIMESTAMP_HEADER, verify } from "../src/lib/box/sign.ts";
+import { CONTENT_HASH_HEADER, NONCE_HEADER, sign, SIGNATURE_HEADER, signedHeaders, TIMESTAMP_HEADER, verify } from "../src/lib/box/sign.ts";
 import { abnormalEnd, containerSpec, JOB_ENV, loadConfig, validateJob } from "../box/runner/jobs.mjs";
 import { sign as runnerSign, verifyRequest } from "../box/runner/sign.mjs";
 
@@ -138,6 +139,19 @@ test("signing: the runner refuses a replayed request (same nonce)", async () => 
   const headers = await signedHeaders(SECRET, "GET", "/v1/image", "", now);
   assert.equal(verifyRequest(SECRET, "GET", "/v1/image", headers, Buffer.alloc(0), seen, now), null);
   assert.equal(verifyRequest(SECRET, "GET", "/v1/image", headers, Buffer.alloc(0), seen, now + 1000), "replayed");
+});
+
+test("signing: each request states its body's hash, and the signature covers it", async () => {
+  const now = 1_700_000_000_000;
+  const sha = (b: string) => createHash("sha256").update(b).digest("hex");
+  const body = JSON.stringify({ kind: "render", files: [{ path: "spec.json", data: "e30=" }] });
+  const post = await signedHeaders(SECRET, "POST", "/v1/jobs", body, now);
+  assert.equal(post[CONTENT_HASH_HEADER], sha(body));
+  // The same signature as one made from the body itself, so receivers that ignore the header are unaffected.
+  assert.equal(post[SIGNATURE_HEADER], await sign(SECRET, "POST", "/v1/jobs", post[TIMESTAMP_HEADER], post[NONCE_HEADER], body));
+  assert.equal(verifyRequest(SECRET, "POST", "/v1/jobs", post, Buffer.from(body), null, now), null);
+  const get = await signedHeaders(SECRET, "GET", "/v1/image", "", now);
+  assert.equal(get[CONTENT_HASH_HEADER], sha("")); // GET and DELETE carry no body
 });
 
 test("signing: refuses to sign with a short secret", async () => {
