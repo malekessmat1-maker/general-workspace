@@ -17,6 +17,7 @@ export async function startShadowEdit(
   const cfg = opts.cfg === undefined ? genesisConfig() : opts.cfg;
   if (!cfg) return { started: false, reason: "not configured" };
   if (cfg.mode === "off") return { started: false, reason: "mode off" };
+  if (cfg.mode === "invite") return { started: false, reason: "by invitation only" };
   if (!opts.consented) return { started: false, reason: "no consent" };
   if (!footage.length || footage.length > 10) return { started: false, reason: "need 1-10 files" };
   try {

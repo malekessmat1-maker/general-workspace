@@ -15,6 +15,12 @@ const rule = (method: string, path: string, bucket: string, perMinute: number, q
 export const RULES: readonly Rule[] = [
   rule("GET", "status", "read", 600),
   rule("POST", "uploads", "upload", 20),
+  // the same file in pieces: this site's network refuses a request above 100 MB
+  rule("POST", "uploads/pieces", "upload", 120),
+  rule("GET", "uploads/pieces/pc_[0-9a-f]{24}", "read", 600),
+  rule("PUT", "uploads/pieces/pc_[0-9a-f]{24}/\\d{1,12}", "piece", 600),
+  rule("POST", "uploads/pieces/pc_[0-9a-f]{24}/finish", "finish", 120),
+  rule("DELETE", "uploads/pieces/pc_[0-9a-f]{24}", "change", 60),
   rule("GET", "projects", "read", 600, { deleted: /^true$/ }),
   rule("POST", "projects", "start", 10),
   rule("GET", "projects/:id", "read", 600),
@@ -63,6 +69,9 @@ const FILES: Record<string, { types: ReadonlySet<string>; refusal: string }> = {
   media: { types: new Set([...FOOTAGE, "image/jpeg", "image/png", "image/webp"]), refusal: "Add a photo (JPEG, PNG or WebP) or a clip (MP4, MOV or WebM)." },
 };
 const MAX_JSON = 32_000;
+const PIECE = /^uploads\/pieces\/[^/]+\/\d+$/;
+/** The whole file is looked at before this answers, which takes longer than other calls for a long recording. */
+const FINISH = /^uploads\/pieces\/[^/]+\/finish$/;
 
 export type Allowed = { rule: Rule; path: string; search: string };
 
@@ -121,7 +130,8 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, accountId: string, fetcher: typeof fetch = fetch): Promise<Response> {
   const headers: Record<string, string> = { Authorization: `Bearer ${signServiceToken(cfg.key, genesisOwnerId(accountId))}` };
   const files = ok.rule.method === "POST" ? FILES[ok.path] : undefined;
-  const uploading = Boolean(files);
+  const piece = ok.rule.method === "PUT" && PIECE.test(ok.path);
+  const uploading = Boolean(files) || piece || FINISH.test(ok.path);
   const file = ok.rule.method === "GET" && (/\/(media|clips)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || /\/(poster|opening)$/.test(ok.path));
   const init: RequestInit & { duplex?: "half" } = { method: ok.rule.method, headers, cache: "no-store" };
   if (files) {
@@ -129,6 +139,13 @@ export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, acc
     if (!files.types.has(type)) return refuse(415, files.refusal);
     if (!req.body) return refuse(400, "The file is empty.");
     headers["Content-Type"] = type;
+    const length = req.headers.get("content-length");
+    if (length) headers["Content-Length"] = length;
+    init.body = req.body;
+    init.duplex = "half";
+  } else if (piece) {
+    if (!req.body) return refuse(400, "The file is empty.");
+    headers["Content-Type"] = "application/octet-stream";
     const length = req.headers.get("content-length");
     if (length) headers["Content-Length"] = length;
     init.body = req.body;
@@ -151,8 +168,10 @@ export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, acc
     return refuse(502, "The editor is not reachable right now. Try again in a minute.");
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    const body = (await res.json().catch(() => null)) as { detail?: unknown; at?: unknown } | null;
     const e = plainError(res.status, body?.detail);
+    if (ok.path.startsWith("uploads/pieces/") && Number.isSafeInteger(body?.at))
+      return Response.json({ error: e.error, at: body!.at }, { status: e.status, headers: { "Cache-Control": "no-store" } });
     return refuse(e.status, e.error);
   }
   if (file) {

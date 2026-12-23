@@ -14,7 +14,7 @@ export default async function GenesisProjectPage({ params }: { params: Promise<{
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) notFound();
   const { account } = await editorAccount(`/genesis/${id}`);
-  if (await newEditor(account.id, account.isAdmin))
+  if (await newEditor(account))
     return (
       <div className="container-era pb-24 pt-10">
         <BackLink />

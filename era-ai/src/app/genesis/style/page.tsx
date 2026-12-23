@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Era DNA", robots: { index: false } }
 
 export default async function StylePage() {
   const { account } = await editorAccount("/genesis/style");
-  if (!(await newEditor(account.id, account.isAdmin))) redirect("/genesis/dna");
+  if (!(await newEditor(account))) redirect("/genesis/dna");
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">
       <BackLink />
