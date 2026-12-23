@@ -32,6 +32,22 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | Hidden | Found after sending: in the half second before the lift, made-up frames tore small holes along the cover's bottom edge (24.1 to 24.7 s, both tall versions) | Editor | Every moving frame rendered (`queue_pull.sh`), all three versions exported again, checked frame by frame and sent as replacements |
 | Hidden | One caption was still fading while the next came in | Editor | Fixed in all films. Find it, It wasn't dirt, The people and He asks were exported again (`queue_caps.sh`), each caption change checked frame by frame, and sent as replacements |
 
+## The Samurai pilot: what the review found, and what was done
+The first full cut was reviewed from its pictures before the client saw it. It was not good enough to send, so it was drawn again.
+
+| Problem | Action |
+|---|---|
+| The bonnet close-up is the shot that explains the mark. The sunlight did not cross it, and a glint looked like a second scratch | Three new full-size renders with a real shadow edge (`scenes/pilot_bonnet.py`). The mark fades as the sun arrives, the glint is painted out |
+| Hamada floated in front of his own car door | He is now masked inside the window, with his arm over the sill, and sits behind the windscreen in the front view |
+| Taking off the hat left two hats on screen | One hat, which moves from his head to his lap |
+| The long walk crossed the same corner five times | Different corners, shutters and light for each part of the walk |
+| The aunt and the boy rose up out of nowhere in front of the car | They come in along the pavement |
+| Hands left the knees when he bowed, shoulders had gaps, sandals were seen through his legs | Rig corrected in `sami.py`, so every later episode has the fix |
+| Some shadows fell the wrong way | Corrected in `comp.py` |
+| Some painted letters were cut off at the edges | Wider margin in `eng.py` |
+| Nobody asked "what is that noise?", so the frying joke came from nowhere. Nobody said why he starts to walk | Two lines recorded in all three voices: إيه الصوت ده؟ and نزلت أدوّر عليه. |
+| The last word of a joke disappeared too soon, some captions crossed a cut, and it was not clear when a voice was on the telephone | Captions rebuilt: short words stay 1.5 s, none crosses a cut, a telephone voice is yellow |
+
 ## Scores
 | Film | Originality /20 | Emotion /20 | Picture /15 | Story /15 | Brand /10 | Sound /10 | Technical /10 | Total |
 |---|---|---|---|---|---|---|---|---|

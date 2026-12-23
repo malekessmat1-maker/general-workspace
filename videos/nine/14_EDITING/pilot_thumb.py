@@ -7,6 +7,7 @@ S=S_(yaw=-10.,ht=-4.,hr=-6.,hy=6.,px=.35,py=.1,eo=(1.25,1.25),es=1.22,bh=1.,mout
 x,y,s=560,2590,2.22; I=Ink(W,H,0,.7)
 with I.push(x,y,0,s): draw(I,S)
 im=over(bg,light(rim(I.a,7),az,px=40))
+cv2.fillPoly(im,[np.array(((205,848),(243,858),(262,874),(236,872),(205,860)),np.int32)],tuple(int(v) for v in im[900,215]),cv2.LINE_AA); cv2.polylines(im,[np.array(((164,844),(205,850),(243,852),(266,853),(300,842)),np.int32)],False,tuple(int(v) for v in INK),13,cv2.LINE_AA)      # the raised shoulder: one clean line, seen this large
 # the words
 def big(im,t,cx,cy,sz,col,ol,rot=-3,font=RUQ,pad=18):
     a=np.pad(eng.txt(t,font,sz),60); hh,ww=a.shape; a=cv2.warpAffine(a,cv2.getRotationMatrix2D((ww/2,hh/2),-rot,1.),(ww,hh)); o=cv2.GaussianBlur(cv2.dilate(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*pad+1,)*2)),(0,0),1.2)
