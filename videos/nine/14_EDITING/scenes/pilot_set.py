@@ -47,7 +47,8 @@ def stage_(loaded=False):
     def go():
         st=tc.set_(); sd.sides(st,build=False); im,sz=footprint(st['c']); patch(im,sz); number(); bpy.data.objects.remove(st.pop('ac')) if False else None
         for o in bpy.data.objects:                                 # his chair waits on the pavement edge, not by the door
-            if 'monobloc' in o.name: o.location=(.95,-.95,.14); o.rotation_euler=(0,0,.25)
+            if 'monobloc' in o.name:                               # the model's origin is at the seat: measure its feet and stand them on the pavement (top at .14)
+                o.location=(.95,-.95,0); o.rotation_euler=(0,0,.25); bpy.context.view_layer.update(); o.location.z=.14-min((o.matrix_world@v.co).z for v in o.data.vertices); print('CHAIR z',round(o.location.z,3))
         st['kids']=list(st['c'].root.children_recursive)
         if not loaded: [setattr(o,'hide_render',True) for o in st['kids']]
         return st
@@ -58,7 +59,11 @@ def clock(st,u,t):
     """seven in the morning to four in the afternoon in six seconds"""
     st['light'](st,.5,t); lockcam(st); q=u*u*(3-2*u); az=math.radians(lerp(-72,66,q)); el=math.radians(24+44*math.sin(math.pi*min(1,.08+q*.86))); d=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el))); s=st['sun']; hi=math.sin(el); s.rotation_euler=d.to_track_quat('Z','Y').to_euler()
     s.data.energy=3.6+2.4*hi; s.data.color=lerp((1,.74,.48),(1,.96,.88),sm((el-.42)/.7)); st['lv'].location=Vector((lerp(2.3,-1.9,q),0,5.6))+d*7; st['lv'].hide_render=False
+BOX=(736,1584,544,896)                                          # x0,x1,y0,y1 around the chair and everywhere its shadow falls
+def clockc(st,u,t):
+    """only the chair's part of the counting shot, to lay over frames already rendered"""
+    clock(st,u,t); r=b3d.S.render; r.use_border=r.use_crop_to_border=True; r.border_min_x,r.border_max_x=BOX[0]/1920,BOX[1]/1920; r.border_min_y,r.border_max_y=1-BOX[3]/1080,1-BOX[2]/1080
 def spot_(st,u,t): st['light'](st,.4,t); k=st['cam']; e=Vector((CX+.2,-7.6,5.6)); k.location=e; k.rotation_euler=(Vector((CX,CY+.25,0))-e).to_track_quat('-Z','Y').to_euler(); k.data.lens=44
 def home(st,u,t): tc.back(st,u,t); lockcam(st)
-SH={'wait':(4.,120,40,stage_(),wait),'clock':(6.,1,30,stage_(),clock),'spot':(3.,90,40,stage_(),spot_),'home':(4.2,1,34,stage_(True),home)}
-if __name__=='__main__': main('pilot',SH,1920,1080)
+SH={'wait':(4.,120,40,stage_(),wait),'clock':(6.,1,30,stage_(),clock),'clockc':(6.,1,30,stage_(),clockc),'spot':(3.,90,40,stage_(),spot_),'home':(4.2,1,34,stage_(True),home)}
+if __name__=='__main__': main('pilot',{k:v for k,v in SH.items() if k!='clockc' or 'clockc' in ' '.join(sys.argv)},1920,1080)
