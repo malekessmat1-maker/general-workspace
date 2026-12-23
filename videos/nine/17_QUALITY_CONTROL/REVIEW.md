@@ -85,6 +85,7 @@ Nothing found that would stop the film going out. What was still worth fixing, a
 | 2:48 | The Samurai jumped to the far left | He stands where the last shot left him |
 | captions | Two captions ran three frames over a cut, "the traffic!" was given away early | Every caption ends before the cut. That line is now two captions |
 | sound | The last word and a few other quiet words were 5 to 9 dB under the rest | Lifted, and the music waits for them. The weakest phrase is now 6 to 8 LU above everything else |
+| 2:32 and 2:37 | The effect that makes the boy's voice young blurred his consonants. A speech recogniser could not read either line | A cleaner method that keeps the consonants sharp (`young()` in `pilot_snd.py`). The first line is now read correctly, "راحت فين؟!" nearly: a person must still listen to it |
 | English subtitles | Several lines were stiff or too fast to read | Rewritten, and each stays up as long as the silence after it allows |
 
 Left as it is: the S of AUTO FILMS runs into the bar in the TAKAI logo. It does so in the supplied logo file, and the logo is not ours to redraw.

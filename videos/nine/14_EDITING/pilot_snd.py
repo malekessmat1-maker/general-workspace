@@ -62,11 +62,16 @@ def fx(m,t,n,g,du=None):
     elif n=='stamp': m.add(t,pat(),g*.22)
     elif n=='riser': m.add(t,riser(du or 1.6),g*.12,pan=0)
     else: print('no sound for',n)
+def young(z,f=1.,n=4.2):
+    """a grown voice made a child's: n semitones up, the mouth only f smaller, so the consonants stay sharp"""
+    import subprocess; k=2**(f/12); r=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',f'asetrate={int(SR*k)},aresample={SR},rubberband=pitch={2**((n-f)/12):.4f}:tempo={1/k:.4f}:formant=preserved:transients=crisp','-ac','1','-ar',str(SR),'-f','f32le','-'],input=z.astype(np.float32).tobytes(),capture_output=True,check=True); y=np.frombuffer(r.stdout,np.float32)
+    e=lambda q:np.convolve(np.abs(q),np.ones(SR//100)/(SR//100),'same')[::SR//1000]; m=min(len(y),len(z)); a,b=e(y[:m]),e(z[:m]); c=np.correlate(a-a.mean(),b-b.mean(),'full'); l=int(np.argmax(c)-(len(b)-1))*(SR//1000); y=y[l:] if l>0 else np.r_[np.zeros(-l,np.float32),y]; young.lag=l
+    return np.r_[y,np.zeros(max(0,len(z)-len(y)),np.float32)][:len(z)]
 def voice(P,k,i,mode=None):
     r=P.ln(k,i); y=load(r['f'],max(0,r['a']-.02),r['b']-r['a']+.06)*eng.level(r['f']); z=y.mean(1)
     if mode=='phone': z=bp(st(z),420,3000,3)[:,0]; z=np.tanh(z*3.2)/2.6
     if mode=='phone2': z=bp(st(z),110,9000)[:,0]
-    if mode=='kid': z=librosa.effects.pitch_shift(z.astype(np.float32),sr=SR,n_steps=4.2)
+    if mode=='kid': z=young(z)
     y=eng.even(fade(st(z),.012,.05)); return y*(.72 if mode=='phone' else 1.)
 def crowd(P):
     """eight neighbours out of the takes there are: other pitches, other rooms"""
