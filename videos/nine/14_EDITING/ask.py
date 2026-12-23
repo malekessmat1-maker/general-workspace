@@ -5,7 +5,7 @@ DUR=49.0; E0=44.4; F='askbg'
 # (start, end, picture, take start, take end, date line)
 SC=[(0.,6.2,'a','أول يوم'),(6.2,11.8,'b','أغسطس'),(11.8,17.4,'c','يناير'),(17.4,24.8,'d','ليلة خميس'),(24.8,30.2,'e','خماسين'),(30.2,44.6,'f','بعد كام سنة')]
 vo=Voice('father',[(1.3,.38,1.72),(3.0,1.8,2.95),(7.0,4.42,5.68),(8.6,5.72,6.9),(12.7,7.95,9.5),(14.6,9.5,10.4),(18.2,11.72,12.3),(19.9,12.3,13.62),(21.6,13.66,14.99),(23.0,15.0,16.8),(25.7,17.48,18.82),(27.7,18.85,19.75),(31.4,20.7,22.8),(35.0,23.26,24.3),(37.0,24.37,25.2)])
-CAP=[(1.3,2.7,'ألو؟ إيه يا حبيبي','Hello? Hi, habibi'),(3.0,4.3,'العربية عاملة إيه؟','How’s the car?'),(7.0,8.3,'ماتركنهاش في الشمس','Don’t park it in the sun'),(8.6,9.9,'الشمس بتبوّظ','The sun ruins things'),(12.7,14.3,'الدنيا بتمطّر عندك؟','Is it raining there?'),(14.6,15.7,'سوق على مهلك','Drive slowly'),(18.2,19.0,'وصلت؟','Did you get home?'),(19.9,21.2,'طب الحمد لله','Thank God'),(21.6,22.9,'لأ، أنا صاحي','No, I was awake'),(23.0,24.6,'كنت بطّمن على العربية','Just checking on the car'),(25.7,27.1,'غسلت العربية؟','Did you wash the car?'),(27.7,28.8,'كلت؟','Did you eat?'),(31.4,33.6,'العربية كويسة؟','Is the car okay?'),(35.0,36.2,'طب وإنت؟','And you?'),(37.0,38.2,'إنت كويس؟','Are you okay?')]
+CAP=[(-.3,.95,'بابا بيتصل…','Dad is calling…'),(1.3,2.7,'ألو؟ إيه يا حبيبي','Hello? Hi, habibi'),(3.0,4.3,'العربية عاملة إيه؟','How’s the car?'),(7.0,8.3,'ماتركنهاش في الشمس','Don’t park it in the sun'),(8.6,9.9,'الشمس بتبوّظ','The sun ruins things'),(12.7,14.3,'الدنيا بتمطّر عندك؟','Is it raining there?'),(14.6,15.7,'سوق على مهلك','Drive slowly'),(18.2,19.0,'وصلت؟','Did you get home?'),(19.9,21.2,'طب الحمد لله','Thank God'),(21.6,22.9,'لأ، أنا صاحي','No, I was awake'),(23.0,24.6,'كنت بطّمن على العربية','Just checking on the car'),(25.7,27.1,'غسلت العربية؟','Did you wash the car?'),(27.7,28.8,'كلت؟','Did you eat?'),(31.4,33.6,'العربية كويسة؟','Is the car okay?'),(35.0,36.2,'طب وإنت؟','And you?'),(37.0,38.2,'إنت كويس؟','Are you okay?')]
 _c={}
 def clip(k):
     if k not in _c: _c[k]=Clip(F,k)
@@ -41,7 +41,8 @@ def addcar(x,k):
     g,l,q=LT['f' if k=='g' else k]; g=np.array(g,np.float32); l=np.array(l,np.float32); lum=CAR.mean(2,keepdims=True); c=CAR*g
     top=np.clip((1560-yy)/170,0,1); c=c+l*top*(.35+lum)
     if k in 'dfg': lamp=np.exp(-((xx-860)/330)**2)*np.clip((1640-yy)/200,0,1); c=c*(1+lamp*np.array([1.5,1.0,.45],np.float32))
-    if k=='c': c=c+np.clip(lum-.55,0,1)*np.array([.10,.13,.16],np.float32)
+    if k=='c':                                        # rain light is blue, but red paint must stay red, not turn plum
+        rd=np.clip((c[...,0:1]/(c[...,1:2]+.02)-1.35)/.5,0,1); c=np.dstack([c[...,0:1]*1.06,c[...,1:2],c[...,2:3]*(1-rd)+np.minimum(c[...,2:3],c[...,1:2]*.92)*rd]); c=c+np.clip(lum-.55,0,1)*np.array([.10,.13,.16],np.float32)
     if k=='e': c=c*.84+np.array([.56,.42,.26],np.float32)*(.10+.12*top)
     c=c*(1-GL)+GL*(lum**1.25*q*np.array([.92,.97,1.],np.float32)*(.35+.65*lum))
     sh=np.exp(-((yy-(GYY-6))/13)**2)*np.clip((GX+CW*.47-np.abs(xx-GX)-GX+0)/40,0,1); x=x*(1-.62*sh)
@@ -73,12 +74,13 @@ def draw(t):
         x=spoken(x,t,CAP,cy=H*.535,size=74,sh=.75)
         x=put(x,txt('عمره ما كان بيسأل على العربية',ARB,fit('عمره ما كان بيسأل على العربية',ARB,68,W*.88)),INK,W/2,H*.535,win(t,40.4,42.3,.35,.2),.8); x=put(x,txt('He was never asking about the car',IM,30),INK*.85,W/2,H*.535+68,win(t,40.5,42.3,.35,.2),.8)
         x=put(x,txt('كان بيسأل عليك',ARB,86),INK,W/2,H*.535,win(t,42.5,44.6,.3,.3),.8); x=put(x,txt('He was asking about you',IM,30),INK*.85,W/2,H*.535+80,win(t,42.6,44.6,.3,.3),.8)
-    return x*(1-sm((t-E0)/.55))*sm(t/.4)
+    return x*(1-sm((t-E0)/.55))
 def phone(y,lo=320,hi=3300,k=1.):
     p=norm(np.tanh(bp(y,lo,hi)*3.2),.8); y=norm(y,.8); return p*k+y*(1-k)
 def sound(m):
     n=len(vo.s)
-    m.add(.15,'1357',.20,dur=1.0,hi=3000)
+    m.add(0,'1357',.62,dur=1.05,a=.004,b=.08,hi=6500)                       # he calls: the ring is the first thing you hear
+    for a,d,g in((6.25,.5,.34),(11.85,.5,.32),(17.5,.5,.26),(24.85,.5,.34),(30.35,.85,.40)): m.add(a,'1357',g,dur=d,a=.01,b=.12,hi=5200)      # and every call after it
     for a,g in((6.2,1),(11.8,1),(17.4,1),(24.8,1),(30.2,1)): m.add(a-.1,'2607',.10,rate=.7)
     m.add(0,'2464',.24,dur=6.6,a=.3,b=.8); m.add(6.0,'2932',.20,dur=6.0,a=.6,b=.6); m.add(6.2,'39',.16,dur=5.6,lo=2500,a=.4,b=.6); m.add(11.6,'1262',.42,dur=6.2,a=.5,b=.7); m.add(13.4,'2401',.18,dur=4)
     m.add(17.2,'1787',.22,dur=7.8,a=.5,b=.6); m.add(17.4,'2678',.12,dur=7.4,a=.6,b=.6,hi=1500); m.add(24.6,'2658',.45,dur=5.9,a=.5,b=.7); m.add(30.0,'1787',.13,dur=14.8,a=1,b=1.2); m.add(30.0,'2678',.07,dur=14.6,a=1,b=1,hi=1200)

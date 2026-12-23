@@ -4,12 +4,12 @@ DUR=37.4; E0=32.4
 C={n:Clip('covered',n) for n in('remote','salon0','nish','cover','pull','salon1')}; HERO=RAW+'hero/hero_0000.jpg'
 S=[(0,'remote',0,1.),(3.6,'salon0',0,1.),(9.9,'nish',0,1.),(13.7,'cover',0,1.),(17.3,'remote',2.2,.6),(18.7,'nish',1.6,.8),(20.1,'salon0',2.4,.8),(21.7,'cover',3.4,.6),(23.3,'pull',0,1.),(26.45,'salon1',.4,1.),(28.3,'hero',0,1.)]
 vo=Voice('covered',[(.8,.03,2.14),(4.1,3.47,5.58),(7.0,5.63,8.02),(10.7,8.94,10.93),(14.4,11.63,14.03),(17.35,14.04,17.90),(21.75,17.88,21.25),(28.75,21.25,23.66)])
-CAP=[(.8,2.9,'الريموت… في كيس','The remote. In a bag.'),(4.1,6.2,'الصالون… تحت ملاية','The salon. Under a sheet.'),(7.0,9.4,'مستنّي ضيوف من ألفين وتلتاشر','Expecting guests since 2013.'),(10.7,12.7,'النيش… للفرجة بس','The cabinet. For looking at only.'),(14.4,16.8,'والعربية… تحت غطا','And the car. Under a cover.'),(17.35,19.3,'إحنا بنغطّي أغلى حاجة عندنا','We cover the things we love most'),(19.45,21.25,'عشان نحافظ عليها','to keep them safe'),(21.75,22.75,'وننسى…','and we forget'),(22.9,25.1,'إننا جبناها عشان نشوفها','we bought them to look at them'),(28.75,29.95,'الحماية الصح…','The right protection'),(30.05,31.4,'مابتتشافش','is the kind you can’t see')]
+CAP=[(-.3,2.9,'الريموت… في كيس','The remote. In a bag.'),(4.1,6.2,'الصالون… تحت ملاية','The salon. Under a sheet.'),(7.0,9.4,'مستنّي ضيوف من ألفين وتلتاشر','Expecting guests since 2013.'),(10.7,12.7,'النيش… للفرجة بس','The cabinet. For looking at only.'),(14.4,16.8,'والعربية… تحت غطا','And the car. Under a cover.'),(17.35,19.3,'إحنا بنغطّي أغلى حاجة عندنا','We cover the things we love most'),(19.45,21.25,'عشان نحافظ عليها','to keep them safe'),(21.75,22.75,'وننسى…','and we forget'),(22.9,25.1,'إننا جبناها عشان نشوفها','we bought them to look at them'),(28.75,29.95,'الحماية الصح…','The right protection'),(30.05,31.4,'مابتتشافش','is the kind you can’t see')]
 _h={}
 def hero(t):
     if 'h' not in _h:
         a=cv2.imread(HERO); _h['h']=(a[...,::-1].astype(np.float32)/255) if a is not None else C['pull'].img(93)[...,::-1].astype(np.float32)/255
-        hh,ww=_h['h'].shape[:2]; yy,xx=np.mgrid[0:hh,0:ww].astype(np.float32); _h['g']=(xx+yy*.55)/ww; L=_h['h'].mean(2); s=_h['h'].max(2)-_h['h'].min(2); y=yy/hh; _h['m']=cv2.GaussianBlur((np.clip((L-.42)*5,0,1)*(s<.22)*((y>.55)&(y<.84))).astype(np.float32),(0,0),4)[...,None]
+        hh,ww=_h['h'].shape[:2]; yy,xx=np.mgrid[0:hh,0:ww].astype(np.float32); _h['g']=(xx+yy*.55)/ww; L=_h['h'].mean(2); s=_h['h'].max(2)-_h['h'].min(2); y=yy/hh; _h['m']=cv2.GaussianBlur((np.clip((L-.42)*5,0,1)*(s<.22)*((y>.545)&(y<.735))).astype(np.float32),(0,0),4)[...,None]
     a=_h['h']; hh,ww=a.shape[:2]; u=sm(t/4.3); z=lerp(1.05,1.0,u)*W/ww; g=lerp(-.2,2.0,sm((t-1.6)/2.1)); x=a+_h['m']*np.exp(-((_h['g']-g)/.075)**2)[...,None]*np.array([.34,.31,.25],np.float32)      # one light walks along a film that is not there to see
     M=np.float32([[z,0,W/2-z*ww*(.5+.02*(1-u))],[0,z,H/2-z*hh*.5]]); return cv2.warpAffine(x,M,(W,H),flags=cv2.INTER_AREA if z<1 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
 G={'remote':(1.12,1.0,1.03),'salon0':(1.02,1.0,1.0),'nish':(1.14,1.0,1.02),'cover':(1.25,1.0,1.03),'pull':(1.12,1.0,1.02),'salon1':(1.06,1.02,1.03),'hero':(1.12,1.0,1.02)}
@@ -19,7 +19,6 @@ YY=np.mgrid[0:H,0:W][0].astype(np.float32)[...,None]/H
 def draw(t):
     if t>=E0: return takai_end(t-E0,'شوفها كل يوم','See it every day')
     i=max(j for j,s in enumerate(S) if t>=s[0]); s=S[i]; tt=(t-s[0])*s[3]+s[2]; x=shot(s[1],tt); d=t-s[0]
-    if i in(0,): x=x*sm(t/.5)
     if s[1]=='salon1': x=x*(.35+.65*sm((d-.12)/.10)) if d<.3 else x                                # somebody finds the switch
     k=max(win(t,a,b+.25,.14,.2) for a,b,*_ in CAP); x=x*(1-.46*k*np.exp(-((YY-.845)/.075)**2)) if not os.environ.get('CLEAN') else x
     x=spoken(x,t,CAP,cy=H*.83,size=74,sh=.7); return x*(1-sm((t-E0+.45)/.45))

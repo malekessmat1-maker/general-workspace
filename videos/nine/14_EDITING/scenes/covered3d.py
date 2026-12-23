@@ -37,11 +37,16 @@ def remote():
 def premote(st,u,t):
     look(st['cam'],(.03-.05*u,-.27+.03*u,.34-.02*u),(-.012,.02,.0),focus=(0,-.02,.02),lens=54)
 # ------------------------------------------------------------ salon
+def rugmat():                                             # the rug drawn by rugmap.py, laid on the floor by position, with a pile that catches light
+    m=mat('rug',(1,1,1),.95); q=N(m); g=q.n.new('ShaderNodeNewGeometry'); mp=q.n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1/3.6,1/2.5,1); mp.inputs['Location'].default_value=(.5-.1/3.6,.5+.7/2.5,0); q.l.new(g.outputs['Position'],mp.inputs[0])
+    t=q.n.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(b3d.RAW+'rug.png' if hasattr(b3d,'RAW') and os.path.exists(b3d.RAW+'rug.png') else '/home/user/nine/raw/rug.png',check_existing=True); t.extension='EXTEND'; q.l.new(mp.outputs[0],t.inputs[0]); q.l.new(q.mix(.38,t.outputs[0],(0,0,0)),q.b.inputs['Base Color']); q.bump(q.noise(q.pos(),420.,2),.004,.5); return m
+def lower(build):                                         # only the floor: the rest of the frame is already rendered
+    def b(): st=build(); r=b3d.S.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=0,1,0,.33; return st
+    return b
 def salon(cov):
     def b():
         st={}; wall=tx('painted_plaster_wall',.45); plane('fl',8,8,m=tx('herringbone_parquet',.6)); w=plane('w',9,5,(0,1.35,2.5),(math.pi/2,0,0),wall); plane('wl',6,5,(-2.6,0,2.5),(math.pi/2,0,math.pi/2),wall)
-        box('sk',(9,.03,.13),(0,1.33,.065),mat('skirt',(.35,.24,.14),.5),.006); rug=imgmat('rug',T+'floral_jacquard/Diffuse.jpg',.95,box=True,scale=.9); q=N(rug); i=q.b.inputs['Base Color']; o_=i.links[0].from_socket; w_=q.n.new('ShaderNodeRGBToBW'); q.l.new(o_,w_.inputs[0]); q.l.new(q.mix(q.ss(w_.outputs[0],.12,.5),(.075,.006,.010),(.22,.085,.030)),i); q.bump(q.noise(q.pos(),300.,2),.004,.4); box('rug',(3.6,2.5,.012),(.1,-.7,.008),rug,.004); g2=mat('rugb',(.45,.33,.16),.95)
-        for s in(-1,1): box('rb',(3.3,.05,.002),(.1,-.7+s*1.1,.0155),g2); box('rb',(.05,2.2,.002),(.1+s*1.62,-.7,.0155),g2)
+        box('sk',(9,.03,.13),(0,1.33,.065),mat('skirt',(.35,.24,.14),.5),.006); rug=rugmat(); box('rug',(3.6,2.5,.012),(.1,-.7,.008),rug,.004); g2=mat('rugb',(.45,.33,.16),.95)
         sh=sheetmat(); gold=mat('gilt',(.62,.40,.13),.33,.85)
         def seat(n,kind,sc,loc,rot):
             if cov: cloth(kind,sh,loc,rot)
@@ -80,5 +85,5 @@ def pcover(st,u,t):
 def ppull(st,u,t):
     """0.6 s of stillness, the pull, and the light coming up on what was under there"""
     f=(t-.5)*30; P=st['P']; frame(st['o'],P,max(0,f)); st['o'].hide_render=f>len(P)+4; k=sm((t-.75)/1.6); [setattr(l,'energy',e*k) for l,e in st['L']]; st['bulb'].energy=260*(1-.8*k); q=sm(t/6.); look(st['cam'],(-2.43+.25*q,-6.0+.55*q,1.35-.22*q),(-.05,-.15-.15*q,.78-.10*q),lens=50)
-SH={'pull':(6.,10,26,garage,ppull),'cover':(4.6,23,26,garage,pcover),'salon0':(6.2,31,30,salon(1),psalon),'remote':(3.6,18,30,remote,premote),'nish':(3.8,19,30,nish,pnish),'salon1':(3.,22,30,salon(0),psalon)}
+SH={'pull':(6.,10,26,garage,ppull),'cover':(4.6,23,26,garage,pcover),'salon0':(6.2,31,30,salon(1),psalon),'remote':(3.6,18,30,remote,premote),'nish':(3.8,19,30,nish,pnish),'salon1':(3.,22,30,salon(0),psalon),'floor0':(6.2,31,30,lower(salon(1)),psalon),'floor1':(3.,22,30,lower(salon(0)),psalon)}
 if __name__=='__main__': main('covered',SH,810,1440)

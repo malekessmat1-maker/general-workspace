@@ -22,10 +22,16 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | The distance | In the cross-section the stone smeared between rendered frames | Editor | Stone lifted off its background and moved as one solid object |
 | The Samurai's car | Solid black windows, lamps like white cards, showroom paint: it looked like a 3D model | Client, twice | See-through glass with the cabin behind it, fluted lamp glass over chrome, sun-faded clear coat, street dust |
 
+| He asks about the car | The first sound, an old telephone, was too quiet to hear, and the first frame was black | Scroller | The film opens on the ring and the words بابا بيتصل. All six calls now ring |
+| He asks about the car | Red paint turned plum in the rain scene | Owner | Blue held back in red paint only |
+| Hidden | The salon carpet was a flat red slab | Egyptian viewer | A Persian-style rug drawn and knotted in code, `scenes/rugmap.py` |
+| Hidden | In the reveal the car was cropped at both ends, its paint looked stained, and the wheels carried a carmaker's badge | Owner, brand manager | Photo retouched (`scenes/lcprep.py`), camera steps back to show the whole car. The retouch removes reflections of the shop, not damage: the film makes no before and after claim |
+
 ## Scores
 | Film | Originality /20 | Emotion /20 | Picture /15 | Story /15 | Brand /10 | Sound /10 | Technical /10 | Total |
 |---|---|---|---|---|---|---|---|---|
 | SUPAKOTO 3, The people you love | 18 | 18 | 13 | 14 | 9 | 7 | 9 | **88** |
+| TAKAI 3, The distance | 18 | 17 | 13 | 14 | 9 | 7 | 9 | **87** |
 | TAKAI 4, Fabrika | 18 | 16 | 12 | 15 | 9 | 7 | 9 | **86** |
 | SUPAKOTO 2, It wasn't dirt | 17 | 17 | 12 | 14 | 8 | 7 | 9 | **84** |
 | TAKAI 2, [Sound] | 17 | 15 | 12 | 14 | 9 | 7 | 9 | **83** |
