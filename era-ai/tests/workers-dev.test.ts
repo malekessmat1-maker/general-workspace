@@ -14,6 +14,9 @@ test("page loads on era.eraai.workers.dev go to eraai.live, path and query kept"
     "https://eraai.live/reset-password?email=a%40b.c&code=12");
   assert.equal(workersDevRedirect(page({ method: "HEAD", path: "/oauth/authorize", search: "?client_id=x" }), `${SITE}/`),
     "https://eraai.live/oauth/authorize?client_id=x");
+  for (const host of ["ERA.ERAAI.WORKERS.DEV", "Era.eraai.workers.dev", "era.eraai.workers.dev.", "era.eraai.workers.dev:443"]) {
+    assert.equal(workersDevRedirect(page({ host }), SITE), "https://eraai.live/pricing", host); // however the Host is written
+  }
   for (const path of ["//evil.example/x", "/\\evil.example/x"]) {
     const to = new URL(workersDevRedirect(page({ path }), SITE) as string);
     assert.equal(to.host, "eraai.live", path); // never another host, however the path is written
@@ -31,5 +34,9 @@ test("other hosts and methods, and the OAuth metadata, stay where they are", () 
 });
 
 test("no usable SITE_URL, or one that is this address: no redirect (and no loop)", () => {
-  for (const site of [undefined, "", "not a url", "https://era.eraai.workers.dev"]) assert.equal(workersDevRedirect(page(), site), null, String(site));
+  for (const site of [undefined, "", "not a url", "localhost:3000", "eraai.live:443", "mailto:a@eraai.live", "https://era.eraai.workers.dev",
+    "https://ERA.eraai.workers.dev/", "http://era.eraai.workers.dev.:443"]) {
+    assert.equal(workersDevRedirect(page(), site), null, String(site));
+    assert.equal(workersDevRedirect(page({ host: "era.eraai.workers.dev." }), site), null, `${site} (trailing-dot host)`);
+  }
 });

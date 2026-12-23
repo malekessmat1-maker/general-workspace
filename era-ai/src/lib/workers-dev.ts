@@ -13,7 +13,7 @@ export type PageRequest = { host: string; method: string; path: string; search: 
  * RSC headers from middleware, the redirect to another origin fails it, and Next then loads the page in full.
  */
 export function workersDevRedirect(req: PageRequest, canonical: string | undefined): string | null {
-  if (req.host !== WORKERS_DEV_HOST || !canonical) return null;
+  if (bareHost(req.host) !== WORKERS_DEV_HOST || !canonical) return null;
   if ((req.method !== "GET" && req.method !== "HEAD") || /^\/\.well-known(\/|$)/.test(req.path)) return null;
   let target: URL;
   try {
@@ -21,7 +21,14 @@ export function workersDevRedirect(req: PageRequest, canonical: string | undefin
   } catch {
     return null;
   }
-  if (target.host === req.host) return null; // SITE_URL set back to this address: nowhere else to go
+  // "localhost:3000" or "eraai.live:443" parse as a scheme of their own, with no origin to send anyone to.
+  if (target.protocol !== "https:" && target.protocol !== "http:") return null;
+  if (bareHost(target.host) === WORKERS_DEV_HOST) return null; // SITE_URL set back to this address: nowhere else to go
   // Joined as text: new URL("//other.host/x", origin) would leave eraai.live for whatever host the path names.
   return target.origin + (req.path.startsWith("/") ? req.path : `/${req.path}`) + req.search;
+}
+
+/** A Host as Cloudflare may pass it on (ERA.eraai.workers.dev, era.eraai.workers.dev., …:443) in the one form compared. */
+function bareHost(host: string): string {
+  return host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 }

@@ -37,6 +37,8 @@ PROBE_SECRET=… node scripts/probe/run.mjs --state probe-state.json --clips /tm
 PROBE_SECRET=… node scripts/probe/run.mjs --state probe-state.json --clips /tmp/probe/clip-1.mp4,…,/tmp/probe/clip-5.mp4
 ```
 
-`probe-state.json` is a Playwright storage state signed in as the probe account. With `PROBE_SECRET`, the run first
+`probe-state.json` is a Playwright storage state signed in as the probe account. Record it signed in on https://eraai.live, the
+probe's default address; a state recorded on era.eraai.workers.dev only works with `--base https://era.eraai.workers.dev`
+(sessions are per address). With `PROBE_SECRET`, the run first
 calls `POST /api/internal/probe {action:"topup"}`, which keeps that one account (`PROBE_USER_ID`) at `PROBE_CREDITS`
 (default 400) credits. The route answers 404 unless both `PROBE_SECRET` and `PROBE_USER_ID` are set on the Worker.

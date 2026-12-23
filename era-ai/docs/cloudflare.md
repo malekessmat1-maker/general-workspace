@@ -113,7 +113,7 @@ deployment's environment), Supabase keys, `BLOB_READ_WRITE_TOKEN`, `UPLOAD_SIGNI
 
 ### 4. Convex (lead)
 - Deploy the functions (adds `convex/rpc/mail.ts`): `npx convex deploy`.
-- Environment: `SITE_URL=https://eraai.live` (links in auth emails, the premium sweep callback),
+- Environment: `SITE_URL=https://eraai.live` (links Era builds: payment returns, OAuth, the premium sweep callback),
   `ERA_SERVER_TOKEN_SHA256` = SHA-256 of the Worker's `ERA_SERVER_TOKEN`, and the `SMTP_*` values.
 
 ### 5. Copy the old Vercel Blob files (once)
@@ -138,4 +138,8 @@ eraai.live with a 307 (`src/lib/workers-dev.ts`, called from `src/middleware.ts`
 (webhooks, crons, MCP, Era Box's callbacks), `/.well-known` and static files still answer on workers.dev, so a
 caller still set to it keeps working (a tab already open there moves on its next navigation); preview builds
 (`<branch>-era.eraai.workers.dev`) are other hosts and aren't redirected. Signed-in sessions are per address: someone
-signed in only on workers.dev signs in again on eraai.live.
+signed in only on workers.dev signs in again on eraai.live. An AI app connecting to MCP signs in at
+`https://eraai.live/api/mcp` (the OAuth metadata names eraai.live, so a client set to workers.dev can't finish
+signing in, as before). What a browser kept only on the workers.dev address (a signed-out visitor's DNA profiles and
+brief, editor drafts, a reviewer's key for deleting their own comment) stays with that address and can't be opened
+from eraai.live; a DNA profile downloaded as a PDF can be imported again there.
