@@ -10,7 +10,9 @@ def reset(w=1600,h=900,spp=24,thr=.05,bounces=5,trans=6,look='AgX - Medium High 
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='FAST'; c.max_bounces=bounces; c.diffuse_bounces=2; c.glossy_bounces=min(4,bounces); c.transmission_bounces=trans; c.transparent_max_bounces=12
     c.caustics_reflective=False; c.caustics_refractive=False; c.sample_clamp_indirect=4; r.use_persistent_data=True; r.use_motion_blur=blur; r.motion_blur_shutter=.45
     S.view_settings.view_transform='AgX'; S.view_settings.look=look; r.image_settings.file_format='JPEG'; r.image_settings.quality=96
-    S.world=bpy.data.worlds.new('w'); return S
+    S.world=bpy.data.worlds.new('w')
+    if os.environ.get('THR'): r.threads_mode='FIXED'; r.threads=int(os.environ['THR'])
+    return S
 def world(col=(0,0,0),s=1.0,hdr=None,rot=0,vis=True):
     w=S.world; bgcol=(0,0,0)
     try: w.use_nodes=True
@@ -160,7 +162,7 @@ def main(film,SH,w=1440,h=810):
         dur,step,spp,build,pose=SH[k]; N=int(round(dur*30)); fr=[q for r in us.split(',') for q in range(int(r.split('-')[0]),int(r.split('-')[1])+1)] if mode=='extra' else [int(round(float(u)*N)) for u in us.split(',')] if us else list(range(0,N+step,step))
         if mode!='test' and all(os.path.exists(f'{d}{k}_{i:04d}.jpg') for i in fr): continue
         sc=reset(w,h,max(5,round(spp*.62)),thr=.08,bounces=4,trans=6); sc.cycles.diffuse_bounces=1; sc.cycles.adaptive_min_samples=6; st=build() or {}; t0=time.time(); n=0
-        if mode=='test': sc.render.resolution_percentage=60
+        if mode=="test": sc.render.resolution_percentage=int(os.environ.get("PCT","60"))
         for i in fr:
             p=f'{d}{"test_" if mode=="test" else ""}{k}_{i:04d}.jpg'
             if mode!='test':

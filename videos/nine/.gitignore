@@ -1,0 +1,11 @@
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.jpg
+*.png
+*.webp
+09_GENERATED_ASSETS/*
+!09_GENERATED_ASSETS/README.md
+16_RENDERS/*
+!16_RENDERS/README.md

@@ -1,0 +1,56 @@
+# Sources and licences
+Every asset in the nine-film set. No AI-generated pictures, video or music. The spoken lines are ElevenLabs voices (paid plan, commercial use included).
+
+## Real cars
+| Asset | Used in | Origin | Rights |
+|---|---|---|---|
+| Gallery photographs sk-036, 083, 108, 131, 135, 165, 166, 188, 197 | all eight ads | SUPAKOTO's own website gallery | The client's photographs. **To confirm with the client:** permission from the cars' owners, and that car makers' badges may appear in paid ads |
+| Mixkit video 24799 (door handle) | The people you love | mixkit.co | Mixkit free licence, commercial use allowed. The visible hand is not used |
+
+Plates are blank or hidden in every shot. Logos and captions printed on the gallery photographs were cropped, covered or rebuilt from the clean side of the same photograph.
+
+## Three-dimensional objects and surfaces
+| Asset | Used in | Origin | Licence |
+|---|---|---|---|
+| Vintage suitcase, jerrycan, cabinet, vase, plants, chair, picture frame, air-conditioner unit, boulder, old tyre | People, Hidden, He asks about the car, The distance | polyhaven.com | CC0 |
+| Fabric, wood, plaster, metal and ground textures | same | polyhaven.com | CC0 |
+| Skies and light: derelict_highway_midday, urban_street_01, studio_small_08 | same | polyhaven.com | CC0 |
+| Tea glass, child's bike, number tents, scale, crochet doily, plastic bag, car cover, film cross-section | same | Built for these films | Ours |
+
+## Music (Pixabay Content Licence, commercial use, no credit required)
+| Film | Track |
+|---|---|
+| He asks about the car | 504955 |
+| It wasn't dirt | 636238, Whimsical Curious Music (Sonican) |
+| The people you love | 652725 |
+| Find it | 651358, Quirky Detective Jazz No. 2 (Sonican) |
+| Hidden | 520047 |
+| [Sound] | 594954 |
+| The distance | 516336 |
+| Fabrika | 155583 |
+
+Before paid media: download each track's licence certificate from Pixabay under the client's account, in case a platform's automatic check queries it.
+
+## Sound effects
+Mixkit free sound effects (commercial use allowed), IDs: 337, 400, 490, 871, 1061, 1125, 1133, 1262, 1357, 1558, 1564, 1604, 1607, 1627, 1787, 1898, 199, 2077, 2183, 2236, 2263, 2389, 2401, 2464, 2585, 2604, 2607, 2658, 2678, 2732, 2932, 3087, 3129. Low hits, air and tones are synthesised in `14_EDITING/eng.py`.
+
+## Voices (ElevenLabs library voices, model eleven_v4)
+| Role | Voice | ID |
+|---|---|---|
+| Father, He asks about the car | Sherif | hfpCeKWZn3l0bSFGJMvI |
+| Owner, It wasn't dirt | Mawardy | PmRaqkJ2uk3Y9jrp9UjJ |
+| Narrator, The people you love | Mahmoud Awad | 3ljraVWsSjoBSqgicTmv |
+| Narrator, Hidden | Mohamed Refaey | Ux0xRkSKGf0cL4OB2Hds |
+| Presenter, Find it | Anas | sGrGObAE8lZI283Df4vK |
+| Samurai audition A, B, C | Walid, Hesham, Essam | TGYKmwHXOb9GvkZOKPC9, 6mFLA8Z8vpQjsM8aPZsu, cwk0e0IGFo69H1sqwwfE |
+
+No voice was cloned, and none imitates the reference channel's narrator.
+
+## Type
+IBM Plex Sans Arabic 1.1.0 and Inter (SIL Open Font Licence), Aref Ruqaa Ink (SIL OFL), Shippori Mincho B1 (SIL OFL).
+
+## Tools
+Blender 5.3 (GPL, output is ours), FFmpeg, OpenCV, Python. ISNet background-removal model, used only to cut cars out of the client's own photographs. **To confirm before commercial release:** the licence of the exact ISNet weights file used.
+
+## Not used
+The demo car model in `scenes/road3d.py` is a look test for the cartoon only. Its licence is not confirmed, so it must not appear in a delivered film.
