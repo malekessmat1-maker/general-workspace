@@ -1,183 +1,343 @@
 1
-00:00:00,900 --> 00:00:04,700
-In Japan, if a train is one minute late, the driver apologises.
+00:00:00,900 --> 00:00:03,190
+In Japan… if a train is one minute late,
 
 2
-00:00:08,450 --> 00:00:11,430
-Here… I am waiting for Hamada.
+00:00:03,230 --> 00:00:04,780
+the driver apologises.
 
 3
+00:00:08,450 --> 00:00:09,320
+Here…
+
+4
+00:00:09,360 --> 00:00:11,430
+I am waiting for Hamada.
+
+5
+00:00:12,217 --> 00:00:14,617
+SAMI RAI: Five Minutes
+
+6
 00:00:15,117 --> 00:00:17,327
 Hamada took my car at seven.
 
-4
-00:00:17,367 --> 00:00:19,827
-He said: five minutes, I'll be right back.
-
-5
-00:00:22,217 --> 00:00:23,327
-So I sat and counted.
-
-6
-00:00:35,283 --> 00:00:36,303
-Three hundred.
-
 7
-00:00:38,567 --> 00:00:41,277
-Three hundred… and one.
+00:00:17,367 --> 00:00:18,157
+He said…
 
 8
-00:00:42,683 --> 00:00:43,973
-Hamada is dead.
+00:00:18,197 --> 00:00:19,827
+five minutes, I'll be right back.
 
 9
-00:00:47,467 --> 00:00:50,047
-I called him… to offer my condolences.
+00:00:22,217 --> 00:00:23,717
+So I sat and counted.
 
 10
-00:00:52,047 --> 00:00:52,907
-He answered.
+00:00:24,702 --> 00:00:25,983
+5 × 60 = 300
 
 11
-00:00:53,717 --> 00:00:55,977
-Hey Sami! I'm right outside your building!
+00:00:31,983 --> 00:00:33,383
+7:05 in the morning
 
 12
-00:01:00,727 --> 00:01:02,717
-I… am the one outside the building.
+00:00:35,283 --> 00:00:36,783
+Three hundred.
 
 13
+00:00:38,567 --> 00:00:40,137
+Three hundred…
+
+14
+00:00:40,177 --> 00:00:41,727
+and one.
+
+15
+00:00:42,683 --> 00:00:44,183
+Hamada is dead.
+
+16
+00:00:47,467 --> 00:00:48,757
+I called him…
+
+17
+00:00:48,797 --> 00:00:50,047
+to offer my condolences.
+
+18
+00:00:52,047 --> 00:00:53,347
+He answered.
+
+19
+00:00:53,717 --> 00:00:54,657
+Hey, Sami!
+
+20
+00:00:54,697 --> 00:00:55,977
+I'm right outside your building!
+
+21
+00:01:00,727 --> 00:01:01,317
+I…
+
+22
+00:01:01,357 --> 00:01:02,717
+am the one outside the building.
+
+23
 00:01:02,867 --> 00:01:05,037
 Oh, no, I mean I'm turning into the street!
 
-14
+24
 00:01:05,600 --> 00:01:06,750
 What's that noise?
 
-15
-00:01:06,790 --> 00:01:08,260
+25
+00:01:06,790 --> 00:01:08,290
 That's… the traffic!
 
-16
-00:01:08,960 --> 00:01:11,330
-The traffic… is frying in butter.
+26
+00:01:08,960 --> 00:01:09,880
+The traffic…
 
-17
-00:01:12,333 --> 00:01:15,083
-Uncle Ragab. He has never once left that chair.
+27
+00:01:09,920 --> 00:01:11,330
+is frying in butter.
 
-18
-00:01:15,533 --> 00:01:17,393
-What does "on my way down" mean?
+28
+00:01:12,333 --> 00:01:13,253
+Uncle Ragab.
 
-19
+29
+00:01:13,293 --> 00:01:15,083
+He has never once left that chair.
+
+30
+00:01:15,533 --> 00:01:16,413
+What does it mean…
+
+31
+00:01:16,453 --> 00:01:17,603
+"on my way down"?
+
+32
 00:01:17,643 --> 00:01:19,203
 Still asleep.
 
-20
-00:01:19,353 --> 00:01:20,693
+33
+00:01:19,353 --> 00:01:20,853
 And "I'm on the road"?
 
-21
-00:01:20,893 --> 00:01:22,063
+34
+00:01:20,893 --> 00:01:22,173
 In the shower.
 
-22
+35
 00:01:22,213 --> 00:01:24,123
 And "one minute and I'm with you"?
 
-23
-00:01:25,917 --> 00:01:28,837
-No. That one… go home, Sami.
-
-24
-00:01:29,983 --> 00:01:31,693
-My name… is not Sami.
-
-25
-00:01:32,850 --> 00:01:34,420
-I went down to look for him.
-
-26
-00:01:34,460 --> 00:01:36,320
-Mohandessin… which way?
-
-27
-00:01:36,360 --> 00:01:37,720
-Five minutes!
-
-28
-00:01:39,730 --> 00:01:41,320
-Five minutes!
-
-29
-00:01:43,283 --> 00:01:44,443
-I walked for an hour.
-
-30
-00:01:44,493 --> 00:01:47,533
-No, you're really close now! Five minutes!
-
-31
-00:01:52,667 --> 00:01:55,807
-This whole country… is standing on five minutes.
-
-32
-00:01:56,057 --> 00:01:58,157
-And nobody is counting… but me.
-
-33
-00:02:01,867 --> 00:02:03,617
-Is he… lying to me?
-
-34
-00:02:04,167 --> 00:02:07,907
-No, son. If he'd said three hours… you'd have left.
-
-35
-00:02:08,267 --> 00:02:12,017
-Five minutes isn't a time. It's… a pat on the shoulder.
-
 36
-00:02:15,633 --> 00:02:17,463
-See? Five minutes!
+00:01:25,917 --> 00:01:26,697
+No.
 
 37
-00:02:18,150 --> 00:02:20,850
-Three hours… and fourteen minutes.
+00:01:26,737 --> 00:01:27,577
+That one…
 
 38
-00:02:21,833 --> 00:02:25,603
-We dropped off my aunt, picked up the fridge, and stopped by a wedding on the way!
+00:01:27,617 --> 00:01:28,837
+go home, Sami.
 
 39
-00:02:31,950 --> 00:02:33,090
-That was me.
+00:01:29,983 --> 00:01:30,723
+My name…
 
 40
-00:02:37,490 --> 00:02:38,830
-Where did it go?!
+00:01:30,763 --> 00:01:32,313
+is not Sami.
 
 41
-00:02:39,717 --> 00:02:43,327
-A warrior puts his armour on before the war… not when it starts.
+00:01:32,850 --> 00:01:34,420
+So I went looking for him.
 
 42
-00:02:43,527 --> 00:02:46,377
-I dressed it in TAKAI. Since the day I met Hamada.
+00:01:34,460 --> 00:01:35,570
+Mohandessin…
 
 43
-00:02:48,067 --> 00:02:50,067
-Come on, the beans will run out!
+00:01:35,610 --> 00:01:36,320
+which way?
 
 44
-00:02:50,117 --> 00:02:52,867
-I'll get my charger. Five minutes.
+00:01:36,360 --> 00:01:37,860
+Five minutes!
 
 45
-00:02:58,000 --> 00:02:59,120
-He's one of us now.
+00:01:39,730 --> 00:01:41,313
+Five minutes!
 
 46
-00:03:08,233 --> 00:03:13,553
-Three hundred. Three hundred… and one. Sami… is dead.
+00:01:43,283 --> 00:01:44,453
+I walked for an hour.
+
+47
+00:01:44,493 --> 00:01:46,083
+No, you're really close now!
+
+48
+00:01:46,123 --> 00:01:47,447
+Five minutes!
+
+49
+00:01:47,517 --> 00:01:51,117
+(everyone) Five minutes!
+
+50
+00:01:52,667 --> 00:01:54,127
+This whole country…
+
+51
+00:01:54,167 --> 00:01:55,807
+is standing on five minutes.
+
+52
+00:01:56,057 --> 00:01:57,497
+And nobody is counting…
+
+53
+00:01:57,537 --> 00:01:59,087
+but me.
+
+54
+00:02:01,867 --> 00:02:02,527
+Is he…
+
+55
+00:02:02,567 --> 00:02:04,117
+lying to me?
+
+56
+00:02:04,167 --> 00:02:05,227
+No, son.
+
+57
+00:02:05,267 --> 00:02:06,747
+If he'd said three hours…
+
+58
+00:02:06,787 --> 00:02:07,947
+you'd have left.
+
+59
+00:02:08,267 --> 00:02:10,337
+Those five minutes aren't a time.
+
+60
+00:02:10,377 --> 00:02:11,097
+They're…
+
+61
+00:02:11,137 --> 00:02:12,687
+a pat on the shoulder.
+
+62
+00:02:15,633 --> 00:02:16,313
+See?
+
+63
+00:02:16,353 --> 00:02:17,680
+Five minutes!
+
+64
+00:02:18,150 --> 00:02:19,160
+Three hours…
+
+65
+00:02:19,200 --> 00:02:20,850
+and fourteen minutes.
+
+66
+00:02:21,833 --> 00:02:22,833
+We gave my aunt a lift,
+
+67
+00:02:22,873 --> 00:02:23,873
+picked up the fridge,
+
+68
+00:02:23,913 --> 00:02:25,603
+and stopped by a wedding on the way!
+
+69
+00:02:31,950 --> 00:02:33,450
+That was me.
+
+70
+00:02:37,490 --> 00:02:38,990
+Where did it go?!
+
+71
+00:02:39,717 --> 00:02:42,197
+A warrior puts his armour on before the war…
+
+72
+00:02:42,237 --> 00:02:43,327
+not once it starts.
+
+73
+00:02:43,527 --> 00:02:44,767
+I dressed it in TAKAI.
+
+74
+00:02:44,807 --> 00:02:46,377
+Since the day I met Hamada.
+
+75
+00:02:48,067 --> 00:02:50,067
+Come on, let's go, the beans will run out!
+
+76
+00:02:50,117 --> 00:02:51,227
+I'll get my charger.
+
+77
+00:02:51,267 --> 00:02:52,867
+Five minutes and I'm down.
+
+78
+00:02:58,000 --> 00:02:59,500
+He's one of us now.
+
+79
+00:03:01,483 --> 00:03:02,233
+Article One
+
+80
+00:03:02,283 --> 00:03:03,633
+Five minutes is not a time.
+
+81
+00:03:03,683 --> 00:03:07,083
+It is a pat on the shoulder.
+
+82
+00:03:08,233 --> 00:03:09,453
+Three hundred.
+
+83
+00:03:09,493 --> 00:03:10,653
+Three hundred…
+
+84
+00:03:10,693 --> 00:03:11,933
+and one.
+
+85
+00:03:11,973 --> 00:03:12,733
+Sami…
+
+86
+00:03:12,773 --> 00:03:14,323
+is dead.

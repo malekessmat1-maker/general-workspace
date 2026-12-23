@@ -1,53 +1,23 @@
-"""Arabic and English .srt files for the pilot, one pair per voice, timed from the edit itself.  python3 pilot_subs.py"""
-import os,subprocess,sys
+"""Arabic and English .srt files for the pilot, one pair per voice, timed from the edit itself: a breath at a time, so no line tells the joke first.  python3 pilot_subs.py
+The English also covers what is lettered on the screen and what the crowd shouts."""
+import os,subprocess,sys,json
 H=os.path.dirname(os.path.abspath(__file__)); O=H+'/../18_FINAL_DELIVERABLES/subtitles/'
-EN={
-  'في اليابان… القطر لو اتأخر دقيقة، السوّاق بيعتذر.': 'In Japan, if a train is one minute late, the driver apologises.',
-  'هنا… أنا مستنّي حمادة.': 'Here… I am waiting for Hamada.',
-  'حمادة خد عربيتي الساعة سبعة.': 'Hamada took my car at seven.',
-  'قال لي… خمس دقايق وراجع.': "He said: five minutes, I'll be right back.",
-  'قعدت أعِدّ.': 'So I sat and counted.',
-  'تلتميّة.': 'Three hundred.',
-  'تلتميّة… وواحد.': 'Three hundred… and one.',
-  'حمادة مات.': 'Hamada is dead.',
-  'اتصلت بيه… أعزّيه في نفسه.': 'I called him… to offer my condolences.',
-  'ردّ.': 'He answered.',
-  'أيوة يا سامي! أنا تحت البيت أهو!': "Hey Sami! I'm right outside your building!",
-  'أنا… اللي تحت البيت.': 'I… am the one outside the building.',
-  'آه لأ، قصدي داخل على الشارع!': "Oh, no, I mean I'm turning into the street!",
-  'دي… الزحمة!': "That's… the traffic!",
-  'الزحمة… بتتقلي في سمنة.': 'The traffic… is frying in butter.',
-  'عم رجب. عمره ما قام من على الكرسي.': 'Uncle Ragab. He has never once left that chair.',
-  'يعني إيه… نازل أهو؟': 'What does "on my way down" mean?',
-  'لسه نايم.': 'Still asleep.',
-  'وفي السكة؟': 'And "I\'m on the road"?',
-  'بيستحمّى.': 'In the shower.',
-  'ودقيقة وأكون عندك؟': 'And "one minute and I\'m with you"?',
-  'لأ. دي… روّح يا سامي.': 'No. That one… go home, Sami.',
-  'اسمي… مش سامي.': 'My name… is not Sami.',
-  'المهندسين… منين؟': 'Mohandessin… which way?',
-  'خمس دقايق!': 'Five minutes!',
-  'مشيت ساعة.': 'I walked for an hour.',
-  'لأ دي قرّبت خالص! خمس دقايق!': "No, you're really close now! Five minutes!",
-  'البلد دي كلها… واقفة على خمس دقايق.': 'This whole country… is standing on five minutes.',
-  'ومحدش بيعدّ… غيري.': 'And nobody is counting… but me.',
-  'هو… بيكدب عليّا؟': 'Is he… lying to me?',
-  'لأ يا ابني. لو قالك تلات ساعات… كنت هتمشي.': "No, son. If he'd said three hours… you'd have left.",
-  'الخمس دقايق دي مش وقت. دي… طبطبة.': "Five minutes isn't a time. It's… a pat on the shoulder.",
-  'شُفت؟ خمس دقايق!': 'See? Five minutes!',
-  'تلات ساعات… وأربعتاشر دقيقة.': 'Three hours… and fourteen minutes.',
-  'وصّلنا خالتي، وجبنا التلاجة، وعدّينا على فرح بالمرّة!': 'We dropped off my aunt, picked up the fridge, and stopped by a wedding on the way!',
-  'دي أنا.': 'That was me.',
-  'راحت فين؟!': 'Where did it go?!',
-  'المحارب بيلبس الدرع قبل الحرب… مش لما تبدأ.': 'A warrior puts his armour on before the war… not when it starts.',
-  'لبّستها تاكاي. من يوم ما عرفت حمادة.': 'I dressed it in TAKAI. Since the day I met Hamada.',
-  'طب يلا بينا، الفول هيخلص!': 'Come on, the beans will run out!',
-  'هجيب الشاحن. خمس دقايق ونازل.': "I'll get my charger. Five minutes.",
-  'بقى مننا.': "He's one of us now.",
-  'تلتميّة. تلتميّة… وواحد. سامي… مات.': 'Three hundred. Three hundred… and one. Sami… is dead.',
-  'إيه الصوت ده؟': "What's that noise?",
-  'نزلت أدوّر عليه.': 'I went down to look for him.',
-}
+EN=[('في اليابان… القطر لو اتأخر دقيقة،','In Japan… if a train is one minute late,'),('السوّاق بيعتذر.','the driver apologises.'),('هنا…','Here…'),('أنا مستنّي حمادة.','I am waiting for Hamada.'),
+('حمادة خد عربيتي الساعة سبعة.','Hamada took my car at seven.'),('قال لي…','He said…'),('خمس دقايق وراجع.',"five minutes, I'll be right back."),('قعدت أعِدّ.','So I sat and counted.'),('تلتميّة.','Three hundred.'),('تلتميّة…','Three hundred…'),('وواحد.','and one.'),('حمادة مات.','Hamada is dead.'),
+('اتصلت بيه…','I called him…'),('أعزّيه في نفسه.','to offer my condolences.'),('ردّ.','He answered.'),('أيوة يا سامي!','Hey, Sami!'),('أنا تحت البيت أهو!',"I'm right outside your building!"),('أنا…','I…'),('اللي تحت البيت.','am the one outside the building.'),('آه لأ، قصدي داخل على الشارع!',"Oh, no, I mean I'm turning into the street!"),
+('إيه الصوت ده؟',"What's that noise?"),('دي… الزحمة!',"That's… the traffic!"),('الزحمة…','The traffic…'),('بتتقلي في سمنة.','is frying in butter.'),('عم رجب.','Uncle Ragab.'),('عمره ما قام من على الكرسي.','He has never once left that chair.'),
+('يعني إيه','What does it mean…'),('نازل أهو؟','"on my way down"?'),('لسه نايم.','Still asleep.'),('وفي السكة؟','And "I\'m on the road"?'),('بيستحمّى.','In the shower.'),('ودقيقة وأكون عندك؟','And "one minute and I\'m with you"?'),('لأ.','No.'),('دي…','That one…'),('روّح يا سامي.','go home, Sami.'),
+('اسمي…','My name…'),('مش سامي.','is not Sami.'),('نزلت أدوّر عليه.','So I went looking for him.'),('المهندسين…','Mohandessin…'),('منين؟','which way?'),('خمس دقايق!','Five minutes!'),('خمس دقايق!','Five minutes!'),('مشيت ساعة.','I walked for an hour.'),('لأ دي قرّبت خالص!',"No, you're really close now!"),('خمس دقايق!','Five minutes!'),
+('البلد دي كلها…','This whole country…'),('واقفة على خمس دقايق.','is standing on five minutes.'),('ومحدش بيعدّ…','And nobody is counting…'),('غيري.','but me.'),('هو…','Is he…'),('بيكدب عليّا؟','lying to me?'),('لأ يا ابني.','No, son.'),('لو قالك تلات ساعات…',"If he'd said three hours…"),('كنت هتمشي.',"you'd have left."),
+('الخمس دقايق دي مش وقت.',"Those five minutes aren't a time."),('دي…',"They're…"),('طبطبة.','a pat on the shoulder.'),('شُفت؟','See?'),('خمس دقايق!','Five minutes!'),('تلات ساعات…','Three hours…'),('وأربعتاشر دقيقة.','and fourteen minutes.'),
+('وصّلنا خالتي،','We gave my aunt a lift,'),('وجبنا التلاجة،','picked up the fridge,'),('وعدّينا على فرح بالمرّة!','and stopped by a wedding on the way!'),('دي أنا.','That was me.'),('راحت فين؟!','Where did it go?!'),('المحارب بيلبس الدرع قبل الحرب…','A warrior puts his armour on before the war…'),('مش لما تبدأ.','not once it starts.'),
+('لبّستها تاكاي.','I dressed it in TAKAI.'),('من يوم ما عرفت حمادة.','Since the day I met Hamada.'),('طب يلا بينا، الفول هيخلص!',"Come on, let's go, the beans will run out!"),('هجيب الشاحن.',"I'll get my charger."),('خمس دقايق ونازل.',"Five minutes and I'm down."),('بقى مننا.',"He's one of us now."),
+('تلتميّة.','Three hundred.'),('تلتميّة…','Three hundred…'),('وواحد.','and one.'),('سامي…','Sami…'),('مات.','is dead.')]
+f=lambda t:(lambda k:'%02d:%02d:%02d,%03d'%(k//3600000,k//60000%60,k//1000%60,k%1000))(round(t*1000))
+def write(p,Q):
+    Q=sorted(Q); open(p,'w').write('\n'.join(f'{i+1}\n{f(a)} --> {f(min(b,Q[i+1][0]-.04) if i+1<len(Q) else b)}\n{x}\n' for i,(a,b,x) in enumerate(Q))); return len(Q)
 for v in 'ABC':
-    p=O+f'pilot_{v}.ar.srt'; subprocess.run([sys.executable,'pilot.py','srt',p],cwd=H,env=dict(os.environ,VOICE=v),check=True); B=[b.split('\n') for b in open(p).read().strip().split('\n\n')]
-    open(O+f'pilot_{v}.en.srt','w').write('\n\n'.join('\n'.join(b[:2]+[EN[' '.join(b[2:])]]) for b in B)+'\n'); print(v,len(B),'lines')
+    J=json.loads(subprocess.run([sys.executable,'pilot.py','capsj'],cwd=H,env=dict(os.environ,VOICE=v),check=True,capture_output=True,text=True).stdout); C,S=J['caps'],J['st']; assert [c[2] for c in C]==[a for a,_ in EN],[(c[2],a) for c,(a,_) in zip(C,EN) if c[2]!=a][:3]
+    shout=[(S['s18']+.05,S['s19']-.05)]; five=S['s05']+J['n0']+.35+4*.27+.60
+    screen=[(S['s03']+.35,S['s03']+2.75,'SAMI RAI: Five Minutes'),(five,S['s06']-.05,'5 × 60 = 300'),(S['s07']+.05,S['s07']+1.45,'7:05 in the morning'),(S['s30']+.75,S['s30']+1.5,'Article One'),(S['s30']+1.55,S['s30']+2.9,'Five minutes is not a time.'),(S['s30']+2.95,S['s31']-.05,'It is a pat on the shoulder.')]
+    na=write(O+f'pilot_{v}.ar.srt',[tuple(c) for c in C]+[(a,b,'خمس دقايق!') for a,b in shout]); ne=write(O+f'pilot_{v}.en.srt',[(a,b,e) for (a,b,_),(_,e) in zip(C,EN)]+[(a,b,'(everyone) Five minutes!') for a,b in shout]+screen); print(v,na,ne,'max line',max(len(e) for _,e in EN))

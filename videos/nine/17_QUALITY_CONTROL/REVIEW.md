@@ -48,6 +48,28 @@ The first full cut was reviewed from its pictures before the client saw it. It w
 | Nobody asked "what is that noise?", so the frying joke came from nowhere. Nobody said why he starts to walk | Two lines recorded in all three voices: إيه الصوت ده؟ and نزلت أدوّر عليه. |
 | The last word of a joke disappeared too soon, some captions crossed a cut, and it was not clear when a voice was on the telephone | Captions rebuilt: short words stay 1.5 s, none crosses a cut, a telephone voice is yellow |
 
+### Second look: four fresh reviewers on the finished version A (23 December)
+They had not seen the making of it. Two checked the drawing, one the story and words, one the brand. What they found, and what was done:
+
+| Where | What was wrong | What was done |
+|---|---|---|
+| 0:22 to 2:48, most closer shots | Uncle Ragab vanished whenever the camera came closer, and his chair was empty when the car arrived. The film says he never leaves that chair | He is now in every shot whose picture includes his place, with the chair rendered for each view (`scenes/pilot_chair.py`) |
+| 2:14 | The car drove itself home: nobody at the wheel until the horn | Hamada drives from the first frame. The window was tracked frame by frame |
+| 2:16 to 2:50 | The waving arm lay on the door like a loose block | Redrawn from the shoulder, elbow on the sill, only the forearm outside |
+| 2:28 to 2:36 | The mark was not on the car when the Samurai pointed at it, then it was large, pale and rubbed out in a third of a second. The bonnet jumped from sun to shade between two shots | The mark is there when he points, finer, and closes over about a second after the sun reaches it. A cloud now crosses the street before the close-up |
+| 0:44 | The hat went behind his sleeves as he took it off | The hat is in front, only the hands hold it |
+| 0:47 and 0:53 | The hat was back on in a jump, and he was suddenly standing | The phone call is seen from close up, and he gets up and leaves the picture before the cut |
+| 0:53 to 1:05 | Black hat on a black gate | A hairline of bare paper round him |
+| 1:05 | One caption for two speakers in the split screen, and the pan slid out of the hand | Each caption stands under its speaker, the voice on the phone in yellow. The pan turns about the fist |
+| 1:33 | The passer showed five fingers before being asked, on a squashed arm | The hand is down until the answer, then a whole arm |
+| 2:12 | Ragab's hand fell across the Samurai's face | It goes back the way it came, over the hat |
+| all through | Ragab's lap was drawn as two round shapes with a line between | One cloth over two knees |
+| all through | The five on Hamada's shirt read as the letter O | Drawn as the Arabic figure |
+| 2:48 | The aunt had been "dropped off" and was still there. The Samurai jumped from one side to the other | She is gone, the boy stays by the car, and the Samurai walks in from where the last shot left him |
+| subtitle files | The last line gave the ending away in one block. Lettering and the crowd's shout were missing in English | One breath at a time, 80 Arabic and 86 English entries per voice |
+
+Left as it is: the quiet seconds at 0:05 and the wordless count at 0:23 are the joke's timing. The small yellow rope across the driver's window belongs to the load.
+
 ## Scores
 | Film | Originality /20 | Emotion /20 | Picture /15 | Story /15 | Brand /10 | Sound /10 | Technical /10 | Total |
 |---|---|---|---|---|---|---|---|---|

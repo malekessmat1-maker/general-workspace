@@ -55,8 +55,9 @@ def hamada_bust(I,P,arms=True):
         pass
     five(I,0,190,86,PAPER)
 def five(I,x,y,h,col=PAPER):
-    """the Arabic five on his shirt: a round nought-like ring"""
-    I.part('five').dot(x,y,h*.42,col,h*.5); I.dot(x,y,h*.22,RED,h*.29)
+    """the Arabic five on his shirt: a drop with its point up, not a round ring"""
+    I.part('five'); q=lambda k:[(x-.02*h,y-.62*h*k,'c'),(x+.30*h*k,y-.14*h*k),(x+.42*h*k,y+.18*h*k),(x+.22*h*k,y+.46*h*k),(x-.05*h*k,y+.50*h*k),(x-.34*h*k,y+.36*h*k),(x-.42*h*k,y+.08*h*k),(x-.26*h*k,y-.24*h*k)]
+    I.fill(q(1.),col); I.fill([(a+0*h,b+.05*h,*c) for a,b,*c in q(.46)],RED)
 def armb(I,a,b,c,kind,col=RED,s=1.,flip=None,hold=None,skin=SKIN,short=True,ang=None):
     """2D arm shoulder a, elbow b, wrist c: short sleeve, bare arm"""
     a,b,c=map(np.array,(a,b,c)); L=[([tuple(a),tuple(a*.45+b*.55),tuple(b)],46),([tuple(b),tuple((b+c)/2),tuple(c)],38)]; I.part('arm').lines(L,skin,8); f=c-b; an=math.degrees(math.atan2(f[1],f[0])) if ang is None else ang; hand(I,kind,tuple(c-f/max(1,np.hypot(*f))*8),an,s*1.12,flip or (-1 if abs((an+180)%360-180)>90 else 1),hold)
@@ -94,11 +95,11 @@ def ragab(I,P):
     """in his plastic chair; origin on the ground between his slippers; the seat is at 250"""
     g=P.get('glass_y',0.); I.part('galabeya')
     for s in(-1,1): I.fill([(s*34,-26),(s*72,-30),(s*92,-10),(s*88,2),(s*30,2)],INK,3); I.stroke([(s*44,-16),(s*64,-22),(s*84,-8)],7,PAPER,a=.4,b=.4)
-    I.part('body').fill([(-44,-566),(-118,-540),(-142,-440),(-138,-330),(-160,-284),(-158,-232),(-122,-206),(-114,-120),(-108,-34),(0,-22),(108,-34),(114,-120),(122,-206),(158,-232),(160,-284),(138,-330),(142,-440),(118,-540),(44,-566)],PAPER,9)
+    I.part('body').fill([(-44,-566),(-118,-540),(-142,-440),(-138,-330),(-156,-290),(-164,-236),(-150,-200),(-134,-120),(-122,-34),(0,-22),(122,-34),(134,-120),(150,-200),(164,-236),(156,-290),(138,-330),(142,-440),(118,-540),(44,-566)],PAPER,9)
     for x in(-104,-78,-52,-26,26,52,78,104):                                                       # stripes that bend over the knees
         I.stroke([(x*.86,-548+abs(x)*.15),(x*1.04,-440),(x*1.02,-330),(x*1.26,-270),(x*1.20,-226)],6,a=.7,b=.3); I.stroke([(x*1.02,-196),(x*.98,-120),(x*.94,-40)],6,a=.4,b=.7)
-    for s in(-1,1): I.stroke([(s*154,-238),(s*118,-206),(s*62,-204),(s*14,-232)],13,a=.3,b=.1,peak=.45); I.stroke([(s*150,-292),(s*96,-312),(s*30,-292)],9,a=.1,b=.1,peak=.5)
-    I.stroke([(-6,-226),(4,-150),(-4,-40)],13,a=.2,b=.4)
+    [I.stroke([(q*152,-222),(q*112,-238),(q*62,-236),(q*22,-216)],9,a=.25,b=.05,peak=.45) for q in(-1,1)]                  # two knees under one cloth: a short curve each, nothing down the middle
+    I.stroke([(-128,-300),(-60,-288),(20,-292)],7,a=.1,b=.1,peak=.5); I.stroke([(70,-196),(62,-130),(72,-52)],8,a=.1,b=.3,peak=.5); I.stroke([(-84,-194),(-90,-120),(-80,-60)],7,a=.1,b=.3,peak=.5)
     I.fill([(-22,-572,'c'),(0,-470,'c'),(22,-572,'c')],PAPER,7)
     kind=P.get('rh','pinch'); s2=lambda a,b,c,k,an=None,**q:(I.part('ra').lines([([a,((a[0]+b[0])/2,(a[1]+b[1])/2),b],58),([b,((b[0]+c[0])/2,(b[1]+c[1])/2),c],46)],PAPER,9),I.stroke([(b[0]-14,b[1]-8),(b[0]+4,b[1]-22),(b[0]+20,b[1]-14)],8,a=.1,b=.1),hand(I,k,c,math.degrees(math.atan2(c[1]-b[1],c[0]-b[0])) if an is None else an,1.05,**q))
     s2((-108,-506),P.get('Le',(-164,-380)),P.get('Lh',(-92,-276)),P.get('lh','flat'),*([P['La']] if P.get('La') is not None else []))
@@ -163,7 +164,9 @@ def passer(I,k,P):
         if k==4: I.fill([(-60,-h*.74),(-58,-h*.98),(-20,-h*1.08),(40,-h*1.06),(62,-h*.9),(60,-h*.74),(30,-h*.92),(-30,-h*.94)],INK)
         if k==5: I.fill([(-66,-h*.88),(-84,-h*1.24),(-40,-h*1.46),(0,-h*1.38),(44,-h*1.48),(86,-h*1.24),(66,-h*.88),(0,-h*.98)],PAPER,8); I.stroke([(-64,-h*.98),(0,-h*1.06),(64,-h*.98)],7,a=.6,b=.6,peak=.5)                                    # cook
         if k==7: I.fill([(-60,-h*.70),(-50,-h*1.02),(0,-h*1.12),(54,-h*1.0),(60,-h*.72),(20,-h*.96)],INK); I.fill([(40,-h*1.16),(62,-h*1.24),(60,-h*1.02),(80,-h*1.10),(58,-h*.96)],RED,5)
-    u=P.get('up',1.); I.part('hand'); x=130*(1 if P.get('side',1)>0 else -1); w_=(x*1.35,60-100*u); fc=PAPER if body in(INK,) else INK; I.stroke([(-x*.80,132),(-x*.72,214),(-x*.78,318)],8,fc,a=.1,b=.8,peak=.5); I.lines([([(x*.90,108),(x*1.20,176-40*u),(w_[0],w_[1]+30)],50)],body,8); I.dot(x*.86,106,30,body); I.stroke([(x*.66,136),(x*.80,190),(x*1.06,204-30*u)],8,fc,a=.1,b=.4,peak=.6); hand(I,'5',w_,-90+P.get('wag',0)*12,1.45,1 if x>0 else -1)
+    u=P.get('up',1.); sd=1 if P.get('side',1)>0 else -1; x=130*sd; fc=PAPER if body in(INK,) else INK; ph=math.radians(98-180*u); el=(x*(1.32-.12*u),224-88*u); w_=(el[0]+sd*146*math.cos(ph),el[1]+146*math.sin(ph))
+    I.part('hand'); I.stroke([(-x*.80,132),(-x*.72,214),(-x*.78,318)],8,fc,a=.1,b=.8,peak=.5); I.lines([([(x*.90,108),((x*.94+el[0])/2,(116+el[1])/2),el,((el[0]+w_[0])/2,(el[1]+w_[1])/2),w_],50)],body,8); I.dot(x*.86,106,30,body); I.stroke([(x*.66,136),(x*.76,190),(x*.98,214-30*u)],8,fc,a=.1,b=.4,peak=.6)
+    g=math.degrees(math.atan2(math.sin(ph),sd*math.cos(ph))); hand(I,'5' if u>.35 else 'relax',w_,g+P.get('wag',0)*12*min(1,max(0,u)),1.45,sd)
 # ------------------------------------------------------------------ the cat and the fly
 def cat_sit(I,P):
     """black, straight as he is; origin on the ground; about 250 tall. turn -1..1"""

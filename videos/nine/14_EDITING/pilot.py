@@ -16,7 +16,8 @@ def pj(cam,p):
     """-> x, y, pixels per drawing unit (1000 units = 1.75 m), pitch of the view there"""
     e,t,l=(np.array(v,float) for v in CAM[cam][:2]).__iter__().__next__(),np.array(CAM[cam][1],float),CAM[cam][2]; f=t-e; f/=np.linalg.norm(f); r=np.cross(f,(0,0,1)); r/=np.linalg.norm(r); u=np.cross(r,f); d=np.array(p,float)-e; z=d@f; k=l/36*1920; return W/2+d@r/z*k,H/2-d@u/z*k,k/z*.00175,math.degrees(math.atan2(e[2]-p[2],np.hypot(*(e-np.array(p,float))[:2])))
 PV=.14                                                            # height of the pavement
-_pl={}
+_pl={}; _h={}
+FULL={('two',):(1520,1900,690,880,75),('wait','test_wait_0000'):(1255,1390,708,780,27)}
 NM=dict(near='seta_0000',close='seta_0001',door='seta_0002',two='seta_0003',two2='seta_0004',spot2='seta_0005',eve='seta_0006',park='seta_0007',parkm='seta_0008',bonnet='setb_0000',nose_a='setb_0001',nose_b='setb_0002',nose_c='setb_0003')
 OLD={'seta_0000':'near_0000','seta_0001':'close_0000','seta_0002':'door_0000','seta_0003':'two_0000'}
 def plate(n):
@@ -24,6 +25,8 @@ def plate(n):
         q=NM.get(n,n); c=[RAWP+q+'.jpg',RAWP+'test_'+q+'.jpg',RAWP+'test_'+OLD.get(q,'x')+'.jpg']; p=next((x for x in c if os.path.exists(x)),None)
         im=cv2.imread(p) if p else np.full((H,W,3),(120,150,165),np.uint8); im=im if im.shape[1]==W else cv2.resize(im,(W,H),interpolation=cv2.INTER_CUBIC)
         if len(_pl)>18: _pl.pop(next(q for q in _pl if isinstance(q,str) and q not in('pp','mv','shm','skn')))
+        for q,(x0,x1,y0,y1,k) in FULL.items():                                              # somebody sits in that chair: no sun comes through the slats of its shadow
+            if n in q and p: r=im[y0:y1,x0:x1]; o=cv2.morphologyEx(r,cv2.MORPH_OPEN,np.ones((1,k),np.uint8)); m=np.zeros(r.shape[:2],np.float32); m[k//3:-k//3,k//3:-k//3]=1; m=cv2.GaussianBlur(m,(0,0),k/6)[...,None]; im=im.copy(); im[y0:y1,x0:x1]=np.clip(r*(1-m)+o*m,0,255).astype(np.uint8)
         _pl[n]=im
     return _pl[n]
 # ---------------------------------------------------------------- acting
@@ -103,20 +106,51 @@ D_=str.maketrans('0123456789','٠١٢٣٤٥٦٧٨٩'); ar=lambda n:str(n).transl
 def ragab_(t,turn=0.,sleep=True,**k):
     P=F_(turn=turn,hr=9+2*math.sin(t*1.5) if sleep else 0.,eo=(0.,0.) if sleep else (1.,1.),steam=t,fill=.8,**k); return P
 WX,WY,WS,_=pj('lock',(-.2,-.95,PV)); RX,RY,RS_,_=pj('lock',(.95,-.95,PV))
+def pasted(n,src,box,skip=()):
+    """a plate with the chair laid in from its own render: the same light, only the strip round it"""
+    k='ch_'+n
+    if k not in _h:
+        a=plate(n).astype(np.float32); b=plate(src).astype(np.float32); x0,x1,y0,y1=box; m=np.zeros((H,W),np.float32); m[y0:y1,x0:x1]=1; m=cv2.erode(np.pad(m,1,mode='edge'),np.ones((13,13)))[1:-1,1:-1]; m=np.maximum(cv2.GaussianBlur(m,(0,0),3.),0); m[y0+20:,W-1]=m[y0+20:,W-24] if x1==W else m[y0+20:,W-1]
+        if x1==W: m[:,W-24:]=m[:,W-25:W-24]
+        if y1==H: m[H-24:]=m[H-25:H-24]
+        _h[k]=np.clip(a*(1-m[...,None])+b*m[...,None],0,255).astype(np.uint8)
+    return _h[k]
+NRX,NRY,NRS,_=pj('near',(.95,-.95,PV)); NRX+=46
+def nearp(t):
+    """his place on the kerb, waist up, with the neighbour asleep at the edge of the picture"""
+    k=('nr',int(round(t*15)))
+    if _h.get('nk')!=k: _h['nk']=k; a=light(lay(t,at(NRX,NRY,NRS,C.ragab,ragab_(t))),SUN['am'][0],px=44); _h['ni']=over(pasted('near','chn_0000',(1480,W,300,H)),cv2.GaussianBlur(a,(0,0),1.1))
+    return _h['ni']
+CRX,CRY,CRS,_=pj('nose',(.95,-.95,PV))
+def nosep(n,t,eyes_=False):
+    """the car's face, with the neighbour in his chair behind it, soft as everything behind the car is"""
+    i='abc'.index(n[-1]); k=('cr',n,int(round(t*15)),eyes_)
+    if _h.get('ck')!=k:
+        m=plate('chm_%04d'%i)[...,0].astype(np.float32); m=np.clip(m/max(60,m.max()*.92),0,1); im=pasted(n,'chc_%04d'%i,(860,1500,330,760)); I=Ink(W,H,int(t*7)%3,.6)
+        with I.push(CRX,CRY,0,CRS*.86,CRS): C.ragab(I,ragab_(t,.45,sleep=not eyes_,px=.4))
+        a=cv2.GaussianBlur(light(I.a,-54.8,px=16),(0,0),1.5).astype(np.float32)*(1-m[...,None]); _h['ck']=k; _h['ci']=over(im,np.clip(a,0,255).astype(np.uint8))
+    return _h['ci']
 WIN=dict(home=((905,801),(1037,714),(1158,710),(1172,801)),park=((901,789),(1031,701),(1154,697),(1170,789)),nose=((1272,555),(1362,463),(1656,463),(1640,560)))
 def opening(k):
     if ('win',k) not in _pl: m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[np.round(np.array(WIN[k],float)*16).astype(np.int32)],255,cv2.LINE_AA,4); _pl[('win',k)]=m.astype(np.float32)[...,None]/255
     return _pl[('win',k)]
-def driver(t,P,k='home',arm='rest',wag=0.,dy=0.):
-    """Hamada at the wheel: head and shoulders inside the window, one red sleeve resting on the sill, only the forearm outside"""
-    ox,oy=(1088,796) if k=='home' else (1085,784); I=Ink(W,H,int(t*7)%3,.6)
-    with I.push(ox,oy-5+dy,0,.35): C.hamada_bust(I,P); C.hamada_head(I,P)
-    a=(I.a*opening(k)).astype(np.uint8); I=Ink(W,H,int(t*7)%3,.6)
+def driver(t,P,k='home',arm='rest',wag=0.,dy=0.,dx=0.,hold=False):
+    """Hamada at the wheel: head and shoulders in the open window. The arm starts at his own shoulder, the elbow is on the sill, only the forearm is outside"""
+    ox,oy=(1080,772) if k=='home' else (1077,760); S3=.335; I=Ink(W,H,int(t*7)%3,.6)
+    with I.push(ox,oy+dy,0,S3): C.hamada_bust(I,P); C.hamada_head(I,P)
+    if hold:                                                                              # both hands on the wheel while he drives
+        with I.push(ox,oy+dy,0,S3): C.armb(I,(-104,70),(-176,120),(-262,60),'fist',ang=-150)
+    o=opening(k); dk=np.zeros((H,W,4),np.float32); dk[...,3:]=o*255*.42; dk[...,:3]=o*np.array([30,28,26])*.42; a=over_layer(dk,I.a.astype(np.float32)*o); I=Ink(W,H,int(t*7)%3,.6)
     if arm:
-        with I.push(ox,oy,0,.35):
-            if arm=='rest': C.armb(I,(122,44),(58,52),(-80,48),'relax',ang=176+3*math.sin(t*2))
-            else: C.armb(I,(104,48),(-82,56),(-128+10*wag,-52),arm,ang=-94+9*wag)
-    return a,I.a
+        with I.push(ox,oy+dy,0,S3):
+            if arm=='rest': C.armb(I,(-104,66),(-168,92),(-298,96),'relax',ang=176+3*math.sin(t*2))
+            else: C.armb(I,(-104,66),(-206,84),(-232+16*wag,-58),arm,ang=-94+9*wag)
+    b=I.a
+    if dx: M=np.float32([[1,0,dx],[0,1,0]]); a,b=(cv2.warpAffine(q,M,(W,H)) for q in(a,b))
+    return a,b
+def over_layer(a,b):
+    """one drawn layer on another, both kept transparent"""
+    return np.clip(a*(1-b[...,3:]/255)+b,0,255).astype(np.uint8)
 def merged(a,b):
     k=b[...,3:].astype(np.float32)/255; return np.clip(a.astype(np.float32)*(1-k)+b,0,255).astype(np.uint8)
 def through(im,t,P,y=0.,x=1512,s=.27):
@@ -213,7 +247,7 @@ def s05_count():
     def f(t):
         n=sum(t>=c for c in cl); S=K(t,KN(yaw=4.,eo=(.7,.7),lp=(.9,-.55,-.5)),(n0,.22,dict(R=(-215,742,110),rp=(-1.,-1.,0.)),'over'),(cl[-1]+.95,.3,dict(R=(-74,452,150)))); S['hr_']=str(n) if n and t<cl[-1]+1.05 else ('fist' if t<cl[-1]+.9 and t>n0 else 'flat'); S['ra']=-2 if n else 0; S['flipR']=1
         if n and t<cl[-1]+.9: S['px'],S['py']=-.55,-.2; S['hr']=(-3 if n%2 else 2)*(t-cl[n-1]<.12)
-        im=person(bg,lay(t,at(x-150,y,s,draw,talk(blink(S,t,[cl[-1]+1.05]),t,T))),(x-150,y),SUN['am'],sh=False,px=44)
+        im=person(nearp(t),lay(t,at(x-150,y,s,draw,talk(blink(S,t,[cl[-1]+1.05]),t,T))),(x-150,y),SUN['am'],sh=False,px=44)
         if n and t<cl[-1]+.55: q=t-cl[n-1]; im=word(im,ar(n),1400,470,430,PAPER,1.,.35,scale=1+.25*math.exp(-q*22))
         elif n>=5: q=t-cl[-1]-.55; im=word(im,'٥ × ٦٠',1400,370,210,PAPER,1.,.35); im=word(im,'= ٣٠٠',1400,600,270,RED if q>.3 else PAPER,ease((q-.28)/.06),.35,scale=1+.25*math.exp(-max(0,q-.3)*20)) if q>.28 else im
         return im
@@ -237,7 +271,7 @@ def s07_fly():
         q=t-2.75; return(1060+900*q*q+300*q,284-260*q+40*math.sin(q*18)),False
     def f(t):
         S=K(t,KN(yaw=6.,eo=(.6,.6)),(1.0,.3,dict(px=.75,py=-.4)),(1.9,.12,dict(px=.42,py=-1.,eo=(.8,.8))),(2.75,.2,dict(px=.8,py=-.6)),(3.1,.12,dict(px=0.,py=0.,eo=(.62,.62))),(e+.35,.22,dict(hy=62.,px=-.5)),(e+1.0,.24,dict(hy=-50.,px=.5)),(e+1.65,.24,dict(hy=6.,px=0.)))
-        im=person(bg,lay(t,at(x,y,s,draw,talk(S,t,T))),(x,y),SUN['am'],sh=False,px=44); p,r=fp(t)
+        im=person(nearp(t),lay(t,at(x,y,s,draw,talk(S,t,T))),(x,y),SUN['am'],sh=False,px=44); p,r=fp(t)
         if .7<t<3.9: I=Ink(W,H,0,.4); I.push(p[0],p[1],0,1.25); C.fly(I,t,r); im=over(im,I.a)
         k=ease(t/.12)*(1-ease((t-1.3)/.18)); im=word(word(im,'٧:٠٥',400,400,250,PAPER,k,.6),'الصبح',400,630,130,PAPER,k,.6)
         if t>=t0+.05: return word(im,'٣٠٠',360,470,290,RED,1.,.35,scale=1+.3*math.exp(-(t-t0-.05)*20))
@@ -253,32 +287,37 @@ def s08_one():
         im=person(bg,lay(t,at(x,y,s,draw,S)),(x,y),SUN['am'],sh=False,px=60); o1=.4+ln('c',4)['w'][1][1]
         return word(im,'٣٠٠',1640,610,190,PAPER,1.,.4) if t<o1 else word(im,'٣٠١',1640,610,250,RED,1.,.35,scale=1+.3*math.exp(-(t-o1)*20))
     return dict(d=d,f=f,say=T,sfx=[(e+.25,'tik',.25),(e+.39,'tik',.25),(e+.75,'tik',.25)],amb='soft')
+def grip(I,K_,side):
+    """only the hand of an arm that is already drawn, laid over what it holds"""
+    P=K_.P; sg=1 if side=='L' else -1; sh=np.array(K_.up((sg*118,738,0))); q=P[side]; q=np.array(q if q[1]<=-900 else (q[0],q[1]+P['dy'],q[2]) if P['legs']=='seiza' and q[1]<500 else K_.up(q),float); el,w=SM.ik(sh,q,SM.UA,SM.FA,SM.rot_pole(K_,P['lp' if sg>0 else 'rp'])); e2,w2=K_.pj(el)[:2],K_.pj(w)[:2]; u=(w2-e2)/max(1e-3,np.hypot(*(w2-e2)))
+    I.part('grip'+side); SM.hand(I,P['hl' if sg>0 else 'hr_'],w2-u*4,P.get('ang'+side),1.,P.get('flipL' if sg>0 else 'flipR') or 1)
 def hatat(I,K_,p,tilt,yaw,s=1.): c=K_.pj(p); return hat(I,c[:2],yaw,tilt,0,R=196*s,H=128*s,pitch=K_.P['pitch'])
 @shot
 def s09_dead():
     e=.35+L('c',5); d=e+3.5; T=[(.35,'c',5)]; x,y,s,_=pj('near',(-.2,-.95,PV)); bg=plate('near'); a,b=e+.35,e+1.35
     def f(t):
         off=t>a+.25; u=ease((t-a-.25)/.75); S=K(t,KN(yaw=0.,eo=(.55,.55)),(a-.05,.3,dict(L=(150,905,60),R=(-150,905,60),lp=(1,-.8,-.2),rp=(-1,-.8,-.2))),(b,.0,{}),(b+.1,.5,dict(eo=(0.,0.),ht=17.,py=.6))); S=talk(S,t,T)
-        if off: g=mixv((0,914,4),(0,560,215),u); S['hat']=0; sp=mixv(128,150,u); S['L']=(sp,g[1]+30*u,g[2]+34*u); S['R']=(-sp,g[1]+30*u,g[2]+34*u); S['hl']=S['hr_']='fist'; S['angL'],S['angR']=mixv(-60.,128.,u),mixv(-120.,52.,u); S['dy']=SEIZA['dy']
+        if off: g=mixv((0,914,4),(0,560,215),u); S['hat']=0; sp=mixv(150,186,u); S['L']=(sp,g[1]+30*u,g[2]+34*u); S['R']=(-sp,g[1]+30*u,g[2]+34*u); S['hl']=S['hr_']='fist'; S['angL'],S['angR']=mixv(-60.,128.,u),mixv(-120.,52.,u); S['dy']=SEIZA['dy']
         def me(I):
             if not off: S['hl']=S['hr_']='relax' if t>a else 'flat'; draw(I,S); return
-            g2=(g[0],g[1]-SEIZA['dy']*0,g[2]); Q=dict(S,arms=False); K_=draw(I,Q); up=K_.up(g2); hatat(I,K_,up,5+16*u,0.,.96); [arm(I,Sk(S),q) for q in 'RL']
-        return push(person(bg,lay(t,at(x,y,s,me)),(x,y),SUN['am'],sh=False,px=44),1+.20*ease(t/d),960,430)
+            g2=(g[0],g[1]-SEIZA['dy']*0,g[2]); K_=draw(I,S) or Sk(S); hatat(I,K_,K_.up(g2),5+16*u,0.,.96); [grip(I,Sk(S),q) for q in 'RL']
+        return push(person(nearp(t),lay(t,at(x,y,s,me)),(x,y),SUN['am'],sh=False,px=44),1+.20*ease(t/d),960,430)
     return dict(d=d,f=f,say=T,sfx=[(a+.25,'cloth',.4),(b+.15,'bell',.8)],amb='soft',fps=30)
 @shot
 def s10_phone():
-    a=.3+L('c',6); r=a+2.3; d=r+L('c',7)+.75; T=[(.3,'c',6),(r,'c',7)]; x,y,s,_=pj('near',(-.2,-.95,PV)); bg=plate('near')
+    a=.3+L('c',6); r=a+2.3; d=r+L('c',7)+.75; T=[(.3,'c',6),(r,'c',7)]; x,y,s,_=pj('close',(-.2,-.95,PV)); y=y+352*s; bg=plate('close'); z=r+L('c',7)+.18
     def f(t):
-        S=K(t,KN(yaw=16.,hy=26.,eo=(.55,.55),px=-.2,L=(132,820,40),hl='phone',la=-22.,lp=(1.,-.7,.1),holdL=C.phone_in),(a+.5,.2,dict(px=.5,py=-.4)),(r-.35,.12,dict(px=0.,eo=(1.,1.),py=0.)),(r-.05,.18,dict(hy=0.,yaw=8.,ht=1.)))
-        return person(bg,lay(t,at(x,y,s,draw,talk(blink(S,t,[1.2]),t,T))),(x,y),SUN['am'],sh=False,px=44)
-    return dict(d=d,f=f,say=T,sfx=[(a+.25,'ring',.35),(a+1.35,'ring',.35),(r-.35,'click',.5)],amb='soft')
+        S=K(t,S_(yaw=16.,hy=26.,eo=(.55,.55),px=-.2,L=(132,820,40),hl='phone',la=-22.,lp=(1.,-.7,.1),holdL=C.phone_in),(a+.5,.2,dict(px=.5,py=-.4)),(r-.35,.12,dict(px=0.,eo=(1.,1.),py=0.)),(r-.05,.18,dict(hy=0.,yaw=8.,ht=1.)))
+        g=max(0,t-z); S['eo']=(1.15,1.15) if g>0 else S['eo']; dy=30*ease(g/.12)-1500*ease((g-.12)/.34) if g>0 else 0; dx=-420*ease((g-.12)/.36)                       # up off his knees and out of the picture
+        return person(bg,lay(t,at(x+dx,y+dy,s,draw,talk(blink(S,t,[1.2]),t,T))),(x,y),SUN['am'],sh=False,px=60)
+    return dict(d=d,f=f,say=T,sfx=[(a+.25,'ring',.35),(a+1.35,'ring',.35),(r-.35,'click',.5),(z+.1,'cloth',.5)],amb='soft',fps=30)
 @shot
 def s11_door():
     a=.35; b=a+L('h',0); lk=b+.55; ct=lk+1.35; s3=ct+3.15; h1=s3+L('s',3)+.45; d=h1+L('h',1)+.35; T=[(s3,'s',3)]; HT=[(a,'h',0),(h1,'h',1)]; x,y,s,_=pj('door',(-1.575,-.95,PV)); rx,ry,rs_,_=pj('door',(.95,-.95,PV)); bg=plate('door'); gx=-300.
     def f(t):
         S=K(t,S_(yaw=0.,hy=0.,L=(132,820,40),hl='phone',la=-22.,lp=(1.,-.7,.1),holdL=C.phone_in,R=(-120,440,60),hr_='relax',eo=(.62,.62)),(b+.25,0,dict(eo=(.85,.85))),(lk,.2,dict(hy=-58.,px=.4)),(lk+.62,.24,dict(hy=58.,px=-.4)),
             (ct,.38,dict(dy=-200.,lean=-24.,hy=22.,px=-.5,py=.8,R=(gx,475.,70),fl=(120,0,20),fr=(-150,0,30),hr_='fist')),(ct+.55,.42,dict(dy=0.,lean=0.,R=(-300,735.,90),rp=(-1,-.8,0),hy=20.,px=-.7,py=.0)),(ct+1.05,.3,dict(ht=-6.,hr=-14.,py=.5,px=-.8,lean=-6.)),(ct+1.85,.42,dict(dy=-200.,lean=-24.,hr=0.,ht=5.,R=(gx,475.,70))),(ct+2.4,.38,dict(dy=0.,lean=0.,hy=0.,px=0.,py=0.,R=(-120,440,60),hr_='relax',eo=(.6,.6))),(h1+L('h',1)*.45,.12,dict(eo=(.34,.34))))
-        S=talk(S,t,T); held=ct+.40<=t<ct+2.24; K_=Sk(S); w=K_.pj(K_.up(S['R'])); cp=F_(eo=(1.,1.),px=0.); rg=lay(t,at(rx,ry,rs_,C.ragab,ragab_(t)),amp=.7); sm=lay(t,at(x,y,s,draw,S),amp=.7); ct_=Ink(W,H,int(t*7)%3,.7); hd=Ink(W,H,int(t*7)%3,.7)
+        S=talk(S,t,T); held=ct+.40<=t<ct+2.24; K_=Sk(S); w=K_.pj(K_.up(S['R'])); cp=F_(eo=(1.,1.),px=0.); rg=lay(t,at(rx,ry,rs_,C.ragab,ragab_(t)),amp=.7); sm=rim(lay(t,at(x,y,s,draw,S),amp=.7),2,al=.8); ct_=Ink(W,H,int(t*7)%3,.7); hd=Ink(W,H,int(t*7)%3,.7)
         with ct_.push(x,y,0,s):
             if not held:
                 with ct_.push(gx-40,6,0,1.12): C.cat_sit(ct_,dict(cp,tail=.3*math.sin(t*3)))
@@ -305,13 +344,14 @@ def s12_split():
     q0=.5; a=q0+L('s',19)+.30; b=a+L('h',2)+1.0; d=b+L('s',4)+.9; T=[(q0,'s',19),(b,'s',4)]; HT=[(a,'h',2)]; x,y,s,_=pj('near',(-.2,-.95,PV)); bg=plate('door'); g=(980,860)            # the cut leans like a blade
     def f(t):
         S=K(t,S_(yaw=-14.,hy=-18.,L=(132,820,40),hl='phone',la=-22.,lp=(1.,-.7,.1),holdL=C.phone_in,eo=(.8,.8),px=.6),(a+.1,.2,dict(eo=(.55,.55),px=.35)),(b-.45,.25,dict(eo=(.4,.4),px=.8)),(b+.1,.2,dict(hy=0.,px=0.)),(b+L('s',4)+.25,0,dict(eo=(.35,.35))))
-        l=push(plate('near'),1.05,960,500); l=person(l,lay(t,at(455,1080+520,1.46,draw,talk(S,t,T))),(455,1600),SUN['am'],sh=False,px=44)
+        S.update(R=(-120,440,60),hr_='relax'); l=push(plate('near'),1.05,960,500); l=person(l,rim(lay(t,at(455,1080+520,1.46,draw,talk(S,t,T))),2,al=.8),(455,1600),SUN['am'],sh=False,px=44)
         r=np.empty_like(l); r[:]=RED; u=out(t/.25); I=Ink(W,H,int(t*7)%3,.9); h=talk(F_(turn=-.15,smile=.55 if t>a-.1 else .2,eo=(1.,1.) if t>q0+.6 else (.7,.7),px=.2+.5*(t>a+.9),hr=-7,sweat=t>a+L('h',2),low=560.),t,HT)
         if t>a+L('h',2): h.update(mouth='E',jaw=.5,smile=.8,px=.9 if int(t*2.2)%2 else -.9)
         with I.push(1420,450,0,1.28): C.hamada_bust(I,h); C.hamada_head(I,h); C.armb(I,(112,96),(214,160),(112,-20),'phone',hold=C.phone_in,ang=-115,flip=-1)
         fl=max(0,math.sin((t-b-.2)*3.6)) if b+.2<t<b+.2+.87 else 0
         with I.push(1420,450,0,1.28): C.armb(I,(-112,96),(-214,196),(-268,292-9*fl),'fist',ang=122)
-        with I.push(1440,905-14*fl,7*fl,-1.2,1.2):
+        th=math.radians(7*fl); hx,hy=-363,-81; px_,py_=1420-268*1.28,450+(292-9*fl)*1.28                 # the pan turns about the fist that holds it
+        with I.push(px_-(hx*math.cos(th)-hy*math.sin(th)),py_-(hx*math.sin(th)+hy*math.cos(th)),7*fl,-1.2,1.2):
             C.pan(I,t,3 if not fl else 2)
             if fl: 
                 with I.push(66,-190*fl,360*(t-b-.2)/.87,1): I.fill([(48*math.cos(a_),20*math.sin(a_)) for a_ in np.linspace(0,6.28,12,endpoint=False)],PAPER,3); I.fill([(-17,-2),(0,-15),(17,-2),(0,5)],(40,150,240),3)
@@ -341,7 +381,8 @@ def s14_ragab_close():
         def me(I):
             C.ragab(I,P)
             if 1.0<=t: u=ease((t-1.0)/.45); g=mixv((0,-668),(0,-768),u); I.push(*g,-3*u); [I.stroke([(q*31+28*math.cos(z),28*math.sin(z)) for z in np.linspace(0,6.6,22)],6,a=1,b=1) for q in(-1,1)]; I.stroke([(-5,-4),(5,-4)],7,a=1,b=1); [I.stroke([(q*58,-4),(q*70,4+6*u),(q*76,16+14*u)],6,a=1,b=.6) for q in(-1,1)]; I.pop()
-        return person(bg,lay(t,at(x,y,1.75,me)),(x,y),SUN['am2'],sh=False,px=50)
+        S=K(t,KN(yaw=-46.,hy=-52.,bow=20.,px=.5,py=-.2,eo=(.65,.65)),(1.3,.3,dict(bow=12.)),(a+.4,.4,dict(eo=(.85,.85)))); b_=person(bg,lay(t,at(-120,y,1.75,draw,S)),(-120,y),SUN['am2'],sh=False,px=50)
+        return person(b_,lay(t,at(x,y,1.75,me)),(x,y),SUN['am2'],sh=False,px=50)
     return dict(d=d,f=f,say=T,sfx=[(.65,'glass',.6),(1.05,'tik',.4)],amb='soft')
 @shot
 def s15_name():
@@ -378,8 +419,8 @@ def s16_ask():
     n0=.15; a=n0+L('c',8)+.30; b=a+L('s',10)+.25; c=b+L('m',0)+.30; w1=c+sum(q[0] for q in WK); w=w1+.15; d=w+L('w',0)+.3; T=[(a,'s',10)]; x,y,s,_=pj('near',(-.2,-.95,PV)); bg=plate('near')
     def f(t):
         if c<=t<w1: return walkrun(t-c,WK)
-        man=t<c; S=K(t,S_(yaw=-34.,hy=-38.,px=.4,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'),(a-.1,.25,dict(bow=9.,ht=-5.)),(b+.1,.3,dict(bow=0.,ht=2.,eo=(.8,.8)))) if man else S_(yaw=34.,hy=38.,px=-.4,eo=(.7,.7),ht=0.,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'); S=talk(S,t,T); q=t-(b if man else w); P=F_(turn=-.4 if man else .4,px=-.5 if man else .5,smile=.6,up=over_((q+.12)/.3) if q>-.12 else 0.,side=1 if man else -1,wag=math.sin(t*14)*.6 if q>.1 else 0,mouth='X'); P=talk(P,t,[(b,'m',0)] if man else [(w,'w',0)])
-        im=bg if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; im=person(im,lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)),(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
+        man=t<c; S=K(t,S_(yaw=-34.,hy=-38.,px=.4,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'),(a-.1,.25,dict(bow=9.,ht=-5.)),(b+.1,.3,dict(bow=0.,ht=2.,eo=(.8,.8)))) if man else S_(yaw=34.,hy=38.,px=-.4,eo=(.7,.7),ht=0.,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'); S=talk(S,t,T); q=t-(b if man else w); P=F_(turn=-.4 if man else .4,px=-.5 if man else .5,smile=.6,up=over_((q-.02)/.3) if q>-.02 else 0.,side=1 if man else -1,wag=math.sin(t*14)*.6 if q>.1 else 0,mouth='X'); P=talk(P,t,[(b,'m',0)] if man else [(w,'w',0)])
+        im=nearp(t) if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; im=person(im,lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)),(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
     return dict(d=d,f=f,say=[(n0,'c',8)]+T+[(b,'m',0),(w,'w',0)],sfx=wsteps(c,WK)+[(b,'pop',.5),(w,'pop',.5)],amb='street')
 @shot
 def s17_hour():
@@ -426,10 +467,9 @@ def s21_pat():
         hit=0.
         for p in pats: q=t-p; hit=max(hit,math.exp(-q*7)*(q>=0))
         S=K(t,KN(yaw=-34.,hy=-44.,px=.5,py=-.3,ht=3.,eo=(.8,.8)),(k,.25,dict(hy=-14.,px=.2,py=.5,eo=(.55,.55))),(k+1.35,.4,dict(eo=(0.,0.)))); S['ht']+=9*hit; S['dy']-=12*hit
-        u=ease((t-k+.55)/.45)*(1-ease((t-pats[-1]-.45)/.4)); nx=min([abs(t-p) for p in pats]); P=talk(F_(turn=-.55,px=-.5,steam=t,fill=.8,eo=(.8,.8),smile=.35*u),t,T); X,Y=m(x,y); RXx,RYy=m(rx,ry); tx=(X-RXx)/(rs_*1.18)+30; P['Lh']=mixv((-92,-276),(tx+62,-640-46*min(1,nx*5)),u); P['Le']=mixv((-164,-380),(-196,-560-22*min(1,nx*5)),u); P['Lh']=(P['Lh'][0]-(90*math.sin(math.pi*u) if t>pats[-1]+.3 else 0),P['Lh'][1]+(70*math.sin(math.pi*u) if t>pats[-1]+.3 else 0)); P['lh']='flat'; P['La']=158. if u>.35 else None
+        u=ease((t-k+.55)/.45)*(1-ease((t-pats[-1]-.45)/.4)); nx=min([abs(t-p) for p in pats]); P=talk(F_(turn=-.55,px=-.5,steam=t,fill=.8,eo=(.8,.8),smile=.35*u),t,T); X,Y=m(x,y); RXx,RYy=m(rx,ry); tx=(X-RXx)/(rs_*1.18)+30; P['Lh']=mixv((-92,-276),(tx+62,-640-46*min(1,nx*5)),u); P['Le']=mixv((-164,-380),(-196,-560-22*min(1,nx*5)),u); P['Lh']=(P['Lh'][0]+40*math.sin(math.pi*u),P['Lh'][1]-150*math.sin(math.pi*u)); P['Le']=(P['Le'][0],P['Le'][1]-60*math.sin(math.pi*u)); P['lh']='flat'; P['La']=158. if u>.35 else None
         im=person(bg,lay(t,at(X,Y,s*1.18,draw,S)),(X,Y),SUN['pm'],sh=False,px=44); return person(im,lay(t,at(RXx,RYy,rs_*1.18,C.ragab,P)),(RXx,RYy),SUN['pm'],sh=False,px=44)
     return dict(d=d,f=f,say=T,sfx=[(p,'pat',.55) for p in pats],amb='soft',mus=(0,'warm'))
-_h={}
 def homef(i):
     i=int(np.clip(i,0,62)); 
     while i>=0 and not os.path.exists(f'{RAWP}home_{i:04d}.jpg'): i-=1
@@ -440,6 +480,7 @@ def homem(i):
     if os.path.exists(p): m=cv2.imread(p)[...,0].astype(np.float32); return np.clip(m/max(60,m.max()*.92),0,1)
     return np.zeros((H,W),np.float32)
 HX=WX-88                                                            # he lands clear of the load
+CARX=[476,425,377,331,290,256,223,192,164,140,117,97,79,64,50,39,29,21,14,9,4,1,-1,-3,-4,-4,-5,-5,-5,-6,-6,-6,-5,-5,-4,-3,-3,-2,-1,0]      # where the car is, frame by frame, measured on the render
 @shot
 def s22_home():
     hs=1.55; h=hs+.35; d=h+L('h',3)+.55; T=[(h,'h',3)]
@@ -449,9 +490,12 @@ def s22_home():
         def me(I):
             K_=draw(I,S)
             if .55<=t<1.12: u=(t-.55); y0=-(914+SEIZA['dy']); up=min(1,u/.27); yh=y0+(-1300-y0)*(1-(1-up)**2) if u<.27 else -1300+(1300-914)*((u-.27)/.30)**2; hat(I,(4,yh),6,5+24*math.sin(min(1,u/.57)*math.pi),0)
+        im=person(im,lay(t,at(RX,RY,RS_,C.ragab,ragab_(t,sleep=t<.25,turn=.25 if t>=.25 else 0.)),amp=.55),(RX,RY),SUN['home'],wall=50,clip=1-m)
         im=person(im,lay(t,at(hx,WY,WS,me),amp=.55),(hx,WY),SUN['home'],wall=50,clip=1-m)
-        if t>hs:
-            P=talk(F_(smile=.75,turn=-.35,px=-.4),t,T); q=over_((t-hs)/.25); a,b=driver(t,P,'home','5' if t>h+L('h',3)*.3 else 'rest' if q>.9 else None,math.sin(t*13),70*(1-min(1,q))); im=over(over(im,light(a,-55)),light(b,-55))
+        q=ease((t-hs)/.18); dx=float(np.interp(t*30,range(len(CARX)),CARX)); P=talk(F_(smile=.35+.4*q,turn=-.95+.6*q,px=-.7+.3*q,hr=-3*(1-q)),t,T); a,b=driver(t,P,'home','5' if t>h+L('h',3)*.3 else 'rest' if q>.6 else None,math.sin(t*13),dx=dx,hold=q<=.6)
+        v=abs(float(np.interp(t*30+.5,range(len(CARX)),CARX))-float(np.interp(t*30-.5,range(len(CARX)),CARX)))*.5; a,b=light(a,-55),light(b,-55)
+        if v>3: a,b=(cv2.blur(z,(int(v)|1,1)) for z in(a,b))
+        im=over(over(im,a),b)
         return im
     return dict(d=d,f=f,say=T,sfx=[(0,'carin',.9),(.55,'taiko2',.5),(.86,'brake',.6),(.95,'creak',.5),(1.12,'pat',.5),(1.3,'horn',.35)],amb='street',fps=30)
 @shot
@@ -482,10 +526,25 @@ def s25_inspect():
     d=4.4; x,y,s,_=pj('nose',(-3.62,-3.9,0))
     def lid(t): return 'nose_b' if t<1.5 else 'nose_a' if t<2.6 else 'nose_b' if t<2.72 else 'nose_c'
     def f(t):
-        u=min(1,t/1.5); X=x-34-760*(1-u); im=plate(lid(t)); S=walkpose(-(X/s)/(350/math.pi),-68.,.1) if u<1 else K(t,S_(yaw=-62.,hy=-58.,px=.4,eo=(.6,.6),L=(120,470,40),R=(-120,470,40),hl='relax',hr_='relax'),(1.7,.5,dict(bow=20.,py=.4,eo=(.5,.5))),(2.5,.5,dict(L=(120,560,300),R=(-120,520,280),lp=(1,-.6,-.2),hl='point',px=.7)))
-        im=through(im,t,F_(eo=(1.,1.) if t<2.55 else (1.25,1.25),px=-.7,turn=-.3,mouth='X',smile=.3 if t<2.55 else 0.,hr=-2),74*ease((t-2.75)/.35)); return person(im,lay(t,at(X,y-26,s,draw,S)),(X,y-26),SUN['home'],k=.15,px=36)
+        u=min(1,t/1.5); X=x-34-760*(1-u); im=nmark(nosep(lid(t),t,eyes_=True)); S=walkpose(-(X/s)/(350/math.pi),-68.,.1) if u<1 else K(t,S_(yaw=-62.,hy=-58.,px=.4,eo=(.6,.6),L=(120,470,40),R=(-120,470,40),hl='relax',hr_='relax'),(1.7,.5,dict(bow=20.,py=.4,eo=(.5,.5))),(2.5,.5,dict(L=(110,618,306),R=(-120,520,280),lp=(1,-.6,-.2),hl='point',px=.7)))
+        im=through(im,t,F_(eo=(1.,1.) if t<2.55 else (1.25,1.25),px=-.7,turn=-.3,mouth='X',smile=.3 if t<2.55 else 0.,hr=-2),74*ease((t-2.75)/.35)); X-=6*ease((t-2.4)/.6); return cloud(person(im,lay(t,at(X,y-26,s,draw,S)),(X,y-26),SUN['home'],k=.15,px=36),ease((t-3.15)/.9),1)
     return dict(d=d,f=f,say=[],sfx=[(.05+i*.31,'step',.55) for i in range(5)]+[(1.5,'servo',.4),(2.6,'servo',.35)],amb='soft')
 SC=((1000,560),(1090,526),(1180,504),(1290,470))
+SHADE=np.array([.80,.72,.66],np.float32)                                             # what a passing cloud leaves of the morning sun
+def cloud(im,u,edge=None):
+    """a cloud passes: the street loses its sun from right to left"""
+    if u<=0: return im
+    if edge is None: k=np.full((1,W,1),u,np.float32)
+    else: k=np.clip((np.arange(W)[None,:,None]-(W+500)*(1-u)+500)/500.,0,1).astype(np.float32)
+    f=im.astype(np.float32); return np.clip(f*(1-k*(1-SHADE)),0,255).astype(np.uint8)
+def nmark(im,al=1.):
+    """the same hairlines, seen from the front of the car"""
+    if al<=0: return im
+    if 'nm' not in _h:
+        m=np.zeros((H,W),np.float32); r=np.random.default_rng(3)
+        for i in range(6): o=r.uniform(-5,5); a,b=r.uniform(0,.25),r.uniform(.7,1.); q=np.array([(1256+82*z,597-24*z+4*math.sin(z*3)+o) for z in np.linspace(a,b,12)]); m=np.maximum(m,hair(q,float(r.uniform(.5,.95)),.8))
+        _h['nm']=cv2.GaussianBlur(m,(0,0),.6)[...,None]
+    return np.clip(im.astype(np.float32)+_h['nm']*al*np.array([140,155,160],np.float32),0,255).astype(np.uint8)
 def reach(I,tip,ang,s,who='sami',kind='point'):
     """an arm that comes in from outside the picture; tip = where the finger touches"""
     with I.push(tip[0],tip[1],ang,s):
@@ -503,20 +562,27 @@ def bon(c=None):
         a,b=plate('bon_0000').astype(np.float32),plate('bon_0001').astype(np.float32); g=cv2.imread(RAWP+'bon_0002.jpg')[...,1]; g=cv2.GaussianBlur(cv2.medianBlur(g,9).astype(np.float32),(0,0),3.)
         q=np.zeros((H,W),np.uint8); q[255:425,1385:1480]=255; q=cv2.erode(q,np.ones((9,9))); b2=cv2.inpaint(np.clip(b,0,255).astype(np.uint8),q,9,cv2.INPAINT_TELEA).astype(np.float32); f=cv2.GaussianBlur(q.astype(np.float32)/255,(0,0),6)[...,None]; b=b*(1-f)+b2*f; _h['bon']=(a,b,g)          # a lamp's glint in the paint, exactly where nobody should see a second scratch
     a,b,g=_h['bon']; return (a,g,None) if c is None else (a+(b-a)*np.clip((g-c)/5+.5,0,1)[...,None],g,np.clip((g-c)/5+.5,0,1))
+def hair(q,v,w):
+    """one hairline, drawn four times too large and reduced: no steps in it"""
+    x0,y0=np.floor(q.min(0)-6).astype(int); x1,y1=np.ceil(q.max(0)+6).astype(int); l=np.zeros(((y1-y0)*4,(x1-x0)*4),np.float32); cv2.polylines(l,[np.round((q-(x0,y0))*64).astype(np.int32)],False,v,max(1,round(4*w)),cv2.LINE_AA,4); o=np.zeros((H,W),np.float32); o[y0:y1,x0:x1]=cv2.resize(l,(x1-x0,y1-y0),interpolation=cv2.INTER_AREA); return o
 def scratch():
     """what a rope does: a band of fine pale hairlines in the clear skin"""
     if 'mk' not in _h:
         m=np.zeros((H,W),np.float32); r=np.random.default_rng(3); P=spline([tuple(p) for p in SC],False,4)
-        for i in range(17): o=r.normal(0,5.5); a,b=sorted(r.uniform(0,1,2)); a,b=(a*.4,.6+b*.4) if r.random()<.6 else (a,b); q=P[int(a*len(P)):max(int(a*len(P))+4,int(b*len(P)))]+np.array([0,o])+r.normal(0,.4,(1,2)); l=np.zeros((H,W),np.float32); cv2.polylines(l,[np.round(q*16).astype(np.int32)],False,float(r.uniform(.3,.9)),1 if r.random()<.75 else 2,cv2.LINE_AA,4); m=np.maximum(m,l)
-        _h['mk']=cv2.GaussianBlur(m,(0,0),.8)+cv2.GaussianBlur(m,(0,0),6)*.22
+        for i in range(9): o=r.normal(0,5.); a,b=sorted(r.uniform(0,1,2)); a,b=(a*.4,.6+b*.4) if r.random()<.6 else (a,b); q=P[int(a*len(P)):max(int(a*len(P))+4,int(b*len(P)))]+np.array([0,o])+r.normal(0,.4,(1,2)); m=np.maximum(m,hair(q,float(r.uniform(.45,1.)),1.))
+        _h['mk']=cv2.GaussianBlur(m,(0,0),.7)+cv2.GaussianBlur(m,(0,0),5)*.08
     return _h['mk']
 @shot
 def s26_mark():
     a=1.15; c=a+L('w',1)+.55; g=c+1.7; sw=1.9; e=g+sw+.55; d=e+L('w',2)+.75; x,y,s,_=pj('close',(-.2,-.95,PV)); y2=y+352*s; bg=plate('close')
     def f(t):
-        if c<=t<g: q=t-c; S=K(q,S_(yaw=-10.,hy=-14.,eo=(.55,.55),px=.4,py=.7,ht=10.),(.35,.22,dict(px=.75,py=.95,hy=-34.)),(1.0,.0,dict(eo=(.8,.8))),(1.35,.2,dict(eo=(.45,.45)))); return push(person(bg,lay(t,at(x,y2,s,draw,S)),(x,y2),SUN['am'],sh=False,px=60),1.05)
-        sun=t>=g; cc=214-126*ease((t-g)/sw)**.9 if sun else None; im,G,lit=bon(cc); k=np.ones((H,W),np.float32) if not sun else 1-np.clip((G-cc-8)/19,0,1); q_=.62 if not sun else .62+.38*lit
-        im=np.clip(im+(scratch()*k*q_)[...,None]*np.array([150,166,172],np.float32),0,255).astype(np.uint8); I=Ink(W,H,int(t*7)%3,1.); tip=(1008,572)
+        if c<=t<g: q=t-c; S=K(q,S_(yaw=-10.,hy=-14.,eo=(.55,.55),px=.4,py=.7,ht=10.),(.35,.22,dict(px=.75,py=.95,hy=-34.)),(1.0,.0,dict(eo=(.8,.8))),(1.35,.2,dict(eo=(.45,.45)))); return cloud(push(person(bg,lay(t,at(x,y2,s,draw,S)),(x,y2),SUN['am'],sh=False,px=60),1.05),1.)
+        sun=t>=g; cc=214-126*ease((t-g)/sw)**.9 if sun else None; im,G,lit=bon(cc); q_=.62 if not sun else .62+.38*lit
+        if not sun: k=np.ones((H,W),np.float32)
+        else:                                                                             # when did the light get here? the mark is gone a second and a bit later
+            if 'tc' not in _h: z=np.linspace(0,sw,120); c_=np.array([214-126*ease(v/sw)**.9 for v in z]); _h['tc']=np.interp(-G.astype(np.float32),-c_,z).astype(np.float32)
+            v=np.clip((t-g-_h['tc']-.12)/1.15,0,1); k=1-v*v*(3-2*v)
+        im=np.clip(im+(scratch()*k*q_)[...,None]*np.array([112,126,132],np.float32),0,255).astype(np.uint8); I=Ink(W,H,int(t*7)%3,1.); tip=(1008,572)
         u=ease((t-.05)/.5)*(1-ease((t-g-.25)/.6)); 
         if u>.01: reach(I,(tip[0]-900*(1-u),tip[1]+640*(1-u)+(3*math.sin(t*5) if u==1 else 0)),-36,2.1)
         h=over_((t-a+.40)/.35) if t<c else 1-ease((t-g-.2)/.5) if t<e-.4 else over_((t-e+.40)/.32)
@@ -526,6 +592,13 @@ def s26_mark():
             with I.push(1610,1450+560*(1-h),0,1.72): C.kid(I,P)
             if t<g+.9: reach(I,(1318,500+560*(1-h)),247,1.72,'kid')
             else: reach(I,(1216+12*math.sin(t*15),656+560*(1-h)),224+4*math.sin(t*15),1.72,'kid','open')
+        z=t-(e-.62)                                                                       # one ink spark where it was
+        if 0<z<.62:
+            J=Ink(W,H,int(t*7)%3,.5); rr=74*math.sin(min(1,z/.5)*math.pi)**.7
+            if rr>4:
+                for X_,Y_,k_ in((1218,492,1.),(1296,440,.45)):
+                    with J.push(X_,Y_,14*z): J.fill([c for a_ in range(4) for c in((rr*k_*math.cos(a_*math.pi/2),rr*k_*math.sin(a_*math.pi/2),'c'),(rr*k_*.16*math.cos(a_*math.pi/2+.785),rr*k_*.16*math.sin(a_*math.pi/2+.785),'c'))],PAPER,5,smooth=False)
+                im=over(im,J.a)
         o=light(I.a,-55,px=50).astype(np.float32); dim=np.array([.80,.72,.66]) if not sun else np.array([.80,.72,.66])+(1-np.array([.80,.72,.66]))*ease((t-g-.9)/.8); o[...,:3]*=dim; return over(im,np.clip(o,0,255).astype(np.uint8))
     return dict(d=d,f=f,say=[(a,'w',1,'kid'),(e,'w',2,'kid')],sfx=[(.45,'tik',.25),(a-.3,'pop',.35),(g+.1,'glow',.6),(e-.4,'pop',.35)],amb='soft',fps=30,mus=(g,'warm2'))
 AR=[((1290,688),(1180,677),(1060,661),(1088,628),(1160,592),(1262,557)),((1398,692),(1424,655),(1500,622),(1600,592),(1665,581),(1780,597),(1925,605))]
@@ -545,18 +618,18 @@ def s27_armor():
     a=.45; b=a+L('s',16)+.5; d=b+L('s',17)+1.7; T=[(a,'s',16),(b,'s',17)]; x,y,s,_=pj('nose',(-3.62,-3.9,0)); e=b+L('s',17); 
     def f(t):
         n='nose_a' if t<e+.35 else 'nose_b' if t<e+.45 else 'nose_c' if t<e+.95 else 'nose_b' if t<e+1.05 else 'nose_a'; S=K(t,S_(yaw=-52.,hy=-46.,px=.3,py=.2,eo=(.6,.6),L=(120,540,250),hl='flat',lp=(1,-.6,-.2),R=(-60,556,150),hr_='grip'),(a+L('s',16)*.55,.3,dict(hy=-10.,px=0.,py=0.)),(b-.1,.35,dict(hy=-50.,px=.5)),(b+L('s',17)*.42,.3,dict(hy=2.,px=0.)),(e+.3,.3,dict(hy=-48.,px=.6)))
-        up=74-30*ease((t-1.2)/.8)+30*ease((t-a-L('s',16))/.3)-74*ease((t-e-.5)/.4); im=through(plate(n),t,F_(eo=(1.2,1.2) if not 2.3<t<2.42 else (0,0),px=-.8,turn=-.3),up); im=armour(im,t,b+.10); return person(im,lay(t,at(x-34,y-26,s,draw,talk(S,t,T))),(x-34,y-26),SUN['home'],k=.15,px=36)
+        up=74-30*ease((t-1.2)/.8)+30*ease((t-a-L('s',16))/.3)-74*ease((t-e-.5)/.4); im=through(nosep(n,t,eyes_=True),t,F_(eo=(1.2,1.2) if not 2.3<t<2.42 else (0,0),px=-.8,turn=-.3),up); im=armour(im,t,b+.10); return person(im,lay(t,at(x-34,y-26,s,draw,talk(S,t,T))),(x-34,y-26),SUN['home'],k=.15,px=36)
     return dict(d=d,f=f,say=T,sfx=[(b+.10,'swish',.45),(b+.55,'glow',.35),(e+.35,'servo',.4),(e+.95,'servo',.4)],amb='soft')
 @shot
 def s28_five():
     a=.3; b=a+L('h',5)+.35; z=b+L('s',18)+.12; d=z+1.5; T=[(b,'s',18)]; HT=[(a,'h',5)]; x0=312
     def f(t):
-        q=min(t,z); im=homef(126); m=homem(126); fs=[at(1800,WY+10,WS*1.06,C.kid,F_(up=0.,turn=-.6 if t>z else 0,px=-.8 if t>z else 0,eo=(1.2,1.2) if t>z else (1,1))),at(1620,WY+4,WS*.98,C.aunt,F_(turn=-.6 if t>z else -.2,px=-.8 if t>z else .2,wave=None,eo=(1.2,1.2) if t>z else (.8,.8),mouth='X'))]
-        im=person(im,lay(q,*fs,amp=.55),(1620,WY),SUN['home'],wall=50,clip=1-m); X=x0+max(0,q-b-.2)*95*(q>b+.2); S=S_(yaw=-30.,hy=-30.,px=.4) if q<b-.1 else dict(walkpose(-(X/WS)/(350/math.pi),-70.,0.)); 
+        q=min(t,z); im=homef(126); m=homem(126); fs=[at(716,WY+10,WS*1.06,C.kid,F_(up=0.,turn=-.6 if t>z else 0,px=-.8 if t>z else 0,eo=(1.2,1.2) if t>z else (1,1)))]
+        im=person(im,lay(q,*fs,amp=.55),(716,WY),SUN['home'],wall=50,clip=1-m); w0=b-.45; X=x0-104*max(0,w0-q)+max(0,q-b-.2)*95*(q>b+.2); wy=WY+30+44*ease((w0-q)/max(.1,w0)); S=S_(yaw=-30.,hy=-30.,px=.4) if w0<=q<b-.1 else dict(walkpose(-(X/WS)/(350/math.pi),-70.,0.)); 
         g5=b+ln('s',18)['w'][2][1]-.12                                                       # the open palm goes up on the word itself
         if q>=b-.1: S.update(hy=-24.)
         if q>=g5: u=over_((q-g5)/.22); S.update(R=mixv((-90,600,190),(-60,808,272),min(1,u)),rp=(-.6,-.8,0),hr_='5',angR=-86.)
-        S=talk(S,q,T) if t<z else S; im=person(im,lay(q,at(X,WY+30,WS*1.04,draw,S),amp=.55),(X,WY+30),SUN['home'],wall=62,clip=1-m)
+        S=talk(S,q,T) if t<z else S; im=person(im,lay(q,at(X,wy,WS*(1.04+.10*(wy-WY-30)/44),draw,S),amp=.55),(X,wy),SUN['home'],wall=62,clip=1-m)
         P=talk(F_(smile=.5,turn=-.5,px=-.5,eo=(1.,1.)),q,HT)
         if t>z: P=F_(turn=-.6,px=-.8,eo=(1.25,1.25),mouth='K',jaw=.4)
         c,e=driver(q,P,'home','open' if t<b else 'rest',math.sin(q*9)); im=over(over(im,light(c,-55)),light(e,-55)); return word(im,'خمس دقايق!',300,206,118,INK,1.,0,rot=5,scale=1+.3*math.exp(-(t-g5)*20)) if t>=g5+.04 else im
@@ -627,6 +700,7 @@ def inked(im,x,cx,cy,sz,col=(236,242,244)):
     k=(x,int(sz))
     if k not in _cp: a=np.pad(eng.txt(x,ARB,int(sz)),24); o=cv2.GaussianBlur(cv2.dilate(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15))),(0,0),1.); _cp[k]=(a[...,None].astype(np.float32),np.clip(o,0,1)[...,None])
     a,o=_cp[k]; h,w=a.shape[:2]; x0,y0=int(cx-w/2),int(cy-h/2); e=min(h,H-y0); a,o,h=a[:e],o[:e],e; im=im.copy(); r=im[y0:y0+h,x0:x0+w].astype(np.float32); r=r*(1-o)+np.array(INK,np.float32)*o; im[y0:y0+h,x0:x0+w]=np.clip(r*(1-a)+np.array(col,np.float32)*a,0,255).astype(np.uint8); return im
+CAPX={}                                                                                     # caption start -> where it stands, when it is not the middle of the frame
 PHV=set()                                                                                   # said by a voice on the telephone: lettered in yellow, the way subtitles mark someone we do not see
 CAPS=[]                                                                                     # what is burned in: a line is shown a breath at a time, so no caption tells the joke first
 for i,s in enumerate(SEL):
@@ -645,17 +719,17 @@ for i,s in enumerate(SEL):
             else: k+=1
         end=ST[i+1]-.02
         for k,g in enumerate(G):
-            x=' '.join(w for w,_,_ in g); x='يعني إيه' if x=='يعني إيه…' else spell(x); PHV.add(x) if len(q)>3 and q[3]=='phone' else None; CAPS.append((t0+(0 if k==0 else g[0][1]-.05),t0+G[k+1][0][1]-.05 if k+1<len(G) else min(end,max(e+.3,t0+(0 if k==0 else g[0][1])+(1.5 if len(x.split())<3 else 0))),x))      # the last word stays a beat, and never crosses a cut
+            x=' '.join(w for w,_,_ in g); x='يعني إيه' if x=='يعني إيه…' else spell(x); PHV.add(x) if len(q)>3 and q[3] in('phone','phone2') else None; CAPX.update({round(t0+(0 if k==0 else g[0][1]-.05),3):(1405,.44) if len(q)>3 and q[3]=='phone2' else (440,.40)}) if name(i).startswith('s12') else None; CAPS.append((t0+(0 if k==0 else g[0][1]-.05),t0+G[k+1][0][1]-.05 if k+1<len(G) else min(end,max(e+.3,t0+(0 if k==0 else g[0][1])+(1.5 if len(x.split())<3 else 0))),x))      # the last word stays a beat, and never crosses a cut
 CAPS.sort()
 def capat(t):
     for j,(a,b,x) in enumerate(CAPS):
-        if a-.02<=t<min(b,CAPS[j+1][0]-.02 if j+1<len(CAPS) else 1e9): return x
+        if a-.02<=t<min(b,CAPS[j+1][0]-.02 if j+1<len(CAPS) else 1e9): _last['cx']=CAPX.get(round(a,3),(960,.84)); return x
 def caption(im,t):
-    x=capat(t); return inked(im,x,960,996,eng.fit(x,ARB,62,W*.84),(112,214,250) if x in PHV else (236,242,244)) if x else im
+    x=capat(t); cx,cw=_last.get('cx',(960,.84)); return inked(im,x,cx,996,eng.fit(x,ARB,62,W*cw),(112,214,250) if x in PHV else (236,242,244)) if x else im
 if __name__=='__main__':
     m=sys.argv[1]; SC_='/tmp/claude-0/s/984406924327/scratchpad/'
     if m=='dur': print(round(DUR,2))
-    elif m=='list': [print(name(i),round(ST[i],2),round(SEL[i]['d'],2)) for i in range(len(SEL))]; print(DUR)
+    elif m=='list': [print(name(i),round(ST[i],4),round(ST[i+1]-ST[i],4)) for i in range(len(SEL))]; print(DUR)
     elif m=='still': [cv2.imwrite(f'{SC_}p_{int(float(t)*100):05d}.jpg',frame(float(t))) for t in sys.argv[2].split(',')]
     elif m=='shot':
         for a in sys.argv[2:]:
@@ -663,6 +737,7 @@ if __name__=='__main__':
             for u in us.split(','): R.append(cv2.resize(frame(ST[i]+min(SEL[i]['d']-.034,float(u)*SEL[i]['d'])),(960,540),interpolation=cv2.INTER_AREA))
             c=min(2,len(R)); R+= [np.zeros_like(R[0])]*(-len(R)%c); cv2.imwrite(f'{SC_}sh_{n}.jpg',np.vstack([np.hstack(R[k:k+c]) for k in range(0,len(R),c)]),[1,88])
     elif m=='caps': [print('%.2f %.2f %s'%c) for c in CAPS]
+    elif m=='capsj': print(json.dumps(dict(caps=CAPS,st={name(i)[:3]:float(ST[i]) for i in range(len(SEL))},dur=float(DUR),n0=.30+L('c',2)*.5),ensure_ascii=False))
     elif m=='burn':                                                                     # lays the captions on a finished caption-free film: burn IN.mp4 OUT.mp4
         import subprocess; F=['-f','rawvideo','-pix_fmt','bgr24']; r=subprocess.Popen(['ffmpeg','-v','error','-i',sys.argv[2],*F,'-'],stdout=subprocess.PIPE); p=subprocess.Popen(['ffmpeg','-v','error','-y',*F,'-s',f'{W}x{H}','-r','30','-i','-','-i',sys.argv[2],'-map','0:v','-map','1:a','-c:a','copy']+sys.argv[4:]+[sys.argv[3]],stdin=subprocess.PIPE); i=0
         while len(q:=r.stdout.read(W*H*3))==W*H*3:
