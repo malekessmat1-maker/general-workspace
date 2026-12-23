@@ -36,11 +36,10 @@ def vframe(t):
         with I.push(VW/2,1905,0,1.22): draw(I,S)
         im=over(im,I.a); return put(im,'سامي راي',VW//2,250,250,INK) if u>.18 else im
     im=page().copy(); x=int(np.clip(camx(g),540,W-540)); im[PY:PY+1080]=P.frame(g,False)[:,x-540:x+540]
-    for j,(a,b,s) in enumerate(SUB):
-        n=SUB[j+1][0] if j+1<len(SUB) else 1e9
-        if a-.02<=g<min(b+.3,n):
-            L_=two(s); [0 for q in L_]
-            for i,q in enumerate(L_): im=put(im,q,VW//2,1545+24*(len(L_)-1)+(i-(len(L_)-1)/2)*104,90,INK,None,ARB,980)
+    x=P.capat(g)
+    if x:
+        L_=two(x)
+        for i,q in enumerate(L_): im=put(im,q,VW//2,1545+24*(len(L_)-1)+(i-(len(L_)-1)/2)*104,90,INK,None,ARB,980)
     return im
 if ARG[0]=='dur': print(VD)
 elif ARG[0]=='shot': R=[cv2.resize(vframe(float(q)),(432,768),interpolation=cv2.INTER_AREA) for q in ARG[1].split(',')]; cv2.imwrite('/tmp/claude-0/s/984406924327/scratchpad/vt.jpg',np.hstack(R))

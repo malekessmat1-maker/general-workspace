@@ -560,11 +560,28 @@ def inked(im,x,cx,cy,sz):
     k=(x,int(sz))
     if k not in _cp: a=np.pad(eng.txt(x,ARB,int(sz)),24); o=cv2.GaussianBlur(cv2.dilate(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15))),(0,0),1.); _cp[k]=(a[...,None].astype(np.float32),np.clip(o,0,1)[...,None])
     a,o=_cp[k]; h,w=a.shape[:2]; x0,y0=int(cx-w/2),int(cy-h/2); e=min(h,H-y0); a,o,h=a[:e],o[:e],e; im=im.copy(); r=im[y0:y0+h,x0:x0+w].astype(np.float32); r=r*(1-o)+np.array(INK,np.float32)*o; im[y0:y0+h,x0:x0+w]=np.clip(r*(1-a)+np.array((236,242,244),np.float32)*a,0,255).astype(np.uint8); return im
+CAPS=[]                                                                                     # what is burned in: a line is shown a breath at a time, so no caption tells the joke first
+for i,s in enumerate(SEL):
+    for q in s['say']:
+        r=ln(q[1],q[2]); t0=ST[i]+q[0]; e=t0+r['b']-r['a']; G=[[]]
+        tw=r['text'].split(); tw=tw if len(tw)==len(r['w']) else [w[0] for w in r['w']]
+        for w,(_,wa,wb) in zip(tw,r['w']):
+            G[-1].append((w,wa,wb))
+            if w[-1]=='…' or (w[-1] in '.!؟' ): G.append([])
+        G=[g for g in G if g]; k=0
+        while k<len(G):                                                                    # a piece too short to read joins the next one
+            nx=G[k+1][0][1] if k+1<len(G) else r['b']-r['a']+.3
+            if nx-G[k][0][1]<.52 and len(G)>1:
+                if k+1<len(G): G[k]+=G.pop(k+1)
+                else: G[k-1]+=G.pop(k); k-=1
+            else: k+=1
+        for k,g in enumerate(G): CAPS.append((t0+(0 if k==0 else g[0][1]-.05),t0+G[k+1][0][1]-.05 if k+1<len(G) else e+.3,' '.join(w for w,_,_ in g)))
+CAPS.sort()
+def capat(t):
+    for j,(a,b,x) in enumerate(CAPS):
+        if a-.02<=t<min(b,CAPS[j+1][0]-.02 if j+1<len(CAPS) else 1e9): return x
 def caption(im,t):
-    for j,(a,b,x) in enumerate(SUB):
-        n=SUB[j+1][0] if j+1<len(SUB) else 1e9
-        if a-.02<=t<min(b+.30,n): sz=eng.fit(x,ARB,62,W*.84); return inked(im,x,960,996,sz)
-    return im
+    x=capat(t); return inked(im,x,960,996,eng.fit(x,ARB,62,W*.84)) if x else im
 if __name__=='__main__':
     m=sys.argv[1]; SC_='/tmp/claude-0/s/984406924327/scratchpad/'
     if m=='dur': print(round(DUR,2))
@@ -575,6 +592,12 @@ if __name__=='__main__':
             n,us=a.split(':'); i=next(i for i in range(len(SEL)) if n in name(i)); R=[]
             for u in us.split(','): R.append(cv2.resize(frame(ST[i]+min(SEL[i]['d']-.034,float(u)*SEL[i]['d'])),(960,540),interpolation=cv2.INTER_AREA))
             c=min(2,len(R)); R+= [np.zeros_like(R[0])]*(-len(R)%c); cv2.imwrite(f'{SC_}sh_{n}.jpg',np.vstack([np.hstack(R[k:k+c]) for k in range(0,len(R),c)]),[1,88])
+    elif m=='caps': [print('%.2f %.2f %s'%c) for c in CAPS]
+    elif m=='burn':                                                                     # lays the captions on a finished caption-free film: burn IN.mp4 OUT.mp4
+        import subprocess; F=['-f','rawvideo','-pix_fmt','bgr24']; r=subprocess.Popen(['ffmpeg','-v','error','-i',sys.argv[2],*F,'-'],stdout=subprocess.PIPE); p=subprocess.Popen(['ffmpeg','-v','error','-y',*F,'-s',f'{W}x{H}','-r','30','-i','-','-i',sys.argv[2],'-map','0:v','-map','1:a','-c:a','copy']+sys.argv[4:]+[sys.argv[3]],stdin=subprocess.PIPE); i=0
+        while len(q:=r.stdout.read(W*H*3))==W*H*3:
+            x=capat(i/30); p.stdin.write(caption(np.frombuffer(q,np.uint8).reshape(H,W,3),i/30).tobytes() if x else q); i+=1
+        p.stdin.close(); print(i,'frames'); sys.exit(p.wait())
     elif m=='pic':
         import subprocess; a,b=round(float(sys.argv[2])*30),round(float(sys.argv[3])*30); p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-c:v','libx264','-preset','veryfast','-crf','13','-pix_fmt','yuv420p',sys.argv[4]],stdin=subprocess.PIPE)
         for i in range(a,min(b,round(DUR*30))): p.stdin.write(frame(i/30).tobytes())
