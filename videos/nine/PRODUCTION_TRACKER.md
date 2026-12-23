@@ -26,7 +26,7 @@ Updated 23 December 2026. Status: done / now / next / blocked.
 | TAKAI 1, Hidden | done, sent | 37.4 s, 0 errors, -14.5 LUFS, -1.7 dBFS |
 | TAKAI Samurai pilot, Five minutes | **blocked** | Script done, three voices auditioned, car built and rigged. The Samurai artwork has not reached this chat |
 
-Clean (no subtitles) and widescreen masters are being built by `14_EDITING/queue_alt.sh`, `queue_alt2.sh` and `queue_wide.sh`. Wide versions are re-shot with wide cameras (`scenes/wide.py`), not cropped. Separate voice, effects and music tracks exist for all eight ads.
+Clean (no subtitles) masters: eight exported and sent; widescreen masters: seven exported and sent. Still open: Hidden, being exported again in all three versions by `14_EDITING/queue_pull.sh` because the cover tore for half a second. Built by `queue_alt.sh`, `queue_alt2.sh` and `queue_wide.sh`. Wide versions are re-shot with wide cameras (`scenes/wide.py`), not cropped. Separate voice, effects and music tracks exist for all eight ads.
 
 ## The Samurai's car
 A realistic 1980s Japanese coupe, repainted and unbadged, with working pop-up lamps that blink, squint and wink (`14_EDITING/scenes/toon_car.py`). Base model by TinoD2, CC Attribution, so the credit line in the licence file must travel with every episode.

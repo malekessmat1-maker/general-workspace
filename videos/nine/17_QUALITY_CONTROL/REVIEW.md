@@ -29,6 +29,7 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 
 | Five films with a voice | Eighteen voice cuts started a fraction late, so words such as وصلت lost their first syllable. Two soft lines were close to lost under the street | Editor, by transcribing every finished film | `tidy()` in `eng.py` walks every cut back to the silence before the word, `even()` lifts soft lines. All five were given the new sound and transcribed again |
 | Hidden | In the reveal, the made-up frames between rendered ones showed a see-through edge on the cover | Editor | Every frame of that second is now rendered |
+| Hidden | Found after sending: in the half second before the lift, made-up frames tore small holes along the cover's bottom edge (24.1 to 24.7 s, both tall versions) | Editor | Every moving frame is being rendered (`queue_pull.sh`); all three versions exported again and the sent ones replaced |
 | Hidden | One caption was still fading while the next came in | Editor | Fixed for every later export. Sent copies of Find it, It wasn't dirt, The people and He asks still have up to a tenth of a second of it, in one to three places |
 
 ## Scores
