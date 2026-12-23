@@ -50,4 +50,6 @@ if __name__=='__main__':
             for p,(u,v) in zip(P,zip(z[::2],z[1::2])): q=p.split(); c=np.cumsum([0]+[max(1,len(x)) for x in q]); c=u-a+(v-u)*c/c[-1]; w+=[[x,round(float(c[i]),3),round(float(c[i+1]),3)] for i,x in enumerate(q)]
             m,j,ac,pa=shapes(y[int(a*16000):int(b*16000)],[tuple(x) for x in w],FPS); R.append(dict(f=A+f+'.mp3',a=round(a,3),b=round(b,3),text=l,w=w,m=m,j=j,ac=ac))
         OUT['count_'+k]=R; print('count_'+k,[round(r['b']-r['a'],2) for r in R])
+    for k in 'ABC':                                                                       # two short lines recorded later: the question in the kitchen joke, and the walk's first words
+        q=lines(V+'add_'+k+'.mp3',['إيه الصوت ده؟','نزلت أدوّر عليه.'],wj(V+'add_'+k+'.json')); OUT['sami_'+k].append(q[0]); OUT['count_'+k].append(q[1]); print('add_'+k,[round(float(r['b']-r['a']),2) for r in q])
     json.dump(OUT,open(V+'lines.json','w'),ensure_ascii=False,default=float)

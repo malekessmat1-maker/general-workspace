@@ -16,7 +16,7 @@ def shadow(bg,a,foot,az,el,k=.13,al=.52,col=(.42,.40,.44),soft=1.,contact=True,c
     if wall:
         c=wall/max(1e-3,dz*k); y0=fy-c                                                       # the part of him higher than c lands on the wall: from there it stands up again
         if dz>0:
-            M2=np.array([[1,0,-dx*c],[0,1,c-wall]],np.float32); s2=cv2.warpAffine(m,M2,(W,H)); yy=np.arange(H)[:,None]; s=np.where(yy<fy-wall,s2,s)
+            M2=np.array([[1,0,dx*c],[0,1,c-wall]],np.float32); s2=cv2.warpAffine(m,M2,(W,H)); yy=np.arange(H)[:,None]; s=np.where(yy<fy-wall,s2,s)
     e=0
     if contact: x0,x1=xs.min()*4,xs.max()*4; e=max(4,int((x1-x0)*.42))+int(max(2,(x1-x0)*.03)*4)+4
     b=box(s,int(22*soft)+8); cx=int((xs.min()*4+xs.max()*4)/2)

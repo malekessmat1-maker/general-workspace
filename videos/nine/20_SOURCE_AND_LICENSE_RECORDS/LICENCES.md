@@ -70,3 +70,6 @@ Changes: repainted, badges and plate text removed, new lamps, rigged. **To confi
 
 ## Not used
 The earlier demo car in `scenes/road3d.py` was a look test. Its licence is not confirmed, so it appears in no film.
+
+## The Samurai
+Traced from the artwork on the glass of the SUPAKOTO workshop, as it appears in the workshop's own pictures. No separate artwork file has reached this project. The hat, the wrapped head, the laced guards, the sash and the sword follow it. **My addition:** the cloth over his mouth, drawn so that he can speak. **Not on record:** who drew the original and who owns it. Get that in writing before a series, merchandise or a trade mark. The drawing is one file (`07_ANIMATION_RIGS/sami.py`), so he can be redrawn without touching the edit.

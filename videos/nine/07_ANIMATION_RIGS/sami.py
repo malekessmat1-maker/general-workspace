@@ -66,17 +66,17 @@ def limb(I,a,b,w0,w1,w2=None,drop=0):
     a,b=np.array(a[:2]),np.array(b[:2]); v=b-a; d=max(1e-3,np.hypot(*v)); u=v/d; n=np.array([-u[1],u[0]]); w2=w2 or w1; m=(a+b)/2; g=np.array([0,drop]); sg=1 if n[1]>0 else -1
     return [tuple(a-u*w0*.55),tuple(a-u*w0*.25+n*w0*.86),tuple(a+u*d*.28+n*w0*1.02+(g*.3 if sg>0 else 0)),tuple(m+n*w1+(g*.7 if sg>0 else 0)),tuple(b+n*w2+(g if sg>0 else 0)),(*(b+u*w2*.22+g*.5),),tuple(b-n*w2+(g if sg<0 else 0)),tuple(m-n*w1+(g*.7 if sg<0 else 0)),tuple(a+u*d*.28-n*w0*1.02),tuple(a-u*w0*.25-n*w0*.86)]
 def arm(I,K,side,part='all'):
-    P=K.P; sg=1 if side=='L' else -1; sh=np.array(K.up((sg*118,738,0))); tgt=np.array(K.up(P[side]) if P[side][1]>-900 else P[side],float); el,w=ik(sh,tgt,UA,FA,rot_pole(K,P['lp' if sg>0 else 'rp'])); s2,e2,w2=K.pj(sh),K.pj(el),K.pj(w)
-    I.part('arm'+side); f=w2[:2]-e2[:2]; fl=max(1e-3,np.hypot(*f)); u=f/fl; n=np.array([-u[1],u[0]]); ang=math.degrees(math.atan2(f[1],f[0]))+P['la' if sg>0 else 'ra']; kind=P['hl' if sg>0 else 'hr_']; thumb=-1 if (ang+360)%360>90 and (ang+360)%360<270 else 1
+    P=K.P; sg=1 if side=='L' else -1; sh=np.array(K.up((sg*118,738,0))); tgt=P[side]; tgt=np.array(tgt if tgt[1]<=-900 else (tgt[0],tgt[1]+P['dy'],tgt[2]) if P['legs']=='seiza' and tgt[1]<500 else K.up(tgt),float); el,w=ik(sh,tgt,UA,FA,rot_pole(K,P['lp' if sg>0 else 'rp'])); s2,e2,w2=K.pj(sh),K.pj(el),K.pj(w)
+    I.part('arm'+side); f=w2[:2]-e2[:2]; fl=max(1e-3,np.hypot(*f)); u=f/fl; n=np.array([-u[1],u[0]]); ang=math.degrees(math.atan2(f[1],f[0]))+P['la' if sg>0 else 'ra']; ang=P.get('ang'+side,ang) if P.get('ang'+side) is not None else ang; kind=P['hl' if sg>0 else 'hr_']; thumb=-1 if (ang+360)%360>90 and (ang+360)%360<270 else 1
     flip=P.get('flipL' if sg>0 else 'flipR') or thumb
     hand(I,kind,w2[:2]-u*4,ang,1.,flip,P.get('hold'+side))
-    A,B=e2[:2]-u*10,w2[:2]+u*4; I.part('fore'+side).fill([tuple(A+n*33),tuple(A+u*fl*.5+n*35),tuple(B+n*25),tuple(B+u*4),tuple(B-n*25),tuple(A+u*fl*.5-n*34),tuple(A-n*33)],PAPER,8)
+    A,B=e2[:2]-u*10,w2[:2]+u*4; I.part('fore'+side).fill([tuple(A+u*4+n*13),tuple(A+u*min(34,fl*.3)+n*33),tuple(A+u*fl*.5+n*35),tuple(B+n*25),tuple(B+u*4),tuple(B-n*25),tuple(A+u*fl*.5-n*34),tuple(A+u*min(34,fl*.3)-n*33),tuple(A+u*4-n*13)],PAPER,8)
     if fl>40:
         for k,(o,a,b) in enumerate(((-20,.30,.96),(-9,.36,.9),(4,.34,1.),(16,.30,.94))):
             if k==0:
                 for j in range(4): I.stroke([tuple(A+u*fl*(a+(b-a)*(j+.12)/4)+n*o),tuple(A+u*fl*(a+(b-a)*(j+.78)/4)+n*o*.92)],5,a=.6,b=.5)
             else: I.stroke([tuple(A+u*fl*a+n*o),tuple(A+u*fl*(a+b)/2+n*o*.96),tuple(A+u*fl*b+n*o*.80)],5.5,a=.3,b=.3)
-    I.part('slv'+side); dr=16; Q=limb(I,s2,e2,50,60,60,dr); I.fill(Q,PAPER,9); a,b=s2[:2],e2[:2]; nk,ch=K.u((sg*62,797,0))[:2],K.u((sg*70,700,40 if abs((K.y+180)%360-180)<90 else -40))[:2]; o_=np.array([np.sign(s2[0]-nk[0]) or 1,0]); I.fill([tuple(nk+(0,1)),tuple((nk+a)/2+o_*6+(0,-22)),tuple(a+o_*22+(0,-41)),tuple(a+o_*30+(0,-8)),tuple(a+o_*2+(0,34)),tuple(ch)],PAPER); I.stroke([tuple(nk+(0,-3)),tuple((nk+a)/2+o_*7+(0,-27)),tuple(a+o_*24+(0,-45)),tuple(a+o_*44+(0,-14))],9.5,a=.75,b=.8); I.stroke([tuple(ch*.3+a*.7+(0,30)),tuple(ch*.45+a*.55+(0,-2)),tuple(ch*.2+a*.8+(0,-24))],8,a=.9,b=.05,peak=.2); v=b-a; d=max(1e-3,np.hypot(*v)); uu=v/d; nn=np.array([-uu[1],uu[0]]); nn=nn if nn[1]>0 or (abs(nn[1])<.2 and nn[0]*sg>0) else -nn; q=lambda t,o:tuple(a+uu*d*t+nn*o)
+    I.part('slv'+side); dr=16; Q=limb(I,s2,e2,50,60,60,dr); I.fill(Q,PAPER,9); a,b=s2[:2],e2[:2]; nk,ch=K.u((sg*62,797,0))[:2],K.u((sg*70,700,40 if abs((K.y+180)%360-180)<90 else -40))[:2]; o_=np.array([np.sign(s2[0]-nk[0]) or 1,0]); I.fill([tuple(nk+(0,1)),tuple((nk+a)/2+o_*6+(0,-22)),tuple(a+o_*22+(0,-41)),tuple(a+o_*30+(0,-8)),tuple(a+o_*2+(0,34)),tuple(ch)],PAPER); v=b-a; d=max(1e-3,np.hypot(*v)); uu=v/d; n_=np.array([-uu[1],uu[0]]); n_=n_ if n_@(o_+(0,-1))>0 else -n_; hang=max(0.,uu[1]); S_=[tuple(nk+(0,-3)),tuple((nk+a)/2+o_*7+(0,-27)),tuple(a+o_*24+(0,-44)),tuple(a+o_*(38+6*hang)+(0,-24)) if hang>.35 else tuple(a+uu*18+n_*50),tuple(a+uu*d*.30+n_*54),tuple(a+uu*d*.46+n_*57)]; I.fill([(*S_[0],'c'),*S_[1:-1],(*S_[-1],'c'),(*(a+uu*d*.5),'c'),(*a,'c')],PAPER); I.stroke(S_,10.5,a=.75,b=.25,peak=.62); I.stroke([tuple(ch*.3+a*.7+(0,30)),tuple(ch*.45+a*.55+(0,-2)),tuple(ch*.2+a*.8+(0,-24))],8,a=.9,b=.05,peak=.2); v=b-a; d=max(1e-3,np.hypot(*v)); uu=v/d; nn=np.array([-uu[1],uu[0]]); nn=nn if nn[1]>0 or (abs(nn[1])<.2 and nn[0]*sg>0) else -nn; q=lambda t,o:tuple(a+uu*d*t+nn*o)
     if d>70:
         for t0,o0,t1,o1,w_ in((.42,46,.62,14,15),(.62,58,.80,20,17),(.82,60,.93,22,16),(.55,-44,.72,-20,10),(.88,-46,.96,-12,12)): I.stroke([q(t0,o0),q((t0+t1)/2+.03,(o0+o1)/2+4),q(t1,o1)],w_,a=.1,b=.15,peak=.35)
         I.stroke([q(1.02,52),q(1.10,6),q(1.02,-48)],11,a=.4,b=.4,peak=.5)
@@ -92,7 +92,7 @@ for A0,A1,q0 in((-58,-5,.36),(1,50,.24)):
 DASH=[(70,.45,.50),(84,.62,.68),(96,.74,.78),(112,.55,.60),(128,.80,.86),(150,.66,.72),(-84,.7,.75),(-110,.55,.62),(178,.5,.58),(-150,.74,.8)]
 def hat(I,c,yaw,tilt,roll,R=196.,H=128.,pitch=4.,face=True,part='both'):
     """the straw cone, turned as a real cone; c = middle of its rim on the paper, tilt>0 dips the front"""
-    ty,tr=D(tilt),D(roll); cy,sy=math.cos(D(yaw)),math.sin(D(yaw)); cp,sp=math.cos(D(pitch)),math.sin(D(pitch))
+    ty,tr=D(tilt),D(roll); H*=1+.55*max(0.,math.sin(ty)); cy,sy=math.cos(D(yaw)),math.sin(D(yaw)); cp,sp=math.cos(D(pitch)),math.sin(D(pitch))
     def T(x,y,z):
         y,z=y*math.cos(ty)-z*math.sin(ty),y*math.sin(ty)+z*math.cos(ty); X=x*cy-z*sy; Z=x*sy+z*cy; Y=y*cp-Z*sp*-1*-1 if False else y*cp-Z*(-sp)*-1; Y=y*cp-Z*sp; Y2=-Y; Z2=y*sp+Z*cp; Xr=X*math.cos(tr)-Y2*math.sin(tr); Yr=X*math.sin(tr)+Y2*math.cos(tr); return np.array([c[0]+Xr,c[1]+Yr,Z2])
     rim=[T(R*math.sin(a),0,R*math.cos(a)) for a in np.linspace(0,2*math.pi,40,endpoint=False)]; o=T(0,0,0); ap=T(0,H,0); nz=(ap-o)[2]                       # nz>0: we look at the top of the hat
@@ -164,7 +164,7 @@ def leg(I,K,sg,far):
     P=K.P; h=np.array((sg*58,490+P['dy'],0.)); f=np.array(P['fl' if sg>0 else 'fr'],float); an=f+np.array((0,52,0)); kn,an=ik(h,an,TH,SH_*.88,(sg*.28,0,1)); H2,K2,A2=(K.pj(p)[:2] for p in(h,kn,an)); I.part('leg%d'%sg); out=1 if K.pj((sg*60,0,0))[0]-K.pj((0,0,0))[0]>=0 else -1
     # the foot: wrapped ankle, sandal
     toe=K.pj(an+np.array((sg*10,-44,96))); heel=K.pj(an+np.array((0,-46,-34))); t2,h2=toe[:2],heel[:2]; m=A2; front=abs(t2[0]-h2[0])<52
-    if front: I.fill([(m[0]-27,m[1]-26),(m[0]+27,m[1]-26),(m[0]+30,m[1]+16),(m[0]+37+sg*3,m[1]+44),(m[0]+18,m[1]+58),(m[0]-18,m[1]+58),(m[0]-37+sg*3,m[1]+44),(m[0]-30,m[1]+16)],PAPER,8); I.stroke([(m[0]-32,m[1]+48),(m[0]+sg*2,m[1]+22),(m[0]+32,m[1]+48)],6.5,a=.7,b=.7)
+    if front: I.fill([(m[0]-27,m[1]-26),(m[0]+27,m[1]-26),(m[0]+30,m[1]+16),(m[0]+37+sg*3,m[1]+44),(m[0]+18,m[1]+58),(m[0]-18,m[1]+58),(m[0]-37+sg*3,m[1]+44),(m[0]-30,m[1]+16)],PAPER,8); (I.stroke([(m[0]-32,m[1]+48),(m[0]+sg*2,m[1]+22),(m[0]+32,m[1]+48)],6.5,a=.7,b=.7) if toe[2]>heel[2] else I.stroke([(m[0]-20,m[1]+34),(m[0],m[1]+40),(m[0]+20,m[1]+34)],5.5,a=.6,b=.6))
     else:
         s=1 if t2[0]>h2[0] else -1; I.fill([(m[0]-s*24,m[1]-26),(m[0]+s*24,m[1]-26),(m[0]+s*30,m[1]+4),(t2[0]-s*6,t2[1]-26),(t2[0]+s*10,t2[1]-6),(t2[0],t2[1]+10),(h2[0],h2[1]+10),(h2[0]-s*6,h2[1]-12)],PAPER,8); I.stroke([(m[0]+s*4,t2[1]+4),(m[0]+s*30,m[1]+10),(t2[0]-s*12,t2[1]+2)],6.5,a=.7,b=.7); I.stroke([(h2[0]-s*6,h2[1]+10),(t2[0]+s*6,t2[1]+10)],7,a=.6,b=.6)
     for o in(-14,0): I.stroke([(m[0]-26,m[1]-6+o),(m[0],m[1]+o),(m[0]+26,m[1]-6+o)],5.5,a=.6,b=.6)
@@ -208,7 +208,7 @@ def sash(I,K):
     I.part('sash'); L=[rs(hull([onb(K,y,f,6) for y in(y0,y1) for f in range(0,360,20)]),14) for y0,y1 in((498,528),(524,566))]; I.union(L,INK,3)
     for pts,w in(([(528,-64),(518,-20),(522,30)],7),([(540,10),(536,50),(546,84)],9),([(512,40),(516,70),(528,100)],8),([(552,-60),(548,-30),(550,0)],6),([(530,150),(520,180),(528,210)],8)): curve(I,K,pts,w,PAPER,7,a=.05,b=.05,peak=.5)
 def head(I,K,under=True):
-    P=K.P; c=K.u((0,858,8+10*math.sin(D(P['bow'])))); up=K.up((0,1,0)); tilt=P['ht']+P['bow']*.8; hc=K.u((0,914,4)); hc2=hc[:2]+np.array([math.sin(D(P['hr']))*30,0])
+    P=K.P; c=K.u((0,858,8+10*math.sin(D(P['bow'])))); up=K.up((0,1,0)); tilt=(P['ht']+P['bow']*.8)*(1-.52*abs(math.sin(D(K.hy)))); tilt=min(tilt,24.) if P['bow']>12 else tilt; hc=K.u((0,914,4)); hc2=hc[:2]+np.array([math.sin(D(P['hr']))*30,0])
     # neck and scarf
     I.part('neck'); n=[onb(K,y,f,3) for y in(778,816) for f in range(0,360,24)]; I.fill(rs(hull(n),14),PAPER); e=lambda y,k:sorted([onb(K,y,f,3)[:2] for f in range(0,360,15)],key=lambda p:p[0])[k]
     for k in(0,-1): I.stroke([tuple(e(782,k)),tuple(e(800,k)),tuple(e(818,k))],8,a=.7,b=.7)
@@ -231,8 +231,9 @@ def draw(I,P):
     rest=[s for s in('LR' if y<0 else 'RL') if P['arms'] and s not in first]; order=P.get('over')
     if order=='head': [arm(I,K,s) for s in rest]; head(I,K)
     else:
+        low=[s for s in rest if P[s][1]<700]; [arm(I,K,s) for s in low]
         if b<=120: head(I,K)
-        [arm(I,K,s) for s in rest]
+        [arm(I,K,s) for s in rest if s not in low]
     return K
 def mid(I,K):
     """the dark skirt between the legs"""

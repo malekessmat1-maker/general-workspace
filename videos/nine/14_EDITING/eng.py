@@ -32,7 +32,7 @@ _T = {}
 def txt(s, font, size, track=0):
     k = (s, font, size, track)
     if k not in _T:
-        f = ImageFont.truetype(font, size); p = 30; asc, des = f.getmetrics(); h = asc + des + 2 * p; ar = isar(s)
+        f = ImageFont.truetype(font, size); p = max(30, int(size * .36)); asc, des = f.getmetrics(); h = asc + des + 2 * p; ar = isar(s)
         w = int(sum(f.getlength(c) for c in s) + track * size * (len(s) - 1) if track else f.getlength(s, direction='rtl' if ar else None)) + 2 * p
         im = Image.new('L', (w, h)); d = ImageDraw.Draw(im)
         if track:
